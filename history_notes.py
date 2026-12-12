@@ -18,8 +18,9 @@ Plain code first, no model (owner_words, by structure, never by words):
   and BATCH_MESSAGES; when there is more, the most telling across all of it, not the newest only (richness, by
   structure, the same in every language: a number, some length, words few of their messages use, and such words said
   to more than one recipient). That sample is the design: what it leaves out of a long history is never read; what
-  it took and a turn did not read (a turn that gave all the notes it may) stays pending (set_since) and the next
-  pass reads it first;
+  it took and a turn did not reach or read stays pending (set_since) and the next pass reads it first. Only the
+  prefix read in full counts: no batch goes after one that gave all the notes it may, and a note from a message after
+  the first one no answer covered waits for the next pass (read_next_time);
 - a later pass (own_since): the rows that came in after the cursor, oldest arrival first, at most WINDOW of them, the
   same bound and pick; it waits for MIN_NEW messages of theirs unless the oldest waited WAIT_DAYS, and goes at most
   every EVERY_HOURS (SOON_HOURS while a backlog waits);
@@ -34,7 +35,8 @@ Then at most MAX_TURNS turns on the background model per pass (turn counts every
 - REVIEW, once, at REVIEW_THINKING effort: all the notes at once, each with the owner's later messages that share its
   words (newer_of) and with the closest notes on Learning (machine.store.facts.word_scores): which notes a later
   message or note ended (one on Learning with the new note that ends it), and the rest as a set of unique rules, each
-  with the notes it covers;
+  with the notes it covers. It sees only later messages told to the same people (same_people), and a new note ends
+  only with a strictly newer message or note for the same people;
 - REMOVED_CHECK, past REMOVED_SHOWN removed notes: the rest of them, so every removed note in the new notes' areas is
   checked, with or without stored vectors (removed_near), and a pass with one left unchecked saves nothing.
 
@@ -53,7 +55,8 @@ And code between them, which decides over the model's words:
   right in its area; a Slack group DM is a group, never a channel of the company's own;
 - a note's words and day are always one message's (quoted_in when saved): a rule that covers several notes keeps the
   newest one whose quote says all of it, or joins their quotes (together), or is not made (consolidated);
-- the newer wins, by when the messages were written (newer_than: their times, an edit's when edited, version_at;
+- the newer wins, by when the messages were written (newer_than: their times in UTC, an edit's when edited, Slack's
+  ts or Teams' ISO time, version_at; a note from an edit keeps that time, VERSION, never redated by a later edit;
   else the day), whichever kind either turn called them, never by when a pass read it, through one comparison (changed) for the same
   people (scope_of: everyone, or one client's node on every connection): of two notes on one thing with other numbers
   the older goes (superseded), and so does a note no newer than a fact on Learning it disagrees with (against_learned);
@@ -83,6 +86,7 @@ import struct
 import time
 
 import datetime as dt
+import email.utils as email_utils
 
 import embeddings
 import learning_loop
@@ -102,6 +106,8 @@ SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where
 # Every channel whose messages the owner writes: mail and chats (machine/kinds.py), never a teammate's shared copy
 # (fleet.*, no service) nor a CRM's copy of mail (Salesflare). A connector added later with a mail or chat kind joins.
 # Intercom waits: a reply's own words are not yet told apart from what it quotes
+CHANNELS = 'history_notes_channels'  # config: true reads every channel and keeps learning (later passes); off by default
+MAIL_ONLY = ('gmail',)  # without it: the connections read, one pass each, as before every channel was
 READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare', 'intercom'))
 WINDOW = 2000  # a later pass: at most this many new rows after the cursor, oldest arrival first
 MIN_NEW = 20  # a later pass waits for this many new messages of the owner's, or for the oldest to wait WAIT_DAYS
@@ -466,38 +472,45 @@ def newer_than(at, fact):
     return at[:10] > fact_day(fact)
 
 
-def version_at(occurred_at, meta):
-    """When this version of a message was written: an edited one's edit time (Slack's edited ts), else when it was
-    sent. A rate edited from 40 to 50 is the newer word, not one as old as the first."""
-    edited = (meta or {}).get('edited_at')
+def utc_at(value):
+    """A source's time as one UTC ISO string, whichever form it gives: a Slack ts (seconds), an ISO time with Z or an
+    offset (Teams' lastEditedDateTime, stored times). None when it is no time."""
     try:
-        if edited and re.fullmatch(r'\d+(?:\.\d+)?', str(edited)):
-            return max(occurred_at, dt.datetime.fromtimestamp(float(edited), dt.timezone.utc).isoformat())
+        if re.fullmatch(r'\d+(?:\.\d+)?', str(value or '')):
+            return dt.datetime.fromtimestamp(float(value), dt.timezone.utc).isoformat()
+        at = dt.datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
+        return (at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)).astimezone(dt.timezone.utc).isoformat()
     except (ValueError, OverflowError, OSError):
-        pass
-    return occurred_at
+        return None
+
+
+def version_at(occurred_at, meta):
+    """When this version of a message was written, in UTC: an edited one's edit time (Slack's edited ts, Teams'
+    lastEditedDateTime), else when it was sent. A rate edited from 40 to 50 is the newer word, not one as old as the
+    first."""
+    sent = utc_at(occurred_at) or occurred_at
+    edited = utc_at((meta or {}).get('edited_at')) if (meta or {}).get('edited_at') else None
+    return max(sent, edited) if edited else sent
 
 
 def source_times(db, facts):
-    """Each fact's message time from the owner's messages ('history:<day>:<event id>'), as its 'source_at', when that
-    message is still stored: the time of the version it was taken from (version_at when the message as it is now
-    still says its quote, else the first one, from before the edit); a fact made otherwise has none (newer_than then
-    goes by the day)."""
+    """Each fact's message time from the owner's messages ('history:<day>:<event id>'), as its 'source_at': the time of
+    the version it was taken from, kept with it when that was an edit (VERSION), else when its message was sent while
+    it is still stored; never redated by a later edit or to before the one it came from. A fact made otherwise has
+    none (newer_than then goes by the day)."""
     ids = {}
     for f in facts:
         found = re.match(r'history:[\d-]+:(\d+)$', str(f.get('decision_id') or ''))
         if found:
             ids.setdefault(int(found.group(1)), []).append(f)
+    kept = {}
+    keys = [VERSION + ':' + str(f['id']) for fs in ids.values() for f in fs if f.get('id')]
+    for chunk in [keys[i:i + 500] for i in range(0, len(keys), 500)]:
+        kept.update(db.execute(f"SELECT key,value FROM learning_state WHERE key IN ({','.join('?' for _ in chunk)})", chunk).fetchall())
     for chunk in [list(ids)[i:i + 500] for i in range(0, len(ids), 500)]:
-        for event_id, at, body, meta in db.execute(f"SELECT id,occurred_at,body,metadata FROM events WHERE id IN ({','.join('?' for _ in chunk)})", chunk):
-            try:
-                meta = json.loads(meta or '{}')
-            except ValueError:
-                meta = {}
-            now_at = version_at(at, meta if isinstance(meta, dict) else {})
+        for event_id, at in db.execute(f"SELECT id,occurred_at FROM events WHERE id IN ({','.join('?' for _ in chunk)})", chunk):
             for f in ids[event_id]:
-                said = quoted_in(f.get('quote'), body or '') if now_at != at and f.get('quote') else None
-                f['source_at'] = now_at if now_at == at or said else at
+                f['source_at'] = utc_at(kept.get(VERSION + ':' + str(f.get('id')))) or utc_at(at) or at
     return facts
 
 
@@ -600,18 +613,17 @@ def slack_unquoted(body):
 
 def owner_words(row, meta, owner):
     """What the owner wrote themselves in one stored message, by what its source says and never by its words: a list
-    of {'said', 'to', 'heard', 'group', 'internal', 'at'}, or [] when none is theirs.
+    of {'said', 'to', 'heard', 'group', 'at'}, or [] when none is theirs.
     owner: {'emails': their addresses, lower case; 'domains': their own domains; 'slack': their Slack member ids;
-    'names': Slack names; 'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places; 'channels': each
-    Slack channel's members, as chat_groups lists them}.
+    'names': Slack names; 'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places}.
     Mail: what the mailbox has as sent (its Sent label or folder), no bulk mail, the quoted mail and a forward cut; who
     heard it is to, cc and bcc. Chats: the source marks it as theirs (from_me; on Slack their own member id), never a
     forward (a Telegram message without the mirror's forward mark is not read), revoked, a one-time code or only a
     photo; a Slack member's id is their name (slack_text_named); a Teams reply without the message it quotes.
     to: who heard it, as the prompt names them; heard: their addresses when the source gives them (mail, Teams, a
     Slack colleague the company's own Slack vouches for), which decide whether they are the owner's colleagues
-    (told_widely); group: said in a group or a channel, never to one person, however well its members are known;
-    internal: a Slack channel of the owner's own company only (internal_channel); at: when it was said."""
+    (told_widely); group: said in a group or a channel, never to one person, however well its members are known (a
+    Slack channel's member list is today's, never who heard it then); at: when it was said."""
     kind, body, title = row['kind'], row['body'] or '', row['title'] or ''
     at = version_at(row['occurred_at'], meta)
     if EVENT_KINDS.get(kind, {}).get('family') == MAIL:
@@ -630,12 +642,11 @@ def owner_words(row, meta, owner):
         heard = ''
         if partner and not shared and partner in owner['inside'] and partner not in owner['outside']:
             heard = owner['slack_email'].get(partner, '')  # a colleague the company's own Slack vouches for, by their address
-        elif not partner and not shared and meta.get('conversation_type') == 'channel':
-            heard = internal_channel(owner, row['account_id'], meta.get('channel_id'))  # a channel, never a group DM
         to = (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + str(meta.get('channel_name') or 'channel')
         said = slack_unquoted(body)
-        return [{'said': slack_text_named(said, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner,
-                 'internal': bool(heard) and not partner, 'at': at}]
+        # a channel or a group DM: a group, never everyone's, as who was in it when the message was sent is not known
+        # (its member list is today's, not that day's)
+        return [{'said': slack_text_named(said, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner, 'at': at}]
     if meta.get('from_me') is not True or meta.get('forwarded') or meta.get('revoked') or meta.get('no_content') \
             or meta.get('security_code_omitted') or meta.get('request') or reactions.KEY in meta:
         return []  # a reaction is no words of theirs: its text may be the message it reacts to
@@ -654,49 +665,21 @@ def owner_words(row, meta, owner):
     to = meta.get('to')
     heard = ', '.join(recipients(to)) if isinstance(to, list) and to and meta.get('to_complete') is True else ''  # only when the source knows all who heard it
     group = in_group(kind, meta)  # a group, however well its members are known
-    return [{'said': body, 'to': heard or str(meta.get('chat_name') or ''), 'heard': heard, 'group': bool(group), 'internal': False, 'at': at}]
-
-
-def internal_channel(owner, account_id, channel_id):
-    """The addresses of a Slack channel's members when it is the owner's own company's only, else '': its member list
-    as Slack listed it (chat_groups: one page, the owner left out), every member one the company's own Slack vouches
-    for (users.info: no guest, no other company's member), each with an address on the owner's own domain, and the
-    channel not shared with another company (Slack Connect: checked by the caller)."""
-    members = owner['channels'].get((account_id, str(channel_id or '')))
-    if not members or not owner['domains']:
-        return ''
-    heard = []
-    for user in members:
-        email = owner['slack_email'].get(user, '')
-        if user not in owner['inside'] or user in owner['outside'] or email.rsplit('@', 1)[-1] not in owner['domains']:
-            return ''
-        heard.append(email)
-    return ', '.join(heard)
+    return [{'said': body, 'to': heard or str(meta.get('chat_name') or ''), 'heard': heard, 'group': bool(group), 'at': at}]
 
 
 def _owner(db, accounts, owner_emails, names=None):
     """What owner_words needs to know about the owner, from the connections and what their sources said."""
     outside, connect, email, inside = slack_places(db, [a['id'] for a in accounts or () if a.get('id')])
     emails = {str(e).strip().lower() for e in owner_emails if e}
-    channels = {}
-    slack = [a['id'] for a in accounts or () if a.get('service') == 'slack' and a.get('id')]
-    try:
-        for account_id, chat_id, kept in db.execute('SELECT account_id,chat_id,members FROM chat_groups WHERE members IS NOT NULL '
-                                                    'AND account_id IN (SELECT value FROM json_each(?))', (json.dumps(slack),)):
-            listed = json.loads(kept or '[]')
-            ids = [str(m.get('identifier') or '')[6:] for m in listed if isinstance(m, dict) and str(m.get('identifier') or '').startswith('slack:')]
-            if ids and len(ids) == len(listed):
-                channels[(account_id, chat_id)] = ids
-    except (sqlite3.Error, ValueError, TypeError, AttributeError):
-        channels = {}  # no member list kept yet: no channel is known to be the company's own
     return {'emails': emails, 'domains': {e.rsplit('@', 1)[-1] for e in emails if '@' in e} - FREEMAIL,
             'slack': {str(a.get('user_id')) for a in accounts or () if a.get('service') == 'slack' and a.get('user_id')},
-            'names': names or {}, 'outside': outside, 'inside': inside, 'connect': connect, 'slack_email': email, 'channels': channels}
+            'names': names or {}, 'outside': outside, 'inside': inside, 'connect': connect, 'slack_email': email}
 
 
 def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
     """The owner's own messages among these event rows, each {'key', 'id', 'account_id', 'occurred_at', 'ingested_at',
-    'kind', 'channel', 'title', 'said', 'to', 'heard', 'group', 'internal', 'text'} (key: the id); and every row looked at, in
+    'kind', 'channel', 'title', 'said', 'to', 'heard', 'group', 'text'} (key: the id); and every row looked at, in
     order, as (ingested_at, id)."""
     raw = []
     for row in db.execute(sql, args):
@@ -723,9 +706,9 @@ def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
             if len(body.split()) < 3 and len(NO_SPACES.findall(body)) < 6:  # too short to say anything; a script without spaces by its characters
                 continue
             out.append({'key': str(row['id']), 'id': row['id'], 'account_id': row['account_id'],
-                        'occurred_at': piece['at'], 'ingested_at': row['ingested_at'], 'kind': row['kind'], 'channel': channel(row['kind']),
+                        'occurred_at': piece['at'], 'sent_at': utc_at(row['occurred_at']) or row['occurred_at'], 'ingested_at': row['ingested_at'], 'kind': row['kind'], 'channel': channel(row['kind']),
                         'title': title, 'said': piece['said'], 'to': piece['to'], 'heard': piece['heard'], 'group': piece['group'],
-                        'internal': piece.get('internal', False), 'text': body, 'who': partner_of(row['kind'], meta, piece)})
+                        'text': body, 'who': partner_of(row['kind'], meta, piece)})
     return out, [(row['ingested_at'], row['id']) for row, _ in raw]
 
 
@@ -736,8 +719,9 @@ def partner_of(kind, meta, piece):
     if piece.get('group'):
         return ''
     if EVENT_KINDS.get(kind, {}).get('family') == MAIL:
-        to = recipients(meta.get('to')) + recipients(meta.get('cc')) + recipients(meta.get('bcc'))
-        return 'email:' + to[0].lower() if len(to) == 1 and '@' in to[0] else ''
+        to = [address.lower() for _, address in email_utils.getaddresses(recipients(meta.get('to')) + recipients(meta.get('cc')) + recipients(meta.get('bcc')))
+              if '@' in address]
+        return 'email:' + to[0] if len(set(to)) == 1 else ''
     chat = str(meta.get('chat_id') or '')
     if kind == 'whatsapp.message':
         return 'wa:' + chat.split('@')[0] if '@' in chat and not chat.endswith(('@g.us', '@broadcast')) and not chat.startswith('status@') else ''
@@ -875,9 +859,11 @@ def due(db, accounts, config=None):
     """The connections a pass may read now, first passes before later ones. A first pass: its live sync is in
     (history.first_import_done), its history too when it has any (history_backfill done_at), and no pass read it yet. A
     later pass: what came in after its cursor, at most every EVERY_HOURS (SOON_HOURS while a backlog waits). Never a
-    connection a teammate shared or whose signals are off. [] when "history_notes" is off."""
+    connection a teammate shared or whose signals are off. [] when "history_notes" is off. Every channel and the later
+    passes only with "history_notes_channels": true (CHANNELS); without it, as before it: one pass per Gmail mailbox."""
     if (config or {}).get('history_notes') is False:
         return []
+    channels = (config or {}).get(CHANNELS) is True
     learning_loop.ensure(db)
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='history_backfill'").fetchone():
         return []
@@ -887,6 +873,8 @@ def due(db, accounts, config=None):
     kinds = ','.join('?' for _ in READS)
     for a in accounts or ():
         if not a.get('id') or a.get('shared') or a.get('signals') is False or not history_store.first_import_done(db, a['id']):
+            continue
+        if not channels and a.get('service') not in MAIL_ONLY:
             continue
         cursor = since(db, a['id'])
         if cursor is None:
@@ -898,6 +886,8 @@ def due(db, accounts, config=None):
             if not waits and not _waits_for_history(db, a, config or {}, chosen):
                 first.append(a['id'])
             continue
+        if not channels:
+            continue  # one pass per mailbox, then never again
         try:
             checked = dt.datetime.fromisoformat(str(cursor.get('checked') or ''))
         except ValueError:
@@ -964,6 +954,7 @@ def mark_read(db, account_ids, found):
 
 
 LATER_RECORDS = 30  # a connection's later passes whose record is kept
+VERSION = 'history_notes_version'  # learning_state: VERSION + ':' + fact id, when the edit a note came from was written
 EVIDENCE = 'history_notes_evidence'  # learning_state: EVIDENCE + ':' + fact id, the messages a note joined from several came from
 RETRY = 'history_notes_retry'  # learning_state: RETRY + ':' + account id, when a first pass that failed may run again
 RETRY_HOURS = 24
@@ -1088,6 +1079,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL ORDER BY removed_at DESC')]
         checks = min(MAX_TURNS - 2, -(-len(removed) // REMOVED_SHOWN) - 1) if len(removed) > REMOVED_SHOWN else 0
         sent = batches(rows)[:MAX_TURNS - 1 - checks]
+        sample = rows  # a first pass's sample: what its turns don't reach stays pending (held), never skipped
         if after is None:
             rows = [r for b in sent for r in b]
         ids = {r['id'] for r in rows}
@@ -1101,6 +1093,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     failed = None  # the first batch whose answer was no list of notes: it and all after it are read again
     capped = {}  # a batch whose answer gave as many notes as a turn may: {batch: the messages its notes came from}
     for n, batch in enumerate(sent):
+        if capped:
+            break  # a turn gave all the notes it may: what is after it waits, so only a whole prefix is ever read
         text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
         answer = turn(EXTRACT.format(today=today, per=PER_BATCH, messages=text))
         found = _json(answer).get('items')
@@ -1162,19 +1156,29 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                 about = ''  # the owner's own standing way, told to the one colleague who heard it: it says nothing about them
             elif holds and not everyone:
                 about = holds  # an arrangement with one person or organization, by the model's reading of the owner's words
-            elif source['group'] and not source['internal']:
+            elif source['group']:
                 drop('no_one_to_keep_it_to', 1, item, source['id'])  # said in a group, for no one person: never a rule for everyone
                 continue  # (its terms may be that group's own, however well its members are known)
             elif widely:
-                about = ''  # told to their own people only (a colleague, or a Slack channel of the company's own): for everyone
+                about = ''  # told to their own people only (a colleague): for everyone
             else:
                 about = _one_to(source['heard'] or source['to'])  # no evidence it is for everyone: it stays with who it was said to
             items.append({'kind': item['kind'], 'text': ' '.join(str(item['text']).split()), 'quote': quote, 'event_id': source['id'],
-                          'at': source['occurred_at'], 'area': side_of(item, source),
+                          'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
                           'duty': bool(duty and about and _names(about) & _names(item['text']) and item['kind'] == 'responsibility' and widely)})
             # a duty, kept in its area without a Graph page for who does it, only when told to the owner's own people:
             # a client's terms ("Walter gets 10% off") whose audience can't be resolved are never everyone's
+    incomplete = failed is not None
+    covered_keys = {r['key'] for n, b in enumerate(sent[:failed]) for r in b if n not in capped or r['key'] in capped[n]}
+    read = set()
+    for r in [r for b in sent for r in b]:  # the prefix read in full: the first message no answer covered ends it
+        if r['key'] not in covered_keys:
+            break
+        read.add(r['key'])
+    for it in [it for it in items if str(it['event_id']) not in read]:
+        drop('read_next_time', 1, it)  # from a message after one no answer covered: the next pass reads it again
+    items = [it for it in items if str(it['event_id']) in read]
     items, gone = one_stretch(items)
     drop('one_stretch', gone) if gone else None
     with store.connect() as db:  # who each note holds for, before any is set against another: one client is one node on every connection
@@ -1195,8 +1199,17 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     if items:  # one turn: what a newer message ended, what the owner removed already, and each rule once
         with store.connect() as db:
             near, rest = removed_near(db, removed, items, embeddings.settings(getattr(store, 'config', None) or {}))
+            nodes = {}
+
+            def same_people(it, r):  # a later message ends a note only when told to the same people (scope_of)
+                if scope_of(it) == 'area':
+                    return not r['group'] and told_widely(r['heard'], own_domains)
+                if r.get('who') and r['who'] not in nodes:
+                    nodes[r['who']] = node_by_id(db, r['who'])
+                return bool(r.get('who')) and nodes[r['who']] == it.get('node')
+            newer = newer_of(items, rows, live, same_people)
         gone_before = _removed_listed(near)
-        reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer_of(items, rows, live)), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
+        reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
         left = MAX_TURNS - turns  # the rest of the removed notes, in as few turns as are left, REMOVED_SHOWN each at least
         size = max(REMOVED_SHOWN, -(-len(rest) // max(1, left)))
@@ -1208,7 +1221,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             answer['removed'] = answer['removed'] + check['removed']
         if not review_valid(answer, len(notes)):
             drop('no_answer', len(items))  # removed notes were never checked: nothing is saved and nothing counts as read
-            items, answer, failed = [], {}, 0
+            items, answer, failed, read = [], {}, 0, set()
+            incomplete = True
 
         def numbered(key):
             return {int(n) for n in (str(x).upper().lstrip('N') for x in (answer.get(key) if isinstance(answer.get(key), list) else ()) if isinstance(x, (str, int)))
@@ -1217,8 +1231,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         for n in sorted(said_before):
             drop('forgotten', 1, items[n - 1])
         listed = numbered('ended')
-        ended = {n for n in listed if n <= len(items)} - said_before
-        ended_by(notes, len(items), listed - ended, answer.get('by'))  # a note on Learning a newer one changes
+
+        def newer_evidence(n):  # a strictly newer message or note told to the same people: only that ends a new note
+            return bool(newer.get(n)) or any(scope_of(m) == scope_of(items[n - 1]) and m['at'] > items[n - 1]['at'] for m in items)
+        ended = {n for n in listed if n <= len(items) and newer_evidence(n)} - said_before
+        ended_by(notes, len(items), {n for n in listed if n > len(items)}, answer.get('by'))  # a note on Learning a newer one changes
         for n in sorted(ended):
             drop('newer_evidence', 1, items[n - 1])
         ended |= said_before
@@ -1231,8 +1248,6 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         if one is not None:  # an answer that fails its checks changes nothing: the notes stay as the owner's words have them
             items = one[0]
             drop('same_meaning', one[1]) if one[1] else None
-    incomplete = failed is not None
-    read = {r['key'] for n, b in enumerate(sent[:failed]) for r in b if n not in capped or r['key'] in capped[n]}
     if after is not None:  # the cursor passes only what was read: up to the first message no answer covered, never past it
         waiting = [(r['ingested_at'], r['id']) for r in rows if r['key'] not in read and r['key'] not in pending]
         if waiting:
@@ -1244,7 +1259,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     # what was taken and not read stays pending, also in a first pass (a turn that gave all the notes it may from one
     # message): the next pass reads it first, never skipped. A failed first pass runs again whole instead
     held = {} if incomplete and after is None else {a: [] for a in account_ids}
-    for r in rows if held else ():
+    for r in (sample if after is None else rows) if held else ():
         if r['key'] not in read and (after is None or r['key'] in pending):
             held.setdefault(r['account_id'], []).append(r['id'])
     saved, run_id = [], 'history_notes:' + timeutil.now()[:19]
@@ -1268,6 +1283,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                                    source='history:' + str(it.get('channel') or 'email'))
             if fact_id:
                 saved.append(dict(it, fact_id=fact_id, node=node))
+                if it.get('sent_at') and it['at'] != it['sent_at']:  # from an edit: its time stays with it, whatever the message says later
+                    learning_loop.state_set(db, VERSION + ':' + str(fact_id), it['at'])
                 scope = scope_of(it)
                 for old in sorted(it.get('replaces') or ()):  # what this note itself ends, with Undo (learning_loop)
                     was = facts_by.get(old)
@@ -1336,13 +1353,15 @@ def _listed(notes, newer=None):
                      for n, it in enumerate(notes, 1))
 
 
-def newer_of(items, rows, live):
-    """{n: the owner's later messages, history and live, that share most words with note n (two at most)}: what may
-    have changed or ended it."""
+def newer_of(items, rows, live, same_people):
+    """{n: the owner's strictly later messages, history and live, told to the same people as note n (same_people: its
+    one person, or only the owner's colleagues for a note for everyone), that share most words with it (two at most)}:
+    what may have changed or ended it. A client's exception never ends a rule for everyone, nor the other way round."""
     out = {}
     for n, it in enumerate(items, 1):
         mine = _stems(it['text']) | _stems(it['quote'])
-        scored = sorted(((len(mine & _stems(r['title'] + ' ' + r['text'])), r) for r in rows + live if r['occurred_at'] > it['at'] and r['id'] != it['event_id']),
+        scored = sorted(((len(mine & _stems(r['title'] + ' ' + r['text'])), r) for r in rows + live
+                         if r['occurred_at'] > it['at'] and r['id'] != it['event_id'] and same_people(it, r)),
                         key=lambda x: (-x[0], x[1]['occurred_at']))
         out[n] = [r for k, r in scored if k >= 3][:2]
     return out
@@ -1501,6 +1520,12 @@ def node_by_id(db, identifier):
     except sqlite3.OperationalError:
         found = {r[0] for r in db.execute("SELECT n.id FROM graph_nodes n, json_each(CASE WHEN json_valid(n.info) THEN n.info ELSE '{}' END,'$.identifiers') j "
                                           "WHERE n.kind='person' AND j.value=?", (identifier,))}
+    if not found and identifier.startswith('slack:'):  # a Slack member by the address their own Slack profile gives
+        try:
+            row = db.execute('SELECT email FROM identity_names WHERE identifier=? AND email IS NOT NULL', (identifier,)).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+        return node_by_id(db, 'email:' + row[0].lower()) if row and '@' in str(row[0]) else None
     return found.pop() if len(found) == 1 else None
 
 
@@ -1508,11 +1533,17 @@ def node_of(db, about, to, who=None):
     """The Graph record of who an arrangement is with: the one it was said to, by its source's own id (who:
     partner_of), when 'about' names them or is who heard it; else the person or organization 'about' names, one only,
     never a guess between two (two clients named Walter: the one the message went to, else neither); else the one it
-    was sent to. None when the Graph doesn't know them: the note then holds in its area, never everywhere."""
+    was sent to. None when the Graph doesn't know them, also when it is about who it went to, the source gives their
+    id and no record has it (a name is then never enough): the note is not kept."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_nodes'").fetchone():
         return None
     name = re.sub(r'^the\s+', '', str(about or '').strip(), flags=re.I)  # "the Pemburys"
     heard = node_by_id(db, who)
+    words = lambda text: {w.casefold() for w in re.findall(r"[^\W\d_]{3,}", str(text or ''))}  # noqa: E731
+    if who and not heard and (not name or words(name) & words(to)):  # about who it went to, whom the source names and the
+        # Graph doesn't know: never another record of that name; a mail address still says its organization
+        org = 'org:' + who.rsplit('@', 1)[-1].lower() if who.startswith('email:') else ''
+        return org if org and db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (org,)).fetchone() else None
     if heard and (not name or name.casefold() == str(to or '').strip().casefold()):
         return heard
 

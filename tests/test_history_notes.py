@@ -26,7 +26,8 @@ from machine.store.facts import history_fact  # noqa: E402
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
 ME = 'sam@acme.example'
-CONFIG = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': ME, 'boundary': 'work:acme'}], 'owner_name': 'Sam Owner'}
+CONFIG = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': ME, 'boundary': 'work:acme'}], 'owner_name': 'Sam Owner',
+          'history_notes_channels': True}  # later passes; without it, one pass per mailbox (test_without_the_flag_...)
 WALTER = 'email:walter@client.example'
 
 

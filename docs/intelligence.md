@@ -1608,12 +1608,15 @@ accountant is, how a kind of task goes. Later passes read what came in since, fr
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
 connection, or the first passes of small ones together (`first_together`, up to 40 of the owner's messages in all), so
 one review sees a rule told on two of them. A first pass reads the richest sample of a long history by design and
-leaves the rest unread; a message it took and a turn did not read stays pending on the cursor and goes first next
-time. Each pass on the
+leaves the rest unread; a message it took and a turn did not reach or read stays pending on the cursor and goes
+first next time. Only the prefix read in full counts as read: a note from a message after the first one no answer
+covered waits for the next pass. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs
 (both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
 at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
+Chats, other mail and the later passes run only with `history_notes_channels: true` (off by default, while it is
+tried out); without it, it is one pass per Gmail mailbox, as before.
 
 - Every channel the owner writes on (`READS`: every mail and chat kind in `machine/kinds.py`, so a new connector of
   either joins): email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X; not yet Intercom (a reply's own words are not yet
@@ -1656,10 +1659,9 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
 - Who heard it decides, in code alone: a note holds for everyone only when the owner told it to their own colleagues
   only, all of them known by the addresses the source gives: mail whose to, cc and bcc are all their own domain, a
   Teams one-to-one chat with such an address, a Slack DM with a member Slack vouches for
-  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect), or a Slack channel (never a group DM) of the
-  company's own (`internal_channel`: its member list as Slack listed it, `chat_groups`, every member one Slack vouches for with an
-  address on the owner's own domain, the channel not Slack Connect). The model's reading or a quote never widens it.
-  Any other group or channel never makes a rule for everyone, however well its members are known (its terms may be
+  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens it.
+  A Slack channel never does either: its member list is today's, not who heard the message when it was sent. A
+  group or channel never makes a rule for everyone, however well its members are known (its terms may be
   that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
   mixed audience never widen it.
   Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
@@ -1674,11 +1676,14 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning for the same people
   (`word_scores`; for a client, what holds with them from any connection, with its day). It
-  says which notes a later message or note ended (another number, who handles it, a preference, a one-off), and
+  says which notes a later message or note ended (another number, who handles it, a preference, a one-off; it is
+  shown only later messages told to the same people, and code takes it only with a strictly newer message or note
+  for them, so a client's exception never ends a rule for everyone), and
   rewrites the rest as a set of unique rules, each with the notes it covers. A note on Learning it says a new note
   ends (`ended` with `by`) is set aside when the new note's message is newer than that note's (`newer_than`).
 - The newer wins in code too, by when the messages were written, never by when they were read, whichever kind
-  (rule or fact) either turn called them (`newer_than`: the two messages' times when both are known, an edited Slack
+  (rule or fact) either turn called them (`newer_than`: the two messages' times in UTC when both are known; a note
+  from an edit keeps that edit's time, `history_notes_version:<fact>`, whatever later edits say; an edited Slack or Teams
   message's edit time for what its edit says (`version_at`), so a correction an hour later wins; by the day, where the same day is not
   newer, for a fact on Learning whose message is not stored), through one comparison (`changed`:
   one thing, other numbers) always for the same people (`scope_of`: everyone, or one client by their Graph node on

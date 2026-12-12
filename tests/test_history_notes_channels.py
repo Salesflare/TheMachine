@@ -44,7 +44,7 @@ ACCOUNTS = [{'id': 'slack', 'service': 'slack', 'user_id': OWNER_SLACK, 'boundar
             {'id': 'x', 'service': 'x', 'boundary': 'work:acme'},
             {'id': 'teams', 'service': 'teams', 'boundary': 'work:acme'},
             {'id': 'ic', 'service': 'intercom', 'boundary': 'work:acme'}]
-CONFIG = {'accounts': ACCOUNTS, 'owner_name': 'Sam Owner'}
+CONFIG = {'accounts': ACCOUNTS, 'owner_name': 'Sam Owner', 'history_notes_channels': True}
 WALTER = 'email:walter@client.example'
 
 
@@ -81,13 +81,13 @@ class Channels(unittest.TestCase):
         meta = {**where, 'user_id': user or (OWNER_SLACK if mine else DANA_SLACK), 'message_ts': '1.1', 'thread_ts': '1.1', **({'slack_connect': True} if connect else {})}
         return self.event('slack', 'slack.message', days, body, meta, history)
 
-    def teams(self, days, html, members, kind='group', name='Pricing'):
+    def teams(self, days, html, members, kind='group', name='Pricing', edited=None):
         """A Teams chat message of the owner's through the connector itself (connectors/teams.py message_event), as
         Graph gives it. members: {user id: (name, email)}, the chat's members list."""
         self.n += 1
         raw = {'id': str(1700000000000 + self.n), 'messageType': 'message', 'createdDateTime': (NOW - dt.timedelta(days=days)).isoformat().replace('+00:00', 'Z'),
                'from': {'user': {'id': OWNER_TEAMS, 'displayName': 'Sam Owner'}}, 'body': {'contentType': 'html', 'content': html},
-               'attachments': [], 'mentions': []}
+               'attachments': [], 'mentions': [], **({'lastEditedDateTime': (NOW - dt.timedelta(days=edited)).isoformat().replace('+00:00', 'Z')} if edited else {})}
         event = teams_source.message_event({'id': 'teams'}, {'id': '19:chat@thread.v2', 'kind': kind, 'name': name}, raw,
                                            {OWNER_TEAMS: ('Sam Owner', ME), **members}, OWNER_TEAMS)
         self.store.commit_page('teams', {}, [event])
@@ -198,7 +198,7 @@ class Channels(unittest.TestCase):
                                          'holds_for': 'Pat Mate', 'does_it': 'Pat'}]))
         self.assertEqual([(f['text'][:3], f['scope']) for f in self.facts()], [('Pat', 'with:email:pat@acme.example')])  # a group's terms: not kept; a named duty: theirs
 
-    def test_an_internal_slack_channel_is_everyones_only_when_slack_vouches_for_every_member(self):
+    def test_a_slack_channel_is_never_everyones_as_its_member_list_is_todays(self):
         people = {'U0PAT00011': ('Pat Mate', 'pat@acme.example', 0), 'U0MO000012': ('Mo Ops', 'mo@acme.example', 0),
                   'U0GUEST013': ('Gus Guest', 'gus@acme.example', 1), 'U0WALT0014': ('Walter Client', 'walter@client.example', 0),
                   'U0NOMAIL15': ('Ned Nomail', None, 0)}
@@ -217,9 +217,9 @@ class Channels(unittest.TestCase):
         with self.store.connect() as db:  # as the Slack source lists its conversations: C15 is shared with another company
             db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps({'channels': [{'id': 'C15', 'external': True}]}), 'slack'))
         self.learn('slack', self.model([{'kind': 'rule', 'text': 'Your rule: ' + r + '.', 'quote': r} for r in rules.values()]))
-        # only the channel of their own company's members, every one known and on its domain, and not shared with another
-        # company; a guest, a client, a member without an address, a channel with no member list or a shared one: not kept
-        self.assertEqual([(f['text'], f['scope']) for f in self.facts()], [('Your rule: We do not take any order under 20 guests.', 'area')])
+        # who was in a channel when the message was sent is not known (its member list is today's: a guest may have left
+        # since), so no channel makes a rule for everyone, not even one whose members today are all the company's own
+        self.assertEqual(self.facts(), [])
 
     def test_a_teams_chat_with_someone_unknown_is_never_everyones(self):
         self.teams(5, '<p>Our hourly rate for site visits is 120 euros, travel included.</p>',
@@ -424,6 +424,8 @@ class Channels(unittest.TestCase):
                   row(4, Text='', MediaType='image'),  # a photo without a caption
                   row(5, Text='Our deposit is 30 percent on every kitchen job, paid upfront.')]
         self.assertTrue(all(e['metadata']['display_text'] for e in events[:3]))
+        with self.store.connect() as db:  # the Graph knows this chat's person by their WhatsApp number
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('person:walter-wa','person','Walter Client',1,0,?)", (json.dumps({'identifiers': ['wa:32470000001']}),))
         self.store.commit_page('wa', {}, events)
         seen = []
         self.learn('wa', self.model([{'kind': 'fact', 'text': 'Your deposit is 30 percent on every kitchen job.', 'quote': 'Our deposit is 30 percent on every kitchen job'}], seen=seen))
@@ -951,6 +953,104 @@ class Channels(unittest.TestCase):
                 db.execute("UPDATE review_runs SET status='ok'")
             self.assertEqual(self.facts(), [])
             self.assertFalse(getattr(app, 'history_notes_tries', {}))  # never counted as a failure
+
+    def test_without_the_flag_only_gmail_is_read_once_as_before(self):
+        accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'boundary': 'work:acme'}, {'id': 'ol', 'service': 'outlook', 'boundary': 'work:acme'}]
+        self.in_('slack', 'wa', 'work', 'ol')
+        off = {'accounts': accounts}  # history_notes_channels not set: off
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, accounts, off), ['work'])  # no chat, no other mail: Gmail, as before
+            history_notes.set_since(db, ['work'], (NOW.isoformat(), 0))  # its pass ran
+        self.event('work', 'gmail.message', 1, 'I only send contracts as PDF, never as Word files.', {'labels': ['SENT'], 'to': 'walter@client.example'})
+        self.clock[0] = NOW + dt.timedelta(days=history_notes.WAIT_DAYS + 1)
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, accounts, off), [])  # one pass per mailbox, then never again
+            self.assertIn('work', history_notes.due(db, accounts, {**off, 'history_notes_channels': True}))
+            self.assertIn('slack', history_notes.due(db, accounts, {**off, 'history_notes_channels': True}))
+
+    def test_a_rule_for_everyone_is_never_ended_by_one_clients_exception(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('person:wanda','person','Wanda Buyer',1,0,?)", (json.dumps({'identifiers': ['wa:3260000']}),))
+        self.slack(10, 'Team: our hourly rate is 100 euros for every new client, from this month on.')
+        self.chat('wa', 'whatsapp.message', 2, 'For you the hourly rate is 50 euros for every new project, as agreed.', name='Wanda Buyer', chat_id='3260000@s.whatsapp.net')
+        self.in_('slack', 'wa')
+        seen = []
+
+        def review(prompt):
+            seen.append(prompt)
+            return {'ended': ['N1']}  # the review reads the client's later rate as ending the rule for everyone
+        self.learn('slack', self.model([{'kind': 'rule', 'text': 'Your hourly rate is 100 euros for every new client.', 'quote': 'our hourly rate is 100 euros for every new client'}],
+                                       review=review))
+        self.assertNotIn('50 euros', seen[0])  # a later message to someone else is never shown as what ended it
+        self.assertEqual([(f['text'], f['scope']) for f in self.facts()], [('Your hourly rate is 100 euros for every new client.', 'area')])
+
+    def test_a_chat_to_someone_the_graph_has_no_id_for_is_never_another_of_that_name(self):
+        self.chat('wa', 'whatsapp.message', 5, 'For you the rate stays at 90 an hour, as agreed when we started.', chat_id='3255555@s.whatsapp.net')  # named Walter Client
+        self.in_('wa')
+        found = self.learn('wa', self.model([{'kind': 'fact', 'text': 'Walter Client has a rate of 90 an hour.', 'quote': 'the rate stays at 90 an hour'}]))
+        self.assertEqual((self.facts(), found['dropped'].get('no_one_to_keep_it_to')), ([], 1))  # never the Walter the Graph knows by email
+
+    def test_a_first_pass_whose_turns_go_to_removed_notes_leaves_what_it_could_not_send_pending(self):
+        with self.store.connect() as db:
+            for n in range(history_notes.REMOVED_SHOWN * (history_notes.MAX_TURNS - 2) + 1):  # so many removed notes that one extract turn is left
+                f = history_fact(db, f'You keep receipts number {n} for tax filing.', False, False, 9100 + n, '2026-01-01', f'receipts number {n}', 'personal')
+                db.execute('UPDATE facts SET removed_at=? WHERE id=?', (NOW.isoformat(), f))
+        ids = [self.chat('wa', 'whatsapp.message', 40 - n, f'Rule {n}: we always invoice on the first working day, rule {n} of the month.') for n in range(history_notes.PER_BATCH + 1)]
+        self.in_('wa')
+        found = self.learn('wa', self.model([]))
+        self.assertEqual(found['read'], history_notes.PER_BATCH)
+        with self.store.connect() as db:
+            pending = history_notes.since(db, 'wa')['pending']
+        self.assertEqual(len(pending), 1)  # the one batch its turns didn't reach waits; never skipped
+        self.assertIn(pending[0], ids)
+
+    def test_after_a_message_no_answer_covered_nothing_counts_as_read_and_no_note_from_it_is_kept(self):
+        self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')
+        self.in_('wa')
+        self.learn('wa', self.model([]))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        for n in range(history_notes.PER_BATCH * 2):
+            self.chat('wa', 'whatsapp.message', 1, f'Rule {n}: we always invoice on the first working day, rule {n} of the month.')
+        calls = []
+
+        def full(prompt, thinking=None):  # as many notes as a turn may give, all from its second message: the first is a gap
+            calls.append(prompt)
+            if not prompt.startswith('Below are older messages'):
+                return '{"rules": [], "ended": [], "removed": []}'
+            second = re.findall(r'H(\d+) \|', prompt)[1]
+            return json.dumps({'items': [{'message': 'H' + second, 'kind': 'rule', 'text': f'You always invoice on the first working day, version {k}.',
+                                          'quote': 'we always invoice on the first working day'} for k in range(history_notes.PER_BATCH)]})
+        found = self.learn('wa', full, after=(start['at'], start['id']))
+        self.assertEqual(sum(p.startswith('Below are older messages') for p in calls), 1)  # no batch after the capped one is sent
+        self.assertEqual((found['read'], self.facts()), (0, []))  # its notes come again when the next pass reads it in order
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
+
+    def test_a_teams_edit_is_as_new_as_its_edit(self):
+        with self.store.connect() as db:
+            history_fact(db, 'Your rate for site visits is 40 euros an hour.', False, False, 9001, (NOW - dt.timedelta(days=5)).date().isoformat(), 'site visits are 40 euros an hour', 'work')
+        self.teams(30, '<p>Our rate for site visits is 50 euros an hour, travel included.</p>', {'u-pat': ('Pat Mate', 'pat@acme.example')}, kind='oneOnOne', name='Pat Mate', edited=1)
+        self.clock[0] = NOW + dt.timedelta(hours=1)  # a later pass than the one that learned the 40
+        found = self.learn('teams', self.model([{'kind': 'fact', 'text': 'Your rate for site visits is 50 euros an hour.', 'quote': 'Our rate for site visits is 50 euros an hour'}]))
+        self.assertEqual([f['text'] for f in self.facts()], ['Your rate for site visits is 50 euros an hour.'])  # its edit (an ISO time) is newer
+        self.assertIsNone(found['dropped'].get('older_than_learned'))
+
+    def test_a_note_from_an_edit_keeps_its_time_when_the_message_is_edited_again(self):
+        ts = str((NOW - dt.timedelta(days=10)).timestamp())
+        self.slack_raw(ts, 'Our hourly rate is 50 euros for every new client, from this month on.', edited=str((NOW - dt.timedelta(days=2)).timestamp()))
+        self.in_('slack')
+        self.learn('slack', self.model([{'kind': 'fact', 'text': 'Your hourly rate is 50 euros for every new client.', 'quote': 'Our hourly rate is 50 euros for every new client'}]))
+        with self.store.connect() as db:
+            cursor = history_notes.since(db, 'slack')
+        self.clock[0] = NOW + dt.timedelta(hours=2)
+        self.slack_raw(ts, 'See the pricing page for our rates, it has all of them.', edited=str((NOW - dt.timedelta(days=1)).timestamp()))  # its rate edited out
+        self.slack_raw(str((NOW - dt.timedelta(days=5)).timestamp()), 'Our hourly rate is 45 euros for every new client, as of today.')  # older history, in later
+        self.clock[0] = NOW + dt.timedelta(days=history_notes.WAIT_DAYS + 1)
+        found = self.learn('slack', self.model([{'kind': 'fact', 'text': 'Your hourly rate is 45 euros for every new client.', 'quote': 'Our hourly rate is 45 euros for every new client'}]),
+                           after=(cursor['at'], cursor['id']))
+        self.assertEqual([f['text'] for f in self.facts()], ['Your hourly rate is 50 euros for every new client.'])  # written 2 days ago, never redated to 10
+        self.assertEqual(found['dropped'].get('older_than_learned'), 1)
 
     def test_a_connection_a_teammate_shared_or_with_signals_off_is_never_read(self):
         accounts = [{'id': 'wa', 'service': 'whatsapp', 'shared': True}, {'id': 'tg', 'service': 'telegram', 'signals': False}]
