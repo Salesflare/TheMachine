@@ -876,41 +876,50 @@ def held(store, account_id):
     return out
 
 
-def forget_pages(store, account, page_ids, at, kept_state):
+PAGE_MAPS = ('texts', 'tasks', 'asked', 'edits')  # the checkpoint's maps by page id
+
+
+def forget_pages(store, account, page_ids, at, state, local=()):
     """Everything this connection kept about pages Notion says are gone (page_gone): its text, meeting records, task,
-    comments and heads-ups become tombstones, committed now whatever the rest of the run does, so their text, earlier
-    versions and vectors go (Store.commit_page). This account's only. kept_state: the sync's maps by page id."""
+    comments and heads-ups become tombstones, so their text, earlier versions and vectors go (Store.commit_page). This
+    account's only. Committed now whatever the rest of the run does, with the checkpoint as it was saved (`state`)
+    less those pages (its maps, and a cycle's pending snapshot, which would bring a task back), so no later run brings
+    them back from it. local: the run's own copies of the maps, those pages taken out too."""
     gone = {plain_id(p) for p in page_ids} - {''}
-    if not gone:
-        return
-    for mapping in kept_state:
+    for mapping in [*local, *[state[k] for k in PAGE_MAPS if isinstance(state.get(k), dict)]]:
         for page_id in gone:
             mapping.pop(page_id, None)
-    rows = [row for page_id, found in held(store, account['id']).items() if page_id in gone for row in found]
-    if rows:
-        store.commit_page(account['id'], None, [{
-            'account_id': account['id'], 'source_id': source_id, 'kind': kind, 'occurred_at': at, 'title': '', 'body': '',
-            'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True} for kind, source_id in rows], record_sync=False)
+    if isinstance(state.get('cycle'), dict) and state['cycle'].get('pending'):
+        state['cycle'] = {**state['cycle'], 'pending': [p for p in state['cycle']['pending'] if plain_id(p.get('id')) not in gone]}
+    rows = [row for page_id, found in held(store, account['id']).items() if page_id in gone for row in found] if gone else []
+    store.commit_page(account['id'], state, [{
+        'account_id': account['id'], 'source_id': source_id, 'kind': kind, 'occurred_at': at, 'title': '', 'body': '',
+        'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True} for kind, source_id in rows], record_sync=False)
 
 
-def recheck(store, source, account, state, at, kept_state):
+def recheck(store, source, account, state, at, local):
     """RECHECK_PAGES kept pages asked for again (page_gone), in turn from where the last run stopped: unsharing a page
-    changes no edit time, so the search never brings it back to say so. Those gone are forgotten (forget_pages), even
-    when a later ask fails. A 403 stops the round where it is, for a later run."""
+    changes no edit time, so the search never brings it back to say so. Those gone are forgotten (forget_pages) and
+    where the round got is saved with them, even when a later ask or the rest of the sync fails: a failed ask is asked
+    first next time, and its 429 waits Notion's Retry-After (the sync's own retry). A 403 stops the round where it is,
+    for a later run. Returns the pages found gone."""
     pages = sorted(held(store, account['id']))
     after = str(state.get('recheck') or '')
     turn = ([p for p in pages if p > after] + [p for p in pages if p <= after])[:RECHECK_PAGES]
     gone = []
+    if not turn:
+        return set()
     try:
         for page_id in turn:
             found = page_gone(source, page_id)
             if found is None:
-                return
+                break
             if found:
                 gone.append(page_id)
             state['recheck'] = page_id
     finally:
-        forget_pages(store, account, gone, at, kept_state)
+        forget_pages(store, account, gone, at, state, local)
+    return set(gone)
 
 
 def sync(store, config, account, helpers):
@@ -928,11 +937,13 @@ def sync(store, config, account, helpers):
     source.bots = set(state.get('bots') or ())
     asked, tasks, edits = dict(state.get('asked') or {}), dict(state.get('tasks') or {}), dict(state.get('edits') or {})
     texts = dict(state.get('texts') or {})
-    recheck(store, source, account, state, now.isoformat(), (texts, tasks, asked, edits))
+    gone = recheck(store, source, account, state, now.isoformat(), (texts, tasks, asked, edits))
+    cycle = dict(state.get('cycle') or cycle)  # its pending snapshot without the pages just found gone
     # A cycle whose search reached its end only works through what it left pending: searching again would bring back
     # the pages already read and keep the queue full for ever
     found, cursor = ([], None) if cycle.get('searched') else source.pages(start, cycle.get('cursor'))
     pending = list(cycle.get('pending') or []) + [p for p in found if plain_id(p['id']) not in {plain_id(q['id']) for q in cycle.get('pending') or []}]
+    pending = [p for p in pending if plain_id(p['id']) not in gone]  # found gone this run: never read back in
     work, rest = pending[:MAX_PAGES], pending[MAX_PAGES:]
     schemas, events, reads = {}, [], 0
     with store.connect() as db:  # pages history brought in (history_page): kept current, and the owner's fresh edit is news
@@ -942,7 +953,7 @@ def sync(store, config, account, helpers):
     for n, page in enumerate(work):
         page_id = plain_id(page['id'])
         if page.get('in_trash') or page.get('archived'):  # in the trash: what it said goes, now
-            forget_pages(store, account, [page_id], now.isoformat(), (texts, tasks, asked, edits))
+            forget_pages(store, account, [page_id], now.isoformat(), state, (texts, tasks, asked, edits))
             continue
         title = page_title(page) or 'Untitled'
         link = str(page.get('url') or '')
@@ -988,7 +999,7 @@ def sync(store, config, account, helpers):
                     raise
                 read, made = None, None  # deleted, or no longer shared with the integration, since it was listed
                 if page_gone(source, page_id):  # the page itself, asked once more: never a block or a capability's 403
-                    forget_pages(store, account, [page_id], now.isoformat(), (texts, tasks, asked, edits))
+                    forget_pages(store, account, [page_id], now.isoformat(), state, (texts, tasks, asked, edits))
                     continue
             if made is not None:
                 if why == 'added':

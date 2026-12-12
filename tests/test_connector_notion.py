@@ -707,12 +707,55 @@ class NotionTests(unittest.TestCase):
         self.assertEqual((caught.exception.status, caught.exception.retry_after), (429, 60))
         self.assert_forgotten(MINE)  # confirmed before the 429: kept forgotten
         self.assertEqual(self.kept_pages(), {THEIRS, TASK})
-        self.assertEqual(self.store.checkpoint(self.account['id'])['recheck'], TASK)  # the round's place didn't move
+        self.assertEqual(self.store.checkpoint(self.account['id'])['recheck'], MINE)  # saved up to the last ask done:
+        asked = len(self.api.requests)  # the one that failed comes first next time
+        with self.assertRaises(sources.SourceError):
+            self.sync()
+        self.assertEqual([p for m, p in self.api.requests[asked:] if m == 'GET' and p.startswith('pages/')][0], f'pages/{THEIRS}')
         for status in (500, 502):
             self.api.fail[('GET', f'pages/{THEIRS}', None)] = status
             with self.assertRaises(sources.SourceError):
                 self.sync()
             self.assertEqual(self.kept_pages(), {THEIRS, TASK})
+
+    def test_a_task_found_gone_never_comes_back_from_the_cycles_pending_snapshot(self):
+        # A cycle left pages pending (their search answers as they were then); the recheck finds the task unshared. Its
+        # snapshot must not bring the task back, in this run or, after a failure later in it, the next one.
+        self.sync()
+        self.sync()
+        state = dict(self.store.checkpoint(self.account['id']))
+        state['cycle'] = {'at': NOW, 'cursor': None, 'searched': True, 'pending': [copy.deepcopy(self.api.pages[TASK]),
+                                                                                  copy.deepcopy(self.api.pages[MINE])]}
+        self.store.commit_page(self.account['id'], state, [], record_sync=False)
+        self.remember()
+        self.api.pages.pop(TASK)
+        self.api.fail[('GET', f'pages/{TASK}', None)] = 404
+        self.api.fail[('GET', 'comments', None)] = 429  # the rest of this run fails after the recheck
+        with self.assertRaises(sources.SourceError):
+            self.sync()
+        self.assert_forgotten(TASK)
+        kept = self.store.checkpoint(self.account['id'])
+        self.assertEqual([notion.plain_id(p['id']) for p in kept['cycle']['pending']], [MINE])
+        self.assertNotIn(TASK, kept.get('tasks') or {})
+        del self.api.fail[('GET', 'comments', None)]
+        self.sync()
+        self.assert_forgotten(TASK)
+        self.assertNotIn(TASK, self.kept_pages())
+
+    def test_the_recheck_moves_on_even_when_the_search_keeps_failing(self):
+        self.sync()
+        self.sync()
+        self.remember()
+        self.api.pages.pop(TASK)
+        self.api.fail[('GET', f'pages/{TASK}', None)] = 404  # last in turn
+        self.api.fail[('POST', 'search', None)] = 429  # every run's search: Notion asks to slow down
+        with patch.object(notion, 'RECHECK_PAGES', 1):
+            for _ in range(3):
+                with self.assertRaises(sources.SourceError) as caught:
+                    self.sync()
+                self.assertEqual(caught.exception.status, 429)
+        self.assert_forgotten(TASK)
+        self.assertEqual(self.kept_pages(), {MINE, THEIRS})
 
     def test_another_accounts_copy_of_the_same_page_stays(self):
         self.sync()
