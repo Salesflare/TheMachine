@@ -30,7 +30,7 @@ As mensagens da tarefa continuam aqui. Uma lista chamada **The Machine** que já
 
 O Microsoft To Do não aceita instruções de outros apps. Por isso, as cópias que precisam da sua atenção são marcadas como importantes, e as que estão aguardando ou adiadas não. Ordene uma lista por importância para vê-las no topo. Se você alterar a importância, ela permanece assim até a tarefa ser movida.
 
-Quando você adia uma tarefa, a cópia continua aberta e é movida para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia recebe a categoria **Waiting** e é movida para quando chegar a hora de fazer follow-up. O prazo original continua na tarefa na The Machine. Suas próprias notas permanecem como você as escreveu.
+Quando você adia uma tarefa, a cópia continua aberta e é movida para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia recebe a categoria **Aguardando** e é movida para quando chegar a hora de fazer follow-up. O prazo original continua na tarefa na The Machine. Suas próprias notas permanecem como você as escreveu.
 
 Uma cópia mantida para uma notificação agendada continua aberta e recebe essa data até a tarefa ser concluída ou o período de espera terminar. Nos outros casos, uma tarefa que parece concluída é marcada como concluída no Microsoft To Do e é reaberta se voltar. Um novo título definido aqui também é aplicado à cópia, a menos que você tenha alterado o título no Microsoft To Do desde então. Nesse caso, o título que você definiu lá prevalece.
 

@@ -30,7 +30,7 @@ Die Nachrichten zur Aufgabe bleiben hier. Eine Liste namens **The Machine** wird
 
 Microsoft To Do kann keine Reihenfolge von anderen Apps übernehmen. Deshalb sind Kopien von Aufgaben, für die du etwas tun musst, als wichtig markiert. Wartende und zurückgestellte Aufgaben sind es nicht. Sortiere eine Liste nach Wichtigkeit, damit sie oben angezeigt werden. Änderst du die Wichtigkeit selbst, bleibt sie so, bis die Aufgabe verschoben wird.
 
-Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder ansteht. Wartet sie auf andere, erhält ihre Kopie die Kategorie **Wartet** und wird auf den Zeitpunkt verschoben, an dem du nachfragen solltest. Die ursprüngliche Frist bleibt bei der Aufgabe in The Machine. Deine eigenen Notizen bleiben unverändert.
+Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder ansteht. Wartet sie auf andere, erhält ihre Kopie die Kategorie **Wartend** und wird auf den Zeitpunkt verschoben, an dem du nachfragen solltest. Die ursprüngliche Frist bleibt bei der Aufgabe in The Machine. Deine eigenen Notizen bleiben unverändert.
 
 Eine Kopie, die für eine geplante Benachrichtigung zurückgehalten wird, bleibt offen und erhält dieses Datum, bis die Aufgabe geschlossen wird oder die Zurückhaltung endet. Andernfalls wird eine Aufgabe, die als erledigt gilt, in Microsoft To Do abgehakt und wieder geöffnet, wenn sie erneut ansteht. Ein neuer Titel hier wird auch für die Kopie übernommen, es sei denn, du hast den Titel inzwischen in Microsoft To Do geändert. Dann bleibt deine Änderung erhalten.
 
