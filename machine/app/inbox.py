@@ -8,8 +8,10 @@ own reason for no to-do (analyses.whys, review_whys), kept with each review for 
 
 Waiting on me and Waiting on them go by what the review judged, never by who wrote last (waits): a thread waits on them
 when an open to-do on it waits on someone else (Waiting on others, machine.cards.waits_on_others) or someone there
-promised the owner something still open; it waits on the owner when an open to-do on it is theirs to do (For you, or
-Later) or they promised something there still open. A message no check has read yet waits on nobody. The two only
+promised the owner something still open; it waits on the owner when an open to-do on it is theirs to do (For you)
+or they promised something there still open. A to-do under Later waits on nobody until it comes back: when
+such to-dos are all a conversation has, it is a snoozed one, under Snoozed and out of Inbox, To do, Waiting and their
+counts (_owed), like one the owner snoozed here. A message no check has read yet waits on nobody. The two only
 filter: a row there is All's row, its newest message and the To-do line under it when a to-do came of it. They read
 only the threads an open to-do or promise is on (_candidates), never every message.
 
@@ -184,7 +186,7 @@ def _todos(db, ids, current):
     if not keys:
         return []
     rows = [dict(r) for r in db.execute(
-        'SELECT id,title,status,event_ids,outcome,handled_hint,resume_status,created_at FROM suggestions '
+        'SELECT id,title,status,event_ids,outcome,handled_hint,resume_status,snoozed_until,created_at FROM suggestions '
         f'WHERE status IN {todo_states.sql(todo_states.OPEN)} AND id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
         (json.dumps(sorted(keys)),))]
     sides = [(r, _side(r)) for r in rows]
@@ -199,6 +201,61 @@ def _side(todo):
     if todo['status'] == todo_states.SNOOZED:
         todo = {**todo, 'status': todo['resume_status'] or todo_states.PENDING}
     return None if machine_cards.looks_done(todo) else 'them' if machine_cards.waits_on_others(todo) else 'me'
+
+
+FOREVER = '9999-12-31T23:59:59+00:00'  # a Later with no wake time: sorts last under Snoozed
+
+
+def _asleep(todo, stamp):
+    """A to-do under Later that has not come back yet."""
+    return todo['status'] == todo_states.SNOOZED and not (todo.get('snoozed_until') and todo['snoozed_until'] <= stamp)
+
+
+def _owed(db, ids, current):
+    """What these messages' conversation owes: (open to-dos, promise sides, waits, later). waits: the sides an awake
+    to-do or an open promise is on, the one rule To do, Waiting and their counts go by. A to-do under Later waits on
+    nobody until it comes back. later: the earliest wake time when such to-dos are all the conversation has, so it
+    sits under Snoozed (None otherwise)."""
+    stamp = current.isoformat()
+    todos = _todos(db, ids, current)
+    promises = _promised(db, ids)
+    waits = {side for todo, side in todos if not _asleep(todo, stamp)} | promises
+    asleep = [todo['snoozed_until'] or FOREVER for todo, _ in todos if _asleep(todo, stamp)]
+    return todos, promises, waits, (min(asleep) if asleep and not waits else None)
+
+
+def _event_ids(text):
+    try:
+        return {int(i) for i in json.loads(text or '[]') if str(i).isdigit()}
+    except (TypeError, ValueError):
+        return set()
+
+
+def _later_threads(db, accounts, kinds, current, before=None):
+    """The open conversations whose only work is under Later (_owed's later), as Snoozed lists them: their newest
+    message with 'until', by (until, id), after before. A conversation the owner snoozed or marked done in the Inbox
+    goes by that instead (inbox_state)."""
+    stamp = current.isoformat()
+    ids = set()
+    for (text,) in db.execute('SELECT event_ids FROM suggestions WHERE status=? AND (snoozed_until IS NULL OR snoozed_until>?)',
+                              (todo_states.SNOOZED, stamp)):
+        ids |= _event_ids(text)
+    out, seen = [], set()
+    for anchor in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                             (json.dumps(sorted(ids)),)):
+        if anchor['kind'] not in kinds or anchor['account_id'] not in accounts:
+            continue
+        thread = thread_id(_key(anchor, _meta(anchor)))
+        if thread in seen:
+            continue
+        seen.add(thread)
+        if inbox_state.status(inbox_state.get(db, thread), stamp) != 'open' or not (latest := _latest(db, anchor)):
+            continue
+        row, meta, _ = latest
+        until = _owed(db, _thread_ids(db, row, meta), current)[3]
+        if until and (before is None or (until, row['id']) > tuple(before)):
+            out.append({**dict(row), 'until': until})
+    return sorted(out, key=lambda r: (r['until'], r['id']))
 
 
 def _promised(db, ids):
@@ -246,13 +303,12 @@ def outcome(db, row, mine, ids, current):
     - done / dismissed: the newest Salesflare email's to-do was completed or marked not needed;
     - unchecked: not read by a check (older history, or still waiting for one);
     - none: a check read it and made no to-do, with its reason when it gave one worth showing.
-    waits: who the thread waits on, 'me' and/or 'them' (the module's rule: an open to-do on that side, or an open
-    promise), left out when nobody. Only Waiting on me / on them go by it: their rows are All's rows, the same words."""
-    todos = _todos(db, ids, current)
-    promises = _promised(db, ids)
-    waits = {side for _, side in todos} | promises
+    waits: who the thread waits on, 'me' and/or 'them' (the module's rule: an awake open to-do on that side, or an open
+    promise), left out when nobody. Only Waiting on me / on them go by it: their rows are All's rows, the same words.
+    later: when to-dos under Later are all it has, the earliest wake time (_item puts the row under Snoozed)."""
+    todos, promises, waits, later = _owed(db, ids, current)
     found = _state(db, row, mine, todos, promises)
-    return {**found, 'waits': sorted(waits)} if waits else found
+    return {**found, 'waits': sorted(waits)} if waits else {**found, 'later': later} if later else found
 
 
 def _state(db, row, mine, todos, promises):
@@ -304,9 +360,12 @@ def who_with(db, row, meta, mine, names=None):
 def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None):
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
     state = inbox_state.status(saved, current.isoformat())
-    found = {**outcome(db, row, mine, _thread_ids(db, row, meta), current),
-              'thread': thread_id(key), 'conversation_state': state,
-              **({'snoozed_until': saved['until']} if state == 'snoozed' else {})}
+    found = outcome(db, row, mine, _thread_ids(db, row, meta), current)
+    later = found.pop('later', None)
+    until = saved['until'] if state == 'snoozed' else later if state == 'open' else None
+    state = 'snoozed' if until else state  # its only work is under Later: a snoozed conversation
+    found = {**found, 'thread': thread_id(key), 'conversation_state': state,
+             **({'snoozed_until': until} if until and until != FOREVER else {})}
     return row, meta, mine, found
 
 
@@ -355,6 +414,8 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         ids, values, raw = _open_threads(db)
     if active_filter:
         rows = inbox_state.latest(db, show, picked_ids, kinds, before, stamp)
+        if show == 'snoozed' and kinds and picked:  # and the conversations whose only work is under Later
+            rows = heapq.merge(rows, _later_threads(db, picked_ids, kinds, current, before), key=lambda r: (r['until'], r['id']))
     elif waits_filter:
         may = _may(ids, values)
         rows = _candidates(db, picked_ids, kinds, before, ids, raw) if kinds and picked else ()
@@ -392,6 +453,8 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         if before and not active_filter and 'sort_at' not in row.keys() and _shown_before(db, row, meta, before):
             continue
         item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved)
+        if show == 'inbox' and item[-1]['conversation_state'] != 'open':  # its only work is under Later: Snoozed's
+            continue
         if not waits_filter or show in item[-1].get('waits', ()):
             items.append(item)
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
@@ -410,6 +473,7 @@ def _counts(db, accounts, kinds, current, ids):
     stamp = current.isoformat()
     counts['snoozed'] = sum(last_word(r['kind'], _meta(r), r['title'])
                             for r in inbox_state.latest(db, 'snoozed', accounts, kinds, after=stamp))
+    counts['snoozed'] += len(_later_threads(db, accounts, kinds, current))
     seen = set()
     for anchor in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
                              (json.dumps(sorted(ids)),)):
@@ -422,7 +486,7 @@ def _counts(db, accounts, kinds, current, ids):
         if inbox_state.status(inbox_state.get(db, thread), stamp) == 'open' and (latest := _latest(db, anchor)):
             row, meta, _ = latest
             evidence = _thread_ids(db, row, meta)
-            for side in {side for _, side in _todos(db, evidence, current)} | _promised(db, evidence):
+            for side in _owed(db, evidence, current)[2]:  # the rows' own rule (outcome's waits)
                 counts[side] += 1
     return counts
 
@@ -442,10 +506,7 @@ def _open_threads(db):
     thread (_thread_ids only finds messages with the row's own value)."""
     ids = {r[0] for r in db.execute("SELECT event_id FROM promises WHERE status='open'")}
     for (text,) in db.execute('SELECT event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(todo_states.OPEN),)):
-        try:
-            ids |= {int(i) for i in json.loads(text or '[]') if str(i).isdigit()}
-        except (TypeError, ValueError):
-            continue
+        ids |= _event_ids(text)
     raw = []
     for r in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):
         meta = _meta(r)
@@ -599,6 +660,13 @@ class InboxApp:
                 due = machine_cards.snooze_due(todos[0]['due'], todos[0]['due_at'], work) if todos else None
                 return {'choices': machine_cards.snooze_choices(work) + ([due] if due else []),
                         'until': saved['until'] if status == 'snoozed' else None}
+            if choice == 'reopen' and status == 'open':  # snoozed by its to-dos under Later alone (_later_threads)
+                asleep = linked(db, row, (todo_states.SNOOZED,))
+                if not asleep:
+                    raise OwnerError(i18n.t('This conversation has changed.'))
+                for todo in asleep:
+                    self.store.wake_snoozed_todo(db, todo['id'], stamp, incoming=True)
+                return {'status': 'open'}
             if choice in ('undo', 'reopen'):
                 if not saved or (choice == 'undo' and (args.get('undo') != saved['id'] or
                         dt.datetime.fromisoformat(stamp) - dt.datetime.fromisoformat(saved['at']) > dt.timedelta(minutes=5))):
