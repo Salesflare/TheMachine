@@ -34,6 +34,8 @@ A to-do's **Snooze** also snoozes its conversation. When every open to-do of a c
 
 When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. In the Inbox, the conversation is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
 
+An opened conversation shows what you did with it between its messages, at the time it happened: "Snoozed until Wed 15:11", "Back from snooze", "Unsnoozed it", "Marked done", "Reopened it" and "Not needed". This covers its to-dos too, wherever you made the choice: the dashboard, Telegram, a connected AI or your task app ("Done in Todoist"). A change your task app repeats shows once.
+
 A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.

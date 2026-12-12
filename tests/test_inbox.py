@@ -13,7 +13,7 @@ import graph
 import timeutil
 from seams import patch_everywhere
 
-from machine.app import inbox
+from machine.app import inbox, inbox_timeline
 from machine import todo_states
 from machine.store import inbox_threads, review, sent_echo
 from pinned import pinned
@@ -254,6 +254,60 @@ class Inbox(unittest.TestCase):
                 back = self.page(show=show, current=clock.at)['items'][0]
                 self.assertEqual((back['id'], back['snoozed_at']), (first, NOW.isoformat()))
             self.assertEqual(self.kinds(current=clock.at), [first, other])
+
+    def marks(self, event, clock):
+        with self.store.connect() as db:
+            return [(m['kind'], m['at'], m.get('until'), m.get('via')) for m in inbox_timeline.marks(db, event, clock.at.isoformat())]
+
+    def test_an_opened_conversation_lists_what_the_owner_did_with_it_when_it_happened(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Inspect the form', 'one', 300))
+            taken = self.move(first, 'snooze', snooze_option='2h')
+            self.move(first, 'undo', undo=taken['undo'])  # taken back at once: neither line
+            self.assertEqual(self.marks(first, clock), [])
+            snoozed = self.move(first, 'snooze', snooze_option='2h')
+            self.assertEqual(self.marks(first, clock), [('snoozed', NOW.isoformat(), snoozed['until'], None)])
+            clock.move(hours=2, minutes=5)
+            back = [('snoozed', NOW.isoformat(), snoozed['until'], None), ('back', snoozed['until'], None, None)]
+            self.assertEqual(self.marks(first, clock), back)
+            self.move(first, 'done')
+            done_at = clock.at.isoformat()
+            clock.move(minutes=5)
+            self.move(first, 'reopen')
+            self.assertEqual(self.marks(first, clock), [*back, ('done', done_at, None, None), ('reopened', clock.at.isoformat(), None, None)])
+            clock.move(minutes=5)
+            self.move(first, 'snooze', snooze_option='2h')
+            clock.move(minutes=5)
+            self.move(first, 'reopen')  # brought back before it ran out: Unsnoozed, never Back from snooze
+            self.assertEqual([m[0] for m in self.marks(first, clock)][-2:], ['snoozed', 'unsnoozed'])
+            other, = self.add(chat('Unrelated', 'two', 5))
+            self.assertEqual(self.marks(other, clock), [])
+
+    def test_conversation_lines_take_its_todos_decisions_from_every_surface_once(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Please check the order', 'one', 300))
+            todo = self.todo(first)
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')  # mirrored in the Inbox: one line
+            lines = self.marks(first, clock)
+            self.assertEqual([(m[0], m[3]) for m in lines], [('snoozed', None)])
+            self.assertTrue(lines[0][2])
+            clock.move(minutes=10)
+            self.store.decide(todo, 'accept', '', 'wake', 'dashboard')
+            clock.move(minutes=10)
+            for n in range(3):  # a task app echoing one change: one line, in its own words
+                self.store.decide(todo, 'complete', '', f'task-done:{n}', 'todoist')
+                clock.move(seconds=5)
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reopen', '', 'task-reopen:1', 'todoist')
+            clock.move(minutes=10)
+            self.store.decide(todo, 'complete', '', 'done-check:x', 'assistant')  # The Machine by itself: no line
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reopen', '', 'back', 'dashboard')
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reject', 'Handled elsewhere', 'gone', 'telegram')
+            kinds = [(m[0], m[3]) for m in self.marks(first, clock)]
+            self.assertEqual(kinds, [('snoozed', None), ('unsnoozed', None), ('done', 'Todoist'), ('reopened', 'Todoist'),
+                                     ('not_needed', None)])  # reopened again after The Machine's own close: one line
 
     def test_synced_sent_reply_updates_a_snoozed_conversation_without_waking_it(self):
         with pinned(NOW) as clock:

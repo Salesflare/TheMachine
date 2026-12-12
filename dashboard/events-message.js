@@ -92,6 +92,16 @@ const isChat=o=>typeof o?.chat==='string';
 const chatTitle=o=>o.dm&&o.chat?t('DM with {}',o.chat):o.chat||'';
 const THREAD_PAUSE=10*6e4;
 // A reaction whose message isn't shown: one short line, never the whole message again
+// What the owner did with the conversation (api/originals' around.marks, machine/app/inbox_timeline.py): a centered line
+// between its messages when it happened, as a chat app's, worded as the to-do chat's taps (CHAT_TAPS) and never "You …";
+// a task app's own words name it ("Done in Todoist"). A snooze says until when, in the owner's own time format.
+const MARK_TEXT={snoozed:'Snoozed it',back:'Back from snooze',unsnoozed:'Unsnoozed it',done:'Marked done',reopened:'Reopened it',not_needed:'Not needed'},
+ MARK_VIA={snoozed:'Snoozed in {}',unsnoozed:'Brought back in {}',done:'Done in {}',reopened:'Reopened in {}'};
+const markLine=(o,band)=>html`<p class="convo-mark${band?' convo-band':''}" data-mark="${o.mark}"><span>${o.until?t('Snoozed until {}',fmtDHM(o.until,{weekday:'short',day:'numeric',month:'short'})):o.via&&MARK_VIA[o.mark]?t(MARK_VIA[o.mark],o.via):t(MARK_TEXT[o.mark])} · <time datetime="${o.occurred_at}">${fmtHM(Date.parse(o.occurred_at))}</time></span></p>`;
+// the lines among messages from first on (none before the oldest one shown: older messages may sit between)
+const marksAmong=(c,first,from)=>(c.marks||[]).filter(x=>Date.parse(x.at)>=from).map(x=>({mark:x.kind,until:x.until,via:x.via,occurred_at:x.at,kind:first.kind,chat:first.chat}));
+// an email's reply window draws lines of its own (markThread, events-reply-marks.js) once it has some
+new MutationObserver(()=>{const d=$('#send-dialog'),c=typeof sendDraft<'u'&&around.get('event='+sendDraft?.event);if(d.ctx?.mails&&c?.marks?.length)lazyRun('replymarks',()=>markThread(d))}).observe($('#send-dialog'),{childList:true,subtree:true});
 const rxLine=o=>{const r=o.react,w=sender(o.from);return html`<p class="convo-day"><span translate="no">${r.said?t('{} reacted {} to “{}”',w,r.emoji,r.said):t('{} reacted {}',w,r.emoji)}</span></p>`};
 // A reaction is a badge on its message, or one short line (reactsIn, events-reactions.js)
 function convSaid(o,text){
@@ -107,7 +117,7 @@ const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const isMain=o=>main.includes(o.event_id);
-const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
@@ -118,7 +128,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
  if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
  inThread||=!!o.thread;plain||=!inThread;
- if(o.react){days.at(-1).turns.push({line:rxLine(o)});prev=null;continue}
+ if(o.react||o.mark){days.at(-1).turns.push({line:o.mark?markLine(o):rxLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
  const say=html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
@@ -139,7 +149,10 @@ const earlierButton=()=>html`<button type="button" class="link convo-earlier" da
 const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
  const a=c.after.filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
- return {before:b.filter(o=>k.has(o)),after:a.filter(o=>k.has(o)),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
+ // what the owner did, in place (an email's reply window places them itself: markThread)
+ const f=list[0]||{},at=Date.parse(f.occurred_at),by=(x,y)=>Date.parse(x.occurred_at)-Date.parse(y.occurred_at),
+  m=isChat(f)||!$('#send-dialog').open?marksAmong(c,f,Math.min(...[...b,f].map(o=>Date.parse(o.occurred_at)))):[];
+ return {before:b.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)<at)).sort(by),after:a.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)>=at)).sort(by),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
 async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;if(!c||from==null)return;
  button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  // what was in view stays in view
@@ -148,6 +161,6 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
 // a folded nearby email's first words, on one line
-function emailRow(o,i){if(o.react)return rxLine(o);
+function emailRow(o,i){if(o.mark)return markLine(o);if(o.react)return rxLine(o);
  const peek=String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);
  return html`<details class="email email-near${o.own?' email-main':''}" data-msg="${i}"${o.own?' open':''}><summary>${sender(o.from)||kindLabel(o.kind)} · ${mailDay(o.occurred_at)}${peek?html`<span class="email-peek">${peek}</span>`:''}</summary>${messageHTML(o,'',i)}</details>`}
