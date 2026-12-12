@@ -316,7 +316,9 @@ def metadata_page(row, offset):
         length = int(length * 0.7)
 
 
+# Told back to the agent (model-facing, like READ_IDS), never shown on the dashboard
 READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
+READ_QUERY = 'query is words to search for, as text'
 
 
 def read_args(args):
@@ -334,7 +336,7 @@ def read_args(args):
     if isinstance(query, list) and all(isinstance(q, str) for q in query):
         args['query'] = ' '.join(query)
     elif query is not None and not isinstance(query, str):
-        raise ValueError('query is words to search for, as text')
+        raise ValueError(READ_QUERY)
     return args
 
 
