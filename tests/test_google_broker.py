@@ -171,6 +171,37 @@ class Broker(unittest.TestCase):
             self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch', other)
         self.assertFalse(google_api.same_mailbox('a.lex@acme.test', 'alex@acme.test'))  # dots matter outside Gmail
 
+    def test_a_changed_gmail_address_connects_when_the_mailbox_keeps_the_sign_in_address(self):
+        """Gmail lets an owner change their address and keeps the old one as a send-as alias; Google's sign-in can still
+        name the account by the old one. The connect learns the new address as the account's `mailbox` only when that
+        mailbox lists the sign-in address among its send-as addresses; the Gmail, primary calendar and send checks then
+        accept it. A mailbox without that tie is someone else's: refused, nothing learned."""
+        profile = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
+        send_as = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs'
+        primary = 'https://www.googleapis.com/calendar/v3/calendars/primary'
+        self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
+        self.fake.google[profile] = (200, {'emailAddress': 'NewName@gmail.com', 'historyId': '7'})
+        self.fake.google[primary] = (200, {'id': 'newname@gmail.com'})
+        gmail = {**self.account, 'email': 'old.name@gmail.com'}
+        calendar = {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
+        for account in (gmail, calendar):  # no send-as list (or no tie in it): refused
+            self.assertEqual(onboarding.check(self.config, dict(account)), 'account_identity_mismatch')
+            self.fake.google[send_as] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com'}, {'sendAsEmail': 'other@acme.test'}]})
+            refused = dict(account)
+            self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch')
+            self.assertNotIn('mailbox', refused)
+            del self.fake.google[send_as]
+        self.fake.google[send_as] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com'}, {'sendAsEmail': 'Old.Name@gmail.com'}]})
+        for account in (gmail, calendar):
+            connected = dict(account)
+            self.assertIsNone(onboarding.check(self.config, connected))
+            self.assertEqual(connected['mailbox'], 'newname@gmail.com')
+        self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'transport': 'gog'}))  # only through the broker
+        # once learned, every later read still checks: the sign-in address or that mailbox, nothing else
+        self.assertTrue(google_api.is_account_mailbox('old.name@gmail.com', connected))
+        self.fake.google[profile] = (200, {'emailAddress': 'someone@gmail.com', 'historyId': '7'})
+        self.assertEqual(onboarding.check(self.config, {**gmail, 'mailbox': 'newname@gmail.com'}), 'account_identity_mismatch')
+
 
 if __name__ == '__main__':
     unittest.main()

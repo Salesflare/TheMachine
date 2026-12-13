@@ -47,7 +47,7 @@ class Gmail:
 
     def profile(self):
         profile = self.get('profile')
-        if not google_api.same_mailbox(profile.get('emailAddress'), self.account['email']):
+        if not google_api.is_account_mailbox(profile.get('emailAddress'), self.account):
             raise SourceError('account_identity_mismatch')
         if not profile.get('historyId'):
             raise SourceError('missing_history_id')

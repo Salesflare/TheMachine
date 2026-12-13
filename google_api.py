@@ -234,6 +234,35 @@ def same_mailbox(one, other):
     return mailbox(one) == mailbox(other)
 
 
+def is_account_mailbox(found, account):
+    """Whether the address Gmail (or the primary calendar) answers with is this account's: its sign-in address, or the
+    mailbox address its connect saw for that sign-in (`mailbox`). Gmail lets an owner change their address and keeps
+    the old one as an alias, and Google's sign-in can still name the account by the old one."""
+    return same_mailbox(found, account.get('email')) or bool(account.get('mailbox')) and same_mailbox(found, account['mailbox'])
+
+
+def learn_mailbox(config, account):
+    """At a connect through the broker that failed with account_identity_mismatch (onboarding.check): Gmail's own
+    address for this sign-in, kept as the account's `mailbox` when that mailbox lists the sign-in address among its own
+    send-as addresses (Gmail keeps an old address that way after a change). Without that tie it is someone else's
+    mailbox and nothing is learned. True when it learned one; the connect then checks again."""
+    if account.get('transport') != 'broker' or account.get('service') not in ('gmail', 'calendar') or account.get('mailbox'):
+        return False
+    import sources
+    read = 'https://www.googleapis.com/auth/gmail.readonly'
+    try:
+        found = str(call(config, sources.credential, account, 'gmail.users.getProfile', {'userId': 'me'}, read).get('emailAddress') or '')
+        if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[a-z]{2,}', found.strip().lower()) or same_mailbox(found, account.get('email')):
+            return False
+        aliases = call(config, sources.credential, account, 'gmail.users.settings.sendAs.list', {'userId': 'me'}, read).get('sendAs') or ()
+    except BrokerError:
+        return False
+    if not any(same_mailbox(entry.get('sendAsEmail'), account.get('email')) for entry in aliases if isinstance(entry, dict)):
+        return False
+    account['mailbox'] = found.strip().lower()
+    return True
+
+
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,
          provider='google', content_type=None):
     """One Google API call as the account's owner; the parsed JSON answer, or with raw=True the bytes (at most `limit`).
