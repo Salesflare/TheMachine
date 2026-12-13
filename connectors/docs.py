@@ -153,7 +153,7 @@ def signin(config, account, helpers):
                 **{k: account[k] for k in ('connected_at',) if account.get(k)}}
     services = ('outlook', 'outlook_calendar') if kind == 'microsoft' else ('gmail', 'calendar')
     found = next((a for a in config.get('accounts', []) if a.get('service') in services and not a.get('shared')
-                  and str(a.get('email') or '').lower() == email and a.get('transport') in ('broker', 'graph')), None)
+                  and email in (str(a.get('email') or '').lower(), str(a.get('signin') or '').lower()) and a.get('transport') in ('broker', 'graph')), None)
     transport = account.get('transport') if account.get('transport') in ('broker', 'graph') else None
     if not found and not transport:
         raise helpers.SourceError('docs_no_signin')

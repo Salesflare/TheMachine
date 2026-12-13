@@ -40,8 +40,9 @@ class Calendar:
     def profile(self):
         profile = self.get('calendars.get', {})
         expected = self.account.get('calendar_id', 'primary')
-        if not (google_api.is_account_mailbox(profile.get('id'), self.account) if expected == 'primary'
-                else google_api.same_mailbox(profile.get('id'), expected)):
+        if expected == 'primary':
+            expected = self.account['email']
+        if not google_api.same_mailbox(profile.get('id'), expected):
             raise SourceError('account_identity_mismatch')
         return profile
 

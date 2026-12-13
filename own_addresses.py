@@ -108,6 +108,8 @@ def primaries(config):
             continue
         if service in MAIL_SERVICES or own_calendar(a):
             found.setdefault(address, set()).add('account')
+            if clean(a.get('signin')):  # the sign-in's own address, when the mailbox's Gmail address became its email
+                found.setdefault(clean(a['signin']), set()).add('account')
         elif service == 'slack':
             found.setdefault(address, set()).add('slack')
         elif service == 'intercom':
