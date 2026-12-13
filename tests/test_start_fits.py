@@ -12,6 +12,7 @@ from seams import patch_everywhere
 from machine.app import start_message
 import machine.app.preparation as preparation
 import machine.main as machine_main
+import preparation_state
 import timeutil
 
 LIMIT = preparation.PROMPT_LIMIT
@@ -198,6 +199,15 @@ class Start(unittest.TestCase):
             answers = [self.app.preparation_gateway(dict(status)) for _ in range(5)]
         self.assertEqual({a['status'] for a in answers}, {'unavailable'})
         self.assertEqual([r.getMessage().rsplit('reason=')[1] for r in logs.records], ['timeout', 'other', 'runner_failed', 'runner_timeout'])
+
+    def test_a_review_without_the_bridge_is_an_error_in_the_log(self):
+        # the Gateway runs without the bridge plugin (preparation-run.mjs): its turn would have no assistant_signals
+        request = {'action': 'start', 'kind': 'review', 'job_id': 'f' * 32, 'message': 'short', 'model': 'm'}
+        refused = {'run_id': 'f' * 32, 'status': 'error', 'error': 'bridge_missing', 'error_phase': 'bridge'}
+        with self.node(refused), self.assertLogs(preparation.LOG, logging.ERROR) as logs:
+            self.assertEqual(self.app.preparation_gateway(request), refused)
+        self.assertIn('error=bridge_missing', logs.output[0])
+        self.assertIn('bridge_missing', preparation_state.REVIEW_FAILURES)  # recorded as itself, not a generic runtime_error
 
 
 if __name__ == '__main__':

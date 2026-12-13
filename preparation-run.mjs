@@ -106,6 +106,19 @@ const why=error=>OFFLINE.test(String(error?.message || ''))?'offline':error?.nam
   error?.unconfirmed?'unconfirmed':/timeout|timed out/i.test(String(error?.message || ''))?'timeout':'other';
 const OFFLINE=/ECONNREFUSED|closed|socket/i, ARCHIVED=/is archived\. Restore it/i;
 const refusedArchived=error=>error?.name==='GatewayClientRequestError' && ARCHIVED.test(error?.message || '');
+// A review reads and reports only through the bridge plugin's assistant_signals. A Gateway that started without the
+// bridge (OpenClaw refuses to load a plugin whose files are hard links) still ran every review: the turn had no
+// assistant_signals, ended "Done." with nothing claimed, and the next review started the same way, minutes later.
+// So a review starts only while the Gateway's own health lists its loaded plugins with the bridge in them; without it
+// the start fails as bridge_missing, and the service backs off. Health not answering, or no list, proves nothing:
+// the start goes as before.
+const BRIDGE='personal-assistant-bridge';
+async function bridgeMissing(callGatewayFromCli){
+  try {
+    const loaded=(await callGatewayFromCli('health',{timeout:'10000'},{},{scopes:['operator.read']}))?.plugins?.loaded;
+    return Array.isArray(loaded) && loaded.length>0 && !loaded.includes(BRIDGE);
+  } catch { return false; }
+}
 // One request ({action, kind, job_id, ...}) through callGatewayFromCli: its receipt. Throws on an invalid request, as the
 // program always did (it exits non-zero: the service's runner_failed). Nothing outside the request is kept between calls.
 export async function handle(request, callGatewayFromCli){
@@ -152,6 +165,7 @@ try {
     if (attachments.length>5 || attachments.some(a=>a?.type!=='image' || !IMAGE.test(a.mimeType||'') || typeof a.fileName!=='string' ||
         a.fileName.length>200 || typeof a.content!=='string' || a.content.length>7*1024*1024 || !/^[A-Za-z0-9+/]*={0,2}$/.test(a.content)) ||
         attachments.reduce((n,a)=>n+a.content.length,0)>20*1024*1024) throw refused('invalid_attachments');
+    if (kind==='review' && await bridgeMissing(callGatewayFromCli)) throw refused('bridge_missing');
     // Fast (assistant.py chat_turn_fast, chat_model.py): the session's speed, set just before the turn. true for a turn
     // the person waits on in a to-do chat with Fast on; false sets a session that ran fast back to standard, and when
     // that can't be done the turn doesn't start (unavailable: tried again in a minute), so background work never runs
@@ -258,7 +272,7 @@ try {
   // A start that gets this waits for it to come back without a deadline (assistant.py preparation_run_step).
   return ended?{run_id:request.job_id,status:'lost',error:'runtime_lost',error_phase:'runtime'}:
     error?.archived?{run_id:request.job_id,status:'error',error:'session_archived',error_phase:'session'}:
-    error?.refused?{run_id:request.job_id,status:'error',error:error.refused,error_phase:'runtime'}:
+    error?.refused?{run_id:request.job_id,status:'error',error:error.refused,error_phase:error.refused==='bridge_missing'?'bridge':'runtime'}:
     {run_id:request.job_id,status:'unavailable',reason:why(error)};
 }
 }
