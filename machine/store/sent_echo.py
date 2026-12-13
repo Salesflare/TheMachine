@@ -137,7 +137,10 @@ def echo(action, job, result, answered, account, at):
         channel, ts = (key.split(':')[1:] + ['', ''])[:2] if key else (m.get('channel_id'), '')
         thread = action.get('thread') or {}
         same = m.get('channel_id') == channel
-        meta = {'channel_id': channel, 'channel_name': m.get('channel_name') if same else (thread.get('channel_name') or 'DM ' + str(action.get('user_id') or '')),
+        # a DM by its other person's id, as Slack's sync stores it ("DM U0…"): the answered message's metadata comes
+        # with names shown (slack_named), and a DM kept by name alone has no one left to follow up with
+        meta = {'channel_id': channel, 'channel_name': ('DM ' + m['dm_user_id'] if m.get('dm_user_id') else m.get('channel_name')) if same
+                else (thread.get('channel_name') or 'DM ' + str(action.get('user_id') or '')),
                 'conversation_type': m.get('conversation_type') if same else ('channel' if thread and not thread.get('dm') else 'dm'),
                 'user_id': (account or {}).get('user_id'), 'bot_id': None, 'subtype': None, 'message_ts': ts,
                 'thread_ts': str(thread.get('ts') or ts), 'edited_at': None, 'reply_count': 0, 'latest_reply': None, 'truncated': False,

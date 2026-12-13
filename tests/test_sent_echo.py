@@ -10,6 +10,7 @@ from pathlib import Path
 
 import machine.main as machine_main
 import timeutil
+from machine import reply_target
 from machine.kinds import SENDS, SENT_IDS
 from machine.store import review, sent_echo
 
@@ -135,6 +136,41 @@ class SentEcho(unittest.TestCase):
                 self.assertEqual([r['id'] for r in said], [kept], name)
                 self.assertEqual(said[0]['source_id'], synced['source_id'])
                 self.assertNotIn('sent_echo', said[0]['metadata'])  # the source's own copy now
+
+    def test_the_owners_kept_send_still_has_someone_to_follow_up_with(self):
+        """The owner wrote last (their send, kept before any sync): Reply on it follows up in the same conversation, for
+        every channel, never "No one here to reply to" (reply_target.answer, read as the Inbox reads it)."""
+        for name, (ev, action, result, job, _) in CASES.items():
+            with self.subTest(channel=name):
+                _, sid = self.answered(ev)
+                kept = sent_echo.keep(self.store, self.config, {**action, 'body': 'Monday works.'},
+                                      {'id': 'job-' + name, 'suggestion_id': sid, **job}, result)
+                [row] = self.store.events([ev['account_id']], event_ids=[kept])
+                found, why = reply_target.answer(row['kind'], row['account_id'], row['metadata'], row['title'], True, self.config['accounts'])
+                self.assertEqual(why, '', name)
+                self.assertIsNotNone(found, name)
+
+    def test_a_slack_dm_the_owner_answered_last_follows_up_with_its_other_person(self):
+        """A DM as Slack's sync keeps it ("DM <their id>"), shown by name: the owner's send keeps the id, so a follow-up
+        reaches the other person by id; a send kept by name before (no id) finds them from who wrote in that DM."""
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U0SAM0001','Sam Reed','2026-12-01')")
+        ev = event('sl', 'D1:1765000000.000100', 'slack.message', '#DM U0SAM0001: lunch?', 'lunch?', channel_id='D1', channel_name='DM U0SAM0001',
+                   conversation_type='dm', user_id='U0SAM0001', message_ts='1765000000.000100', thread_ts='1765000000.000100')
+        _, sid = self.answered(ev)
+        kept = sent_echo.keep(self.store, self.config, {'kind': 'slack', 'account_id': 'sl', 'user_id': 'U0SAM0001', 'body': 'Monday works.'},
+                              {'id': 'job-dm', 'suggestion_id': sid}, {'message_id': 'slack:D1:1765000100.000200', 'channel_id': 'D1'})
+        [row] = self.rows('sl')[-1:]
+        self.assertEqual(row['id'], kept)
+        self.assertEqual(row['metadata']['channel_name'], 'DM U0SAM0001')
+        for channel in ('DM U0SAM0001', 'DM Sam Reed'):  # kept now; kept by name alone, as before
+            with self.subTest(channel=channel):
+                with self.store.connect() as db:
+                    db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**row['metadata'], 'channel_name': channel}), kept))
+                [shown] = self.store.events(['sl'], event_ids=[kept])
+                found, why = reply_target.answer('slack.message', 'sl', shown['metadata'], shown['title'], True, self.config['accounts'])
+                self.assertEqual(why, '')
+                self.assertEqual((found['user_id'], found['name']), ('U0SAM0001', 'Sam Reed'))
 
     def test_a_copy_synced_before_the_send_was_kept_is_never_doubled(self):
         for name, (ev, action, result, job, synced) in CASES.items():
