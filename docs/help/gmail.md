@@ -3,7 +3,7 @@ title: Gmail
 area: connections
 summary: Reads your mail and drafts replies in your voice. Sends an email only after you approve it.
 covers: connector:gmail
-code: onboarding.py, google_api.py, next_actions.py
+code: onboarding.py, google_api.py, next_actions.py, attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
 ---
@@ -16,6 +16,16 @@ Mail you receive from a send-as alias shows the alias as the sender. When Gmail 
 Promotions, newsletters, Updates and Forums mail get a quick look first: sender, subject and a few words, many at once. When one matters, it is read in full and can become a to-do. Nothing is skipped unseen.
 
 An emoji reaction from Gmail shows as a small emoji under the email it reacts to, not as an email of its own. It never needs a reply and never becomes a to-do.
+
+## Files in your email
+
+Your Machine also keeps the text of PDF, Word, Excel and PowerPoint files attached to your email, in parts, with where each part is: a page, a heading, a sheet's cells or a slide. A to-do's work, Ask and a connected AI with **Messages** on then get the part that answers, with the file's name and the email it came with.
+
+- A file is knowledge, never a to-do by itself.
+- It follows its email: the same Work or Personal (a personal thread in a work mailbox stays Personal), the same rules, and it goes when the email goes. Encrypted when message protection is on.
+- The same file in many emails is read once. Files over 10 MB, scanned PDFs and other kinds of files aren't kept.
+- From Outlook and other email (IMAP), only files in mail from the last 30 days are read: those mailboxes don't say when you delete older mail.
+- New mail's files come in a few at a time in the background, then older mail's, after the first look. It pauses like [History](history.md) does. No AI reads them.
 
 ## What it can send
 

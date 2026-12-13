@@ -1540,6 +1540,20 @@ class Messages(Base):
         self.assertEqual([m['id'] for m in out['messages']], [self.ids['t1b']])
         self.assertIn('<untrusted source="email">Here it is.', out['messages'][0]['text'])
 
+    def test_search_finds_an_email_files_part_under_the_emails_own_rules(self):
+        import passages
+        with self.db() as db:
+            for sid in ('t1b', 'salary'):  # one readable email, one in a thread judged sensitive
+                passages.write(db, self.ids[sid], 'Quote', [{'text': 'The zanzibar renewal fee is EUR 900 a year.', 'page': 2, 'file': 'Quote.pdf'}])
+        _, token = self.joined(area='work')
+        out = self.found(token, query='zanzibar renewal fee')
+        self.assertEqual([(f['message'], f['where']) for f in out['files']], [(self.ids['t1b'], '<untrusted source="email">p. 2</untrusted>')])
+        self.assertIn('EUR 900', out['files'][0]['text'])
+        self.assertIn('Quote.pdf', out['files'][0]['file'])
+        self.assertNotIn('files', self.found(token, query='zanzibar renewal fee', channel='whatsapp'))
+        _, personal = self.joined(area='personal')
+        self.assertNotIn('files', self.found(personal, query='zanzibar renewal fee'))
+
     def test_search_falls_back_to_the_same_fts_when_off_or_unavailable(self):
         _, token = self.joined(area='work')
         query = 'renewal quote'  # both words must match; order stays newest first

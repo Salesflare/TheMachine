@@ -59,6 +59,7 @@ import result_files
 import message_seal
 import note_pages
 import passages
+import attachment_passages
 import trip_notes
 import pacing
 import leaddelta_people
@@ -671,6 +672,7 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
+            attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only

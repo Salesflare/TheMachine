@@ -12,6 +12,8 @@ Your inbox and your Sent folder: the last 7 days when you connect, then everythi
 
 Nothing is changed in your mailbox, apart from a copy of what The Machine sends, in your Sent folder. Mail isn't marked read.
 
+It keeps the text of PDF, Word, Excel and PowerPoint files attached to your email too, as knowledge, never a to-do. See [Files in your email](gmail.md#files-in-your-email).
+
 ## What it can do
 
 It sends email only after you press Send, through your provider's mail server (SMTP) with the same password. A copy goes in your Sent folder. Replies keep their thread, and your signature is the one from Settings, else the one your sent mail ends with.

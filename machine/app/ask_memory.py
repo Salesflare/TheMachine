@@ -26,6 +26,7 @@ import re
 import sqlite3
 import unicodedata
 
+import attachment_passages
 import doc_links
 import embeddings
 import fact_links
@@ -449,25 +450,33 @@ def meetings(app, about, room):
 
 
 def documents(app, about, room):
-    """The parts of the area's notes and documents (passages.py: every notes kind) that answer the question, two a
-    document at most, with where each is: by words, the documents on the records it names first (doc_links), no model call."""
+    """The parts of the area's notes and documents (passages.py: every notes kind) and of its email files
+    (attachment_passages.py, under Ask's own gate for the email) that answer the question, two a document or email at
+    most, with where each is: by words, the documents on the records it names first (doc_links), no model call."""
     accounts, question = about['accounts'], about['question']
     if not accounts or not question:
         return _block([], [])
+    want = [*passages.KINDS, *attachment_passages.KINDS]
     with app.store.connect() as db:
         linked = {i for s in about['subjects'] for i in doc_links._ids(db, s['id'])}
-        found = passages.search(db, sorted(accounts), question, DOCUMENTS * 3, linked=linked)
+        found = passages.search(db, sorted(accounts), question, DOCUMENTS * 3, linked=linked, only_kinds=want)
     if not found:
         return _block([], [])
-    rows = {r['id']: r for r in about['keep'](app.store.events(accounts, event_ids=[p['event_id'] for p in found], kinds=list(passages.KINDS)))}
+    rows = {r['id']: r for r in about['keep'](app.store.events(accounts, event_ids=[p['event_id'] for p in found], kinds=want))}
     found = [p for p in found if p['event_id'] in rows and _within(rows[p['event_id']]['occurred_at'], about['days'])]
+    mail = [p for p in found if rows[p['event_id']]['kind'] in attachment_passages.KINDS]
+    if mail:  # an email's file: under the email's own rules (an exclusion, a private thread, the other side's thread), its text too
+        with app.store.connect() as db:
+            kept = {id(p) for p in attachment_passages.allowed(db, app.config, rows, mail, about.get('area'))}
+        found = [p for p in found if rows[p['event_id']]['kind'] not in attachment_passages.KINDS or id(p) in kept]
 
     def line_of(n, p):
         r, tag = rows[p['event_id']], f'D{n}'
         where = passages.where(p['ref'])
         title = ' '.join(str(r['title'] or '').split())[:160]
+        name = attachment_passages.LABEL if r['kind'] in attachment_passages.KINDS else kinds.KINDS[r['kind']]['name']
         # its title and place are its author's words as much as its text: all inside the marks that say "data"
-        line = (f"[{tag}] {kinds.KINDS[r['kind']]['name']}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
+        line = (f"[{tag}] {name}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
                 + f": {_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
         note = lambda: memory_use.note('signal', r['id'], line, 'about' if r['id'] in linked else 'match', source='signal', at=r['occurred_at'])
         return note, tag, line, {'type': 'document', 'id': r['id'], 'title': title, 'from': where, 'at': str(r['occurred_at'] or '')[:32], 'kind': r['kind']}

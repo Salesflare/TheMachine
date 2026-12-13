@@ -16,6 +16,8 @@ New mail usually comes in within a minute: Microsoft tells the hosting service t
 
 Mail in Other and newsletters get a quick look first: sender, subject and a few words. When one matters, it's read in full and can become a to-do.
 
+It keeps the text of PDF, Word, Excel and PowerPoint files attached to your email too, as knowledge, never a to-do. See [Files in your email](gmail.md#files-in-your-email).
+
 ## What it can send and change
 
 - An email from a to-do, only after you approve it. It goes out from the mailbox's own address, not an alias.

@@ -8,7 +8,8 @@ When it runs: only after the first look ended, never while a review, a first imp
 the disk and in memory, at the lowest CPU and disk priority, one small step at a time (STEP_GAP_SECONDS apart), so
 setup, Connected and the first to-dos never wait for it. Every Machine starts it by itself after an update; each step
 saves where it got, so a restart goes on from there. No model reads what it brings in here; once a mailbox's history is
-in, history_notes.py reads the owner's own mail in it once, for how they work."""
+in, history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
+off) reads email files instead, new mail's and older mail's (attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
 import json
@@ -24,6 +25,7 @@ import threading
 import time
 
 import abilities
+import attachment_passages
 import bookings
 import check_now
 import doc_pages
@@ -289,6 +291,11 @@ class HistoryApp:
         why = self.history_wait(current)
         if why and why != 'off':
             return self.history_waits(why)
+        # every other step, or each with history off: email files (attachment_passages.py), new mail's first
+        turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
+        if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
+            self.history_waits(None)
+            return True
         stamp = now()
         repair = stamp >= mail_spacing.BEFORE
         if why == 'off' and (not repair or self.history_hold(current)):
@@ -384,10 +391,19 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_mail_spacing(None)) or self.history_bookings(stamp):
+        if (repair and self.history_mail_spacing(None)) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
+
+    def history_attachments(self):
+        """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""
+        try:
+            return attachment_passages.step(self)
+        except SourceError as error:
+            LOG.info('attachments wait error=%s', error.category)
+            self.history_rest(error)
+            return False
 
     def mail_spacing_resting(self, account_id):
         resting = self.__dict__.get('collector_resting')
