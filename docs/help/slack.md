@@ -22,7 +22,7 @@ Nothing goes out until you press **Send**; Enter adds a new line. Typing `@name`
 
 A to-do can still draft a direct message to one person. A reply to the Slack message a to-do came from goes in that message's thread. Its draft says **In thread** and waits for your approval.
 
-Slack reactions show on the message. You can send or take back reactions only with an existing Slack user sign-in that already has permission to write reactions. The standard connection doesn’t ask for that permission.
+Slack reactions show on the message. With Sign in with Slack, you can add or take back your own reaction from the dashboard; it goes out only when you press it. A sign-in from before reactions were added has no react button. Its Slack card says **Reconnect to add reactions**; reconnect when you want them. Slack read through a Maton API key can’t send reactions.
 
 ## What it keeps
 

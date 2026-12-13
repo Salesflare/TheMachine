@@ -1191,12 +1191,14 @@ class ViewsStore(ConversationStore):
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':
+                from machine import reaction_send
                 channels = state.get('channels', [])
                 channel_health = {'conversations': len(channels),
                                   'conversations_collected': sum(bool(c.get('last_scan')) for c in channels),
                                   'deferred_threads': sum(bool(c.get('deferred_thread')) for c in channels),
                                   'conversation_errors': sum(bool(c.get('error')) for c in channels),
-                                  'first_import': slack_first_import_progress(state)}
+                                  'first_import': slack_first_import_progress(state),
+                                  **({'reconnect': i18n.t('Reconnect to add reactions.')} if reaction_send.slack_reconnect(account) else {})}
             if account.get('service') == 'salesflare':  # its round of accounts, what it set aside, Stop and Restart
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last
@@ -1210,7 +1212,8 @@ class ViewsStore(ConversationStore):
             if account.get('service') == 'intercom':  # who a reply goes out as, after the owner's Send; none: it only reads
                 channel_health = {'replies_as': (account.get('reply_admin_name') or 'you') if next_actions.intercom_replies_on(account) else ''}
             if account.get('service') == 'teams':  # what it can't read yet and why: admin, license or blocked (connectors/teams.py)
-                channel_health = {'teams_missing': dict(state.get('missing') or {})}
+                missing = dict(state.get('missing') or {})
+                channel_health = {'teams_missing': missing, **({'reconnect': i18n.t('Reconnect to send replies.')} if missing.get('replies') else {})}
             if account.get('service') == 'docs':  # Google or Microsoft, and whether an approved reply can be posted
                 channel_health = docs_health(self.config, account, state)
             if account.get('service') in CALENDAR_SERVICES:  # its card counts events coming up, not mail (Next 7 days)

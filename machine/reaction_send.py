@@ -48,6 +48,13 @@ def mode(account, kind):
     return found
 
 
+def slack_reconnect(account):
+    """A Slack sign-in from before reactions:write was asked: its card says Reconnect to add reactions (no to-do, no push).
+    Only once its scopes are known, and never for someone else's sign-in shared with a Fleet."""
+    scopes = slack_api.cached_scopes(account) if account.get('transport') == 'broker' and not received(account) else ()
+    return bool(scopes) and SLACK_SCOPE not in scopes
+
+
 def allowed(config, account):
     """Account-level checks not available in a message row. Bound the cache to current connections."""
     service = account['service']
