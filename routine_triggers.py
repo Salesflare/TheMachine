@@ -264,13 +264,12 @@ def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=Tru
     newest = db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
     if not account_ids:
         return [], max(after_id, newest)
-    marks, kinds = ','.join('?' * len(account_ids)), list(trigger['kinds']) or ['-']
-    sql = (f"SELECT * FROM events WHERE account_id IN ({marks}) AND kind IN ({','.join('?' * len(kinds))}) AND deleted=0 ")
+    within = (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']))
     if live:
-        rows = db.execute(sql + 'AND id>? AND id<=? ORDER BY id LIMIT ?', (*account_ids, *kinds, after_id, newest, scan)).fetchall()
+        rows = db.execute(SCOPE + 'AND id>? AND id<=? ORDER BY id LIMIT ?', (*within, after_id, newest, scan)).fetchall()
         seen = rows[-1]['id'] if len(rows) == scan else max(after_id, newest)
         if looked and after_id:
-            came = db.execute(sql + UPDATED + 'ORDER BY id LIMIT ?', (*account_ids, *kinds, after_id, looked, scan)).fetchall()
+            came = db.execute(SCOPE + UPDATED + 'ORDER BY id LIMIT ?', (*within, after_id, looked, scan)).fetchall()
             rows = [dict(r, reply=at) for r in came for at in [_reply_at(r, looked)] if at and (replies or {}).get(str(r['id'])) != at] + rows
         if replies is not None:
             for row in rows:
@@ -281,7 +280,7 @@ def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=Tru
             for old in list(replies)[:-REPLIES_KEPT]:
                 del replies[old]
     else:
-        rows = db.execute(sql + 'AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?', (*account_ids, *kinds, since, scan)).fetchall()
+        rows = db.execute(SCOPE + 'AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?', (*within, since, scan)).fetchall()
         seen = after_id
     out, first = [], _first_imports(db, account_ids) if live else {}
     for row in rows:
@@ -292,6 +291,9 @@ def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=Tru
     return out, seen
 
 
+# a trigger's messages: its accounts and kinds (each a JSON list), not deleted; plain SQL with parameters only
+SCOPE = ('SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) '
+         'AND deleted=0 ')
 UPDATED = 'AND id<=? AND version>1 AND ingested_at>? '  # a message seen before that changed since the last look
 
 
@@ -300,10 +302,8 @@ def updated(db, trigger, account_ids, watch):
     written in an Intercom conversation again): candidates reads them."""
     if not account_ids or not watch.get('looked') or not watch.get('seen'):
         return False
-    kinds = list(trigger['kinds']) or ['-']
-    return bool(db.execute(f"SELECT 1 FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
-                           f"({','.join('?' * len(kinds))}) AND deleted=0 {UPDATED}LIMIT 1",
-                           (*account_ids, *kinds, watch['seen'], watch['looked'])).fetchone())
+    return bool(db.execute(SCOPE + UPDATED + 'LIMIT 1', (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']),
+                                                       watch['seen'], watch['looked'])).fetchone())
 
 
 def _reply_at(row, looked):
@@ -323,11 +323,11 @@ def _first_imports(db, account_ids):
     """{account: when its first import was all in, or True while it still imports (or resyncs)}: what a newly connected
     connection brings in first is its past, never news (machine/store/first_look.py note_first_import). One from before
     those milestones, or a plugin's own cursor, has none: its messages are judged as they come."""
-    marks = ','.join('?' * len(account_ids))
     names = [p + a for a in account_ids for p in ('first_page:', 'first_import:')]
-    found = dict(db.execute(f"SELECT name,at FROM milestones WHERE name IN ({','.join('?' * len(names))})", names).fetchall())
+    found = dict(db.execute('SELECT name,at FROM milestones WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),)).fetchall())
     out = {}
-    for account, state in db.execute(f'SELECT account_id,state FROM checkpoints WHERE account_id IN ({marks})', account_ids):
+    for account, state in db.execute('SELECT account_id,state FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))',
+                                     (json.dumps(list(account_ids)),)):
         try:
             mode = (json.loads(state or '{}') or {}).get('mode')
         except (TypeError, ValueError, AttributeError):
@@ -483,17 +483,15 @@ def dry_reach(db, trigger, account_ids, since, rows):
     message's time) when what is here starts after `since`; None when it covered all of DRY_DAYS."""
     reach = None
     if account_ids:
-        kinds = list(trigger['kinds']) or ['-']
-        found = db.execute(f"SELECT occurred_at FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
-                           f"({','.join('?' * len(kinds))}) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT 1 OFFSET ?",
-                           (*account_ids, *kinds, since, DRY_SCAN - 1)).fetchone()
+        within = (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']))
+        found = db.execute(SCOPE.replace('SELECT *', 'SELECT occurred_at', 1) + 'AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT 1 OFFSET ?',
+                           (*within, since, DRY_SCAN - 1)).fetchone()
         reach = found and (DRY_SCAN, found[0])
     if trigger.get('judge') and len(rows) > DRY_JUDGE and (not reach or rows[DRY_JUDGE - 1]['occurred_at'] > reach[1]):
         reach = (DRY_JUDGE, rows[DRY_JUDGE - 1]['occurred_at'])
     if not reach and account_ids:  # what is here starts later (a new mailbox brings in its last week): (0, its oldest)
-        kinds = list(trigger['kinds']) or ['-']
-        oldest = db.execute(f"SELECT min(occurred_at) FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
-                            f"({','.join('?' * len(kinds))}) AND deleted=0", (*account_ids, *kinds)).fetchone()[0]
+        oldest = db.execute(SCOPE.replace('SELECT *', 'SELECT min(occurred_at)', 1),
+                            (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']))).fetchone()[0]
         if oldest and _when(oldest) > _when(since) + dt.timedelta(days=1):
             reach = (0, oldest)
     return reach or None
