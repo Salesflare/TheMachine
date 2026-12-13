@@ -288,6 +288,18 @@ class Checks(unittest.TestCase):
                 self.assertIsNone(self.app.note_usage_limit(receipt))
                 self.assertEqual(receipt['error'], 'rate_limited')
 
+    def test_a_free_tier_key_at_its_limit_says_so_and_offers_no_stand_in_until_a_reset(self):
+        # Waiting never gives a free-tier key room: the banner offers no stand-in "until it resets", Needs you says what helps
+        self.app.config['manage_url'] = 'https://app.example/account'
+        check = {'model': 'google/gemini-test', 'ok': False, 'limit': 'limit', 'free_tier': True, 'error': 'needs a short break', 'failed': 4}
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
+        with patch.object(model_pacing, 'main_model', lambda: 'google/gemini-test'), \
+                patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
+                patch.object(model_pacing, 'usage_status', lambda config: None):
+            until = self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'})
+            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': None, 'free_tier': True})
+
     def test_the_plan_is_read_at_most_once_a_minute_and_not_while_a_fallback_carries_the_work(self):
         read, reset = [], int(time.time()) + 2 * DAY
         with patch.object(model_pacing, 'usage_status', lambda config: read.append(1) or self.usage_reply(100, reset)):

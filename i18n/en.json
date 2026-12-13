@@ -8368,6 +8368,8 @@
  "Your AI is at its usage limit.": "Your AI is at its usage limit.",
  "Your AI is signed out": "Your AI is signed out",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Your AI is signed out, so nothing new gets checked or prepared.",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "Your AI key keeps hitting its limits, as free-tier keys do.",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Your AI plan sign-in (ChatGPT, Claude) and API keys",
  "Your AI plan’s usage limit was reached.": "Your AI plan’s usage limit was reached.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Your AI reached its usage limit. Your first look starts by itself once it resets.",
