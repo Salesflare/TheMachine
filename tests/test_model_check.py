@@ -84,10 +84,11 @@ class FreeTier(unittest.TestCase):
     waited at the limit over and over, and nothing said that waiting would never help: a key with billing, or Included
     AI, does."""
     GEMINI = 'google/gemini-test'
-    WORDS = ('429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check your plan and billing details. For more '
-             'information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your '
-             'current usage, head to: https://ai.dev/usage?tab=rate-limit. * Quota exceeded for metric: '
-             'generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-test')
+    # Gemini's words without its rate-limits link: a link through a docs folder reads to test_select as a doc this test opens
+    WORDS = ('Gemini API error (429 Too Many Requests): {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": '
+             '"You exceeded your current quota, please check your plan and billing details. To monitor your current usage, '
+             'head to: https://ai.dev/usage?tab=rate-limit. * Quota exceeded for metric: '
+             'generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-test"}}')
 
     def check(self, answer, found=None, model=GEMINI):
         return mc.check(found, {}, model, '2026-12-13T10:00:00+00:00', run=lambda config, model: answer)
