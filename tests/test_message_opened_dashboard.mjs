@@ -24,9 +24,12 @@ const data=JSON.parse(run.stdout),answers=Object.fromEntries(Object.values(data)
 // What the owner did with the WhatsApp chat and the email (api/originals' around.marks, machine/app/inbox_timeline.py):
 // lines between their last two messages, where they happened; one before every message shown never shows
 const between=a=>{const t=[...a.around.before,...a.originals].map(o=>Date.parse(o.occurred_at)).sort((x,y)=>x-y),m=(t.at(-2)+t.at(-1))/2,iso=n=>new Date(n).toISOString();
- return [{kind:'done',at:iso(t[0]-6e4)},{kind:'snoozed',at:iso(m-3e4),until:'2026-11-18T14:11:00Z'},{kind:'back',at:iso(m)},{kind:'done',at:iso(m+3e4),via:'Todoist'}]};
+ return [{kind:'done',at:iso(t[0]-6e4)},{kind:'snoozed',at:iso(m-3e4),until:'2026-11-18T14:11:00Z'},
+  {kind:'snoozed',at:iso(m-1.5e4),until:'2026-11-20T09:00:00Z',of:'todo'},{kind:'back',at:iso(m)},{kind:'done',at:iso(m+3e4),via:'Todoist'}]};
 for(const k of ['two','mail'])data[k].around.marks=between(data[k]);
-const MARKS=[/^Snoozed until Wed, Nov 18, 14:11 · \d\d:\d\d$/,/^Back from snooze · \d\d:\d\d$/,/^Done in Todoist · \d\d:\d\d$/];
+// the conversation's own snooze and a to-do's on it, told apart
+const MARKS=[/^Conversation snoozed until Wed, Nov 18, 14:11 · \d\d:\d\d$/,/^To-do snoozed until Fri, Nov 20, 09:00 · \d\d:\d\d$/,
+ /^Back from snooze · \d\d:\d\d$/,/^Done in Todoist · \d\d:\d\d$/];
 const marked=texts=>{assert.equal(texts.length,MARKS.length,`the lines: ${texts}`);texts.forEach((x,i)=>assert.match(x.replace(/\s+/g,' ').trim(),MARKS[i]))};
 const NOW=Date.parse('2026-11-04T15:00:00Z'),at=m=>new Date(NOW-m*6e4).toISOString();
 const ids=q=>(/events=([\d,]+)/.exec(q)||/event=(\d+)/.exec(q))[1],last=q=>+ids(q).split(',').at(-1);
@@ -100,7 +103,7 @@ try{
   assert.deepEqual(await box.locator('.convo-this').allInnerTexts(),['New messages']);
   assert.equal(await box.locator('.convo-main').first().getAttribute('aria-label'),'New messages');
   marked(await box.locator('.convo-mark').allInnerTexts());  // between the last two messages, centered
-  assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-say,.convo-mark')].map(e=>e.matches('.convo-mark')?'line':'say')),['say','say','say','say','line','line','line','say']);
+  assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-say,.convo-mark')].map(e=>e.matches('.convo-mark')?'line':'say')),['say','say','say','say','line','line','line','line','say']);
   const [mk,bub]=await Promise.all([box.locator('.convo-mark span').first().boundingBox(),box.locator('.convo').first().boundingBox()]);
   assert.ok(Math.abs(mk.x+mk.width/2-(bub.x+bub.width/2))<=1,`the line is centered: ${JSON.stringify([mk,bub])}`);
   assert.equal(await title.innerText(),'Garden club');assert.equal((await box.innerText()).split('Garden club').length,1,'the title is said once');
@@ -120,7 +123,7 @@ try{
   assert.deepEqual(await win.locator('#send-thread details.reply-near').evaluateAll(l=>l.map(d=>d.open)),[false,false,true],'in thread order, the opened one open');
   assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
   marked(await win.locator('#send-thread .convo-mark').allInnerTexts());  // the same lines in the email's thread, before the opened one
-  assert.deepEqual(await win.locator('#send-thread').evaluate(n=>[...n.querySelectorAll(':scope>.mg-msg,:scope>.convo-mark')].map(e=>e.matches('.convo-mark')?'line':e.open?'open':'card')),['card','card','line','line','line','open','card']);
+  assert.deepEqual(await win.locator('#send-thread').evaluate(n=>[...n.querySelectorAll(':scope>.mg-msg,:scope>.convo-mark')].map(e=>e.matches('.convo-mark')?'line':e.open?'open':'card')),['card','card','line','line','line','line','open','card']);
   assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Forward']);
   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
   // The Graph: a run of a chat, one Slack message, an email

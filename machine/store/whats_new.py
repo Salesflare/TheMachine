@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-snooze-replies', 'date': '2026-12-13', 'weight': 2, 'title': 'Snoozed conversations return on a reply',
+     'text': 'When someone writes in a snoozed conversation, it returns to the top of your Inbox. Snoozing a to-do no longer hides its conversation.',
+     'art': 'later'},
     {'id': 'touch-someone-else', 'date': '2026-12-13', 'weight': 1, 'title': 'Stay in touch with anyone',
      'text': 'On the Stay in touch routine, tap Someone else to add anyone from your Graph, not only the people it suggests.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'profile'},

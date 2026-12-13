@@ -97,9 +97,15 @@ const THREAD_PAUSE=10*6e4;
 // a task app's own words name it ("Done in Todoist"). A snooze says until when, in the owner's own time format.
 const MARK_TEXT={snoozed:'Snoozed it',back:'Back from snooze',unsnoozed:'Unsnoozed it',done:'Marked done',reopened:'Reopened it',not_needed:'Not needed'},
  MARK_VIA={snoozed:'Snoozed in {}',unsnoozed:'Brought back in {}',done:'Done in {}',reopened:'Reopened in {}'};
-const markLine=(o,band)=>html`<p class="convo-mark${band?' convo-band':''}" data-mark="${o.mark}"><span>${o.until?t('Snoozed until {}',fmtDHM(o.until,{weekday:'short',day:'numeric',month:'short'})):o.via&&MARK_VIA[o.mark]?t(MARK_VIA[o.mark],o.via):t(MARK_TEXT[o.mark])} · <time datetime="${o.occurred_at}">${fmtHM(Date.parse(o.occurred_at))}</time></span></p>`;
+// A to-do's own snooze (of 'todo') says so, apart from the conversation's: both can sit in one conversation
+const MARK_TODO={snoozed:'To-do snoozed',unsnoozed:'To-do unsnoozed'},MARK_TODO_VIA={snoozed:'To-do snoozed in {}',unsnoozed:'To-do brought back in {}'};
+const markWords=o=>{const todo=o.of==='todo',when=o.until&&fmtDHM(o.until,{weekday:'short',day:'numeric',month:'short'});
+ if(when)return t(todo?'To-do snoozed until {}':'Conversation snoozed until {}',when);
+ if(o.via&&(todo?MARK_TODO_VIA:MARK_VIA)[o.mark])return t((todo?MARK_TODO_VIA:MARK_VIA)[o.mark],o.via);
+ return t(todo&&MARK_TODO[o.mark]||MARK_TEXT[o.mark])};
+const markLine=(o,band)=>html`<p class="convo-mark${band?' convo-band':''}" data-mark="${o.mark}"><span>${markWords(o)} · <time datetime="${o.occurred_at}">${fmtHM(Date.parse(o.occurred_at))}</time></span></p>`;
 // the lines among messages from first on (none before the oldest one shown: older messages may sit between)
-const marksAmong=(c,first,from)=>(c.marks||[]).filter(x=>Date.parse(x.at)>=from).map(x=>({mark:x.kind,until:x.until,via:x.via,occurred_at:x.at,kind:first.kind,chat:first.chat}));
+const marksAmong=(c,first,from)=>(c.marks||[]).filter(x=>Date.parse(x.at)>=from).map(x=>({mark:x.kind,until:x.until,via:x.via,of:x.of,occurred_at:x.at,kind:first.kind,chat:first.chat}));
 // an email's reply window draws lines of its own (markThread, events-reply-marks.js) once it has some
 new MutationObserver(()=>{const d=$('#send-dialog'),c=typeof sendDraft<'u'&&around.get('event='+sendDraft?.event);if(d.ctx?.mails&&c?.marks?.length)lazyRun('replymarks',()=>markThread(d))}).observe($('#send-dialog'),{childList:true,subtree:true});
 const rxLine=o=>{const r=o.react,w=sender(o.from);return html`<p class="convo-day"><span translate="no">${r.said?t('{} reacted {} to “{}”',w,r.emoji,r.said):t('{} reacted {}',w,r.emoji)}</span></p>`};
