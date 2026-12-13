@@ -732,7 +732,7 @@ class Inbox(unittest.TestCase):
             mail('Niko Hale <niko@hale.example>', 'Try someone else?', 's1', minutes_ago=50),
             mail(f'Owner <{OWNER}>', 'Signed form?', 's2', minutes_ago=40, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
             mail('Mila Under <mila@north.example>', 'Can you send the deck?', 's3', minutes_ago=30),
-            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True))
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True, chat_name='Kris Ulb'))
         claim = self.store.begin_analysis(['work', 'home'], 120)
         later = self.store.suggest('work:s1', 'Follow up with the new contact', 'They stepped back.', [slept])
         ask = self.store.suggest('work:s2', 'Get the signed form from Sam', 'Sam has it.', [waits])
@@ -756,7 +756,8 @@ class Inbox(unittest.TestCase):
         rows = {r['id']: r for r in got['items']}
         self.assertEqual({i: rows[i].get('todo_snoozed_until') for i in rows}, {slept: until, waits: until, both: until, owes: None})
         self.assertEqual({i: rows[i]['conversation_state'] for i in rows}, dict.fromkeys(rows, 'open'))
-        self.assertEqual(rows[waits]['state'], 'answered')  # the owner wrote last
+        self.assertEqual(rows[waits]['state'], 'answered')  # the owner wrote last: in Inbox, not Waiting (nobody owes a step)
+        self.assertEqual(rows[both]['who'], 'Kris Ulb')
         me = self.page(show='me')['items']
         self.assertEqual([r['id'] for r in me], [both, owes])  # the count is the rows
         self.assertEqual({r['id']: r['state'] for r in me}, {both: 'promise', owes: 'todo'})  # each with its line
