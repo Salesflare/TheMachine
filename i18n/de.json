@@ -4834,6 +4834,10 @@
  "Paused for a moment; it retries by itself.": "Kurz pausiert; es wird von selbst erneut versucht.",
  "Paused for the night, catches up at {}.": "Pause über Nacht, um {} wird alles nachgeholt.",
  "Paused for today: its daily usage budget is used up": "Für heute pausiert: Tageskontingent aufgebraucht",
+ "Paused for today: {} runs reached": {
+  "one": "Für heute pausiert: {} Durchlauf erreicht",
+  "other": "Für heute pausiert: {} Durchläufe erreicht"
+ },
  "Payment failed: {}": "Zahlung fehlgeschlagen: {}",
  "Payment for a subscription": "Zahlung für ein Abo",
  "Payment is being retried": "Die Zahlung wird erneut versucht",
@@ -7802,6 +7806,10 @@
  "Up to {} choices": "Bis zu {} Optionen",
  "Up to {} fields each": "Bis zu {} Felder pro Typ",
  "Up to {} rows at a time": "Bis zu {} Zeilen auf einmal",
+ "Up to {} runs a day": {
+  "one": "Bis zu {} Durchlauf pro Tag",
+  "other": "Bis zu {} Durchläufe pro Tag"
+ },
  "Up to {} tags": "Bis zu {} Tags",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "Bis zu {}, eine pro Zeile. Leer lassen für einen Link, den du selbst verschickst.",
  "Update": "Aktualisieren",
@@ -8290,6 +8298,14 @@
  "Worth it per source": "Lohnend pro Quelle",
  "Worth it, day by day": "Lohnend, Tag für Tag",
  "Worth it, week by week": "Lohnend, Woche für Woche",
+ "Would have run {} times in the last {} days:": {
+  "one": "Wäre {} Mal in den letzten {} Tagen gelaufen:",
+  "other": "Wäre {} Mal in den letzten {} Tagen gelaufen:"
+ },
+ "Would have run {} times:": {
+  "one": "Wäre {} Mal gelaufen:",
+  "other": "Wäre {} Mal gelaufen:"
+ },
  "Would share: {}": "Würde teilen: {}",
  "Write a follow-up": "Nachfassnachricht schreiben",
  "Write a short nudge": "Schreib eine kurze Erinnerung",
@@ -9549,6 +9565,10 @@
  },
  "{} messages being checked": "{} Nachrichten in Prüfung",
  "{} messages checked": "{} Nachrichten geprüft",
+ "{} messages left out": {
+  "one": "{} Nachricht ausgelassen",
+  "other": "{} Nachrichten ausgelassen"
+ },
  "{} messages link to {}": {
   "one": "{} Nachricht verlinkt auf {}",
   "other": "{} Nachrichten verlinken auf {}"

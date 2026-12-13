@@ -4834,6 +4834,10 @@
  "Paused for a moment; it retries by itself.": "Even gepauzeerd; het probeert vanzelf opnieuw.",
  "Paused for the night, catches up at {}.": "Pauze voor de nacht, om {} wordt alles ingehaald.",
  "Paused for today: its daily usage budget is used up": "Vandaag gepauzeerd: het dagbudget is op",
+ "Paused for today: {} runs reached": {
+  "one": "Vandaag gepauzeerd na {} uitvoering",
+  "other": "Vandaag gepauzeerd na {} uitvoeringen"
+ },
  "Payment failed: {}": "Betaling mislukt: {}",
  "Payment for a subscription": "Betaling voor een abonnement",
  "Payment is being retried": "De betaling wordt opnieuw geprobeerd",
@@ -7802,6 +7806,10 @@
  "Up to {} choices": "Tot {} keuzes",
  "Up to {} fields each": "Tot {} velden per stuk",
  "Up to {} rows at a time": "Tot {} rijen tegelijk",
+ "Up to {} runs a day": {
+  "one": "Maximaal {} uitvoering per dag",
+  "other": "Maximaal {} uitvoeringen per dag"
+ },
  "Up to {} tags": "Tot {} tags",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "Tot {}, één per regel. Laat leeg voor één link die je zelf verstuurt.",
  "Update": "Bijwerken",
@@ -8290,6 +8298,14 @@
  "Worth it per source": "De moeite waard per bron",
  "Worth it, day by day": "De moeite waard, dag na dag",
  "Worth it, week by week": "De moeite waard, week na week",
+ "Would have run {} times in the last {} days:": {
+  "one": "Zou {} keer zijn uitgevoerd in de afgelopen {} dagen:",
+  "other": "Zou {} keer zijn uitgevoerd in de afgelopen {} dagen:"
+ },
+ "Would have run {} times:": {
+  "one": "Zou {} keer zijn uitgevoerd:",
+  "other": "Zou {} keer zijn uitgevoerd:"
+ },
  "Would share: {}": "Zou delen: {}",
  "Write a follow-up": "Schrijf een opvolgbericht",
  "Write a short nudge": "Schrijf een korte herinnering",
@@ -9549,6 +9565,10 @@
  },
  "{} messages being checked": "{} berichten worden gecheckt",
  "{} messages checked": "{} berichten nagekeken",
+ "{} messages left out": {
+  "one": "{} bericht overgeslagen",
+  "other": "{} berichten overgeslagen"
+ },
  "{} messages link to {}": {
   "one": "{} bericht linkt naar {}",
   "other": "{} berichten linken naar {}"
