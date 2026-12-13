@@ -1451,6 +1451,9 @@ def keep_photo(db, node_id, got, now):
 # graph without a photo and active groups share the same daily cap and retry rules. Each picture is saved once here.
 WHATSAPP_PHOTOS_PER_DAY = 50
 WHATSAPP_PAUSE_HOURS = 6  # the mirror couldn't answer (off, older, restarting): try again later, not every pass
+# Someone new often shows no picture until they save the owner's number ("My contacts" privacy): while they keep
+# writing, a "none" answer is asked again after this many days instead of PHOTO_RETRY_DAYS.
+PHOTO_TALKED_DAYS = 3
 WHATSAPP_USER = re.compile(r'([0-9]{5,20})(?::[0-9]+)?@(s\.whatsapp\.net|lid)')
 WHATSAPP_SCAN = 5000  # group messages read to find the address of someone met only in groups
 
@@ -1551,16 +1554,19 @@ def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PE
             gone = graph.forgotten(db)
         except Exception:
             gone = lambda identifier: False
-        nodes = db.execute("SELECT n.id,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
+        nodes = db.execute("SELECT n.id,j.value,n.last_at FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
                            "WHERE n.kind='person' ORDER BY n.strength DESC").fetchall()
         photos = {i for (i,) in db.execute('SELECT identifier FROM person_photos')}
-        with_photo = {node for node, identifier in nodes if identifier in photos}
+        with_photo = {node for node, identifier, _ in nodes if identifier in photos}
         # A picture that didn't download (they have one, it isn't here) is asked again the next day, none in 30 days.
         again = (stamp - dt.timedelta(days=1)).isoformat()
+        talked = (stamp - dt.timedelta(days=PHOTO_TALKED_DAYS)).isoformat()
         asked = {i: (at, again if picture else retry) for i, at, picture in db.execute(statements['asked'])}
         wanted = []
-        for node, identifier in nodes:
+        for node, identifier, last in nodes:
             at, since = asked.get(identifier, ('', retry))
+            if at and str(last or '') > at:  # they wrote since: a picture hidden from non-contacts then may show now
+                since = max(since, talked)
             if (node in with_photo or not re.fullmatch(chat['identifier'], str(identifier)) or identifier in wanted
                     or at > since or gone(identifier)):
                 continue
