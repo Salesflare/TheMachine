@@ -191,6 +191,7 @@ class FirstLookApp:
             return {**out, 'state': 'waiting', 'why': 'model_check',
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
                         **({'limit': found['limit']} if found.get('limit') else {}), **({'free_tier': True} if found.get('free_tier') else {}),
+                        **({'key_refused': True} if found.get('key_refused') else {}),
                         **model_check.plan_note(found, status)} if failed else {})}
         if not quick_done and sources:
             recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
@@ -261,7 +262,8 @@ class FirstLookApp:
             if claude and not main and model_check.signed_out(found, model) and found.get('stamp') == stamp and not claude_signin.refusing():
                 claude_signin.refused()
             other = not main and bool(found) and found.get('model') == model and not self.first_look_over(db) and (
-                not found.get('ok') or self.first_look_failing(db)) and model_check.due_fallback(found, current)
+                not found.get('ok') or self.first_look_failing(db)) and model_check.due_fallback(found, current) \
+                and not model_check.key_refused(db, model)
         if not (main or other):
             if getattr(self, '_agent_warm_again', False):  # a warm-up that got no slot: tried again on a later round
                 self._model_check_thread = threading.Thread(target=self.agent_warm_up, name='agent-warm-up', daemon=True)
@@ -307,6 +309,8 @@ class FirstLookApp:
                     # the owner's plan resting, not a bug: it lifts by itself. Only for a limit in the provider's own words:
                     # one read from a full plan alone (model_check.plan_full) still reaches the error reports
                     LOG.info('model check usage limit')
+                elif found.get('key_refused'):
+                    LOG.info('model check key refused')  # the owner's own key: theirs to replace, not a bug (Needs you says so)
                 elif not found['ok']:
                     # In the error reports too (a signature, the provider's words normalized): a log line alone never
                     # reached them, and a check that failed on every Machine on a Claude sign-in went unseen (2026-11-16)
@@ -316,7 +320,7 @@ class FirstLookApp:
                     claude_signin.answered()
                     self.agent_warm_up(run)
             with self.store.connect() as db:
-                look = not self.first_look_over(db) and (not found['ok'] or self.first_look_failing(db))
+                look = not self.first_look_over(db) and (not found['ok'] or self.first_look_failing(db)) and not found.get('key_refused')
             if not look:
                 return found
             catalog = getattr(self, 'chat_catalog', None)

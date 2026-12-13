@@ -605,6 +605,55 @@ class Check(unittest.TestCase):
         self.app._agent_warmed = False
         self.assertIsNone(self.app.agent_warm_up(run=StandIn()))  # a stand-in check never reaches the real Gateway
 
+    def test_a_refused_own_key_stops_the_first_look_and_says_so_with_no_fallback(self):
+        """2026-12: a made-up OpenAI key was saved on a hosted Machine; another AI answered the check, the first look ran on
+        it and kept failing ("The last tries did not finish. Still trying.") and nothing said the key was the problem."""
+        import error_feed
+        keyed = 'openai/gpt-test'
+        p = patch_everywhere(a, 'main_model', side_effect=lambda *x: keyed); p.start(); self.addCleanup(p.stop)
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': keyed}},
+                                             'auth': {'profiles': {'openai:default': {'provider': 'openai', 'mode': 'api_key'}}}}))
+        words = 'HTTP 401: Incorrect API key provided: sk-proj-***. You can find your API key at https://platform.openai.com.'
+        model = StandIn(main=(False, words), **{OTHER: (True, None)})
+        with self.later(0), self.assertLogs(a.LOG, 'INFO') as logs:
+            self.app.model_check_run(keyed, True, model)
+        self.assertIn('model check key refused', '\n'.join(logs.output))
+        self.assertEqual(model.calls, [None])  # no other AI is looked for: it would only hide the key
+        look = self.look()
+        self.assertEqual((look['state'], look['why'], look['key_refused']), ('waiting', 'model_check', True))
+        with self.store.connect() as db:
+            self.assertTrue(mc.key_refused(db, keyed))
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)  # the owner's key, not a bug
+        # a new key that answers: the first look starts
+        with self.later(6), self.assertLogs(a.LOG, 'INFO'):
+            self.app.model_check_run(keyed, True, StandIn(main=(True, None)))
+        self.assertEqual(self.look(6)['state'], 'due')
+
+    def test_a_fallback_that_answered_never_carries_a_refused_key(self):
+        import models
+        keyed = 'openai/gpt-test'
+        p = patch_everywhere(models, 'main_model', side_effect=lambda *x: keyed); p.start(); self.addCleanup(p.stop)
+        for refused, carried in ((False, True), (True, False)):
+            check = {'model': keyed, 'ok': False, 'at': a.now(), 'fallback': OTHER, **({'key_refused': True} if refused else {})}
+            with self.store.connect() as db:
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
+                self.assertEqual(models.has_model(self.app.config, answered=db), carried, refused)
+
+    def test_a_refused_sign_in_or_included_ai_is_no_refused_key(self):
+        error = '401 Unauthorized'
+        for profiles, model in (({'openai-codex:x': {'provider': 'openai-codex', 'mode': 'oauth'}}, 'openai-codex/gpt-test'),
+                                ({'openai:x': {'provider': 'openai', 'mode': 'api_key'}, 'openai:y': {'provider': 'openai', 'mode': 'token'}}, 'openai/gpt-test'),
+                                ({}, 'themachine/included'), ({}, 'openai/gpt-test')):
+            self.openclaw.write_text(json.dumps({'auth': {'profiles': profiles}}))
+            self.assertNotIn('key_refused', mc.check(None, self.app.config, model, a.now(), run=lambda config, model: (False, error)), model)
+        # a provider of the owner's own, its key in the config: refused is the key's
+        self.openclaw.write_text(json.dumps({'models': {'providers': {'acme': {'apiKey': 'x', 'baseUrl': 'https://llm.example'}}}}))
+        self.assertTrue(mc.check(None, self.app.config, 'acme/m', a.now(), run=lambda config, model: (False, error))['key_refused'])
+        # a limit is a limit, not a refused key
+        self.openclaw.write_text(json.dumps({'auth': {'profiles': {'openai:x': {'provider': 'openai', 'mode': 'api_key'}}}}))
+        self.assertNotIn('key_refused', mc.check(None, self.app.config, 'openai/gpt-test', a.now(), run=lambda config, model: (False, '429 Rate limit reached')))
+
     def test_a_check_that_got_no_slot_is_not_a_failure_and_comes_again(self):
         """2026-11-30 review: a check that waited out its time for another `openclaw` command to finish said "No answer
         within 90 seconds", counted as ModelCheckFailed, marked the Claude sign-in stale and looked for a fallback."""

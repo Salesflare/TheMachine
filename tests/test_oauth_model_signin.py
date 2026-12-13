@@ -135,9 +135,9 @@ class ModelSignIn(unittest.TestCase):
     def test_an_api_key_error_and_an_old_models_lapse_do_not_notify(self):
         with pinned(AT), patch.object(self.app.store, 'record_error') as faults:
             self.configure(mode='api_key')
-            self.check('401 Unauthorized: token_expired')
+            self.assertTrue(self.check('401 Unauthorized: token_expired')['key_refused'])
             self.assertEqual(self.step(), [])
-            faults.assert_called_once()
+            faults.assert_not_called()  # the owner's own key, refused: Needs you asks for a new one (model_check.key_refused)
             self.configure()
             self.check(EXPIRED)
             self.configure('included/gpt-6-luna')

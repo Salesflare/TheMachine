@@ -43,8 +43,11 @@ out of credits (`insufficient_quota`, a billing or spending limit) says to add c
 is neither. A limit a free-tier key explains (`model_check.free_tier`: the provider names its free tier, or a Gemini API
 key on `google/` hits a rate limit on the test) offers no stand-in until a reset: Needs you says to use a key with
 billing turned on, with the account's AI step and **Use Included AI** on a hosted Machine (`model_pause` `free_tier`). A
-test that runs out of time right after a limit keeps that limit's words, so it stays a limit. Either way the first look
-starts by itself once a retry passes. While
+test that runs out of time right after a limit keeps that limit's words, so it stays a limit. A test the provider
+refuses for the owner's own API key (`model_check.key_refused`: a refused-sign-in error while only API keys, or a
+provider of the owner's own, hold the model's provider) stays out of the error reports, and the first look takes no
+fallback for it: it waits, and Needs you says "Your API key stopped working" with the account's AI step and **Use
+Included AI** on a hosted Machine. Either way the first look starts by itself once a retry passes. While
 Claude Code says its sign-in can't be used, it is retried hourly instead, and checks of new messages wait (no fallback
 billed apart is set): each would fail the same way. So does The Machine's own background work (profile and learning
 passes, routines, prepared drafts: `background_pause`'s `signin` window). The owner's **Check now** and what they ask

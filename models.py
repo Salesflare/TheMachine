@@ -277,7 +277,9 @@ def has_model(config=None, wait=True, answered=None, unknown=True):
     """Whether OpenClaw has a main model to review with that can run (model_ready). When that can't be read,
     a main model set in its config is taken as one (`unknown`). wait=False: a turn the owner waits on never waits for
     `models status` too (model_ready's last reading). answered: the app's database; then also that the main model
-    answered its real check (model_check.py), or another model the first look can fall back to did."""
+    answered its real check (model_check.py), or another model the first look can fall back to did, unless the main
+    model's key was refused (model_check.key_refused): only the owner fixes that, so the first look waits and says so
+    (a new owner's first look once went on and kept failing, with nothing saying the key was bad)."""
     model = main_model()
     ready = model_ready(config, wait=wait) if model else False
     if ready is False or (ready is None and not unknown):
@@ -285,4 +287,22 @@ def has_model(config=None, wait=True, answered=None, unknown=True):
     if answered is None:
         return True
     import model_check
-    return model_check.passed(answered, model) or bool(model_check.fallback(answered, model))
+    return model_check.passed(answered, model) or (bool(model_check.fallback(answered, model)) and not model_check.key_refused(answered, model))
+
+
+def key_configured(config, model):
+    """Whether an API key of the owner's own, and no sign-in, holds this model's provider: OpenClaw's auth profiles for
+    it are all keys (mode api_key), or it is a provider of the owner's own with its key in the config. Never Included
+    AI (its key is the Machine's own) or Claude Code."""
+    provider = str(model or '').partition('/')[0]
+    if not provider or provider in (INCLUDED, 'claude-cli'):
+        return False
+    data = _openclaw_json(config)
+    auth = data.get('auth')
+    profiles = auth.get('profiles') if isinstance(auth, dict) else None
+    modes = {str(entry.get('mode')) for entry in (profiles or {}).values() if isinstance(entry, dict) and entry.get('provider') == provider} \
+        if isinstance(profiles, dict) else set()
+    if modes:
+        return modes == {'api_key'}
+    own = ((data.get('models') or {}).get('providers') or {}).get(provider) if isinstance(data.get('models'), dict) else None
+    return isinstance(own, dict) and bool(own.get('apiKey'))
