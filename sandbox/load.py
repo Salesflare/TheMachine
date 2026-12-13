@@ -878,6 +878,7 @@ def send_later_card(db, card, card_id, at, base):
 def load_cards(db, fixture, ids, base):
     import graph
     import preparation_state
+    from machine import todo_states
     from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
@@ -930,6 +931,8 @@ def load_cards(db, fixture, ids, base):
             graph.label(db, event_ids, card['project'], 'review', created)
         if card.get('choice'):
             decision_rows.write(db, 'd' + card_id, card_id, card['choice'], '', 'dashboard', stamp(max(card['minutes_ago'] - 30, 1), base), who=decision_rows.AS_NAMED)
+            if card.get('status') in todo_states.CLOSED:  # closed by that tap (Store._decide): To-dos' done counts read it
+                db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', ('d' + card_id, card_id))
     for p in fixture['promises']:
         if p['event'] not in ids:
             continue

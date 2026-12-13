@@ -629,6 +629,10 @@ class StatusApp:
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done milestone error=%s', type(error).__name__); result['done_milestone'] = None
+        try:  # the counters on top of To-dos and today's celebration (machine/store/done_tally.py)
+            result['done_tally'] = self.store.done_tally()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('done tally error=%s', type(error).__name__); result['done_tally'] = None
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss
         result['security'] = self.security_view()

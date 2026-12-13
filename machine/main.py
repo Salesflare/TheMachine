@@ -95,6 +95,7 @@ from machine.store.cards import CardsStore
 from machine.store.core import StoreCore
 from machine.store.decisions import DecisionsStore
 from machine.store.done_milestones import DoneMilestonesStore
+from machine.store.done_tally import DoneTallyStore
 from machine.store.events import EventsStore
 from machine.store.facts import FactsStore
 from machine.store.faults import FaultsStore
@@ -142,7 +143,7 @@ from whatsapp_images_app import WhatsAppImagesApp
 LAYER = 4
 
 
-class Store(CardsStore, DecisionsStore, DoneMilestonesStore, EventsStore, FactsStore, FaultsStore, FirstLookStore,
+class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, EventsStore, FactsStore, FaultsStore, FirstLookStore,
             ProfileStore, PromisesStore, MachineCardsStore, ReviewStore, StoreCore, ViewsStore, VoicesStore, WhatsNewStore):
     """The service's database: every table, through the Store mixins it is made of (machine/store/*)."""
 

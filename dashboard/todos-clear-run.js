@@ -5,7 +5,7 @@
 // end, the latter marked New draft. Those still being prepared are counted at the end, and the run goes on to them
 // once they are ready.
 // cr: {ids, at, sent, left (ids done with here, not sent), started, busy, asking, prep (counted at the end),
-// w (id: {text: the changes asked, on: 1 saved, 2 back with its result})}
+// w (id: {text: the changes asked, on: 1 saved, 2 back with its result}), shown (the to-do on screen)}
 let cr=null,crTimer=0;
 function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'clear-run',class:'clear-run','aria-label':t('Go through'),tabindex:'-1'});document.body.append(d);
  d.addEventListener('close',()=>{cr=null;clearInterval(crTimer);document.body.append(crToast);d.replaceChildren();render()});
@@ -45,7 +45,9 @@ function crDraw(error=''){const d=crDialog(),s=crNow();
  <div class="cr-main"><h2 class="cr-title" translate="no">${s.title}</h2>${redo?html`<div class="cr-draft">${crRedoBox(w)}</div>`:html`${q?html`<p class="draft-why">${q}</p>`:''}${a?html`<div class="cr-draft">${draftBox(s,a,'')}</div>`:html`<div class="cr-body" translate="no">${format(bodyAfterTitle(s.title,s.body))}</div>`}`}</div>
  <p class="cr-error" role="alert">${error}</p>
  <div class="cr-acts">${cr.asking?crAskBar(s,q,ask,b):html`${go?b('go',go,'Enter',1,html` data-rev="${a?.revision||''}"${kind==='do'&&!redo?html` title="${t(DO_TIP)}"`:''}`):''}${redo?'':b('ask',ask,go?'C':'Enter',!go)}${b('done',t('Done'),'D')}${b('snooze',t('Snooze'),'S')}${redo?'':b('skip',t('Skip'),html`<svg viewBox="0 0 8 8"><path d="M0 4h7M4 1l3 3-3 3"/></svg>`)}`}</div>`);
- d.querySelector('.cr-main').scrollTop=0;if(cr.asking)crBox().focus();else d.focus()}
+ const main=d.querySelector('.cr-main');main.scrollTop=0;if(cr.asking)crBox().focus();else d.focus();
+ // the next to-do slides in, short, so moving on is seen (not with reduced motion)
+ if(cr.shown&&cr.shown!==s.id&&!matchMedia('(prefers-reduced-motion: reduce)').matches)main.animate([{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});cr.shown=s.id}
 // Snooze has the to-do's new state at once (decideAtOnce); a send is known once the Machine says so
 function crAfter(dialog,id,sent){$(dialog).addEventListener('close',async()=>{if(!cr)return;if(sent)await refresh().catch(()=>{});
  if(crKind(crOf(id))){crDraw();return}sent?cr.sent++:cr.left.push(id);cr.at++;crDraw()},{once:true})}

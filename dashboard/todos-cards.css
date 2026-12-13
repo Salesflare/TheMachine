@@ -216,5 +216,9 @@ dialog input{display:block;width:100%;margin-top:8px}
 .ask-line .ask-q .ask-need{margin:-4px 0 8px;color:var(--orange);font-size:var(--fs-sm);font-weight:500}.ask-send{margin:4px 0 2px}
 /* A promise from a sender the owner doesn't know (todos-learned.js unverified): their word only */
 .promise-unverified{color:var(--orange);font-weight:600}
+/* A to-do leaving the list (shell-page-head.js leaveFlip): its copy fades where it was; done, a mint tick pops on it first */
+.leave-tick{position:absolute;left:50%;top:50%;z-index:3;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 6px color-mix(in srgb,var(--mint) 18%,transparent);animation:leave-tick .24s cubic-bezier(.3,1.6,.5,1) both}
+.leave-tick::after{content:'';position:absolute;left:14.5px;top:8px;width:9px;height:17px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+@keyframes leave-tick{from{opacity:0;transform:scale(.3)}}
 /* The source email when Gmail did not answer: one quiet line with Try again (events-email.js emailRetry) */
 .email-retry{margin:10px 0 0;font-size:var(--fs-sm)}.email-retry button.link{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
