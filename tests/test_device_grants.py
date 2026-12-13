@@ -117,6 +117,24 @@ class ConnectGrant(unittest.TestCase):
             onboarding.connect_delivered(self.path, self.args(refresh_token='fixture-refresh-token-3'))
         self.assertEqual(mail_grants.get(self.config(), 'google', 'dee@acme.example'), 'fixture-refresh-token-2')
 
+    def test_signing_in_again_finds_an_account_that_took_its_gmail_address_by_its_sign_in(self):
+        """A connect that took Gmail's own address (google_api.adopt: email is Gmail's, signin the sign-in's): signing in
+        again finds the same accounts by the sign-in, keeping their ids, area, rules and address. No copies."""
+        def adopting(config, account):
+            self.checked.append((config, dict(account)))
+            if not account.get('signin'):
+                account['signin'], account['email'] = account['email'], 'dee.new@gmail.com'
+        onboarding.check.side_effect = adopting
+        onboarding.connect_delivered(self.path, self.args())
+        config = self.config()
+        for x in config['accounts']:
+            x.update(boundary='work:Acme', boundary_by='owner', exclusions={'senders': ['news@acme.example']})
+        self.save(config)
+        onboarding.connect_delivered(self.path, self.args(refresh_token='fixture-refresh-token-2'))
+        self.assertEqual(self.config()['accounts'], config['accounts'])  # the same ids, area, rules and adopted address
+        self.assertEqual({(x['email'], x['signin']) for x in config['accounts']}, {('dee.new@gmail.com', 'dee@acme.example')})
+        self.assertEqual(mail_grants.get(self.config(), 'google', 'dee@acme.example'), 'fixture-refresh-token-2')
+
     def test_a_config_save_failure_restores_the_previous_sign_in_or_removes_the_uncommitted_one(self):
         for reconnect in (False, True):
             self.save({'database': str(self.root / 'events.sqlite'), 'credentials': {'fleet': str(self.root / 'fleet.token')}, 'accounts': []})
@@ -306,6 +324,20 @@ class Dashboard(unittest.TestCase):
             app.config['accounts'] = [calendar]
             app.action('connect_remove', {'account': 'acme-calendar'}, owner_dashboard=True)
         self.assertIsNone(mail_grants.get(app.config, 'google', 'dee@acme.example'))  # forgotten here, never revoked at Google
+        self.assertIn(('POST', '/grant-forget', {'provider': 'google', 'email': 'dee@acme.example'}), app.fleet.relay.calls)
+
+    def test_disconnecting_an_account_that_took_its_gmail_address_forgets_its_sign_in(self):
+        gmail = {'id': 'acme-gmail', 'service': 'gmail', 'email': 'dee.new@gmail.com', 'signin': 'dee@acme.example', 'transport': 'broker',
+                 'boundary': 'work:Acme'}
+        calendar = {**gmail, 'id': 'acme-calendar', 'service': 'calendar'}
+        app = self.app([gmail, calendar])
+        mail_grants.put(app.config, 'google', 'dee@acme.example', REFRESH)
+        with patch('urllib.request.urlopen', side_effect=AssertionError('no call to Google')), patch_everywhere(assistant, 'restart_self', return_value=False):
+            app.action('connect_remove', {'account': 'acme-gmail'}, owner_dashboard=True)
+            self.assertEqual(mail_grants.get(app.config, 'google', 'dee@acme.example'), REFRESH)  # Calendar still reads with it
+            app.config['accounts'] = [calendar]
+            app.action('connect_remove', {'account': 'acme-calendar'}, owner_dashboard=True)
+        self.assertIsNone(mail_grants.get(app.config, 'google', 'dee@acme.example'))
         self.assertIn(('POST', '/grant-forget', {'provider': 'google', 'email': 'dee@acme.example'}), app.fleet.relay.calls)
 
     def cached(self):

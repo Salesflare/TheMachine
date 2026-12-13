@@ -226,9 +226,44 @@ class Broker(unittest.TestCase):
                 source(self.config, account).profile()
             # and a connect check again adopts nothing more: the address was adopted once
             self.assertEqual(onboarding.check(self.config, dict(account)), 'account_identity_mismatch')
-        self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'signin': None, 'transport': 'gog'}))  # broker only
+        self.assertFalse(google_api.adopt(self.config, {**gmail, 'signin': None, 'transport': 'gog'}, google_api.mismatch('a@b.example')))  # broker only
         tokeninfo = [c for c in self.fake.calls if c[1] == google_api.TOKENINFO]
         self.assertTrue(tokeninfo and all(c[0] == 'POST' and 'access' not in c[1] for c in tokeninfo))  # token in the body only
+
+
+    def test_the_connect_reads_gmail_s_profile_once(self):
+        gmail, _ = self.other_address()
+        self.assertIsNone(onboarding.check(self.config, gmail))
+        self.assertEqual(len([c for c in self.fake.calls if c[1] == self.PROFILE]), 1)  # adopted from the read that refused
+
+    def test_an_account_kept_with_the_earlier_mailbox_field_takes_today_s_form_on_load(self):
+        """#2961 kept Gmail's address as `mailbox` beside the sign-in's `email`: loaded, it becomes email and signin, its
+        id and settings kept, so Gmail, Calendar and the send check read it as before, in config.json too."""
+        import tempfile
+        from pathlib import Path
+        import machine.main
+        gmail = {**self.account, 'email': 'login@acme.test', 'mailbox': 'alex.new@gmail.com', 'exclusions': {'senders': ['x@y.test']}}
+        calendar = {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'config.json'
+            path.write_text(json.dumps({**self.config, 'accounts': [gmail, calendar]}))
+            loaded = onboarding.load(path)['accounts']
+            self.assertEqual([(x['id'], x['email'], x['signin'], 'mailbox' in x, x['exclusions']) for x in loaded],
+                             [(x['id'], 'alex.new@gmail.com', 'login@acme.test', False, gmail['exclusions']) for x in (gmail, calendar)])
+            config = json.loads(path.read_text())
+            machine.main.upgrade_accounts(config, path)
+            self.assertEqual(json.loads(path.read_text())['accounts'], loaded)
+            self.assertEqual(config['accounts'], loaded)
+        self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'alex.new@gmail.com', 'historyId': '7'})
+        self.fake.google[self.PRIMARY] = (200, {'id': 'alex.new@gmail.com'})
+        app = onboarding.assistant()
+        for source, account in ((app.Gmail, loaded[0]), (app.Calendar, loaded[1])):
+            source(self.config, account).profile()  # no refusal
+        self.fake.granted.add('https://www.googleapis.com/auth/gmail.send')
+        email = n.EmailTransport({**self.config, 'accounts': loaded}, sources.credential, sources.gog_read)
+        email.preflight({'kind': 'email', 'account_id': loaded[0]['id'], 'from': 'alex.new@gmail.com'})  # and sends as before
+        self.assertEqual({c[3]['email'] for c in self.fake.calls if c[1] == BROKER}, {'login@acme.test'})
 
 
 if __name__ == '__main__':

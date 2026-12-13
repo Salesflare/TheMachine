@@ -175,8 +175,27 @@ def _broker(config, credential, payload, timeout=20, provider='google'):
 
 def signin(account):
     """The address the broker and mail_grants know this account's sign-in by: `signin` when its connect adopted
-    Gmail's own address as `email` (learn_mailbox), else its address."""
+    Gmail's own address as `email` (adopt), else its address."""
     return str(account.get('signin') or account['email'])
+
+
+def signed_in(accounts, service, login):
+    """The `service` account of this sign-in among `accounts`, matched by its sign-in address (signin, else email), the
+    one rule for finding a broker account again (reconnect, Disconnect, Work or Personal, restore); else None."""
+    login = str(login or '').strip().lower()
+    return next((a for a in accounts or [] if isinstance(a, dict) and a.get('service') == service and login
+                 and str(a.get('signin') or a.get('email') or '').lower() == login), None)
+
+
+def upgrade(config):
+    """A Gmail or Calendar account a connect gave `mailbox` (the address Gmail answered with, before it became the
+    account's own) in today's form: email -> signin, mailbox -> email, its id and settings kept. The config."""
+    for account in (config.get('accounts') or [] if isinstance(config, dict) else []):
+        if isinstance(account, dict) and account.get('mailbox') and account.get('email'):
+            if not account.get('signin') and not same_mailbox(account['mailbox'], account['email']):
+                account['signin'], account['email'] = account['email'], str(account['mailbox']).strip().lower()
+            account.pop('mailbox')
+    return config
 
 
 def scopes(config, credential, account, provider='google'):
@@ -259,51 +278,58 @@ def token_subject(access, timeout=20):
     return str(subject) if subject else ''
 
 
-def learn_mailbox(config, account):
-    """At a connect through the broker that failed with account_identity_mismatch (onboarding.check): the token our
-    broker hands out for this sign-in identifies the mailbox, so the address Gmail (or the primary calendar) answers
-    with becomes the account's `email`, the sign-in's address kept as `signin` (the broker and mail_grants key). Google
-    accounts made with another login address that added Gmail later, and renamed Gmail addresses, both connect so.
-    Refused only on a real mix-up: the broker recorded the sign-in's Google account id (`sub`) and Google's tokeninfo
-    names another one; when either doesn't say, it is accepted. Every read after this checks against the adopted
-    address, so a later token for another mailbox is still refused. True when it adopted one (the connect checks
-    again); else why not, content-free (MISMATCH_WHY), or '' where it doesn't apply."""
-    if account.get('transport') != 'broker' or account.get('service') not in ('gmail', 'calendar') or account.get('signin'):
+def mismatch(found, profile=None):
+    """account_identity_mismatch, carrying the address Gmail (or the primary calendar) answered with and Gmail's
+    profile, so a connect can adopt that address without reading it again (recheck)."""
+    import sources
+    error = sources.SourceError('account_identity_mismatch')
+    error.found, error.profile = str(found or '').strip().lower(), profile or {}
+    return error
+
+
+def adopt(config, account, error):
+    """At a connect through the broker that Gmail (or the primary calendar) refused with account_identity_mismatch
+    (onboarding.check): the token our broker hands out for this sign-in identifies the mailbox, so the address it
+    answered with becomes the account's `email`, the sign-in's address kept as `signin` (the broker and mail_grants
+    key). Google accounts made with another login address that added Gmail later, and renamed Gmail addresses, both
+    connect so. Refused only on a real mix-up: the broker recorded the sign-in's Google account id (`sub`) and Google's
+    tokeninfo names another one for the same token; when either doesn't say, it is accepted. Every read after this
+    checks against the adopted address, so a later token for another mailbox is still refused. True when it adopted
+    one; else why not, content-free (MISMATCH_WHY), or '' where it doesn't apply."""
+    if account.get('transport') != 'broker' or account.get('service') not in ('gmail', 'calendar') or account.get('signin') \
+            or not hasattr(error, 'found'):
         return ''
     import sources
-    gmail = account.get('service') == 'gmail'
-    if not gmail and account.get('calendar_id', 'primary') != 'primary':
-        return ''
-    read = 'https://www.googleapis.com/auth/' + ('gmail.readonly' if gmail else 'calendar.readonly')
-    try:
-        signed_in = _broker(config, sources.credential, {'email': signin(account)}).get('sub')
-        subject = token_subject(token(config, sources.credential, account, read)) if signed_in else None
-        if subject and subject != str(signed_in):
-            return 'account'
-        found = (call(config, sources.credential, account, 'gmail.users.getProfile', {'userId': 'me'}, read).get('emailAddress') if gmail
-                 else call(config, sources.credential, account, 'calendar.calendars.get', {'calendarId': 'primary'}, read).get('id'))
-    except BrokerError:
-        return 'read'
-    found = str(found or '').strip().lower()
+    found = error.found
     if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[a-z]{2,}', found) or same_mailbox(found, account.get('email')):
         return 'invalid'
+    read = 'https://www.googleapis.com/auth/' + ('gmail.readonly' if account['service'] == 'gmail' else 'calendar.readonly')
+    try:
+        recorded = _broker(config, sources.credential, {'email': signin(account)}).get('sub')
+        subject = token_subject(token(config, sources.credential, account, read)) if recorded else None  # the profile's token
+    except BrokerError:
+        return 'read'
+    if subject and subject != str(recorded):
+        return 'account'
     account['signin'], account['email'] = account['email'], found
     return True
 
 
-# Why learn_mailbox adopted nothing, appended to account_identity_mismatch: tokeninfo named another Google account than
-# the sign-in's (account); Gmail's profile or the primary calendar named no address or the same one (invalid); a read
-# failed (read).
+# Why adopt took no address, appended to account_identity_mismatch: tokeninfo named another Google account than the
+# sign-in's (account); Gmail's profile or the primary calendar named no address (invalid); a read failed (read).
 MISMATCH_WHY = ('account', 'invalid', 'read')
 
 
-def recheck(config, account, error, check):
-    """onboarding.check's answer after a refusal: on account_identity_mismatch, checked again once learn_mailbox learned
-    the mailbox, else the code with why it learned nothing (account_identity_mismatch_send)."""
-    if error != 'account_identity_mismatch':
-        return error
-    learned = learn_mailbox(config, account)
-    return check(config, account) if learned is True else error + ('_' + learned if learned else '')
+def recheck(config, account, error):
+    """onboarding.check's answer for a refusal `error`: on account_identity_mismatch at a broker connect, None once
+    adopt took the address it read (Gmail's profile still needs its historyId), else the code with why not
+    (account_identity_mismatch_account)."""
+    if str(error) != 'account_identity_mismatch':
+        return str(error)
+    adopted = adopt(config, account, error)
+    if adopted is not True:
+        return str(error) + ('_' + adopted if adopted else '')
+    return None if account['service'] != 'gmail' or error.profile.get('historyId') else 'missing_history_id'
 
 
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,
