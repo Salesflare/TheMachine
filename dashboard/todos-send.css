@@ -69,6 +69,7 @@
 .other-draft summary{color:var(--muted);font-weight:500}
 .other-draft summary::before{flex:none;margin-top:2px}
 .other-draft .draft{margin:6px 0}
+.other-draft>button.link{display:block;margin:0;padding:2px 0;border:0;background:none;box-shadow:none;min-height:0;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}.other-draft>button.link:hover{color:var(--text)}
 .card .dismiss-editor textarea{min-height:40px;resize:vertical}
 .card .dismiss-editor button.primary[aria-busy=true]{opacity:1;cursor:progress}
 @media(min-width:561px){
