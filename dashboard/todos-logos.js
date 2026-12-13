@@ -4,11 +4,11 @@
 // dashboard/logos/mono/<key>.svg (sources and terms in its NOTICE.md), loaded only when shown, as the mask of a
 // .via-ico. A new connector ships with its mark here: tests/test_source_icons.py fails on one without.
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','fitbit','gateway',
- 'gbrain','github','gmail','google_docs','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
+ 'gbrain','github','gmail','google_docs','google_doc_page','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
  'googleplay','googletasks','granola','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','netflix',
  'notion','obsidian','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
  'salesflare','salesforce','shop','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
- 'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
+ 'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','word_page','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)
 const MONO_ALIAS={google_tasks:'googletasks',browser:'browser',crm:'salesflare',codex:'openai',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
