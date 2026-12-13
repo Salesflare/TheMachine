@@ -222,6 +222,18 @@ def url_for(method, params, write=False):
     return verb, google_url(template + ('?' + query if query else ''))
 
 
+def same_mailbox(one, other):
+    """Whether two addresses are one Gmail mailbox: case aside, and for Gmail dots in the name and googlemail.com aside
+    (Google delivers a.lex@googlemail.com to alex@gmail.com). Google's sign-in can name an account in one spelling
+    and Gmail's profile in another; any other difference is another mailbox."""
+    def mailbox(address):
+        local, _, domain = str(address or '').strip().lower().rpartition('@')
+        if domain in ('gmail.com', 'googlemail.com'):
+            local, domain = local.replace('.', ''), 'gmail.com'
+        return local, domain
+    return bool(str(one or '').strip()) and mailbox(one) == mailbox(other)
+
+
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,
          provider='google', content_type=None):
     """One Google API call as the account's owner; the parsed JSON answer, or with raw=True the bytes (at most `limit`).

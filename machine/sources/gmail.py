@@ -10,6 +10,7 @@ import urllib.parse
 
 import bookings
 import bounces
+import google_api
 from machine import reactions
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
@@ -46,7 +47,7 @@ class Gmail:
 
     def profile(self):
         profile = self.get('profile')
-        if profile.get('emailAddress', '').lower() != self.account['email'].lower():
+        if not google_api.same_mailbox(profile.get('emailAddress'), self.account['email']):
             raise SourceError('account_identity_mismatch')
         if not profile.get('historyId'):
             raise SourceError('missing_history_id')
