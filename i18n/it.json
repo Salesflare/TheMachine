@@ -4834,6 +4834,10 @@
  "Paused for a moment; it retries by itself.": "In pausa per un momento; riprova in automatico.",
  "Paused for the night, catches up at {}.": "In pausa per la notte, recupera alle {}.",
  "Paused for today: its daily usage budget is used up": "In pausa per oggi: esaurito il budget giornaliero di utilizzo",
+ "Paused for today: {} runs reached": {
+  "one": "In pausa per oggi: raggiunto il limite di {} esecuzione",
+  "other": "In pausa per oggi: raggiunto il limite di {} esecuzioni"
+ },
  "Payment failed: {}": "Pagamento non riuscito: {}",
  "Payment for a subscription": "Pagamento di un abbonamento",
  "Payment is being retried": "Il pagamento viene ritentato",
@@ -7802,6 +7806,10 @@
  "Up to {} choices": "Fino a {} opzioni",
  "Up to {} fields each": "Fino a {} campi ciascuno",
  "Up to {} rows at a time": "Fino a {} righe alla volta",
+ "Up to {} runs a day": {
+  "one": "Fino a {} esecuzione al giorno",
+  "other": "Fino a {} esecuzioni al giorno"
+ },
  "Up to {} tags": "Fino a {} tag",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "Fino a {}, una per riga. Lascia vuoto per un solo link da inviare tu.",
  "Update": "Aggiorna",
@@ -8290,6 +8298,14 @@
  "Worth it per source": "Utile per fonte",
  "Worth it, day by day": "Utile, giorno per giorno",
  "Worth it, week by week": "Utile, settimana per settimana",
+ "Would have run {} times in the last {} days:": {
+  "one": "Sarebbe stata eseguita {} volta negli ultimi {} giorni:",
+  "other": "Sarebbe stata eseguita {} volte negli ultimi {} giorni:"
+ },
+ "Would have run {} times:": {
+  "one": "Sarebbe stata eseguita {} volta:",
+  "other": "Sarebbe stata eseguita {} volte:"
+ },
  "Would share: {}": "Condividerebbe: {}",
  "Write a follow-up": "Scrivi un messaggio di follow-up",
  "Write a short nudge": "Scrivi un breve sollecito",
@@ -9549,6 +9565,10 @@
  },
  "{} messages being checked": "{} messaggi in controllo",
  "{} messages checked": "{} messaggi controllati",
+ "{} messages left out": {
+  "one": "{} messaggio non incluso",
+  "other": "{} messaggi non inclusi"
+ },
  "{} messages link to {}": {
   "one": "{} messaggio rimanda a {}",
   "other": "{} messaggi rimandano a {}"
