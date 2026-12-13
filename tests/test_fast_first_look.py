@@ -252,6 +252,21 @@ class FastFirstLook(unittest.TestCase):
             self.assertEqual(report['full']['status'], 'ok')
             self.assertEqual(self.app.quick_first_review(db), 0)  # once
 
+    def test_once_reviews_are_on_the_quick_review_waits_for_the_ais_check_then_starts_at_once(self):
+        # The hosted setup turned reviews on seconds after a Claude sign-in; the quick review started before the new
+        # sign-in answered its check (model_check.py), its one call failed and the first look failed with it (2026-12-13)
+        self.app.config.update(review_worker={'enabled': True}, delivery_enabled=True)
+        self.store.commit_page('work', {'mode': 'bootstrap', 'base_history': '1', 'after': 0}, [signal(f'new{n}') for n in range(25)])
+        checked = []
+        gate = lambda config=None, wait=True, answered=None, unknown=True: answered is None or bool(checked)
+        with patch_everywhere(a, 'has_model', side_effect=gate):
+            self.assertIsNone(self.step(Runner()))  # signed in, not checked yet: no run, nothing failed
+            self.assertEqual(self.runs(), [])
+            checked.append(True)  # the check answered
+            self.assertEqual(self.step(Runner('admitted')), 'admitted')  # at once, no back-off
+        run = self.runs()[0]
+        self.assertEqual((run['window_hours'], run['planned']), (168, 20))
+
     def test_once_reviews_are_on_the_first_looks_last_state_leaves_the_report(self):
         # A first look noted "due" with reviews off, then reviews went on (2026-10-27): the report kept "due" and
         # "first to-dos in about 4 min" for hours, with nothing left to review
