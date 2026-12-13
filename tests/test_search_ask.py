@@ -649,6 +649,20 @@ class AskMemory(unittest.TestCase):
         self.assertIn('boiler', self.memory())
         self.assertNotIn('twelve seats', self.prompts[-1])
 
+    def test_a_documents_part_that_answers_is_cited_as_a_document_with_where_it_is(self):
+        import doc_pages
+        text = ('General notes about the account and its people. ' * 500) + '\n\n# Seats\n\nThe pilot starts with twelve seats in March.'
+        self.add(doc_pages.page({'id': 'work'}, 'google', 'f1', 'Initech pilot plan', tg.at(3), text, 'https://docs.google.com/d/f1', True),
+                 doc_pages.page({'id': 'chat'}, 'google', 'f2', 'Boiler', tg.at(3), 'The pilot light of the boiler has twelve settings.', '', True))
+        self.reply = 'It starts with twelve seats [D1], as Kim said [1].'
+        found = self.ask('how many seats does the pilot start with?', 'work')
+        self.assertEqual(found['answer'], 'It starts with twelve seats, as Kim said.')
+        self.assertEqual([(m['type'], m['title'], m['from']) for m in found['memory']], [('document', 'Initech pilot plan', 'Seats')])
+        self.assertIn('[D1] Document, ', self.memory())
+        self.assertIn('Initech pilot plan · Seats\n<<<The pilot starts with twelve seats in March.>>>', self.memory())
+        self.assertNotIn('boiler', self.prompts[-1])  # the other area's document
+        self.assertLessEqual(len(self.memory()), ask_memory.MEMORY_CHARS)
+
     def test_the_other_areas_memory_never_goes_in(self):
         self.build()
         robin = self.event('Robin Hart')

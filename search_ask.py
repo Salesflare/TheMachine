@@ -100,7 +100,7 @@ PICKS = 12                  # connections one question may be about
 SAID_BY = ('person', 'owner', 'both')
 NONE = re.compile(r'^\W*NONE\W*$')
 SHORT = '[0]'               # the answer's mark that what it read doesn't answer the question, or not all of it (parse)
-CITE = re.compile(r'\[([PFSM]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes
+CITE = re.compile(r'\[([PFSMD]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes, [D1] a document's part
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _lock = threading.Lock()
 _asked = []
@@ -486,7 +486,7 @@ def parse(answer, found, memory=None):
                 kept.append(tag)
         elif 1 <= n <= len(found) and n not in cited:
             cited.append(n)
-    shown = re.sub(r'[ \t]?\[[PFSM]?\d{1,2}\](?:\s*\[[PFSM]?\d{1,2}\])*', '', text)
+    shown = re.sub(r'[ \t]?\[[PFSMD]?\d{1,2}\](?:\s*\[[PFSMD]?\d{1,2}\])*', '', text)
     shown = re.sub(r'[*_#`]+', '', shown).strip()
     if len(shown) > ANSWER_CHARS:
         shown = shown[:ANSWER_CHARS].rsplit(' ', 1)[0] + '…'
