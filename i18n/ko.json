@@ -8283,6 +8283,8 @@
  "Your AI is at its usage limit.": "AI 사용 한도에 도달했어요.",
  "Your AI is signed out": "내 AI에서 로그아웃했어요",
  "Your AI is signed out, so nothing new gets checked or prepared.": "내 AI에서 로그아웃했어요. 새로운 내용을 확인하거나 준비하지 않아요.",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "내 AI 키가 무료 요금제 키처럼 계속 한도에 걸려요.",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "내 AI 키가 무료 요금제 키처럼 계속 한도에 걸려요. 결제가 설정된 키를 사용해요.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "AI 요금제(ChatGPT, Claude) 로그인 및 API 키",
  "Your AI plan’s usage limit was reached.": "AI 요금제의 사용 한도에 도달했어요.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "AI 사용 한도에 도달했어요. 한도가 초기화되면 첫 검토가 자동으로 시작돼요.",

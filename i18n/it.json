@@ -8376,6 +8376,8 @@
  "Your AI is at its usage limit.": "Hai raggiunto il limite di utilizzo della tua IA.",
  "Your AI is signed out": "La tua IA è disconnessa",
  "Your AI is signed out, so nothing new gets checked or prepared.": "La tua IA è disconnessa, quindi non verrà controllato né preparato nulla di nuovo.",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "La tua chiave IA continua a raggiungere i limiti, come succede con le chiavi del piano gratuito.",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "La tua chiave IA continua a raggiungere i limiti, come succede con le chiavi del piano gratuito. Usa una chiave con la fatturazione attiva.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "L’accesso al tuo piano IA (ChatGPT, Claude) e le chiavi API",
  "Your AI plan’s usage limit was reached.": "Il limite di utilizzo del tuo piano IA è stato raggiunto.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "La tua IA ha raggiunto il limite di utilizzo. La prima analisi si avvierà automaticamente quando il limite si azzererà.",

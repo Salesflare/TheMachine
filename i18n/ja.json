@@ -8283,6 +8283,8 @@
  "Your AI is at its usage limit.": "AIの利用上限に達しました。",
  "Your AI is signed out": "AIのログインが切れています",
  "Your AI is signed out, so nothing new gets checked or prepared.": "AIのログインが切れているため、新しい情報の確認や準備は行われません。",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "AIキーが無料枠のキーと同じように、何度も上限に達しています。",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "AIキーが無料枠のキーと同じように、何度も上限に達しています。課金を有効にしたキーを使用してください。",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "AIプラン（ChatGPT、Claude）のログイン情報とAPIキー",
  "Your AI plan’s usage limit was reached.": "AIプランの利用上限に達しました。",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "AIの利用上限に達しました。上限がリセットされると、初回の確認が自動で始まります。",
