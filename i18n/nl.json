@@ -8376,6 +8376,8 @@
  "Your AI is at its usage limit.": "Je AI heeft de gebruikslimiet bereikt.",
  "Your AI is signed out": "Je AI is uitgelogd",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Je AI is uitgelogd, dus er wordt niets nieuws gecontroleerd of voorbereid.",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "Je AI-sleutel loopt steeds tegen limieten aan, zoals bij gratis abonnementen.",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "Je AI-sleutel loopt steeds tegen limieten aan, zoals bij gratis abonnementen. Gebruik een sleutel waarvoor facturering is ingeschakeld.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Je login bij je AI-abonnement (ChatGPT, Claude) en API-sleutels",
  "Your AI plan’s usage limit was reached.": "De gebruikslimiet van je AI-abonnement is bereikt.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Je AI heeft de gebruikslimiet bereikt. Je eerste overzicht start automatisch zodra de limiet wordt gereset.",

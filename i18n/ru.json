@@ -8562,6 +8562,8 @@
  "Your AI is at its usage limit.": "Ваша ассистентка исчерпала лимит использования.",
  "Your AI is signed out": "Ваш ИИ вышел из аккаунта",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Ваш ИИ вышел из аккаунта, поэтому ничего нового не проверяется и не подготавливается.",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "Ваш ключ для ИИ постоянно упирается в лимиты, как это бывает с ключами бесплатного тарифа.",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "Ваш ключ для ИИ постоянно упирается в лимиты, как это бывает с ключами бесплатного тарифа. Используйте ключ с включённой оплатой.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Вход в ваш тарифный план ИИ (ChatGPT, Claude) и ключи API",
  "Your AI plan’s usage limit was reached.": "Достигнут лимит использования вашего тарифного плана ИИ.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Ваш ИИ достиг лимита использования. Первый анализ запустится автоматически, когда лимит сбросится.",

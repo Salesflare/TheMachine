@@ -8283,6 +8283,8 @@
  "Your AI is at its usage limit.": "你的AI已达到使用上限。",
  "Your AI is signed out": "你的AI已退出登录",
  "Your AI is signed out, so nothing new gets checked or prepared.": "你的AI已退出登录，因此不会检查或准备任何新内容。",
+ "Your AI key keeps hitting its limits, as free-tier keys do.": "你的AI密钥总是触及额度上限，免费套餐的密钥也一样。",
+ "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "你的AI密钥总是触及额度上限，免费套餐的密钥也一样。请使用已开启计费的密钥。",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "你的AI套餐登录信息（ChatGPT、Claude）和API密钥",
  "Your AI plan’s usage limit was reached.": "你的AI套餐已达到使用上限。",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "你的AI已达到使用上限。上限重置后，首次查看会自动开始。",
