@@ -27,7 +27,7 @@ Apart from Search by meaning, your AI model reads it in four places only:
 - what a search finds, like for a question you ask or a to-do being worked on
 - mail with booking details, for [trips and events](calendar.md#trips-and-events)
 - a [meeting briefing](calendar.md#ready-for-your-meetings): notes of earlier meetings and a few older messages with the people you meet
-- the messages you wrote yourself, by email or in chats, to learn how you work (see Notes from your own messages, below)
+- the mail you wrote yourself, to learn how you work (see Notes from your own messages, below)
 
 ## When it runs
 
