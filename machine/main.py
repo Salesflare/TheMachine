@@ -218,9 +218,6 @@ def heal_timezone(config, config_path=None):
             LOG.warning('timezone not saved as %s: %s', found, error)
 
 
-# what a routine's run a message started may not call: they read across areas (the Graph's recent subjects, to-dos)
-ROUTINE_CLOSED = ('graph', 'status')
-
 class App(*APP_MIXINS):
     # action name -> method, from the mixins' ACTIONS; App.action calls it as method(name, args, owner_dashboard). Who
     # may call an action is still the reviewed sets above (OWNER_ACTIONS, DASHBOARD_ACTIONS, SUPPORT_ACTIONS, ...).
@@ -285,9 +282,7 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
-        if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
-            # a routine's run a message started: these see every area, and it reads only that message's (routines_app.py)
-            raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
+        self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
             if not owner_dashboard and (args.get('_prep_run') or args.get('job_id')):

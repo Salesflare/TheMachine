@@ -102,6 +102,10 @@ def _age(stamp):
     return timeutil.clock().timestamp() - dt.datetime.fromisoformat(stamp).timestamp()
 
 
+# what a routine's run a message started may not call: they read across areas (the Graph's recent subjects, to-dos)
+ROUTINE_CLOSED = ('graph', 'status')
+
+
 class RoutinesApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {
@@ -1025,6 +1029,11 @@ class RoutinesApp:
             return None
         sides = {graph.account_side(a) for a in self.routine_run_accounts(run)}
         return sides.pop() if len(sides) == 1 else 'none'
+
+    def routine_closed(self, name, args):
+        """ValueError when a routine's run a message started calls an action that sees every area (ROUTINE_CLOSED)."""
+        if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
+            raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
 
     def routine_read_scope(self, args):
         """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started
