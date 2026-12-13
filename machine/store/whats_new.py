@@ -33,9 +33,6 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
-    {'id': 'learn-from-all-channels', 'date': '2026-12-12', 'weight': 2, 'title': 'Learns from your chats too',
-     'text': 'What you write in Slack, Teams, WhatsApp and your other chats now teaches your Machine how you work. Edit or remove any of it in Learning.',
-     'art': 'learn'},
     {'id': 'discoveries-template', 'date': '2026-12-12', 'weight': 2, 'title': 'Discoveries from the web',
      'text': 'Add the Discoveries template on Routines. Once a week it looks on the web for what could change what you do, and makes a to-do only when it finds something.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
