@@ -647,7 +647,7 @@ class Inbox(unittest.TestCase):
         self.store.suggest('work:f1:asked', 'Get the signed form from Sam', 'Asked Sam.', [asked], card_id=ask['id'], match=True, waiting_on='Sam to send the signed form')
         todo = self.store.suggest('work:k1', 'Who picks up the kids on Wednesday?', 'They asked.', [owes])
         self.store.finish_analysis(claim['analysis_id'], 'Two to-dos.', no_todo=[])
-        self.promised(mine, direction='mine', who='Kris Ulb', what='add a Done button')
+        self.promised(mine, direction='mine', who='Sam Reed', what='add a Done button')
         every = {r['id']: r for r in self.page()['items']}
         me, them = self.page(show='me')['items'], self.page(show='them')['items']
         self.assertEqual(([r['id'] for r in me], [r['id'] for r in them]), ([mine, owes], [asked]))
@@ -707,7 +707,7 @@ class Inbox(unittest.TestCase):
         self.store.finish_analysis(claim['analysis_id'], 'Three to-dos.', no_todo=[])
         self.store.decide(later['id'], 'snooze', '', 'later-1', 'dashboard')  # under Later, it comes back waiting on them
         theirs = self.promised(they_said, who='Saif Rahm', what='send the report password link separately')
-        self.promised(mine, direction='mine', who='Kris Ulb', what='add a Done button')
+        self.promised(mine, direction='mine', who='Sam Reed', what='add a Done button')
         with self.store.connect() as db:
             got = lambda show: [r['id'] for r in inbox.page(db, ACCOUNTS, [OWNER], slack_ids=['U0OWNER001'], current=NOW, show=show)['items']]
             every, them, me = got('all'), got('them'), got('me')
@@ -733,7 +733,7 @@ class Inbox(unittest.TestCase):
             mail('Niko Hale <niko@hale.example>', 'Try someone else?', 's1', minutes_ago=50),
             mail(f'Owner <{OWNER}>', 'Signed form?', 's2', minutes_ago=40, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
             mail('Mila Under <mila@north.example>', 'Can you send the deck?', 's3', minutes_ago=30),
-            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True, chat_name='Kris Ulb'))
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True, chat_name='Sam Reed'))
         claim = self.store.begin_analysis(['work', 'home'], 120)
         later = self.store.suggest('work:s1', 'Follow up with the new contact', 'They stepped back.', [slept])
         ask = self.store.suggest('work:s2', 'Get the signed form from Sam', 'Sam has it.', [waits])
@@ -744,7 +744,7 @@ class Inbox(unittest.TestCase):
         until = (NOW + dt.timedelta(days=2)).isoformat()
         for sid in (later['id'], ask['id'], chore['id']):  # snoozed in a task app: the Inbox never saw the choice
             self.store.decide(sid, 'snooze', '', f'app-{sid}', 'todoist', snoozed_until=until)
-        self.promised(both, direction='mine', who='Kris Ulb', what='add a Done button')
+        self.promised(both, direction='mine', who='Sam Reed', what='add a Done button')
         return slept, waits, owes, both, deck, until
 
     def test_a_conversation_whose_only_work_is_under_later_stays_where_its_messages_put_it(self):
@@ -758,7 +758,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual({i: rows[i].get('todo_snoozed_until') for i in rows}, {slept: until, waits: until, both: until, owes: None})
         self.assertEqual({i: rows[i]['conversation_state'] for i in rows}, dict.fromkeys(rows, 'open'))
         self.assertEqual(rows[waits]['state'], 'answered')  # the owner wrote last: in Inbox, not Waiting (nobody owes a step)
-        self.assertEqual(rows[both]['who'], 'Kris Ulb')
+        self.assertEqual(rows[both]['who'], 'Sam Reed')
         me = self.page(show='me')['items']
         self.assertEqual([r['id'] for r in me], [both, owes])  # the count is the rows
         self.assertEqual({r['id']: r['state'] for r in me}, {both: 'promise', owes: 'todo'})  # each with its line
