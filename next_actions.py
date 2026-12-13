@@ -1371,7 +1371,7 @@ class EmailTransport:
                             {'userId': 'me'}, 'https://www.googleapis.com/auth/gmail.readonly')
         if not google_api.same_mailbox(profile.get('emailAddress'), account['email']):
             raise OwnerError('Gmail sender identity could not be verified. Nothing was sent.')
-        if not google_api.same_mailbox(action['from'], account['email']):
+        if action['from'].lower() != account['email'].lower():
             self.alias_check(action, account)
         for record in action.get('attachments', []):
             try:

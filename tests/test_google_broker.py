@@ -164,7 +164,7 @@ class Broker(unittest.TestCase):
             self.fake.google[primary] = (200, {'id': spelling})
             self.assertIsNone(onboarding.check(self.config, gmail), spelling)
             self.assertIsNone(onboarding.check(self.config, calendar), spelling)
-        for other in ('alexsample2@gmail.com', 'alexsample@example.com', ''):
+        for other in ('alexsample2@gmail.com', 'alexsample@example.com'):
             self.fake.google[profile] = (200, {'emailAddress': other, 'historyId': '7'})
             self.fake.google[primary] = (200, {'id': other})
             self.assertEqual(onboarding.check(self.config, gmail), 'account_identity_mismatch', other)

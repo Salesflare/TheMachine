@@ -231,7 +231,7 @@ def same_mailbox(one, other):
         if domain in ('gmail.com', 'googlemail.com'):
             local, domain = local.replace('.', ''), 'gmail.com'
         return local, domain
-    return bool(str(one or '').strip()) and mailbox(one) == mailbox(other)
+    return mailbox(one) == mailbox(other)
 
 
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,
