@@ -512,7 +512,9 @@ class NeverShared(unittest.TestCase):
                          and re.search(r'\bgoals_helps\(|\bgoals\.helps\(', p.read_text(errors='ignore')))
         self.assertEqual(callers, ['goals_app.py', 'machine/web/handler.py'])
         handler = (root / 'machine/web/handler.py').read_text()
-        self.assertIn("shown = dashboard_status(app.action('status'", handler)
+        self.assertIn("full = app.action('status'", handler)
+        self.assertIn("cards = [dict(c) for c in full.get('suggestions') or []]", handler)
+        self.assertIn("shown = dashboard_status({**full, 'suggestions': cards})", handler)
 
 
 if __name__ == '__main__':

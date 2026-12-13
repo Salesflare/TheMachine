@@ -49,9 +49,11 @@ try{
    await withoutNote.screenshot({path:`${stem}-without.png`});
   }
   if(width===390&&colorScheme==='light'){
-   const read=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/originals');
+   // Cards on screen read their own originals ahead when the browser is idle (events-email.js prefetch, ?id=<card>):
+   // wait for the cited message's read itself.
+   const read=page.waitForRequest(r=>{const u=new URL(r.url());return u.pathname==='/api/originals'&&u.searchParams.get('event')==='42'});
    await link.click();
-   assert.match((await read).url(),/42/);
+   await read;
    await page.locator('#email-dialog').waitFor();
    await page.keyboard.press('Escape');
    await page.locator('#email-dialog').waitFor({state:'hidden'});
