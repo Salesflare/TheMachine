@@ -4,8 +4,11 @@ call instead of one model turn each. Behind skill_reads (off).
 Where they come from: the runs that opened a skill (memory_use: purpose run, kind skill) leave their calls on record
 (preparation_calls, through the bridge). Of the to-dos those runs got done (learned_skills.worked), each one's events
 reads are taken back to a template: its to-do's own details put back as typed inputs (INPUTS: {sender}, an address;
-{sender_domain}, a domain; {org}, a name), its accounts as the to-do's own or all. A template the runs of PROMOTE
-to-dos made, the same each time, is one of the skill's reads. It is only ever a read of the Machine's own signals: no
+{sender_domain}, a domain; {org}, a name). Only a template whose other words are generic (GENERIC: a few lowercase
+words, no digits, no name the Graph knows) is kept: nothing an earlier to-do said carries over to a later one. A
+template the runs of PROMOTE to-dos made, the same each time, is one of the skill's reads. It always reads only the
+to-do's own accounts, whatever accounts the earlier runs searched: a read learned on Work to-dos never reaches a
+Personal one's other accounts. It is only ever a read of the Machine's own signals: no
 command, no script, no browser, nothing a model wrote.
 
 Tests from what worked (ready): before it is offered, each read is checked on every earlier to-do it came from. Filled
@@ -39,6 +42,8 @@ STEPS_MAX = 4    # reads one call makes at most
 QUERY_MAX = 200
 LIMIT_MAX = 40
 ORG_MAX = 80
+GENERIC = re.compile(r'[a-z]{2,20}')  # a template's word that is not an input: a plain lowercase word
+GENERIC_MAX = 6  # such words in one template, at most
 INPUTS = ('sender', 'sender_domain', 'org')  # the typed inputs a to-do gives; INPUT_TYPES checks each
 READ_ARGS = {'account_ids', 'query', 'kinds', 'limit', 'semantic'}  # an events read with anything else is not repeatable
 EMAIL = re.compile(r'[^@\s<>"\'{}]+@[a-z0-9.-]+\.[a-z]{2,24}')
@@ -114,15 +119,19 @@ def step_of(args):
 
 
 def template(step, inputs):
-    """A read with its to-do's details put back as inputs: the query's (longest value first, whole words only), and its
-    accounts as 'todo' when they are the to-do's own."""
+    """A read with its to-do's details put back as inputs (longest value first, whole words only). Its accounts are
+    always the to-do's own ('todo'): the earlier runs' accounts never carry over."""
     query = step['query']
     for name in sorted((k for k in INPUTS if inputs.get(k)), key=lambda k: -len(inputs[k])):
         query = re.sub(r'(?i)(?<![\w.@-])' + re.escape(inputs[name]) + r'(?![\w@-])', '{' + name + '}', query)
-    accounts = step['account_ids']
-    if accounts != 'all' and accounts == inputs.get('_accounts'):
-        accounts = 'todo'
-    return {'account_ids': accounts, 'query': query, 'kinds': step['kinds'], 'semantic': step['semantic']}
+    return {'account_ids': 'todo', 'query': query, 'kinds': step['kinds'], 'semantic': step['semantic']}
+
+
+def generic(read, named=lambda word: False):
+    """Whether a template is only typed inputs and generic words (GENERIC, at most GENERIC_MAX, none a name the Graph
+    knows: named(word)): an earlier to-do's client, reference or number never goes into a later to-do's read."""
+    words = re.sub(r'\{(?:' + '|'.join(INPUTS) + r')\}', ' ', read['query']).split()
+    return len(words) <= GENERIC_MAX and '{' not in ' '.join(words) and all(GENERIC.fullmatch(w) and not named(w) for w in words)
 
 
 def key_of(read):
@@ -132,11 +141,10 @@ def key_of(read):
 def fill(read, inputs, limit):
     """The events args of a read for a to-do (inputs), or None when it needs an input this to-do lacks."""
     needs = set(re.findall(r'\{(\w+)\}', read['query']))
-    if not needs <= {k for k in INPUTS if inputs.get(k)} or (read['account_ids'] == 'todo' and not inputs.get('_accounts')):
+    if not needs <= {k for k in INPUTS if inputs.get(k)} or read['account_ids'] != 'todo' or not inputs.get('_accounts'):
         return None
     query = re.sub(r'\{(\w+)\}', lambda m: inputs[m.group(1)], read['query'])
-    accounts = inputs['_accounts'] if read['account_ids'] == 'todo' else read['account_ids']
-    args = {'account_ids': ['all'] if accounts == 'all' else list(accounts), 'query': query, 'limit': limit}
+    args = {'account_ids': list(inputs['_accounts']), 'query': query, 'limit': limit}  # the to-do's own accounts only
     if read['kinds']:
         args['kinds'] = list(read['kinds'])
     if read['semantic']:
@@ -146,7 +154,7 @@ def fill(read, inputs, limit):
 
 def describe(read):
     """One line for a read, as the run and the docs see it."""
-    where = {'all': 'every account', 'todo': "the to-do's accounts"}.get(read['account_ids']) if isinstance(read['account_ids'], str) else ', '.join(read['account_ids'])
+    where = "the to-do's accounts"
     return f"events query={json.dumps(read['query'], ensure_ascii=False)}" + (f" kinds={','.join(read['kinds'])}" if read['kinds'] else '') \
         + (' by meaning' if read['semantic'] else '') + f' on {where}'
 
@@ -198,9 +206,10 @@ def history(db, slug):
 
 
 # ---------------------------------------------------------------- which reads are a skill's, tested
-def candidates(runs):
-    """The reads the runs of PROMOTE to-dos done made, the same each time, from runs that read for themselves:
-    [{read, limit, cases: [(run, the step it made)]}], most to-dos first. One run per to-do, its newest."""
+def candidates(runs, named=lambda word: False):
+    """The reads the runs of PROMOTE to-dos done made, the same each time, from runs that read for themselves, generic
+    but for their inputs (generic): [{read, limit, cases: [(run, the step it made)]}], most to-dos first. One run per
+    to-do, its newest."""
     found, seen = {}, set()
     for run in runs:
         if not run['worked'] or run['used'] or run['suggestion_id'] in seen:
@@ -208,6 +217,8 @@ def candidates(runs):
         seen.add(run['suggestion_id'])
         for step in run['steps']:
             read = template(step, run['inputs'])
+            if not generic(read, named):
+                continue
             entry = found.setdefault(key_of(read), {'read': read, 'limit': 0, 'cases': {}})
             entry['cases'].setdefault(run['suggestion_id'], (run, step))
             entry['limit'] = max(entry['limit'], step['limit'])
@@ -217,11 +228,10 @@ def candidates(runs):
 
 def passes(read, limit, run, step, replay):
     """The test from one earlier to-do: filled with its inputs, the read is the one its run made (the same words, any
-    case), and made again now (replay(args) -> event ids found) it still finds a message that run read."""
+    case), and made again now on that to-do's own accounts (replay(args) -> event ids found) it still finds a message
+    that run read."""
     args = fill(read, run['inputs'], limit)
     if not args or not run['read'] or args['query'].lower() != step['query'].lower():
-        return False
-    if (args['account_ids'] if args['account_ids'] != ['all'] else 'all') != step['account_ids']:
         return False
     try:
         return bool(set(replay({**args, 'limit': LIMIT_MAX})) & run['read'])
@@ -229,9 +239,9 @@ def passes(read, limit, run, step, replay):
         return False
 
 
-def ready(runs, replay):
+def ready(runs, replay, named=lambda word: False):
     """The skill's reads that pass their tests on PROMOTE earlier to-dos at least: [{read, limit}]."""
-    return [{'read': c['read'], 'limit': c['limit']} for c in candidates(runs)
+    return [{'read': c['read'], 'limit': c['limit']} for c in candidates(runs, named)
             if sum(passes(c['read'], c['limit'], run, step, replay) for run, step in c['cases']) >= PROMOTE]
 
 

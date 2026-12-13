@@ -184,6 +184,65 @@ class SkillReads(unittest.TestCase):
             self.act('events', skill_reads=self.slug)
         self.assertNotIn('reads', self.act('events', owner=True, account_ids=['w'], query='contract', skill_reads=self.slug))
 
+    def learned_on_work(self, accounts):
+        """Three Work to-dos done by runs that searched these accounts, not only their own."""
+        for org in ORGS[:3]:
+            sid = self.todo(org)
+            self.doit(sid, 'job-' + org, {'action': 'events', 'args': {'account_ids': accounts, 'query': f'{org} contract', 'kinds': ['gmail.message'], 'limit': 5}})
+            self.done(sid)
+
+    def assert_personal_run_stays_personal(self):
+        self.message('p', 'Litware contract terms (home copy)', 'Home terms.', 'legal@litware.example')
+        got = self.doit(self.todo('Litware', account='p'), 'job-home', {'action': 'events', 'args': {'skill_reads': self.slug}})[-1]
+        self.assertEqual([v['title'] for v in got['events']], ['Litware contract terms (home copy)'])
+        self.assertIn("the to-do's accounts", got['reads'][0]['read'])
+
+    def test_a_read_learned_on_all_accounts_reads_only_the_to_dos_own(self):
+        self.learned_on_work(['all'])
+        self.assertEqual([r['read']['account_ids'] for r in self.ready()], ['todo'])
+        self.assert_personal_run_stays_personal()  # never the Work copy of the same search
+
+    def test_a_read_learned_on_named_accounts_reads_only_the_to_dos_own(self):
+        self.learned_on_work(['p', 'w'])  # named, more than the Work to-dos' own
+        self.assertEqual([r['read']['account_ids'] for r in self.ready()], ['todo'])
+        self.assert_personal_run_stays_personal()
+
+    def test_words_from_earlier_to_dos_never_carry_over(self):
+        for n, extra in enumerate(('Globex', '2026', 'REF-118', 'globex')):  # a client, a number, a reference, a known name
+            with self.subTest(extra=extra):
+                self.setUp()
+                with self.store.connect() as db:
+                    db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES('org:globex.example','org','Globex Corp',1,'',1,'{}')")
+                for org in ORGS[:3]:
+                    sid = self.todo(org)
+                    self.doit(sid, f'job-{n}-{org}', {'action': 'events', 'args': {'account_ids': ['w'], 'query': f'{org} contract {extra}', 'limit': 5}})
+                    self.done(sid)
+                self.assertEqual(self.ready(), [])
+        known = lambda word: word == 'globex'
+        self.assertTrue(sr.generic({'query': '{org} contract terms'}, known))
+        self.assertTrue(sr.generic({'query': 'supplier renewal policy'}, known))
+        for query in ('{org} contract Globex', '{org} contract globex', '{org} 2026', '{org} REF-118', '{org} a b c d e f g', '{org} {other}'):
+            self.assertFalse(sr.generic({'query': query}, known), query)
+
+    def test_more_matches_than_a_page_holds_come_with_the_rest(self):
+        for org in ORGS[:3]:
+            sid = self.todo(org)
+            self.doit(sid, 'job-' + org, {'action': 'events', 'args': {'account_ids': ['w'], 'query': f'{org} contract', 'kinds': ['gmail.message'], 'limit': 40}})
+            self.done(sid)
+        for n in range(30):
+            self.message('w', f'Tailspin contract note {n}', 'Tailspin contract clause.', 'legal@tailspin.example')
+        from machine.app import review
+        real = review.event_page
+        with patch.object(review, 'event_page', lambda rows, *a, **k: real(rows, *a, **{**k, 'budget': 9000})):  # a page holds fewer
+            got = self.doit(self.todo('Tailspin'), 'job-more', {'action': 'events', 'args': {'skill_reads': self.slug}})[-1]
+        rest = got['reads'][0]['remaining_event_ids']
+        self.assertTrue(rest)
+        self.assertEqual(len(got['events']) + len(rest), 31)  # the 30 notes and the terms, none lost
+        self.assertEqual(got['reads'][0]['account_ids'], ['w'])
+        self.assertIn('remaining_event_ids', got['note'])
+        later = self.act('events', account_ids=['w'], event_ids=rest[:2], _prep_run='job-more')
+        self.assertEqual((later.get('already_read'), len(later['events'])), (None, 2))  # not marked read
+
     def test_off_unknown_or_unfit_says_so_and_the_run_reads_as_usual(self):
         self.worked()
         sid = self.todo('Proseware')

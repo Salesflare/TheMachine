@@ -24,6 +24,7 @@ import team_learnings
 
 LOG = logging.getLogger('personal-assistant')
 TESTS_KEPT = 500  # one-call reads' test results kept in memory (skill_reads_replay)
+MORE = 'A read with remaining_event_ids matched more than fit: read those with events (its account_ids and event_ids) when they matter.'
 NOT_RUN = 'These reads were not run for this to-do (an input it lacks, a read that failed, or too long): make them yourself if you need them.'
 
 
@@ -163,7 +164,9 @@ class LearnedSkillsApp:
         """A skill's reads that passed their tests and aren't retired: [{read, limit}]."""
         with self.store.connect() as db:
             runs = skill_reads.history(db, slug)
-        reads = skill_reads.ready(runs, self.skill_reads_replay)
+            named = lambda word: db.execute("SELECT 1 FROM graph_nodes WHERE kind IN ('person','org') AND ' '||lower(name)||' ' LIKE ? LIMIT 1",
+                                            ('% ' + word + ' %',)).fetchone() is not None  # a word of a name the Graph knows
+            reads = skill_reads.ready(runs, self.skill_reads_replay, named)
         return reads if reads and skill_reads.misses_in_a_row(runs, reads) < skill_reads.RETIRE else []
 
     def skill_reads_replay(self, args):
@@ -221,9 +224,13 @@ class LearnedSkillsApp:
             size += len(encoded(new))
             views.update((v['id'], v) for v in new)
             done.append({'read': skill_reads.describe(r['read']), 'event_ids': [v['id'] for v in got.get('events') or ()],
-                         **({'already_read': got['already_read']} if got.get('already_read') else {})})
+                         **({'already_read': got['already_read']} if got.get('already_read') else {}),
+                         # more matched than one page holds: the rest, never dropped (event_page's continuation)
+                         **({'remaining_event_ids': got['remaining_event_ids'], 'account_ids': filled['account_ids']} if got.get('remaining_event_ids') else {})})
         if not done:
             return fallback('none of its reads fit this to-do')
         memory_use.record(self.store, 'run', [['skill', slug, 'ran', None, size, 0]], job, run['suggestion_id'])
-        return {'skill_reads': slug, 'note': skill_reads.NOTE + (' ' + ALREADY_READ if any('already_read' in d for d in done) else ''),
+        note = skill_reads.NOTE + (' ' + ALREADY_READ if any('already_read' in d for d in done) else '') + \
+            (' ' + MORE if any('remaining_event_ids' in d for d in done) else '')
+        return {'skill_reads': slug, 'note': note,
                 'reads': done, 'events': list(views.values()), **({'not_run': left, 'not_run_note': NOT_RUN} if left else {})}
