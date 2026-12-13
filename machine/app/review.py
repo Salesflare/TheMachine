@@ -1171,6 +1171,8 @@ class ReviewApp:
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history's: browsing reaches a model only in Search, Ask and Talk (browser_history.readable)
+        if name == 'events' and args.get('skill_reads') is not None and not owner_dashboard:
+            return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (skill_reads.py)
         if name in ('events', 'related'):
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])

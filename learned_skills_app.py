@@ -7,16 +7,25 @@ skills table is skills.py's."""
 import logging
 import threading
 
+import json
+
 import help_chat
 import model_service
 import learned_skills
 import preparation_state
+import skill_reads
 from machine import cards
+from machine.app.prep_reads import ALREADY_READ
+from machine.store.review import REVIEW_PAGE_CHARS
+from machine.text import encoded
 import memory_use
 from models import background_model
 import team_learnings
 
 LOG = logging.getLogger('personal-assistant')
+TESTS_KEPT = 500  # one-call reads' test results kept in memory (skill_reads_replay)
+MORE = 'A read with remaining_event_ids matched more than fit: read those with events (its account_ids and event_ids) when they matter.'
+NOT_RUN = 'These reads were not run for this to-do (an input it lacks, a read that failed, or too long): make them yourself if you need them.'
 
 
 class LearnedSkillsApp:
@@ -146,3 +155,82 @@ class LearnedSkillsApp:
                 learned_skills.take(db, d)
         LOG.info('learned skills check written=%s dropped=%s mine=%s waiting=%s', len(written), dropped, mine, waiting)
         return {'written': written, 'dropped': dropped, 'mine': mine, 'waiting': waiting}
+
+    # -- one-call reads (skill_reads.py), behind skill_reads (off)
+    def skill_reads_on(self):
+        return (getattr(self, 'config', None) or {}).get('skill_reads') is True
+
+    def skill_reads_of(self, slug):
+        """A skill's reads that passed their tests and aren't retired: [{read, limit}]."""
+        with self.store.connect() as db:
+            runs = skill_reads.history(db, slug)
+            named = lambda word: db.execute("SELECT 1 FROM graph_nodes WHERE kind IN ('person','org') AND ' '||lower(name)||' ' LIKE ? LIMIT 1",
+                                            ('% ' + word + ' %',)).fetchone() is not None  # a word of a name the Graph knows
+            reads = skill_reads.ready(runs, self.skill_reads_replay, named)
+        return reads if reads and skill_reads.misses_in_a_row(runs, reads) < skill_reads.RETIRE else []
+
+    def skill_reads_replay(self, args):
+        """A test's read made again as a run makes it, marking nothing: the event ids it finds. Kept for this service's
+        life (at most TESTS_KEPT), so a prompt doesn't run every test again."""
+        kept = self.__dict__.setdefault('_skill_reads_tests', {})
+        key = json.dumps(args, sort_keys=True)
+        if key not in kept:
+            if len(kept) >= TESTS_KEPT:
+                kept.clear()
+            kept[key] = [v['id'] for v in self.events_action('events', dict(args)).get('events') or ()]
+        return kept[key]
+
+    def skill_reads_lines(self):
+        """For a to-do's run: the skills on whose reads are ready (skill_reads.PROMPT), or ''."""
+        if not self.skill_reads_on():
+            return ''
+        with self.store.connect() as db:
+            rows = db.execute("SELECT slug,name FROM skills WHERE status='on' ORDER BY name COLLATE NOCASE").fetchall()
+        lines = [f"- {r['slug']}: {r['name']}" for r in rows if self.skill_reads_of(r['slug'])]
+        return skill_reads.PROMPT.format(lines='\n'.join(lines)) if lines else ''
+
+    def skill_reads_action(self, args):
+        """events with skill_reads:<slug> in a to-do's run: that skill's reads, filled in from the run's own to-do and
+        made through the same events path and gates as its own call, in one result; or why not, and it reads as usual."""
+        slug, job = str(args.get('skill_reads') or '').strip(), args.get('_prep_run')
+        if not job:
+            raise ValueError("skill_reads is for a to-do's own run")
+        fallback = lambda why: {'skill_reads': slug, 'events': [], 'note': skill_reads.FALLBACK.format(why=why)}
+        if not self.skill_reads_on():
+            return fallback('they are off on this Machine')
+        with self.store.connect() as db:
+            run = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(job),)).fetchone()
+            on = db.execute("SELECT 1 FROM skills WHERE slug=? AND status='on'", (slug,)).fetchone()
+            inputs = skill_reads.inputs_of(db, run['suggestion_id']) if run else {}
+        reads = self.skill_reads_of(slug) if run and on else []
+        if not reads:
+            return fallback('this skill has none ready')
+        done, views, left, size = [], {}, [], 0
+        for r in reads:
+            filled = skill_reads.fill(r['read'], inputs, r['limit'])
+            if not filled:  # its input isn't on this to-do
+                left.append(skill_reads.describe(r['read']))
+                continue
+            try:
+                got = self.events_action('events', {**filled, '_prep_run': job})
+            except (OSError, ValueError):
+                left.append(skill_reads.describe(r['read']))
+                continue
+            new = [v for v in got.get('events') or () if v['id'] not in views]
+            if size + len(encoded(new)) > REVIEW_PAGE_CHARS:  # too long: not shown, so not read
+                self.run_reads.unmark(job, new)
+                left.append(skill_reads.describe(r['read']))
+                continue
+            size += len(encoded(new))
+            views.update((v['id'], v) for v in new)
+            done.append({'read': skill_reads.describe(r['read']), 'event_ids': [v['id'] for v in got.get('events') or ()],
+                         **({'already_read': got['already_read']} if got.get('already_read') else {}),
+                         # more matched than one page holds: the rest, never dropped (event_page's continuation)
+                         **({'remaining_event_ids': got['remaining_event_ids'], 'account_ids': filled['account_ids']} if got.get('remaining_event_ids') else {})})
+        if not done:
+            return fallback('none of its reads fit this to-do')
+        memory_use.record(self.store, 'run', [['skill', slug, 'ran', None, size, 0]], job, run['suggestion_id'])
+        note = skill_reads.NOTE + (' ' + ALREADY_READ if any('already_read' in d for d in done) else '') + \
+            (' ' + MORE if any('remaining_event_ids' in d for d in done) else '')
+        return {'skill_reads': slug, 'note': note,
+                'reads': done, 'events': list(views.values()), **({'not_run': left, 'not_run_note': NOT_RUN} if left else {})}

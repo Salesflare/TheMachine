@@ -141,6 +141,32 @@ follow it. It shows in Settings > Skills with **Learned from a task**.
   new version, and turns it on again. **Turn on** starts the count over too; one you turned off yourself stays off.
   **Turn off** or **Delete** work as for any skill.
 
+## One-call reads
+
+Behind `skill_reads` (off; [configuration](configuration.md)). When the runs that followed a skill (one they opened)
+made the same message search on three to-dos that then went to Done, your Machine makes that search itself for the next
+run of that skill, in one call, instead of the run spending a model turn on each. Fewer turns, fewer tokens, the same
+reads.
+
+- **Only reads, and only searches of your messages.** A read is an `events` search the runs made themselves: words,
+  kinds, how many, by meaning or not. No command, script, browser step or anything a model wrote. The run names the
+  skill, nothing else: the to-do's own details fill in the search (the address and domain its first message came from,
+  the name of the organization it is about), on your Machine. Its other words must be a few plain lowercase words, no
+  numbers and no name your Graph knows, so nothing from an earlier to-do carries over to a later one. It searches only
+  the to-do's own accounts, whatever accounts the earlier runs searched, so a search learned on Work to-dos never
+  reads another area's mail; and each goes through the same path and checks as the run's own (its area, what it
+  already read).
+- **Tested on what worked.** Before it is offered, a search is checked on every earlier to-do it came from: filled in
+  with that to-do's details it is the search that to-do's run made, and made again it still finds a message that run
+  read. Three must pass.
+- **Falls back by itself.** A to-do without a detail a search needs leaves that search out; a search that fails or a
+  result too long is left to the run; with nothing left, the run is told to read as usual. When a search matches more
+  than one page holds, the run gets the ids of the rest to read, never a shorter list without saying so.
+- **It keeps itself current.** A run that used them and then made the same search itself anyway, or said the skill no
+  longer works, missed. Three misses in a row and they are offered no more; a use that worked out, or a newer to-do done
+  by a run that searched for itself, starts over. A skill that is off offers none. Nothing changes the skill itself,
+  and there is no screen or setting beyond the switch. The log of uses keeps ids only (`memory_use`, how `ran`).
+
 ## Checked against your skills
 
 Before a new skill is proposed (by your agent, or from your notes below), it is checked against the skills you have, by
