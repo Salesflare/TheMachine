@@ -78,6 +78,21 @@ class Models(unittest.TestCase):
         self.assertIsNone(models.job_model({**self.config, 'job_models': {'drafts': 'anthropic/claude-opus-5-5'}}, 'drafts'))
         self.assertIsNone(models.job_model({**self.config, 'job_models': 'openai/gpt-6.1-sol'}, 'drafts'))
 
+    def test_small_model_asks_off_of_a_model_openclaw_lists_without_reasoning(self):
+        # Included AI as the control plane writes it: its models listed without `reasoning`, so OpenClaw takes only "off"
+        # (and "ultra") for them and refused every first pass asked at "low"
+        listed = {'id': 'gpt-6-luna', 'name': 'gpt-6-luna', 'api': 'openai-responses'}
+        data = {'agents': {'defaults': {'model': 'included/gpt-6-luna', 'models': {'included/gpt-6-luna': {}}}},
+                'models': {'providers': {'included': {'baseUrl': 'https://cp.example/ai/v1', 'models': [listed]}}}}
+        self.path.write_text(json.dumps(data))
+        self.assertEqual(models.small_model(self.config), ('included/gpt-6-luna', 'off'))
+        listed['reasoning'] = True
+        self.path.write_text(json.dumps(data))
+        self.assertEqual(models.small_model(self.config), ('included/gpt-6-luna', 'low'))
+        # A ChatGPT sign-in: OpenClaw's own catalog has Luna, reasoning, so low as before
+        self.openclaw('openai-codex/gpt-6.2-sol')
+        self.assertEqual(models.small_model(self.config), ('openai-codex/gpt-6-luna', 'low'))
+
     def test_background_model_skips_uncached_gpt_62_sol_on_the_chatgpt_sign_in(self):
         allowed = {'openai/gpt-6-astra': {}, 'openai/gpt-6.2-sol': {}, 'openai/gpt-6.1-sol': {}}
         for main in ('openai/gpt-6.2-sol', 'openai/gpt-6-astra', 'openai-codex/gpt-6.2-sol'):

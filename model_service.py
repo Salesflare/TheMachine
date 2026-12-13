@@ -260,6 +260,8 @@ class Service:
             return reply['text']
         if reply.get('error') == 'timeout':
             raise late(timeout)
+        if reply.get('error') == 'refused':
+            raise help_chat.Unavailable(help_chat.t('Help can’t reach your model right now.'), reason='refused')
         raise help_chat.Unavailable(help_chat.t('Help can’t reach your model right now.'))
 
 

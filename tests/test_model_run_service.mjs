@@ -63,6 +63,8 @@ assert.equal(failure(new Error('gateway closed (1006): abnormal closure')), 'los
 assert.equal(failure(Object.assign(new Error('socket hang up'), {code: 'ECONNRESET'})), 'lost');
 assert.equal(failure(Object.assign(new Error('Cannot find module ./call-x.mjs'), {code: 'ERR_MODULE_NOT_FOUND'})), 'stale');
 assert.equal(failure(new Error('All models failed: 500 provider error')), 'unavailable');
+// A thinking level the model doesn't take: the Gateway refuses it every time it is asked
+assert.equal(failure(Object.assign(new Error('Thinking level "low" is not supported for included/gpt-6-luna. Use one of: off, ultra.'), {requestDispatched: true})), 'refused');
 
 // One process, several turns at once, each answered by its id; a failure or timeout is said, never its text
 const input = new PassThrough(), output = new PassThrough();
