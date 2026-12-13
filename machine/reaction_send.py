@@ -53,6 +53,8 @@ def allowed(config, account):
     service = account['service']
     if service == 'gmail' and not next_actions.mail_account(account):
         return False
+    if service == 'linkedin':
+        return linkedin_on(config)
     if service not in ('gmail', 'teams'):
         return True
     key = (str(config.get('database')), account['id'], account.get('transport'), account.get('email'), account.get('connected_at'))
@@ -68,6 +70,11 @@ def allowed(config, account):
         ok = False
     _granted[key] = (at + 60, ok)
     return ok
+
+
+def linkedin_on(config):
+    """Off until the owner turns on linkedin_reactions; only the bundled reader has the react command."""
+    return config.get('linkedin_reactions') is True and config.get('linkedin_inbox', str(next_actions.LINKEDIN_INBOX)) == str(next_actions.LINKEDIN_INBOX)
 
 
 def target(row, m, account):
@@ -121,6 +128,13 @@ def target(row, m, account):
     elif service == 'teams':
         if m.get('chat_kind') not in ('oneOnOne', 'group', 'meeting') or not chat or not mid:
             return None
+    elif service == 'linkedin':
+        # Both in the mailbox the message was read from; the reader checks that mailbox is the signed-in one
+        conversation = str(m.get('conversation_id') or '')
+        box = re.fullmatch(r'urn:li:msg_conversation:\((urn:li:fsd_profile:[\w-]+),[\w=+/-]+\)', conversation)
+        if not box or not re.fullmatch(r'urn:li:msg_message:\(' + re.escape(box[1]) + r',[\w=+/-]+\)', mid):
+            return None
+        action['conversation_id'] = conversation
     return action
 
 
@@ -187,6 +201,10 @@ def dispatch(config, row, account, action, job, emoji, previous):
         return next_actions.SlackTransport(config, credential).react(action, emoji, previous)
     if channel == 'teams':
         return teams_transport(config).sender(action).react(action['chat_id'], action['message_id'], emoji, previous)
+    if channel == 'linkedin':
+        if not linkedin_on(config):
+            raise denied()
+        return next_actions.LinkedInTransport(config).react(action, job, emoji, previous)
     transport = {'whatsapp': next_actions.WhatsAppTransport, 'telegram': next_actions.TelegramTransport,
                  'signal': signal_send.SignalTransport}[channel](config)
     transport.preflight(action)

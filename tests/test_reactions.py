@@ -120,7 +120,7 @@ class Registry(unittest.TestCase):
                          {'whatsapp.message', 'gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message', 'signal.message'})
         self.assertEqual({k for k in conversation if kinds.KINDS[k].get('react') not in reactions.MODES}, set())
         self.assertEqual({k for k in conversation if kinds.KINDS[k]['react'] != 'none'},
-                         {'gmail.message', 'slack.message', 'signal.message', 'telegram.message', 'teams.message', 'whatsapp.message'})
+                         {'gmail.message', 'linkedin.message', 'slack.message', 'signal.message', 'telegram.message', 'teams.message', 'whatsapp.message'})
 
 
 class Send(unittest.TestCase):
