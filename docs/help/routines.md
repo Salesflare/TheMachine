@@ -3,9 +3,9 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: routines.py, routines_app.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: routines.py, routines_app.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
-keywords: routine, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities
+keywords: routine, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
 ## Make one
 
@@ -17,7 +17,7 @@ Without a time it runs at 8:00. The time is on your Machine's clock. Its first r
 
 ## Templates
 
-Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
+Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
 When a lot of newsletters come in and Newsletter cleanup is off (25 or more in a week, from at least 5 senders), a line above your to-dos says how many came and what it would do, with **Turn it on** and **No thanks**.
 
@@ -106,6 +106,14 @@ It needs at least three orders of the same item at a steady pace, so a one-off o
 It makes at most four to-dos a week, each quoting the messages it joins, with a draft or plan ready. Work and Personal are never mixed. A weak link, a date already over or something a to-do already covers makes no to-do, and threads it joined once aren't joined again. A week with nothing clear says **Nothing new**.
 
 It reads each thread once, and again only when a new message comes in, so a week costs your AI a few short questions. **Run now** looks right away. **Try it** in **Edit** shows what it would make, without making to-dos.
+
+**Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.
+
+Work and Personal are looked at apart, and each find is a quiet to-do there, with a short why and links to its sources. It never looks up the same thing twice in a week or shows you a page twice. **Not needed** with a reason steers it, and two on one topic stop it. **Do it** on a find only reads and drafts; signing up or sending waits for your OK.
+
+What a search sends is only plain English words, words from your digest topics and this year or next, like “small software firm innovation grant”. Every other word is left out: names of people, companies, projects and places, email domains, numbers and addresses. Changed words steer what it looks for, but it still runs on its own code, and they never change what a search may send.
+
+Searches go through the web search your Machine already has. Each run has a cap on searches and AI use, and stops when it reaches it.
 
 While a template’s routine keeps the template’s words, it runs on its own code, without your AI plan (Spam cleanup first lists new mail from unknown senders in code, and asks your AI one short question only when there is some; Stay in touch asks only about the one or two people it picked). A new name keeps that. Once you change its words, it runs like any routine on your words.
 

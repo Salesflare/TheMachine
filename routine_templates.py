@@ -29,6 +29,10 @@ Connect the dots runs every week (WEEKLY; connect_dots_app.py): the weekly pass 
 unchanged, with its checks, its dedup and Work and Personal apart, at most four to-dos. An owner who had config
 `opportunities` on gets it once, as a routine of this template (ConnectDots.start), and the old weekly worker never
 runs while one exists (ever).
+Discoveries runs every week (WEEKLY; discoveries.py, discoveries_app.py): plain code reads what the owner works on, and
+only when there is any does one small model call pick what to look up; a few web searches with code-checked queries,
+then, only when they found pages not read before, one more small call keeps what could change what the owner does,
+each an ordinary quiet to-do with its pages as sources. A rename alone keeps this cheap path.
 
 Once the owner edits its words (or adds script steps), it runs as a normal routine on them: a read-only turn each run.
 Its origin still names the template, so Templates shows it as added. An edited Newsletter or Spam cleanup still sees
@@ -47,7 +51,7 @@ AT = '07:30'  # before the morning summary, so the to-do waits there; an hourly 
 DAILY = 'daily'  # recurring.PRESETS
 HOURLY = 'hourly'  # routines.HOURLY: often enough to be there before the owner marks spam by hand
 MONTHLY = 'monthly'  # recurring.PRESETS: on the day it was added; the 7-day warning in between is daily plain code
-WEEKLY = 'weekly'  # recurring.PRESETS: Connect the dots, on the weekday it was added
+WEEKLY = 'weekly'  # recurring.PRESETS: Connect the dots and Discoveries, on the weekday it was added
 EVERY_3_HOURS = {'unit': 'hour', 'n': 3}  # routines.hours: Second-hand finds, often enough for a good listing
 
 # key -> its name, what it does (the Templates list) and its words (its routine's words, what Edit shows), in the
@@ -88,6 +92,11 @@ TEMPLATES = {
              'words': 'Read my recent threads side by side and find work that only shows when separate threads are put together, like '
                       'the same problem from several people, a need in one and an offer in another, or dates that clash. Quote '
                       'each thread, never mix Work and Personal, and make a to-do only with clear evidence, at most four a week.'},
+    'discover': {'name': 'Discoveries', 'rule': WEEKLY,
+                 'what': 'Every week, a look outside for what could change what you do: a to-do only when it finds something.',
+                 'words': 'Look on the web for developments that could change what I do, from my projects, open to-dos, interests and '
+                          'what you know about me. Only what could lead to a decision or an action, never news to read. Make a '
+                          'to-do for each, with a short why and its sources.'},
 }
 CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (mail_cleanup_app.routine_cleanup_lines)
 
@@ -188,6 +197,16 @@ def is_own(key, text):
         return False
     t = TEMPLATES[key]
     return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ()))}
+
+
+BOUND = ('discover',)  # its own code runs it also once edited: its searches stay inside discoveries.search_query
+
+
+def bound(origin):
+    """The template whose own code runs its routines whatever their words (BOUND), or None. Edited words then go to
+    that code as the owner's wish, never to an agent turn with its own web search."""
+    key = key_of(origin)
+    return key if key in BOUND else None
 
 
 def own(origin, text, steps=None):

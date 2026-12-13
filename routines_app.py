@@ -756,8 +756,8 @@ class RoutinesApp:
             with self.store.connect() as db:
                 run['origin'] = db.execute('SELECT origin FROM routines WHERE id=?', (run['routine_id'],)).fetchone()[0]
             # a template's own run (routine_template_run) while its words are the template's: plain code, or a turn only
-            # when there is mail to read; edited, a normal run on its words
-            template = routine_templates.own(run['origin'], self.routine_words(run), routines.steps_of(run))
+            # when there is mail to read; edited, a normal run on its words, except a BOUND one (Discoveries: its own code)
+            template = routine_templates.own(run['origin'], self.routine_words(run), routines.steps_of(run)) or routine_templates.bound(run['origin'])
             if template:
                 message = self.routine_template_run(run, template)
                 if message is True:
