@@ -127,7 +127,13 @@ class SearchAskApp:
     def search_ask_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
             raise OwnerError('Ask from search is only in your own dashboard.')
-        return self.search_ask(args.get('query'), self.search_ask_area(args), args.get('plan'), args.get('before'))
+        asks = self.__dict__.setdefault('waiting_owner_asks', set())
+        request = object()
+        asks.add(request)
+        try:
+            return self.search_ask(args.get('query'), self.search_ask_area(args), args.get('plan'), args.get('before'))
+        finally:
+            asks.discard(request)
 
     def search_ask_examples_action(self, name, args, owner_dashboard):
         if not owner_dashboard:

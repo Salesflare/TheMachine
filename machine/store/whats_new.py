@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ranked-drafts', 'date': '2026-12-14', 'weight': 2, 'title': 'Drafts for your top to-dos',
+     'text': 'Your Machine keeps the top to-dos ready when usage allows. It prepares more in order when you open the dashboard. Work you ask for goes first.',
+     'art': 'taskactions'},
     {'id': 'fast-browser', 'date': '2026-12-14', 'weight': 2, 'title': 'Quicker forms in Do it',
      'text': 'Do it now fills in forms and goes through wizards faster, with a quick model doing the clicks. It still stops before anything is sent or paid.',
      'art': 'formfill'},
