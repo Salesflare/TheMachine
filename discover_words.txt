@@ -727,8 +727,6 @@ cancel
 canceled
 cancellation
 cancellations
-cancelled
-cancelling
 cancels
 cancer
 candidate
