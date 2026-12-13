@@ -1066,6 +1066,46 @@ def draft_text(action):
     return action[finish_text_field(action)] if action['kind'] == 'finish' else action.get('body')
 
 
+def with_response_options(value, options):
+    """Private suggestions on one message draft, never extra executable steps.
+
+    Invalid options are left out, so the usable draft can be saved without another model turn.
+    """
+    drafts = [a for a in actions(value) if a['kind'] != 'open']
+    if not isinstance(options, dict) or len(drafts) != 1:
+        return value
+    draft = drafts[0]
+    if draft['kind'] not in ('email',) + TEXT_KINDS or not draft.get('body') or draft.get('still_owed') or draft.get('delegate'):
+        return value
+
+    def line(row, key, maximum):
+        s = row.get(key) if isinstance(row, dict) else None
+        return s.strip() if isinstance(s, str) and 0 < len(s) <= maximum and not any(c in s for c in '\n\r\x00') else ''
+
+    kept, seen = {}, set()
+    pills = options.get('change_pills')
+    for item in pills[:3] if isinstance(pills, list) else ():
+        text, reason = line(item, 'text', 80), line(item, 'reason', 320)
+        if text and reason and text.casefold() not in seen:
+            seen.add(text.casefold())
+            kept.setdefault('change_pills', []).append({'text': text, 'reason': reason})
+    other = options.get('alternative')
+    label, reason = line(other, 'label', 64), line(other, 'reason', 320)
+    if label and reason and other.get('body'):
+        try:
+            revised = revise(draft, other.get('subject'), other['body'])
+            if revised['body'] != draft['body'] and not check(revised, ''):
+                kept['alternative'] = {'label': label, 'reason': reason, 'body': revised['body'],
+                                       'revision': revised['revision'],
+                                       **({'subject': revised['subject']} if draft['kind'] == 'email' else {})}
+        except OwnerError:
+            pass
+    if kept:
+        draft = {**draft, 'response_options': kept}
+        return {**value, 'actions': [draft if a['revision'] == draft['revision'] else a for a in actions(value)]} if value['kind'] == 'menu' else draft
+    return value
+
+
 def revise(action, subject=None, body=None):
     """The owner's own edit of a ready draft: same recipients, account and attachments, new text and revision.
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
@@ -1084,7 +1124,7 @@ def revise(action, subject=None, body=None):
         return result
     if action['kind'] not in ('email',) + TEXT_KINDS:
         raise OwnerError('Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited')
-    result = {k: v for k, v in action.items() if k != 'revision'}
+    result = {k: v for k, v in action.items() if k not in ('revision', 'response_options')}
     if body is not None:
         if (not isinstance(body, str) or not body.strip() or '\x00' in body
                 or text_length(action, body.strip()) > action.get('max_length', 8000 if action['kind'] in TEXT_KINDS else 12000)):
@@ -1101,6 +1141,8 @@ def revise(action, subject=None, body=None):
         # still_owed was judged on the drafted words; other words are unknown until a message shows it (promises.keep_owed)
         result = {**{k: v for k, v in result.items() if k != 'still_owed'}, 'owed_unsure': True}
     result['revision'] = hashlib.sha256(canonical(result).encode()).hexdigest()[:12]
+    if result['revision'] == action.get('revision') and action.get('response_options'):
+        result['response_options'] = action['response_options']
     return result
 
 

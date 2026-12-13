@@ -41,6 +41,10 @@ When such a skill's steps stop working on three to-dos in a row, your Machine tu
 - A draft that can go as it is stays **Prepared**. If one point could still be better, its line says so: "The draft is ready. One question: …".
 - A long draft shows its first 3 lines. **Show more**, or a tap on the text, opens the rest; **Review and send** always shows all of it.
 
+When two approaches both fit, **Other approach** under the draft lets you read the second one. **Use this draft** replaces the first draft. You can then review, edit or send it as usual. Most drafts have just one approach.
+
+**Ask for changes** sometimes suggests a few edits under the box. Tap one to request it right away, just like typing it and saving. To ask for something else, type your own instruction. Neither step sends the message.
+
 It can send an email, a Slack direct message, or a WhatsApp, Telegram, LinkedIn or X message, depending on the source. Each connection's article says what it can send.
 
 ## Editing an email

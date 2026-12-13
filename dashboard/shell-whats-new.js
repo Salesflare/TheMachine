@@ -19,6 +19,7 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
  +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
+ draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  stop:()=>WN_ART.chats()+wnR('f',320,130,20,20,4),
  rxpick:()=>WN_ART.chats()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>WN_ART.chats()+wnR('c',14,10,70,160,12),

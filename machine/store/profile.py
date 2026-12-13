@@ -628,11 +628,11 @@ class ProfileStore:
         with self.connect() as db:
             edits = {}
             scope = ' AND EXISTS(SELECT 1 FROM json_each(s.account_ids) WHERE value IN (' + ','.join('?' for _ in accounts) + '))' if accounts is not None else ''
-            # A draft Claude Code or Codex rewrote (source 'agent') is not the owner's own edit: it teaches nothing.
-            for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source!='agent'" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
+            # An agent rewrite or a prepared alternative is not the owner's own writing.
+            for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source NOT IN ('agent','alternative')" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
                 first = edits.setdefault(r['suggestion_id'], {'title': r['title'], 'before': r['before_body'], 'before_subject': r['before_subject'], 'at': r['created_at']})
                 first.update(after=r['after_body'], after_subject=r['after_subject'], at=r['created_at'], kind=r['kind'], source=r['source'])
-            edited_revisions = {r[0] for r in db.execute('SELECT new_revision FROM draft_edits')}
+            edited_revisions = {r[0] for r in db.execute("SELECT new_revision FROM draft_edits WHERE source!='alternative'")}
             # As is: no edit in the dashboard and no Change or Try again before the send.
             # A note that only said keep going or asked for something else didn't change the draft.
             # The drafting rules last changed: a saved draft rule, or an edit to PREPARATION.md.

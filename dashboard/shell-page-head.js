@@ -111,7 +111,11 @@ if(saved?.already){toast({done:'Already done. See the to-do.',closed:'Nothing is
 if(['complete','reject'].includes(choice))toast(saved?.status==='completed'?'Marked done':'Marked not needed',false,id);else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):({accept:'I’ll prepare it.',other:'Changes saved.',retry:'Trying again.',undo:'Reopened.',reopen:'Reopened.'})[choice]||'Saved.');
 }
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.more-actions[open]'))if(!m.contains(e.target)||e.target.closest('.more-menu button:not([data-mm-open],[data-mm-back])'))m.open=false});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-pill]');if(!b)return;
+ const save=b.closest('.change-editor,dialog').querySelector('[data-choice="other"],#send-ask-save,[data-cr="ask-save"]');
+ if(save.disabled)return;const box=save.parentElement.parentElement.querySelector('textarea');box.value=b.textContent;box.dispatchEvent(new Event('input',{bubbles:true}));save.click()});
 $('#suggestions').onclick=async e=>{const b=e.target.closest('button');if(!b||b.dataset.browserFocus)return;const id=b.dataset.id;
+if(b.dataset.useDraft){b.disabled=true;try{await fleetPost('revise_draft',{suggestion_id:id,revision:b.dataset.useDraft,alternative:b.dataset.alternative});await refresh();toast('Saved.')}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.tipDone){tipDone(b.dataset.tipDone);render();return}
 if(b.dataset.ldExpand){const k=b.dataset.ldExpand;lookExpanded.has(k)?lookExpanded.delete(k):lookExpanded.add(k);render();return}
 if(b.dataset.ldNot){lookNotDone(b);return}

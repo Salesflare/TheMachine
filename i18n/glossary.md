@@ -195,6 +195,7 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 | Due (a to-do's date) | Deadline (never "Te doen": that means to do) | Échéance | Fällig | Vence | Scadenza | Vence, Prazo | 截止 | 期限 | 마감 | Срок |
 | Do it | Doe het | Faire | Ausführen | Hazlo | Fallo | Fazer | 执行 | 実行 | 실행 | Выполнить |
 | Ask for changes (one name for redoing a to-do, with or without a draft; never "Change how" or "Change") | Wijzigingen vragen | Demander des modifications | Änderungen anfragen | Pedir cambios | Chiedi modifiche | Pedir mudanças | 要求修改 | 修正を依頼 | 수정 요청 | Попросить изменить |
+| Other approach (an optional second message draft) | Andere aanpak | Autre approche | Anderer Ansatz | Otro enfoque | Altro approccio | Outra abordagem | 另一种方式 | 別のアプローチ | 다른 접근 방식 | Другой подход |
 | Not happening (a promise the owner lets go of; was Drop, which read like Mark done) | Gaat niet door | N’aura pas lieu | Findet nicht statt | No va a pasar | Non succederà | Não vai acontecer | 不会发生 | 実現しない | 진행 안 함 | Не состоится |
 | Drop to attach (release the files you are dragging to attach them to the reply) | Laat los om toe te voegen | Déposez pour joindre | Zum Anhängen ablegen | Suelta para adjuntar | Rilascia per allegare | Solte para anexar | 松开以添加附件 | ドロップして添付 | 놓아서 첨부 | Отпустите, чтобы прикрепить |
 | Nudge (a short follow-up on someone else's promise) | Herinneren | Relancer | Erinnern | Recordar | Sollecita | Lembrar | 提醒 | リマインド | 알림 보내기 | Напомнить |
