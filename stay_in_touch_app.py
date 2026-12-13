@@ -83,8 +83,7 @@ class StayInTouch(routine_templates.Template):
                 why = i18n.t('Nothing specific to say to anyone today') if anyone else i18n.t('No one picked yet')
                 routines.report(db, run['id'], nothing=True, why=why, stamp=self.routines_stamp())
             return True
-        now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
-        if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
+        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.touch_pass(run, picked), run['id'])

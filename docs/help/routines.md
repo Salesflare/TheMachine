@@ -143,7 +143,7 @@ After a good run, your Machine may write itself a recipe for the reading that is
 
 When your Machine was off or busy, a missed run isn't stacked: only the newest one runs, once. Each date runs once, even after a restart.
 
-Routines run one at a time and wait when your AI plan's usage is low, like all background work. **Run now** runs it right away; its result shows on the card when it is ready.
+Routines run one at a time and wait when your AI plan's usage is low, like all background work. **Run now** runs it right away, ahead of scheduled runs; its result shows on the card when it is ready. A run that gets stuck or can't start that day shows as didn't work, and the next run tries again.
 
 ## Change or stop it
 
