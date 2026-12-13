@@ -26,6 +26,23 @@ message that gives two people their duties (counted against one key rule), and 2
 improvement round: a rule said again in a chat of the other area (a Work rule on Learning, said again in a personal
 chat) now counts as said already; before it, 7 said twice in the one run.
 
+## WhatsApp rows kept before display_text (2026-12-13, gpt-6-luna, three runs each, totals)
+
+`--legacy` stores WhatsApp rows as every Machine kept them before the source marked DisplayText (no `display_text`
+key), and adds the owner's reaction to every other WhatsApp message the way wacli gives it ("Reacted 👍 to" with the
+other person's words). Main reads none of those rows; the change reads what the owner typed and never a reaction.
+
+| | kept | right | outdated | noise | said twice | precision | key rules found | WhatsApp notes (right) | from reactions | tokens in / out per run |
+|---|---|---|---|---|---|---|---|---|---|---|
+| main | 73 | 67 | 3 | 0 | 3 | 0.92 | 67 of 102 (66%) | 0 | 0 | 14,900 / 10,000 |
+| change | 78 | 70 | 2 | 0 | 6 | 0.90 | 70 of 102 (69%) | 5 (5) | 0 | 17,500 / 12,000 |
+
+The cases hold only 10 of the owner's WhatsApp messages, most of them terms for a person the made-up Graph doesn't
+know (no_one_to_keep_it_to), so the gain is small here; on a real Machine every WhatsApp message stored before the mark
+was unread. Of the 3 more said twice, 2 are a general rule from Slack plus the same terms kept for one client from
+WhatsApp (their own arrangement, as email does), and 1 is one rule kept for two clients by email (run-to-run noise:
+email reads the same in both arms).
+
 Cost: some 4,400 tokens a connection's pass on these small Machines, against a bound of 8 turns (some 12,000 in and
 7,000 out) for a full one. Per 1,000 of the owner's messages that is about 540,000 here, where every pass pays its
 prompt for a handful of messages; a full first pass reads up to 300 messages for at most some 19,000 tokens.

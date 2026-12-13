@@ -957,6 +957,7 @@ class Channels(unittest.TestCase):
     def test_without_the_flag_only_gmail_is_read_once_as_before(self):
         accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'boundary': 'work:acme'}, {'id': 'ol', 'service': 'outlook', 'boundary': 'work:acme'}]
         self.in_('slack', 'wa', 'work', 'ol')
+        self.slack(2, 'We always invoice on the first working day of the month, net 30.')
         off = {'accounts': accounts}  # history_notes_channels not set: off
         with self.store.connect() as db:
             self.assertEqual(history_notes.due(db, accounts, off), ['work'])  # no chat, no other mail: Gmail, as before
@@ -1051,6 +1052,54 @@ class Channels(unittest.TestCase):
                            after=(cursor['at'], cursor['id']))
         self.assertEqual([f['text'] for f in self.facts()], ['Your hourly rate is 50 euros for every new client.'])  # written 2 days ago, never redated to 10
         self.assertEqual(found['dropped'].get('older_than_learned'), 1)
+
+    def test_whatsapp_rows_kept_before_display_text_was_marked_read_what_the_owner_typed(self):
+        """Rows stored before the source marked DisplayText (no display_text key): typed text is the owner's words;
+        wacli's shapes for a reaction, a quoted reply, a placeholder or a call never are."""
+        typed = self.event('wa', 'whatsapp.message', 5, 'Our deposit is 30 percent on every kitchen job, paid upfront.', {'chat_name': 'Walter Client', 'from_me': True})
+        for body in ('Reacted 👍 to "Our rate for you is 90 an hour, no exceptions"', '> Walter: our invoices are due in 60 days\nok', 'WhatsApp audio call missed (12s)'):
+            self.event('wa', 'whatsapp.message', 4, body, {'chat_name': 'Walter Client', 'from_me': True})
+        self.event('wa', 'whatsapp.message', 4, 'Sent image', {'chat_name': 'Walter Client', 'from_me': True, 'media_type': 'image'})
+        self.event('wa', 'whatsapp.message', 4, 'We never work on weekends, said the client in this chat.', {'chat_name': 'Walter Client', 'from_me': False})
+        with self.store.connect() as db:
+            rows = history_notes.own_history(db, ['wa'], {ME}, accounts=ACCOUNTS)
+        self.assertEqual([r['id'] for r in rows], [typed])
+
+    def test_a_connection_with_no_mail_or_chat_gets_no_pass(self):
+        accounts = ACCOUNTS + [{'id': 'cal', 'service': 'calendar'}, {'id': 'notes', 'service': 'obsidian'}]
+        self.event('cal', 'calendar.event', 1, 'Planning meeting with the whole team', {})
+        self.event('notes', 'obsidian.note', 1, 'Ideas for the spring garden and the shed', {})
+        self.chat('sig', 'signal.message', 2, 'I never book client calls on Fridays, that day is for admin.')
+        self.in_('cal', 'notes', 'sig', 'tg')  # tg: connected, nothing stored yet
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, accounts, {**CONFIG, 'accounts': accounts}), ['sig'])
+
+    def test_a_chat_whose_first_pass_ran_before_every_channel_was_read_gets_a_real_first_pass(self):
+        """Before every channel was read, a pass read Gmail only: a WhatsApp connection's record says it read nothing,
+        and a cursor a later pass left on it never skips its history."""
+        old = self.chat('wa', 'whatsapp.message', 60, 'I never take calls before 10, mornings are for deep work.')
+        self.in_('wa')
+        with self.store.connect() as db:
+            learning_loop.ensure(db)
+            learning_loop.state_set(db, 'history_notes:wa', json.dumps({'at': NOW.isoformat(), 'kept': 0, 'read': 0, 'turns': 0}))
+            history_notes.set_since(db, ['wa'], (NOW.isoformat(), old))
+            self.assertIsNone(history_notes.since(db, 'wa'))
+            self.assertEqual(history_notes.due(db, ACCOUNTS, CONFIG), ['wa'])
+        found = self.learn('wa', self.model([{'kind': 'preference', 'text': 'You never take calls before 10.', 'quote': 'I never take calls before 10'}]))
+        self.assertEqual((found['read'], [f['source'] for f in self.facts()]), (1, ['history:whatsapp']))
+        with self.store.connect() as db:
+            self.assertIsNotNone(history_notes.since(db, 'wa'))  # read now: later passes go on from here
+            self.assertEqual(history_notes.due(db, ACCOUNTS, CONFIG), [])
+
+    def test_a_first_pass_waits_for_a_slow_backfill_a_week_at_most(self):
+        self.slack(3, 'We always invoice on the first working day of the month, net 30.')
+        with self.store.connect() as db:
+            db.execute("INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)", ('first_import:slack', NOW.isoformat()))
+            history_store.save(db, 'slack', {}, NOW.isoformat(), 10, None, False, 365)  # history still coming in
+            self.assertEqual(history_notes.due(db, ACCOUNTS, CONFIG), [])
+        self.clock[0] = NOW + dt.timedelta(days=history_notes.HISTORY_WAIT_DAYS, hours=1)
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, ACCOUNTS, CONFIG), ['slack'])  # later passes read what arrives after
 
     def test_a_connection_a_teammate_shared_or_with_signals_off_is_never_read(self):
         accounts = [{'id': 'wa', 'service': 'whatsapp', 'shared': True}, {'id': 'tg', 'service': 'telegram', 'signals': False}]

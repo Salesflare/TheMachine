@@ -92,6 +92,7 @@ class HistoryNotes(unittest.TestCase):
             return [dict(r) for r in db.execute('SELECT id,text,kind,fact_kind,source,side,scope,quote,decision_id FROM facts WHERE removed_at IS NULL ORDER BY id')]
 
     def test_due_only_after_history_and_live_sync_and_once(self):
+        self.mail(20, 'I only send contracts as PDF, never as Word files.')
         with self.store.connect() as db:
             self.assertEqual(history_notes.due(db, CONFIG['accounts'], CONFIG), [])
         self.in_(done=False)
@@ -544,6 +545,9 @@ class HistoryNotes(unittest.TestCase):
         app.owner_emails = lambda: {ME}
         app.history_notes_model = self.model([])
         self.mail(50, 'I only send contracts as PDF, never as Word files.')
+        self.store.commit_page('home', {}, [{'account_id': 'home', 'source_id': 'h1', 'kind': 'gmail.message', 'occurred_at': (NOW - dt.timedelta(days=9)).isoformat(),
+                                             'title': 'Saturday', 'body': 'We keep Saturdays for the kids, no plans before noon.',
+                                             'metadata': {'to': 'kim@else.example', 'labels': ['SENT']}, 'deleted': False}], history=True)
         self.in_()
         with self.store.connect() as db:
             history_store.save(db, 'home', {}, NOW.isoformat(), 10, NOW.isoformat(), True, 365)

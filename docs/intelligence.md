@@ -1667,7 +1667,8 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   either joins): email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X; not yet Intercom (a reply's own words are not yet
   told apart from what it quotes). Never a teammate's shared
   copy (a Fleet's), a CRM's copy of mail, a connection a teammate shared or one whose signals are off. Calls and phone
-  notifications have no words of the owner's and are not read.
+  notifications have no words of the owner's and are not read; a connection with no mail or chat stored (a calendar,
+  notes, tasks, a browser) gets no pass and no record at all.
 - One connection a pass: each gets the whole budget of messages and turns, and only the one that was read is
   marked. The next one gets the next pass.
 - Later passes (`own_since`): the rows that came in after the connection's cursor (`learning_state`
@@ -1680,14 +1681,18 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   the rest of its batch waits; a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
   mapping, is a failed turn: it saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
-  before the cursor counts as read up to that pass's day.
+  before the cursor counts as read up to that pass's day, except one whose pass from before every channel was read
+  (Gmail only) read nothing: a chat's history gets its first pass then. With later passes on, a first pass waits for
+  a slow history (Slack's rate limits take weeks) at most 7 days after the connection's first message came in; later
+  passes read the history that arrives after it.
 - Plain code first (`owner_words`, by structure, never by words): of mail, only what the mailbox itself has as sent
   (its Sent label or folder, never a From line), no bulk mail, only their own lines (quoted mail and a forward cut);
   of a chat, only a message its source marks as the owner's (`from_me`, their own Slack member id), never forwarded
   (Telegram by the mirror's forward mark; a message stored without it is not read), revoked, a one-time code, a
   reaction (`machine/reactions.py`: its text may be the message it reacts to) or only a photo; only the fields that
   hold the sender's own typed text: of WhatsApp never its DisplayText (`display_text`: a reaction with the message it
-  reacts to, a quoted reply, a notice; a message stored before the mark is not read), of a Teams reply only its own
+  reacts to, a quoted reply, a notice; a message stored before the mark is told by wacli's own shape for those, a
+  "> " line, "Reacted 👍 to", a placeholder or a call's row, and anything else is what they typed), of a Teams reply only its own
   words, never the message it quotes (`own_text`; one stored before is not read), of Slack no line quoted from someone
   else ("> their words"). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
