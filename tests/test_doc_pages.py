@@ -498,6 +498,7 @@ class Word(Base):
         self.changes, self.expired, self.shared = [], set(), []
         self.refuse, self.download_fail = {}, {}  # a Graph path's status (until cleared); a download's statuses, one a try
         self.requests, self.tokens, self.page_size, self.clock = [], 0, 200, 0
+        self.broker_fail = None  # the sign-in broker's status, when it fails
         patch('urllib.request.OpenerDirector.open', side_effect=self.respond).start()
         patch('ms_graph._pause').start()
         self.addCleanup(patch.stopall)
@@ -514,6 +515,8 @@ class Word(Base):
         url = urllib.parse.urlsplit(request.full_url)
         query = dict(urllib.parse.parse_qsl(url.query))
         if url.netloc == 'cp.example':
+            if self.broker_fail:
+                raise urllib.error.HTTPError(request.full_url, self.broker_fail, 'no', {}, io.BytesIO(b'{}'))
             return base.Response(json.dumps({'access_token': 'access', 'expires_in': 3600}).encode())
         if url.netloc == 'acme-my.sharepoint.com':  # a pre-signed download link
             self.assertIsNone(request.get_header('Authorization'))
@@ -799,6 +802,27 @@ class Word(Base):
         self.assertEqual(([e['source_id'] for e in events], done), (['page:d1!w1'], True))
         self.assertEqual(self.kept(), {})
 
+    def test_a_business_drives_id_with_its_own_exclamation_mark_is_kept_whole(self):
+        link = 'https://graph.microsoft.com/v1.0/me/drive/root/delta?token='
+        source = types.SimpleNamespace(helpers=types.SimpleNamespace(SourceError=sources.SourceError), me=lambda: {'drive': 'b!xY'},
+                                       call=lambda method, params: {'value': [word_item('01AB', 'A plan.docx', '2026-10-27T10:00:00Z', drive='b!xY')],
+                                                                    '@odata.deltaLink': link + 't1'})
+        found = doc_pages.microsoft_reconcile(docs._parts(), self.store, source, ACCOUNT, {'link': None, 'unseen': [], 'since': '2026-10-01T00:00:00+00:00'}, 0)
+        self.assertEqual(found, ([['b!xY', '01AB', True]], set(), 't1', None))
+
+    def test_a_sign_in_brokers_404_or_a_download_links_is_never_a_removal(self):
+        self.held('i1')
+        import ms_graph
+        ms_graph._tokens.clear()
+        self.broker_fail = 404
+        state = {'queue': [['d1', 'i1']], 'listed': '2025-10-27T10:00:00+00:00'}
+        with self.assertRaises(sources.SourceError):
+            docs.history_page(self.config, ACCOUNT, helpers_for(), state, '2026-10-27T10:00:00+00:00', '2025-10-27T10:00:00+00:00', store=self.store)
+        self.assertEqual(set(self.kept()), {'page:d1!i1'})
+        self.assertFalse(doc_pages.refused(sources.SourceError('docs_download', 404)))  # a run's own read: the link's, not the file's
+        self.assertFalse(doc_pages.refused(sources.SourceError('docs_microsoft', 404)))
+        self.assertTrue(doc_pages.refused(sources.SourceError('docs_gone', 404)))
+
     def test_with_the_flag_off_word_files_sync_as_before_and_keep_no_text(self):
         self.config.pop('doc_pages')
         self.sync()
@@ -817,7 +841,9 @@ class Word(Base):
     def test_turning_the_flag_off_purges_the_kept_word_text_and_keeps_its_comments(self):
         self.held('i1')
         self.config['doc_pages'] = False
-        self.sync()
+        self.refuse['/v1.0/me/drive/root/delta'] = 503  # retired even while the connection fails
+        with self.assertRaises(sources.SourceError):
+            self.sync()
         self.assertEqual(self.kept(), {})
         self.assertEqual({r['deleted'] for r in self.rows('docs.comment')}, {0})
 

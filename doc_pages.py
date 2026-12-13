@@ -112,8 +112,9 @@ def tombstone(account, source_id, at, kind=KIND):
 
 
 def refused(error):
-    """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while."""
-    return error.status in GONE or error.category in ('docs_gone', 'docs_no_access') \
+    """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while.
+    Microsoft's only by Graph's own answer for the item (docs_gone): never a sign-in broker's or a download link's 404."""
+    return error.status in GONE and error.category not in ('docs_microsoft', 'docs_download') or error.category in ('docs_gone', 'docs_no_access') \
         or error.status == 403 and getattr(error, 'reason', None) in ACCESS_REASONS
 
 
@@ -378,11 +379,12 @@ def microsoft_reconcile(docs, store, source, account, rec, waiting):
             if 'deleted' in item:
                 removed.add(item_file(item, drive))
             elif is_word(docs, item):
-                file_id = item_file(item, drive)
+                own = str((item.get('parentReference') or {}).get('driveId') or '') or drive()
+                file_id = own + '!' + str(item['id'])  # a business drive's id has a '!' itself: kept apart, never split
                 unseen.discard(file_id)
                 changed, had = stamp(item.get('lastModifiedDateTime')), stamp(kept.get(file_id))
                 if changed and (changed > had if had else since and changed >= since):
-                    queue.append(file_id.split('!', 1) + [True])
+                    queue.append([own, str(item['id']), True])
         nxt = found.get('@odata.nextLink')
         if not nxt:
             return queue, removed | unseen, docs.link_token(found.get('@odata.deltaLink') or '') or None, None

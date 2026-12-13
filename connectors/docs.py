@@ -321,6 +321,8 @@ class Microsoft:
         except self.api.GraphError as error:
             # which call failed, as its path template (/drives/{drive}/items/{id}): never an id, a name or a token
             route = ((self.api.WRITE if write.get('write') else self.api.READ).get(method) or (None, None))[1]
+            if method == 'drives.item' and error.category == 'outlook' and error.status in (404, 410):
+                raise self.helpers.SourceError('docs_gone', error.status, route=route) from None  # Graph's own answer: gone
             if error.category == 'microsoft_scope_not_granted' or error.status == 403:
                 raise self.helpers.SourceError('docs_not_connected', error.status, route=route) from None
             if 'signin_expired' in error.category or error.status == 401:
@@ -365,16 +367,11 @@ class Microsoft:
         return self.call('drives.item', {'drive': drive, 'id': item_id})
 
     def fetch(self, drive, item_id):
-        """A file's item and bytes, for a text kept (doc_pages.word). Graph's 404 or 410 for the item is docs_gone. Its
-        download link is pre-signed and short-lived: one refused or expired (docs_download) is asked for once more, with
+        """A file's item and bytes, for a text kept (doc_pages.word). Graph's own 404 or 410 for the item is docs_gone
+        (call; never a sign-in broker's). Its download link is pre-signed and short-lived: one refused or expired (docs_download) is asked for once more, with
         the item read again. A 429 or 5xx from the link is Microsoft's for a while: the sync's or history's rest."""
         for attempt in (1, 2):
-            try:
-                item = self.item(drive, item_id)
-            except self.helpers.SourceError as error:
-                if error.status in (404, 410):
-                    raise self.helpers.SourceError('docs_gone', error.status, route=error.route) from None
-                raise
+            item = self.item(drive, item_id)
             try:
                 return item, self.download(item)
             except self.helpers.SourceError as error:
@@ -757,6 +754,7 @@ def sync_microsoft(store, config, account, helpers, state, now):
     # connection only; a stale delta (410) lists the drive again first (doc_pages.microsoft_reconcile), and the token it
     # ends with counts only then. With the flag off, as before: no text, a stale delta starts over.
     pages, read_at = doc_pages.on(account) and doc_pages.enabled(config), now.isoformat()
+    retired = {} if pages else doc_pages.retire(store, account, now)  # before any Graph call: a failing connection retires too
     rec = state.get('reconcile') if pages else None
     pending, token = list(state.get('word_pending') or []), state.get('word_next')
     if not pending:
@@ -828,7 +826,7 @@ def sync_microsoft(store, config, account, helpers, state, now):
     cycle_at = state.get('word_cycle_at') or now.isoformat()
     return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
                     'delta': state.get('delta') if remaining or rec else token, 'word_pending': remaining,
-                    'word_next': token if remaining else None, **({} if pages else doc_pages.retire(store, account, now)),
+                    'word_next': token if remaining else None, **retired,
                     'reconcile': rec, 'word_cycle_at': cycle_at if more else None,
                     'shared_again': again.isoformat() if again and now < again else None,
                     'more': more, 'caught_up_at': cycle_at}
