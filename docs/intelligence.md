@@ -1681,8 +1681,9 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   the rest of its batch waits; a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
   mapping, is a failed turn: it saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
-  before the cursor counts as read up to that pass's day, except one whose pass from before every channel was read
-  (Gmail only) read nothing: a chat's history gets its first pass then. With later passes on, a first pass waits for
+  before the cursor counts as read up to that pass's day, except one whose pass from before every chat message was
+  read (Gmail only, or older WhatsApp messages skipped, or a count shared with the connections read with it) read
+  nothing or holds chat: its history gets one bounded first pass then, whatever that pass counted. With later passes on, a first pass waits for
   a slow history (Slack's rate limits take weeks) at most 7 days after the connection's first message came in; later
   passes read the history that arrives after it.
 - Plain code first (`owner_words`, by structure, never by words): of mail, only what the mailbox itself has as sent
@@ -1692,7 +1693,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   reaction (`machine/reactions.py`: its text may be the message it reacts to) or only a photo; only the fields that
   hold the sender's own typed text: of WhatsApp never its DisplayText (`display_text`: a reaction with the message it
   reacts to, a quoted reply, a notice; a message stored before the mark is told by wacli's own shape for those, a
-  "> " line, "Reacted 👍 to", a placeholder or a call's row, and anything else is what they typed), of a Teams reply only its own
+  "> " line, "Reacted 👍 to" or, for one taken back, "Reacted to", a placeholder or a call's row, and anything else is what they typed), of a Teams reply only its own
   words, never the message it quotes (`own_text`; one stored before is not read), of Slack no line quoted from someone
   else ("> their words"). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word

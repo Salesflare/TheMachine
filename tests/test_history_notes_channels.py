@@ -1057,7 +1057,8 @@ class Channels(unittest.TestCase):
         """Rows stored before the source marked DisplayText (no display_text key): typed text is the owner's words;
         wacli's shapes for a reaction, a quoted reply, a placeholder or a call never are."""
         typed = self.event('wa', 'whatsapp.message', 5, 'Our deposit is 30 percent on every kitchen job, paid upfront.', {'chat_name': 'Walter Client', 'from_me': True})
-        for body in ('Reacted 👍 to "Our rate for you is 90 an hour, no exceptions"', '> Walter: our invoices are due in 60 days\nok', 'WhatsApp audio call missed (12s)'):
+        for body in ('Reacted 👍 to "Our rate for you is 90 an hour, no exceptions"', '> Walter: our invoices are due in 60 days\nok', 'WhatsApp audio call missed (12s)',
+                     'Reacted to "We never take bookings on Sundays, the shop stays closed"'):  # a reaction taken back: no emoji
             self.event('wa', 'whatsapp.message', 4, body, {'chat_name': 'Walter Client', 'from_me': True})
         self.event('wa', 'whatsapp.message', 4, 'Sent image', {'chat_name': 'Walter Client', 'from_me': True, 'media_type': 'image'})
         self.event('wa', 'whatsapp.message', 4, 'We never work on weekends, said the client in this chat.', {'chat_name': 'Walter Client', 'from_me': False})
@@ -1090,6 +1091,25 @@ class Channels(unittest.TestCase):
         with self.store.connect() as db:
             self.assertIsNotNone(history_notes.since(db, 'wa'))  # read now: later passes go on from here
             self.assertEqual(history_notes.due(db, ACCOUNTS, CONFIG), [])
+
+    def test_a_chat_pass_from_before_every_row_was_read_runs_once_more_whatever_it_counted(self):
+        """A first pass read together with other connections counted their messages for every one of them, and skipped
+        WhatsApp rows kept before display_text: a count says nothing of this chat's history, so it gets one more first
+        pass, and a mailbox's record from then stands."""
+        old = self.event('wa', 'whatsapp.message', 60, 'I never take calls before 10, mornings are for deep work.', {'chat_name': 'Walter Client', 'from_me': True})  # no display_text yet
+        self.event('work', 'gmail.message', 50, 'We always invoice monthly.', {'to': 'pat@acme.example', 'labels': ['SENT']})
+        accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'boundary': 'work:acme'}]
+        self.in_('wa', 'work')
+        with self.store.connect() as db:
+            learning_loop.ensure(db)
+            for account in ('wa', 'work'):
+                learning_loop.state_set(db, 'history_notes:' + account, json.dumps({'at': NOW.isoformat(), 'kept': 0, 'read': 7, 'turns': 1}))
+            history_notes.set_since(db, ['wa', 'work'], (NOW.isoformat(), old + 1))
+            self.assertEqual(history_notes.due(db, accounts, {**CONFIG, 'accounts': accounts}), ['wa'])
+        self.learn('wa', self.model([{'kind': 'preference', 'text': 'You never take calls before 10.', 'quote': 'I never take calls before 10'}]))
+        self.assertEqual([f['source'] for f in self.facts()], ['history:whatsapp'])
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, accounts, {**CONFIG, 'accounts': accounts}), [])  # once
 
     def test_a_first_pass_waits_for_a_slow_backfill_a_week_at_most(self):
         self.slack(3, 'We always invoice on the first working day of the month, net 30.')
