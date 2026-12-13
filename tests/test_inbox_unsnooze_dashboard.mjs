@@ -16,7 +16,7 @@ const state={suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],c
  locale:{locale:'en-US',language:'en',language_set:true,clock:'24'}};
 // the first came back at 20:00 (its newest message is from 14:00), snoozed three days ago; the rest by their messages
 const messages=[
- ['Dana Vale','Can you confirm Thursday?','email',5*60e3,{snoozed_at:iso(72*hour)}],['Marin Lake','On my way','whatsapp',8*60e3],
+ ['Dana Vale','Can you confirm Thursday?','email',5*60e3,{snoozed_at:iso(72*hour),unread:true}],['Marin Lake','On my way','whatsapp',8*60e3],
  ['Oak Studio','The workshop agenda is ready','email',2.3*hour],['Ellis Reed','Thanks for checking in','whatsapp',3.5*hour],
 ].map(([who,what,channel,ago,more],i)=>({id:i+1,thread:'thread'+(i+1),kind:channel==='email'?'gmail.message':'whatsapp.message',
  account:channel==='email'?'mail':'chat',channel,who,what,at:iso(ago),state:'unchecked',conversation_state:'open',waits:[],reply:null,...more}));
@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   let body='';for await(const part of req)body+=part;const {action,args}=JSON.parse(body);
   if(action!=='inbox_change')return json({});
   posted.push([args.choice,args.event]);
-  if(args.choice==='seen')delete rows.find(r=>r.id===args.event).snoozed_at;
+  if(args.choice==='seen'){const r=rows.find(r=>r.id===args.event);delete r.snoozed_at;delete r.unread}
   return json({status:'open'})}
  const asset={'/brand/avatar.png':'../brand/app-icon-192.png','/brand/avatar-blink.png':'../brand/avatar-blink.png','/brand/sans.woff2':'../brand/fonts/inter-latin.woff2',
   '/brand/serif.woff2':'../brand/fonts/source-serif-4-latin.woff2'}[url.pathname];

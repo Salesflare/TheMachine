@@ -349,8 +349,8 @@ def who_with(db, row, meta, mine, names=None):
 
 def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None, back=False):
     """back: the row sits where its snooze ran out (inbox_state.returned), so its time is that one, and until opened
-    it reads as new with when it was snoozed (snoozed_at), as Gmail's. A conversation snoozed in the Inbox that
-    someone wrote in since (inbox_state.came_back) sits by that message and reads as new (unread) until opened."""
+    it reads as new (unread) with when it was snoozed (snoozed_at), as Gmail's. A conversation snoozed in the Inbox
+    that someone wrote in since (inbox_state.came_back) sits by that message and reads as new (unread) until opened."""
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
     state = inbox_state.status(saved, current.isoformat())
     found = outcome(db, row, mine, _thread_ids(db, row, meta), current)
@@ -358,7 +358,7 @@ def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, sa
     back = back and state == 'open'
     if state != 'open':
         found.pop('todo_snoozed_until', None)  # the conversation's own Snoozed or Done line says it
-    unread = saved is None and not mine and inbox_state.came_back(db, thread_id(key))
+    unread = back and not saved['seen_at'] or saved is None and not mine and inbox_state.came_back(db, thread_id(key))
     found = {**found, 'thread': thread_id(key), 'conversation_state': state,
              **({'snoozed_until': until} if until else {}), **({'unread': True} if unread else {}),
              **({'at': saved['until'], **({} if saved['seen_at'] else {'snoozed_at': saved['at']})} if back else {})}

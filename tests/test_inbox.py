@@ -231,7 +231,7 @@ class Inbox(unittest.TestCase):
             got = self.page(current=clock.at)
             self.assertEqual([r['id'] for r in got['items']], [first, later])  # back at the top, by the time it came back
             back = got['items'][0]
-            self.assertEqual((back['at'], back['snoozed_at']), (snoozed['until'], NOW.isoformat()))
+            self.assertEqual((back['at'], back['snoozed_at'], back.get('unread')), (snoozed['until'], NOW.isoformat(), True))
             self.assertGreater(back['at'], got['items'][1]['at'])  # order and times agree
             self.assertEqual(got['counts']['snoozed'], 0)
             self.assertNotIn('snoozed_at', self.rows(show='all', current=clock.at)['Inspect the form'])  # All: by its message
@@ -245,6 +245,7 @@ class Inbox(unittest.TestCase):
             back = self.page(current=clock.at)['items'][0]
             self.assertEqual((back['id'], back['at']), (first, snoozed['until']))  # opened: read, its place kept
             self.assertNotIn('snoozed_at', back)
+            self.assertNotIn('unread', back)
             clock.move(minutes=1)
             reply, = self.add({**chat('Here is the form', 'two'), 'occurred_at': clock.at.isoformat()})
             news, = self.add({**chat('One more detail', 'one'), 'occurred_at': (clock.at + dt.timedelta(seconds=1)).isoformat()})
