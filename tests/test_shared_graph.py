@@ -1506,6 +1506,51 @@ class SharedGraph(unittest.TestCase):
         later = [c[3]['blob']['header'] for c in self.net.calls[before:] if c[2] == '/graph' and c[3] and c[3].get('op') == 'put']
         self.assertFalse([h for h in later if h['kind'] == 'mail'])  # nobody published their threads again for Noor
 
+    def test_a_signal_deleted_at_its_source_never_reaches_a_new_teammate_in_an_old_snapshot(self):
+        # The Network passes on each publisher's last snapshot and the deltas since. A delta taking a deleted signal's
+        # records back left the snapshot before it, with what that signal said, to be passed on to someone new.
+        self.olive_mail()
+        self.rounds()
+        old = max(r['seq'] for r in self.team(self.adm, 'team_blobs') if r['member'] == 'own1' and r['kind'] == 'snapshot')
+        self.snapshot_ago(self.own, 3600)
+        self.delete(self.own, 'work-1', 'work-2', 'work-3')  # deleted in the mailbox
+        self.rounds()
+        self.boxes.remove(self.own)  # the publisher is away: only teammates' Machines pass on what it shared
+        self.net.people['mem4'] = ('Noor', 'member')
+        noor = self.machine('mem4'); self.boxes.append(noor)
+        self.rounds()
+        self.ok(self.adm, 'member', 'Noor')
+        self.rounds(4)
+        passed = [c[3]['blob']['header'] for c in self.relays('mem4') if c[3]['blob']['header']['from'] == 'own1']
+        self.assertTrue([h for h in passed if h['kind'] == 'snapshot'])
+        self.assertFalse([h for h in passed if h['kind'] in ('snapshot', 'delta') and int(h['seq']) <= old])  # never the old chain
+        self.assertNotIn('Lee asked for the renewal quote', json.dumps(self.team(noor)))
+
+    def snapshot_ago(self, box, seconds):
+        state = box.meta('graph_out:' + FLEET)
+        box.set_meta('graph_out:' + FLEET, {**state, 'snapshot_at': state['snapshot_at'] - seconds})
+
+    def delete(self, box, *source_ids):
+        for sid in source_ids:
+            box.store.commit_page('work', None, [{'account_id': 'work', 'source_id': sid, 'kind': 'gmail.message', 'occurred_at': ago(1),
+                                                  'title': '', 'body': '', 'metadata': {}, 'deleted': True, 'gone': 'deleted'}], record_sync=False)
+        self.add(box)
+
+    def test_deletions_at_the_source_in_a_burst_send_one_snapshot(self):
+        self.olive_mail()
+        self.add(self.own, *(mail('work', 10 + n, 'Lee Park <lee@client.example>', 'own1@acme.example', f'Quote {n}', f'Seat count {n}.', 2,
+                                  't-renewal') for n in range(10)))
+        self.rounds()
+        self.snapshot_ago(self.own, 3600)
+        before = len(self.net.calls)
+        for n in range(10):  # ten deletions, a round after each: one snapshot
+            self.delete(self.own, f'work-{10 + n}')
+            self.own.directory(refresh=True)
+            self.own.graph_round(force=True)
+        sent = [c[3]['blob']['header']['kind'] for c in self.net.calls[before:]
+                if c[0] == 'own1' and c[2] == '/graph' and c[3] and c[3].get('op') == 'put' and c[3]['blob']['header']['kind'] in ('snapshot', 'delta')]
+        self.assertEqual(sent.count('snapshot'), 1)
+
     def test_share_with_all_signs_everyone_in_one_go_and_seals_after_the_request(self):
         """Share with all: one member statement each and one directory read in the request; the graph round (key, snapshot,
         catching up) runs once after it, not once per person while the owner waits."""

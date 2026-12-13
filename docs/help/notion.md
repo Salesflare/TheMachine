@@ -19,6 +19,8 @@ The pages your Notion connection can see. It brings in:
 
 Pages work like [Obsidian](obsidian.md) notes. When you edit a page, the same page updates. When your Machine works on a to-do, it reads the pages that bear on it, in the to-do's area only. When you first connect, your pages come in as context only, so they don't fill your to-dos.
 
+When you delete a page, move it to the trash or stop sharing it with The Machine, your Machine forgets it on a later check: its text, earlier versions and comments.
+
 When a to-do turns on something you may have written down, like a decision, a price or a plan, your Machine searches your pages once, older pages too by their title.
 
 The first sync goes back 7 days. After that, your older pages come in slowly as [history](history.md), about a year back by default, so your Machine can find them by meaning. They never become to-dos. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
