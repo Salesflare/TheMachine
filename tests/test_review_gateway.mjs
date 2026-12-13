@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 // live Gateway calls.
 import {handle} from '../preparation-run.mjs';
 const id='a'.repeat(32);
-async function run(request,replies){
+// health: what the Gateway's health answers a review's start (its loaded plugins); kept out of calls and replies.
+async function run(request,replies,health){
   const calls=[];let described;
   const result=await handle(request,async(method,options,args,scope)=>{
+    if(method==='health'){if(health instanceof Error)throw health;return health;}
     calls.push({method,options,args,scope});
     // Like the real Gateway (OpenClaw 2026.11.2 sessions-patch-admission): a lifecycle patch (archived) needs the
     // session's current sessionId as expectedSessionId, the one its row (sessions.describe) shows.
@@ -232,6 +234,22 @@ assert.deepEqual([r.result,r.calls],[{run_id:id,status:'error',error:'invalid_at
   assert.deepEqual(r.calls.map(c=>c.method),['agent']);assert.equal(r.result.fast,undefined);
   r=await run({kind:'review',job_id:id,action:'start',message:'hi',fast:true},[admitted]);  // never for a review
   assert.deepEqual(r.calls.map(c=>c.method),['agent']);
+}
+// A Gateway that started without the bridge plugin gives a review's turn no assistant_signals: it ended "Done." with
+// nothing claimed, and the next one did the same. Such a start fails (bridge_missing) before any turn, so the service
+// backs off; a health that lists the bridge, or proves nothing, lets it start as before.
+{
+  const review={kind:'review',job_id:id,action:'start',message:'Review'},admitted={runId:id};
+  const without={ok:true,plugins:{loaded:['memory-core','telegram'],errors:[]}};
+  r=await run(review,[admitted],without);
+  assert.deepEqual([r.result,r.calls],[{run_id:id,status:'error',error:'bridge_missing',error_phase:'bridge'},[]]);
+  for(const health of [{ok:true,plugins:{loaded:['telegram','personal-assistant-bridge']}},{ok:true},{ok:true,plugins:{loaded:[]}},undefined,new Error('offline')]){
+    r=await run(review,[admitted],health);
+    assert.equal(r.result.status,'admitted');assert.deepEqual(r.calls.map(c=>c.method),['agent']);
+  }
+  for(const kind of ['preparation','profile','skills','routine']){  // only a review is held to it here
+    r=await run({...review,kind},[admitted],without);assert.equal(r.result.status,'admitted',kind);
+  }
 }
 // A start that can't reach the Gateway at all (down after a reboot) says so: the service waits for it without a
 // deadline (2026-11-02). A timeout or refusal is not proof it is down: it says only its fixed code, for the log.

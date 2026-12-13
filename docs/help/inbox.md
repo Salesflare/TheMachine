@@ -11,7 +11,7 @@ keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, d
 
 Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first.
 
-A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label. An open promise says who promised what, and its date if it has one, with a link to the promise. **Looks done** to-dos don't appear under the conversation, even after they close.
+A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label, left out when the to-do's title already starts with "Waiting on". An open promise says who promised what, and its date if it has one, with a link to the promise. **Looks done** to-dos don't appear under the conversation, even after they close.
 
 Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name. If the latest email led to a to-do that was marked done or not needed, its row still links to it with that label. Other sources leave closed to-dos out.
 
@@ -48,7 +48,7 @@ Select a conversation to open it. On a wide screen the list stays on the left. O
 
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 
-For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
+For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**, also when you wrote last. In a Slack direct message it goes to the message itself, not to a thread. If replies aren't available, the conversation tells you why.
 
 Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 

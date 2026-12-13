@@ -946,6 +946,9 @@ class PreparationApp:
         # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.note_unavailable(request,receipt)
+        if receipt.get('error')=='bridge_missing':  # the review's turn would have no assistant_signals (preparation-run.mjs)
+            LOG.error('start refused kind=%s error=bridge_missing: the OpenClaw Gateway runs without the personal-assistant-bridge plugin; see its plugin errors at start, then restart it',
+                      request.get('kind') or 'preparation')
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
             self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
