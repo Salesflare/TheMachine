@@ -6,7 +6,8 @@ const {chromium}=await import('./browser.mjs');
 
 // The open lists' order (openOrder): a to-do overdue or due by tomorrow first, then the rest newest first by the time
 // each one shows (created_at), whatever its people weight or a deadline weeks away. Same-moment to-dos (one review)
-// go by weight. For you mixes prepared and needs-you to-dos: what is due soon first whichever it is, then the rest
+// go by weight. One that helps a confirmed goal of its area (helps, goals.py) comes right after what is due soon and
+// says so in one line. For you mixes prepared and needs-you to-dos: what is due soon first whichever it is, then the rest
 // newest first, whatever each one's chip says (so a run that starts or ends never moves one). The sidebar lists them
 // in the same order. Made-up data.
 // SHOTS=<folder> saves screenshots at 1440x900 and 390x844 (before the checks, so a page without the fix can be shot
@@ -24,7 +25,8 @@ const cards=[
  card('g','Thank Alex for the intro','prepared',h(5),{weight:9}),
  card('h','Pick a date for the board call','pending',h(24*6),{weight:20}),
  card('i','Approve the new logo','pending',h(1),{weight:0}),
- card('j','Sign the lease renewal','pending',h(48),{due:day(-1),weight:0})];                // overdue, needs a decision: with e and a
+ card('j','Sign the lease renewal','pending',h(48),{due:day(-1),weight:0}),                 // overdue, needs a decision: with e and a
+ card('k','Send the deck to two funds','prepared',h(24*4),{weight:0,helps:'Close the seed round'})]; // helps a goal (goals.py): after due soon, before the rest
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname.startsWith('/brand/')){readFile(new URL('../'+(url.pathname.startsWith('/brand/fonts/')?url.pathname.slice(1):'brand/app-icon-192.png'),import.meta.url)).then(b=>{res.setHeader('Content-Type',url.pathname.endsWith('.woff2')?'font/woff2':'image/png');res.end(b)},()=>{res.statusCode=404;res.end()});return}
@@ -34,7 +36,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port,errors=[],shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const id=c=>'task-'+c.repeat(16).slice(0,16);
-const FOR_YOU=['e','j','a','i','c','g','f','d','h','b'].map(id);
+const FOR_YOU=['e','j','a','k','i','c','g','f','d','h','b'].map(id);
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -45,7 +47,9 @@ try{
   await page.locator('#section-foryou').waitFor();
   if(shots){await page.screenshot({path:`${shots}/order-${width}x${height}.png`});if(width===390)await page.screenshot({path:`${shots}/order-${width}x${height}-full.png`,fullPage:true})}
   const list=await page.locator('#suggestions article[id^="task-"]').evaluateAll(a=>a.map(x=>x.id));
-  assert.deepEqual(list,FOR_YOU,'due soon first, then the rest; each newest first, a tie by weight');
+  assert.deepEqual(list,FOR_YOU,'due soon first, then one that helps a goal, then the rest; each newest first, a tie by weight');
+  assert.deepEqual(await page.locator(`#${id('k')} .gap-line`).allTextContents(),['Helps: Close the seed round'],'why it sits ahead, subtly');
+  assert.equal(await page.locator(`#${id('c')} .gap-line`).count(),0,'nothing on a to-do that helps no goal');
   if(width===1440){
    const side=await page.locator('#side-cards a[href^="#chat="]').evaluateAll(a=>a.map(x=>'task-'+x.getAttribute('href').slice(6)));
    assert.deepEqual(side,FOR_YOU.slice(0,8),'the sidebar in the same order (its first 8)');

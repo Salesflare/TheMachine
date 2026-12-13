@@ -600,6 +600,10 @@ class StatusApp:
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)
         result['goals'] = self.goals_view()  # What I've learned, Goals: None with goals off (goals.py)
+        try:  # "Helps: <goal>" on an open to-do of the goal's own area, and its place ahead (goals.helps), never stored
+            self.goals_helps(result.get('suggestions') or [])
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('goals helps error=%s', type(error).__name__)
         try:  # the hello on a new owner's first views, with who has waited longest on them (Store.greeting)
             result['greeting'] = self.store.greeting(owner)
         except sqlite3.Error as error:

@@ -309,6 +309,50 @@ class Goals(unittest.TestCase):
         self.assertEqual(opportunities.keep(made)[0]['rank'], 1)
         self.assertEqual(opportunities.aimed(made[1], ['Run a first marathon']), 0)
 
+    def todo(self, key, title, area='', events=(), status='pending', body='x'):
+        with self.store.connect() as db:
+            db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,status,created_at,account_ids,event_ids,area) VALUES(?1,?1,?2,?3,?4,?5,?6,?7,?8)',
+                       (key, title, body, status, NOW.isoformat(), '[]', json.dumps(list(events)), area))
+
+    def event_id(self, words):
+        with self.store.connect() as db:
+            return db.execute('SELECT id FROM events WHERE body LIKE ?', (f'%{words}%',)).fetchone()[0]
+
+    def confirm(self, text, area, importance):
+        with self.store.connect() as db:
+            goal = goals.change(db, 'add', {'text': text, 'area': area})
+            goals.answer(db, goal, 'importance', importance)
+
+    def test_open_todos_that_help_a_goal_of_their_own_area_say_so_on_the_owners_status(self):
+        self.confirm('Close the seed round by March', 'work', 'high')
+        self.confirm('Run a first marathon in April', 'personal', 'medium')
+        self.confirm('Tidy the shared drive folders', 'work', 'low')
+        work, home = self.event_id('updated deck'), self.event_id('24 km')
+        self.todo('seed', 'Send the seed round deck to a fund', events=[work])  # Work by its signal's recorded side
+        self.todo('seed-pinned', 'Book a call about the seed round', area='work:Larkspur', events=[home])  # the area column wins
+        self.todo('run', 'Book a marathon training run', area='personal')
+        self.todo('run-at-work', 'Sponsor the office marathon run', events=[work])  # a Personal goal never touches Work
+        self.todo('seed-at-home', 'Seed round dinner with the family', area='personal')  # nor a Work goal Personal
+        self.todo('unplaced', 'Seed round deck review')  # no recorded side: none
+        self.todo('mixed', 'Seed round deck notes', events=[work, home])  # sides differ: none
+        self.todo('low', 'Tidy the shared drive folders today', events=[work])  # a goal marked not very important counts for nothing
+        self.todo('done', 'Send the seed round deck to a second fund', events=[work], status='completed')
+        self.todo('other', 'Pay the plumber', events=[work])
+        with self.store.connect() as db:
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
+            stored = [tuple(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
+        self.app.goals_helps(cards)
+        self.assertEqual({c['id']: c['helps'] for c in cards if 'helps' in c},
+                         {'seed': 'Close the seed round by March', 'seed-pinned': 'Close the seed round by March',
+                          'run': 'Run a first marathon in April'})
+        with self.store.connect() as db:  # read in code only: nothing kept on the to-do
+            self.assertEqual([tuple(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')], stored)
+        self.app.config['goals'] = False
+        with self.store.connect() as db:
+            fresh = [dict(r) for r in db.execute('SELECT * FROM suggestions')]
+        self.app.goals_helps(fresh)
+        self.assertFalse(any('helps' in c for c in fresh))  # off: nothing
+
     def test_off_means_no_recap_line(self):
         from machine.app.recap import weekly_recap_message
         self.app.config['goals'] = False
@@ -361,6 +405,30 @@ class NeverShared(unittest.TestCase):
         start = next(r for r in runner.requests if r['action'] == 'start')
         for words in ('pregnant', 'healthy baby', 'Close the seed round by March', 'Goals the owner confirmed'):
             self.assertNotIn(words, start['message'])
+
+    def test_a_todo_that_helps_a_goal_keeps_it_out_of_its_rows_drafts_and_shared_views(self):
+        """The ranking reads goals in code: the owner's own status says "Helps: <goal>", while the to-do's row, its
+        preparation and chat prompts (where drafts come from), the agent's status and the review never carry the words."""
+        import machine.app.preparation as preparation
+        from machine.app.status import card_status, compact_status
+        with self.store.connect() as db:
+            goal = goals.change(db, 'add', {'text': 'Close the seed round by March', 'area': 'work'})
+            goals.answer(db, goal, 'importance', 'high')
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,status,created_at,account_ids,event_ids,area) "
+                       "VALUES('s1','s1','Send the seed round deck to a fund','A fund asked for the deck.','pending',?,'[\"work\"]','[]','work:Larkspur')",
+                       (dt.datetime.now(dt.timezone.utc).isoformat(),))
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions')]
+        self.app.goals_helps(cards)
+        self.assertEqual(cards[0]['helps'], 'Close the seed round by March')  # the owner's own view
+        result = {'suggestions': cards, 'review_health': {}, 'suggestion_counts': {}, 'connectors': [], 'decisions': [], 'analyses': []}
+        job = {'job_id': 'j' * 32, 'suggestion_id': 's1'}
+        with self.store.connect() as db:
+            row = json.dumps([dict(r) for r in db.execute('SELECT * FROM suggestions')])
+        shared = [row, json.dumps(compact_status(result)), json.dumps(card_status(result, 's1')),
+                  preparation.preparation_prompt(job, self.store.facts_text()), preparation.chat_prompt(job)]
+        for text in shared:
+            self.assertNotIn('Close the seed round by March', text)
+            self.assertNotIn('Helps', text)
 
 
 if __name__ == '__main__':

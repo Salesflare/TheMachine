@@ -43,6 +43,14 @@ class GoalsApp:
         with self.store.connect() as db:
             return goals.view(db)
 
+    def goals_helps(self, cards):
+        """Mark the open to-dos on the owner's status that help a confirmed goal of their own area (goals.helps); nothing
+        with goals off. Only the status reads it: never stored, never in a prompt."""
+        if not goals.on(self.config) or not cards:
+            return
+        with self.store.connect() as db:
+            goals.helps(db, cards)
+
     def goals_step(self):
         """Start the week's run when it is due; it runs in its own thread. None when not started."""
         if not goals.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
