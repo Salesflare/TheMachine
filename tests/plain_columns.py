@@ -55,13 +55,13 @@ project_org_checks.verdict project_splits.made project_success.proof promises.ar
 projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subscriptions.computer purchases.price purchases.currency
 purchases.area recap_items.week recap_items.ref recaps.week record_changes.field changes.tbl changes.field changes.actor changes.why recurring_offers.rule recurring_offers.anchor recurring_series.rule
 recurring_series.anchor recurring_series.last_done recurring_series.method recurring_series.method_prev recurring_series.method_card
-retention_runs.report review_misses.origin routines.rule routines.anchor routines.origin routines.old_job routines.name_check
+retention_runs.report review_misses.origin routines.rule routines.anchor routines.origin routines.old_job routines.name_check routines.watch routine_runs.events
 prompt_parts.name rule_changes.ref run_attempts.asked_provider run_attempts.provider run_attempts.asked_effort run_attempts.effort run_attempts.basis
 run_attempts.fail_reason run_imports.found run_inputs.ref run_inputs.how run_turns.ref run_turns.gap result_files.how result_files.gap scheduled_sends.surface secondhand_searches.tab secondhand_seen.item secondhand_seen.how share_threads.verdict share_threads.hand
 share_threads.suggest side_changes.before side_changes.after side_changes.why skill_hints.skill skill_clusters.relation
 skills.origin skills.shared store_fixes.name subs_items.next subs_kept.amount
 subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after suggestions.done_report suggestions.origin suggestions.evidence_versions
-suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from team_asks.asked
+suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from suggestions.importance suggestions.shape team_asks.asked
 team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime team_learning_votes.ref team_learning_votes.vote team_sources.sign
 task_links.service task_links.origin task_links.pushed team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
 inbox_state.decisions thread_snoozes.anchor thread_snoozes.operation
@@ -87,6 +87,7 @@ WORDS = {
         skill_clusters.related_name skill_task_decided.task skill_task_decided.name learning_state.value help_topics.topic digest_interests.topic
         team_learnings.items team_learnings.sent team_learning_votes.text team_learning_votes.example team_learning_votes.area
         team_learning_votes.reason team_learning_votes.use_cases team_learning_votes.use_case follow_up_pace.sender follow_up_sends.sender''',
+    'the index words of a document\'s parts (passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words',
     "a skill's public name and its own description, as its catalog has them": 'skill_hints.name skill_hints.summary',
     'a role someone has, learned or set by the owner': 'person_roles.role role_corrections.old_role role_corrections.new_role',
     'a short name for a kind of conversation, grouped in SQL': 'share_threads.grp',
@@ -148,6 +149,7 @@ def words(column):
 def columns(db):
     """{table: [text columns]} of this database, indexes aside."""
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'event_search%' "
+                                       "AND name NOT LIKE 'passage_search%' "
                                        "AND name NOT LIKE 'sqlite_%'").fetchall()]
     return {t: [r[1] for r in db.execute(f'PRAGMA table_info({t})').fetchall() if (r[2] or '').upper() in ('TEXT', '')] for t in tables}
 

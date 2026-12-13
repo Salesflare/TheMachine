@@ -4,6 +4,7 @@ import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
+import { registerFastBrowser } from './fast-browser.ts';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -218,6 +219,7 @@ export default definePluginEntry({
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
+    registerFastBrowser(api, currentReviewRun);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);
       if (context.agentId !== 'main' || context.sandboxed || (!privateMain && !isolatedReview)) return null;
@@ -289,6 +291,11 @@ export default definePluginEntry({
         if (params.action === 'skills_found') {
           if (!/^agent:main:assistant-review-skills-[a-f0-9]{32}$/.test(key)) throw new Error('Only the Find my skills turn reports skills');
           args._skills_session = key;
+        }
+        if (['events', 'related', 'read_around', 'filter_messages', 'graph', 'status'].includes(params.action) && /^agent:main:assistant-review-routine-[a-f0-9]{32}$/.test(key)) {
+          // A routine's run that a message started reads only that message's area (RoutinesApp.routine_read_scope); graph
+          // and status, which see every area, are closed to it
+          args._routine_session = key;  // host-bound, never model-supplied
         }
         if (params.action === 'routine_result') {
           if (!/^agent:main:assistant-review-routine-[a-f0-9]{32}$/.test(key)) throw new Error('Only a routine’s own run reports its result');

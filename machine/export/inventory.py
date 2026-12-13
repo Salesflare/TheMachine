@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -210,6 +210,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
     entity_identifiers person:identifier message:event_id- account:account_id
+    doc_passage_state message:event_id
+    doc_passages message:event_id*
     event_passages message:event_id*
     doc_mentions message:event_id
     event_projects message:event_id
@@ -503,6 +505,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     own_addresses: the owner's own addresses
     own_domains: the owner's own domains
     owner_numbers: the owner's own phone numbers
+    passage_search: no rows of its own: the word index (FTS5, external content) of doc_passages, kept in step with its rows by triggers; an event's deletion removes them
     pacing_prefs: settings
     pacing_starts: when pacing ran
     person_summary_runs: a run's counts

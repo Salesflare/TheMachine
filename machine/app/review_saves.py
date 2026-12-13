@@ -165,7 +165,9 @@ class ReviewSavesApp:
                                    expires_at=args.get('expires_at'), expires_what=args.get('expires_what'), company=company, personal=personal,
                                    waiting_on=undated_card(args.get('waiting_on') or None)[0][0],
                                    # the organization the matter is about, in the review's word; none said is none (never from who is on it)
-                                   org=str(args.get('org') or ''))
+                                   org=str(args.get('org') or ''),
+                                   # how much it matters and how time changes that: for its order only (priority.py), never urgency
+                                   importance=args.get('importance'), shape=args.get('shape'))
         if isinstance(saved, dict) and stale:
             saved['dates'] = (f"Saved {', '.join(sorted({w.lower() for w in stale}))} as the day itself: a to-do is read on later days, so name "
                               'the weekday or date, never today, tomorrow or yesterday.')

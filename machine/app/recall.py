@@ -90,7 +90,9 @@ def recall(app, purpose, about=None, budget=0):
         ask_memory.add(memory, app)
     elif purpose == 'routine':
         known = embeddings.settings(app.config)
-        asked = {'title': about.get('title') or '', 'text': about.get('text') or '', 'channels': about.get('channels') or ()}
+        asked = {'title': about.get('title') or '', 'text': about.get('text') or '', 'channels': about.get('channels') or (),
+                 # a run a message started: that area's only (Store.in_scope), as a to-do's
+                 **({'area': about['area'], 'accounts': about.get('accounts') or []} if about.get('area') else {})}
         memory.add('facts', lambda: store.facts_picked(asked, 'fact', known, ROUTINE_FACTS, ROUTINE_FACTS))
         memory.add('rules', lambda: store.facts_picked(asked, 'draft', known, ROUTINE_RULES, ROUTINE_RULES))
         memory.add('voice', lambda channels: store.voice_text(channels, ROUTINE_VOICE))

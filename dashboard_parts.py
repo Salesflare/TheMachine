@@ -131,6 +131,7 @@ LAZY = {
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
+    'rtmore': ('routines-more.js',),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget
@@ -173,7 +174,7 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
+    'aiedit': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message

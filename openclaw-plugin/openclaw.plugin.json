@@ -19,7 +19,8 @@
       "assistant_memory",
       "assistant_remember",
       "assistant_forget",
-      "assistant_page_watch"
+      "assistant_page_watch",
+      "assistant_browser_step"
     ]
   },
   "toolMetadata": {
@@ -54,6 +55,12 @@
       "sideEffecting": true
     },
     "assistant_page_watch": {
+      "profiles": [
+        "full"
+      ],
+      "sideEffecting": true
+    },
+    "assistant_browser_step": {
       "profiles": [
         "full"
       ],

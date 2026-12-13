@@ -679,9 +679,10 @@ def brief_line(titles, show_text=True):
 
 def open_order(rows, current):
     """The waiting to-dos [{id, title, due, due_at, created_at}] in the order the dashboard's open lists show them
-    (openOrder in dashboard/todos-for-you.js): overdue or due by tomorrow first, then newest first by created_at, then
-    the id. `current` is the owner's local now (an aware datetime). The dashboard breaks a same-moment tie by the
-    people weight first; that needs the Graph, so here the id alone does."""
+    (openOrder in dashboard/todos-for-you.js): overdue or due by tomorrow first, then by its priority tier (priority.py,
+    when the rows have one: ahead, the rest, behind), each newest first by created_at, then the id. `current` is the
+    owner's local now (an aware datetime). The dashboard breaks a same-moment tie by the people weight first; that
+    needs the Graph, so here the id alone does."""
     tomorrow = (current + dt.timedelta(days=1)).date().isoformat()
 
     def at(value):
@@ -697,7 +698,7 @@ def open_order(rows, current):
         due_at = at(row.get('due_at')) if row.get('due_at') else None
         return (due_at is not None and due_at < current.timestamp()) or str(row['due']) <= tomorrow
 
-    return sorted(rows, key=lambda r: (not soon(r), -(at(r.get('created_at')) or 0), str(r.get('id') or '')))
+    return sorted(rows, key=lambda r: (not soon(r), -r.get('priority', 1), -(at(r.get('created_at')) or 0), str(r.get('id') or '')))
 
 
 def promised_today(promises, top, today, text):

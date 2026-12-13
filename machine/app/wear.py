@@ -40,6 +40,7 @@ import meeting_mail
 import meeting_notes
 import meeting_writer
 import notify
+import priority
 import still_needed
 import voice_input
 from machine.actions import WEAR_ACTIONS
@@ -192,8 +193,9 @@ class WearApp:
                 'LEFT JOIN preparations p ON p.suggestion_id=s.id')]
             folded = still_needed.folded(db, current, tz) if rows else set()
             rows = [r for r in rows if r['id'] not in folded]
-            still_needed.older(db, rows, current, tz)
-        rows = [r for r in rows if not (r.get('older') and not _due_soon(r, local_now))]
+            known = priority.annotate(db, rows, current, tz)  # the dashboard's tiers (priority.py), without its people weight
+            still_needed.older(db, rows, current, tz, known)
+        rows =[r for r in rows if not (r.get('older') and not _due_soon(r, local_now))]
         ordered = notify.open_order(rows, local_now)
         items = []
         for row in ordered[:TODOS_LIMIT]:

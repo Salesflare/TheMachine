@@ -282,6 +282,7 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
+        self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
             if not owner_dashboard and (args.get('_prep_run') or args.get('job_id')):

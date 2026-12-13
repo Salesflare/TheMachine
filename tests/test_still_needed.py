@@ -271,6 +271,21 @@ class Older(unittest.TestCase):
         self.assertEqual([shown[s] for s in skipped + [repeat]], [None] * (len(skipped) + 1))
         self.assertEqual(shown[overdue], ago(10))
 
+    def test_important_rising_and_promised_ones_stay_out_of_older_unless_they_fade(self):
+        """Silence alone doesn't hide important work (priority.stays): important or rising, or with an open promise of
+        the owner's on it, unless the review said it fades; an ordinary one still goes after a week."""
+        important, rising, plain = self.card('Renew the client retainer', 10, importance='high'), self.card('Answer the unhappy client', 10, shape='rising'), self.card('Call the dentist', 10)
+        fading = self.card('Answer the meetup invite', 10, importance='high', shape='fading')
+        promised, kept = self.card('Send Tom the case study comments', 10), self.card('Send the deck', 10)
+        with self.store.connect() as db:
+            for sid, status in ((promised, 'open'), (kept, 'kept')):
+                event = json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()[0])[0]
+                db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('mine','Tom',?,?,?,'work',?,?,?)",
+                           ('send it ' + sid, NOW, event, status, ago(10), ago(10)))
+        shown = self.older(important, rising, plain, fading, promised, kept)
+        self.assertEqual({k: bool(v) for k, v in shown.items()},
+                         {important: False, rising: False, plain: True, fading: True, promised: False, kept: True})
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -33,9 +33,15 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'routine-triggers', 'date': '2026-12-13', 'weight': 3, 'title': 'Routines that run when something happens',
+     'text': 'Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. Test against history shows what would have started it.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
     {'id': 'inbox-snooze-replies', 'date': '2026-12-13', 'weight': 2, 'title': 'Snoozed conversations return on a reply',
      'text': 'When someone writes in a snoozed conversation, it returns to the top of your Inbox. Snoozing a to-do no longer hides its conversation.',
      'art': 'later'},
+    {'id': 'doc-parts', 'date': '2026-12-13', 'weight': 2, 'title': 'The right part of your docs',
+     'text': 'Ask and your to-dos now get the part of a long doc, PDF or sheet that answers, with its page, heading or cells. OneDrive PDFs and CSVs count too.',
+     'art': 'files'},
     {'id': 'touch-someone-else', 'date': '2026-12-13', 'weight': 1, 'title': 'Stay in touch with anyone',
      'text': 'On the Stay in touch routine, tap Someone else to add anyone from your Graph, not only the people it suggests.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'profile'},
@@ -45,6 +51,9 @@ ENTRIES = [
     {'id': 'docs-on-records', 'date': '2026-12-13', 'weight': 2, 'title': 'Docs on people and projects',
      'text': 'A person, company or project now lists the Google Docs and Word files that belong to it, and its to-dos use them.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
+    {'id': 'todo-priority', 'date': '2026-12-13', 'weight': 2, 'title': 'What matters most comes first',
+     'text': 'Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.',
+     'art': 'brief'},
     {'id': 'doc-pages-on', 'date': '2026-12-13', 'weight': 2, 'title': 'Your Google Docs and Word files',
      'text': 'They are now part of what your Machine knows: it keeps the text of your Word files and the Google Docs it can open.',
      'art': 'files'},

@@ -63,6 +63,7 @@
 | `browser_control` | `true` | Lets The Machine for Chrome browse for the browser tool in the owner's own Chrome, in its own tabs (see [Browser history](help/browser.md)); `false` keeps the switch below off |
 | `browser_control_port` | `9230` | The switch's DevTools address on `127.0.0.1` the browser tool connects to: the owner's Chrome through the extension when it may, else the Machine's own browser |
 | `browser_control_cdp_port` | `9222` | The Machine's own browser's DevTools port the switch falls back to |
+| `fast_browser` | `false` | Experimental: Do it hands bounded browser steps on a tab it opened (filling in a form, picking options, a wizard) to the small model of its own sign-in, through the bridge's `assistant_browser_step` (`openclaw-plugin/fast-browser.ts`). It uses the browser tool's own snapshot and actions on that tab, never opens an address, never types a password or code, and hands back before a click that may send, pay, publish, delete or accept; Do it checks the page and does the rest itself |
 | `browser_vnc` | unset | Optional VNC server showing this computer's screen, as a unix socket path or a `127.0.0.1:port`; the dashboard then shows that screen live at `/browser` (see [browser setup](sources.md)) |
 | `browser_novnc` | `~/.local/share/machine-browser/web` | The noVNC files the dashboard serves for `browser_vnc` (`python3 browser_viewer.py web DIR [NOVNC]` builds them) |
 | `browser_exit` | `false` | The Machine's browser goes out through the owner's desktop app for the sites below, so they see the owner's own address (SECURITY.md, The browser through the owner's computer). Its end is a SOCKS5 listener for the browser on `127.0.0.1:browser_exit_port`; a hosted Machine's browser goes through it by itself, elsewhere start the browser with `--proxy-server=socks5://127.0.0.1:1056` |
@@ -116,6 +117,7 @@
 | `first_profile` | `true` | Without the guided setup, draft how you write into `USER.md` by itself once reviews are on ([Operations](operations.md#your-own-instructions-usermd-and-overlays)) |
 | `linkedin_inbox`, `x_inbox` | the bundled readers | Paths of the LinkedIn and X readers (`integrations/`) |
 | `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
+| `linkedin_reactions` | off | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |

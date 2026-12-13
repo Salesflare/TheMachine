@@ -40,8 +40,10 @@ def excerpt(data, mime, limit=TEXT_LIMIT, seconds=APART_SECONDS):
     return _read(data, mime, limit)
 
 
-def _read(data, mime, limit):
+def _read(data, mime, limit, pages=False):
     try:
+        if mime == 'application/pdf' and pages:  # a page a part, '\f' between them (passages.py says which page)
+            return '\f'.join(tidy(p, limit) for p in pdf_text(data, limit * 2, sep='\f').split('\f')).strip('\f')[:limit]
         if mime == 'application/pdf':  # only in the process apart() starts
             text = pdf_text(data, limit * 2)
         elif any(str(mime).startswith(t) for t in TEXT_TYPES):
@@ -53,13 +55,14 @@ def _read(data, mime, limit):
     return tidy(text, limit)
 
 
-def apart(data, limit=TEXT_LIMIT, seconds=APART_SECONDS):
+def apart(data, limit=TEXT_LIMIT, seconds=APART_SECONDS, pages=False):
     """excerpt of a PDF, read in a process of its own: one made to keep the reader busy or fill memory ends there, and
-    gives '' like any file without text."""
+    gives '' like any file without text. pages: its pages apart, '\\f' between them."""
     if seconds <= 0 or not data.startswith(b'%PDF-'):
         return ''
     try:
-        done = subprocess.run([sys.executable, '-I', __file__, str(limit)], input=data, capture_output=True, timeout=seconds)
+        done = subprocess.run([sys.executable, '-I', __file__, str(limit), *(['pages'] if pages else [])], input=data,
+                              capture_output=True, timeout=seconds)
     except (subprocess.TimeoutExpired, OSError):
         return ''
     return done.stdout.decode('utf-8', 'replace') if done.returncode == 0 else ''
@@ -220,12 +223,13 @@ def _fonts(objects):
 
 
 def _pages(objects, data):
-    """The content streams in page order (the page tree from the catalog), else every stream that shows text."""
+    """Each page's content streams, in page order (the page tree from the catalog): [[stream, ...], ...], a page's
+    several streams together. Else every stream that shows text, each as its own page."""
     root = re.search(rb'/Root\s+(\d{1,10})\s{1,8}\d{1,5}\s{1,8}R', data[-4096:]) or re.search(rb'/Root\s+(\d{1,10})\s{1,8}\d{1,5}\s{1,8}R', data)
     order, seen = [], set()
 
     def walk(number, depth=0):
-        if number in seen or number not in objects or depth > 32 or len(order) > 2000:
+        if number in seen or number not in objects or depth > 32 or sum(map(len, order)) > 2000:
             return
         seen.add(number)
         dictionary = objects[number][0]
@@ -236,21 +240,23 @@ def _pages(objects, data):
             return
         contents = re.search(rb'/Contents\s*(\[[^\]]*\]|\d{1,10}\s{1,8}\d{1,5}\s{1,8}R)', dictionary)
         if contents:
+            page = []
             for c in _REF.findall(contents[1]):
                 c = int(c)
                 if c in objects and objects[c][1] is None:  # an array of streams kept in another object
-                    order.extend(int(x) for x in _REF.findall(objects[c][0]))
+                    page.extend(int(x) for x in _REF.findall(objects[c][0]))
                 else:
-                    order.append(c)
+                    page.append(c)
+            order.append(page)
 
     if root and int(root[1]) in objects:
         pages = re.search(rb'/Pages\s+(\d{1,10})\s{1,8}\d{1,5}\s{1,8}R', objects[int(root[1])][0])
         if pages:
             walk(int(pages[1]))
-    streams = [objects[n][1] for n in order if n in objects and objects[n][1]]
-    if not streams:
-        streams = [s for d, s in objects.values() if s and b'BT' in s and (b'Tj' in s or b'TJ' in s)]
-    return streams
+    pages = [[objects[n][1] for n in page if n in objects and objects[n][1]] for page in order]
+    if not any(pages):
+        return [[s] for d, s in objects.values() if s and b'BT' in s and (b'Tj' in s or b'TJ' in s)]
+    return pages
 
 
 def _literal(s, i):
@@ -416,8 +422,8 @@ def _show(content, fonts, out, limit, budget):
     return True
 
 
-def pdf_text(data, limit=TEXT_LIMIT * 2):
-    """The text a PDF shows, in page order, or '' (see the module's note)."""
+def pdf_text(data, limit=TEXT_LIMIT * 2, sep='\n\n'):
+    """The text a PDF shows, in page order, `sep` after each page, or '' (see the module's note)."""
     if not data.startswith(b'%PDF-'):
         return ''
     tail = data[-4096:]
@@ -429,9 +435,9 @@ def pdf_text(data, limit=TEXT_LIMIT * 2):
         return ''
     fonts = _fonts(objects)
     out = _Out()
-    for content in _pages(objects, data):
-        going = _show(content, fonts, out, limit, budget)
-        out.append('\n\n')
+    for page in _pages(objects, data):
+        going = all(_show(content, fonts, out, limit, budget) for content in page)
+        out.append(sep)
         if not going:
             break
     return ''.join(out)
@@ -444,4 +450,4 @@ if __name__ == '__main__':  # apart(): the PDF on stdin, its text on stdout
         resource.setrlimit(resource.RLIMIT_CPU, (APART_SECONDS, APART_SECONDS))
     except (ImportError, OSError, ValueError):  # Windows has none of this: the time limit alone
         pass
-    sys.stdout.buffer.write(_read(sys.stdin.buffer.read(), 'application/pdf', int(sys.argv[1])).encode())
+    sys.stdout.buffer.write(_read(sys.stdin.buffer.read(), 'application/pdf', int(sys.argv[1]), sys.argv[2:3] == ['pages']).encode())

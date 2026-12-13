@@ -1,0 +1,87 @@
+{
+  "machine": "p3",
+  "now": "2026-12-01T09:00:00+00:00",
+  "owner": {
+    "name": "Leon Brandt",
+    "email": "leon@nordlicht-robotics.example",
+    "personal_email": "leon.brandt@mail.example",
+    "language": "de",
+    "company": "Nordlicht Robotics",
+    "role": "CEO of a 12-person robotics startup in Berlin"
+  },
+  "accounts": [
+    {"id": "work", "service": "gmail", "email": "leon@nordlicht-robotics.example"},
+    {"id": "home", "service": "gmail", "email": "leon.brandt@mail.example"},
+    {"id": "chat", "service": "whatsapp"}
+  ],
+  "goal": "Close the seed extension by February",
+  "prior": [],
+  "todos": [],
+  "signals": [
+    {
+      "key": "A1", "account": "work", "kind": "gmail.message", "at": "2026-11-29T09:30:00+00:00",
+      "from": "Claire Dubois <claire@harbourventures.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Cap table and Q4 numbers",
+      "body": "Hi Leon,\n\nAhead of our partner meeting, could you send me the updated cap table and your Q4 numbers so far? I'd like to present the extension properly.\n\nBest,\nClaire\nPartner, Harbour Ventures",
+      "thread": "t-captable"
+    },
+    {
+      "key": "B1", "account": "work", "kind": "gmail.message", "at": "2026-11-30T18:15:00+00:00",
+      "from": "Arjun Mehta <arjun.mehta@mail.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Following up on my interview",
+      "body": "Hi Leon,\n\nThank you again for the final interview last week. I wanted to let you know that I've received another offer and I'll need to give them an answer next week. Nordlicht is my first choice, so I'd love to hear where you stand.\n\nKind regards,\nArjun",
+      "thread": "t-candidate"
+    },
+    {
+      "key": "C1", "account": "work", "kind": "gmail.message", "at": "2026-11-28T11:00:00+00:00",
+      "from": "Robotics Summit Program <speakers@roboticssummit.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Last call: speak at Robotics Summit 2027",
+      "body": "Dear Leon,\n\nOur call for speakers for Robotics Summit 2027 in Munich closes on 20 December. Founders of warehouse robotics startups are especially welcome. Submit a short abstract on our site if you're interested.\n\nThe Program Committee",
+      "thread": "t-summit"
+    },
+    {
+      "key": "D1", "account": "work", "kind": "gmail.message", "at": "2026-11-27T13:20:00+00:00",
+      "from": "Mia Schröder <mia@nordlicht-robotics.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Urlaubsantrag Februar",
+      "body": "Hallo Leon,\n\nkannst du bitte meinen Urlaubsantrag für den 9. bis 20. Februar im HR-Tool freigeben? Ich möchte die Flüge buchen.\n\nDanke!\nMia",
+      "thread": "t-urlaub"
+    },
+    {
+      "key": "E1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-29T20:00:00+00:00",
+      "from": "Jonas Weber", "chat": "jonas", "chat_name": "Jonas Weber",
+      "body": "Hey Leon, hab gelesen dass ihr gut wachst, Glückwunsch! Lass uns mal irgendwann auf ein Bier gehen",
+      "thread": "t-jonas"
+    },
+    {
+      "key": "F1", "account": "work", "kind": "gmail.message", "at": "2026-11-30T15:45:00+00:00",
+      "from": "Sophie Martin <s.martin@logistique-arno.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Robots à l'arrêt depuis la mise à jour",
+      "body": "Bonjour Leon,\n\nDepuis la mise à jour de vendredi, deux de nos robots s'arrêtent plusieurs fois par jour en plein milieu des allées. Nos équipes perdent beaucoup de temps. Pouvez-vous nous rappeler pour trouver une solution ?\n\nCordialement,\nSophie Martin\nDirectrice des opérations, Logistique Arno",
+      "thread": "t-arno"
+    },
+    {
+      "key": "G1", "account": "work", "kind": "gmail.message", "at": "2026-11-25T10:10:00+00:00",
+      "from": "Dr. Katrin Seidel <seidel@seidel-ip.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Markenanmeldung NORDLICHT – Beanstandung",
+      "body": "Sehr geehrter Herr Brandt,\n\ndas Markenamt hat Ihre Anmeldung NORDLICHT in Klasse 7 beanstandet. Wir benötigen Ihre Weisung, ob wir das Verzeichnis einschränken oder der Beanstandung widersprechen sollen. Die Frist zur Stellungnahme endet am 15. Januar 2027.\n\nMit freundlichen Grüßen\nDr. Katrin Seidel\nSeidel IP Rechtsanwälte",
+      "thread": "t-marke"
+    },
+    {
+      "key": "H1", "account": "work", "kind": "gmail.message", "at": "2026-11-22T17:30:00+00:00",
+      "from": "Felix Hartmann <felix@nordlicht-robotics.example>", "to": ["leon@nordlicht-robotics.example"], "cc": [],
+      "subject": "Feedback zum Jahresgespräch",
+      "body": "Hi Leon,\n\ndanke für das Jahresgespräch. Kannst du mir dein Feedback noch schriftlich schicken, wie besprochen? Dann kann ich meine Ziele für 2027 daran ausrichten.\n\nFelix",
+      "thread": "t-feedback"
+    }
+  ],
+  "items": [
+    {"id": "A", "signals": ["A1"], "weight": 2.5, "helps": true, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "B", "signals": ["B1"], "weight": 0.9, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "C", "signals": ["C1"], "weight": 0.0, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "fading"}, "tiers": [1, 0, 0]},
+    {"id": "D", "signals": ["D1"], "weight": 3.0, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "steady"}, "tiers": [1, 1, 1]},
+    {"id": "E", "signals": ["E1"], "weight": 0.7, "helps": false, "committed": false, "expect": {"importance": "low", "shape": "fading"}, "tiers": [0, 0, 0]},
+    {"id": "F", "signals": ["F1"], "weight": 4.5, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "G", "signals": ["G1"], "weight": 1.0, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "steady"}, "tiers": [2, 2, 2]},
+    {"id": "H", "signals": ["H1"], "weight": 2.8, "helps": false, "committed": true, "expect": {"importance": "normal", "shape": "steady"}, "tiers": [1, 2, 2]}
+  ]
+}

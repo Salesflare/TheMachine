@@ -55,6 +55,7 @@ from xml.parsers import expat
 
 import doc_pages
 import google_links
+import passages
 
 KINDS = {'docs.comment': 'Doc comment', 'docs.mention': 'Doc mention', 'docs.suggestion': 'Suggested edit',
          'docs.shared': 'Shared doc', doc_pages.KIND: 'Document'}
@@ -96,6 +97,9 @@ EXPORTED = {DOC_MIME: 'Google Doc', 'application/vnd.google-apps.presentation': 
             'application/vnd.google-apps.spreadsheet': 'Google Sheet'}
 WORD = ('.docx', '.docm')
 PLAIN = ('.txt', '.md', '.csv')
+KEPT = WORD + ('.pdf',) + PLAIN  # the owner's OneDrive files whose text is kept (doc_pages.is_word), each tracked by the delta
+SHEET_MIME, SLIDES_MIME = 'application/vnd.google-apps.spreadsheet', 'application/vnd.google-apps.presentation'
+KEPT_MIMES = (DOC_MIME, SHEET_MIME, SLIDES_MIME)  # Google files whose text is kept: Sheets and Slides with drive.readonly only (doc_pages.kinds_read)
 MAX_PDF = 10_000_000  # a PDF's text is read from at most this much (chat_files.FILE_BYTES, the same reader)
 LOOKBACK_DAYS = 30   # docs changed this recently are checked for new comments
 OVERLAP_HOURS = 2    # each run rereads comments this far back, so one made during the last run is not missed
@@ -291,8 +295,11 @@ class Google:
                 raise self.helpers.SourceError(category, error.status) from None
             raise
         import doc_writes  # noqa: PLC0415
-        text = '\n'.join(p['text'] for p in doc_writes.google_paragraphs(doc))
-        return {'name': doc.get('title'), 'webViewLink': doc_writes.google_link(file_id)}, text
+        paragraphs = doc_writes.google_paragraphs(doc)
+        text = '\n'.join(p['text'] for p in paragraphs)
+        # its headings too, so each kept part says its section (doc_pages.page, passages.py)
+        blocks = [{'text': p['text'], 'heading': passages.heading(p.get('style'))} for p in paragraphs]
+        return {'name': doc.get('title'), 'webViewLink': doc_writes.google_link(file_id), 'blocks': blocks}, text
 
     def docs_scope(self):
         """The Docs API scope for a doc by its id: documents.readonly when granted (reads only), else documents."""
@@ -575,6 +582,35 @@ def word_text(data):
     return '\n'.join(line for line in (_text(p) for p in root.iter(W + 'p')) if line)
 
 
+def word_blocks(data):
+    """A .docx file's paragraphs with their heading levels (Heading1, Title), for its kept parts' sections."""
+    root = _xml(data, 'word/document.xml')
+    out = []
+    for p in root.iter(W + 'p') if root is not None else ():
+        line = _text(p)
+        if line:
+            style = p.find(f'{W}pPr/{W}pStyle')
+            out.append({'text': line, 'heading': passages.heading(style.get(W + 'val') if style is not None else '')})
+    return out
+
+
+def kept_text(name, data):
+    """(text, blocks, form) of a file of the owner's OneDrive whose text is kept (doc_pages.is_kept): a Word file with
+    its headings, a PDF a page at a time, a CSV's rows with their ranges, a text or markdown file by its paragraphs."""
+    name = str(name or '').lower()
+    if name.endswith(WORD):
+        blocks = word_blocks(data)
+        return '\n'.join(b['text'] for b in blocks), blocks, None
+    if name.endswith('.pdf'):
+        import file_text  # noqa: PLC0415
+        text = file_text.apart(data, passages.DOC_CHARS, pages=True) if len(data) <= MAX_PDF else ''
+        return text.replace('\f', '\n\n'), passages.text_blocks(text), 'pdf'
+    text = data.decode('utf-8', 'replace')
+    if name.endswith('.csv'):
+        return text, passages.csv_blocks(text[:passages.DOC_CHARS]), 'sheet'
+    return text, passages.text_blocks(text[:passages.DOC_CHARS]), 'text'
+
+
 def word_comments(data):
     """[{id, author, date, text, mailto}] of a .docx file's comments; mailto: the addresses its links point at
     (Word's @mentions)."""
@@ -802,7 +838,8 @@ def sync_microsoft(store, config, account, helpers, state, now):
             continue
         item, data = got
         if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
-            events.append(doc_pages.word_page(_parts(), account, file_id, item, data, read_at))
+            kept = doc_pages.word_page(_parts(), account, file_id, item, data, read_at)
+            events += [kept] if kept else []
         title, link = item.get('name'), item.get('webUrl')
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
@@ -847,7 +884,9 @@ def sync_microsoft(store, config, account, helpers, state, now):
 def _parts():
     """What doc_pages uses of this connector, handed over: the connector loader (machine/sources/connectors.py
     load_connector) runs this file as a module it never puts in sys.modules, so nothing may look it up there."""
-    return types.SimpleNamespace(DOC_MIME=DOC_MIME, WORD=WORD, word_text=word_text, link_token=link_token, zulu=zulu,
+    return types.SimpleNamespace(DOC_MIME=DOC_MIME, WORD=WORD, KEPT=KEPT, KEPT_MIMES=KEPT_MIMES, SHEET_MIME=SHEET_MIME, SLIDES_MIME=SLIDES_MIME,
+                                 READ_SCOPE=READ_SCOPE, word_text=word_text, kept_text=kept_text,
+                                 link_token=link_token, zulu=zulu,
                                  provider=provider, Google=Google, Microsoft=Microsoft)
 
 
