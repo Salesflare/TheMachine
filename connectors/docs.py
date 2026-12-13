@@ -3,9 +3,9 @@
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
 (docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
-owner's knowledge, never news, each Google Doc's own text (docs.page, doc_pages.py): kept current as it changes, gone
-when the doc is deleted or no longer shared with the owner, older ones brought in as history. Word files are read on
-demand only (their text kept is a follow-up).
+owner's knowledge, never news, each Google Doc's and each Word file's own text (docs.page, doc_pages.py; Word files in
+the owner's own OneDrive only): kept current as it changes, gone when the doc is deleted or no longer shared with the
+owner, older ones brought in as history.
 
 The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
 Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
@@ -333,9 +333,9 @@ class Microsoft:
         return {'displayName': user.get('displayName'), 'emailAddress': user.get('email'), 'drive': drive.get('id')}
 
     def delta(self, token):
-        """Changed items in the owner's own drive since `token` (None: just a starting point), and the next token. A
-        token Microsoft no longer serves (410: resync required) starts over from a new starting point; what was read
-        before stays."""
+        """Changed items in the owner's own drive since `token` (None: just a starting point), and the next token.
+        (None, None) when Microsoft no longer serves the token (410: resync required): what changed meanwhile it never
+        says, so the sync lists the drive again (doc_pages.microsoft_reconcile) before a new token counts."""
         items, params = [], ({'token': token} if token else {'token': 'latest'})
         for _ in range(20):
             try:
@@ -343,7 +343,7 @@ class Microsoft:
             except self.helpers.SourceError as error:
                 if not token or error.status != 410:
                     raise
-                return self.delta(None)
+                return None, None
             items += [i for i in page.get('value') or [] if isinstance(i, dict)]
             link = page.get('@odata.nextLink')
             if link:
@@ -363,6 +363,26 @@ class Microsoft:
 
     def item(self, drive, item_id):
         return self.call('drives.item', {'drive': drive, 'id': item_id})
+
+    def fetch(self, drive, item_id):
+        """A file's item and bytes, for a text kept (doc_pages.word). Graph's 404 or 410 for the item is docs_gone. Its
+        download link is pre-signed and short-lived: one refused or expired (docs_download) is asked for once more, with
+        the item read again. A 429 or 5xx from the link is Microsoft's for a while: the sync's or history's rest."""
+        for attempt in (1, 2):
+            try:
+                item = self.item(drive, item_id)
+            except self.helpers.SourceError as error:
+                if error.status in (404, 410):
+                    raise self.helpers.SourceError('docs_gone', error.status, route=error.route) from None
+                raise
+            try:
+                return item, self.download(item)
+            except self.helpers.SourceError as error:
+                busy = error.category == 'docs_download' and (error.status == 429 or (error.status or 0) >= 500)
+                if busy:
+                    raise self.helpers.SourceError('docs_microsoft', error.status, retry_after=60 if error.status == 429 else None) from None
+                if error.category != 'docs_download' or attempt == 2:
+                    raise
 
     class _NoRedirect(urllib.request.HTTPRedirectHandler):
         """A download link that redirects is refused: it could point away from Microsoft's hosts."""
@@ -733,19 +753,46 @@ def sync_microsoft(store, config, account, helpers, state, now):
         changed = stamp(remote.get('lastModifiedDateTime'))
         if str(remote.get('name') or '').lower().endswith(WORD) and changed and changed >= start:
             shared_docs.append((drive, str(remote['id']), False))
-    changes, token = ([], state.get('word_next')) if state.get('word_pending') else source.delta(state.get('delta'))
-    own = [(str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True) for i in changes
-           if i.get('id') and 'deleted' not in i and str(i.get('name') or '').lower().endswith(WORD)]
-    pending = list(state.get('word_pending') or own + shared_docs)
+    # The owner's own drive. Its Word files' text (docs.page) is kept while the doc_pages flag is on, for the owner's own
+    # connection only; a stale delta (410) lists the drive again first (doc_pages.microsoft_reconcile), and the token it
+    # ends with counts only then. With the flag off, as before: no text, a stale delta starts over.
+    pages, read_at = doc_pages.on(account) and doc_pages.enabled(config), now.isoformat()
+    rec = state.get('reconcile') if pages else None
+    pending, token = list(state.get('word_pending') or []), state.get('word_next')
+    if not pending:
+        own, removed = [], set()
+        if not rec:
+            changes, token = source.delta(state.get('delta'))
+            if changes is None and pages:
+                rec = {'link': None, 'unseen': sorted(doc_pages.held(store, account['id'])), 'since': state.get('since')}
+            elif changes is None:  # no text kept: a new starting point, as before
+                changes, token = source.delta(None)
+            if not rec:
+                own = [[str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True] for i in changes
+                       if i.get('id') and doc_pages.is_word(_parts(), i)]
+                removed = doc_pages.microsoft_removed(source, changes) if pages else set()
+        if rec:
+            own, removed, token, rec = doc_pages.microsoft_reconcile(_parts(), store, source, account, rec, len(shared_docs))
+        doc_pages.purge(store, account, removed, read_at)  # confirmed now: kept whatever a read below does
+        pending = own + shared_docs
     for drive, item_id, owned in pending[:MAX_FILES]:
+        file_id = drive + '!' + item_id
         try:
-            item = source.item(drive, item_id)
-            data = source.download(item)
+            if pages:
+                got = doc_pages.word(source, drive, item_id)
+            else:  # the flag off: read as before, a refused file passed by
+                item = source.item(drive, item_id)
+                got = item, source.download(item)
         except helpers.SourceError as error:
-            if error.status in (403, 404, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
+            if error.status == 423 or error.category in doc_pages.SKIPPED or not pages and error.status in (403, 404):
                 continue
             raise
-        file_id = drive + '!' + item_id
+        if got is None:  # gone, or closed to the owner: this connection's copies of it go
+            doc_pages.purge(store, account, [file_id], read_at)
+            continue
+        item, data = got
+        if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
+            events.append(doc_pages.word_page(_parts(), account, file_id, item, data, read_at))
         title, link = item.get('name'), item.get('webUrl')
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
@@ -777,18 +824,21 @@ def sync_microsoft(store, config, account, helpers, state, now):
                 events.append(suggestion_event(account, owner, 'microsoft', file_id, title, changed.isoformat(), new,
                                                editor if editor[0] or editor[1] else (', '.join(sorted(authors))[:120], ''), link))
     remaining = pending[MAX_FILES:]
+    more = bool(remaining or rec)
     cycle_at = state.get('word_cycle_at') or now.isoformat()
     return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
-                    'delta': state.get('delta') if remaining else token, 'word_pending': remaining,
-                    'word_next': token if remaining else None, 'word_cycle_at': cycle_at if remaining else None,
+                    'delta': state.get('delta') if remaining or rec else token, 'word_pending': remaining,
+                    'word_next': token if remaining else None, **({} if pages else doc_pages.retire(store, account, now)),
+                    'reconcile': rec, 'word_cycle_at': cycle_at if more else None,
                     'shared_again': again.isoformat() if again and now < again else None,
-                    'more': bool(remaining), 'caught_up_at': cycle_at}
+                    'more': more, 'caught_up_at': cycle_at}
 
 
 def _parts():
     """What doc_pages uses of this connector, handed over: the connector loader (machine/sources/connectors.py
     load_connector) runs this file as a module it never puts in sys.modules, so nothing may look it up there."""
-    return types.SimpleNamespace(DOC_MIME=DOC_MIME, zulu=zulu, provider=provider, Google=Google)
+    return types.SimpleNamespace(DOC_MIME=DOC_MIME, WORD=WORD, word_text=word_text, link_token=link_token, zulu=zulu,
+                                 provider=provider, Google=Google, Microsoft=Microsoft)
 
 
 def sync(store, config, account, helpers):
@@ -815,7 +865,8 @@ HISTORY_STORE = True  # history_page is handed the store: a doc refused there is
 
 
 def history_page(config, account, helpers, state, upper, target, store=None):
-    """One step of older Google Docs' text, as history (doc_pages.history_page)."""
+    """One step of older documents' text (Google Docs, or Word files in the owner's own OneDrive), as history
+    (doc_pages.history_page)."""
     return doc_pages.history_page(_parts(), config, account, helpers, state, upper, target, store)
 
 

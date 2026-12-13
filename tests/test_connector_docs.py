@@ -374,7 +374,9 @@ class Microsoft(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(r) | {'metadata': json.loads(r['metadata'])} for r in db.execute('SELECT * FROM events ORDER BY id')]
 
-    def test_an_expired_word_delta_starts_over_instead_of_failing_every_round(self):
+    def test_an_expired_word_delta_says_so_instead_of_failing_every_round(self):
+        """A 410 is (None, None): the sync lists the drive again, or with the doc_pages flag off starts over from a new
+        starting point (test_doc_pages Word)."""
         asked = []
 
         def call(method, params):
@@ -384,8 +386,8 @@ class Microsoft(unittest.TestCase):
             return {'value': [{'id': 'i1'}], '@odata.deltaLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta(token='fresh')"}
         me = types.SimpleNamespace(call=call, helpers=types.SimpleNamespace(SourceError=sources.SourceError))
         me.delta = lambda token: docs.Microsoft.delta(me, token)
-        self.assertEqual(docs.Microsoft.delta(me, 'old-token'), ([], 'fresh'))
-        self.assertEqual(asked, ['old-token', 'latest'])
+        self.assertEqual(docs.Microsoft.delta(me, 'old-token'), (None, None))
+        self.assertEqual(asked, ['old-token'])
         me.call = lambda method, params: (_ for _ in ()).throw(sources.SourceError('docs_microsoft', 410))
         with self.assertRaises(sources.SourceError):  # a 410 on the starting point itself is no loop
             docs.Microsoft.delta(me, None)
