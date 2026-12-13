@@ -608,6 +608,7 @@ class PreparationApp:
         if action=='status' and job.get('started_at'):
             # Old enough that it can't still be waiting in the queue: the runner also checks the run is still in its session.
             request['probe']=(dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['started_at'])).total_seconds()>=PREPARATION_PROBE_SECONDS
+        begun=time.monotonic()
         if action=='start':
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
@@ -653,6 +654,7 @@ class PreparationApp:
                 with self.store.connect() as db:fast=False if chat_model.fast_reset(db,request['session_job_id']) else None
             if fast is not None:request['fast']=fast
             start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request))
+            start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
             if str(job.get('decision_id') or '').startswith(talk_live.RELAY_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE,start_message.HOW_TO_READ)  # asked in Talk live: look it up now, answer for the ear
@@ -667,7 +669,14 @@ class PreparationApp:
                                          *request.pop('_newer_reads',()),*(v['id'] for v in request.get('_inline_reads',())),
                                          *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
             if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
+            start.mark('text')
+        built=time.monotonic()
         result=runner(request)
+        if action=='start':
+            # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
+            # call to the Gateway. Part names and seconds only (docs/operations.md).
+            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
+                     'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),start.slowest())
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
                 holding=preparation_state.held(db,job['job_id'])
@@ -795,16 +804,21 @@ class PreparationApp:
         try:style=self.store.style_text(job['suggestion_id'])
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
+        start.mark('style')
         memory=recall(self,'preparation',{'todo':job['suggestion_id']},PROMPT_LIMIT)  # what was learned that this card needs, not all of it
         rules=memory.text('rules')
+        start.mark('rules')
         try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (gap_note.py)
         except Exception as error:LOG.error('gap note error=%s',type(error).__name__);gaps=''
+        start.mark('gaps')
         model=request.get('model') or openclaw_model(self.config)
         parts={'facts':memory.text('facts'),'retained':memory.text('retained'),  # with the history that bears on it (retained_facts.py)
                'rules':rules,'style':style,'gaps':gaps,'edits':'' if style else self.store.draft_edits_text()}
+        start.mark('facts')
         briefing=self.briefing_rule(job)
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model)+briefing
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
+        start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
         try:  # how to read the card's own sources (its accounts' notes, and those its messages came in on)
             with self.store.connect() as db:
@@ -832,6 +846,7 @@ class PreparationApp:
                 request['_newer_reads']=[r['id'] for r in found]
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
+        start.mark('newer')
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
@@ -861,6 +876,7 @@ class PreparationApp:
                 lines=self.skills.hint_prompt(clawhub=True)
                 if lines:start.add('hint','\n\n'+lines,start_message.HINT)
             except Exception as error:LOG.error('skill hint error=%s',type(error).__name__)
+            start.mark('hint')
         if not job.get('finish'):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
@@ -869,6 +885,7 @@ class PreparationApp:
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
+            start.mark('inline')
         return memory
 
     def preparation_progress(self, suggestion_id):
