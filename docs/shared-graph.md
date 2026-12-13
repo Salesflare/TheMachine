@@ -296,7 +296,7 @@ with **Not theirs**; for everyone, their own sharing state with **Choose connect
 
 Nothing a teammate holds is copied anywhere else: records, threads and files stay in `team_records`, `team_mail` and
 `team_files` and are read from there when shown, never into the owner's events, search index or to-dos. Deleting those
-rows deletes all of it. Taking back works three ways:
+rows deletes all of it. Taking back works these ways:
 
 - **Unshare a thread** (by hand, a rule, Keep private on a record, or a later review that makes it sensitive): the
   owner's Machine sends an empty `mail` blob for its tag and one per file, sealed and signed per recipient, plus a delta
@@ -307,6 +307,10 @@ rows deletes all of it. Taking back works three ways:
 - **A Machine that was away**: the mailbox keeps blobs 30 days, and each Machine sends a snapshot of what it shares daily.
   A Machine back after longer gets the newest list and drops every thread not on it. A copy passed on late by a teammate
   is dropped when it is older than the publisher's newest list and not on it.
+- **Deleted at its source** (a mail deleted, a page no longer shared with The Machine; any source): the next round that
+  changes or takes back records is a snapshot, not a delta, at most one every 15 minutes (deltas take the records back
+  in between; later deletions go with the next snapshot). Teammates drop the older snapshot and deltas, so what the
+  deleted signal said is never passed on to someone catching up later.
 - **Turn off and remove shared data**: an admin's signed `pause` with `purged`. Every Machine deletes all it got from the
   Fleet, forgets what it sent and drops any older blob that still arrives. It is a trust statement, not a mailbox blob,
   so it reaches Machines that come back after any time. Once back on, each owner gets an hour to look it over again.

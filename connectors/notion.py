@@ -952,8 +952,12 @@ def sync(store, config, account, helpers):
             (account['id'], json.dumps(['page:' + plain_id(p['id']) for p in work])))}
     for n, page in enumerate(work):
         page_id = plain_id(page['id'])
-        if page.get('in_trash') or page.get('archived'):  # in the trash: what it said goes, now
+        if page_id in gone:
+            continue  # found gone this run (a page listed twice)
+        # in the trash, as listed (a pending snapshot may be old): asked again, and only if it still is, forgotten now
+        if (page.get('in_trash') or page.get('archived')) and page_gone(source, page_id):
             forget_pages(store, account, [page_id], now.isoformat(), state, (texts, tasks, asked, edits))
+            gone.add(page_id)
             continue
         title = page_title(page) or 'Untitled'
         link = str(page.get('url') or '')
@@ -1000,6 +1004,7 @@ def sync(store, config, account, helpers):
                 read, made = None, None  # deleted, or no longer shared with the integration, since it was listed
                 if page_gone(source, page_id):  # the page itself, asked once more: never a block or a capability's 403
                     forget_pages(store, account, [page_id], now.isoformat(), state, (texts, tasks, asked, edits))
+                    gone.add(page_id)
                     continue
             if made is not None:
                 if why == 'added':
@@ -1042,6 +1047,12 @@ def sync(store, config, account, helpers):
                                 f'{name or "Someone"} changed “{title}”, which you asked to have changed.',
                                 {**meta, 'heads_up': True, 'from': sender(name, email), 'from_name': name,
                                  **({'from_email': email} if email else {}), 'to': account.get('member_email') or ''}))
+    # what this run found gone stays gone: nothing it read of those pages before (a page listed twice) is saved again
+    events = [e for e in events if plain_id((e.get('metadata') or {}).get('file_id')) not in gone]
+    rest = [p for p in rest if plain_id(p['id']) not in gone]
+    for mapping in (texts, tasks, asked, edits):
+        for page_id in gone:
+            mapping.pop(page_id, None)
     more = bool(rest or cursor)
     state.update(seen=trim(seen, SEEN_KEEP), people=trim(people, PEOPLE_KEEP), asked=trim(asked, 500), tasks=trim(tasks, 1000),
                  edits=trim(edits, 500), texts=trim(texts, 1000), bots=sorted(source.bots & set(people)), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest, 'searched': not cursor} if more else None,

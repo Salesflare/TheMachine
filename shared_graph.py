@@ -2180,7 +2180,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         if self._budget() <= 0:
             return
         hashes = {rid: hashlib.sha256(canon(r)).hexdigest() for rid, r in records.items()}
-        snapshot = (state.get('to') != base_to or state.get('kv') != kv or daily(state) or set(kept) != set(chains)
+        cut = incremental.removed_at_source(self, state, before, hashes, chains, kept)  # a source deletion: a snapshot ends the old chain
+        snapshot = (cut[0] or state.get('to') != base_to or state.get('kv') != kv or daily(state) or set(kept) != set(chains)
                     or any(kept[c].get('to') != chains[c]['to'] or kept[c].get('kv') != kv or daily(kept[c])
                            or kept[c].get('snapshot_at', 0) < state.get('snapshot_at', 0) for c in chains))
         # One snapshot for all chains at once, the whole team's first: a teammate catching up gets the newest one for them
@@ -2189,7 +2190,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             header = self._put(group, me, 'snapshot', {'kv': kv, 'records': out_records, 'threads': listed}, base_to, kv=kv) if base_to else None
             if base_to and not header:
                 return
-            state.update(snapshot_at=time.time(), to=base_to, kv=kv, last=header and header['seq'], **logo_state)
+            state.update(snapshot_at=time.time(), to=base_to, kv=kv, last=header and header['seq'], removals=cut[1], **logo_state)
         else:
             changed = [rid for rid, h in hashes.items() if before.get(('record', rid)) != h]
             removed = [k for (kind, k) in before if kind == 'record' and k not in hashes]

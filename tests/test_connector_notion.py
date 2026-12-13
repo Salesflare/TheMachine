@@ -742,6 +742,41 @@ class NotionTests(unittest.TestCase):
         self.assert_forgotten(TASK)
         self.assertNotIn(TASK, self.kept_pages())
 
+    def pending(self, *pages):
+        state = dict(self.store.checkpoint(self.account['id']))
+        state['cycle'] = {'at': NOW, 'cursor': None, 'searched': True, 'pending': [copy.deepcopy(p) for p in pages]}
+        self.store.commit_page(self.account['id'], state, [], record_sync=False)
+
+    def test_a_stale_trash_flag_in_a_pending_snapshot_forgets_nothing(self):
+        # Listed in the trash when the cycle began, restored since: the page itself, asked now, says it is not
+        self.sync()
+        self.sync()
+        stale = copy.deepcopy(self.api.pages[MINE])
+        stale['in_trash'] = True
+        self.pending(stale)
+        self.sync()
+        self.assertIn(MINE, self.kept_pages())
+        self.assertIn(f'pages/{MINE}', [p for m, p in self.api.requests if m == 'GET'])
+
+    def test_what_a_run_read_of_a_page_it_then_found_gone_is_not_saved(self):
+        # The same page twice in one run: its text read from the first listing, then the second finds it in the trash
+        self.sync()
+        self.sync()
+        self.remember()
+        listed = copy.deepcopy(self.api.pages[MINE])
+        listed['last_edited_time'] = '2026-11-16T11:30:00.000Z'
+        trashed = {**copy.deepcopy(listed), 'in_trash': True}
+        self.api.pages[MINE].update(in_trash=True)
+        self.api.blocks[MINE].append({'object': 'block', 'id': notion.dashed('d3' * 16), 'type': 'paragraph',
+                                      'paragraph': {'rich_text': [text('Budget signed off')]}})
+        self.pending(listed, trashed)
+        with patch.object(notion, 'recheck', lambda *a: set()):
+            self.sync()
+        self.assert_forgotten(MINE)
+        self.assertNotIn(MINE, self.kept_pages())
+        kept = self.store.checkpoint(self.account['id'])
+        self.assertFalse([k for k in notion.PAGE_MAPS if MINE in (kept.get(k) or {})])
+
     def test_the_recheck_moves_on_even_when_the_search_keeps_failing(self):
         self.sync()
         self.sync()

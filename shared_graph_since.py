@@ -28,6 +28,7 @@ import shared_graph_apart as apart
 import timeutil
 
 PUBLISH_EVERY = 1800  # seconds: the read-and-publish part of a round (publish), unless forced or choices() moved
+REMOVAL_EVERY = 900  # seconds: at most one snapshot for deletions at the source this often (removed_at_source)
 READ_AS = {'events': ('events_shared',), 'graph_nodes': ('graph_shared', 'graph_scores'), 'graph_links': ('links_shared',)}
 NOT_COUNTED = frozenset({'sqlite_master', 'sqlite_schema', 'sqlite_temp_master', 'data_stamps', 'json_each', 'json_tree', 'checkpoints'})
 SCORES = 'graph_scores'  # only the records' scores moved: rescored, not read again
@@ -201,6 +202,26 @@ def blob_list(box, fleet):
     if at is not None:  # counted before it was listed: a change meanwhile lists it again next time
         have[fleet] = (at, rows)
     return rows
+
+
+def removed_at_source(box, state, before, hashes, chains, kept_chains):
+    """(due, mark): due when a signal was deleted at its source (or no longer shared with the owner: source_deletions)
+    since the last snapshot, that one is at least REMOVAL_EVERY old, and this round changes or takes back records (in
+    between, deltas take the records back as before). Then the round is a snapshot, not a delta:
+    a teammate's Machine drops the snapshot and deltas before it (keep_blob) and passes on only the new one, so one who
+    catches up later never gets the old records with what the deleted signal said. mark: the newest deletion's time,
+    kept with the snapshot (graph_out 'removals')."""
+    import shared_graph as sg
+    with box.connect() as db:
+        mark = db.execute('SELECT max(deleted_at) FROM source_deletions').fetchone()[0] or ''
+    if mark <= str(state.get('removals') or '') or time.time() - state.get('snapshot_at', 0) < REMOVAL_EVERY:
+        return False, mark  # none, or the last snapshot was minutes ago: a delta now, and the next one takes these along
+    team = {rid for (kind, rid) in before if kind == 'record'}
+    moved = team != set(hashes) or any(before.get(('record', rid)) != h for rid, h in hashes.items())
+    for chain, c in chains.items():
+        was = (kept_chains.get(chain) or {}).get('hashes') or {}
+        moved = moved or set(was) != set(c['records']) or any(was.get(rid) != hashlib.sha256(sg.canon(r)).hexdigest() for rid, r in c['records'].items())
+    return moved, mark
 
 
 def kept(box, fleet, state, keep, records, chains):
