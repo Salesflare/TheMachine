@@ -4,7 +4,40 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 12, 2026
+
+**Added**
+
+- Inbox conversations show what was done between messages ([#2908](https://github.com/Salesflare/TheMachine/pull/2908))
+- Mark Inbox conversations done or snooze them and move their linked to-dos with them ([#2825](https://github.com/Salesflare/TheMachine/pull/2825))
+- Add Connect the dots as a weekly routine to find related to-dos across conversations ([#2894](https://github.com/Salesflare/TheMachine/pull/2894))
+- React to individual messages with emoji from conversations ([#2840](https://github.com/Salesflare/TheMachine/pull/2840))
+
+**Improved**
+
+- Snoozed conversations show when they returned and stay marked new until opened ([#2901](https://github.com/Salesflare/TheMachine/pull/2901))
+- On a phone, swipe an Inbox conversation right to mark it done or left to snooze it; the buttons no longer cover the preview ([#2888](https://github.com/Salesflare/TheMachine/pull/2888))
+- The Inbox keeps the list visible while changes load ([#2900](https://github.com/Salesflare/TheMachine/pull/2900))
+- First-look progress updates no longer flash or reorder names ([#2883](https://github.com/Salesflare/TheMachine/pull/2883))
+- Large first looks recover when an AI response takes too long ([#2880](https://github.com/Salesflare/TheMachine/pull/2880))
+- Email and WhatsApp replies show where to drop files and make attachments easier to remove ([#2849](https://github.com/Salesflare/TheMachine/pull/2849))
+
+**Fixed**
+
+- Get a notice with a sign-in link when your ChatGPT or other model sign-in ends ([#2859](https://github.com/Salesflare/TheMachine/pull/2859))
+- Task app sync no longer mistakes an older snooze date for a new change ([#2904](https://github.com/Salesflare/TheMachine/pull/2904))
+- The Inbox's To do counted conversations whose to-dos were snoozed, without showing them; those conversations are now under Snoozed ([#2899](https://github.com/Salesflare/TheMachine/pull/2899))
+- The Inbox view chips fit on phones, with every view reachable and counts that read as counts ([#2891](https://github.com/Salesflare/TheMachine/pull/2891), [#2893](https://github.com/Salesflare/TheMachine/pull/2893))
+- An email opened from a cleanup to-do slides open once, with its title at the top ([#2874](https://github.com/Salesflare/TheMachine/pull/2874))
+- Android microphone access works with custom-domain and Tailscale Machines ([#2887](https://github.com/Salesflare/TheMachine/pull/2887))
+- Reviews save a to-do even when its bill details can't be read ([#2885](https://github.com/Salesflare/TheMachine/pull/2885))
+- Outlook can snooze a thread after its sent reply moves out of Sent Items. If Outlook can’t confirm the reply, the to-do explains why the thread stayed put ([#2841](https://github.com/Salesflare/TheMachine/pull/2841))
+- Machine health checks the Telegram conversation before making a to-do about a missed reply ([#2830](https://github.com/Salesflare/TheMachine/pull/2830))
+- Graph record alignment, the mobile back link, and readable LinkedIn profile labels ([#2837](https://github.com/Salesflare/TheMachine/pull/2837))
+
 ### December 11, 2026
+
+Released in [release-20261212-1350](https://github.com/Salesflare/TheMachine/releases/tag/release-20261212-1350).
 
 **Added**
 

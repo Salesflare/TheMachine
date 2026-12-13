@@ -1,4 +1,136 @@
 {
+ "2026-12-12": {
+  "added": [
+   {
+    "text": "Inbox conversations show what was done between messages",
+    "refs": [
+     "o2908"
+    ]
+   },
+   {
+    "text": "Mark Inbox conversations done or snooze them and move their linked to-dos with them",
+    "refs": [
+     "o2825"
+    ]
+   },
+   {
+    "text": "Add Connect the dots as a weekly routine to find related to-dos across conversations",
+    "refs": [
+     "o2894"
+    ]
+   },
+   {
+    "text": "React to individual messages with emoji from conversations",
+    "refs": [
+     "o2840"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Snoozed conversations show when they returned and stay marked new until opened",
+    "refs": [
+     "o2901"
+    ]
+   },
+   {
+    "text": "On a phone, swipe an Inbox conversation right to mark it done or left to snooze it; the buttons no longer cover the preview",
+    "refs": [
+     "o2888"
+    ]
+   },
+   {
+    "text": "The Inbox keeps the list visible while changes load",
+    "refs": [
+     "o2900"
+    ]
+   },
+   {
+    "text": "First-look progress updates no longer flash or reorder names",
+    "refs": [
+     "o2883"
+    ]
+   },
+   {
+    "text": "Large first looks recover when an AI response takes too long",
+    "refs": [
+     "o2880"
+    ]
+   },
+   {
+    "text": "Email and WhatsApp replies show where to drop files and make attachments easier to remove",
+    "refs": [
+     "o2849"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Get a notice with a sign-in link when your ChatGPT or other model sign-in ends",
+    "refs": [
+     "o2859"
+    ]
+   },
+   {
+    "text": "Task app sync no longer mistakes an older snooze date for a new change",
+    "refs": [
+     "o2904"
+    ]
+   },
+   {
+    "text": "The Inbox's To do counted conversations whose to-dos were snoozed, without showing them; those conversations are now under Snoozed",
+    "refs": [
+     "o2899"
+    ]
+   },
+   {
+    "text": "The Inbox view chips fit on phones, with every view reachable and counts that read as counts",
+    "refs": [
+     "o2891",
+     "o2893"
+    ]
+   },
+   {
+    "text": "An email opened from a cleanup to-do slides open once, with its title at the top",
+    "refs": [
+     "o2874"
+    ]
+   },
+   {
+    "text": "Android microphone access works with custom-domain and Tailscale Machines",
+    "refs": [
+     "o2887"
+    ]
+   },
+   {
+    "text": "Reviews save a to-do even when its bill details can't be read",
+    "refs": [
+     "o2885"
+    ]
+   },
+   {
+    "text": "Outlook can snooze a thread after its sent reply moves out of Sent Items. If Outlook can’t confirm the reply, the to-do explains why the thread stayed put",
+    "refs": [
+     "o2841"
+    ]
+   },
+   {
+    "text": "Machine health checks the Telegram conversation before making a to-do about a missed reply",
+    "refs": [
+     "o2830"
+    ]
+   },
+   {
+    "text": "Graph record alignment, the mobile back link, and readable LinkedIn profile labels",
+    "refs": [
+     "o2837"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "8d460898bfef13104cbfbf33fd0af8b2b5b948a7",
+  "release": null
+ },
  "2026-12-11": {
   "added": [
    {
@@ -184,7 +316,7 @@
   ],
   "cloud": true,
   "last": "323b63a1a9d0cf5759676c79c5969aacb311628a",
-  "release": null
+  "release": "release-20261212-1350"
  },
  "2026-12-10": {
   "added": [
