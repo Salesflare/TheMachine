@@ -16,6 +16,7 @@ import crm
 import crm_fields
 import crm_fixes
 import crm_import
+import doc_links
 import embeddings
 from machine.kinds import KINDS
 import enrichment
@@ -748,6 +749,20 @@ class GraphActionsApp:
         else:
             self.graph_build()
 
+    def doc_links_step(self):
+        """Kept documents onto their projects (doc_links.py), before a build. A failure only logs: the build goes on."""
+        try:
+            with self.store.connect() as db:
+                return doc_links.step(db, self.config, now())
+        except Exception as error:  # noqa: BLE001
+            LOG.warning('doc links error=%s', type(error).__name__)
+            return {}
+
+    def record_documents(self, node):
+        """The documents a record's page lists, on its side (doc_links.for_record): the owner's dashboard only."""
+        with self.store.connect() as db:
+            return doc_links.for_record(db, node, self.config)
+
     def graph_build(self, lock_last=True, apart=False, keep=False):
         """apart: in a process of its own (graph_apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
@@ -953,6 +968,7 @@ class GraphActionsApp:
             built, seen = time.monotonic(), fresh  # a failing build is not retried every minute
             try:
                 self.own_addresses_fetch()  # once a day per mailbox: its aliases, before the build tells the owner apart
+                self.doc_links_step()  # documents onto their projects, before the build reads the labels
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is

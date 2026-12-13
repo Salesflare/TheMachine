@@ -269,7 +269,8 @@ class Google:
     def text(self, file_id):
         if self.read_scope() != READ_SCOPE and self.granted() & {DOCS_READ_SCOPE, DOCS_SCOPE}:
             return self.doc_text(file_id)  # no drive.readonly: a Google Doc by its id, with documents(.readonly)
-        info = self.call('drive.files.get', {'fileId': file_id, 'fields': 'id,name,mimeType,webViewLink', 'supportsAllDrives': True})
+        info = self.call('drive.files.get', {'fileId': file_id, 'supportsAllDrives': True,  # who owns and last edited it: doc_pages.google_people
+                                             'fields': 'id,name,mimeType,webViewLink,owners(displayName,emailAddress,me),lastModifyingUser(displayName,emailAddress,me)'})
         mime = EXPORT.get(info.get('mimeType'))
         if not mime:
             raise self.helpers.SourceError('docs_text_unsupported')
