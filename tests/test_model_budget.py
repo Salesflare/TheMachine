@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from seams import patch_everywhere  # noqa: E402
 
 import error_feed
 import model_budget as b
@@ -84,6 +85,7 @@ class Checks(unittest.TestCase):
         self.app = object.__new__(a.App); self.app.store = self.store
         self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail'}], 'review_worker': {'enabled': True}}
+        model = patch_everywhere(a, 'has_model', return_value=True); model.start(); self.addCleanup(model.stop)  # its check answered
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f's{n}', 'kind': 'gmail.message', 'occurred_at': a.now(),
                                              'title': 'Question', 'body': 'Can you confirm?', 'metadata': {}, 'deleted': False} for n in range(3)])
 
