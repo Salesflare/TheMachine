@@ -515,7 +515,8 @@ def build(profile):
                 minutes = reply_at(kind, p, minutes, n)
                 add(account, kind, minutes, p['name'], LINKEDIN[n % len(LINKEDIN)].format(company=p['company']),
                     {'from': p['name'], 'headline': f"Head of Sales at {p['company']}", 'conversation_id': 'li-' + slug(p['name']),
-                     'source_url': 'https://linkedin.example/messaging/' + slug(p['name'])}, key)
+                     'source_url': 'https://linkedin.example/messaging/' + slug(p['name']),
+                     **({'reaction_counts': [['👍', 1, True], ['🙌', 1, False]]} if n == 0 else {})}, key)
             elif kind == 'x.mention':
                 add(account, kind, minutes, f"@{slug(p['name'])[:12]}", f"@lumenlabs does the new reminder feature work with shared inboxes? asking for {p['company']}",
                     {'screen_name': slug(p['name'])[:12], 'followers': rng.randint(40, 9000), 'source_url': f'https://x.example/status/{i}'}, key)

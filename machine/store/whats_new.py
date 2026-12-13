@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'linkedin-x-reactions', 'date': '2026-12-13', 'weight': 1, 'title': 'Reactions on LinkedIn and X messages',
+     'text': 'Emoji reactions on your LinkedIn messages and X direct messages now show on the message, like in Slack and Teams.',
+     'art': 'rxpick'},
     {'id': 'doc-pages-on', 'date': '2026-12-13', 'weight': 2, 'title': 'Your Google Docs and Word files',
      'text': 'They are now part of what your Machine knows: it keeps the text of your Word files and the Google Docs it can open.',
      'art': 'files'},

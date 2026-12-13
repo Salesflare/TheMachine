@@ -70,6 +70,23 @@ class LinkedInSource(unittest.TestCase):
             li.sync(self.store, {}, ACCOUNT, H, src)
         self.assertEqual(len(src.calls), 2)
 
+    def test_reactions_stay_on_the_message_and_follow_each_read(self):
+        # as the reader passes on LinkedIn's reactionSummaries: the emoji, how many, whether the owner is one of them
+        e = li.event(ACCOUNT, raw(reactions=[['👍', 2, True], ['🎉', 1, False], ['', 1, False], ['😂', 'two', False]]), H)
+        self.assertEqual(e['metadata']['reaction_counts'], [['👍', 2, True], ['🎉', 1, False]])
+        self.assertNotIn('reaction_counts', li.event(ACCOUNT, raw(), H)['metadata'])  # an older reader says nothing
+        src = Source([raw(reactions=[['👍', 1, False]])])
+        seen = []
+        with patch_everywhere(timeutil, 'now', return_value=NOW):
+            for counts in ([['👍', 1, False]], [['👍', 2, True]], []):  # the owner adds one, then both are taken back
+                src.rows = [raw(reactions=counts)]
+                li.sync(self.store, {}, ACCOUNT, H, src)
+                with self.store.connect() as db:
+                    row = db.execute('SELECT metadata,version FROM events').fetchone()
+                seen.append((json.loads(row['metadata'])['reaction_counts'], row['version']))
+        self.assertEqual([c for c, _ in seen], [[['👍', 1, False]], [['👍', 2, True]], []])
+        self.assertEqual(len({v for _, v in seen}), 1)  # the same message, never a new reading to review
+
     def test_reader_only_runs_read_commands_and_maps_errors(self):
         source = li.Source({'linkedin_inbox': '/bin/linkedin-inbox-test'}, ACCOUNT, H)
         with self.assertRaises(sources.SourceError):
@@ -608,6 +625,18 @@ class ReaderScope(unittest.TestCase):
                 break
         self.assertTrue(res['done'])
         self.assertEqual(sorted(set(got)), sorted('New %d' % i for i in range(30)))
+
+    def test_reactions_come_with_the_messages_already_read(self):
+        # LinkedIn's messages carry reactionSummaries ({count, emoji, firstReactedAt, viewerReacted}, as its web app reads
+        # them): passed on as [emoji, count, mine], with no request of their own.
+        conv = self.conv('2-RX==', self.SINCE + 3600000, ['INBOX'])
+        thread = self.thread(conv, (self.OTHER, self.SINCE + 3600000, 'Deal'), (self.ME, self.SINCE + 60000, 'Shall we?'))
+        thread[1]['reactionSummaries'] = [{'count': 2, 'emoji': '👍', 'firstReactedAt': self.SINCE + 3600000, 'viewerReacted': True},
+                                          {'count': 1, 'emoji': '🎉', 'firstReactedAt': self.SINCE + 3600000, 'viewerReacted': False},
+                                          {'count': 0, 'emoji': '😂', 'viewerReacted': False}, {'emoji': None, 'count': 1}]
+        res, asked = self.sync({'INBOX': self.page([conv])}, {conv['entityUrn']: thread}, side=[])
+        self.assertEqual({m['text']: m['reactions'] for m in res['messages']}, {'Shall we?': [], 'Deal': [['👍', 2, True], ['🎉', 1, False]]})
+        self.assertEqual(len(asked), 1)  # the one conversation list, as before
 
     def test_the_reader_passes_the_other_categories_to_sync(self):
         with patch.object(self.reader, 'run', return_value={'messages': []}) as run, patch('builtins.print'):

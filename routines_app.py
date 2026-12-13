@@ -62,6 +62,9 @@ OFFER_GAP = 7 * 24 * 3600  # a new suggestion from the owner's activity at most 
 STOP_AFTER = RUN_SECONDS + 300  # past this, the run is stopped and didn't work
 SKILL_ROOM = 6000  # characters of the owner's skills in a routine's prompt: the ones that fit in full while they fit
 WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (the usage budget held it all day)
+# A scheduled run that waited this long for the gap after other background turns goes anyway, within the budget: on a
+# morning of back-to-back reviews of new signals every gap was taken as it opened and no routine ran for hours.
+SPACED_WAIT = 1800
 SESSION = re.compile(r'^agent:main:assistant-review-routine-([a-f0-9]{32})$')
 DRAFT_ACTS = ('post', 'send')  # what a draft's step does: its to-do's button says it (machine/store/views.py ROUTINE_ACT)
 # The owner's voice reaches a run that leaves a draft: in its turn's message when an earlier run of the routine left one
@@ -120,6 +123,14 @@ class RoutinesApp:
         if not hasattr(self, '_routines_lock'):
             self._routines_lock = threading.RLock()  # a script step's thread takes it again (routine_spawn in tests runs inline)
         return self._routines_lock
+
+    def routine_held(self, run):
+        """A run waits for now (True): for the usage budget, and a scheduled one also for the gap after other background
+        turns (Run now and Try it only for a usage limit). A scheduled run that waited SPACED_WAIT for that gap goes."""
+        now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it
+        if self.background_pause(owner=now_run, job='routine'):
+            return True
+        return not (now_run or self.background_spaced() or _age(run['started_at']) > SPACED_WAIT)
 
     def routines_wake(self):
         """Set by Run now: the worker steps at once instead of at its next turn."""
@@ -746,13 +757,20 @@ class RoutinesApp:
             for run in busy:
                 self.routine_settle(run)
             waiting = [r for r in runs if not r['admitted_at']]
-            if busy or not waiting:
-                return
-            run = waiting[0]
-            if _age(run['started_at']) > WAIT_AT_MOST:
+            steps = self.__dict__.get('_routine_steps', {})
+            ended = [(r, 'runtime_timeout') for r in waiting if time.monotonic() - steps.get(r['id'], time.monotonic()) > STOP_AFTER]
+            ended += [(r, 'not_started') for r in waiting if _age(r['started_at']) > WAIT_AT_MOST and r['id'] not in steps]
+            if ended:  # a step that hangs, or a run held all day: it didn't work, and the next run tries again
                 with self.store.connect() as db:
-                    routines.finish(db, run['id'], 'failed', stamp, error='not_started')
+                    for run, error in ended:
+                        if routines.finish(db, run['id'], 'failed', stamp, error=error):
+                            LOG.info('routine run failed error=%s', error)
+                gone = {r['id'] for r, _ in ended}
+                waiting = [r for r in waiting if r['id'] not in gone]
+            if busy or not waiting or any(r['id'] in steps for r in waiting):
                 return
+            # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind a scheduled run
+            run = min(waiting, key=lambda r: not str(r['period']).startswith(('now:', 'test:')))
             with self.store.connect() as db:
                 run['origin'] = db.execute('SELECT origin FROM routines WHERE id=?', (run['routine_id'],)).fetchone()[0]
             # a template's own run (routine_template_run) while its words are the template's: plain code, or a turn only
@@ -762,8 +780,7 @@ class RoutinesApp:
                 message = self.routine_template_run(run, template)
                 if message is True:
                     return
-            now_run = run['period'].startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
-            if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
+            if self.routine_held(run):
                 return
             if template:
                 pass  # no script steps and no recipe: the template's message
@@ -835,11 +852,12 @@ class RoutinesApp:
                 + (run['data'] or '(no output)') + '\n>>>')
 
     def routine_spawn(self, target, run_id):
-        """A script step in a thread of its own, once per run at a time (tests run it inline)."""
-        busy = self.__dict__.setdefault('_routine_steps', set())
+        """A script step in a thread of its own, once per run at a time (tests run it inline), with when it began: one
+        going past STOP_AFTER ends its run as didn't work (routines_step)."""
+        busy = self.__dict__.setdefault('_routine_steps', {})
         if run_id in busy:
             return
-        busy.add(run_id)
+        busy[run_id] = time.monotonic()
 
         def go():
             try:
@@ -847,7 +865,7 @@ class RoutinesApp:
             except Exception as error:
                 LOG.error('routine step error=%s', type(error).__name__)
             finally:
-                busy.discard(run_id)
+                busy.pop(run_id, None)
         threading.Thread(target=go, name='routine-step', daemon=True).start()
 
     def routine_script(self, step, stdin=None):
