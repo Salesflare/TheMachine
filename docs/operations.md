@@ -330,7 +330,7 @@ When `desktop/` changed since the latest GitHub release, `cut` also starts the d
 | One source | Remove its account from `config.json`, restart the service; retain its data/checkpoint |
 | Recurring reviews | `review_worker.enabled: false`, restart |
 | Proactive notifications | `delivery_enabled: false`, restart; inspect retained queued sends before enabling again |
-| Prepare ahead | `prepare_ahead: false`, restart. While reviews are far behind, drafts ahead wait by themselves: the log says `draft ahead started why=` (`caught up`, `waited`, `pressing`, `opened`), `drafts ahead let go why=caught_up` and `draft ahead dropped why=` |
+| Prepare ahead | `prepare_ahead: false`, restart. Use `prepare_ahead_top: 0` to turn off drafts started by rank alone. The log says `draft ahead started why=` (`ranked`, `dashboard`, `caught up`, `waited`, `pressing`, `opened`), `drafts ahead let go why=caught_up` and `draft ahead dropped why=` |
 | Entire service | `systemctl --user stop personal-assistant.service` (disable too only if it must stay off at boot) |
 | Bridge | `openclaw plugins disable personal-assistant-bridge`; existing runs may still need reconciliation |
 

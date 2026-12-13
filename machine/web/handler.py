@@ -619,6 +619,8 @@ def make_handler(app):
             # after the answer and off the request: on its thread the next request of this connection would wait
             # (look=1: the desktop robot looking for its dot, the owner opened nothing)
             if args.get('look') != ['1']:
+                if recent:
+                    app.note_ahead_open()
                 aside(lambda: (app.store.note_card_shown(), app.store.note_activity('dashboard')), 'dashboard shown')
 
         def get_api_merge_diff(self, path):

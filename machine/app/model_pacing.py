@@ -36,7 +36,7 @@ def month_used_up(budget, now_s):
 class ModelPacingApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
-    def note_usage_limit(self, receipt):
+    def note_usage_limit(self, receipt, draft_model=None):
         """A run ended on the sign-in's usage limit: everything the service starts waits until it resets (the time the
         provider named, else the window's), instead of trying again every few minutes. One that ended rate limited while
         the plan's usage reads full hit that limit too (2026-11-25, after a start: OpenClaw's message said neither which
@@ -45,6 +45,21 @@ class ModelPacingApp:
         first preparations spent their one automatic retry on it, and a run cut off minutes later left a to-do stuck)."""
         if not isinstance(receipt, dict):
             return None
+        provider = model_budget.provider_of(draft_model)
+        separate = provider and provider != model_budget.provider_of(openclaw_model(self.config))
+        if separate:
+            # A draft-only provider's refusal must not hold the owner's own model.
+            if receipt.get('error') not in ('usage_limited', 'rate_limited'):
+                return None
+            usage = model_budget.for_model(getattr(self, 'model_usage', None), draft_model, exact=True)
+            until = model_budget.limit_until(receipt.get('retry_at'), usage)
+            if provider == INCLUDED and hasattr(self, 'included_budget'):
+                budget = self.included_budget(fresh=True)
+                if month_used_up(budget, time.time()):
+                    until = int(budget['resets_at'])
+            receipt['error'] = 'usage_limited'
+            self.__dict__.setdefault('draft_provider_limits', {})[provider] = until
+            return until
         vague = receipt.get('error') == 'rate_limited' or (receipt.get('error') == 'runtime_error' and receipt.get('reason') == 'unclassified')
         if vague and (self.plan_full() or self.check_limited()):
             receipt['error'] = 'usage_limited'
@@ -171,21 +186,26 @@ class ModelPacingApp:
         LOG.info('fallback check working=%s', bool(found))
         return found
 
-    def background_pause(self, first=False, owner=False, job=None, db=None, signals=False):
+    def background_pause(self, first=False, owner=False, job=None, db=None, signals=False, model=None):
         """None when a turn the service starts may go now; else why it waits ({'window', 'until', 'limited'...}). A
         usage limit holds everything; the budget (model_budget.pause) holds background work only, `first` for the
         first look and its first draft, `signals` for a review of new signals (the week holds it only at WEEK_CAP). A sign-in that reports no usage windows (an API key) is never paused here,
         nor one with a working fallback billed apart (fallback_covers): OpenClaw moves to it once the limit is reached.
         Each budget check is counted (pacing.py): how often background work paces, how long, how many jobs (`job`,
         an id that stays here) waited."""
-        model = openclaw_model(self.config)
-        covered = self.fallback_covers()  # a working fallback billed apart carries work past the limits: no rules
-        now_s, usage = time.time(), None if covered else model_budget.for_model(getattr(self, 'model_usage', None), model)
+        explicit = model is not None
+        covered = None if explicit else self.fallback_covers()
+        model = model or openclaw_model(self.config)
+        now_s, usage = time.time(), None if covered else model_budget.for_model(getattr(self, 'model_usage', None), model, exact=explicit)
+        separate_limit = getattr(self, 'draft_provider_limits', {}).get(model_budget.provider_of(model), 0)
+        if separate_limit > now_s:
+            return {'window': 'limit', 'until': separate_limit, 'limited': True}
         limit = None if covered else getattr(self, 'usage_limit', None)
         kept = getattr(self, 'included_budget_seen', (None, None))[1]  # as ahead_hold_step last read it, no request here
         if limit and limit.get('month') and kept and not month_used_up(kept, now_s):  # the account gave room again (a raised cap)
             self.usage_limit = limit = None
-        if limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model)):
+        if limit and limit['until'] > now_s and (limit.get('provider') == model_budget.provider_of(model)
+                                                or not explicit and limit.get('provider') is None):
             return {'window': 'limit', 'until': limit['until'], 'limited': True}
         full = [{'window': '5h' if model_budget.window_kind(w['label']) == 'short' else 'week', 'until': w.get('reset'), 'limited': True}
                 for w in model_budget.full_windows(usage, now_s)]

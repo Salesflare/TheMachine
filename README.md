@@ -117,7 +117,7 @@ To-dos and reminders reach you only within your work hours (by default Monday to
 
 ### Prepared ahead
 
-When a review is confident you'd say yes, the work starts before you tap anything. The to-do arrives done up to the one step that commits something: a draft with **Send**, a filled-in form with **Submit…**. That last step runs only on your confirm. Prepared work is not accepted work. More in [Usage](docs/usage.md#do-it).
+When a review is confident you'd say yes, the work starts before you tap anything. Your Machine also keeps the highest-ranked eligible to-dos ready and works down the list after you open the dashboard. A draft or a filled-in form waits for you to confirm the last step. More in [Usage](docs/usage.md#prepared-ahead).
 
 ### Promises
 
