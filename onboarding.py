@@ -31,7 +31,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-import grant_history
+import google_api, grant_history  # noqa: E401
 import message_seal
 import portable
 import service
@@ -82,7 +82,7 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
                 'team_id': 'T00000000', 'user_id': 'U00000000', 'node_id': 'replace-with-your-openclaw-node-id',
                 'identity_sha256': ('sha256-of-your-linked-whatsapp-jid', 'sha256-of-your-telegram-user-id', 'sha256-of-your-linked-signal-number')}
 # Per-account identity: never copied when a new account starts from one you already have.
-IDENTITY = {'id', 'email', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
+IDENTITY = {'id', 'email', 'mailbox', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
             'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
             'scope_check', 'workspace', 'member_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
@@ -1177,7 +1177,7 @@ def check(config, account):
                 return 'source_check_unavailable'
         return None
     except a.SourceError as error:
-        return str(error)
+        return check(config, account) if str(error) == 'account_identity_mismatch' and google_api.learn_mailbox(config, account) else str(error)  # a changed Gmail address
     except (OSError, KeyError, TypeError, ValueError) as error:
         return 'setup_incomplete:' + type(error).__name__
 
