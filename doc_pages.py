@@ -1,8 +1,8 @@
 """A Docs connection's documents as the owner's knowledge (docs.page; connectors/docs.py hands its sync and history here):
-a Google Doc's text, one event a document (source id page:<file id>), a new version on each edit, kept and searched
-like an Obsidian note or a Notion page (machine/kinds.py notes: FTS, embeddings, note-find and a to-do's preparation).
-Context only, never news: what asks something of the owner (a comment, a mention, a share, a suggested edit) comes in as
-its own docs.* event, as before. Word files stay readable on demand only; keeping their text is a follow-up.
+a Google Doc's or a Word file's text, one event a document (source id page:<file id>), a new version on each edit, kept
+and searched like an Obsidian note or a Notion page (machine/kinds.py notes: FTS, embeddings, note-find and a to-do's
+preparation). Context only, never news: what asks something of the owner (a comment, a mention, a share, a suggested
+edit) comes in as its own docs.* event, as before.
 
 - Live: only once the first sync is in, so setup never waits on it, through Drive's changes feed (a page token kept on
   the checkpoint). A read takes TEXT_DOCS documents a run, the rest wait in the queue (file id and timing only, never a
@@ -23,8 +23,19 @@ its own docs.* event, as before. Word files stay readable on demand only; keepin
   first, HISTORY_DOCS a step, after the first look and between live reads, resting on a 429 like every other source.
   HISTORY_UPPER_DAYS (connectors/docs.py) is 0: history takes what was last changed before its walk began, the live
   sync what changes after.
-- Scopes: the ones the connection already has (drive.readonly, or drive.file and documents.readonly). With drive.file
-  only, Google shows the documents this app made.
+- Word files (Microsoft): only those in the owner's own OneDrive, whose delta reports each one deleted or moved away;
+  one shared with the owner is still read for its comments, its text never kept (nothing would tell when it is
+  unshared). Live through the drive delta the sync already reads, from the file it already downloads for comments (its
+  queue holds drive and item ids only). Gone: the delta says deleted, or Graph answers 404 or 410 for the item, or 403
+  for it while the owner's drive still answers (word); purged like a Google Doc. A refused or expired download link is
+  never a removal: the item is read again for a fresh link (Microsoft.fetch), and one refused twice is passed by this
+  run. A stale delta (410) lists the drive again from the start, a few pages a run (microsoft_reconcile): new and
+  edited files read, deleted ones purged, kept ones the finished listing never showed purged, and only then its own
+  token counts, so nothing in between is skipped. A 429 or 5xx (Graph's or the download link's), or a refusal for the
+  whole connection, is raised to the sync's or history's rest with the token and the files waiting kept. History lists
+  the owner's drive once and reads the Word files changed in its window, HISTORY_DOCS a step (history_microsoft).
+- Scopes: the ones the connection already has (drive.readonly, or drive.file and documents.readonly for Google;
+  Files.Read.All for Microsoft). With drive.file only, Google shows the documents this app made.
 - A Fleet-shared connection brings in no documents: its owner's own Machine does.
 - Behind the `doc_pages` config flag (enabled, off by default): off, no document's text is read, kept, backfilled or
   embedded, and Docs syncs as it did before (comments, shares, suggested edits, reads on demand). Turned off after it
@@ -41,7 +52,8 @@ TEXT_KEEP = 20_000  # characters of a document's text kept, as a Notion page's
 SETTLE_MINUTES = 15
 QUEUE_KEEP = 2000
 CHANGES_PAGES = 5  # pages of Drive's changes feed a run (100 changes each); the rest the next run
-HISTORY_DOCS = 3  # documents a history step reads: one list call and three reads, far inside Drive's limits
+HISTORY_DOCS = 3  # documents a history step reads: one list call and three reads, far inside Drive's and Graph's limits
+RECONCILE_PAGES = 5  # pages of OneDrive's listing a run after its delta went stale (200 items each); the rest the next run
 GONE = (404, 410)
 # Google's reasons for a 403 that say this file is closed to the owner (a quota's 403 is a 429: connectors/docs.py call)
 ACCESS_REASONS = ('insufficientFilePermissions', 'appNotAuthorizedToFile', 'forbidden', 'notFound')
@@ -51,11 +63,11 @@ BACKOFF_MAX_MINUTES = 24 * 60
 
 
 RETIRE_DOCS = 200  # documents' kept text purged a sync once the flag is off
-STATE_KEYS = ('changes', 'page_queue', 'page_rescan')  # this module's checkpoint keys
+STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'reconcile')  # this module's checkpoint keys
 
 
 def enabled(config):
-    """Whether this Machine keeps its Google Docs' text: the `doc_pages` flag, off by default."""
+    """Whether this Machine keeps its Google Docs' and Word files' text: the `doc_pages` flag, off by default."""
     return isinstance(config, dict) and config.get('doc_pages') is True
 
 
@@ -100,8 +112,9 @@ def tombstone(account, source_id, at, kind=KIND):
 
 
 def refused(error):
-    """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while."""
-    return error.status in GONE or error.category in ('docs_gone', 'docs_no_access') \
+    """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while.
+    Microsoft's only by Graph's own answer for the item (docs_gone): never a sign-in broker's or a download link's 404."""
+    return error.status in GONE and error.category not in ('docs_microsoft', 'docs_download') or error.category in ('docs_gone', 'docs_no_access') \
         or error.status == 403 and getattr(error, 'reason', None) in ACCESS_REASONS
 
 
@@ -244,10 +257,14 @@ def read_google(store, source, account, q, at):
 
 
 def history_page(docs, config, account, helpers, state, upper, target, store=None):
-    """One step of older Google Docs (machine/app/history.py history_connector), last changed before `upper` and back to
-    `target`, newest first. One refused is purged (store). Returns (events, done)."""
-    if not enabled(config) or not on(account) or docs.provider(config, account) != 'google':
+    """One step of older documents (machine/app/history.py history_connector), last changed before `upper` and back to
+    `target`: Google Docs newest first, Word files from one listing of the owner's drive. One refused is purged (store).
+    Returns (events, done)."""
+    if not enabled(config) or not on(account):
         return [], True
+    if docs.provider(config, account) == 'microsoft':
+        return history_microsoft(docs, docs.Microsoft(config, account, helpers), account, state, stamp(upper), stamp(target),
+                                 store, stamp(helpers.now()).isoformat())
     source = docs.Google(config, account, helpers)
     query = (f"mimeType = '{docs.DOC_MIME}' and trashed = false and modifiedTime < '{docs.zulu(stamp(upper))}' "
              f"and modifiedTime >= '{docs.zulu(stamp(target))}' and ('me' in owners or sharedWithMe = true)")
@@ -274,3 +291,140 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
                            info.get('webViewLink') or f.get('webViewLink'), owned(f)))
     state['cursor'] = cursor
     return events, not cursor
+
+
+# ------------------------------------------------------------------------------------------- Word files (Microsoft)
+
+SKIPPED = ('docs_file_too_large', 'docs_unexpected_host', 'docs_download')  # this file not readable here now: passed by
+
+
+def held(store, account_id):
+    """{Microsoft file id (<drive>!<item>): when its kept text last changed} of this connection's Word files still held."""
+    with store.connect() as db:
+        return {r[0][len('page:'):]: r[1] for r in db.execute('SELECT source_id,occurred_at FROM events WHERE account_id=? AND kind=? AND deleted=0',
+                                                               (account_id, KIND)) if '!' in r[0]}
+
+
+def word(source, drive, item_id):
+    """(item, bytes) of a file, or None when it is gone or closed to the owner: Graph says 404 or 410 for the item
+    (docs_gone), or 403 for the item while the owner's drive still answers (asked once, drive.get). When the drive
+    refuses too, it is the whole connection: that error is raised, retried later with nothing moved on."""
+    try:
+        return source.fetch(drive, item_id)
+    except source.helpers.SourceError as error:
+        if error.category == 'docs_gone':
+            return None
+        if error.category != 'docs_not_connected' or error.status != 403:
+            raise
+    source.me()
+    return None
+
+
+def word_page(docs, account, file_id, item, data, at):
+    """A Word file in the owner's own drive, as its event."""
+    return page(account, 'microsoft', file_id, item.get('name'), item.get('lastModifiedDateTime') or at, docs.word_text(data),
+                item.get('webUrl'), True)
+
+
+def is_word(docs, item):
+    return 'deleted' not in item and 'folder' not in item and str(item.get('name') or '').lower().endswith(docs.WORD)
+
+
+def owner_drive(source):
+    """The owner's drive id, asked of Graph once and only when an item comes without one (a deleted item may)."""
+    found = {}
+
+    def drive():
+        if 'id' not in found:
+            found['id'] = str(source.me().get('drive') or '')
+        return found['id']
+    return drive
+
+
+def item_file(item, drive):
+    """A drive item's file id (<drive>!<item>), exactly: its own drive, else the owner's (drive())."""
+    own = str((item.get('parentReference') or {}).get('driveId') or '')
+    return (own or drive()) + '!' + str(item['id'])
+
+
+def microsoft_removed(source, items):
+    """The file ids of the items OneDrive's delta says are deleted (or moved out of the owner's drive)."""
+    drive = owner_drive(source)
+    return {item_file(i, drive) for i in items if isinstance(i, dict) and i.get('id') and 'deleted' in i}
+
+
+def microsoft_reconcile(docs, store, source, account, rec, waiting):
+    """One step of listing the owner's drive again after its delta went stale (410): what changed while the old token
+    went unread, found without skipping. `rec` holds the listing's next link, the kept files not listed yet (`unseen`,
+    ids only) and when the live sync was last caught up (`since`). Up to RECONCILE_PAGES pages a run, fewer once
+    `waiting` and what it queued reach QUEUE_KEEP. Returns (to read: [drive, item, True], removed file ids, the new
+    token once the listing ends or None, the next `rec` or None when done). A kept Word file is queued when its listed
+    edit is newer than the kept text, a new one when it changed since `since` (older ones are history's); a deleted one
+    is removed, and so is every kept one the finished listing never showed."""
+    kept, since = held(store, account['id']), stamp(rec.get('since'))
+    unseen, link, drive = set(rec.get('unseen') or ()), rec.get('link'), owner_drive(source)
+    queue, removed = [], set()
+    for _ in range(RECONCILE_PAGES):
+        if waiting + len(queue) >= QUEUE_KEEP:
+            break
+        try:
+            found = source.call('drive.delta', {'token': link} if link else {})
+        except source.helpers.SourceError as error:
+            if error.status != 410 or not link:
+                raise
+            return [], set(), None, {'link': None, 'unseen': sorted(kept), 'since': rec.get('since')}  # listed again from the start
+        for item in found.get('value') or []:
+            if not isinstance(item, dict) or not item.get('id'):
+                continue
+            if 'deleted' in item:
+                removed.add(item_file(item, drive))
+            elif is_word(docs, item):
+                own = str((item.get('parentReference') or {}).get('driveId') or '') or drive()
+                file_id = own + '!' + str(item['id'])  # a business drive's id has a '!' itself: kept apart, never split
+                unseen.discard(file_id)
+                changed, had = stamp(item.get('lastModifiedDateTime')), stamp(kept.get(file_id))
+                if changed and (changed > had if had else since and changed >= since):
+                    queue.append([own, str(item['id']), True])
+        nxt = found.get('@odata.nextLink')
+        if not nxt:
+            return queue, removed | unseen, docs.link_token(found.get('@odata.deltaLink') or '') or None, None
+        link = docs.link_token(nxt)
+    return queue, removed, None, {'link': link, 'unseen': sorted(unseen), 'since': rec.get('since')}
+
+
+def history_microsoft(docs, source, account, state, upper, target, store, at):
+    """The owner's whole OneDrive, listed once through a delta from the start (a page a step), and its Word files last
+    changed in the walk's window read HISTORY_DOCS a step from the queue that listing fills (drive and item ids only).
+    The step's state changes only once its reads are done: an error that passes keeps the link and the unread files."""
+    queue, walk = list(state.get('queue') or []), target.isoformat()
+    link, listed = state.get('link'), state.get('listed')
+    if not queue and listed != walk:  # a deeper walk lists the drive again
+        try:
+            found = source.call('drive.delta', {'token': link} if link else {})
+        except source.helpers.SourceError as error:
+            if error.status != 410 or not link:
+                raise
+            state.update(link=None, queue=[])  # Microsoft no longer serves it: listed again from the start
+            return [], False
+        for item in found.get('value') or []:
+            changed = stamp(item.get('lastModifiedDateTime')) if isinstance(item, dict) else None
+            drive = str((item.get('parentReference') or {}).get('driveId') or '') if changed else ''
+            if drive and item.get('id') and 'file' in item and is_word(docs, item) and target <= changed < upper:
+                queue.append([drive, str(item['id'])])
+        nxt = found.get('@odata.nextLink')
+        link, listed = (docs.link_token(nxt) if nxt else None), (None if nxt else walk)
+    events = []
+    for drive, item_id in queue[:HISTORY_DOCS]:
+        try:
+            got = word(source, drive, item_id)
+        except source.helpers.SourceError as error:
+            if error.status == 423 or error.category in SKIPPED:
+                continue
+            raise
+        if got is None:
+            if store is not None:
+                purge(store, account, [drive + '!' + item_id], at)
+            continue
+        events.append(word_page(docs, account, drive + '!' + item_id, got[0], got[1], at))
+    state.update(link=link, listed=listed, queue=queue[HISTORY_DOCS:])
+    return events, listed == walk and not state['queue']
