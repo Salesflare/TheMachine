@@ -624,9 +624,9 @@ function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.sig
  if(c.service==='docs'){const narrow=c.docs_linked_only,line=!signals?'Finds and reads docs for your to-dos.':!acts?(narrow?'Opens only docs linked in your mail and the docs it makes.':'Reads comments, mentions, suggestions and shares.'):null;
   if(!signals){const w=docsWritesLine(c);return html`<p class="muted conn-what">${span(line)}${w?html` <span>${w}</span>`:''}</p>`}
   return html`<p class="muted conn-what">${line?span(line):c.docs_provider==='microsoft'?html`${span(c.what)} ${span('Replies stay drafts for you to post in Word.')}`:span(narrow?'Opens only docs linked in your mail and the docs it makes.':'Google Docs. Reads comments, mentions, suggestions and shares. Posts a reply only when you OK it.')}</p>${docsWrites(c)}`}
- if(c.service==='teams'){const m=c.teams_missing||{};return html`<p class="muted conn-what">${span(c.what)}${teamsMissing(m).map(l=>html` ${span(l)}`)}</p>${m.replies?html`<p class="note">${t('Reconnect to send replies.')} ${reconnectButton(c)}</p>`:''}`}
+ if(c.service==='teams')return html`<p class="muted conn-what">${span(c.what)}${teamsMissing(c.teams_missing||{}).map(l=>html` ${span(l)}`)}</p>`
  const what=signals?span(c.what):'',act=span(CONN_ACTS[c.acts]);
- return html`${what||act?html`<p class="muted conn-what">${what}${what&&act?' ':''}${act}</p>`:''}${c.slack_reconnect?html`<p class="note">${t('Reconnect to add reactions.')} ${reconnectButton(c)}</p>`:''}`}
+ return what||act?html`<p class="muted conn-what">${what}${what&&act?' ':''}${act}</p>`:''}
 // Brings in signals and Can do things, a switch each under Details, on a connection that has both (assistant.py
 // connect_abilities), each in its kind's own words (c.ability_labels, abilities.labels: "Read mail"). A chat's replies
 // answer what it brings in, so there only Can do things has one.
@@ -682,7 +682,7 @@ const unit=SERVICE_ROWS[c.service]?.unit||'messages',tone=connectorTone(c),phone
 const opened=connOpened.has(c.id)||connAttn(c)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span> · `:''}<span class="state-dot t-${tone}" aria-hidden="true"></span> <span class="connection-status">${connectorHealth(c).text}</span>${recent?html` · <span>${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
-${connWhat(c)}
+${connWhat(c)}${c.reconnect&&html`<p class="note">${c.reconnect} ${reconnectButton(c)}</p>`}
 ${c.share_warning&&pageNotice(...c.share_warning)}
 ${synced?html`${c.phone_waiting?'':html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>`}
 ${spark(c)}<div class="conn-foot">${c.silent_since||c.phone_waiting?'':html`<small>${c.last_success?htmlT('Last sync {}',time(c.last_success,true)):t('Not synced yet')}</small>`}${c.last_sync_signals==null?'':html`<small title="${t('New or changed messages and events, without duplicates. Last 24h counts when they came in here, not when they were sent.')}">${t('{} in last sync',c.last_sync_signals)}</small>`}</div>`:''}
