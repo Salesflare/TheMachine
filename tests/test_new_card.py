@@ -289,7 +289,7 @@ class NewCard(unittest.TestCase):
             self.assertEqual(self.row(sid)['status'], 'snoozed')
             clock.move(hours=1)
             self.store.commit_page('w', {}, [mail('m2', when=clock.at.isoformat(), title='Re: Contract')])
-            self.assertEqual(self.row(sid)['status'], 'pending' if inbox else 'snoozed')
+            self.assertEqual(self.row(sid)['status'], 'snoozed')  # a message alone never wakes it, with the Inbox on too
             back = self.review(event_ids=[self.mail_id('m2')], dedupe_key='w:reply')
             self.assertEqual(back['id'], sid)
             card = self.row(sid)
@@ -300,10 +300,12 @@ class NewCard(unittest.TestCase):
     def test_a_later_message_is_news_for_the_owner_card(self):
         self.assertTrue(self.later_message_on_owner_card(inbox=False)['brought_back'])
 
-    def test_an_incoming_message_wakes_the_owner_card_before_the_review(self):
+    def test_with_the_inbox_on_the_review_brings_the_owner_card_back(self):
+        # a to-do's snooze stays until its time or until a review finds the new message needs the owner on it: an
+        # incoming message alone brings back only an Inbox-snoozed conversation, never the to-do
         back = self.later_message_on_owner_card(inbox=True)
         self.assertTrue(back['updated'])
-        self.assertNotIn('brought_back', back)
+        self.assertTrue(back['brought_back'])
 
     def test_the_chat_opens_with_their_words_and_the_card_shows_whom_it_is_about(self):
         with self.store.connect() as db:
