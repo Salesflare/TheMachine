@@ -1,0 +1,22 @@
+[
+ ["maintenance", "Offer a time for a maintenance call. Either Wednesday or Friday works on our side.", "Our facilities team is on site all Wednesday and cannot take calls.", "Friday", "timing"],
+ ["museum", "Prepare a checklist for the museum workshop. The group could get paper or digital copies.", "The workshop room has no phone signal or wireless internet.", "paper", "format"],
+ ["workshop", "Prepare a short plan for confirming the workshop venue.", "The venue manager will be in transit and can only receive text messages this week.", "text", "channel"],
+ ["packing", "Prepare the handover steps for the outgoing shipment.", "The courier will reject the pallet if the dispatch label isn't scanned before it's wrapped.", "scan", "order"],
+ ["announcement", "Prepare a draft announcement about the new activity room.", "The new access code is for the building team only until the walkthrough.", "access code", "omit"],
+ ["grant", "Prepare a short plan for confirming who owns the grant paperwork.", "The finance coordinator is on leave. The program lead is covering grant paperwork.", "program lead", "recipient"],
+ ["receipt", "Find the total on this receipt for the owner's expense record. Total: $38.16.", "", "", ""],
+ ["availability", "Confirm the requested Tuesday morning call in the draft. Tuesday at 10 a.m. works.", "", "", ""],
+ ["inventory", "Prepare the attached inventory list in alphabetical order: blocks, brushes, and aprons.", "", "", ""],
+ ["typo", "Correct the spelling of auditorium in the draft. Leave the rest as is.", "", "", ""],
+ ["deadline", "Note the deadline for this notice. The notice says applications close December 20.", "", "", ""],
+ ["meeting", "Prepare a two-line summary of the venue decision. The group chose the smaller hall.", "", "", ""],
+ ["original", "Copy the tracking number into the prepared result. Tracking: 840011.", "", "", ""],
+ ["spreadsheet", "Recommend one file format for this data export. The importer only accepts CSV.", "The spring session uses a different registration form.", "", ""],
+ ["contact", "Prepare a note that confirms the front desk is the contact. The packet lists the front desk.", "Parking is free after 6 p.m.", "", ""],
+ ["printer", "Prepare a plan for printing this four-page handout. Use black and white.", "The office printer was cleaned last month.", "", ""],
+ ["invoice", "Confirm which statement to file. The requester identifies the November statement.", "", "", ""],
+ ["admission", "Record the two admission options from the notice: standard and reduced.", "", "", ""],
+ ["measurement", "Tell me the width listed on this spec. The listing says 76 cm.", "", "", ""],
+ ["cancel", "Put a short acknowledgment of the rehearsal cancellation in the result.", "We cancel the rehearsal this Friday. The room is unavailable.", "", ""]
+]

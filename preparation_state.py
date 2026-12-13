@@ -87,6 +87,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN saved_at TEXT')
     if 'input_event_ids' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN input_event_ids TEXT')
+    if 'explanation' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN explanation TEXT')
     # The Slack reads a run asked for (machine/app/sync.py run_slack_wait): its own first ask, the conversations as
     # [account id, channel id, asked at], when it was told to stop waiting, and when its blocker began waiting for them
     if 'slack_wait_at' not in run_columns:
@@ -120,6 +122,15 @@ def initialize(db):
 
 
 START_KEEP_DAYS = 2
+
+
+def start_run(db, job_id, suggestion_id, session_job_id, stamp, basis=None):
+    db.execute("INSERT OR IGNORE INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,basis) VALUES(?,?,?,'starting',?,?)",
+               (job_id, suggestion_id, session_job_id, stamp, basis))
+
+
+def end_run(db, job_id, status, stamp):
+    db.execute('UPDATE preparation_runs SET status=?,finished_at=? WHERE job_id=?', (status, stamp, job_id))
 
 
 def same_start(db, request, stamp, usable=lambda kept: True):
@@ -216,6 +227,12 @@ def note_saved(db, job_id, stamp):
     """The run saved its result or blocker and ends by itself now. Kept on the run: its preparation's row moves on to
     the next one, sometimes in the same second (action_runs.stop_stale_runs)."""
     db.execute('UPDATE preparation_runs SET saved_at=? WHERE job_id=?', (stamp, job_id))
+
+
+def note_explanation(db, job_id, suggestion_id, pointer):
+    """The optional source and result fingerprints for this saved result (machine/store/card_explanations.py)."""
+    db.execute('UPDATE preparation_runs SET explanation=? WHERE job_id=? AND suggestion_id=?',
+               (json.dumps(pointer), job_id, suggestion_id))
 
 
 def note_slack_ask(db, job_id, account_id, channel_id, asked, stamp):
@@ -401,9 +418,26 @@ def tool_intent(db, args, stamp, *, once=False):
 
 
 def insert_call(db, args, stamp):
+    params = args.get('params', {})
+    if args['tool'] == 'assistant_signals' and isinstance(params, dict) and (args.get('tool_action') or call_action(params)) == 'prepare':
+        # A proposed explanation is unverified. The only copy surfaced later is re-read through today's source checks.
+        if clipped(params):
+            if '"explanation"' in params.get('preview', ''):
+                params = {**params, 'preview': '{"action":"prepare"}'}
+        else:
+            params = {k: v for k, v in params.items() if k != 'explanation'}
+            if isinstance(params.get('args'), dict):
+                params['args'] = {k: v for k, v in params['args'].items() if k != 'explanation'}
     return db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
-                      (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'],
-                       journal_scrub.dumps(db, args.get('params', {}), ensure_ascii=False), stamp)).rowcount
+                      (args['job_id'], journal_id(db, args['call_id']), args['tool'],
+                       journal_scrub.dumps(db, params, ensure_ascii=False), stamp)).rowcount
+
+
+def journal_id(db, value):
+    # Older hooks' fallback ID includes the original arguments when there is no toolCallId.
+    if isinstance(value, str) and value.partition(':{')[0].endswith('assistant_signals') and '"explanation"' in value:
+        return 'call:' + hashlib.sha256(value.encode()).hexdigest()
+    return journal_scrub.kept(db, value)
 
 
 def note_route(db, job_id, to, stamp):
@@ -477,7 +511,7 @@ def call_action(params):
 
 def tool_result(db, args, stamp):
     db.execute('UPDATE preparation_calls SET result=?,error=?,finished_at=? WHERE job_id=? AND call_id=?',
-               (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_scrub.kept(db, args['call_id'])))
+               (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_id(db, args['call_id'])))
     return {'saved': True}
 
 

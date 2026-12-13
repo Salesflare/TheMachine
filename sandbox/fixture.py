@@ -93,6 +93,7 @@ ANDROID = [('Bank', 'Card payment of €42.10 at Orchard Street Bakery'), ('Parc
 # One story per open card: its own people, its own thread (several messages, both ways) and a draft written for it,
 # so a card's chat, its sources and its Graph pages all tell the same story. (m, me, subject, body): minutes ago,
 # whether the owner wrote it. Bodies use {first} for the person, the rest is spelled out.
+WALKTHROUGH_AVAILABILITY = 'I’m tied up through Wednesday, but I can join the walkthrough Thursday or Friday.'
 STORIES = [
     {'key': 'pricing', 'person': ('Mila Underhay', 'Northwind Analytics'), 'project': 'Northwind rollout', 'status': 'prepared', 'urgent': True, 'minutes': 20,
      'title': 'Reply to Mila about pricing for Northwind Analytics', 'asks': ['Ask Mila which other tools they compare', 'Offer a call before the end of the month'],
@@ -101,7 +102,8 @@ STORIES = [
                 (1500, True, 'Re: Pricing for our sales team', 'Hi Mila,\n\nHappy to. How many seats are you thinking of, to start and in a year?\n\nAlex'),
                 (45, False, 'Re: Pricing for our sales team', 'Hi Alex,\n\n25 seats to start, probably 40 by next autumn. Is onboarding included at that size? We want to decide before the end of the month.\n\nMila')],
      # The price in the draft follows a teammate's word in another channel: the to-do says "Based on Priya in #sales" (based_on)
-     'team_input': (90, 'Priya Okonedo', 'sales', 'For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats.'),
+     'team_input': (90, 'Priya Okonedo', 'sales', 'For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats. ' + WALKTHROUGH_AVAILABILITY),
+     'explanation': ('timing', WALKTHROUGH_AVAILABILITY),
      'draft': ('email', 'Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex'),
      'response_options': {
          'alternative': {'label': 'Answer by email, no call',
@@ -596,6 +598,8 @@ def build(profile):
         card = {'key': 'open' + str(i), 'title': story['title'], 'body': story['body'], 'status': story['status'], 'events': out, 'accounts': [account],
                 'minutes_ago': story['minutes'], 'source': source, 'project': story.get('project'), 'urgent': bool(story.get('urgent')),
                 'snooze_hours': story.get('snooze_hours'), **({'send_later': True} if story.get('send_later') else {}), **({'based_on': based_on} if based_on else {}),
+                **({'explanation': {'choice': story['explanation'][0], 'message': based_on, 'quote': story['explanation'][1]}}
+                   if story.get('explanation') else {}),
                 **({'asks': story['asks']} if story.get('asks') else {}),  # its chat's taps, as the review writes them (chat_asks)
                 **({'outcome': story['outcome']} if story.get('outcome') else {}),  # what its run said is left (Store.prepare)
                 **({'done_by': {'name': story['done_by'][0], 'minutes_ago': story['done_by'][1]}} if story.get('done_by') else {})}

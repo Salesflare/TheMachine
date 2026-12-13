@@ -40,7 +40,7 @@ from machine.cards import (
     undated_card,
 )
 from machine.config import LOG
-from machine.store import browsing_refs
+from machine.store import browsing_refs, card_explanations
 from machine.store.cards import rename_in, return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
@@ -444,6 +444,10 @@ def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_act
     db.execute('UPDATE preparations SET action_id=? WHERE suggestion_id=?',(action_id,suggestion_id))
     if action_id:  # the same approved step carries on (Try again, the end of a snooze, Undo, Reopen)
         db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),action_id))
+
+
+def preparation_saved(db, suggestion_id, stamp):
+    db.execute("UPDATE preparations SET status='done',updated_at=?,error=NULL,reason=NULL WHERE suggestion_id=?", (stamp, suggestion_id))
 
 
 def stop_chat(db, suggestion_id, job_id, text, via=None):
@@ -1647,7 +1651,7 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
@@ -1711,6 +1715,8 @@ class DecisionsStore:
             db.execute("UPDATE action_jobs SET status='done',updated_at=? WHERE suggestion_id=? AND status IN ('local_preparation','paused') AND json_extract(payload,'$.kind')='prepare'",(now(),suggestion_id))
             proposals.keep(db, suggestion_id)  # as it read before this run's result replaces it
             db.execute('UPDATE suggestions SET body=?,next_action=?,outcome=? WHERE id=?', (body[:5000],action_json,encoded(outcome) if outcome else None,suggestion_id))
+            if not finish_state and not send_now and (outcome or {}).get('state') not in ('answered', 'already_done', 'snoozed'):
+                card_explanations.save(db, self.config, suggestion_id, job_id, explanation, body[:5000], action_json)
             todo_moves.transition(db, suggestion_id, todo_states.PREPARED, 'prepared')
             if (outcome or {}).get('state')!='snoozed':  # a result the owner can use (first_cards_report); a draft when there is something to approve
                 note_first(db,'first_prepared','draft' if any(a['kind'] in next_actions.APPROVE_KINDS+next_actions.FINISH_KINDS for a in next_actions.visible_actions(action_json)) else 'result')
@@ -1734,7 +1740,7 @@ class DecisionsStore:
             reply_lead(db,suggestion_id,next_action)
             proposals.note(db, suggestion_id, 'preparation', job_id)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
-            db.execute("UPDATE preparations SET status='done',updated_at=?,error=NULL,reason=NULL WHERE suggestion_id=?",(now(),suggestion_id))
+            preparation_saved(db, suggestion_id, now())
             if job_id:
                 preparation_state.note_saved(db,job_id,now())
             if (outcome or {}).get('state')=='snoozed':

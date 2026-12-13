@@ -46,7 +46,7 @@ from machine.sources.calendar import calendar_account_owner, company_domains, in
 from machine.sources.connectors import writable_calendars
 from machine.sources import browser_history, gmail, phone_app
 from machine.store import message_delivery
-from machine.store import decision_rows, message_view
+from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
@@ -611,7 +611,10 @@ def make_handler(app):
             # the desktop robot (desk=): what waits for it to say, next to the status, never part of its changes
             first = lambda name: (args.get(name) or [''])[0]
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
-            shown = dashboard_status(app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent}))  # its own copies of the cards
+            full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent})
+            cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
+            card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
+            shown = dashboard_status({**full, 'suggestions': cards})  # its own copies of the cards
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)

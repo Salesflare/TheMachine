@@ -877,7 +877,8 @@ def send_later_card(db, card, card_id, at, base):
 
 def load_cards(db, fixture, ids, base):
     import graph
-    from machine.store import decision_rows
+    import preparation_state
+    from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
     for card in fixture['cards']:
@@ -909,6 +910,19 @@ def load_cards(db, fixture, ids, base):
                  'at': stamp(card['done_by']['minutes_ago'], base)}), card_id))
         if card.get('based_on') in ids:  # the teammate's input the draft follows: "Based on Priya in #sales"
             db.execute('UPDATE suggestions SET based_on=? WHERE id=?', (ids[card['based_on']], card_id))
+        if card.get('explanation'):
+            why = card['explanation']
+            decisions.queue_preparation(db, card_id, 'demo:' + card_id)
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (card_id,)).fetchone()[0]
+            preparation_state.start_run(db, job, card_id, job, created)
+            preparation_state.same_start(db, {'job_id': job, '_input_event_ids': event_ids}, created)
+            preparation_state.start_settled(db, job)
+            result = db.execute('SELECT body,next_action FROM suggestions WHERE id=?', (card_id,)).fetchone()
+            card_explanations.save(db, {'accounts': row_sides.known(db) or fixture['accounts']}, card_id, job,
+                                   {'choice': why['choice'], 'event_id': ids[why['message']], 'quote': why['quote']}, *result)
+            preparation_state.note_saved(db, job, created)
+            preparation_state.end_run(db, job, 'ok', created)
+            decisions.preparation_saved(db, card_id, created)
         db.execute('INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,?,?)', (card_id, 'sent', created))
         if card.get('send_later'):
             send_later_card(db, card, card_id, created, base)
