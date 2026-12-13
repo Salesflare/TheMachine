@@ -4,6 +4,7 @@ import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
+import { registerFastBrowser } from './fast-browser.ts';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -218,6 +219,7 @@ export default definePluginEntry({
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
+    registerFastBrowser(api, currentReviewRun);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);
       if (context.agentId !== 'main' || context.sandboxed || (!privateMain && !isolatedReview)) return null;
