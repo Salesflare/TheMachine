@@ -5,143 +5,143 @@ summary: Kommentare, Erwähnungen und nachverfolgte Änderungen in deinen Word-D
 covers: connector:docs
 code: connectors/docs.py, doc_links.py, doc_pages.py, google_files.py, google_links.py, machine/app/docs.py, doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: f737759347b1c7d6
+translated: 295f031ff9bbe8dd
 ---
-## Was sie liest
+## Was die Machine liest
 
-**Microsoft OneDrive** liest deine Word-Dateien in OneDrive, auf einer gehosteten Machine und auf deinem eigenen Computer. Outlook muss nicht verbunden sein. Informationen zu Google Docs findest du weiter unten. Sie ruft Folgendes ab:
+**Microsoft OneDrive** liest deine Word-Dateien in OneDrive, auf einer gehosteten Machine und auf deinem eigenen Computer. Outlook muss nicht verbunden sein. Informationen zu Google Docs findest du weiter unten. Die Machine erfasst:
 
-- Kommentare und Antworten zu deinen Word-Dateien sowie Kommentare darin, in denen du erwähnt wirst.
+- Kommentare und Antworten zu deinen Word-Dateien sowie Kommentare, in denen du erwähnt wirst.
 - Nachverfolgte Änderungen in deinen Word-Dateien.
-- Den Text der Word-Dateien in deinem eigenen OneDrive. Sie behält ihn als Wissen (siehe unten).
+- Den Text der Word-Dateien in deinem eigenen OneDrive, den die Machine als Wissen speichert (siehe unten).
 
-Beim ersten Abgleich werden die letzten 7 Tage berücksichtigt. Jeder Eintrag ist mit den Personen und Projekten in deinem [Graph](graph.md) verknüpft. Ein Kommentar, der deine Aufmerksamkeit braucht, wird zu einer Aufgabe.
+Beim ersten Sync werden die letzten 7 Tage erfasst. Jeder Eintrag ist mit den Personen und Projekten in deinem [Graph](graph.md) verknüpft. Ein Kommentar, bei dem du gefragt bist, wird zu einer Aufgabe.
 
-## Was sie speichert
+## Was die Machine speichert
 
-Deine Machine speichert den Text deiner Dokumente, damit sie weiß, was darin steht, wenn sie eine Aufgabe bearbeitet. Du musst dafür nichts aktivieren.
+Deine Machine speichert den Text deiner Dokumente, damit sie weiß, was darin steht, wenn sie eine Aufgabe bearbeitet. Du musst dafür nichts einschalten.
 
-- Aus Microsoft OneDrive: die Word-Dateien in deinem eigenen OneDrive.
-- Aus Google Docs: die Dokumente, die du für deine Machine ausgewählt hast, und die Dokumente, die sie erstellt hat. Den Rest deines Drive sieht sie nicht.
+- Aus Microsoft OneDrive: Word-Dateien, PDFs sowie Text-, Markdown- und CSV-Dateien in deinem eigenen OneDrive.
+- Aus Google Docs: die Dokumente, die du für deine Machine ausgewählt hast, und die Dokumente, die sie erstellt hat. Auf den Rest deines Drive kann sie nicht zugreifen. Wenn du Zugriff auf dein gesamtes Drive gewährst, erfasst sie auch deine Sheets (das erste Tabellenblatt) und Slides.
 
-Sie hält die Dokumente aktuell: Eine Änderung wird übernommen, sobald das Dokument etwa 15 Minuten lang nicht bearbeitet wurde. Nach dem ersten Abgleich werden auch ältere Dokumente nach und nach übernommen.
+Die Machine hält die Dokumente aktuell: Änderungen werden übernommen, sobald ein Dokument etwa 15 Minuten lang nicht mehr bearbeitet wurde. Ältere Dokumente werden nach dem ersten Sync ebenfalls nach und nach übernommen.
 
-Du findest sie über die Suche. Für eine Aufgabe werden nur Dokumente aus dem zugehörigen Bereich verwendet, Arbeit oder Privat. Ein Dokument wird nie von selbst zu einer Aufgabe.
+Du findest sie über die Suche. Bei der Bearbeitung einer Aufgabe werden nur Dokumente aus dem passenden Bereich verwendet, Arbeit oder Privat. Ein Dokument wird nie von selbst zu einer Aufgabe.
 
-Wenn ein Dokument gelöscht oder in den Papierkorb verschoben wird, nicht mehr für dich freigegeben ist oder aus deinem OneDrive verschoben wird, werden sein Text und seine Kommentare von deiner Machine entfernt.
+Wenn ein Dokument gelöscht, in den Papierkorb verschoben, nicht mehr mit dir geteilt oder aus deinem OneDrive verschoben wird, entfernt deine Machine den Text und die Kommentare.
 
-Word-Dateien, die andere für dich freigeben, Dokumente in geteilten Ablagen, Sheets, Slides und PDFs werden nicht gespeichert. Deine Machine liest sie nur, wenn eine Aufgabe sie braucht.
+Dateien, die andere mit dir in OneDrive teilen, Dateien in geteilten Laufwerken, gescannte PDFs und andere Dateitypen werden nicht gespeichert. Deine Machine liest sie nur, wenn sie für eine Aufgabe benötigt werden.
 
-## Dateien, die andere für dich freigeben
+## Dateien, die andere mit dir teilen
 
-Microsoft listet diese ab November 2026 nicht mehr auf. Freigaben und Erwähnungen in den Dateien anderer erreichen deine Machine dann nur noch über Microsofts eigene E-Mails. Verbinde auch [Outlook](microsoft.md) und lass diese E-Mails eingeschaltet. Eine daraus erstellte Aufgabe öffnet die E-Mail. Über die Schaltfläche darin wird die Datei geöffnet. Eine Freigabe oder Erwähnung ohne E-Mail wird nicht erkannt.
+Microsoft stellt diese Dateien ab November 2026 nicht mehr in der Liste bereit. Geteilte Dateien und Erwähnungen in den Dateien anderer erreichen deine Machine dann nur noch über die E-Mails von Microsoft. Verbinde auch [Outlook](microsoft.md) und lass diese E-Mails aktiviert. Eine Aufgabe, die aus so einer E-Mail entsteht, öffnet die E-Mail. Über die Schaltfläche darin kannst du die Datei öffnen. Geteilte Dateien oder Erwähnungen ohne E-Mail werden nicht erfasst.
 
-## Was sie tun kann
+## Was die Machine tun kann
 
-Wenn eine Aufgabe den Text eines Dokuments braucht, liest deine Machine nur dieses Dokument und nur während sie an der Aufgabe arbeitet. Sie kann Word-, PDF- und Textdateien lesen.
+Wenn für eine Aufgabe der Text eines Dokuments benötigt wird, liest deine Machine dieses Dokument nur während der Bearbeitung der Aufgabe. Sie kann Word-, PDF- und Textdateien lesen.
 
-Sie sucht außerdem nach Dateien aller Art in deinem eigenen OneDrive und gibt dir den Link dazu. Sie durchsucht keine SharePoint-Websites und keine Dateien, die für dich freigegeben wurden. Den Text eines gescannten PDFs kann sie nicht lesen.
+Außerdem sucht sie in deinem eigenen OneDrive nach Dateien aller Art und stellt dir den Link dazu bereit. Sie durchsucht keine SharePoint-Websites und keine Dateien, die mit dir geteilt wurden. Den Text aus gescannten PDFs kann sie nicht lesen.
 
-Sie kann einen Antwortentwurf auf einen Kommentar erstellen. Word bietet keine Möglichkeit, Antworten von außerhalb zu posten. Deshalb kopierst du den Entwurf in Word.
+Sie kann einen Antwortentwurf auf einen Kommentar erstellen. Word bietet keine Möglichkeit, Antworten von außen zu posten. Deshalb musst du den Entwurf in Word einfügen.
 
-Sie nimmt nie einen Vorschlag an, löst keinen Kommentar auf, gibt keine Datei frei und ändert kein Dokument ohne dein OK.
+Sie nimmt nie einen Vorschlag an, löst nie einen Kommentar auf, teilt nie eine Datei und ändert nie ein Dokument ohne dein OK.
 
-Wenn sie nur Aufgaben ausführen soll, deaktiviere unter **Details** die Option **Kommentare und geteilte Beiträge lesen**. Dann findet und liest sie nur die Dateien, die deine Aufgaben benötigen, und erstellt neue Dateien.
+Wenn du die Machine nur zum Erledigen von Aufgaben verwenden möchtest, deaktiviere unter **Details** die Option **Kommentare und geteilte Beiträge lesen**. Dann findet und liest sie nur die Dateien, die für deine Aufgaben benötigt werden, und erstellt neue Dateien.
 
 ## Dokumente erstellen und bearbeiten
 
 Deine Machine kann ein neues Dokument erstellen oder ein Dokument ändern, um das es in einer Aufgabe geht:
 
-- Ein neues Dokument erstellt sie sofort, wenn die Aufgabe oder ein Skill danach fragt. Es ist privat und wird in deinem eigenen OneDrive oder Google Drive gespeichert. In der Aufgabe wird **Dokument öffnen** angezeigt. Das Dokument freizugeben oder den Link dazu zu senden, wartet auf dein OK.
-- Änderungen an einem vorhandenen Dokument bereitet sie nur vor. Drücke **Änderungen prüfen**, um jeden Absatz vorher und nachher zu sehen, und dann **Speichern**. Eine Änderung, die du im Chat der Aufgabe anfragst, führt sie sofort aus.
+- Ein neues Dokument erstellt sie sofort, wenn die Aufgabe oder ein Skill danach fragt. Es ist privat und wird in deinem eigenen OneDrive oder Google Drive gespeichert. In der Aufgabe wird **Dokument öffnen** angezeigt. Das Dokument zu teilen oder den Link zu senden, wartet auf dein OK.
+- Eine Änderung an einem bestehenden Dokument bereitet sie nur vor. Wähle **„Änderungen prüfen“**, um jeden Absatz vorher und nachher zu sehen, und dann **„Speichern“**. Eine Änderung, die du im Chat der Aufgabe anforderst, nimmt sie sofort vor.
 - Sie schreibt nur in das Dokument, so wie du es gesehen hast. Wenn es inzwischen jemand geändert hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin. Bitte um einen neuen Entwurf.
-- In Talk liest sie die gesamte Änderung vor und wartet auf ein eindeutiges Ja.
-- Wenn Microsoft oder Google das Erstellen eines neuen Dokuments ablehnt, erklärt die Aufgabe den Grund und zeigt **Prüfen und erstellen** an, damit du es noch einmal versuchen kannst.
+- In Talk liest sie die gesamte Änderung laut vor und wartet auf ein klares Ja.
+- Wenn Microsoft oder Google ein neues Dokument ablehnt, erklärt die Aufgabe warum und zeigt **Prüfen und erstellen** an, damit du es erneut versuchen kannst.
 
-Sie kann Text ersetzen und Text, Absätze und Überschriften hinzufügen. In Google Docs kann sie außerdem formatieren: fett, kursiv, unterstrichen, Links, Überschriften, Aufzählungen und nummerierte Listen, Seitenumbrüche und Abstände nach Absätzen. Bei einem neuen Google Doc wird dieser Abstand automatisch hinzugefügt. Unter **Änderungen prüfen** siehst du jede einzelne Änderung.
+Sie kann Text ersetzen und Text, Absätze und Überschriften hinzufügen. In Google Docs kann sie außerdem formatieren: fett, kursiv und unterstrichen, Links, Überschriften, Aufzählungen und nummerierte Listen, Seitenumbrüche sowie den Abstand nach Absätzen. Bei einem neuen Google Doc wird dieser Abstand automatisch eingefügt. **Änderungen prüfen** zeigt jede Änderung.
 
-Wenn sie Text für die Seite einer anderen Person schreibt, zum Beispiel einen Eintrag in deren Liste oder Artikel, liest sie zuerst die vorhandenen Einträge und orientiert sich an deren Überschriften, Abschnitten, Länge und Ton. Tabellen kann sie nicht erstellen. Bilder, nachverfolgte Änderungen und Felder bleiben unverändert.
+Wenn sie Text für die Seite einer anderen Person schreibt, etwa einen Eintrag in deren Liste oder Artikel, liest sie zuerst die vorhandenen Einträge und orientiert sich an deren Überschriften, Abschnitten, Länge und Ton. Tabellen kann sie nicht erstellen. Bilder, nachverfolgte Änderungen und Felder bleiben unverändert.
 
-Das Dokument einer Aufgabe aus dem Bereich Arbeit wird im Konto des Unternehmens gespeichert, nie in einem persönlichen Konto. Auf deinem eigenen Computer kann ein Google-Konto, das für Gmail verbunden ist und Zugriff auf Drive hat, ebenfalls neue Google Docs erhalten. Wenn kein Konto passt, erklärt die Aufgabe, was du für den Bereich Arbeit verbinden musst: Microsoft OneDrive oder Google Docs, sofern deine Machine es verwenden kann.
+Das Dokument einer Aufgabe aus dem Bereich Arbeit wird im Konto des Unternehmens gespeichert, nie in einem persönlichen Konto. Auf deinem eigenen Computer kann auch ein Google-Konto, das für Gmail verbunden ist und Zugriff auf Drive hat, neue Google Docs erstellen. Wenn kein passendes Konto verbunden ist, erklärt die Aufgabe, was du für den Bereich Arbeit verbinden musst: Microsoft OneDrive oder Google Docs, sofern deine Machine es verwenden kann.
 
-Wenn das Dokument nicht der letzte Schritt ist, zum Beispiel bei einer Antwort mit einem Link dazu, bleibt die Aufgabe offen und erstellt dafür einen Entwurf, der auf dein OK wartet.
+Wenn das Dokument nicht der letzte Schritt ist, zum Beispiel bei einer Antwort mit dem Dokumentlink, bleibt die Aufgabe offen und erstellt einen Entwurf für diesen Schritt, der auf dein OK wartet.
 
-Die Bearbeitungsfunktion ist Teil der Verbindung. Bei einer älteren Verbindung, die nur Lesezugriff hat, wird unter **Verbindungen** die Option **Bearbeiten erlauben** angezeigt. Drücke sie einmal und bestätige die Freigabe.
+Die Bearbeitungsfunktion ist enthalten, wenn du die Verbindung herstellst. Bei einer älteren Verbindung, die nur lesen kann, wird unter **Verbindungen** die Option **Bearbeiten erlauben** angezeigt. Wähle sie einmal aus und bestätige.
 
-## Welche Berechtigungen sie anfragt
+## Welche Berechtigungen angefragt werden
 
-Microsoft bittet dich um ein OK, damit deine Machine deine Dateien lesen und ändern darf, auch Dateien, die für dich freigegeben wurden. Jede Änderung wartet weiterhin auf dein OK in der jeweiligen Aufgabe. Der Zugriff auf deine E-Mails und deinen Kalender ändert sich nicht.
+Microsoft bittet dich einmal um Erlaubnis, deine Dateien zu lesen und zu ändern, auch solche, die mit dir geteilt wurden. Jede Änderung wartet weiterhin in der jeweiligen Aufgabe auf dein OK. Der Zugriff auf deine E-Mails und deinen Kalender ändert sich nicht.
 
-Wenn du diese Berechtigung später entziehst, zeigt Microsoft OneDrive unter **Verbindungen** den Hinweis **Wartet auf dein OK, um Dokumente zu lesen** an.
+Wenn du diese Erlaubnis später widerrufst, zeigt Microsoft OneDrive unter **Verbindungen** die Meldung **Wartet auf dein OK, um Dokumente zu lesen** an.
 
 ## Verbindung herstellen
 
-Auf einer gehosteten Machine oder auf deinem eigenen Computer, wenn er mit deinem Konto gekoppelt ist:
+Auf einer gehosteten Machine oder auf deinem eigenen Computer, der mit deinem Konto verbunden ist:
 
-- Öffne **Verbindungen**, dann **Dokumente und Dateien**, und wähle **Microsoft OneDrive** aus.
-- Drücke **Mit Microsoft anmelden** und erlaube das Lesen und Bearbeiten deiner Dateien.
+- Öffne **Verbindungen**, dann **Dokumente und Dateien**, und wähle **Microsoft OneDrive**.
+- Wähle **Mit Microsoft anmelden** und erlaube den Zugriff zum Lesen und Bearbeiten deiner Dateien.
 
-Wenn Microsoft das Lesen nicht erlaubt, wird die Verbindung nicht hinzugefügt. Wenn du **Bearbeiten erlauben** drückst und Microsoft keine Bearbeitung zulässt, wird dir das mitgeteilt.
+Wenn Microsoft das Lesen nicht erlaubt, wird die Verbindung nicht hinzugefügt. Wenn du **Bearbeiten erlauben** auswählst und Microsoft keine Bearbeitung erlaubt, wird dir das mitgeteilt.
 
 ## Google Docs
 
-Öffne auf einer gehosteten Machine **Verbindungen**, dann **Dokumente und Dateien**, und wähle **Google Docs** aus. Google bittet dich, deiner Machine zu erlauben, die Dokumente zu sehen, auf die du sie verweist, sie zu bearbeiten und neue Dokumente zu erstellen. Gmail muss nicht verbunden sein und dein Gmail-Zugriff ändert sich nicht.
+Öffne auf einer gehosteten Machine **Verbindungen**, dann **Dokumente und Dateien**, und wähle **Google Docs**. Google bittet dich um Erlaubnis, die Dokumente anzusehen und zu bearbeiten, auf die du die Machine hinweist, und neue Dokumente zu erstellen. Gmail muss nicht verbunden sein und dein Gmail-Zugriff ändert sich nicht.
 
 Danach kann deine Machine:
 
-- Ein Google Doc lesen, auf das in den Nachrichten einer Aufgabe verlinkt wird oder das du in den Chat der Aufgabe einfügst. Sie tut das nur, während sie an der Aufgabe arbeitet.
+- Ein Google Doc lesen, das in den Nachrichten einer Aufgabe verlinkt oder in ihren Chat eingefügt wurde, aber nur während der Bearbeitung dieser Aufgabe.
 - Änderungen an diesem Dokument vorbereiten. Jede Änderung wartet wie oben beschrieben auf dein OK.
 - Neue private Dokumente in deinem Google Drive erstellen.
 
-Wenn im Bereich einer Aufgabe mehrere Google-Docs-Verbindungen bestehen, liest und ändert deine Machine eine Datei über eine Verbindung, die sie öffnen und gegebenenfalls ändern kann.
+Wenn in einem Aufgabenbereich mehr als eine Google-Docs-Verbindung eingerichtet ist, liest und ändert die Machine eine Datei über eine Verbindung, mit der sie die Datei öffnen und möglicherweise ändern kann.
 
-Wie oben beschrieben, speichert sie den Text der Dokumente, die du für sie ausgewählt hast, und der Dokumente, die sie erstellt hat. Den Rest deines Drive durchsucht sie nicht. Kommentare, Freigaben und Vorschläge sieht sie nur in Dokumenten, die sie selbst erstellt hat. Für mehr Zugriff bräuchte sie Zugriff auf dein gesamtes Drive. Danach fragt sie aber nicht.
+Wie oben beschrieben, speichert die Machine den Text der Dokumente, die du für sie ausgewählt hast, und der Dokumente, die sie erstellt hat. Den Rest deines Drive durchsucht sie nicht. Kommentare, geteilte Dateien und Vorschläge sieht sie nur bei Dokumenten, die sie erstellt hat. Dafür müsste sie Zugriff auf dein gesamtes Drive haben, den sie nicht anfragt.
 
 ## Google Sheets und Slides
 
-Wenn unter **Verbindungen** bei Google Docs die Option **Zugriff auf Sheets und Slides erlauben** angezeigt wird, drücke sie und erlaube den Zugriff auf beides. Google bittet dich, deiner Machine zu erlauben, deine Sheets- und Slides-Dateien zu sehen. Ändern kann sie diese nicht.
+Wenn unter **Verbindungen** bei Google Docs die Option **Zugriff auf Sheets und Slides erlauben** angezeigt wird, wähle sie aus und erlaube beides. Google bittet dich um Erlaubnis, deiner Machine Zugriff auf deine Sheets- und Slides-Dateien zu geben. Sie kann diese nicht ändern.
 
-Danach liest deine Machine auch eine Google-Sheets- oder Slides-Datei, auf die in den Nachrichten einer Aufgabe verlinkt wird oder die du in den Chat der Aufgabe einfügst. Sie tut das nur, während sie an der Aufgabe arbeitet:
+Danach liest deine Machine auch Google-Sheets- oder Slides-Dateien, die in den Nachrichten einer Aufgabe verlinkt oder in ihren Chat eingefügt wurden, aber nur während der Bearbeitung dieser Aufgabe:
 
-- Bei einem Sheet zuerst den verlinkten Tab oder die verlinkten Zellen, dann die anderen Tabs, bis zu 2.000 Zellen. Eine Formel wird als ihr Wert angezeigt. Ausgeblendete Tabs werden nur gelesen, wenn auf sie verlinkt wird oder darum gebeten wird.
-- Bei Slides den Text und die Sprechernotizen der Reihe nach. Bilder und Diagramme werden nicht gelesen.
+- Bei einem Sheet liest sie zuerst das verlinkte Tabellenblatt oder die verlinkten Zellen, danach die übrigen Tabellenblätter, bis zu 2.000 Zellen. Formeln werden als Werte angezeigt. Ausgeblendete Tabellenblätter werden nur gelesen, wenn auf sie verlinkt oder ausdrücklich danach gefragt wird.
+- Bei Slides liest sie den Text und die Sprechernotizen der Reihe nach. Bilder und Diagramme werden nicht gelesen.
 
 ### Sheets und Slides bearbeiten
 
-Sobald deine Machine sie lesen kann, kann sie auch ein Sheet oder eine Slides-Datei ändern, auf die in einer Aufgabe verlinkt wird oder die du in den Chat einfügst. Dabei geht sie wie bei einem Dokument vor: Sie bereitet die Änderung nur vor, **Änderungen prüfen** zeigt sie an und erst wenn du **Speichern** drückst, wird etwas geschrieben.
+Sobald deine Machine sie gelesen hat, kann sie auch eine Sheet- oder Slides-Datei ändern, die in einer Aufgabe verlinkt oder in ihren Chat eingefügt wurde. Dabei geht sie wie bei einem Dokument vor: Sie bereitet die Änderung nur vor, **„Änderungen prüfen“** zeigt sie an, und geschrieben wird erst, wenn du **„Speichern“** auswählst.
 
-Google erlaubt ihr, nur die Dateien zu ändern, die du für sie auswählst. Beim ersten Mal wird in der Aufgabe **Zugriff gewähren** angezeigt. Drücke die Schaltfläche, wähle die Datei im Google-Fenster aus, kehre dann zurück und drücke **Speichern**. Das musst du für jede Datei einmal tun.
+Google erlaubt ihr nur, die Dateien zu ändern, die du für sie auswählst. Beim ersten Mal wird in der Aufgabe **Zugriff gewähren** angezeigt. Wähle die Option aus, wähle die Datei im Google-Fenster aus, kehre dann zurück und wähle **Speichern**. Das musst du für jede Datei einmal tun.
 
-- In einem Sheet: neue Zellwerte in einem Tab, Zeilen unterhalb der letzten Zeile oder ein neuer Tab. Für jede Zelle werden vorher und nachher angezeigt. Werte werden als Text eingefügt. Eine Formel wird nur dann als Formel eingefügt, wenn die Aufgabe das vorgibt.
-- In Slides: Text auf einer Folie ersetzen, mit Vorher-nachher-Ansicht, oder eine neue Folie mit Titel und Text erstellen.
-- Sie schreibt nur in die Datei, so wie du sie gesehen hast. Wenn inzwischen jemand diese Zellen oder Folien geändert hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin.
+- In einem Sheet kann sie neue Zellwerte eintragen, Zeilen unter der letzten Zeile hinzufügen oder ein Tabellenblatt erstellen. Für jede Zelle wird der vorherige und der neue Wert angezeigt. Werte werden als Text eingetragen. Eine Formel wird nur dann als Formel eingetragen, wenn es in der Aufgabe so angegeben ist.
+- In Slides kann sie Text auf einer Folie ersetzen und vorher und nachher anzeigen oder eine neue Folie mit Titel und Text erstellen.
+- Sie schreibt nur in die Datei, so wie du sie gesehen hast. Wenn jemand in der Zwischenzeit die Zellen oder Folien geändert hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin.
 
 Formatierungen, Diagramme, Bilder sowie Excel- und PowerPoint-Dateien bleiben unverändert.
 
-Bei einer großen Datei gib im Chat an, welchen Tab, welche Zellen oder welche Folien du meinst. Wenn eine Datei nur für jemand anderen zugänglich ist, gelöscht wurde oder eine Excel- oder PowerPoint-Datei ist, weist dich die Aufgabe darauf hin. Ein Google-Drive-Link funktioniert genauso, wenn er zu einem Google Doc, Sheet oder einer Slides-Datei führt.
+Bei einer großen Datei gib im Chat an, welches Tabellenblatt, welche Zellen oder welche Folien du meinst. Wenn eine Datei nur für eine andere Person freigegeben, gelöscht oder eine Excel- oder PowerPoint-Datei ist, weist dich die Aufgabe darauf hin. Ein Google-Drive-Link funktioniert genauso, wenn er zu einem Google Doc, Sheet oder Slides führt.
 
 ## Google Docs auf deinem eigenen Computer
 
-Auf deinem eigenen Computer kann deine Machine ein neues Google Doc in einem dort angemeldeten Gmail-Konto erstellen, das bereits Zugriff auf Drive hat. Deine anderen Google Docs und deren Kommentare liest sie nicht. Unter **Dokumente und Dateien** wird Google Docs für dieses Konto angezeigt. Sie kann auch ein Dokument ändern, das sie dort für eine Aufgabe erstellt hat.
+Auf deinem eigenen Computer kann deine Machine in einem dort angemeldeten Gmail-Konto, das bereits Zugriff auf Drive hat, ein neues Google Doc erstellen. Deine anderen Google Docs und deren Kommentare liest sie nicht. Unter **Dokumente und Dateien** wird Google Docs für dieses Konto angezeigt. Sie kann auch ein Dokument ändern, das sie dort für eine Aufgabe erstellt hat.
 
-Sie liest außerdem eine Google-Sheets- oder Slides-Datei, auf die in einer Aufgabe verlinkt wird oder die du in den Chat einfügst, wenn dieses Google-Konto bereits Zugriff auf Drive, Sheets oder Slides hat. Google fragt sie nie nach weiteren Berechtigungen und sie ändert die Dateien dort nicht. Wenn Google den Zugriff ablehnt, aktiviere die Google-Sheets- oder Slides-API im eigenen Google-Projekt dieses Kontos.
+Sie liest außerdem Google-Sheets- oder Slides-Dateien, die in einer Aufgabe verlinkt oder in ihren Chat eingefügt wurden, wenn dieses Google-Konto bereits Zugriff auf Drive, Sheets oder Slides hat. Sie fragt Google nie nach weiteren Berechtigungen und ändert die Dateien dort nicht. Wenn Google den Zugriff verweigert, aktiviere die Google-Sheets- oder Slides-API im Google-Projekt dieses Kontos.
 
 ## Personen und Projekte
 
-Jedes gespeicherte Dokument zeigt auch, zu wem oder was es gehört:
+Bei jedem gespeicherten Dokument zeigt die Machine auch, wo es hingehört:
 
-- Auf der Seite der Person, der es gehört oder die es zuletzt bearbeitet hat, und auf der Seite ihrer Organisation. Deine Machine liest diese Namen direkt aus der Datei, nie aus den Angaben dazu, mit wem sie geteilt wurde.
-- Auf der Seite eines Projekts, wenn in dessen Nachrichten ein Link zum Google Doc steht oder der Titel des Dokuments dem Projektnamen entspricht. Word-Dateien werden nur anhand ihres Titels einem Projekt zugeordnet.
-- In der Vorbereitung einer Aufgabe, wenn es in der Aufgabe um diese Personen oder dieses Projekt geht.
+- Auf der Seite der Person, der das Dokument gehört oder die es zuletzt bearbeitet hat, und auf der Seite ihrer Organisation. Deine Machine liest diese Namen direkt aus der Datei, nie aus der Liste der Personen, mit denen sie geteilt wurde.
+- Auf der Projektseite, wenn in den Nachrichten des Projekts auf das Google Doc verlinkt wird oder der Titel des Dokuments dem Projektnamen entspricht. Word-Dateien werden nur anhand ihres Titels einem Projekt zugeordnet.
+- Bei der Vorbereitung einer Aufgabe, wenn es in der Aufgabe um diese Personen oder dieses Projekt geht.
 
-Auf der Seite eines Datensatzes werden sie unter **Dokumente** aufgelistet, beginnend mit der zuletzt bearbeiteten Datei. Jede Datei wird in Google Docs oder Word geöffnet.
+Auf der Seite eines Eintrags werden die Dokumente unter **Dokumente** aufgeführt, mit der neuesten Bearbeitung zuerst. Jedes Dokument lässt sich in Google Docs oder Word öffnen.
 
-Ein persönliches Dokument wird nie auf einer Arbeitsseite angezeigt und erreicht nie eine Aufgabe aus dem Bereich Arbeit. Ein Dokument aus dem Bereich Arbeit wird nie auf einer persönlichen Seite angezeigt. Dokumente erscheinen nicht im Graph deines Teams.
+Ein privates Dokument wird nie auf einer Seite aus dem Bereich Arbeit angezeigt und gelangt nie in eine Aufgabe aus diesem Bereich. Ein Dokument aus dem Bereich Arbeit wird nie auf einer privaten Seite angezeigt. Dokumente werden nicht in den Graph deines Teams aufgenommen.
 
-## Arbeit oder privat
+## Arbeit oder Privat
 
-Die Dokumente übernehmen die Kennzeichnung Arbeit oder Privat ihrer Verbindung, wie bei E-Mails. Dokumente aus dem Bereich Arbeit können gemäß deinen [Freigaberegeln](sharing-rules.md) in den Graph deines Teams gelangen. Persönliche Dokumente gelangen nie dorthin.
+Die Machine ordnet ein Dokument wie E-Mails der Kennzeichnung Arbeit oder Privat seiner Verbindung zu. Dokumente aus dem Bereich Arbeit können gemäß deinen [Freigaberegeln](sharing-rules.md) in den Graph deines Teams gelangen. Private Dokumente werden nie dort aufgenommen.
 
-## Verbindung trennen
+## Verbindung entfernen
 
-Öffne **Verbindungen**, dann Microsoft OneDrive oder Google Docs, **Details** und **Trennen**. Deine Machine beendet das Lesen. Bereits übernommene Inhalte bleiben erhalten. Auf einer gehosteten Machine öffnet **Trennen ↗** deine Einrichtungsseite, auf der die Anmeldung gespeichert ist.
+Öffne **Verbindungen**, dann Microsoft OneDrive oder Google Docs, **Details** und **Trennen**. Die Machine liest dann keine neuen Inhalte mehr. Bereits übernommene Inhalte bleiben erhalten. Auf einer gehosteten Machine öffnet **Trennen ↗** deine Einrichtungsseite, auf der die Anmeldung gespeichert ist.
