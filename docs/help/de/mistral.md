@@ -1,32 +1,32 @@
 ---
 title: Mistral
 area: connections
-summary: Lass deine Machine mit den Modellen von Mistral laufen, mit einem API-Schlüssel von Mistral. Le Chat Pro enthält API-Guthaben.
+summary: Nutze deine Machine mit Mistrals Modellen und einem API-Schlüssel von Mistral. Le Chat Pro enthält API-Guthaben.
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 5d782f28fb69efef
+translated: 6b4229375288ec7f
 ---
-## Wofür es gedacht ist
+## Wofür
 
-Mistral ist ein europäischer KI-Anbieter. Mit einem API-Schlüssel von Mistral liest deine Machine und schreibt Entwürfe mit den Modellen von Mistral. The Machine hat keine eigene KI: Die Anfragen gehen direkt an Mistral, unter deinem Konto und deren Bedingungen.
+Mistral ist ein europäischer KI-Anbieter. Mit einem Mistral-API-Schlüssel liest deine Machine Mails und erstellt Entwürfe mit Mistrals Modellen. The Machine hat keine eigene KI: Anfragen gehen direkt an Mistral, über dein Konto und gemäß deren Bedingungen.
 
-## Einen Schlüssel holen
+## API-Schlüssel erstellen
 
-Mistral hat keine Anmeldung für andere Apps, deshalb läuft es mit einem API-Schlüssel. Öffne in der [Mistral-Konsole](https://console.mistral.ai/) API keys und erstelle einen. Le Chat Pro enthält jeden Monat API-Guthaben; danach rechnet Mistral nach Nutzung ab.
+Mistral bietet keine Anmeldung für andere Apps an. Deshalb brauchst du einen API-Schlüssel. Öffne in der [Mistral-Konsole](https://console.mistral.ai/) den Bereich für API-Schlüssel und erstelle einen. Le Chat Pro enthält monatliches API-Guthaben. Danach stellt Mistral die Nutzung in Rechnung.
 
 ## Verbinden
 
-Öffne auf einer gehosteten Machine deine Einrichtungsseite, gehe zu Deine KI und öffne **Andere KI-Dienste**. Wähle Mistral als Anbieter, füge den Schlüssel ein und tippe auf **Schlüssel speichern**. Deine Machine probiert den Schlüssel zuerst mit einer winzigen Anfrage. Ein falscher Schlüssel zeigt sich sofort, und nichts wird gespeichert.
+Öffne auf einer gehosteten Machine deine Einrichtungsseite, gehe zu „Deine KI“ und öffne **Weitere KI-Dienste**. Wähle Mistral als Anbieter aus, füge den Schlüssel ein und tippe auf **Schlüssel speichern**. Der Schlüssel wird zuerst von Mistral überprüft. Danach testet deine Machine ihn mit einer winzigen Anfrage. Bei einem ungültigen Schlüssel wird dort eine Fehlermeldung angezeigt, und es wird nichts gespeichert.
 
-Mistral Large wird das Hauptmodell. Mistral Small ist auch da, als günstigere Wahl für Chats oder als Fallback.
+Mistral Large wird zum Hauptmodell. Mistral Small ist ebenfalls verfügbar, als günstigere Option für Chats oder als Ausweichmodell.
 
-Auf deinem eigenen Computer: siehe den [Modell-Leitfaden](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Auf deinem eigenen Computer findest du weitere Informationen in der [Anleitung zu Modellen](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
 
 ## Nutzung
 
-**Einstellungen**, **Modell** zeigt „Nutzt deinen Mistral-API-Schlüssel“. Ein API-Schlüssel hat keine Nutzungslimits, deshalb pausiert Hintergrundarbeit nie dafür. Siehe [Modell](model.md).
+Unter **Einstellungen** steht bei **Modell** „Verwendet deinen Mistral-API-Schlüssel“. Ein API-Schlüssel hat keine Nutzungslimits. Deshalb wird die Hintergrundarbeit nie unterbrochen. Weitere Informationen findest du unter [Modell](model.md).
 
 ## Entfernen
 
-Drücke auf deiner Einrichtungsseite unter Deine KI bei Mistral in **Schlüssel** auf **Entfernen**. Der Schlüssel wird von deiner Machine gelöscht, und wenn Mistral dein Hauptmodell war, übernimmt ein anderes verbundenes Modell. Um den Schlüssel selbst zu widerrufen, lösche ihn in der Mistral-Konsole.
+Tippe auf deiner Einrichtungsseite unter „Deine KI“ neben Mistral unter **Schlüssel** auf **Entfernen**. Der Schlüssel wird von deiner Machine gelöscht. Wenn Mistral dein Hauptmodell war, übernimmt ein anderes verbundenes Modell. Um den API-Schlüssel selbst zu widerrufen, lösche ihn in der Mistral-Konsole.
