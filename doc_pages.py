@@ -37,9 +37,9 @@ edit) comes in as its own docs.* event, as before.
 - Scopes: the ones the connection already has (drive.readonly, or drive.file and documents.readonly for Google;
   Files.Read.All for Microsoft). With drive.file only, Google shows the documents this app made.
 - A Fleet-shared connection brings in no documents: its owner's own Machine does.
-- Behind the `doc_pages` config flag (enabled, off by default): off, no document's text is read, kept, backfilled or
-  embedded, and Docs syncs as it did before (comments, shares, suggested edits, reads on demand). Turned off after it
-  was on, the kept text goes, RETIRE_DOCS a sync (retire)."""
+- On for every Machine; `doc_pages: false` in the config turns it off (enabled): then no document's text is read,
+  kept, backfilled or embedded, and Docs syncs comments, shares, suggested edits and reads on demand only. Turned off
+  after it was on, the kept text goes, RETIRE_DOCS a sync (retire)."""
 import datetime as dt
 import json
 
@@ -67,8 +67,8 @@ STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'reconcile')  # this modul
 
 
 def enabled(config):
-    """Whether this Machine keeps its Google Docs' and Word files' text: the `doc_pages` flag, off by default."""
-    return isinstance(config, dict) and config.get('doc_pages') is True
+    """Whether this Machine keeps its Google Docs' and Word files' text: on unless the `doc_pages` flag is set to false."""
+    return isinstance(config, dict) and config.get('doc_pages') is not False
 
 
 def retire(store, account, now):

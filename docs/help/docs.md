@@ -3,7 +3,7 @@ title: Microsoft OneDrive
 area: connections
 summary: Comments, mentions and tracked changes on your Word files in OneDrive. New docs and edits wait for your OK.
 covers: connector:docs
-code: connectors/docs.py, google_files.py, google_links.py, machine/app/docs.py, doc_writes.py, next_actions.py, onboarding.py
+code: connectors/docs.py, doc_pages.py, google_files.py, google_links.py, machine/app/docs.py, doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
 ---
 ## What it reads
@@ -12,8 +12,24 @@ site: Sign in with Microsoft
 
 - Comments and replies on your Word files, and comments there that mention you.
 - Tracked changes in your Word files.
+- The text of the Word files in your own OneDrive, kept as knowledge (below).
 
 The first sync goes back 7 days. Each item links to the people and projects in your [Graph](graph.md). A comment that needs you becomes a to-do.
+
+## What it keeps
+
+Your Machine keeps the text of your docs, so it knows what's in them when it works on a to-do. There's nothing to turn on.
+
+- From Microsoft OneDrive: the Word files in your own OneDrive.
+- From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive.
+
+It keeps them current: an edit comes in once the doc has been still for about 15 minutes. Older docs come in too, a few at a time, after the first sync.
+
+Your Search finds them. A to-do's work uses only docs from its own area, Work or Personal. A doc never becomes a to-do by itself.
+
+When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine.
+
+Word files others share with you, docs in shared drives, Sheets, Slides and PDFs aren't kept. Your Machine reads them only when a to-do needs them.
 
 ## Files others share with you
 
@@ -78,7 +94,7 @@ Then your Machine:
 
 With more than one Google Docs connection in a to-do's area, it reads and changes a file through one that can open it and may change it.
 
-It doesn't search your Drive. It sees comments, shares and suggestions only on docs it made. More would need access to your whole Drive, which it doesn't ask for.
+It keeps the text of the docs you picked for it and the docs it made, as above. It doesn't search the rest of your Drive. It sees comments, shares and suggestions only on docs it made. More would need access to your whole Drive, which it doesn't ask for.
 
 ## Google Sheets and Slides
 
