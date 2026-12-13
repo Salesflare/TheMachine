@@ -14,7 +14,8 @@ fallback in OpenClaw's config, or a model of another provider the Gateway lists)
 look then runs on the first one that answers (App.first_look_model).
 
 The check is stored as the milestone `model_check`: {model, ok, at, error, limit ('quota' or 'limit' when the provider
-said so: limit), stamp, failed (failures in a row), fallback, fallback_at}. A check stopped at a usage limit is the
+said so: limit), free_tier (a limit a free-tier key explains: free_tier), stamp, failed (failures in a row), fallback,
+fallback_at}. A check stopped at a usage limit is the
 owner's state, not a bug: it stays out of the error reports and says it lifts by itself (an account out of credits:
 add credits); it is checked again on the same rounds, so the first look starts within minutes of the reset. Read by the hosted agent for the setup page (health `model.check`).
 
@@ -60,6 +61,11 @@ QUOTA = re.compile(r'insufficient_quota|insufficient (?:credits|balance|funds)|o
 USAGE_LIMIT = re.compile(r'usage limit|(?:reached|hit) (?:your|the) [a-z0-9 -]*limit|limit (?:reached|exceeded)|insufficient_quota|'
                          r'quota exceeded|in cooldown|out of (?:credits|usage)', re.I)
 RATE_LIMIT = re.compile(r'rate.?limit|\b429\b|needs a short break|asking us to slow down|usage-limit error', re.I)
+# A key on its provider's free tier (Gemini's 429 names the quota, e.g. generate_content_free_tier_requests or
+# ...PerModel-FreeTier): limits too low for The Machine that waiting never fixes, only billing or another AI does
+# (check's free_tier). FREE_TIER_NAME turns the quota's long name into these words before SECRET would take it out.
+FREE_TIER = re.compile(r'free[ _-]?tier', re.I)
+FREE_TIER_NAME = re.compile(r'[\w./-]*free[_-]?tier[\w-]*', re.I)
 # A request too long for the model ("max tokens", "context length ... limit exceeded"): no wait makes it fit
 TOO_LONG = re.compile(r'max(?:imum)?[ _](?:output[ _])?tokens|context[ _](?:length|window)', re.I)
 # A sign-in the provider refused: preparation-run.mjs REASONS reads a run's failure as auth_failed by the same words
@@ -95,8 +101,11 @@ def short_error(text):
     """A provider's error for Details: its first lines, at most ERROR_CHARS, with anything like a key taken out."""
     text = ANSI.sub('', str(text or ''))
     text = ' '.join(line.strip() for line in text.splitlines() if line.strip())
-    text = SECRET.sub('…', text)
-    return text[:ERROR_CHARS].rstrip() or None
+    text = SECRET.sub('…', FREE_TIER_NAME.sub('free tier', text))
+    short = text[:ERROR_CHARS].rstrip()
+    if FREE_TIER.search(text) and not FREE_TIER.search(short):  # Gemini names the quota last, past the cut
+        short = short[:ERROR_CHARS - 12].rstrip() + ' (free tier)'
+    return short or None
 
 
 def _error(data, stderr):
@@ -139,6 +148,16 @@ def limit(error):
     if TOO_LONG.search(text):
         return None
     return 'limit' if USAGE_LIMIT.search(text) or RATE_LIMIT.search(text) else None
+
+
+def free_tier(found, model):
+    """A failed check at a limit that a free tier explains: the provider's words name it (FREE_TIER), or a Gemini API
+    key (google/; a Gemini sign-in is google-gemini-cli/) hit a rate limit on one tiny call. OpenClaw rewords Gemini's
+    long 429 ("needs a short break"), so its words alone miss most, and a Gemini key that can't take one tiny call can't
+    keep up anyway. Out of credits ('quota') says to add credits instead."""
+    if found.get('ok') is not False or found.get('limit') != 'limit':
+        return False
+    return bool(FREE_TIER.search(found.get('error') or '')) or str(model or '').startswith('google/')
 
 
 def plan_full(found, status, at=None):
@@ -347,7 +366,13 @@ def check(found, config, model, now_text, run=None, status=None):
     """The main model's check, made now: the new state to save. A failure's limit (limit_note, with the plan's windows in
     `status`) is kept with it: the dashboard and the health report (the setup page) read that one."""
     ok, error = (run or probe)(config, None)
-    failed = 0 if ok else (int(found.get('failed') or 0) + 1 if found and found.get('model') == model and not found.get('ok') else 1)
+    same = bool(found) and found.get('model') == model and not found.get('ok')
+    if not ok and error == NOT_REACHED[0] and same and limit(found.get('error')):
+        # A key at its provider's limit, a free-tier Gemini key above all, often runs out the clock instead of saying
+        # so: the limit it said last still holds (its words kept), so the limit banner and Needs you stay and no error
+        # report is made for what is the owner's limit (2026-12: such checks alternated limit and timeout)
+        error = found['error']
+    failed = 0 if ok else (int(found.get('failed') or 0) + 1 if same else 1)
     out = {'model': model, 'ok': ok, 'at': now_text, 'stamp': sign_in_stamp(config), 'failed': failed}
     if error:
         out['error'] = error
@@ -357,6 +382,8 @@ def check(found, config, model, now_text, run=None, status=None):
             out['oauth_epoch'] = oauth_epoch(found, provider)
         if not oauth_signed_out(config, out, model):
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
+            if free_tier(out, model):
+                out['free_tier'] = True  # Needs you says to use a key with billing on, or Included AI
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):

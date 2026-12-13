@@ -190,7 +190,8 @@ class FirstLookApp:
             status = getattr(self, 'model_status', None)
             return {**out, 'state': 'waiting', 'why': 'model_check',
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
-                        **({'limit': found['limit']} if found.get('limit') else {}), **model_check.plan_note(found, status)} if failed else {})}
+                        **({'limit': found['limit']} if found.get('limit') else {}), **({'free_tier': True} if found.get('free_tier') else {}),
+                        **model_check.plan_note(found, status)} if failed else {})}
         if not quick_done and sources:
             recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
                                 (SET_ASIDE_AFTER, (current - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat(), *sources)).fetchone()[0]

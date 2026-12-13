@@ -10,8 +10,13 @@ const aiConnecting=()=>{const live=state.review_live;return state.manage_url&&st
 const setupLine=()=>{const ai=aiConnecting();return ai?t('Connecting {}…',ai):t(SETUP_LINE)};
 const setupStep=()=>{const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
  if(why==='model'&&aiConnecting())return null;
- if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'?null:{url:state.manage_url+'#model',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
+ if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier?null:{url:state.manage_url+'#model',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
  return why==='model'?{url:state.manage_url+'#model',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:state.manage_url+'#google',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
+// A key whose limits are too low (model_check.free_tier: a free-tier key, its check and reviews stopped at the limit):
+// waiting never helps, so say what does. Hosted: the account's AI step, with Use Included AI beside it (shell-ai-offer.js);
+// self-hosted: Settings, Model. In the phone app without the billing part.
+const aiFreeText=()=>t(self.NO_BUY?'Your AI key keeps hitting its limits, as free-tier keys do.':'Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.');
+const aiFreeItem=()=>state.model_pause?.free_tier&&!setupStep()?{home:'health',stay:1,text:aiFreeText(),...state.manage_url?{url:state.manage_url+'#model',action:'Pick your AI'}:{tab:'model',action:'Show'}}:null;
 const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.action}:state.manage_url?{url:state.manage_url+'#turn-on',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
 // Whose sign-in a source's sign-in problem is: Google (Gmail, Calendar) or Microsoft (Outlook and its calendar), else ''
 const accountOf=c=>c.error==='docs_not_connected'?'':/google_signin_expired/.test(c.error||'')||['gmail','calendar'].includes(c.service)?'Google'
@@ -25,6 +30,7 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  // share one sign-in), so one Reconnect restores them all
  const who=accountOf(c),key=who&&who+'|'+(c.email||c.display_name||c.id),same=key&&items.find(i=>i.key===key);if(same)continue;
  items.push({home:'health',conn:1,key,text:/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,c.email||c.display_name||c.id):c.error==='docs_not_connected'?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?(c.error==='docs_not_connected'?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
+const free=aiFreeItem();if(free)items.unshift(free);
 if(state.skills?.waiting)items.push({home:'settings:skills',text:state.skills.waiting===1?'A skill waits for you to read it.':`${state.skills.waiting} skills wait for you to read them.`,tab:'skills',action:'Show'});
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
@@ -41,4 +47,4 @@ const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?
 // Settings › Skills); never on every tab, and never stacked over another tab's own notice
 function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab;let n=0;
  for(const li of box.querySelectorAll('li')){const on=tab==='inbox'||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
-$('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(b.dataset.show==='skills'){showSettings('skills');return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};
+$('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(['skills','model'].includes(b.dataset.show)){showSettings(b.dataset.show);return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};

@@ -79,6 +79,48 @@ class Limit(unittest.TestCase):
         self.assertEqual(mc.AUTH.pattern, auth)
 
 
+class FreeTier(unittest.TestCase):
+    """2026-12: a hosted Machine on a free-tier Gemini key: its checks alternated a rate limit and a timeout, reviews
+    waited at the limit over and over, and nothing said that waiting would never help: a key with billing, or Included
+    AI, does."""
+    GEMINI = 'google/gemini-test'
+    # Gemini's words without its rate-limits link: a link through a docs folder reads to test_select as a doc this test opens
+    WORDS = ('Gemini API error (429 Too Many Requests): {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": '
+             '"You exceeded your current quota, please check your plan and billing details. To monitor your current usage, '
+             'head to: https://ai.dev/usage?tab=rate-limit. * Quota exceeded for metric: '
+             'generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-test"}}')
+
+    def check(self, answer, found=None, model=GEMINI):
+        return mc.check(found, {}, model, '2026-12-13T10:00:00+00:00', run=lambda config, model: answer)
+
+    def test_the_quota_name_survives_as_free_tier_words_within_the_cut(self):
+        error = mc.short_error(self.WORDS)
+        self.assertLessEqual(len(error), mc.ERROR_CHARS)
+        self.assertIn('free tier', error)
+        self.assertNotIn('generate_content_free_tier_requests', error)
+        self.assertEqual(mc.limit(error), 'limit')
+
+    def test_a_free_tier_limit_is_marked_by_its_words_or_on_a_gemini_key(self):
+        error = mc.short_error(self.WORDS)
+        self.assertTrue(self.check((False, error), model='openai/gpt-test')['free_tier'])
+        # OpenClaw's rewording of Gemini's 429: on a Gemini key that is the free tier too
+        self.assertTrue(self.check((False, '⚠️ The AI service needs a short break. Please try again in ~60 min.'))['free_tier'])
+        for answer, model in (((False, 'Rate limit reached. Try again in 20s.'), 'openai/gpt-test'),  # a paid key's hiccup
+                              ((False, 'insufficient_quota'), self.GEMINI),  # out of credits: add credits
+                              ((False, 'Rate limit reached.'), 'google-gemini-cli/gemini-test'),  # a sign-in, not a key
+                              ((False, '401 Unauthorized'), self.GEMINI), ((True, None), self.GEMINI)):
+            self.assertNotIn('free_tier', self.check(answer, model=model), (answer, model))
+
+    def test_a_timeout_after_a_limit_keeps_the_limit(self):
+        first = self.check((False, 'needs a short break'))
+        timed_out = self.check((False, mc.NOT_REACHED[0]), first)
+        self.assertEqual((timed_out['error'], timed_out['limit'], timed_out['failed']), ('needs a short break', 'limit', 2))
+        self.assertTrue(timed_out['free_tier'])
+        # a timeout with no limit before it stays a timeout, and so does one after a check of another model
+        self.assertNotIn('limit', self.check((False, mc.NOT_REACHED[0]), self.check((False, 'boom'))))
+        self.assertNotIn('limit', self.check((False, mc.NOT_REACHED[0]), {**first, 'model': 'google/other'}))
+
+
 class Probe(unittest.TestCase):
     def test_one_fixed_prompt_and_the_providers_own_error_without_keys(self):
         seen = []
@@ -339,6 +381,20 @@ class Check(unittest.TestCase):
         self.assertEqual(self.look(1.1)['state'], 'due')
         with self.store.connect() as db:
             self.assertNotIn('limit', a.first_cards_report(db, self.app.config['accounts'])['model_check'])
+
+    def test_a_free_tier_limit_reaches_the_first_look_and_stays_out_of_the_error_reports(self):
+        import error_feed
+        with self.assertLogs(a.LOG, 'INFO') as logs:
+            self.checked(StandIn(main=(False, mc.short_error(FreeTier.WORDS))))
+        self.assertIn('model check usage limit', '\n'.join(logs.output))
+        look = self.look()
+        self.assertEqual((look['limit'], look['free_tier']), ('limit', True))
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, mc.NOT_REACHED[0])), 1.1)  # ran out the clock at the limit
+        self.assertTrue(self.look(1.1)['free_tier'])
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
 
     def test_out_of_credits_is_told_apart_from_a_limit_and_still_reported(self):
         import error_feed
