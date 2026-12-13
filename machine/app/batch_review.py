@@ -21,6 +21,8 @@ through the history, project organizations to check, roles to find for people on
 roles run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
 as before. A claim only an agent turn can take, seen when it is read before any call (a body too long to read whole
 here, context that leaves too little room for messages: HandOver), goes to an agent turn in the same run, no failure.
+Once an agent turn ended ok without finishing it (review_loop.UNFINISHED), a body too long goes to no agent turn again:
+the claim is reviewed here and that message deferred (review_loop.py).
 Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
 reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the
@@ -60,6 +62,7 @@ import run_record
 import run_stamp
 import shared_graph
 from machine import model_reply
+from machine.app import review_loop
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import batch_prompt, follow_up, instructions
@@ -440,8 +443,10 @@ class BatchReviewApp:
                 offset = got.get('next_row_offset')
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         unread, never = self.batch_whole_bodies(views, accounts)
-        if never:
+        if never and claim.get('last_error') != review_loop.UNFINISHED:
             raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
+        if never:  # an agent turn had this claim and ended without finishing it: those are deferred, the rest reviewed here
+            LOG.info('batch review defers bodies an agent turn left unread count=%s', len(never))
         status = self.action('status', {'_review_session': session})
         first_look = self._batch_first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
@@ -450,7 +455,8 @@ class BatchReviewApp:
         room = PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context))  # for messages, in every call
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
-        return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room)
+        return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room,
+                    never=never)
 
     def batch_review_claim(self, run_id, session, model, read, used=None):
         if read is None:
@@ -461,6 +467,9 @@ class BatchReviewApp:
         deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
         answers = Answers(used)
         answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
+        # one that can't be read whole here, after an agent turn left it unread: deferred, so it is set aside after
+        # SET_ASIDE_AFTER until it changes, never claimed run after run (review_loop.py)
+        answers.defer |= set(read.get('never') or ())
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         views = [v for v in views if v.get('id') not in unread]
         for n, part in enumerate(chunks(views, size=self.batch_size(), chars=min(BATCH_CHARS, room))):
@@ -653,22 +662,22 @@ class BatchReviewApp:
 
     def batch_whole_bodies(self, views, accounts):
         """The rest of clipped bodies, read with events page by page (body_offset) as an agent turn does, within
-        CLIPPED_CHARS for the claim: (the ids of those still not read whole for want of room, whether one can't be read
-        whole here at all: longer than CLIPPED_CHARS, or a read failed)."""
-        room, unread, never = CLIPPED_CHARS, set(), False
+        CLIPPED_CHARS for the claim: (the ids of those still not read whole for want of room, the ids of those that can't
+        be read whole here at all: longer than CLIPPED_CHARS, or a read failed)."""
+        room, unread, never = CLIPPED_CHARS, set(), set()
         for view in views:
             if not view.get('body_clipped') or not isinstance(view.get('id'), int):
                 continue
-            body, offset, whole, start = '', 0, False, room
+            body, offset, whole, start, bad = '', 0, False, room, False
             while room > 0:
                 try:
                     found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']], 'body_offset': offset}).get('events') or []
                 except ValueError:
-                    never = True
+                    bad = True
                     break
                 piece = found[0].get('body') if found and isinstance(found[0].get('body'), str) else ''
                 if not piece or len(piece) > room:
-                    never = never or not piece
+                    bad = not piece
                     break
                 body, room = body + piece, room - len(piece)
                 more = found[0].get('body_next_offset') if found[0].get('body_clipped') else None
@@ -676,7 +685,7 @@ class BatchReviewApp:
                     whole = True
                     break
                 if more != offset + len(piece):
-                    never = True
+                    bad = True
                     break
                 offset = more
             if whole:
@@ -686,5 +695,6 @@ class BatchReviewApp:
             else:
                 room = start  # what it read of it is not shown: the room goes to the next
                 unread.add(view['id'])
-                never = never or int(view.get('body_chars') or 0) > CLIPPED_CHARS
+                if bad or int(view.get('body_chars') or 0) > CLIPPED_CHARS:
+                    never.add(view['id'])
         return unread, never
