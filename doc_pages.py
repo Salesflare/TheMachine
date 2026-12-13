@@ -12,6 +12,10 @@ edit) comes in as its own docs.* event, as before.
 - Which documents: Google Docs the owner owns, that were shared with them, or that they edited last. Never one in a
   shared drive (driveId): losing a drive's membership names none of its files, so such a doc stays an on-demand read
   (keeping it is a follow-up). Sheets, Slides and PDFs stay readable on demand only (read_text).
+- People: who owns a Google Doc and who edited it last (the file's owners and lastModifyingUser, from the read the text
+  comes with), or who edited a Word file last (lastModifiedBy), the owner left out, as the event's `people`: the Graph
+  links the document to them (graph.touches) and through them to their organization; doc_links.py to projects. Never a
+  sharer's list: no permissions are read.
 - Gone: a document deleted, trashed or no longer shared with the owner (Drive's changes say removed: deletion or lost
   access), or refused when read (404, 410, or Google's 403 for that file, never a quota's; in the live sync, history or
   a run's own read, machine/app/docs.py) is purged (purge): a tombstone for its text and for every other event of that
@@ -94,12 +98,47 @@ def stamp(value):
     return found if found.tzinfo else found.replace(tzinfo=dt.timezone.utc)
 
 
-def page(account, provider, file_id, title, at, text, link, owned):
-    """A document's text as its docs.page event: context (reviewed), never news."""
+def google_people(info):
+    """Who owns a Google Doc and who edited it last, from the file's own fields (owners, lastModifyingUser: the
+    drive.readonly read the text comes with), never a sharer's list: [{'email', 'name', 'role'}], the owner left out."""
+    found = [(o, 'owner') for o in (info.get('owners') or [])[:1]] + [(info.get('lastModifyingUser'), 'editor')]
+    return person_list((p.get('emailAddress'), p.get('displayName'), role) for p, role in found if isinstance(p, dict) and not p.get('me'))
+
+
+def microsoft_people(item):
+    """Who edited a Word file in the owner's own OneDrive last (the item's lastModifiedBy), when Graph gives an address."""
+    by = item.get('lastModifiedBy') if isinstance(item.get('lastModifiedBy'), dict) else {}
+    user = by.get('user') if isinstance(by.get('user'), dict) else {}
+    return person_list([(user.get('email'), user.get('displayName'), 'editor')])
+
+
+def graph_touches(m, owner):
+    """graph.touches for a document's own text: who owns it and who edited it last, by the address the file gives,
+    seen only (weight 0.1, like a Notion page); never the Machine's owner or a bulk address."""
+    from mail_senders import bulk  # noqa: PLC0415
+    emails = [str(p.get('email') or '').lower() for p in m.get('people') or () if isinstance(p, dict)]
+    names = [p.get('name') or None for p in m.get('people') or () if isinstance(p, dict)]
+    return [('email:' + e, n, 0.1, 'seen') for e, n in list(zip(emails, names))[:2] if '@' in e and not owner.mine(e) and not bulk(e)]
+
+
+def person_list(found):
+    """The people on a document by address (graph.touches docs.page links it to them): each address once."""
+    out, seen = [], set()
+    for email, name, role in found:
+        email = str(email or '').strip().lower()
+        if '@' in email and email not in seen:
+            seen.add(email)
+            out.append({'email': email, 'name': ' '.join(str(name or '').split())[:200], 'role': role})
+    return out
+
+
+def page(account, provider, file_id, title, at, text, link, owned, people=()):
+    """A document's text as its docs.page event: context (reviewed), never news. people: who owns it and who edited it
+    last besides the owner (google_people, microsoft_people), for the Graph."""
     text = str(text or '').strip()
     meta = {'provider': provider, 'file_id': file_id, 'doc_title': str(title or ''), 'owned': bool(owned),
             **({'source_url': link} if str(link or '').startswith('https://') else {}),
-            **({'truncated': True} if len(text) > TEXT_KEEP else {})}
+            **({'truncated': True} if len(text) > TEXT_KEEP else {}), **({'people': list(people)} if people else {})}
     return {'account_id': account['id'], 'source_id': 'page:' + file_id, 'kind': KIND, 'occurred_at': stamp(at).isoformat() if stamp(at) else str(at),
             'title': ' '.join(str(title or 'Untitled document').split())[:1000], 'body': text[:TEXT_KEEP],
             'metadata': meta, 'deleted': False, 'reviewed': True}
@@ -253,7 +292,7 @@ def read_google(store, source, account, q, at):
         if error.category == 'docs_text_unsupported':
             return []
         raise
-    return [page(account, 'google', q['id'], info.get('name'), q.get('at') or at, text, info.get('webViewLink'), q.get('owned'))]
+    return [page(account, 'google', q['id'], info.get('name'), q.get('at') or at, text, info.get('webViewLink'), q.get('owned'), google_people(info))]
 
 
 def history_page(docs, config, account, helpers, state, upper, target, store=None):
@@ -288,7 +327,7 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
                 continue
             raise
         events.append(page(account, 'google', f['id'], info.get('name') or f.get('name'), f.get('modifiedTime'), text,
-                           info.get('webViewLink') or f.get('webViewLink'), owned(f)))
+                           info.get('webViewLink') or f.get('webViewLink'), owned(f), google_people(info)))
     state['cursor'] = cursor
     return events, not cursor
 
@@ -323,7 +362,7 @@ def word(source, drive, item_id):
 def word_page(docs, account, file_id, item, data, at):
     """A Word file in the owner's own drive, as its event."""
     return page(account, 'microsoft', file_id, item.get('name'), item.get('lastModifiedDateTime') or at, docs.word_text(data),
-                item.get('webUrl'), True)
+                item.get('webUrl'), True, microsoft_people(item))
 
 
 def is_word(docs, item):
