@@ -626,7 +626,7 @@ function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.sig
   return html`<p class="muted conn-what">${line?span(line):c.docs_provider==='microsoft'?html`${span(c.what)} ${span('Replies stay drafts for you to post in Word.')}`:span(narrow?'Opens only docs linked in your mail and the docs it makes.':'Google Docs. Reads comments, mentions, suggestions and shares. Posts a reply only when you OK it.')}</p>${docsWrites(c)}`}
  if(c.service==='teams'){const m=c.teams_missing||{};return html`<p class="muted conn-what">${span(c.what)}${teamsMissing(m).map(l=>html` ${span(l)}`)}</p>${m.replies?html`<p class="note">${t('Reconnect to send replies.')} ${reconnectButton(c)}</p>`:''}`}
  const what=signals?span(c.what):'',act=span(CONN_ACTS[c.acts]);
- return what||act?html`<p class="muted conn-what">${what}${what&&act?' ':''}${act}</p>`:''}
+ return html`${what||act?html`<p class="muted conn-what">${what}${what&&act?' ':''}${act}</p>`:''}${c.slack_reconnect?html`<p class="note">${t('Reconnect to add reactions.')} ${reconnectButton(c)}</p>`:''}`}
 // Brings in signals and Can do things, a switch each under Details, on a connection that has both (assistant.py
 // connect_abilities), each in its kind's own words (c.ability_labels, abilities.labels: "Read mail"). A chat's replies
 // answer what it brings in, so there only Can do things has one.

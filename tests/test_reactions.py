@@ -161,6 +161,18 @@ class Send(unittest.TestCase):
             sender.react(action, '', ':fixture_wave:')
             self.assertEqual(call.call_args.args[2]['name'], 'fixture_wave')
 
+    def test_an_older_slack_sign_in_has_no_react_button_and_its_card_asks_to_reconnect(self):
+        account = {'id': 'slack', 'service': 'slack', 'transport': 'broker', 'user_id': 'U0123456', 'team_id': 'T0123456'}
+        self.assertFalse(reaction_send.slack_reconnect(account))  # scopes not known yet: nothing said
+        with patch('slack_api.cached_scopes', return_value={'chat:write', 'im:write'}):
+            self.assertEqual(reaction_send.mode(account, 'slack.message'), 'none')
+            self.assertTrue(reaction_send.slack_reconnect(account))
+            self.assertFalse(reaction_send.slack_reconnect({**account, 'transport': 'maton'}))
+            with patch.object(reaction_send, 'received', return_value=True):  # someone else's sign-in, shared with a Fleet
+                self.assertFalse(reaction_send.slack_reconnect(account))
+        with patch('slack_api.cached_scopes', return_value={'chat:write', 'reactions:write'}):
+            self.assertFalse(reaction_send.slack_reconnect(account))
+
     def test_teams_reacts_only_to_a_chat_message_with_the_existing_grant(self):
         account = {'id': 'demo-teams', 'service': 'teams'}
         row = {'kind': 'teams.message', 'body': 'The agenda is ready.'}

@@ -1191,12 +1191,14 @@ class ViewsStore(ConversationStore):
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':
+                from machine import reaction_send
                 channels = state.get('channels', [])
                 channel_health = {'conversations': len(channels),
                                   'conversations_collected': sum(bool(c.get('last_scan')) for c in channels),
                                   'deferred_threads': sum(bool(c.get('deferred_thread')) for c in channels),
                                   'conversation_errors': sum(bool(c.get('error')) for c in channels),
-                                  'first_import': slack_first_import_progress(state)}
+                                  'first_import': slack_first_import_progress(state),
+                                  **({'slack_reconnect': True} if reaction_send.slack_reconnect(account) else {})}
             if account.get('service') == 'salesflare':  # its round of accounts, what it set aside, Stop and Restart
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last

@@ -16,8 +16,9 @@ account over, history and all. Until the Slack app is in the Slack Marketplace, 
 the reader paces itself (sources/slack.py SLACK_LIMITS, the one place to change once it is approved).
 
 The user token's scopes (the control plane's cloud/slack_app.py USER_SCOPES) are what the reader and the Slack
-transport use, nothing more: read the conversations the owner is in, the people in them, and send messages the owner
-approved."""
+transport use, nothing more: read the conversations the owner is in, the people in them, send messages the owner
+approved, and add or remove the owner's own reaction when they press it (reactions:write, optional: a sign-in from
+before it has no react button, and its card asks to reconnect, machine/reaction_send.py slack_reconnect)."""
 from __future__ import annotations
 
 import http.client
