@@ -11,6 +11,7 @@ import ms_graph
 import parked_fixes
 from machine import bridge_wait
 from machine import system_logs
+from machine import update_watch
 from machine.sources.gateway import reply_evidence, telegram_request_key
 from timeutil import now
 from machine import todo_states
@@ -21,6 +22,9 @@ RECONNECT_KIND = 'machine.reconnect_ask'
 # A changed bridge the nightly update could not put in (machine/bridge_wait.py): an update's note like a set-aside fix,
 # shown and sourced the same way (no Redo it: its signal names no commit), told apart by its source_id
 BRIDGE_KIND, BRIDGE_SOURCE = 'machine.parked_fix', 'bridge-wait:'
+# The nightly update failed or the Machine is behind (machine/update_watch.py): an update's note too, one per stretch,
+# keyed by when it was last current
+UPDATE_KIND, UPDATE_SOURCE = 'machine.parked_fix', 'update:'
 RECONNECT_SOURCES = {'microsoft': 'outlook'}  # a sign-in's source under + Add, which a self-hosted Machine's Reconnect redoes
 
 
@@ -257,6 +261,23 @@ class MachineCardsStore:
                                       (BRIDGE_KIND, len(BRIDGE_SOURCE), BRIDGE_SOURCE)).fetchall():
                     close_by_itself(db, row['id'], 'The nightly update finished it.', stamp)
         return False
+
+    def update_watch_card(self, account_id, found):
+        """The owner's one to-do when the nightly update failed or the Machine is behind (machine/update_watch.py
+        check: `found`, or None when the update is fine), once per stretch without a current update; it closes itself
+        once the update is in. Returns whether one was made now."""
+        stamp = now()
+        with self.connect() as db:
+            open_ids = [r[0] for r in db.execute(
+                "SELECT s.id,e.source_id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
+                f"WHERE s.origin='machine' AND e.kind=? AND substr(e.source_id,1,?)=? AND s.status IN {todo_states.sql(todo_states.OPEN_UNPREPARED)}",
+                (UPDATE_KIND, len(UPDATE_SOURCE), UPDATE_SOURCE)).fetchall() if not found or r[1] != UPDATE_SOURCE + found['key']]
+            for sid in open_ids:
+                close_by_itself(db, sid, 'The nightly update is in.', stamp)
+        if not found:
+            return False
+        return self.machine_card(account_id, UPDATE_KIND, UPDATE_SOURCE + found['key'], *update_watch.card(found),
+                                 {k: found[k] for k in ('failed', 'behind', 'step', 'why')})
 
     def machine_fix_finding(self, db, suggestion_id):
         return machine_fix_finding(db, suggestion_id)

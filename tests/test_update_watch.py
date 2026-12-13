@@ -1,0 +1,138 @@
+"""Whether a self-hosted Machine's nightly update goes in (machine/update_watch.py): a failed update or a Machine behind
+brings the owner one to-do that closes itself once the update is in, and a content-free signature for the error
+reports, also with error reports off for the to-do."""
+import datetime as dt
+import json
+import subprocess
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+import error_feed
+import machine.main as machine_main
+from machine import update_watch
+from machine.app.workers import WorkersApp
+
+WHO = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+GATEWAY = {'id': 'openclaw-gateway', 'service': 'gateway'}
+NOW = dt.datetime(2026, 12, 13, 12, 0, tzinfo=dt.timezone.utc)
+
+
+def git(app, *args):
+    return subprocess.run(['git', *WHO, *args], cwd=app, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def ago(days):
+    return (NOW - dt.timedelta(days=days)).isoformat()
+
+
+class UpdateWatch(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.app = Path(tmp.name).resolve() / 'app'
+        self.app.mkdir()
+        git(self.app, 'init', '-q', '-b', 'main')
+        (self.app / 'app.py').write_text('one')
+        git(self.app, 'add', '.')
+        git(self.app, 'commit', '-qm', 'one')
+        self.store = machine_main.Store(Path(tmp.name) / 'a.sqlite')
+        self.config = {'accounts': [GATEWAY], 'app_dir': str(self.app)}
+
+    def state(self, **state):
+        (self.app / '.git' / update_watch.STATE).write_text(json.dumps(state))
+
+    def check(self, config=None):
+        return update_watch.check(config or self.config, self.app, NOW)
+
+    def test_a_current_machine_and_a_night_without_network_are_fine(self):
+        self.state(tried=ago(0.3), outcome='current', step='', current_at=ago(0.3))
+        self.assertIsNone(self.check())
+        self.state(tried=ago(0.3), outcome='failed', step='fetch', current_at=ago(2))
+        self.assertIsNone(self.check())  # no network one night: only once it is behind
+
+    def test_a_failed_update_is_told_right_away_with_its_step(self):
+        self.state(tried=ago(0.3), outcome='failed', step='verify', current_at=ago(1))
+        found = self.check()
+        self.assertEqual((found['failed'], found['behind'], found['step']), (True, False, 'verify'))
+        self.assertEqual(update_watch.signatures(found), [('UpdateFailed', 'update failed: verify')])
+        title, body, _ = update_watch.card(found)
+        self.assertIn('signature check', body)
+        self.assertNotIn('verify', body)
+
+    def test_behind_for_any_reason(self):
+        for outcome, step, why in (('busy', '', 'busy'), ('failed', 'fetch', 'fetch'), ('failed', 'install', 'install')):
+            with self.subTest(outcome=outcome, step=step):
+                self.state(tried=ago(0.3), outcome=outcome, step=step, current_at=ago(8))
+                found = self.check()
+                self.assertTrue(found['behind'])
+                self.assertEqual(found['why'], why)
+        self.state(tried=ago(8), outcome='current', step='', current_at=ago(8))  # no run since: off at night, timer gone
+        self.assertEqual(self.check()['why'], 'missed')
+
+    def test_a_machine_whose_update_never_ran_counts_from_its_release(self):
+        git(self.app, 'tag', 'release-20261201-1200')
+        self.assertEqual(self.check()['why'], 'missed')
+        git(self.app, 'tag', 'release-20261212-1200')  # updated by hand: current
+        self.assertIsNone(self.check())
+        git(self.app, 'tag', '-d', 'release-20261201-1200', 'release-20261212-1200')
+        self.assertIsNone(self.check())  # no release and no run: nothing to compare with
+
+    def test_nothing_when_the_update_is_off_hosted_or_not_from_git(self):
+        self.state(tried=ago(0.3), outcome='failed', step='install', current_at=ago(9))
+        self.assertTrue(self.check())
+        self.assertIsNone(self.check({**self.config, 'auto_update': False}))
+        self.assertIsNone(self.check({**self.config, 'manage_url': 'https://app.example.invalid/m'}))
+        self.assertIsNone(update_watch.check(self.config, self.app / 'nowhere', NOW))
+
+    def test_every_signature_is_one_an_error_report_may_carry(self):
+        for step in update_watch.STEPS + ('other',):
+            for why in update_watch.STEPS + ('other', 'busy', 'missed'):
+                for kind, message in update_watch.signatures({'failed': True, 'behind': True, 'step': step, 'why': why}):
+                    self.assertEqual(error_feed.normalize(message), message)
+                    self.assertTrue(error_feed.KIND.fullmatch(kind))
+
+    def step(self):
+        app = types.SimpleNamespace(config=self.config, store=self.store)
+        return WorkersApp.update_watch_step(app)
+
+    def todos(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute("SELECT title, status FROM suggestions ORDER BY rowid")]
+
+    def reports(self):
+        with self.store.connect() as db:
+            return [tuple(r) for r in db.execute('SELECT kind, message, location, count FROM error_feed ORDER BY kind')]
+
+    def test_one_to_do_and_one_report_per_failure_closed_once_the_update_is_in(self):
+        self.state(tried=ago(0.3), outcome='failed', step='install', current_at=ago(1))
+        self.step()
+        self.step()  # the next hour: no second to-do, no second count
+        [todo] = self.todos()
+        self.assertEqual((todo['title'], todo['status']), ('The update needs a look', 'pending'))
+        self.assertEqual(self.reports(), [('UpdateFailed', 'update failed: install', 'scripts/release.py:update', 1)])
+        self.state(tried=ago(0.1), outcome='failed', step='install', current_at=ago(1))  # failed again the next night
+        self.step()
+        self.assertEqual(self.reports()[0][3], 2)
+        self.assertEqual(len(self.todos()), 1)
+        self.state(tried=ago(0), outcome='current', step='', current_at=ago(0))
+        self.step()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+
+    def test_with_error_reports_off_the_owner_still_hears(self):
+        with self.store.connect() as db:
+            error_feed.set_on(db, False)
+        self.state(tried=ago(9), outcome='busy', step='', current_at=ago(9))
+        self.step()
+        self.assertEqual(len(self.todos()), 1)
+        self.assertEqual(self.reports(), [])
+
+    def test_it_leaves_other_update_notes_alone(self):
+        self.store.machine_card(GATEWAY['id'], 'machine.parked_fix', 'bridge-wait:x', 'Finish installing the last update', 'b', 's', {})
+        self.store.update_watch_card(GATEWAY['id'], None)
+        self.assertEqual([t['status'] for t in self.todos()], ['pending'])
+
+
+if __name__ == '__main__':
+    unittest.main()

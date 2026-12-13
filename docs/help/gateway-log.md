@@ -16,6 +16,8 @@ While a reply can still be retried or its delivery is uncertain, the alert stays
 
 On your own computer, Machine health can also bring you **Finish installing the last update**: one part of an update needs a short restart at night, and a few nights could not do it. Ask in its chat and The Machine finishes it. It closes by itself once that part is in.
 
+When the nightly update fails, or your Machine hasn't been up to date for over a week (the computer is off or asleep every night, something runs every night, or the update is switched off), you get one to-do, **The update needs a look**, with the reason, also with error reports off. Your version keeps working. Ask in its chat and The Machine looks into it. It closes by itself once the update is in.
+
 ## Fixes an update set aside
 
 When The Machine updates and one of its own fixes no longer fits the new version, the update sets that fix aside and goes on, so your Machine never stays on an old version. A to-do, **Redo a fix the update set aside**, names the fix.

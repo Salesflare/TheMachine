@@ -109,6 +109,35 @@ class Releases(unittest.TestCase):
         release.main(['update', '--tag', 'release-20261021-1200'])
         self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), good)
 
+    def test_each_update_notes_how_it_went_for_the_service(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        self.commit('two')
+        self.tag('release-20261021-1200')
+        self.commit('three, unsigned')
+        self.tag('release-20261021-1300', signed=False)
+        with self.assertRaises(SystemExit):
+            release.main(['update'])
+        self.assertEqual((state()['outcome'], state()['step'], state()['current_at']), ('failed', 'verify', None))
+        release.main(['update', '--tag', 'release-20261021-1200'])
+        self.assertEqual(state()['outcome'], 'current')
+        current = state()['current_at']
+        self.assertTrue(current)
+        with mock.patch.object(release, 'busy', return_value=True):
+            self.commit('four')
+            self.tag('release-20261021-1400')
+            release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['current_at']), ('busy', current))  # waits: still current as of then
+        (self.app / 'install.sh').write_text('#!/bin/sh\nexit 3\n')
+        (self.app / 'install.sh').chmod(0o755)
+        with mock.patch.object(release, 'busy', return_value=False):
+            with self.assertRaisesRegex(SystemExit, 'exit 3'):
+                release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['step'], state()['current_at']), ('failed', 'install', current))
+        run('git', 'remote', 'set-url', 'origin', str(self.tmp / 'gone'), cwd=self.app)
+        with self.assertRaises(SystemExit):
+            release.main(['update'])
+        self.assertEqual(state()['step'], 'fetch')
+
     def test_a_first_install_starts_from_the_newest_signed_release_not_main(self):
         good = self.commit('two')
         self.tag('release-20261021-1200')

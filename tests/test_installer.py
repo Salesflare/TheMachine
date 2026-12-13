@@ -1,6 +1,6 @@
 """install.sh / installer.py against a temporary HOME with stub openclaw and systemctl.
 Nothing here touches the real user's systemd, OpenClaw or data directory."""
-import builtins, json, os, re, shutil, socket, sqlite3, stat, subprocess, sys, tempfile, unittest
+import builtins, json, os, plistlib, re, shutil, socket, sqlite3, stat, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -1712,6 +1712,34 @@ exit 0
             ran.assert_not_called()
             self.assertFalse((paths.unit.parent / installer.UPDATE_TIMER).exists())
 
+    def test_a_mac_updates_itself_nightly_with_a_launchd_agent(self):
+        calls = []
+        ran = lambda args, **kw: calls.append(' '.join(map(str, args))) or subprocess.CompletedProcess(args, 0, '', '')
+        facts = {'python': sys.executable, 'service': True}
+        with mock.patch.object(installer.service, 'manager', return_value='launchd'), mock.patch.object(installer, 'run', ran), \
+                mock.patch.object(installer.service, 'home', return_value=self.home), mock.patch.object(installer, 'say'), \
+                mock.patch.dict(os.environ, {'XPC_SERVICE_NAME': ''}):
+            paths = installer.Paths(self.home)
+            agent = installer.service.definition_path(installer.UPDATE_UNIT, self.home)
+            self.assertTrue(installer.install_updates({}, facts, paths, start=True))
+            job = plistlib.loads(agent.read_bytes())
+            self.assertEqual(job['Label'], 'computer.themachine.update')
+            self.assertEqual(job['ProgramArguments'][1:], [str(ROOT / 'scripts' / 'release.py'), 'update', '--install'])
+            self.assertEqual(job['StartCalendarInterval'], {'Hour': 4, 'Minute': 0})  # launchd runs a slept-through night at wake
+            self.assertEqual((job['RunAtLoad'], job['KeepAlive']), (False, False))
+            self.assertTrue(any('bootstrap' in c and str(agent) in c for c in calls), calls)
+            calls.clear()
+            with mock.patch.dict(os.environ, {'XPC_SERVICE_NAME': 'computer.themachine.update'}):
+                installer.install_updates({}, facts, paths, start=True)  # the nightly run's own install: never unloads itself
+                self.assertFalse([c for c in calls if 'bootout' in c], calls)
+                installer.install_updates({'auto_update': False}, facts, paths, start=True)
+                self.assertFalse([c for c in calls if 'bootout' in c], calls)
+            self.assertFalse(agent.exists())
+            self.assertTrue(installer.install_updates({}, facts, paths, start=True))
+            self.assertIsNone(installer.install_updates({'auto_update': False}, facts, paths, start=True))
+            self.assertTrue(any('bootout' in c for c in calls), calls)
+            self.assertFalse(agent.exists())
+
     def test_uninstall_keeps_data_and_purge_removes_it(self):
         self.assertEqual(self.install('--no-start').returncode, 0)
         result = self.install('--uninstall')
@@ -1900,6 +1928,15 @@ class StagedSwapTest(unittest.TestCase):
         self.assertNotIn('plugins reload', calls)  # never a swap or reload inside a running Gateway
         self.assertLess(calls.index('assistant busy'), calls.index('systemctl --user stop openclaw-gateway.service'))
         self.assertIn('config set', calls)  # its conversation hooks are allowed while the Gateway is down too
+
+    def test_on_a_mac_openclaw_stops_and_starts_its_own_gateway_around_the_bridge(self):
+        with mock.patch.object(installer.service, 'manager', return_value='launchd'):
+            result, calls, said, stamped, state = self.staged(unit=None)
+        self.assertIs(result, True, said)
+        self.assertTrue(stamped)
+        steps = [c for c in calls if c.startswith(('gateway stop', 'gateway start', 'plugins'))]
+        self.assertEqual(steps, ['gateway stop', 'plugins install', 'plugins enable', 'gateway start'], calls)
+        self.assertFalse([c for c in calls if c.startswith('systemctl')], calls)
 
     def test_outside_the_quiet_hours_or_with_work_running_it_only_waits(self):
         for case in ({'hour': 14}, {'busy': [True]}, {'busy': [False, True]}):  # the last: work started during the index wait

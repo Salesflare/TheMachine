@@ -821,12 +821,59 @@ WantedBy=timers.target
     return service_text, timer_text
 
 
+UPDATE_AT = {'Hour': 4, 'Minute': 0}  # macOS: the launchd agent's time, as the timer's OnCalendar
+
+
+def update_agent_text(facts, paths):
+    """macOS: the daily signed update as a launchd agent, the same command and environment as the systemd unit. It
+    runs at 04:00; a night the Mac slept through runs when it wakes (launchd does that by itself)."""
+    return service.plist_text([facts.get('python') or sys.executable, str(ROOT / 'scripts' / 'release.py'), 'update', '--install'],
+                              workdir=ROOT, unit=UPDATE_UNIT, base=paths.home, calendar=UPDATE_AT,
+                              env={'PATH': service_path(facts), 'PYTHONUNBUFFERED': '1', 'HOME': str(paths.home),
+                                   'ASSISTANT_CONFIG': str(paths.config), 'OPENCLAW_WORKSPACE': str(paths.workspace)})
+
+
+def install_update_agent(config, facts, paths, start, wanted):
+    """install_updates on macOS: the launchd agent, loaded (it waits for its time), or removed when not wanted."""
+    path = service.definition_path(UPDATE_UNIT, paths.home)
+    inside = os.environ.get('XPC_SERVICE_NAME') == service.label(UPDATE_UNIT)  # this install runs from that job
+    if not wanted:
+        if path.exists():
+            if inside:  # unloading it would stop this run: disabled, it never loads again
+                run(['launchctl', 'disable', f'gui/{os.getuid()}/{service.label(UPDATE_UNIT)}'], timeout=15)
+            else:
+                service.disable_now(UPDATE_UNIT, run=run)
+            path.unlink(missing_ok=True)
+            say('Daily update: turned off')
+        return None
+    text = update_agent_text(facts, paths)
+    changed = not path.exists() or path.read_text() != text
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    if not start:
+        say('Daily update: written, not turned on (--no-start)')
+        return None
+    if inside or (not changed and service.loaded(UPDATE_UNIT, run=run)):
+        # loading it again stops the job that runs it: the update that runs this install (a changed agent is read at
+        # the next login or install by hand)
+        say('Daily update: signed releases only, every night')
+        return True
+    result = service.enable(UPDATE_UNIT, run=run)
+    say('Daily update: ' + ('signed releases only, every night (or when the Mac wakes after a missed night)' if result.returncode == 0
+                            else 'could not turn on: ' + (result.stderr or result.stdout).strip()[:300]))
+    return result.returncode == 0
+
+
 def install_updates(config, facts, paths, start):
-    """Self-hosted Linux installs from git: a daily timer that installs signed releases only (scripts/release.py
-    update --install). Off with "auto_update": false; hosted Machines and other installs get none."""
+    """Self-hosted installs from git: a daily job that installs signed releases only (scripts/release.py update
+    --install): a systemd timer on Linux (and inside WSL on Windows), a launchd agent on macOS. Off with
+    "auto_update": false; hosted Machines and other installs get none."""
     unit_dir = paths.unit.parent
-    wanted = (service.manager() == 'systemd' and facts.get('systemctl') and (ROOT / '.git').exists()
-              and not HOSTED_AGENT.exists() and config.get('auto_update', True) is not False)
+    wanted = ((ROOT / '.git').exists() and not HOSTED_AGENT.exists() and config.get('auto_update', True) is not False)
+    if service.manager() == 'launchd':
+        return install_update_agent(config, facts, paths, start, bool(wanted and facts.get('service', facts.get('launchctl'))))
+    wanted = wanted and service.manager() == 'systemd' and facts.get('systemctl')
     files = [unit_dir / UPDATE_UNIT, unit_dir / UPDATE_TIMER]
     if not wanted:
         if any(f.exists() for f in files):
@@ -1609,6 +1656,10 @@ def staged_swap(facts, stamp, restart, fingerprint):
     if work_running():
         return wait_for_idle()
     unit = (onboarding.gateway_units() or [None])[0]
+    # macOS: OpenClaw runs its Gateway as a launchd agent and stops and starts it itself (openclaw gateway stop|start)
+    by_openclaw = not unit and service.manager() == 'launchd'
+    gateway = (lambda verb: [openclaw, 'gateway', verb]) if by_openclaw else (lambda verb: ['systemctl', '--user', verb, unit])
+    unit = unit or ('the OpenClaw Gateway' if by_openclaw else None)
     if not unit:
         return failed('the OpenClaw Gateway does not run as a systemd user unit here, so it cannot be restarted around it')
     if not restart:
@@ -1620,7 +1671,7 @@ def staged_swap(facts, stamp, restart, fingerprint):
     say(f'Installing the local bridge with {unit} stopped, then starting it again (no swap inside a running Gateway), and'
         ' accepting its declared OpenClaw capabilities (see README Security model).')
     why = None
-    stopped = run(['systemctl', '--user', 'stop', unit], timeout=300)
+    stopped = run(gateway('stop'), timeout=300)
     if stopped.returncode != 0:
         why = f'{unit} did not stop: ' + (stopped.stderr or stopped.stdout).strip()[:200]
     else:
@@ -1633,8 +1684,9 @@ def staged_swap(facts, stamp, restart, fingerprint):
                 break
     loaded, error = False, ''
     for start in range(2):  # always started again, also after a failed step; once more when it cannot run models
-        run(['systemctl', '--user', 'reset-failed', unit], timeout=30)
-        started = run(['systemctl', '--user', 'start' if not start else 'restart', unit], timeout=300)
+        if not by_openclaw:
+            run(gateway('reset-failed'), timeout=30)
+        started = run(gateway('start' if not start else 'restart'), timeout=300)
         if started.returncode != 0:
             say(f'  Could not start the OpenClaw Gateway ({unit}): ' + (started.stderr or started.stdout).strip()[:300]
                 + f'\n  Check: systemctl --user status {unit}; journalctl --user -u {unit} -n 50; openclaw doctor')
@@ -2110,6 +2162,11 @@ def uninstall(paths, purge, interactive):
                 service.disable_now(name, run=run)
             (paths.unit.parent / name).unlink()
             say(f'Removed {paths.unit.parent / name}')
+    agent = service.definition_path(UPDATE_UNIT, paths.home)
+    if launchd and agent.exists():  # macOS: the daily update's launchd agent
+        service.disable_now(UPDATE_UNIT, run=run)
+        agent.unlink()
+        say(f'Removed {agent}')
     try:  # Telegram chats: each logged-in device is logged out at Telegram, and its store goes
         config = json.loads(paths.config.read_text()) if paths.config.exists() else {}
     except (OSError, ValueError):

@@ -573,29 +573,61 @@ def busy():
 # (installer.py staged_swap). A bridge that keeps failing becomes one owner to-do, never a failed update unit.
 UNATTENDED = ('--non-interactive', '--unattended')
 
+# How the last update went, in the checkout's git folder, for the service (machine/update_watch.py, which names the
+# same file): one JSON object {tried, outcome: current|busy|failed, step, current_at}. current_at is when this checkout
+# was last on the newest signed release; a failure keeps the one before. Steps: fetch, verify, move, install, bridge.
+STATE = 'machine-update'
+
+
+def note_update(outcome, step=''):
+    """Writes how this run went (STATE). Never stops an update: a folder it cannot write only goes unnoted."""
+    try:
+        path = ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()
+        try:
+            before = json.loads(path.read_text())
+        except (OSError, ValueError):
+            before = {}
+        stamp = dt.datetime.now().astimezone().isoformat(timespec='seconds')
+        current = stamp if outcome == 'current' else (before.get('current_at') if isinstance(before, dict) else None)
+        path.write_text(json.dumps({'tried': stamp, 'outcome': outcome, 'step': step, 'current_at': current}) + '\n')
+    except (OSError, SystemExit):
+        pass
+
 
 def update(args):
-    git('fetch', '--quiet', '--tags', 'origin')
-    tag, sha = verify(args.tag)
-    undo_cut_off()
-    if git('merge-base', '--is-ancestor', sha, 'HEAD', check=False).returncode == 0:
-        print(f'Already on {tag} or newer.')
-        if args.install and not busy():
-            # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
-            # was not quiet) is tried again; with none waiting the installer does nothing.
-            code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED, '--if-bridge-waits'], cwd=ROOT).returncode
+    step = 'fetch'
+    try:
+        git('fetch', '--quiet', '--tags', 'origin')
+        step = 'verify'
+        tag, sha = verify(args.tag)
+        undo_cut_off()
+        if git('merge-base', '--is-ancestor', sha, 'HEAD', check=False).returncode == 0:
+            print(f'Already on {tag} or newer.')
+            if args.install and not busy():
+                # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
+                # was not quiet) is tried again; with none waiting the installer does nothing.
+                step = 'bridge'
+                code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED, '--if-bridge-waits'], cwd=ROOT).returncode
+                if code:
+                    raise SystemExit(f'./install.sh failed (exit {code}): the bridge that was waiting is still not in OpenClaw.')
+            note_update('current')
+            return
+        if args.install and busy():
+            print(f'{tag} is ready, but something is running: trying again next time.')
+            note_update('busy')
+            return
+        step = 'move'
+        note = moved(tag, move_to(sha))
+        print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
+        if args.install:
+            step = 'install'
+            code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
             if code:
-                raise SystemExit(f'./install.sh failed (exit {code}): the bridge that was waiting is still not in OpenClaw.')
-        return
-    if args.install and busy():
-        print(f'{tag} is ready, but something is running: trying again next time.')
-        return
-    note = moved(tag, move_to(sha))
-    print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
-    if args.install:
-        code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
-        if code:
-            raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+                raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+        note_update('current')
+    except BaseException:
+        note_update('failed', step)  # the service tells the team (a signature) and the owner (a to-do)
+        raise
 
 
 def main(argv=None):
