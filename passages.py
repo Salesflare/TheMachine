@@ -459,14 +459,14 @@ def fit(found, room, line_of):
 
 
 def texts(db, event_ids):
-    """{event id: [its parts' text, in order]} for these events (opened when sealed): what a check over a whole
+    """{event id: [each part's headings and text, in order]} for these events (opened when sealed): what a check over a whole
     document reads, past what its event keeps."""
     ids = [int(i) for i in event_ids]
     out = {}
     for n in range(0, len(ids), 500):
         part = ids[n:n + 500]
-        for r in db.execute(f"SELECT event_id,text FROM doc_passages WHERE event_id IN ({','.join('?' * len(part))}) ORDER BY event_id,seq", part):
-            out.setdefault(r['event_id'], []).append(r['text'])
+        for r in db.execute(f"SELECT event_id,head,text FROM doc_passages WHERE event_id IN ({','.join('?' * len(part))}) ORDER BY event_id,seq", part):
+            out.setdefault(r['event_id'], []).append(f"{r['head']}\n{r['text']}")  # its headings too
     return out
 
 

@@ -271,8 +271,17 @@ class ConnectedAiDocuments(ConnectedAi):
         self.assertEqual(self.ask(), [])
         with self.assertRaises(ValueError):
             self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': found[0]['id']})
+        import doc_pages
+        text = ('Intro about the team. ' * 1200) + '\n\n# Pending acquisition\n\nThe Porto office lease is signed for 3 years.'
+        self.store.commit_page('docs', {}, [doc_pages.page(self.docs, 'google', 'f2', 'Board notes', '2026-12-01T10:00:00+00:00', text, '', True)])
+        porto = [n for n in self.ask(query='porto office lease') if 'Porto' in n['text']]
+        self.assertEqual(len({n['id'] for n in porto}), 1)
+        self.docs['exclude'] = [{'text': ['pending acquisition']}]  # only its heading has the words, far past the kept body
+        self.assertFalse([n for n in self.ask(query='porto office lease') if n['id'] == porto[0]['id']])
+        with self.assertRaises(ValueError):
+            self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': porto[0]['id']})
         self.docs['exclude'] = [{'text': ['no such words']}]
-        self.assertEqual(len(self.ask()), 1)
+        self.assertIn(found[0]['id'], [n['id'] for n in self.ask()])
 
     def test_listed_with_any_notes_source_connected(self):
         self.assertTrue({'search_notes', 'get_note'} <= ai_access.flags_on({'accounts': [self.docs]}))
