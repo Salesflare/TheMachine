@@ -313,11 +313,14 @@ TOOLS = {
     'search_notes': ('read', "Search the owner's own notes (their Obsidian vault) and, with Messages on, their documents "
                              "(Google Docs, Sheets, Slides, Word, PDFs, Notion) by words: the parts that answer them best, "
                              "at most two a document, each with where it is (a page, a section, a sheet's cells). Without "
-                             "words: the notes changed last. Read-only.", {
+                             "words: the notes changed last. With Messages on, also earlier results of The Machine's own "
+                             "work that answer them (results): an AI's conclusions, not sources or the owner's word. Read-only.", {
         'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words to find; left out: the notes changed last'},
                                          'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
-    'get_note': ('read', "Read one of the owner's notes or documents from search_notes, its text as kept (a long one cut). Read-only.", {
-        'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A note id from search_notes'}}, 'required': ['id']}),
+    'get_note': ('read', "Read one of the owner's notes or documents from search_notes, or one earlier result it gave, its "
+                         "text as kept (a long one cut). Read-only.", {
+        'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A note id from search_notes'},
+                                         'result': {'type': 'integer', 'description': "An earlier result's id from search_notes, instead of id"}}}),
     'start_linkedin_welcome': ('draft', "Start the owner's LinkedIn welcome for one person: a connection request, then two "
                                         'messages once they accept, with the texts the owner approved. Only from the key '
                                         'connection the owner picked for it, and only while it is on. Once per person.', {

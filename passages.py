@@ -304,16 +304,23 @@ def blocks_of(kind, title, body, given=None):
     return text_blocks(body)
 
 
-def write(db, event_id, title, blocks, sealer=None):
-    """An event's passages, in its own write transaction: the old ones go first. Sealed when `sealer` is given."""
-    db.execute('DELETE FROM doc_passages WHERE event_id=?', (event_id,))
+def parts(title, blocks, sealer=None):
+    """[(seq, head, spot, text, hwords, words)] of a document's blocks, as a passage table stores them: sealed and
+    with hashed index words when `sealer` is given. Also result_search.py's."""
     seal = sealer.seal if sealer else (lambda v: v)
     title = ' '.join(str(title or '').split())[:HEAD_CHARS]
     rows = []
     for seq, p in enumerate(split(blocks or [])):
         head = SEP.join(x for x in (title, p['head']) if x)[:HEAD_CHARS * 2]
-        rows.append((event_id, seq, seal(head), seal(json.dumps(p['ref'], sort_keys=True, ensure_ascii=False)), seal(p['text']),
+        rows.append((seq, seal(head), seal(json.dumps(p['ref'], sort_keys=True, ensure_ascii=False)), seal(p['text']),
                      index_words(head, sealer), index_words(p['text'], sealer)))
+    return rows
+
+
+def write(db, event_id, title, blocks, sealer=None):
+    """An event's passages, in its own write transaction: the old ones go first. Sealed when `sealer` is given."""
+    db.execute('DELETE FROM doc_passages WHERE event_id=?', (event_id,))
+    rows = [(event_id, *row) for row in parts(title, blocks, sealer)]
     db.executemany('INSERT INTO doc_passages(event_id,seq,head,spot,text,hwords,words) VALUES(?,?,?,?,?,?,?)', rows)
     db.execute('INSERT OR IGNORE INTO doc_passage_state(event_id) VALUES(?)', (event_id,))
     return len(rows)
@@ -383,10 +390,29 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     rows = db.execute(sql + ' ORDER BY rank LIMIT ?', (*args, POOL)).fetchall()
     if visible is not None:
         rows = [r for r in rows if visible(r)]
+    out = []
+    for score, r in ranked(rows, asked, 'event_id', {int(i) for i in linked or ()}, near, per_doc, limit):
+        out.append({'event_id': r['event_id'], 'id': r['id'], 'seq': r['seq'], 'head': r['head'], 'ref': spot(r['spot']), 'text': r['text'],
+                    'score': score, 'kind': r['kind'], 'title': r['title'], 'occurred_at': r['occurred_at'],
+                    'account_id': r['account_id']})
+    return out
+
+
+def spot(value):
+    try:
+        found = json.loads(value or '{}')
+    except (TypeError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def ranked(rows, asked, key, linked=(), near=None, per_doc=PER_DOC, limit=6):
+    """[(score, row)] best first of BM25's rows (each with rank, head, text, title, occurred_at, seq and the document's
+    `key`), reranked in code (the module's note), at most `per_doc` parts of one document. Also result_search.py's."""
     if not rows:
         return []
     best = max(-r['rank'] for r in rows) or 1.0
-    linked, near = {int(i) for i in linked or ()}, dict(near or {})
+    linked, near = {i for i in linked or ()}, dict(near or {})
     asked_set = set(asked)
     newest = max((str(r['occurred_at'] or '') for r in rows), default='')
     seen = []
@@ -405,24 +431,18 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
         titled = share(set(stems(r['title'])))
         score = 0.4 * (-r['rank'] / best) + 0.2 * covered + 0.35 * close + 0.1 * titled
         score += 0.03 if str(r['occurred_at'] or '')[:7] == newest[:7] else 0.0  # what is current breaks a near tie
-        if r['event_id'] in linked:
+        if r[key] in linked:
             score += 0.15
-        if near.get(r['event_id']) is not None:
-            score += 0.3 * max(0.0, float(near[r['event_id']]))
+        if near.get(r[key]) is not None:
+            score += 0.3 * max(0.0, float(near[r[key]]))
         scored.append((score, r))
-    scored.sort(key=lambda x: (-x[0], x[1]['event_id'], x[1]['seq']))
+    scored.sort(key=lambda x: (-x[0], x[1][key], x[1]['seq']))
     out, per = [], {}
     for score, r in scored:
-        if per.get(r['event_id'], 0) >= per_doc:
+        if per.get(r[key], 0) >= per_doc:
             continue
-        per[r['event_id']] = per.get(r['event_id'], 0) + 1
-        try:
-            ref = json.loads(r['spot'] or '{}')
-        except (TypeError, ValueError):
-            ref = {}
-        out.append({'event_id': r['event_id'], 'id': r['id'], 'seq': r['seq'], 'head': r['head'], 'ref': ref, 'text': r['text'],
-                    'score': round(score, 4), 'kind': r['kind'], 'title': r['title'], 'occurred_at': r['occurred_at'],
-                    'account_id': r['account_id']})
+        per[r[key]] = per.get(r[key], 0) + 1
+        out.append((round(score, 4), r))
         if len(out) >= limit:
             break
     return out

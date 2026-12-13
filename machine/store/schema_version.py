@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 31
+SCHEMA_VERSION = 32
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -51,10 +51,11 @@ MIGRATIONS = {
     29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (passages.py), new tables, filled a little at a time',
     31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
+    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'c0c9e061a666b97141d4a0e42b8938295793d27439da6df5bcced39b5e572fa3'
+TABLES_DIGEST = '989a0b72d8456a9c0906500296cade9307626cf8d410739239f71216f075f4fa'
 
 
 def tables_digest(names):

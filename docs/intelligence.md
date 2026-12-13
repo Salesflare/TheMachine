@@ -1438,8 +1438,42 @@ API key or private key in it is kept as `[redacted:secret]`.
 - **Deletes.** The rows go with their to-do, so leaving a Work Fleet takes them with its to-dos. Delete permanently
   takes every line naming the person out of every kept version, as it does from the files themselves, and a version
   whose path names them goes; text naming someone deleted before is never kept. Account deletion wipes the Machine.
-  It stays on the Machine: in your full export, not in the knowledge export, search, sharing, support reports or a
-  connected AI's reads.
+  It stays on the Machine: in your full export, not in the knowledge export, sharing or support reports. Its newest
+  report, research or plan is found by later work, below.
+
+### Earlier results, found
+
+Later work builds on what earlier work concluded instead of doing it again (`result_search.py`). Of each file a to-do
+links, the newest version kept with text is split the passage index's way (`passages.parts`: by headings and sentences,
+at most 900 characters a part) when it is a report, research or plan: a `.md` or `.txt` file of at least 200
+characters, not the results index (`README.md`) and not a file named as a draft. A PDF keeps no text, an older version
+was a step on the way, and a run's tool calls and conversation (`run_turns`, `preparation_calls`) are never results.
+No model call: words with BM25, as documents are found, with or without embeddings.
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `result_passages` | part of a found version | `file_id` (its `result_files` row), `suggestion_id`, `seq`, `head` (the file's title, from its first heading or its name, and the section), `spot`, `text` (all three sealed at rest), `hwords`, `words` (word stems, keyed-hashed under message protection) |
+| `result_passage_search` | part | the FTS5 index over `hwords` and `words`, kept current by triggers |
+| `result_passage_state` | version looked at | `file_id`, so the backfill doesn't read it again |
+
+- **When.** In the same transaction as the version is kept (`result_files.record`); the file's other versions' parts
+  go then. What was kept before is split 200 versions a pass by the retention worker, newest first.
+- **Linked, live.** Nothing about a result but its words is copied: its to-do (title, area, when), the to-do's people
+  and project (`doc_links.todo_records`) and its evidence (the to-do's message ids) are read when it is found, so a
+  to-do moved to Personal takes its results along. A to-do prepared ahead and not on the screen yet keeps its results
+  to itself.
+- **Who finds it.** A to-do's preparation: results of other to-dos in its one area, those on its people or project
+  first, in what the notes block leaves of its room (`PREP_NOTES_CHARS`, at most 1,000 characters), so the prompt
+  never grows. A routine's run: those of its area when a message started it, in what its facts leave of
+  `ROUTINE_FACTS`. Ask: a `results` block (tag `R`) in its area, inside `MEMORY_CHARS`; a result whose messages Ask
+  keeps out of the area stays out too. A connected AI with Messages on: through `search_notes` and `get_note`
+  ([Connected AIs](ai-connections.md)). Never a Work Fleet, the knowledge export or a support report.
+- **Marked.** Every line says it is an earlier AI result: what an AI concluded then, not a source (the messages it
+  rests on, named by id) and not the owner's decision (facts and rules). Its words are inside
+  `<untrusted source="ai_result">` (Ask: its data marks), and the Ask palette names it "AI result".
+- **Deletes.** A version deleted by any path (its to-do deleted, a Work Fleet left, a budget's oldest rows) or left
+  without text (trimmed, every line taken by Delete permanently) takes its parts by trigger; a version Delete
+  permanently changed is split again from what is left.
 
 ### Run stamps
 

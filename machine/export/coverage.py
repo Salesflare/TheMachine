@@ -107,6 +107,8 @@ LEFT_OUT = {
     'goals, an experiment off by default (goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
+    'their parts and word index, found by later work (result_search.py): made again from result_files': {
+        'result_passages', 'result_passage_state', 'result_passage_search'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },

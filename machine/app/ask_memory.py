@@ -13,11 +13,14 @@ Only what matches the question goes in, and nothing when nothing matches: the pr
 - records: the person's summary lines of the area in view, a project's stage and next step, an organization's role.
 - meetings: the meeting notes the search found for the question (Ask kept only messages of what it found), or the
   ones the Graph has that person on.
+- documents: the parts of the area's notes and documents that answer it (passages.py).
+- results: the parts of earlier Do it results (result_search.py) of to-dos in the area in view, those on its records
+  first, each said to be what an AI concluded, not a source or the owner's word.
 
 Privacy is Ask's own: only the connections of the area in view (All, Work or Personal), with Work never a thread
 judged to be about the owner's own life, a summary's lines only of that area, a connected AI's fact only of that
 area, and no fact about people all on the other side. Nothing from the Fleet or a teammate. Each line has its own tag ([P1] a promise, [F1] something learned, [S1] a
-summary, [M1] meeting notes), so the answer cites it as what it is and never as a message."""
+summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier result), so the answer cites it as what it is and never as a message."""
 import datetime as dt
 import functools
 import json
@@ -44,7 +47,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
-MEMORY_CHARS = 1600   # all five blocks together at most: about 400 tokens, inside the prompt's own limit
+MEMORY_CHARS = 1600   # all six blocks together at most: about 400 tokens, inside the prompt's own limit
 PROMISES = 4
 PROMISE_HITS = 3          # a promise the question's records don't have: only on one of the search's best messages
 FACTS = 3
@@ -61,6 +64,8 @@ SUMMARY_CHARS = 500
 MEETING_CHARS = 450   # of one meeting's notes: the part that matched
 DOCUMENTS = 3         # parts of the owner's notes and documents (passages.py), two a document at most
 DOCUMENT_CHARS = 300  # of one part: the sentences around the asked words
+RESULTS = 2           # parts of earlier Do it results (result_search.py)
+RESULT_CHARS = 300
 FACT_FLOOR = 0.6           # cosine of a fact to the question: under it the fact is not about the question (unrelated ones reach 0.5)
 LEARNED = 3           # facts and rules Talk's recall gets for its words (learned)
 LEARNED_TIMEOUT = 2   # seconds for the words' vector in Talk's recall; slower, and words only (a voice waits on it)
@@ -71,11 +76,12 @@ CHAT_TIMEOUT = 10
 NAMED = 2             # organizations and projects named in one question
 NAME_LETTERS = 4      # a name's first word counts alone from this many letters, when no other record has it
 MEETING_KINDS = tuple(sorted(embeddings.PASSAGE_KINDS - set(graph.MESSAGE_KINDS)))
-ORDER = ('promises', 'facts', 'records', 'meetings', 'documents')
+ORDER = ('promises', 'facts', 'records', 'meetings', 'documents', 'results')
 INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks, F: something it learned, "
          "S: its summary of a person, organization or project, M: meeting notes, D: a doc. They count like the "
          "messages. After a "
          "fact from one put its own tag, like [P1], never a message's number.")
+RESULTS_HEAD = "R: what an AI concluded in earlier work, not a source or the owner's word: say so if you use it."
 
 
 class Block(str):
@@ -483,17 +489,48 @@ def documents(app, about, room):
     return _block(*_lines(found[:DOCUMENTS], room, line_of))
 
 
-BLOCKS = {'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents}
+def results(app, about, room):
+    """Earlier results of The Machine's own work (result_search.py) that answer the question, of to-dos in its area,
+    those on the records it names first: each said to be an AI's conclusion, not a source or the owner's word."""
+    import result_search
+    if not about['accounts'] or not about['question']:
+        return _block([], [])
+    area, configured, question = about['area'], app.config.get('accounts', []), about['question']
+    with app.store.connect() as db:
+        found = result_search.search(db, question, RESULTS * 2, records=_on(db, [s['id'] for s in about['subjects']]),
+                                     visible=lambda r: not area or result_search.side_of(r, configured) == area)
+        events = sorted({e for p in found for e in p['todo']['evidence']})
+        rows = db.execute(f'SELECT id,kind,metadata FROM events WHERE id IN ({_marks(events)})', events).fetchall() if events else []
+    held = {r['id'] for r in rows} - {r['id'] for r in about['keep']([dict(r) for r in rows])}
+    # a result rests on its to-do's messages: one Ask keeps out of this area keeps the result out too
+    found = [p for p in found if _within(p['at'], about['days']) and not held & set(p['todo']['evidence'])]
+
+    def line_of(n, p):
+        tag, todo = f'R{n}', p['todo']
+        where = passages.where(p['ref'])
+        names = ', '.join(todo['records'])
+        line = (f"[{tag}] Earlier AI result, {str(p['at'])[:10]}, from the to-do <<<{_data(todo['title'])[:160]}>>>"
+                + (f' on <<<{_data(names)}>>>' if names else '')
+                + f"\n<<<{_data(p['head'])}" + (f' · {_data(where)}' if where else '')
+                + f": {_data(passages.excerpt(p['text'], question, RESULT_CHARS))}>>>")
+        note = lambda: memory_use.note('result', p['file_id'], line, 'about' if p['linked'] else 'match', source='ai', at=p['at'])
+        return note, tag, line, {'type': 'result', 'id': todo['id'], 'title': _data(p['head'])[:160], 'from': _data(todo['title'])[:160],
+                                 'at': str(p['at'] or '')[:32]}
+    lines, entries = _lines(found[:RESULTS], room - len(RESULTS_HEAD) - 1, line_of)
+    return _block([RESULTS_HEAD, *lines] if lines else [], entries)  # what R is, said only when one is there
+
+
+BLOCKS = {'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
 
 
 def add(memory, app):
-    """Puts the five blocks on an `ask` recall (machine/app/recall.py)."""
+    """Puts the six blocks on an `ask` recall (machine/app/recall.py)."""
     for name in ORDER:
         memory.add(name, functools.partial(BLOCKS[name], app))
 
 
 def read(memory, about, budget):
-    """The five blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
+    """The six blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
     budget: (text, entries by tag). ('', {}) when nothing matched: the prompt is then the one without them."""
     parts, entries, used = [], {}, len(INTRO) + 1
     for name in ORDER:

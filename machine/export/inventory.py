@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -330,6 +330,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     reorder_mail message:event_id
     reorder_todos todo:suggestion_id
     result_files todo:suggestion_id job:job_id
+    result_passages todo:suggestion_id
     review_misses message:event_id todo:suggestion_id
     review_save_failures message:event_id
     role_corrections person:identifier
@@ -394,7 +395,7 @@ TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits 
     linkedin_welcome_steps meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
-    recaps recurring_offers recurring_series result_files routine_runs routines rule_changes run_turns section_topics share_people
+    recaps recurring_offers recurring_series result_files result_passages routine_runs routines rule_changes run_turns section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
     tool_approval_proposals topic_routes voice_merges voices''')
 NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for line in '''
@@ -508,6 +509,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     own_domains: the owner's own domains
     owner_numbers: the owner's own phone numbers
     passage_search: no rows of its own: the word index (FTS5, external content) of doc_passages, kept in step with its rows by triggers; an event's deletion removes them
+    result_passage_search: no rows of its own: the word index (FTS5, external content) of result_passages, kept in step with its rows by triggers; a kept result's deletion removes them
+    result_passage_state: the ids of kept result versions already split (result_search.py), no text
     pacing_prefs: settings
     pacing_starts: when pacing ran
     person_summary_runs: a run's counts
