@@ -167,8 +167,8 @@ class Broker(unittest.TestCase):
         for other in ('alexsample2@gmail.com', 'alexsample@example.com'):
             self.fake.google[profile] = (200, {'emailAddress': other, 'historyId': '7'})
             self.fake.google[primary] = (200, {'id': other})
-            self.assertEqual(onboarding.check(self.config, gmail), 'account_identity_mismatch', other)
-            self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch', other)
+            self.assertEqual(onboarding.check(self.config, gmail), 'account_identity_mismatch_no_signin', other)
+            self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch_no_signin', other)
         self.assertFalse(google_api.same_mailbox('a.lex@acme.test', 'alex@acme.test'))  # dots matter outside Gmail
 
     PROFILE = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
@@ -204,20 +204,23 @@ class Broker(unittest.TestCase):
         verified send-as. Its sub isn't the sign-in's: refused, nothing learned."""
         for account in self.renamed('222', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'accepted'}]):
             refused = dict(account)
-            self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch')
+            self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch_account')
             self.assertNotIn('mailbox', refused)
 
     def test_no_recorded_sign_in_an_unverified_alias_or_no_alias_learns_nothing(self):
         gmail, _ = self.renamed('111', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'pending'}])
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')  # pending send-as
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_send')  # pending send-as
         self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com', 'isPrimary': True}]})
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')  # no tie at all
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_no_send')  # no tie at all
         self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'old.name@gmail.com'}]})
         self.fake.sub = None  # a broker that recorded no sign-in id (an older control plane): fails closed
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_no_signin')
         self.fake.sub = '111'
         self.fake.google[google_api.TOKENINFO] = (400, None)  # Google doesn't say whose token it is
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_unreadable')
+        self.fake.google[google_api.TOKENINFO] = (200, {'scope': 'x'})  # Google answers without an account id
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_empty')
+        self.assertTrue(set(google_api.MISMATCH_WHY) >= {'no_signin', 'unreadable', 'empty', 'account', 'send', 'no_send'})
         self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'transport': 'gog'}))  # only through the broker
         tokeninfo = [c for c in self.fake.calls if c[1] == google_api.TOKENINFO]
         self.assertTrue(tokeninfo and all(c[0] == 'POST' and 'access' not in c[1] for c in tokeninfo))  # token in the body only
