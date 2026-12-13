@@ -20,8 +20,8 @@ The first sync goes back 7 days. Each item links to the people and projects in y
 
 Your Machine keeps the text of your docs, so it knows what's in them when it works on a to-do. There's nothing to turn on.
 
-- From Microsoft OneDrive: the Word files in your own OneDrive.
-- From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive.
+- From Microsoft OneDrive: the Word files, PDFs and text, Markdown and CSV files in your own OneDrive.
+- From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive. With access to your whole Drive, also your Sheets (the first tab) and Slides.
 
 It keeps them current: an edit comes in once the doc has been still for about 15 minutes. Older docs come in too, a few at a time, after the first sync.
 
@@ -29,7 +29,7 @@ Your Search finds them. A to-do's work uses only docs from its own area, Work or
 
 When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine.
 
-Word files others share with you, docs in shared drives, Sheets, Slides and PDFs aren't kept. Your Machine reads them only when a to-do needs them.
+Files others share with you in OneDrive, files in shared drives, scanned PDFs and other kinds of files aren't kept. Your Machine reads them only when a to-do needs them.
 
 ## Files others share with you
 

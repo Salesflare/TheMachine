@@ -26,6 +26,7 @@ import time
 import abilities
 import bookings
 import check_now
+import doc_pages
 import embeddings
 import graph
 import trip_notes
@@ -315,7 +316,10 @@ class HistoryApp:
                 live = db.execute('SELECT error FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
             # Teams from before channel history (only Teams: LinkedIn's and X's walks have no channels)
             reopen = bool(found and found['done_at'] and account.get('service') == 'teams' and 'channels' not in found['state'])
-            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen:
+            # Docs from before a format was kept (doc_pages.FORMATS): its window once more, for those formats only
+            formats = bool(found and found['done_at'] and account.get('service') == 'docs'
+                           and found['state'].get('formats') != doc_pages.FORMATS)
+            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen and not formats:
                 continue
             if not imported:
                 reading = reading or 'first_import'
@@ -339,10 +343,15 @@ class HistoryApp:
                     continue
             if reopen:  # Teams from before channel history: its chats are in, its channels' walk follows
                 state['chats'] = []
+            elif formats:  # from now back as deep as it goes, a fresh listing
+                state = {'formats': doc_pages.FORMATS, 'new_only': True}
             elif found and found['done_at']:  # a deeper setting since: walk on from where it stopped
                 state.update(upper=state.get('target'), target=None, cursor=None, token=None)
+                state.pop('new_only', None)  # every format again, deeper
                 for key in ('chats', 'channels', 'threads', 'link', 'page'):
                     state.pop(key, None)  # a connector's, Slack's, LinkedIn's or X's walk lists its conversations again
+            if not found and account.get('service') == 'docs':
+                state['formats'] = doc_pages.FORMATS  # a first walk reads every format kept now
             state['upper'] = state.get('upper') or self.history_upper(account, stamp)
             state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
             state.pop('error_at', None)

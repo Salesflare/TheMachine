@@ -58,6 +58,7 @@ import note_history
 import result_files
 import message_seal
 import note_pages
+import passages
 import trip_notes
 import pacing
 import leaddelta_people
@@ -668,6 +669,7 @@ class StoreCore:
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
+            passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
