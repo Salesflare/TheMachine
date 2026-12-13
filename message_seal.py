@@ -119,7 +119,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (opportunities.py)
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (goals.py); the goal itself is learned, in the clear
-           'routines': ('name', 'instructions', 'steps', 'recipe'),  # a routine's words, and what its run read (routines.py)
+           'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (routines.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (reorder.py); matched in SQL by its plain key, item

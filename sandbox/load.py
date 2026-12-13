@@ -353,6 +353,7 @@ def load_routines(store, base):
     """Routines (routines.py): two that ran a few times, as the Routines page shows them after a couple of weeks; one
     from an old OpenClaw job that ran well for a week (Turn off the old job?), two suggestions from OpenClaw jobs and one
     from mail the owner forwards by hand."""
+    import routine_triggers
     import routines
     now = base.replace(tzinfo=None)
     today = now.date()
@@ -392,6 +393,26 @@ def load_routines(store, base):
                            instructions='Every Friday, sum up the week’s school and swim club mails for Robin',
                            text='**School trip** on Thursday: packed lunch and a rain jacket.\n- Swim club: no training next Tuesday\n'
                                 '- Parent evening sign-up closes Monday')
+        # one that runs when something happens (routine_triggers.py): a run a bug report started, then a test against history
+        got = routine_triggers.read('Whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up')
+        bugs = routines.create(db, got['instructions'], None, today, None, now, stamp(6 * 24 * 60, base), name='Bug reports',
+                               trigger=got['trigger'])
+        run_id = routines.begin(db, bugs, 'event:sandbox:1', stamp(26 * 60, base))
+        routines.finish(db, run_id, 'ready', stamp(26 * 60 - 4, base),
+                        result='**Halyard** says the CSV export hangs since the last update.\nGitHub: open issue **#412** has the same '
+                               'report. A follow-up that links it waits on a to-do.')
+        days = [(today - dt.timedelta(days=d)).isoformat() for d in (1, 4, 9)]
+        test = routines.try_words(db, bugs, got['instructions'], stamp(20, base))
+        routines.report(db, test, f'Would have run 3 times in the last 14 days:\n- **{days[0]}** · CSV export hangs after the update\n'
+                                  f'- **{days[1]}** · Calendar sync shows every meeting twice\n- **{days[2]}** · App closes right after sign-in',
+                        stamp=stamp(19, base))
+        # and one whose runs for today are used up: Paused for today, the messages left out counted, Raise the limit
+        got = routine_triggers.read('Whenever an invoice comes in, add it to my expenses sheet')
+        bills = routines.create(db, got['instructions'], None, today, None, now, stamp(9 * 24 * 60, base), name='Invoices',
+                                trigger={**got['trigger'], 'cap': 20})
+        run_id = routines.begin(db, bills, 'event:sandbox:2', stamp(40, base))
+        routines.finish(db, run_id, 'ready', stamp(38, base), result='Added **Fernwave** invoice INV-2207 to the expenses sheet.')
+        routines.watched(db, bills, {'seen': routines.newest_event(db), 'day': today.isoformat(), 'full': today.isoformat(), 'skipped': 6})
         db.commit()
 
 

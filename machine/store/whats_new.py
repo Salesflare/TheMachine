@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'routine-triggers', 'date': '2026-12-13', 'weight': 3, 'title': 'Routines that run when something happens',
+     'text': 'Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. Test against history shows what would have started it.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
     {'id': 'inbox-snooze-replies', 'date': '2026-12-13', 'weight': 2, 'title': 'Snoozed conversations return on a reply',
      'text': 'When someone writes in a snoozed conversation, it returns to the top of your Inbox. Snoozing a to-do no longer hides its conversation.',
      'art': 'later'},

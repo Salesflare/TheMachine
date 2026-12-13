@@ -78,6 +78,11 @@ class MessageReadsApp:
         narrowed to Work or Personal when area says so."""
         accounts = {a['id']: a for a in self.config.get('accounts', [])}
         selected = args.get('account_ids')
+        routine = self.routine_read_scope(args) if args.get('_routine_session') else None
+        if routine is not None:  # a routine's run a message started: that message's area only, never "all"
+            accounts = {i: a for i, a in accounts.items() if i in routine}
+            if selected in ('all', ['all']):
+                raise ValueError('This run reads only the accounts of the messages that started it: ' + ', '.join(accounts))
         if selected in ('all', ['all']):
             selected = list(accounts)
         if not isinstance(selected, list) or not selected or not set(map(str, selected)) <= set(accounts):

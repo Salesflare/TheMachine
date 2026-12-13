@@ -1225,7 +1225,7 @@ class AiApp:
         with self.store.connect() as db:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
-                'state': r['state'], 'next_due': r['next_due']} for r in rows]
+                'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
         return {'routines': out}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
