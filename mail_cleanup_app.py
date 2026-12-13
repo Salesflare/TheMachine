@@ -191,8 +191,7 @@ class CleanupTemplate(routine_templates.Template):
         if not mail_cleanup.for_model(found):  # the check before any model: nothing new for it to read
             self.cleanup_finish_run(run, key, mail_cleanup.picked_spam(found, []))  # senders said Spam about before: no model
             return True
-        now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
-        if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
+        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.cleanup_spam_pass(run, found, since, examples), run['id'])

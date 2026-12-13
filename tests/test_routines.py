@@ -228,6 +228,67 @@ class Runs(unittest.TestCase):
         self.app.routines_step()
         self.assertEqual(self.runs()[0]['state'], 'failed')
 
+    def test_every_run_held_all_day_ends_not_only_the_oldest(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        self.make('every day at 7 list replies I owe')
+        self.now = T(2026, 11, 9, 7, 1)
+        self.paused = {'window': 'limit', 'limited': True}
+        self.app.routines_step()
+        with self.store.connect() as db:
+            db.execute("UPDATE routine_runs SET started_at='2026-01-01T05:00:00+00:00'")
+        self.app.routines_step()
+        self.assertEqual([(r['state'], r['error']) for r in self.runs()], [('failed', 'not_started')] * 2)
+
+    def test_back_to_back_background_turns_never_hold_a_scheduled_run_for_long(self):
+        # other background turns (reviews of new signals) take every gap as it opens: the run goes after SPACED_WAIT
+        self.make('every day at 7 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 7, 1)
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            self.app.routines_step()
+            self.assertEqual(self.sent, [])
+            waited = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=routines_app.SPACED_WAIT + 60)).isoformat()
+            with self.store.connect() as db:
+                db.execute('UPDATE routine_runs SET started_at=?', (waited,))
+            self.app.routines_step()
+        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
+        self.paused = {'window': '5h', 'limited': False}  # the budget still holds it
+        with self.store.connect() as db:
+            db.execute('DELETE FROM routine_runs')
+        self.make('every day at 7 list replies I owe')
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            self.app.routines_step()
+        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
+
+    def test_run_now_goes_ahead_of_a_scheduled_run_waiting_for_the_gap(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        later = self.make('every day at 18 list replies I owe')
+        self.now = T(2026, 11, 9, 7, 1)
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            self.app.routines_step()  # the 7:00 run waits for the gap
+            self.assertEqual(self.sent, [])
+            self.act('routine_run_now', id=later)
+            self.app.routines_step()
+        start, = [s for s in self.sent if s['action'] == 'start']
+        pressed, = [r for r in self.runs() if r['period'].startswith('now:')]
+        self.assertEqual(start['job_id'], pressed['id'])
+
+    def test_a_step_that_hangs_ends_its_run_and_the_next_one_goes(self):
+        first = self.make('every day at 7 tell me what changed in my deals')
+        self.make('every day at 7 list replies I owe')
+        self.now = T(2026, 11, 9, 7, 1)
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            self.app.routines_step()  # both wait
+        hung, = [r for r in self.runs() if r['routine_id'] == first]
+        self.app._routine_steps = {hung['id']: routines_app.time.monotonic() - routines_app.STOP_AFTER - 1}
+        self.app.routines_step()
+        ended = {r['routine_id']: r for r in self.runs()}[first]
+        self.assertEqual((ended['state'], ended['error']), ('failed', 'runtime_timeout'))
+        card, = [r for r in self.app.routines_view()['routines'] if r['id'] == first]
+        self.assertEqual(card['runs'][0]['why'], 'It took too long.')
+        self.app._routine_steps = {}  # its thread ended
+        self.app.routines_step()
+        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
+
     def test_run_now_pause_resume_change_and_stop(self):
         rid = self.make()
         self.act('routine_run_now', id=rid)

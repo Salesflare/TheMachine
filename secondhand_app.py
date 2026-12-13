@@ -163,8 +163,7 @@ class SecondhandTemplate(routine_templates.Template):
         thread of their own, once the usage budget allows like any background turn."""
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
-        now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
-        if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
+        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.secondhand_pass(run), run['id'])
