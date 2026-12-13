@@ -31,7 +31,7 @@ Microsoft To Do can't take an order from other apps, so copies that need you are
 
 When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The original deadline stays on the to-do in The Machine. Your own notes stay as you wrote them.
 
-If you move a copy to a later day yourself, the to-do and its copies in your other task apps follow. A date The Machine set doesn't count as a new snooze.
+Move a copy to a later day yourself and the to-do follows, with its other copies. A date The Machine set never counts as a new snooze.
 
 A copy held for a scheduled notification stays open and takes that date until its to-do closes or the hold ends. Otherwise, a to-do that looks done is ticked off in Microsoft To Do and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Microsoft To Do since: then yours wins.
 

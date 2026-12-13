@@ -96,6 +96,19 @@ class EchoTests(unittest.TestCase):
         self.assertEqual((self.card()['status'], self.card()['snoozed_until']), ('snoozed', until))
         self.assertEqual({s: (a.due, a.writes) for s, a in self.apps.items()}, {s: (task_sync.landing(until)[0], 2) for s in APPS})
 
+    def test_a_to_do_brought_back_before_its_snooze_was_read_back_never_bounces(self):
+        """The overnight loop: a snooze's date went out, then a new signal brought the to-do back before that date was
+        read back, so the copies got their due date again. Read before that write, the snooze date looked like the
+        owner's move, and the two dates went back and forth between the three apps every pass."""
+        self.store.decide(self.sid, 'snooze', '', 'z1', 'dashboard', snooze_option='3d')
+        self.cycle()
+        with self.store.connect() as db:  # as Store.suggest's update does: back to For you, no longer snoozed
+            db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (self.sid,))
+        self.cycle(8)
+        self.assertEqual(self.decided(), [])
+        self.assertEqual((self.card()['status'], self.card()['snoozed_until']), ('pending', None))
+        self.assertEqual({s: (a.due, a.writes) for s, a in self.apps.items()}, dict.fromkeys(APPS, ('2026-12-05', 2)))
+
     def test_a_date_moved_in_one_app_snoozes_once_and_reaches_the_others_once(self):
         self.store.decide(self.sid, 'snooze', '', 'z1', 'dashboard', snooze_option='3d')
         self.cycle(2)
