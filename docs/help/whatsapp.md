@@ -76,6 +76,8 @@ If WhatsApp takes too long to answer, the setup says so. Press **Try again** a m
 
 Your WhatsApp sync looks up pictures for people in your Graph and active groups, up to 50 a day in total. Pictures stay on your Machine. The Inbox, conversation header, and Conversation info show a group's picture if WhatsApp makes it available to you. Otherwise, they show the group's initials. Nothing is sent to the person or group.
 
+Someone who hides their picture from people they haven't saved shows initials until they save your number. While you keep chatting, their picture is looked up again every few days.
+
 ## Remove it
 
 - On a hosted Machine: press **Remove** next to it on your setup page. Your Machine unlinks itself and deletes what it kept for WhatsApp.
