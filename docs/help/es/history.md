@@ -1,62 +1,69 @@
 ---
 title: Historial
 area: connections
-summary: Un año de correo, reuniones, chats y páginas de Notion anteriores, por defecto, o todo el historial, para buscar, leer y conocer a tu gente. Nunca crea tareas.
+summary: Por defecto, un año de correos, reuniones, chats y páginas de Notion anteriores, o todo el historial. Búscalo, léelo y conoce mejor a tu gente. Nunca crea tareas.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
 keywords: older messages, backfill, archive, past emails, all history, how far back
-translated: 87395620bfa90c43
+translated: cfea7be482398132
 ---
 ## Qué conserva
 
-Tu Machine incorpora aproximadamente un año de correo anterior, reuniones, páginas de [Notion](notion.md) y mensajes de WhatsApp, Slack y Teams, o más si así lo eliges (consulta «Hasta dónde», más abajo). Puedes encontrarlos con una búsqueda, también por significado; los hilos los muestran y el [Calendario](calendar.md) incluye las reuniones pasadas.
+Tu Machine importa alrededor de un año de correos, reuniones, páginas de [Notion](notion.md) y mensajes de WhatsApp, Slack y Teams, o más si lo eliges (consulta «Hasta dónde llegar», más abajo). Puedes encontrarlos en las búsquedas, también por significado. Los hilos los muestran y el [Calendario](calendar.md) muestra las reuniones pasadas.
 
-En **Conexiones** puedes ver hasta dónde llega cada conexión, por ejemplo, **Historial: hasta** noviembre de 2025.
+Cada conexión en **Conexiones** indica hasta dónde llega, por ejemplo, **Historial: desde** noviembre de 2025.
 
 ## Qué añade a tu Graph
 
-Tu [Graph](graph.md) lo tiene en cuenta: lo cerca que estás de otras personas, cuándo hablaste con ellas por última vez, quién conoce a quién y quiénes son esas personas y organizaciones. También aparece en la cronología de cada persona u organización, para que siempre puedas ver el último contacto. Las respuestas de tu Fleet a «quién conoce a alguien» usan estos datos de las cuentas de trabajo, con las mismas [reglas para compartir](sharing-rules.md) que el correo nuevo.
+Tu [Graph](graph.md) tiene en cuenta esta información: lo cerca que estás de otras personas, cuándo hablaste con ellas por última vez, quién conoce a quién y las propias personas y organizaciones. También aparece en la cronología de cada persona u organización, para que siempre tengas a mano el último contacto. Las respuestas de tu Fleet a «quién conoce a alguien» usan esta información de las cuentas de trabajo, con las mismas [reglas para compartir](sharing-rules.md) que se aplican a los correos nuevos.
 
-Tiene en cuenta aproximadamente los últimos 13 meses. Puedes buscar y leer el historial anterior.
+Tiene en cuenta aproximadamente los últimos 13 meses. El historial anterior está disponible para buscar y leer.
 
-## Lo que nunca hace
+## Qué nunca hace
 
-Nunca crea tareas ni promesas, nunca cuenta como algo nuevo, nunca inicia una comprobación ni añade nada a un proyecto. El historial personal sigue siendo personal, como el correo personal.
+Nunca crea tareas ni promesas, nunca cuenta como algo nuevo, nunca inicia una revisión ni añade información a un proyecto. El historial personal sigue siendo personal, como el correo personal.
 
-Aparte de las búsquedas por significado, tu modelo de IA solo lo lee en estos cuatro casos:
+Aparte de la búsqueda por significado, tu modelo de IA solo lo lee en cuatro casos:
 
-- lo que encuentra una búsqueda, por ejemplo, para responder a una pregunta tuya o al trabajar en una tarea
-- correo con datos de reservas, para [viajes y eventos](calendar.md#trips-and-events)
-- una [preparación para reuniones](calendar.md#ready-for-your-meetings): notas de reuniones anteriores y algunos mensajes antiguos con las personas con las que te reúnes
-- una vez por buzón, el correo que hayas escrito tú, para aprender cómo trabajas (consulta «Notas de tu correo anterior», más abajo)
+- cuando una búsqueda encuentra algo, por ejemplo, para responder a una pregunta que haces o para trabajar en una tarea
+- en correos con datos de reservas, para [viajes y eventos](calendar.md#trips-and-events)
+- en la [preparación de reuniones](calendar.md#ready-for-your-meetings): notas de reuniones anteriores y algunos mensajes antiguos de las personas con las que te reúnes
+- en los mensajes que escribes, por correo o en chats, para aprender cómo trabajas (consulta «Notas de tus propios mensajes», más abajo)
 
 ## Cuándo se ejecuta
 
-Empieza después de la primera revisión de tus mensajes. En cada conexión, empieza cuando ya se ha incorporado la primera semana, también si la añades más adelante. Se ejecuta lentamente en segundo plano y se pausa mientras se ejecuta una comprobación o una sincronización, cuando un servicio le pide que vaya más despacio o cuando tu Machine se queda sin espacio. Los mensajes nuevos siempre tienen prioridad.
+Empieza después de la primera revisión de tus mensajes y, para cada conexión, solo cuando ya se ha importado su primera semana. También se aplica a las conexiones que añadas más adelante. Se ejecuta lentamente en segundo plano y se pausa mientras se ejecuta una revisión o una sincronización, cuando un servicio le pide que reduzca el ritmo o cuando tu Machine tiene poco espacio. Los mensajes nuevos siempre tienen prioridad.
 
-Cuando ya se ha incorporado el historial de un buzón, tu Machine vuelve a leer el correo que conserva para buscar datos de reservas y billetes. Así, las reservas anteriores también aparecen en [viajes y eventos](calendar.md#trips-and-events). El proceso va igual de despacio y se pausa por los mismos motivos.
+Cuando ya se ha importado el historial de un buzón, tu Machine vuelve a leer los correos que conserva para buscar datos de reservas y billetes. Así, también aparecen las reservas antiguas en [viajes y eventos](calendar.md#trips-and-events). Lo hace igual de despacio y se pausa por los mismos motivos.
 
-Usa los permisos que ya tiene cada conexión. No tienes que aprobar nada nuevo.
+Usa los permisos que ya tiene cada conexión. No tienes que aprobar nada más.
 
-## Notas de tu correo anterior
+## Notas de tus propios mensajes
 
-Cuando ya se han incorporado el historial y el correo nuevo de un buzón, tu Machine lee una vez el correo que hayas escrito tú y guarda cómo trabajas: tus tarifas y condiciones, cómo prefieres que se hagan las cosas y de qué te encargas. Las notas aparecen en **Aprendizaje**, en **Lo que he aprendido**, junto con el día en que las escribiste y tus propias palabras. Puedes **Editar** o **Quitar** cualquiera. Las notas que quites no vuelven a aparecer.
+Cuando ya se han importado el historial y los mensajes nuevos de un buzón de Gmail, tu Machine lee una vez los correos que has escrito y guarda cómo trabajas: tus tarifas y condiciones, cómo te gusta que se hagan las cosas y de qué te ocupas.
 
-- Solo cuenta lo que hayas escrito tú. Lo que te haya pedido otra persona no indica cómo trabajas.
-- Si le dijiste algo a un cliente, la nota se queda en su página de Graph, salvo que lo que escribiste muestre que así trabajas con todo el mundo o que solo se lo hayas dicho a tus propios compañeros. Aunque haya varias personas en una empresa, sigue siendo un solo cliente. Un acuerdo para un cliente sigue siendo suyo aunque se lo hayas contado a un compañero.
-- Si un correo tuyo más reciente cambia algo, prevalece el más reciente.
-- Se procesa cada buzón por separado, en cualquiera de los idiomas en los que escribas.
-- Una misma regla que hayas escrito dos veces, con otras palabras o desde dos perspectivas, o por partes (un objetivo y su meta), se guarda una sola vez.
-- Si una nota solo dijera «él» o «ella», identifica a quién se refiere a partir de tu mensaje o se omite.
-- Se clasifica como Trabajo o Personal según el motivo: si reservas una tarde para tu coro, es Personal, aunque se lo hayas dicho a un cliente. Las notas personales no se incluyen en el trabajo.
-- Nunca crea tareas, promesas ni respuestas. Lo que ya terminó, queda atrás.
+Estamos probando la lectura de Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X y otros correos, así como de lo que escribes a medida que llega, aproximadamente una vez al día. Para activarla, usa `history_notes_channels` en la [guía de configuración](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md).
 
-Se ejecuta en segundo plano después de la primera revisión, respeta los límites de tu plan como el resto de las tareas en segundo plano y usa como máximo 8 turnos breves por buzón. `history_notes: false` en el archivo de ajustes lo desactiva.
+Aparecen en **Aprendizaje**, en **Lo que he aprendido**, junto con dónde y cuándo lo escribiste y tus propias palabras. Puedes **Editar** o **Quitar** cualquiera. Si quitas una nota, no vuelve a aparecer, aunque repitas lo mismo.
 
-## Hasta dónde
+- Solo cuenta lo que escribes tú. Lo que otra persona te pide no refleja cómo trabajas. Tampoco cuentan las reacciones, las citas ni los mensajes reenviados.
+- Solo se conserva lo que perdura: «Nunca cojo llamadas antes de las 10» se guarda; «envíalo mañana», no.
+- Lo que le cuentas a un cliente se queda con ese cliente. Lo que le cuentas solo a tus propios compañeros, y a nadie más, se aplica a todo el mundo.
+- Lee lo que tu Machine ya tiene. No solicita nada a Slack, WhatsApp ni a ningún otro servicio.
+- Lo que le cuentas a un cliente se queda en su página de Graph. Solo se aplica a todo el mundo si se lo cuentas únicamente a tus propios compañeros, por correo o en un mensaje directo. Los chats de grupo y los canales de Slack nunca establecen una regla para todo el mundo. Si hay varias personas en un mismo cliente, sigue siendo un solo cliente. Una operación de un cliente sigue siendo suya aunque se la cuentes a un compañero. En otros chats de grupo, solo se conserva lo que se refiere a una persona, por ejemplo, quién hace una tarea.
+- Si un mensaje tuyo más reciente cambia algo, prevalece el nuevo y lo sustituido deja de aparecer en lo que he aprendido. Puedes **Deshacer** el cambio en **Cambios**. Un mensaje antiguo que llegue más tarde nunca sustituye a uno más reciente.
+- Cada conexión se procesa por separado, en todos los idiomas en los que escribas.
+- Si escribes dos veces la misma regla con otras palabras, desde dos perspectivas o por partes (un objetivo y su meta), solo se guarda una vez.
+- Si una nota solo dice «él» o «ella», se identifica a quién se refiere a partir de tu mensaje o se descarta.
+- Se determina si algo es laboral o personal según el motivo: reservar una tarde para tu coro es algo personal, aunque se lo hayas dicho a un cliente. Las notas personales no se incluyen en el trabajo.
+- Nunca crea tareas, promesas ni respuestas. Lo que ya ha terminado, queda atrás.
 
-Aproximadamente un año. Para cambiarlo en una conexión, abre su tarjeta en **Conexiones**, entra en **Detalles** y elige **Historial**: **Desactivado**, **1 año**, **2 años** o **Todo**. Si eliges un período más largo, continúa desde donde se quedó; si eliges uno más corto, conserva lo que ya se incorporó. En tu propio ordenador, `history_days` en el archivo de ajustes establece el período para todas las conexiones (0 lo desactiva, o `"all"`). Telegram y otras fuentes no incorporan el historial anterior.
+Se ejecuta en segundo plano después de la primera revisión, espera mientras se realiza una revisión o se prepara una tarea, respeta los límites de tu plan como el resto del trabajo en segundo plano y usa como máximo 8 turnos pequeños por pasada. `history_notes: false` en el archivo de ajustes la desactiva.
 
-**Todo** llega hasta donde permite la fuente, al mismo ritmo lento, después de los mensajes nuevos y de que se haya incorporado el primer año o los dos primeros años de cada una de las demás conexiones. Un buzón con 100,000 correos tarda aproximadamente un día y medio y ocupa entre 0.3 y 1.5 GB en el disco.
+## Hasta dónde llegar
 
-Los mensajes de LinkedIn y X se remontan a 90 días y se leen muy despacio: unas pocas consultas pequeñas por hora, solo durante el día y, si el sitio pone límites, se deja de consultar durante un día para proteger tu cuenta (`social_history_days`, 0 lo desactiva).
+Aproximadamente un año. Para cambiarlo en una conexión, abre su tarjeta en **Conexiones**, toca **Detalles** y elige **Historial**: **Desactivado**, **1 año**, **2 años** o **Todo**. Si eliges un periodo más largo, la importación continúa desde donde se quedó. Si eliges uno más corto, se conserva lo que ya se ha importado. En tu propio ordenador, `history_days` en el archivo de ajustes establece el periodo para todas las conexiones (0 lo desactiva, o `"all"`). Telegram y otras fuentes no importan historial anterior.
+
+**Todo** llega hasta donde permita la fuente, al mismo ritmo lento, después de los mensajes nuevos y del primer año o dos de las demás conexiones. Un buzón con 100,000 correos tarda alrededor de un día y medio y ocupa entre 0.3 y 1.5 GB en el disco.
+
+Los mensajes de LinkedIn y X se remontan a 90 días y se leen muy despacio: unas pocas consultas pequeñas por hora, solo durante el día. Si el sitio pone límites, se deja de consultar durante un día para mantener tu cuenta a salvo (`social_history_days`; 0 lo desactiva).

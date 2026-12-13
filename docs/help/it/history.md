@@ -5,58 +5,65 @@ summary: Per impostazione predefinita, un anno di email, riunioni, chat e pagine
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
 keywords: older messages, backfill, archive, past emails, all history, how far back
-translated: 87395620bfa90c43
+translated: cfea7be482398132
 ---
 ## Cosa conserva
 
-La tua Machine importa circa un anno di email, riunioni, pagine [Notion](notion.md) e messaggi di WhatsApp, Slack e Teams, o anche di più se lo scegli (vedi Più indietro, sotto). Puoi trovarli con la ricerca, anche per significato. Le conversazioni li mostrano e il [Calendario](calendar.md) mostra le riunioni passate.
+La tua Machine importa circa un anno di email, riunioni, pagine [Notion](notion.md) e messaggi di WhatsApp, Slack e Teams, o anche di più se scegli questa opzione (vedi Quanto indietro, qui sotto). Puoi trovarli con la Ricerca, anche per significato. Sono visibili nelle conversazioni e il [Calendario](calendar.md) mostra le riunioni passate.
 
-In **Connessioni** trovi per ogni connessione il periodo coperto, per esempio **Storico: fino a** novembre 2025.
+In **Connessioni** trovi fino a che data risale lo storico di ogni connessione, per esempio **Cronologia: fino a** novembre 2025.
 
 ## Cosa aggiunge al tuo Graph
 
-Il tuo [Graph](graph.md) ne tiene conto: quanto sei in confidenza con le persone, quando hai parlato con loro l’ultima volta, chi conosce chi e le persone e le organizzazioni stesse. Anche la Cronologia della pagina di una persona o di un’organizzazione li mostra, così l’ultimo contatto è sempre visibile. Le risposte di Fleet di lavoro a domande come «chi conosce questa persona?» usano i dati degli account di lavoro, con le stesse [regole di condivisione](sharing-rules.md) delle nuove email.
+Il tuo [Graph](graph.md) ne tiene conto: quanto sei in contatto con le persone, quando hai parlato con loro l’ultima volta, chi conosce chi e le persone e le organizzazioni stesse. Anche la Cronologia di una persona o di un’organizzazione ne tiene conto, così l’ultimo contatto è sempre visibile. Le risposte di Fleet alla domanda «chi conosce qualcuno» usano lo storico degli account di lavoro, con le stesse [regole di condivisione](sharing-rules.md) delle nuove email.
 
-Tiene conto degli ultimi 13 mesi circa. Lo storico più vecchio si può cercare e leggere.
+Tiene conto di circa gli ultimi 13 mesi. Lo storico più vecchio è disponibile per la ricerca e la lettura.
 
 ## Cosa non fa mai
 
-Non crea mai attività o promesse, non conta mai come contenuto nuovo, non avvia mai un controllo e non aggiunge mai nulla a un progetto. Lo storico personale resta privato, come le email personali.
+Non crea mai un’attività né una promessa, non la considera mai una novità, non avvia mai un controllo e non la aggiunge mai a un progetto. Lo storico personale resta personale, come le email personali.
 
-A parte la ricerca per significato, il tuo modello IA lo legge solo in questi quattro casi:
+A parte la Ricerca per significato, il tuo modello IA lo legge solo in quattro casi:
 
-- nei risultati di una ricerca, per esempio per una domanda che fai o un’attività in corso
+- quando una ricerca trova qualcosa, per esempio in risposta a una tua domanda o mentre è in corso un’attività
 - nelle email con i dettagli di una prenotazione, per [viaggi ed eventi](calendar.md#trips-and-events)
-- in un [riepilogo per una riunione](calendar.md#ready-for-your-meetings): appunti delle riunioni precedenti e alcuni messaggi meno recenti con le persone che incontrerai
-- una volta per casella di posta, nelle email che hai scritto tu, per imparare come lavori (vedi Note dalle email meno recenti, sotto)
+- in un [briefing per una riunione](calendar.md#ready-for-your-meetings): note di riunioni precedenti e alcuni messaggi meno recenti delle persone che incontrerai
+- nei messaggi che hai scritto tu, via email o in chat, per capire come lavori (vedi Note dai tuoi messaggi, qui sotto)
 
-## Quando viene elaborato
+## Quando viene eseguito
 
-Inizia dopo la prima scansione dei messaggi e, per ogni connessione, solo dopo la prima settimana dall’aggiunta. Vale anche per le connessioni che aggiungi in seguito. L’elaborazione avviene lentamente in background e si interrompe durante un controllo o una sincronizzazione, quando un servizio chiede di rallentare o quando la tua Machine ha poco spazio. I nuovi messaggi hanno sempre la priorità.
+Inizia dopo la prima lettura dei tuoi messaggi. Per ogni connessione, inizia solo dopo aver importato la prima settimana, anche se la aggiungi in seguito. Procede lentamente in background e si mette in pausa mentre è in corso un controllo o una sincronizzazione, quando un servizio chiede di rallentare o quando la tua Machine ha poco spazio. I nuovi messaggi hanno sempre la precedenza.
 
-Una volta importato lo storico di una casella di posta, la tua Machine legge ancora una volta le email conservate per trovare i dettagli di prenotazioni e biglietti. Così anche le prenotazioni meno recenti compaiono in [viaggi ed eventi](calendar.md#trips-and-events). L’elaborazione procede altrettanto lentamente e si interrompe per gli stessi motivi.
+Dopo aver importato lo storico di una casella di posta, la tua Machine rilegge una volta le email conservate per cercare i dettagli di prenotazioni e biglietti, così anche le prenotazioni meno recenti compaiono in [viaggi ed eventi](calendar.md#trips-and-events). Procede altrettanto lentamente e si mette in pausa per gli stessi motivi.
 
-Usa gli accessi già autorizzati per ogni connessione. Non devi approvare nulla di nuovo.
+Usa gli accessi già concessi a ogni connessione. Non devi approvare altro.
 
-## Note dalle email meno recenti
+## Note dai tuoi messaggi
 
-Una volta importati lo storico e le nuove email di una casella di posta, la tua Machine legge una volta le email che hai scritto tu e conserva informazioni su come lavori: tariffe e condizioni, come preferisci che vengano fatte le cose e di cosa ti occupi. Le trovi in **Apprendimento**, in **Cosa ho imparato**, ognuna con il giorno in cui l’hai scritta e le tue parole esatte. Puoi **Modifica** o **Rimuovi** ciascuna nota; una volta rimossa, non ricompare.
+Dopo aver importato lo storico e i nuovi messaggi di una casella Gmail, la tua Machine legge una volta le email che hai scritto tu e conserva informazioni su come lavori: tariffe e condizioni, come preferisci che vengano fatte le cose e di cosa ti occupi.
 
-- Conta solo quello che hai scritto tu. Le richieste di altre persone non indicano come lavori.
-- Ciò che hai detto a un cliente resta nella sua pagina Graph, a meno che quello che hai scritto non indichi che è il tuo modo di lavorare con tutti o che tu l’abbia detto solo ai tuoi colleghi. Più persone che lavorano per lo stesso cliente contano comunque come un solo cliente. Anche un accordo con un cliente resta suo, pure se ne hai parlato con un collega.
-- Se un’email più recente che hai scritto modifica un’informazione, prevale quella più recente.
-- Ogni casella di posta viene elaborata separatamente, in tutte le lingue in cui scrivi.
-- Se hai scritto due volte la stessa regola, con parole diverse, da due punti di vista o in più parti (un obiettivo e il suo valore), viene conservata una sola volta.
-- Se una nota dicesse solo «lui» o «lei», viene indicato chi è in base al tuo messaggio, oppure la nota viene esclusa.
-- La distinzione tra lavoro e personale si basa sul motivo: una serata lasciata libera per il tuo coro è personale, anche se ne hai parlato con un cliente. Le note personali non vengono incluse nel lavoro.
-- Non crea mai un’attività, una promessa o una risposta. Ciò che è finito resta finito.
+Stiamo sperimentando la lettura anche di Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X e altre email, oltre a quella dei messaggi che scrivi man mano, circa una volta al giorno: `history_notes_channels` nella [guida alla configurazione](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) attiva questa funzione.
 
-L’elaborazione avviene in background dopo la prima scansione, rispetta i limiti del tuo piano come gli altri processi in background e usa al massimo 8 brevi passaggi per casella di posta. `history_notes: false` nel file delle impostazioni la disattiva.
+Le informazioni compaiono in **Apprendimento**, sotto **Cosa ho imparato**, ciascuna con il luogo e la data in cui l’hai scritta e le tue parole. Puoi **Modifica** o **Rimuovi** qualsiasi informazione. Quelle rimosse non tornano, anche se le ripeti.
 
-## Più indietro
+- Conta solo ciò che scrivi tu. Le richieste di altre persone non descrivono il tuo modo di lavorare, e lo stesso vale per reazioni, citazioni e messaggi inoltrati.
+- Solo ciò che vale nel tempo: «Non faccio mai chiamate prima delle 10» viene conservato, «mandalo domani» no.
+- Ciò che hai detto a un cliente resta associato a quel cliente. Vale per tutti solo ciò che hai detto ai tuoi colleghi e a nessun altro.
+- La tua Machine legge ciò che ha già. Non chiede nulla a Slack, WhatsApp o ad altri servizi.
+- Ciò che hai detto a un cliente resta nella sua pagina Graph. Vale per tutti solo se l’hai detto soltanto ai tuoi colleghi, via email o in un messaggio diretto. Le chat di gruppo e i canali Slack non diventano mai una regola per tutti. Più persone della stessa azienda sono comunque un solo cliente. Un accordo per un cliente resta associato a quel cliente anche se ne hai parlato con un collega. Dalle altre chat di gruppo conserva solo le informazioni che riguardano una persona, per esempio chi svolge un’attività.
+- Se un tuo messaggio più recente modifica un’informazione, prevale quello nuovo e l’informazione sostituita viene rimossa da Cosa ho imparato. Puoi **Annulla** l’operazione sotto **Modifiche**. Un messaggio meno recente che arriva in ritardo non sostituisce mai un’informazione più nuova.
+- La lettura avviene separatamente per ogni connessione e in tutte le lingue che usi.
+- Una stessa regola ripetuta due volte con parole diverse, da due prospettive o in parti (un obiettivo e il suo traguardo) viene conservata una sola volta.
+- Se una nota direbbe solo «lui» o «lei», viene indicato a chi si riferisce usando il tuo messaggio, oppure la nota viene esclusa.
+- L’etichetta Lavoro o Personale dipende dal motivo: una serata tenuta libera per il tuo coro è Personale, anche se ne hai parlato con un cliente. Le note Personali non vengono incluse nel lavoro.
+- Mai un’attività, una promessa o una risposta. Ciò che è finito resta finito.
 
-Circa un anno. Per modificare il periodo di una connessione, apri la relativa scheda in **Connessioni**, poi **Dettagli**, e scegli **Storico**: **Disattivata**, **1 anno**, **2 anni** o **Tutti**. Se scegli un periodo più lungo, l’importazione riprende da dove si era interrotta; se ne scegli uno più breve, i dati già importati restano. Sul tuo computer, `history_days` nel file delle impostazioni imposta il periodo per tutte le connessioni (0 lo disattiva, oppure `"all"`). Telegram e le altre fonti non importano lo storico meno recente.
+La funzione viene eseguita in background dopo la prima lettura e attende mentre è in corso un controllo o si prepara un’attività. Rispetta i limiti del tuo piano, come gli altri processi in background, e usa al massimo 8 passaggi brevi per ciclo. `history_notes: false` nel file delle impostazioni la disattiva.
 
-**Tutti** importa tutti i dati disponibili nella fonte, con la stessa lentezza, dopo i nuovi messaggi e dopo il primo o il secondo anno di ogni altra connessione. Una casella con 100,000 email richiede circa un giorno e mezzo e da 0.3 a 1.5 GB di spazio su disco.
+## Quanto indietro
 
-I messaggi di LinkedIn e X risalgono a 90 giorni fa. Vengono letti molto lentamente: pochi brevi passaggi all’ora, solo di giorno, e nessun passaggio per un giorno se il sito oppone resistenza. Così il tuo account resta al sicuro (`social_history_days`, 0 disattiva questa funzione).
+Circa un anno. Per modificare l’intervallo di una connessione, apri la relativa scheda in **Connessioni**, poi **Dettagli** e scegli **Storico**: **Disattivata**, **1 anno**, **2 anni** o **Tutti**. Se scegli un intervallo più ampio, l’importazione riprende da dove si era fermata. Se ne scegli uno più breve, i dati già importati restano. Sul tuo computer, `history_days` nel file delle impostazioni imposta l’intervallo per tutte le connessioni (0 lo disattiva oppure puoi usare `"all"`). Telegram e le altre fonti non importano lo storico meno recente.
+
+**Tutti** importa tutto ciò che è disponibile nella fonte, con lo stesso ritmo lento, dopo i nuovi messaggi e dopo aver importato il primo anno o i primi due anni di ogni altra connessione. Una casella con 100,000 email richiede circa un giorno e mezzo e da 0.3 a 1.5 GB di spazio su disco.
+
+I messaggi di LinkedIn e X risalgono a 90 giorni fa e vengono letti molto lentamente: poche letture brevi all’ora, solo di giorno, e nessuna per un giorno se il sito oppone resistenza, così il tuo account resta al sicuro (`social_history_days`, 0 disattiva questa funzione).
