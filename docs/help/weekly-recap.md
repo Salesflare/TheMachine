@@ -8,7 +8,7 @@ order: 1
 ---
 ## What's in it
 
-- Needs you: late promises made to you, and your own promises that are late or due in the next two weeks.
+- Needs you: late promises made to you, and your own promises that are late or due in the next two weeks. With Goals on, also one very important goal with no to-dos in 3 weeks, at most every two weeks and the same goal at most every six.
 - Next week: your meetings (with a link when the prep is ready), to-dos that are due and promises others made for then.
 - What changed: how many to-dos were worth it, compared with the week before, how often **Do it** was right the first time, what it adjusted in how you write and in its filters, and how many drafts went out as written.
 - For The Machine team: learnings to share, if any wait for you. See [Share learnings with the team](share-learnings.md).

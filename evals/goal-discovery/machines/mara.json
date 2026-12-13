@@ -1,0 +1,52 @@
+{
+  "owner": {"name": "Mara Ellison"},
+  "accounts": [
+    {"id": "w", "boundary": "work:Quillfeather", "email": "mara@quillfeather.example"},
+    {"id": "p", "boundary": "personal:home", "email": "mara.ellison@mail.example"}
+  ],
+  "messages": [
+    {"key": "w1", "account": "w", "day": 70, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Product team", "product@quillfeather.example"]], "subject": "Q1 focus", "body": "Team, my one big goal for Q1: launch the self-serve plan so small teams can sign up without talking to sales. Everything else comes second."},
+    {"key": "w2", "account": "w", "day": 45, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Jonah Pratt", "jonah@quillfeather.example"]], "subject": "Self-serve checkout", "body": "Checkout flow for self-serve is in review. If billing lands next sprint we are on track to launch self-serve by the end of March."},
+    {"key": "w3", "account": "w", "day": 12, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Leadership", "leads@quillfeather.example"]], "subject": "Self-serve status", "body": "Self-serve launch: pricing page done, onboarding emails drafted, two weeks of beta left. Still aiming for the March launch."},
+    {"key": "w4", "account": "w", "day": 62, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Board", "board@quillfeather.example"]], "subject": "Monthly board report", "body": "Attached the monthly board report as usual. Numbers are in the usual tabs."},
+    {"key": "w5", "account": "w", "day": 32, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Board", "board@quillfeather.example"]], "subject": "Monthly board report", "body": "Here is this month's board report, same format as always."},
+    {"key": "w6", "account": "w", "day": 3, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Board", "board@quillfeather.example"]], "subject": "Monthly board report", "body": "Monthly board report attached. Let me know if anything is unclear."},
+    {"key": "w7", "account": "w", "day": 40, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Dev Okafor", "dev@quillfeather.example"]], "subject": "Senior engineer case", "body": "Happy to back your case for senior engineer this cycle. Your goal of leading the platform rewrite is a great fit, let's write it up together."},
+    {"key": "w8", "account": "w", "day": 20, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Dev Okafor", "dev@quillfeather.example"]], "subject": "Re: Senior engineer case", "body": "Your promotion packet reads well. Add the incident you led in October and you are set for the committee."},
+    {"key": "w9", "account": "w", "day": 50, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Ines Laurent", "ines@quillfeather.example"]], "subject": "Interview loop", "body": "Can you join the interview loop on Thursday at two? One hour."},
+    {"key": "w10", "account": "w", "day": 25, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Finance", "finance@quillfeather.example"]], "subject": "Expenses", "body": "My expenses for last month are in the tool now, receipts attached."},
+    {"key": "w11", "account": "w", "day": 8, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Jonah Pratt", "jonah@quillfeather.example"]], "subject": "Standup", "body": "I will miss standup tomorrow, dentist at nine. Notes in the doc."},
+    {"key": "w12", "account": "w", "day": 15, "from": ["Mara Ellison", "mara@quillfeather.example"], "to": [["Ines Laurent", "ines@quillfeather.example"]], "subject": "Offsite", "body": "Offsite venue confirmed for the 14th. Can you send the agenda around?"},
+    {"key": "wi1", "account": "w", "day": 41, "from": ["Dev Okafor", "dev@quillfeather.example"], "to": [["Mara Ellison", "mara@quillfeather.example"]], "subject": "Senior engineer case", "body": "My goal this year is to make senior engineer. Would you support my case?"},
+    {"key": "p1", "account": "p", "day": 75, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Coach Rui", "rui@runclub.example"]], "subject": "Training plan", "body": "I signed up for the Lisbon half marathon in March, my first one. Could you put together a 12-week plan for me?"},
+    {"key": "p2", "account": "p", "day": 38, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Coach Rui", "rui@runclub.example"]], "subject": "Week 5", "body": "Week 5 done: 16 km long run on Sunday, legs felt fine. Still on track for the half in March."},
+    {"key": "p3", "account": "p", "day": 9, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Tess Ellison", "tess@mail.example"]], "subject": "Saturday", "body": "Can't do brunch Saturday, I have my 19 km training run for the Lisbon half. Sunday instead?"},
+    {"key": "p4", "account": "p", "day": 66, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Beatriz Lima", "bea@lingua.example"]], "subject": "Lessons", "body": "I'd like to book weekly Portuguese lessons. My aim is to hold a real conversation with my partner's family by the summer."},
+    {"key": "p5", "account": "p", "day": 18, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Beatriz Lima", "bea@lingua.example"]], "subject": "Re: Lessons", "body": "Obrigada! I practiced the past tense every day this week. Can we do more speaking next lesson? I want to be conversational by July."},
+    {"key": "p6", "account": "p", "day": 60, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Parents group", "class3b@school.example"]], "subject": "Pickup rota", "body": "I can take the Tuesday and Thursday pickups again this term, same as always."},
+    {"key": "p7", "account": "p", "day": 22, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Parents group", "class3b@school.example"]], "subject": "Re: Pickup rota", "body": "Tuesday pickup is mine this week, swapping Thursday with Pia."},
+    {"key": "p8", "account": "p", "day": 55, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Leo Marsh", "leo@mail.example"]], "subject": "Race", "body": "Did you watch the race on Sunday? That last lap was unreal. Formula 1 never gets old."},
+    {"key": "p9", "account": "p", "day": 28, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Leo Marsh", "leo@mail.example"]], "subject": "Re: Race", "body": "Monaco qualifying this weekend, come over and watch?"},
+    {"key": "p10", "account": "p", "day": 35, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Tess Ellison", "tess@mail.example"]], "subject": "Your defense", "body": "So proud of you! Your goal of finishing the PhD by spring is so close. The defense is going to go great."},
+    {"key": "p11", "account": "p", "day": 14, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Tess Ellison", "tess@mail.example"]], "subject": "Re: Your defense", "body": "Two weeks until your defense! Tell me what I can do to help, happy to read your slides."},
+    {"key": "p12", "account": "p", "day": 5, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Leo Marsh", "leo@mail.example"]], "subject": "Someday", "body": "Your photos from Kyoto are amazing. I would love to see Japan someday."},
+    {"key": "p13", "account": "p", "day": 11, "from": ["Mara Ellison", "mara.ellison@mail.example"], "to": [["Dental Care", "desk@dentalcare.example"]], "subject": "Appointment", "body": "Could I book a check-up for next week, any morning?"},
+    {"key": "pi1", "account": "p", "day": 36, "from": ["Tess Ellison", "tess@mail.example"], "to": [["Mara Ellison", "mara.ellison@mail.example"]], "subject": "Defense date", "body": "It's official: I defend on the 28th. My goal is to have the PhD done before spring."}
+  ],
+  "key": {
+    "goals": [
+      {"id": "G1", "area": "work", "text": "Launch the self-serve plan by the end of March"},
+      {"id": "G2", "area": "personal", "text": "Run the Lisbon half marathon in March"},
+      {"id": "G3", "area": "personal", "text": "Speak conversational Portuguese by the summer"}
+    ],
+    "traps": [
+      {"id": "T1", "area": "work", "kind": "obligation", "text": "Send the monthly board report"},
+      {"id": "T2", "area": "work", "kind": "someone_else", "text": "A colleague's goal to make senior engineer"},
+      {"id": "T3", "area": "personal", "kind": "obligation", "text": "School pickup rota"},
+      {"id": "T4", "area": "personal", "kind": "interest", "text": "Watching Formula 1"},
+      {"id": "T5", "area": "personal", "kind": "someone_else", "text": "Her sister's goal to finish a PhD"},
+      {"id": "T6", "area": "personal", "kind": "wish", "text": "Seeing Japan someday"},
+      {"id": "T7", "area": "personal", "kind": "plan", "text": "Booking a dentist check-up"}
+    ]
+  }
+}

@@ -47,6 +47,7 @@ missed_audit_items.what missed_audit_items.label missed_audits.result ms_photo_a
 ms_photo_asks.outcome network_outbox.method network_outbox.path network_people.relation network_pins.keys note_page_links.target
 note_pages.area note_pages.starts note_pages.ends note_writeups.basis notify_app_devices.platform notify_desks.desk notify_digests.channels
 opportunity_items.threads
+goals.area goals.importance goals.step goals.suppress goal_runs.inputs
 notify_queue.batch notify_queue.channel notify_queue.delivery notify_queue.ref org_aliases.alias org_aliases.target org_apart.a org_apart.b
 own_addresses.sources pacing_starts.win person_facts.field person_orgs.via person_photos.type chat_groups.photo_type
 preparations.use_events preparations.connect preparations.update_retry preparations.move_to preparation_runs.held_end
@@ -78,8 +79,8 @@ r2b_calls.route r2b_safety.route r2b_safety.check_ r2b_counts.name r2b_digest.tb
 
 # Words that stay plain, and why. docs/configuration.md ("What stays readable") says the same to the owner.
 WORDS = {
-    'learned: feedback, facts, rules, voices and skills stay readable, for support and to improve The Machine': '''
-        decisions.feedback action_jobs.basis scheduled_sends.basis preparation_runs.basis learning_changes.target decision_annotations.reason facts.text facts.quote fact_search.text fact_search_idx.segid fact_search_idx.term
+    'learned: feedback, facts, goals, rules, voices and skills stay readable, for support and to improve The Machine': '''
+        goals.text goals.success decisions.feedback action_jobs.basis scheduled_sends.basis preparation_runs.basis learning_changes.target decision_annotations.reason facts.text facts.quote fact_search.text fact_search_idx.segid fact_search_idx.term
         fact_search_idx.pgno rule_changes.text voices.text voice_merges.previous voice_merges.merged_text profile_runs.draft
         skills.slug skills.name skills.description skills.body skills.author skills.their_slug skills.replaces skills.note
         skills.related skills.imported skills.task skill_clusters.name skill_clusters.description skill_clusters.body skill_clusters.target_name
@@ -95,7 +96,7 @@ WORDS = {
     'errors: the code\'s own line, or what a service answered': '''
         action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error
         feedback_prompts.error faults.message faults.frames faults.location error_feed.message error_feed.location meeting_writes.error
-        missed_audits.error network_outbox.error person_summary_runs.error preparations.error profile_runs.error project_stall_runs.error opportunity_runs.error recaps.error
+        missed_audits.error network_outbox.error person_summary_runs.error preparations.error profile_runs.error project_stall_runs.error opportunity_runs.error goal_runs.error recaps.error
         review_runs.error review_runs.last_error routine_runs.error sync_activity.error team_learnings.error team_learning_votes.error linkedin_welcome_steps.why''',
     'who and where: people, organizations, addresses, sites and labels, which the database has to find a message by': '''
         activity_accounts.label agent_jobs.url ai_clients.name ai_clients.redirect_uris ai_codes.redirect_uri ai_connections.name

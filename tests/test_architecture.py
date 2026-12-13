@@ -1291,7 +1291,7 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'bring_in_app.py': 2, 'bug_gate.py': 1, 'history_notes_app.py': 1, 'kept_lessons.py': 1, 'learned_skills_app.py': 1,
+    'bring_in_app.py': 2, 'bug_gate.py': 1, 'goals_app.py': 1, 'history_notes_app.py': 1, 'kept_lessons.py': 1, 'learned_skills_app.py': 1,
     'mail_cleanup_app.py': 2, 'memory_import_app.py': 1, 'missed_work.py': 1, 'reading_digest_app.py': 1,
     'reorder_app.py': 1, 'secondhand_app.py': 1, 'stay_in_touch_app.py': 1, 'subscriptions_app.py': 1,
     'machine/app/batch_review.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1, 'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 2,

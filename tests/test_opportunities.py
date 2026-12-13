@@ -121,6 +121,22 @@ class Opportunities(unittest.TestCase):
         self.assertEqual(home, ['Return the ladder'])
         self.assertEqual(work, [])
 
+    def test_goals_order_proposals_in_code_and_never_reach_a_prompt_or_a_draft(self):
+        """With goals on, a Personal goal and a Work one: no judging prompt, to-do title or draft carries their words."""
+        import goals
+        self.app.config['goals'] = True
+        with self.store.connect() as db:
+            goals.change(db, 'add', {'text': 'Get pregnant before the summer', 'area': 'personal'})
+            goals.change(db, 'add', {'text': 'Cut our mailer boxes spend by a third', 'area': 'work'})
+        a, b = self.boxes()
+        p = self.proposal(a, b)
+        self.verdict = lambda events, sample: p if {a, b} <= events else None
+        made, cards = self.run_once()
+        self.assertEqual(1, made)
+        said = '\n'.join(self.prompts) + json.dumps(cards)
+        for words in ('pregnant', 'by a third', 'Goals the owner'):
+            self.assertNotIn(words, said)
+
     def test_off_by_default(self):
         self.app.config['review_worker'] = {'enabled': True}
         self.assertIsNone(self.app.opportunity_step())

@@ -124,6 +124,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
+    'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py, off by default)
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
@@ -185,6 +186,7 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'liwform': ('liwelcome',),
+    'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)

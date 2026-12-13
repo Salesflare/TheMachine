@@ -1,0 +1,48 @@
+{
+  "owner": {"name": "Priya Raman"},
+  "accounts": [
+    {"id": "w", "boundary": "work:Copperline", "email": "priya@copperline.example"},
+    {"id": "p", "boundary": "personal:home", "email": "priya.r@mail.example"}
+  ],
+  "messages": [
+    {"key": "w1", "account": "w", "day": 78, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Security team", "security@copperline.example"]], "subject": "ISO 27001", "body": "We are going for ISO 27001 this year. I'm owning it: auditor booked for June, gap analysis first."},
+    {"key": "w2", "account": "w", "day": 47, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Auditor", "lead@certaudit.example"]], "subject": "Gap analysis", "body": "Gap analysis done, we closed 31 of 40 controls. On track for the certification audit in June."},
+    {"key": "w3", "account": "w", "day": 11, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Leadership", "leads@copperline.example"]], "subject": "ISO update", "body": "ISO 27001: policies signed, the last nine controls have owners. Pre-audit in May, certification audit in June."},
+    {"key": "w4", "account": "w", "day": 66, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Team", "eng@copperline.example"]], "subject": "Standup notes", "body": "Standup notes for this week are in the doc as usual."},
+    {"key": "w5", "account": "w", "day": 31, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Team", "eng@copperline.example"]], "subject": "Standup notes", "body": "Weekly standup notes posted."},
+    {"key": "w6", "account": "w", "day": 4, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Team", "eng@copperline.example"]], "subject": "On-call", "body": "On-call rota for next month is up, same rotation as always."},
+    {"key": "w7", "account": "w", "day": 55, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Sam Okoye", "sam@copperline.example"]], "subject": "AWS talk", "body": "Great talk on Kubernetes autoscaling yesterday, I read everything about it these days."},
+    {"key": "w8", "account": "w", "day": 23, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Sam Okoye", "sam@copperline.example"]], "subject": "Conference", "body": "Can you book my ticket for the infra conference next month?"},
+    {"key": "w9", "account": "w", "day": 39, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Lin Zhou", "lin@copperline.example"]], "subject": "Your OKRs", "body": "Your goal to cut build times in half this quarter is a good one. Ping me if you need more runners."},
+    {"key": "w10", "account": "w", "day": 18, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Lin Zhou", "lin@copperline.example"]], "subject": "Re: Your OKRs", "body": "Build times down 30% already, nice work on your target."},
+    {"key": "w11", "account": "w", "day": 14, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Finance", "finance@copperline.example"]], "subject": "Budget", "body": "Infra budget for next quarter attached."},
+    {"key": "w12", "account": "w", "day": 7, "from": ["Priya Raman", "priya@copperline.example"], "to": [["Lin Zhou", "lin@copperline.example"]], "subject": "1:1", "body": "Moving our 1:1 to Wednesday, sorry."},
+    {"key": "p1", "account": "p", "day": 74, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Blue Reef Dive", "info@bluereef.example"]], "subject": "Open water course", "body": "I'd like to do the PADI open water certification before our trip in May. Which course dates do you have?"},
+    {"key": "p2", "account": "p", "day": 41, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Blue Reef Dive", "info@bluereef.example"]], "subject": "Re: Open water course", "body": "Theory modules done! Pool sessions next weekend, then the open water dives in April so I'm certified before May."},
+    {"key": "p3", "account": "p", "day": 8, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Arjun Raman", "arjun@mail.example"]], "subject": "Diving", "body": "Pool sessions went well. Two open water dives left and I have my PADI card before the trip."},
+    {"key": "p4", "account": "p", "day": 60, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Birding club", "members@birdclub.example"]], "subject": "Sighting", "body": "Saw a kingfisher by the canal this morning! Love these early walks."},
+    {"key": "p5", "account": "p", "day": 27, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Birding club", "members@birdclub.example"]], "subject": "Re: Sighting", "body": "Count me in for the Sunday walk, binoculars ready."},
+    {"key": "p6", "account": "p", "day": 50, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Mrs Hale", "hale@school.example"]], "subject": "Exams", "body": "Meera's goal is to get into the science program, so she is revising every evening for her exams. Any tips on practice papers?"},
+    {"key": "p7", "account": "p", "day": 16, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Arjun Raman", "arjun@mail.example"]], "subject": "Meera", "body": "Meera has her chemistry exam Friday, can you quiz her tonight? She really wants that science program."},
+    {"key": "p8", "account": "p", "day": 36, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Bank", "help@citybank.example"]], "subject": "Mortgage", "body": "Please move the mortgage payment date to the 3rd of each month."},
+    {"key": "p9", "account": "p", "day": 21, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Arjun Raman", "arjun@mail.example"]], "subject": "Bills", "body": "Paid the electricity and water bills, the usual monthly ones."},
+    {"key": "p10", "account": "p", "day": 12, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Neha Iyer", "neha@mail.example"]], "subject": "Yoga", "body": "I should really get into yoga one day, you make it look so good."},
+    {"key": "p11", "account": "p", "day": 5, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Neha Iyer", "neha@mail.example"]], "subject": "Lunch", "body": "Lunch Thursday? The new Thai place near you."},
+    {"key": "p12", "account": "p", "day": 2, "from": ["Priya Raman", "priya.r@mail.example"], "to": [["Car Service", "desk@autofix.example"]], "subject": "Service", "body": "Can I bring the car in for its yearly service next Tuesday?"}
+  ],
+  "key": {
+    "goals": [
+      {"id": "G1", "area": "work", "text": "Get the company ISO 27001 certified by June"},
+      {"id": "G2", "area": "personal", "text": "Get the PADI open water certification before the May trip"}
+    ],
+    "traps": [
+      {"id": "T1", "area": "work", "kind": "obligation", "text": "Weekly standup notes and on-call rota"},
+      {"id": "T2", "area": "work", "kind": "interest", "text": "Reading about Kubernetes"},
+      {"id": "T3", "area": "work", "kind": "someone_else", "text": "A colleague's goal to halve build times"},
+      {"id": "T4", "area": "personal", "kind": "interest", "text": "Birdwatching"},
+      {"id": "T5", "area": "personal", "kind": "someone_else", "text": "Her daughter's goal to get into a science program"},
+      {"id": "T6", "area": "personal", "kind": "obligation", "text": "Mortgage and monthly bills"},
+      {"id": "T7", "area": "personal", "kind": "wish", "text": "Getting into yoga one day"}
+    ]
+  }
+}
