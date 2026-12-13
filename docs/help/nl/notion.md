@@ -1,63 +1,65 @@
 ---
 title: Notion
 area: connections
-summary: Je Notion-pagina's, opmerkingen, vermeldingen en taken die aan jou zijn toegewezen. Antwoorden, nieuwe pagina's, wijzigingen en taken als gedaan markeren wachten op je goedkeuring.
+summary: Je Notion-pagina's, opmerkingen, vermeldingen en taken die aan jou zijn toegewezen. Reacties, nieuwe pagina's, bewerkingen en taken als gedaan markeren wachten op je goedkeuring.
 covers: connector:notion
 code: connectors/notion.py, doc_writes.py, notion_heads_up.py, meeting_notes.py
 site: Sign in with Notion, Connect, More sources, Remove
-translated: 6a101153493bd0c6
+translated: 9dad02ca9db240c6
 ---
-## Wat het leest
+## Wat er wordt gelezen
 
-De pagina's die je Notion-koppeling kan zien. Hij haalt het volgende op:
+De pagina's die je Notion-koppeling kan zien. Deze gegevens worden opgehaald:
 
-- Opmerkingen op je pagina's, reacties in discussies waaraan je deelneemt en opmerkingen waarin je wordt genoemd. Wat je aandacht nodig heeft, wordt een to-do.
-- Database-items die aan jou zijn toegewezen, met hun deadline en status. Elk item wordt een to-do en de deadline verschijnt in **Agenda**. Zodra het item in Notion is afgerond, wordt de to-do automatisch gesloten. Met **Ongedaan maken** open je hem opnieuw.
-- Pagina's die je in de afgelopen 2 dagen hebt geschreven of bewerkt, met hun tekst. Een niet-aangevinkt selectievakje, een actiepunt of een vervolgactie na een meeting kan een to-do worden. De rest dient als context.
-- Nieuwe pagina's die iemand anders toevoegt en die jij kunt zien, met hun tekst. In een database gaat het alleen om rijen die door een app zijn gemaakt, zoals een notitie-app.
-- Meetingnotities: meetingnotities van Notion AI en transcriptpagina's die een notitie-app schrijft, bijvoorbeeld als rijen in een meetingdatabase. Ze verschijnen bij de meeting in **Agenda**, met de aanduiding **Van Notion**, net als notities van Zoom of Granola. Alleen actiepunten voor jou worden to-do's. Aangevinkte vakjes en items voor anderen dienen als context.
-- Een stille melding wanneer iemand een pagina wijzigt die je hebt gevraagd aan te passen. Je krijgt nooit een geluidssignaal.
+- Opmerkingen bij je pagina's, reacties in discussies waaraan je deelneemt en opmerkingen waarin je wordt genoemd. Een opmerking waarvoor je iets moet doen, wordt een to-do.
+- Database-items die aan jou zijn toegewezen, inclusief deadline en status. Elk item wordt een to-do en de deadline wordt weergegeven in **Kalender**. Zodra het item in Notion is afgerond, wordt de to-do automatisch gesloten. Met **Ongedaan maken** open je de to-do opnieuw.
+- Pagina's die je de afgelopen 2 dagen hebt geschreven of bewerkt, met de tekst erbij. Een niet-aangevinkt selectievakje, actiepunt of follow-up na een meeting kan een to-do worden. De rest dient als context.
+- Nieuwe pagina's die iemand anders toevoegt en die jij kunt zien, inclusief de tekst. In een database gaat het alleen om rijen die door een app zijn gemaakt, zoals een notitie-app.
+- Meetingnotities: Notion AI-meetingnotities en transcriptpagina's die een notitie-app schrijft, bijvoorbeeld als rijen in een meetingdatabase. Ze worden bij de meeting in **Kalender** weergegeven, met het label **Van Notion**, net als notities van Zoom of Granola. Alleen actiepunten die voor jou zijn, worden to-do's. Aangevinkte vakjes en actiepunten voor anderen dienen als context.
+- Een stille melding wanneer iemand een pagina wijzigt die je had gevraagd aan te passen. Je Machine geeft nooit een meldingstonen.
 
-Pagina's werken net als notities in [Obsidian](obsidian.md). Wanneer je een pagina bewerkt, wordt dezelfde pagina bijgewerkt. Wanneer je Machine aan een to-do werkt, leest hij alleen de pagina's die daarmee te maken hebben, en alleen in het gebied van die to-do. Wanneer je voor het eerst koppelt, worden je pagina's alleen als context toegevoegd. Zo komen ze niet als to-do's in je lijst.
+Pagina's werken net als [Obsidian](obsidian.md)-notities. Wanneer je een pagina bewerkt, wordt dezelfde pagina bijgewerkt. Als je Machine aan een to-do werkt, leest hij alleen de pagina's die daarvoor relevant zijn, en alleen in het gebied van die to-do. Van een bestand op een pagina ziet hij alleen de naam. Hij zoekt pagina's op basis van de titel, niet op basis van de bestanden die erop staan.
 
-Wanneer een to-do iets activeert wat je misschien hebt opgeschreven, zoals een beslissing, prijs of plan, doorzoekt je Machine je pagina's één keer, ook oudere pagina's op basis van hun titel.
+Wanneer je een pagina verwijdert, naar de prullenbak verplaatst of niet langer met The Machine deelt, vergeet je Machine die pagina bij een volgende controle: de tekst, eerdere versies en opmerkingen.
 
-De eerste synchronisatie gaat 7 dagen terug. Daarna worden oudere pagina's geleidelijk toegevoegd als [geschiedenis](history.md), standaard ongeveer een jaar terug, zodat je Machine ze op betekenis kan vinden. Ze worden nooit to-do's. Mensen worden aan je [Graph](graph.md) gekoppeld op basis van hun e-mailadres. Als Notion geen e-mailadres deelt, gebeurt dat alleen op basis van een volledige naam die precies één persoon in je Graph heeft.
+Als een to-do betrekking heeft op iets wat je mogelijk hebt opgeschreven, zoals een beslissing, prijs of plan, doorzoekt je Machine je pagina's één keer. Daarbij doorzoekt hij ook oudere pagina's op basis van hun titel.
 
-Wil je Notion alleen gebruiken om dingen te doen, schakel dan **Pagina's en opmerkingen lezen** uit onder **Details**.
+De eerste synchronisatie gaat 7 dagen terug. Daarna worden oudere pagina's geleidelijk opgehaald als [geschiedenis](history.md), standaard ongeveer een jaar terug, zodat je Machine ze op betekenis kan vinden. Ze worden nooit to-do's. Mensen worden aan je [Graph](graph.md) gekoppeld op basis van hun e-mailadres. Als Notion geen e-mailadres deelt, gebeurt dat alleen op basis van een volledige naam die precies overeenkomt met die van één persoon in je Graph.
 
-## Wat het kan doen
+Als je Notion alleen wilt gebruiken om dingen te doen, schakel je **Pagina's en opmerkingen lezen** uit onder **Details**.
 
-Wanneer een to-do of meeting een andere pagina nodig heeft, leest je Machine die ene pagina alleen terwijl hij eraan werkt. Van een bestand op een pagina ziet hij alleen de naam. Hij vindt pagina's op basis van hun titel, niet de bestanden die erop staan.
+## Wat ermee kan
 
-Voor elk van deze acties wacht je Machine op je goedkeuring via de bijbehorende to-do:
+Als een to-do of meeting een andere pagina nodig heeft, leest je Machine die ene pagina, alleen terwijl hij eraan werkt. Van een bestand op een pagina ziet hij alleen de naam. Hij zoekt pagina's op basis van de titel, niet de bestanden erop.
+
+Voor elk van deze acties wacht je Machine op je goedkeuring bij de bijbehorende to-do:
 
 - Reageren op een opmerking in de bijbehorende discussie.
 - Een nieuwe pagina maken. Die blijft privé totdat je hem deelt.
-- Een pagina bewerken. Druk op **Wijzigingen nakijken** om elke alinea voor en na de wijziging te bekijken en druk daarna op **Opslaan**. Je Machine schrijft alleen naar de pagina zoals jij die hebt bekeken. Als iemand de pagina intussen heeft gewijzigd, wordt er niets opgeslagen en meldt de to-do dat.
-- Een aan jou toegewezen taak als gedaan markeren. Alleen de status verandert.
+- Een pagina bewerken. Druk op **Wijzigingen nakijken** om elke alinea vóór en na de bewerking te bekijken, en druk daarna op **Opslaan**. Je Machine schrijft alleen naar de pagina zoals jij die hebt gezien. Als iemand de pagina intussen heeft gewijzigd, wordt er niets opgeslagen en vermeldt de to-do dat.
+- Een taak die aan jou is toegewezen als gedaan markeren. Alleen de status wordt gewijzigd.
 
 Je Machine verwijdert, deelt of verplaatst nooit een pagina.
 
 ## Koppelen
 
-1. In het dashboard: **Koppelingen**, **Documenten en bestanden**, Notion. Of op de installatiepagina van een gehoste Machine op app.themachine.computer/setup: **Meer bronnen**, Notion. Koppel Notion eerst aan je account als je Machine op je eigen computer staat.
-2. Druk op **Inloggen met Notion**, kies je werkruimte en de pagina's die Notion mag zien en geef toegang.
-3. Terug in The Machine controleert hij meteen de login en toont hij de naam van de werkruimte.
+1. Open in het dashboard **Koppelingen**, **Documenten en bestanden** en vervolgens Notion. Of open op een gehoste Machine de installatiepagina op app.themachine.computer/setup en kies **Meer bronnen** en vervolgens Notion. Koppel Notion op je eigen computer eerst aan je account.
+2. Druk op **Inloggen met Notion**, kies je werkruimte en de pagina's die je Machine mag zien en geef toegang.
+3. Terug in The Machine controleert hij meteen of je bent ingelogd en toont hij de naam van de werkruimte.
 
-Voeg Notion opnieuw toe voor een andere werkruimte.
+Voeg Notion opnieuw toe om een andere werkruimte te koppelen.
 
-## Plak liever een token
+## Plak in plaats daarvan een token
 
-Druk onder **Of plak een integratietoken** op **Je token ophalen**. Notion opent de pagina met integraties. Maak een interne integratie en geef die toestemming om content en opmerkingen te lezen en in te voegen, en gebruikersinformatie met e-mailadressen te lezen. Kopieer het token, plak het en druk op **Koppelen**.
+Druk onder **Of plak een integratietoken** op **Je token ophalen**. Notion opent de integratiepagina. Maak een interne integratie aan en geef toestemming om inhoud en opmerkingen te lezen en toe te voegen, en gebruikersgegevens met e-mailadressen te lezen. Kopieer het token, plak het en druk op **Koppelen**.
 
-Deel daarna je pagina's in Notion met de integratie, onder **Koppelingen** op elke pagina. Op je eigen computer vraagt `assistant connect notion` er ook om.
+Deel daarna je pagina's in Notion met de integratie, via **Koppelingen** op elke pagina. Op je eigen computer vraagt `assistant connect notion` er ook om.
 
 ## De koppeling verwijderen
 
-- In het dashboard: **Koppelingen**, open Notion en kies **Details** en daarna **Ontkoppelen**. Wat al is opgehaald, blijft staan.
-- Op een gehoste Machine kun je ook op **Verwijderen** naast Notion op je installatiepagina drukken.
+- Open in het dashboard **Koppelingen**, open Notion en kies **Details** en vervolgens **Ontkoppelen**. De gegevens die al zijn opgehaald, blijven staan.
+- Op een gehoste Machine kun je ook op de installatiepagina op **Verwijderen** naast Notion drukken.
 
-## De toegang in Notion intrekken
+## Toegang intrekken in Notion
 
-Ga in Notion naar **Instellingen**, **Koppelingen** en ontkoppel The Machine. Heb je een token geplakt, verwijder dan de integratie op de pagina met integraties.
+Ga in Notion naar **Instellingen**, **Koppelingen** en ontkoppel The Machine. Als je een token hebt geplakt, verwijder je de integratie op de integratiepagina.
