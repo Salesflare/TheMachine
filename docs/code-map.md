@@ -211,7 +211,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     Only `"inbox": false` turns it off. It shows mail and chat threads with their linked to-dos, paged by the newest
     message's time; plain code, no model call. To do and Waiting filter the open Inbox by open to-dos and promises,
     never by who wrote last. Snoozed, Done and All live under the overflow chip. `machine/store/inbox_state.py`
-    keeps choices and their message anchors, mirrors owner decisions and wakes snoozed to-dos on incoming messages.
+    keeps choices and their message anchors, mirrors owner Done and Reopen decisions (a to-do's snooze never snoozes
+    its conversation) and brings a snoozed conversation back when someone else writes in it.
     Done and Snoozed use fixed queries with their own sort indexes. `machine/store/inbox_threads.py` uses literal
     metadata paths for thread indexes and binds a path from `check_now.THREAD_FIELDS` to find linked to-dos in the
     same account. With no thread, it matches the message ID. `machine/inbox_gmail.py` uses the existing

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-snooze-replies', 'date': '2026-12-13', 'weight': 2, 'title': 'Snoozed conversations come back on a reply',
+     'text': 'When someone writes in a snoozed conversation, it returns to the top of your Inbox. Snoozing a to-do no longer hides its conversation.',
+     'art': 'later'},
     {'id': 'doc-pages-on', 'date': '2026-12-13', 'weight': 2, 'title': 'Your Google Docs and Word files',
      'text': 'They are now part of what your Machine knows: it keeps the text of your Word files and the Google Docs it can open.',
      'art': 'files'},
