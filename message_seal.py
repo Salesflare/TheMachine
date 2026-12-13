@@ -164,7 +164,9 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
            'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),
            'linkedin_welcome_steps': ('text',),  # an invite note or message as sent to someone, their first name in it (linkedin_welcome.py)
-           'decision_asks': ('questions',)}  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
+           'decision_asks': ('questions',),  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
+           # a document's or note's parts and where each is (passages.py); the words its index matches are hashed instead
+           'doc_passages': ('head', 'spot', 'text')}
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('suggestions', 'next_action', frozenset({'kind'})), ('proposal_revisions', 'next_action', frozenset({'kind'})),
                 ('suggestions', 'outcome', frozenset({'state'})))
@@ -839,7 +841,18 @@ def protect(db):
         counts[f'{table}.{column}'] = changed
     ensure_triggers(db)
     _set_search(db, True)
+    _reword(db, sealer)
     return counts
+
+
+def _reword(db, sealer):
+    """The passage index's words (passages.py), hashed with the key or plain again."""
+    if 'doc_passages' in _tables(db):
+        import passages  # noqa: PLC0415 - it imports this module
+        passages.reword(db, sealer)
+
+
+STAYED_SEALED = 'A value stayed sealed: this connection has no key'
 
 
 def unprotect(db):
@@ -850,9 +863,10 @@ def unprotect(db):
     for table, column, plain in sealed_columns(db):
         for rowid, value in db.execute(f'SELECT rowid,{column} FROM {table}').fetchall():
             if is_sealed(value) or is_sealed_json(value):
-                raise SealError('A value stayed sealed: this connection has no key')
+                raise SealError(STAYED_SEALED)
             db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (value, rowid))
     _set_search(db, False)
+    _reword(db, None)
 
 
 def leftovers(db, seal=False):
