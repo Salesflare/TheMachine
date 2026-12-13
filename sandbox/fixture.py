@@ -104,12 +104,11 @@ STORIES = [
      'team_input': (90, 'Priya Okonedo', 'sales', 'For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats.'),
      'draft': ('email', 'Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex'),
      'response_options': {
-         'alternative': {'label': 'Keep the reply in email',
-                         'body': 'Hi Mila,\n\nFor 25 seats, annual billing comes to €8,700 at €29 a seat per month. The same per-seat price applies if you add seats later. Onboarding includes two live team sessions and a call for your admin.\n\nWhat else would help you compare the options before you decide?\n\nBest,\nAlex',
-                         'reason': 'This contact has kept the comparison in email, but a call could help before their decision.'},
+         'alternative': {'label': 'Answer by email, no call',
+                         'body': 'Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nIf anything else would help you decide before the end of the month, just reply here.\n\nBest,\nAlex',
+                         'reason': 'Mila has asked everything by email so far and wants to decide before the end of the month.'},
          'change_pills': [
-             {'text': 'Leave out the 40-seat estimate', 'reason': 'They have confirmed 25 seats; 40 is still a forecast.'},
-             {'text': 'Ask about their rollout date', 'reason': 'They asked about onboarding before their upcoming buying decision.'}]}},
+             {'text': 'Don’t promise the price for 40 seats', 'reason': 'Mila’s 40 seats is only a forecast for next autumn, and the draft locks today’s price for it.'}]}},
     {'key': 'demo', 'person': ('Hanne Ashgrove', 'Brightpath Logistics'), 'status': 'pending', 'minutes': 70,
      'title': 'Prepare for the Brightpath Logistics demo', 'asks': ['Plan the demo around shared inbox reminders', 'Invite Elif to Thursday 14:00 too'],
      'body': 'Thursday 14:00 with Hanne and Elif from operations. They want to see reminders on shared inboxes.',
