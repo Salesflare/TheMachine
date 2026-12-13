@@ -78,6 +78,7 @@ import meeting_notes
 import next_actions
 import notify
 import places
+import priority
 import record_log
 import shared_graph
 import shared_graph_logos
@@ -610,6 +611,7 @@ def make_handler(app):
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
             shown = dashboard_status(app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent}))  # its own copies of the cards
             app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
+            priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
             self.output(200, said | status_delta.changes({**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(), 'meaning': {'on': bool(embeddings.settings(app.config))}, 'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
                               'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
                               # the desktop app for the system this browser runs on, for Settings, Apps and the setup to-do

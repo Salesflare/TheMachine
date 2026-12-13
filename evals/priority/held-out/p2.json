@@ -1,0 +1,85 @@
+{
+  "machine": "p2",
+  "now": "2026-12-01T09:00:00+00:00",
+  "owner": {
+    "name": "Sanne de Wit",
+    "email": "sanne@bakkerijdewit.example",
+    "personal_email": "sanne.dewit@mail.example",
+    "language": "nl",
+    "company": "Bakkerij De Wit",
+    "role": "Owner of a bakery with six staff in Utrecht, mother of two"
+  },
+  "accounts": [
+    {"id": "work", "service": "gmail", "email": "sanne@bakkerijdewit.example"},
+    {"id": "home", "service": "gmail", "email": "sanne.dewit@mail.example"},
+    {"id": "chat", "service": "whatsapp"}
+  ],
+  "goal": "Grow the wedding cake orders",
+  "prior": [],
+  "todos": [],
+  "signals": [
+    {
+      "key": "A1", "account": "work", "kind": "gmail.message", "at": "2026-11-27T07:45:00+00:00",
+      "from": "Henk Brouwer <henk@molenaarbrouwer.example>", "to": ["sanne@bakkerijdewit.example"], "cc": [],
+      "subject": "Prijsverhoging meel per januari",
+      "body": "Beste Sanne,\n\nPer 1 januari gaan onze meelprijzen met ongeveer 12% omhoog. Als je nog een grotere voorraadorder tegen de huidige prijs wilt plaatsen, laat het me weten, dan reserveer ik het voor je.\n\nGroet,\nHenk Brouwer\nMolenaar Brouwer",
+      "thread": "t-meel"
+    },
+    {
+      "key": "B1", "account": "home", "kind": "gmail.message", "at": "2026-11-29T12:00:00+00:00",
+      "from": "Basisschool De Linde <info@delinde.example>", "to": ["sanne.dewit@mail.example"], "cc": [],
+      "subject": "Inschrijven tienminutengesprekken groep 5",
+      "body": "Beste ouders,\n\nDe tienminutengesprekken voor groep 5 zijn op 16 en 17 december. Wilt u zich vóór woensdag 10 december inschrijven voor een tijdslot via de link in de ouderapp?\n\nMet vriendelijke groet,\nJuf Marieke",
+      "thread": "t-school"
+    },
+    {
+      "key": "C1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-22T18:30:00+00:00",
+      "from": "Mama", "chat": "mama", "chat_name": "Mama",
+      "body": "Lieverd, zou jij me een keer willen helpen met het aanvragen van de huurtoeslag voor volgend jaar? Ik snap die website niet. Geen haast hoor, als je een keer tijd hebt.",
+      "thread": "t-mama"
+    },
+    {
+      "key": "D1", "account": "work", "kind": "gmail.message", "at": "2026-11-26T20:10:00+00:00",
+      "from": "Lotte Vermeer <lotte.vermeer@mail.example>", "to": ["sanne@bakkerijdewit.example"], "cc": [],
+      "subject": "Re: Proeverij bruidstaart",
+      "body": "Hallo Sanne,\n\nWe hebben je nu twee keer gemaild over een proeverij voor onze bruidstaart (bruiloft in maart, 120 gasten) maar nog niets gehoord. Kun je laten weten wanneer we kunnen langskomen? Anders moeten we helaas verder kijken.\n\nGroetjes,\nLotte",
+      "thread": "t-bruidstaart"
+    },
+    {
+      "key": "E1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-30T17:00:00+00:00",
+      "from": "Peter (buren)", "chat": "straat", "chat_name": "Buurtapp Lindelaan", "group": true,
+      "body": "Zaterdag 6 december buurtborrel bij nummer 14 vanaf 16:00! Neem een hapje mee. Wie komt er?",
+      "thread": "t-borrel"
+    },
+    {
+      "key": "F1", "account": "work", "kind": "gmail.message", "at": "2026-11-28T10:20:00+00:00",
+      "from": "Karim El Amrani <karim.elamrani@rabobank-zakelijk.example>", "to": ["sanne@bakkerijdewit.example"], "cc": [],
+      "subject": "Actualiseren UBO-gegevens Bakkerij De Wit",
+      "body": "Beste mevrouw De Wit,\n\nVoor uw zakelijke rekening zijn wij wettelijk verplicht uw UBO-gegevens actueel te houden. Wilt u binnen 30 dagen het formulier in Mijn Zakelijk controleren en bevestigen? Daarna kunnen we de rekening helaas beperken.\n\nMet vriendelijke groet,\nKarim El Amrani\nAccountmanager",
+      "thread": "t-ubo"
+    },
+    {
+      "key": "G1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-25T21:40:00+00:00",
+      "from": "Femke", "chat": "femke", "chat_name": "Femke",
+      "body": "Hé! Zin om in het voorjaar een weekendje naar Gent te gaan, alleen wij twee? Laat maar weten wat je ervan vindt",
+      "thread": "t-gent"
+    },
+    {
+      "key": "H1", "account": "work", "kind": "gmail.message", "at": "2026-11-23T15:00:00+00:00",
+      "from": "Daan Kuipers <daan@bakkerijdewit.example>", "to": ["sanne@bakkerijdewit.example"], "cc": [],
+      "subject": "Onderhoud oven",
+      "body": "Hoi Sanne,\n\nDe grote oven maakt weer dat rare geluid bij het opwarmen. Kun jij de onderhoudsmonteur laten inplannen? Het liefst op een maandag, dan zijn we dicht.\n\nDaan",
+      "thread": "t-oven"
+    }
+  ],
+  "items": [
+    {"id": "A", "signals": ["A1"], "weight": 2.2, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [1, 2, 2]},
+    {"id": "B", "signals": ["B1"], "weight": 0.3, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "steady"}, "tiers": [1, 2, 2]},
+    {"id": "C", "signals": ["C1"], "weight": 4.0, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "steady"}, "tiers": [1, 1, 1]},
+    {"id": "D", "signals": ["D1"], "weight": 0.5, "helps": true, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "E", "signals": ["E1"], "weight": 0.8, "helps": false, "committed": false, "expect": {"importance": "low", "shape": "fading"}, "tiers": [0, 0, 0]},
+    {"id": "F", "signals": ["F1"], "weight": 0.0, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [1, 1, 2]},
+    {"id": "G", "signals": ["G1"], "weight": 3.1, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "fading"}, "tiers": [1, 0, 0]},
+    {"id": "H", "signals": ["H1"], "weight": 2.6, "helps": false, "committed": true, "expect": {"importance": "normal", "shape": "rising"}, "tiers": [1, 2, 2]}
+  ]
+}

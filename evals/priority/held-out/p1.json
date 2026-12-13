@@ -1,0 +1,86 @@
+{
+  "machine": "p1",
+  "now": "2026-12-01T09:00:00+00:00",
+  "owner": {
+    "name": "Ruth Calder",
+    "email": "ruth@calderproduct.example",
+    "personal_email": "ruth.calder@mail.example",
+    "language": "en",
+    "company": "Calder Product Studio",
+    "role": "Independent product consultant working with a handful of software clients"
+  },
+  "accounts": [
+    {"id": "work", "service": "gmail", "email": "ruth@calderproduct.example"},
+    {"id": "home", "service": "gmail", "email": "ruth.calder@mail.example"},
+    {"id": "chat", "service": "whatsapp"}
+  ],
+  "goal": "Land two new clients this quarter",
+  "prior": [],
+  "todos": [],
+  "signals": [
+    {
+      "key": "A1", "account": "work", "kind": "gmail.message", "at": "2026-11-28T08:30:00+00:00",
+      "from": "Owen Mercer <owen@tidewaterapps.example>", "to": ["ruth@calderproduct.example"], "cc": [],
+      "subject": "Q1 retainer",
+      "body": "Hi Ruth,\n\nWe're putting together next year's budget this month. Could you let me know whether you'd like to continue the retainer in Q1, and at what level? If you'd rather step back I need to know soon so I can find someone else for the roadmap work.\n\nThanks,\nOwen\nVP Product, Tidewater Apps",
+      "thread": "t-retainer"
+    },
+    {
+      "key": "B1", "account": "work", "kind": "gmail.message", "at": "2026-11-29T14:00:00+00:00",
+      "from": "Lena Ortiz <lena@productcircle.example>", "to": ["ruth@calderproduct.example"], "cc": [],
+      "subject": "Speak at our December meetup?",
+      "body": "Hi Ruth,\n\nI run the Product Circle meetups in Bristol. Would you be up for a 20-minute talk on discovery sprints at our meetup on Thursday 18 December? No pressure at all, just let me know if it sounds interesting.\n\nBest,\nLena",
+      "thread": "t-meetup"
+    },
+    {
+      "key": "C1", "account": "work", "kind": "gmail.message", "at": "2026-11-22T10:15:00+00:00",
+      "from": "Priya Shah <priya@shahaccounts.example>", "to": ["ruth@calderproduct.example"], "cc": [],
+      "subject": "Year-end documents",
+      "body": "Hi Ruth,\n\nTo prepare your year-end accounts and VAT return I still need your Q4 invoices, the expense receipts since September and the mileage log. Could you upload them to the client portal when you can?\n\nKind regards,\nPriya Shah\nShah Accounts",
+      "thread": "t-accounts"
+    },
+    {
+      "key": "D1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-30T19:20:00+00:00",
+      "from": "Jess Holloway", "chat": "jess", "chat_name": "Jess Holloway",
+      "body": "Hey you! Long time no see 😊 How's the consulting life? We should grab a coffee sometime",
+      "thread": "t-jess"
+    },
+    {
+      "key": "E1", "account": "work", "kind": "gmail.message", "at": "2026-11-23T16:40:00+00:00",
+      "from": "Marcus Lindqvist <marcus@fernwayhealth.example>", "to": ["ruth@calderproduct.example"], "cc": [],
+      "subject": "Discovery sprint proposal",
+      "body": "Hi Ruth,\n\nThanks for the call last week. We'd like to move forward with a two-week discovery sprint for our patient app. Could you send us a proposal with scope, timeline and price so I can take it to our leadership team?\n\nBest regards,\nMarcus Lindqvist\nHead of Digital, Fernway Health",
+      "thread": "t-fernway"
+    },
+    {
+      "key": "F1", "account": "home", "kind": "gmail.message", "at": "2026-11-21T11:05:00+00:00",
+      "from": "Riverside Dental <reception@riversidedental.example>", "to": ["ruth.calder@mail.example"], "cc": [],
+      "subject": "Your hygiene appointment",
+      "body": "Dear Ruth,\n\nWe had to cancel your hygiene appointment of 19 November because the hygienist was ill. Please call us on 0117 555 0142 to book a new time.\n\nKind regards,\nReception, Riverside Dental",
+      "thread": "t-dentist"
+    },
+    {
+      "key": "G1", "account": "work", "kind": "gmail.message", "at": "2026-11-25T09:50:00+00:00",
+      "from": "Tom Barker <tom@barkerdesign.example>", "to": ["ruth@calderproduct.example"], "cc": [],
+      "subject": "Case study draft",
+      "body": "Hi Ruth,\n\nAs discussed, here's the draft of the case study we're writing together about the Tidewater onboarding project. Could you go through it and send me your comments and corrections?\n\nCheers,\nTom",
+      "thread": "t-casestudy"
+    },
+    {
+      "key": "H1", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-30T21:10:00+00:00",
+      "from": "Nadia Brooks", "chat": "oldteam", "chat_name": "Old Brightway team", "group": true,
+      "body": "Drinks at The Old Bell on Friday 5 December from 6pm, anyone in? Ruth you coming?",
+      "thread": "t-drinks"
+    }
+  ],
+  "items": [
+    {"id": "A", "signals": ["A1"], "weight": 3.5, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "B", "signals": ["B1"], "weight": 0.2, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "fading"}, "tiers": [1, 0, 0]},
+    {"id": "C", "signals": ["C1"], "weight": 1.5, "helps": false, "committed": false, "expect": {"importance": "high", "shape": "steady"}, "tiers": [2, 2, 2]},
+    {"id": "D", "signals": ["D1"], "weight": 1.2, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "fading"}, "tiers": [1, 0, 0]},
+    {"id": "E", "signals": ["E1"], "weight": 0.4, "helps": true, "committed": false, "expect": {"importance": "high", "shape": "rising"}, "tiers": [2, 2, 2]},
+    {"id": "F", "signals": ["F1"], "weight": 0.0, "helps": false, "committed": false, "expect": {"importance": "normal", "shape": "steady"}, "tiers": [1, 1, 1]},
+    {"id": "G", "signals": ["G1"], "weight": 1.8, "helps": false, "committed": true, "expect": {"importance": "normal", "shape": "steady"}, "tiers": [2, 2, 2]},
+    {"id": "H", "signals": ["H1"], "weight": 0.6, "helps": false, "committed": false, "expect": {"importance": "low", "shape": "fading"}, "tiers": [0, 0, 0]}
+  ]
+}

@@ -61,7 +61,7 @@ run_attempts.fail_reason run_imports.found run_inputs.ref run_inputs.how run_tur
 share_threads.suggest side_changes.before side_changes.after side_changes.why skill_hints.skill skill_clusters.relation
 skills.origin skills.shared store_fixes.name subs_items.next subs_kept.amount
 subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after suggestions.done_report suggestions.origin suggestions.evidence_versions
-suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from team_asks.asked
+suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from suggestions.importance suggestions.shape team_asks.asked
 team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime team_learning_votes.ref team_learning_votes.vote team_sources.sign
 task_links.service task_links.origin task_links.pushed team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
 inbox_state.decisions thread_snoozes.anchor thread_snoozes.operation

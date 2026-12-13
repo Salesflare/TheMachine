@@ -308,7 +308,8 @@ class StoreCore:
                 db.execute('ALTER TABLE suggestions ADD COLUMN feedback_kind TEXT')
             if 'urgent' not in columns:
                 db.execute('ALTER TABLE suggestions ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0')
-            for column in ['deliver_after', 'source_line', 'due_at']:  # due_at: a due time, when the owner gave one (New to-do)
+            # importance ('high', 'low') and shape ('rising', 'fading'): the review's words for effective priority (priority.py)
+            for column in ['deliver_after', 'source_line', 'due_at', 'importance', 'shape']:  # due_at: a due time, when the owner gave one (New to-do)
                 if column not in columns:
                     db.execute('ALTER TABLE suggestions ADD COLUMN '+column+' TEXT')
             for column in ['feedback_requested_at','feedback_after_message_id','feedback_prompt_message_id','feedback_card_message_id']:

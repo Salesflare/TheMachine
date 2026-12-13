@@ -109,12 +109,16 @@ def due(db, stamp, skip=lambda row: False, tz=dt.timezone.utc):
     return [r for r in rows if touched.get(r['id']) and current - touched[r['id']] >= dt.timedelta(days=DAYS)]
 
 
-def older(db, cards, stamp, tz=dt.timezone.utc):
+def older(db, cards, stamp, tz=dt.timezone.utc, known=None):
     """Older (docs/help/cards.md): each open to-do with nothing new for DAYS gets older: the time of its last news.
     Its age runs from when it came in, a new message on it, the owner's own decision on it (a snooze too), an edit of
     its draft, a Keep on its Still needed? and a snooze coming back; looking at it (an open) doesn't count. Left out, as Still needed? leaves
     them out: urgent ones, ones with a date still ahead, ones that close by themselves at a set time, and repeating
-    ones. The dashboard keeps the rest of its exceptions (due soon, a send on its way) and groups them under Older."""
+    ones. Also what stays (priority.stays): important or rising, or with an open promise of the owner's, unless it
+    fades, so important work doesn't drop out of sight just because no new message came. The dashboard keeps the rest
+    of its exceptions (due soon, a send on its way) and groups them under Older. known: what priority.annotate read
+    just before on the same cards (their last news and committed ids), so it isn't read twice."""
+    import priority  # here: priority reads this module
     current = _at(stamp)
     if current is None:
         return
@@ -122,9 +126,12 @@ def older(db, cards, stamp, tz=dt.timezone.utc):
     repeating = _repeating(db)
     rows = [c for c in cards if c.get('status') in OPEN and c['id'] not in repeating and not c.get('urgent') and not c.get('expires_at')
             and not (c.get('due') and str(c['due'])[:10] >= today)]
+    if rows:
+        mine = known['mine'] if known else priority.committed(db, rows)
+        rows = [c for c in rows if not priority.stays(c, c['id'] in mine)]
     if not rows:
         return
-    news = last_touch(db, rows, tz, news=True)
+    news = {c['id']: known['news'].get(c['id']) for c in rows} if known else last_touch(db, rows, tz, news=True)
     ids = [c['id'] for c in rows]
     for n in range(0, len(ids), 400):
         chunk, marks = ids[n:n + 400], ','.join('?' * min(400, len(ids) - n))
