@@ -26,6 +26,8 @@ With Claude Code, the steps don't reach the chat while it works. Its latest step
 
 When it stopped to ask you something, the question shows as a quiet line too, like "Asked: Send it today or Monday?", and your message under it shows only your answer.
 
+Consecutive snoozes from task apps share one line in the chat, even if they came from different apps. Open the line to see when each snooze happened and which app it came from.
+
 ## What to ask
 
 Before you write, the chat may offer up to three taps made from this to-do, like "Offer Tuesday 10:00 instead". Tapping one puts it in the message box, to send or change. When nothing specific fits, there are none.

@@ -5,7 +5,10 @@ one place is applied once everywhere; The Machine's own writes read back, also o
 record no decision and never bounce between the apps; the owner's own change in any app still comes through, once."""
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import machine.main as machine_main
 from machine.cards import asked_snooze_time
@@ -24,19 +27,24 @@ class App:
     def __init__(self, service, due):
         self.service, self.account, self.task = service, service + '-account', service + '-copy'
         self.due, self.done, self.writes = due, False, 0
+        self.render_due = lambda due: due
 
     def read(self, store):
+        due = self.render_due(self.due)
         meta = {'provider': self.service, 'task_id': self.task, 'project_id': 'p-machine', 'from_me': True, 'machine': True,
-                'done': self.done, 'recurring': False, 'completions': 0, 'due': self.due}
+                'done': self.done, 'recurring': False, 'completions': 0, 'due': due[:10]}
+        if len(due) > 10:
+            meta['due_at'] = due
         store.commit_page(self.account, {}, [{'account_id': self.account, 'source_id': task_sync.SOURCE + self.task,
-                                               'kind': task_sync.kind_of(self.service), 'occurred_at': NOW, 'title': 'Pay the painter',
+                                               'kind': task_sync.kind_of(self.service), 'occurred_at': now(), 'title': 'Pay the painter',
                                                'body': '', 'metadata': meta, 'deleted': False, 'reviewed': True}])
 
     def write(self, store):
         with store.connect() as db:
             for link, ask, mark in task_sync.to_push(db, self.service, self.account, now(), SINCE):
-                if ask in ('park', 'back'):  # a date alone, as Google Tasks and To Do keep it
-                    self.due = task_sync.landing(link['away']['until'])[0] if ask == 'park' else task_sync.local_due(link['due'], link['due_at'])[0]
+                if ask in ('park', 'back'):
+                    day, time = task_sync.landing(link['away']['until']) if ask == 'park' else task_sync.local_due(link['due'], link['due_at'])
+                    self.due = time if time and self.service == 'todoist' else day
                     mark = task_sync.wrote(mark, self.due)
                 else:
                     self.done = ask == 'close'
@@ -49,8 +57,9 @@ class EchoTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         pin = pinned(NOW)
-        pin.__enter__()
+        self.clock = pin.__enter__()
         self.addCleanup(pin.__exit__, None, None, None)
+        self.enterContext(patch('timeutil.LOCAL_TZ', ZoneInfo('Europe/Brussels')))
         self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')
         self.sid = self.store.owner_card('Pay the painter', 'todoist-account', due='2026-12-05')['id']
         self.apps = {s: App(s, '2026-12-05') for s in APPS}
@@ -66,6 +75,7 @@ class EchoTests(unittest.TestCase):
                 app.write(self.store)
             for app in self.apps.values():
                 self.store.follow_tasks(app.service, accounts={app.account})
+            self.clock.move(minutes=5)
 
     def card(self):
         with self.store.connect() as db:
@@ -95,6 +105,49 @@ class EchoTests(unittest.TestCase):
         self.assertEqual(self.card()['snoozed_until'], asked_snooze_time('2026-12-11'))
         self.assertEqual({s: a.due for s, a in self.apps.items()}, dict.fromkeys(APPS, '2026-12-11'))
         self.assertEqual({s: a.writes for s, a in self.apps.items()}, {'todoist': 2, 'ms_todo': 2, 'google_tasks': 2})
+
+    def test_a_normalized_old_date_read_before_a_new_write_cannot_restart_the_loop(self):
+        todoist = self.apps['todoist']
+        # This app reads a calendar date back as a midnight timestamp, and timed dates in UTC.
+        todoist.render_due = lambda due: (f'{due}T00:00:00.000Z' if len(due) == 10 else
+                                         datetime.fromisoformat(due).replace(tzinfo=ZoneInfo('Europe/Brussels'))
+                                         .astimezone(timezone.utc).isoformat())
+        self.store.decide(self.sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.cycle()  # first date written; the task app hasn't returned it yet
+        self.store.decide(self.sid, 'snooze', '', 'z2', 'dashboard', snoozed_until='2026-12-08T23:30:45+00:00')
+        until = self.card()['snoozed_until']
+        self.cycle(12)
+        self.assertEqual(self.decided(), [])
+        self.assertEqual(self.card()['snoozed_until'], until)
+        self.assertEqual([a.writes for a in self.apps.values()], [2, 2, 2])
+        self.assertEqual(todoist.due, '2026-12-09T00:30:45')
+        self.assertEqual(self.apps['ms_todo'].due, self.apps['google_tasks'].due)
+        self.assertEqual(self.apps['ms_todo'].due, '2026-12-09')
+
+        # A different time on that same local day is the owner's. The other apps only keep the day.
+        todoist.due = '2026-12-09T18:00:00'
+        self.cycle(12)
+        self.assertEqual(self.decided(), [('todoist', 'snooze')])
+        self.assertEqual(self.card()['snoozed_until'], '2026-12-09T17:00:00+00:00')
+        self.assertEqual([a.writes for a in self.apps.values()], [3, 3, 3])
+
+    def test_a_new_offset_for_the_same_remote_time_is_not_an_owner_edit(self):
+        todoist = self.apps['todoist']
+        with self.store.connect() as db:
+            db.execute("UPDATE task_links SET origin='owner' WHERE service='todoist'")  # an imported task, no write to echo
+        todoist.due = '2026-12-09T00:30:00+01:00'
+        self.cycle(2)
+        self.assertEqual(self.decided(), [('todoist', 'snooze'), ('todoist', 'update')])
+        self.assertEqual(self.card()['snoozed_until'], '2026-12-08T23:30:00+00:00')
+        # The next version just spells that instant in UTC; the local calendar day doesn't move.
+        todoist.due = '2026-12-08T23:30:00.000Z'
+        self.cycle(3)
+        self.assertEqual(self.decided(), [('todoist', 'snooze'), ('todoist', 'update')])
+        self.assertEqual(self.card()['snoozed_until'], '2026-12-08T23:30:00+00:00')
+        self.assertEqual(self.card()['due'], '2026-12-09')
+        with self.store.connect() as db:
+            due_updates = db.execute("SELECT count(*) FROM decisions WHERE suggestion_id=? AND id LIKE 'task-due:%'", (self.sid,))
+            self.assertEqual(due_updates.fetchone()[0], 1)
 
     def test_done_in_one_app_closes_the_to_do_and_the_other_copies_once(self):
         self.apps['google_tasks'].done = True

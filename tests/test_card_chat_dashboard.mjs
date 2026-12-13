@@ -40,6 +40,8 @@ const d0=t0-86400000*2,mail=b=>({kind:'email',to:['Sam'],subject:'Re: Dates',bod
 const history={session:true,status:'ok',active:false,cursor:'k1',items:[
  {kind:'source',from:'Sam Lee',via:'email',title:'Dates',text:'Can we do **Tuesday** instead?',mine:false,at:d0},
  ...[1,2,3].map(n=>({kind:'event',text:'Snoozed',mine:true,at:d0+n*1000})),
+ ...Array.from({length:150},(_,n)=>({kind:'event',task_snooze:true,
+  text:'Snoozed in '+['Google Tasks','Microsoft To Do','Todoist'][n%3],at:d0+60000+n*300000})),
  {kind:'event',text:'Do it',mine:true,at:t0+500},
  {kind:'steps',steps:['Reading the email','Writing the draft'],at:t0+1000},
  {kind:'reply',text:'Here is a **draft** <b>not bold</b>:\n\n- one\n- two',drafts:[mail('Hi Sam, Monday works.')],noted:true,at:t0+2000},
@@ -124,7 +126,17 @@ try{
   for(const e of ev)assert.ok(e.align==='center center'&&e.off<1&&e.time==='absolute',JSON.stringify(e))}
  await page.locator('#chat-log .chat-event.mine summary').click();
  assert.equal(await page.locator('#chat-log .chat-event.mine li').count(),3);
- assert.match(await page.locator('#chat-log .chat-event:not(.mine)').textContent(),/^Didn’t go out to Sam\d\d:\d\d$/);
+ const appSnoozes=page.locator('#chat-log .chat-event:not(.mine) details');
+ assert.equal(await appSnoozes.count(),1);
+ assert.match(await appSnoozes.locator('summary').textContent(),/^Snoozed 150 times›/);
+ assert.equal(await appSnoozes.locator('li').first().isVisible(),false);
+ await appSnoozes.locator('summary').click();
+ const appHistory=await appSnoozes.locator('li').allTextContents();
+ assert.equal(appHistory.length,150);
+ for(const [n,app] of ['Google Tasks','Microsoft To Do','Todoist'].entries())
+  assert.ok(appHistory[n].endsWith('Snoozed in '+app));
+ await appSnoozes.locator('summary').click();
+ assert.match(await page.locator('#chat-log .chat-event:not(.mine)').last().textContent(),/^Didn’t go out to Sam\d\d:\d\d$/);
  // The steps come before the reply they led to, folded into one quiet line
  const order=await page.locator('#chat-log>*').evaluateAll(ns=>ns.map(n=>n.classList.contains('chat-work')?'steps':n.matches('.chat-msg.machine')?'reply':n.matches('.chat-msg.you')?'you':''));
  assert.ok(order.indexOf('steps')>=0&&order.indexOf('steps')<order.indexOf('reply'));

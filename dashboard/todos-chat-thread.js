@@ -200,8 +200,8 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  const live=s?.agent_job&&p.agent?s.agent_job:null;if(live)items.push({kind:'agentlive',at:Date.parse(live.updated_at||live.started_at)||Date.now()});
  if(live)for(let n=items.length-1;n>=0;n--)if(items[n].kind==='agent'&&items[n].id===live.id){items.splice(n,1);break}  // its latest answer
  items.sort((a,b)=>(a.at||0)-(b.at||0));
- // The same tap again and again (five snoozes in a row) is one line with a count, unfolded for the times
- const rows=[];for(const i of items){const l=rows.at(-1);if(i.kind==='event'&&l?.kind==='event'&&l.text===i.text&&!!l.mine===!!i.mine)l.times.push(i.at),l.at=i.at;else rows.push(i.kind==='event'?{...i,times:[i.at]}:i)}
+ // Repeated taps and runs of task-app snoozes share a line; open it for the original times and apps.
+ const rows=[];for(const i of items){const l=rows.at(-1);if(i.kind==='event'&&l?.kind==='event'&&!!l.mine===!!i.mine&&(l.text===i.text||l.task_snooze&&i.task_snooze))l.taps.push(i),l.at=i.at;else rows.push(i.kind==='event'?{...i,taps:[i]}:i)}
  if(s?.routine_change)lazyIn('routinetodos')?routineChangeRow(s,rows):lazyRun('routinetodos',paintChat);  // todos-routine-change.js
  const stamp=at=>{if(!at)return;const d=chatDayOf(at);if(d!==day){day=d;side='';out.push(html`<div class="chat-day">${d}</div>`)}};
  const tm=at=>at?html`<time class="chat-time" datetime="${new Date(at).toISOString()}" title="${localeDate(new Date(at),DL,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' '+chatHM(at)}">${chatHM(at)}</time>`:'';
@@ -261,10 +261,10 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
    push(i,html`<div class="chat-msg machine chat-agent-msg"><div class="chat-agent-name">${i.name}</div><div class="bubble" translate="no">${text}</div>${files||nothing?html`<div class="chat-files">${files}${nothing}</div>`:''}${allFiles}${tm(i.at)}</div>`)}
   else if(i.kind==='steps'){const steps=chatSteps(i.steps),n=i.count||(i.steps||[]).reduce((a,s)=>a+(s?.n>0?s.n:1),0);
    push(i,html`<div class="chat-work">${chatFold(k,'chat-steps',t(['Checked {} thing','Checked {} things'],n),html`<ul>${steps.map(s=>html`<li><span>${s.label}</span>${s.n>1?html`<span class="chat-step-n"> · ${s.n}</span>`:''}</li>`)}</ul>`)}</div>`)}
-  else if(i.kind==='event'){const c=i.times.length,t=chatEventText(i),line=html`${c>1?html`${t} ${c} times<span class="chev" aria-hidden="true">›</span>`:t}${i.voice&&c===1?html` · <a class="learn-link" href="#settings/writing" data-voice-edit="${i.voice}">Edit</a>`:''}${i.undo_voice&&s&&i.undo_until>Date.now()?chatUndoVoice(s,i):''}`;
+  else if(i.kind==='event'){const c=i.taps.length,mixed=i.taps.some(j=>j.text!==i.text),t=mixed?window.t('Snoozed'):chatEventText(i),line=html`${c>1?html`${t} ${c} times<span class="chev" aria-hidden="true">›</span>`:t}${i.voice&&c===1?html` · <a class="learn-link" href="#settings/writing" data-voice-edit="${i.voice}">Edit</a>`:''}${i.undo_voice&&s&&i.undo_until>Date.now()?chatUndoVoice(s,i):''}`;
    // A handoff that didn't go out: Try again opens the handoff form again, as it was sent
    const retry=i.retry_handoff&&s&&!closed(s)&&!s.fleet_handoff?html` · <button type="button" class="link" data-fleet-handoff="${s.id}">Try again</button>`:'';
-   push(i,html`<div class="chat-event${i.mine?html` mine`:''}${i.retry_handoff?html` failed`:''}">${c>1?chatFold(k+':'+i.times[0],'',html`${line}${tm(i.at)}`,html`<ol>${i.times.map(t=>html`<li>${chatDayOf(t)} ${chatHM(t)}</li>`)}</ol>`):html`${line}${i.handoff||i.sent?html`<span class="chat-when"> · ${chatHM(i.at)}</span>`:tm(i.at)}${retry}`}</div>`);
+   push(i,html`<div class="chat-event${i.mine?html` mine`:''}${i.retry_handoff?html` failed`:''}">${c>1?chatFold(k+':'+i.taps[0].at,'',html`${line}${tm(i.at)}`,html`<ol>${i.taps.map(j=>html`<li>${chatDayOf(j.at)} ${chatHM(j.at)}${mixed?html` · ${chatEventText(j)}`:''}</li>`)}</ol>`):html`${line}${i.handoff||i.sent?html`<span class="chat-when"> · ${chatHM(i.at)}</span>`:tm(i.at)}${retry}`}</div>`);
    if(i.handoff&&n===lastMachine&&s&&withTeammate(s))push(i,html`<div class="chat-event chat-handoff-wait">${window.t('No answer from {} yet',String(s.fleet_handoff.name||window.t('your teammate')).split(' ')[0])}</div>`)}
   else if(i.kind==='learned')push(i,chatLearned(i));
   else if(i.kind==='fixed')push(i,chatFixed(i));  // no time of its own: it sits under its reply, and beside a wide centered line it would stick out sideways

@@ -122,17 +122,42 @@ def title_print(title):
     return hashlib.sha256(str(title or '').encode()).hexdigest()[:16]
 
 
+def _due_time(value):
+    """An explicitly timed date, interpreting a floating time in the owner's zone."""
+    value = str(value or '')
+    if len(value) <= 10:
+        return None
+    try:
+        when = dt.datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=local_tz())
+
+
+def _due_minute(when):
+    return when.astimezone(dt.timezone.utc).isoformat(timespec='minutes')
+
+
+def _same_due(a, b):
+    """Compare dates the way task apps carry them. A midnight wrapper can carry a calendar day; a real time
+    is compared to minute precision, whatever zone or offset it was written in."""
+    if a == b:
+        return True
+    a_time, b_time = _due_time(a), _due_time(b)
+    if a_time and b_time:
+        return _due_minute(a_time) == _due_minute(b_time)
+    day, when = (b, a_time) if a_time else (a, b_time)
+    return bool(when and any(t.time() == dt.time.min and t.date().isoformat() == day
+                             for t in (when, when.astimezone(local_tz()))))
+
+
 def due_moment(meta):
     """(due day, due_at) for a to-do from a task's due date: its time, when it has one, as a moment in UTC (a floating
-    time is the owner's own time zone)."""
-    day = meta.get('due') or None
-    try:
-        when = dt.datetime.fromisoformat(str(meta.get('due_at') or '').replace('Z', '+00:00')) if day and meta.get('due_at') else None
-    except ValueError:
-        when = None
-    if when and when.tzinfo is None:
-        when = when.replace(tzinfo=local_tz())
-    return day, when and when.astimezone(dt.timezone.utc).isoformat(timespec='minutes')
+    time is the owner's own time zone). For a timed date, the day is the owner's local day."""
+    when = _due_time(meta.get('due_at'))
+    if when:
+        return when.astimezone(local_tz()).date().isoformat(), _due_minute(when)
+    return meta.get('due') or None, None
 
 
 def same_moment(a, b):
@@ -150,7 +175,10 @@ def changed(before, after):
     except ValueError:
         old = {}
     new = json.loads(after)
-    return {k for k in new if old.get(k) != new[k]}
+    fields = {k for k in new if old.get(k) != new[k]}
+    if old and fields & {'due', 'due_at'} and _same_due(old.get('due_at') or old.get('due') or '', new['due_at'] or new['due']):
+        fields -= {'due', 'due_at'}
+    return fields
 
 
 def link(db, service, account_id, external_id, suggestion_id, origin, list_id=None, remote_version=None, at=None):
@@ -659,7 +687,8 @@ def wrote_due(link, meta):
     """Whether a task's date is the one The Machine last wrote there ('park' or 'back'), to the time when the app
     gives one: its own move read back, never the owner's. Another time on the same day is the owner's."""
     mark, due, _ = written(link)
-    return mark.startswith(('park:', 'back:')) and '|' in pushed_of(link)[0] and due == str(meta.get('due_at') or meta.get('due') or '')
+    return (mark.startswith(('park:', 'back:')) and '|' in pushed_of(link)[0]
+            and _same_due(due, meta.get('due_at') or meta.get('due') or ''))
 
 
 def stale(link, version):
