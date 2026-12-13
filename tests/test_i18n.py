@@ -71,6 +71,13 @@ class CatalogTest(unittest.TestCase):
             bad = [k for k, v in load(f'{lang}.json').items() if isinstance(v, dict) and set(v) != want.get(lang, {'one', 'other'})]
             self.assertEqual(bad, [], lang)
 
+    def test_english_count_forms_keep_the_placeholders(self):
+        # "1 run" or "once" in the English one form has no {} to keep, so the translator refuses every language whose
+        # one form must carry it (Russian's one is also 21, French's also 0) and leaves the entry in English.
+        bad = [k for k, v in load('en.json').items() if isinstance(v, dict)
+               and any(sorted(HOLE.findall(form)) != sorted(HOLE.findall(k)) for form in v.values())]
+        self.assertEqual(bad, [])
+
     def test_the_catalogs_are_sorted(self):
         # Sorted keys, one per line: pull requests that add different strings merge without conflicts.
         bad = [p.name for p in i18n_extract.unsorted()]
