@@ -109,7 +109,11 @@ async () => {
       let body = txt(m.body);
       if (!body && m.renderContentFallbackText) body = m.renderContentFallbackText;
       if (!body && (m.renderContent || []).length) body = '[attachment]';
-      return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt, subject: txt(m.subject) || null, text: body}; };
+      // Its reactions as the message carries them (no extra request): [emoji, how many, whether the owner is one of them].
+      const reactions = (Array.isArray(m.reactionSummaries) ? m.reactionSummaries : []).slice(0, 20)
+        .filter(r => r && typeof r.emoji === 'string' && r.emoji && Number.isSafeInteger(r.count) && r.count > 0)
+        .map(r => [r.emoji, r.count, r.viewerReacted === true]);
+      return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt, subject: txt(m.subject) || null, text: body, reactions}; };
     const seen = c => {
       const members = c['*conversationParticipants'] || [];
       const list = c['*seenReceipts'] || c.seenReceipts?.['*elements'] || c.seenReceipts?.elements || c.seenReceipts;

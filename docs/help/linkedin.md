@@ -30,7 +30,7 @@ The LinkedIn welcome below follows its own schedule after you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
-Use LinkedIn itself to react to a message. This connection can’t send reactions.
+Reactions show on the message they're on. Use LinkedIn itself to react to a message. This connection can’t send reactions.
 
 ## LinkedIn welcome
 

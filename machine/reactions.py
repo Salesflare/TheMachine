@@ -22,7 +22,8 @@ KEY = 'reaction'
 # ReactionEmoji, machine/sources/whatsapp.py) and mail (Gmail's emoji reaction part, also in Outlook and IMAP mail read
 # as Gmail's: machine/sources/gmail.py, ms_graph.payload). 'on_message': Slack's reactions field, Teams' reactions
 # (only messageType "message" is read), Telegram's (a reaction only edits the message), LinkedIn's reactionSummaries,
-# X's reaction_create (no message entry). Signal's mirror stores reaction envelopes as marked rows too.
+# X's message_reactions (a reaction_create or reaction_delete entry has the reader read its message again). Each keeps
+# metadata['reaction_counts'] (counts()). Signal's mirror stores reaction envelopes as marked rows too.
 # 'skipped': Intercom and the CRM's copy of an email. 'copy': a Fleet copy.
 WAYS = ('stored', 'on_message', 'skipped', 'copy')
 # Explicit for every mail/chat kind. Multiple means each emoji is independently removable.
@@ -45,6 +46,13 @@ WACLI = re.compile(r'Reacted ([^\w\s]{1,16}) to ')  # an emoji: never a word ("R
 def mark(to, emoji):
     """The metadata a connector stores on a reaction: what it reacts to and the emoji ('' when taken back)."""
     return {'to': ref(to), 'emoji': ' '.join(str(emoji or '').split())[:EMOJI]}
+
+
+def counts(raw):
+    """A message's reactions as a reader sent them, kept as metadata['reaction_counts']: [[emoji, count, mine], ...],
+    anything odd left out."""
+    return [[r[0], r[1], r[2]] for r in (raw[:20] if isinstance(raw, list) else ()) if isinstance(r, list) and len(r) == 3
+            and isinstance(r[0], str) and 0 < len(r[0]) <= EMOJI and type(r[1]) is int and 0 < r[1] < 10**6 and type(r[2]) is bool]
 
 
 def ref(value):

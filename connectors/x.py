@@ -27,6 +27,8 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
+from machine import reactions
+
 # Reads only from start to end hour, local time (an account's active_hours overrides it); the dashboard says when it reads again.
 READ_HOURS = (7, 23)
 KINDS = {'x.mention': 'X', 'x.dm': 'X message'}
@@ -149,12 +151,15 @@ def events(account, data, helpers, skipped=None):
         sender = m.get('from') or {}
         who = 'You' if m['from_me'] else person(sender)
         name = str(m.get('with') or 'X conversation')
+        metadata = {'chat_name': name, 'conversation_id': m.get('conversation_id'), 'message_id': m['id'], 'from_me': m['from_me'],
+                    'from': who, 'sender_display': who, 'sender_id': sender.get('id'), 'screen_name': sender.get('screen_name'),
+                    'group': m.get('group') is True, 'request': m.get('request') is True, 'account_handle': handle,
+                    'source_url': 'https://x.com/messages/' + urllib.parse.quote(str(m.get('conversation_id') or ''))}
+        if isinstance(m.get('reactions'), list):  # kept current each time the message is read again (machine/store/events.py)
+            metadata['reaction_counts'] = reactions.counts(m['reactions'])
         return {'account_id': account['id'], 'source_id': hashlib.sha256(('x-dm:' + m['id']).encode()).hexdigest(), 'kind': 'x.dm',
                 'occurred_at': at(m['at']), 'title': name[:1000], 'body': str(m.get('text') or '')[:40000], 'deleted': False,
-                'metadata': {'chat_name': name, 'conversation_id': m.get('conversation_id'), 'message_id': m['id'], 'from_me': m['from_me'],
-                             'from': who, 'sender_display': who, 'sender_id': sender.get('id'), 'screen_name': sender.get('screen_name'),
-                             'group': m.get('group') is True, 'request': m.get('request') is True, 'account_handle': handle,
-                             'source_url': 'https://x.com/messages/' + urllib.parse.quote(str(m.get('conversation_id') or ''))}}
+                'metadata': metadata}
 
     out = [e for e, _ in skipped.every(data['mentions'], mention) + skipped.every(data['dms'], message)]
     skipped.check()

@@ -109,6 +109,20 @@ class XSource(unittest.TestCase):
             x.sync(self.store, {}, ACCOUNT, H, src)
         self.assertEqual(len(src.calls), 2)
 
+    def test_dm_reactions_stay_on_the_message_and_follow_each_read(self):
+        message, = x.events(ACCOUNT, page(dms=[dm(reactions=[['❤️', 1, False], ['👍', 2, True], ['👍', -1, False]])]), H)
+        self.assertEqual(message['metadata']['reaction_counts'], [['❤️', 1, False], ['👍', 2, True]])
+        self.assertNotIn('reaction_counts', x.events(ACCOUNT, page(dms=[dm()]), H)[0]['metadata'])  # an older reader says nothing
+        seen = []
+        with patch_everywhere(a, 'now', return_value=NOW):
+            for counts in ([['❤️', 1, False]], [['❤️', 1, False], ['😂', 1, True]], []):
+                x.sync(self.store, {}, ACCOUNT, H, Source(page(dms=[dm(reactions=counts)])))
+                with self.store.connect() as db:
+                    row = db.execute('SELECT metadata,version FROM events').fetchone()
+                seen.append((json.loads(row['metadata'])['reaction_counts'], row['version']))
+        self.assertEqual([c for c, _ in seen], [[['❤️', 1, False]], [['❤️', 1, False], ['😂', 1, True]], []])
+        self.assertEqual(len({v for _, v in seen}), 1)  # the same message, never a new reading to review
+
     def test_an_account_with_its_own_browser_profile_reads_there(self):
         ok = subprocess.CompletedProcess([], 0, json.dumps(page([mention()])), '')
         with patch.object(a.subprocess, 'run', return_value=ok) as run:
