@@ -6,195 +6,195 @@ covers: tab:routines
 code: routines.py, routines_app.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 14a9ab1cb7cf756e
+translated: a1715788e2c97eb0
 ---
-## Crea una
+## Crea una rutina
 
-Abre **Rutinas** en la barra lateral y di en una sola frase qué debe hacer y cuándo: «cada lunes a las 9, resume mis oportunidades abiertas» o «cada mañana laborable, haz una lista de los correos a los que aún tengo que responder». Después, pulsa **Añadir**.
+Abre **Rutinas** en la barra lateral y escribe en una línea qué quieres que haga y cuándo: «cada lunes a las 9, resume mis oportunidades abiertas» o «cada mañana entre semana, haz una lista de los correos a los que aún tengo que responder». Después, pulsa **Añadir**.
 
-Si no indicas una hora, se ejecuta a las 8:00. La hora corresponde al reloj de tu Machine. La primera vez que se ejecuta, se le asigna un nombre corto.
+Si no indicas una hora, se ejecuta a las 8:00. La hora se basa en el reloj de tu Machine. En la primera ejecución se le asigna un nombre corto.
 
-Al pulsar **Añadir** primero se hace una ejecución de prueba, para que veas el resultado antes de guardarla. No se envía ni se guarda nada. Después, **Añadir** la deja activa con la frecuencia indicada, **Cambiar** prueba otras palabras o un nombre nuevo y **Cancelar** la descarta.
+Al pulsar **Añadir**, primero se hace una prueba para que veas el resultado antes de guardarla. No se envía ni se guarda nada. Después, **Añadir** la deja activa con esa frecuencia, **Cambiar** prueba otras palabras o un nombre nuevo y **Cancelar** la descarta.
 
 ## Plantillas
 
-En **Plantillas**, al final de Rutinas, **Añadir** activa una rutina prediseñada. Se ejecuta una vez al momento y, después, cada mañana a las 7:30 (Limpieza de spam, cada hora; Hallazgos de segunda mano, cada 3 horas; Atar cabos y Descubrimientos, una vez a la semana; Suscripciones y pruebas, una vez al mes). Su tarjeta muestra las palabras que usa, como cualquier rutina, y **Editar** permite cambiarlas o cambiar el nombre.
+En la parte inferior de Rutinas, **Añadir**, debajo de **Plantillas**, activa una rutina ya preparada. Se ejecuta una vez en ese momento y, después, cada mañana a las 7:30 (Limpieza de spam cada hora, Hallazgos de segunda mano cada 3 horas, Atar cabos y Descubrimientos una vez a la semana, Suscripciones y pruebas una vez al mes). Su tarjeta muestra las instrucciones, como cualquier otra rutina, y **Editar** permite cambiarlas o cambiar el nombre.
 
-Cuando llegan muchos newsletters y Limpieza de newsletters está desactivada (25 o más en una semana, de al menos 5 remitentes), aparece una línea encima de tus tareas que indica cuántos han llegado y qué haría, con las opciones **Activar** y **No, gracias**.
+Cuando recibes muchos newsletters y Limpieza de newsletters está desactivada (25 o más en una semana, de al menos 5 remitentes), aparece una línea encima de tus tareas que indica cuántos han llegado y qué haría la rutina, con **Activar** y **No, gracias**.
 
-Limpieza de spam se ofrece de la misma forma cuando has movido manualmente a spam 5 correos o más en una semana. **Activar** la añade igual que **Añadir** aquí. Si eliges **No, gracias**, no volverá a ofrecerse; tampoco se volverá a ofrecer una plantilla que ya hayas tenido.
+Limpieza de spam se ofrece de la misma forma cuando has movido a mano 5 correos o más a spam durante una semana. **Activar** la añade, igual que **Añadir** en este caso. Si pulsas **No, gracias**, no vuelve a ofrecerse. Tampoco vuelve a ofrecerse una plantilla que ya hayas tenido.
 
-**Limpieza de newsletters** crea una tarea por ámbito (trabajo y personal) con los newsletters del último día. Cada uno tiene las opciones **Mantener** o **Darse de baja**. Para darse de baja, se usa el enlace de baja en un clic de la lista o, si está activado el envío, se manda un correo de baja desde tu dirección. En los demás casos, The Machine se da de baja en la página de la lista desde su propio navegador. Si allí hace falta iniciar sesión, resolver un captcha o elegir opciones, te lo indica en la fila, con **Abrir página de baja**.
+**Limpieza de newsletters** crea una tarea por área (trabajo y personal) con los newsletters del último día. Cada uno incluye **Mantener** o **Darse de baja**. Para darte de baja, se usa el enlace de un clic de la lista o se envía un correo desde tu dirección, si está activado el envío. Si no, The Machine se da de baja desde la página de la lista en su propio navegador. Si hace falta iniciar sesión, resolver un captcha o elegir una opción, tendrás que hacerlo tú. La fila te explica el motivo e incluye **Abrir página de baja**.
 
-Si solo quieres que una lista no genere tareas, pero quieres seguir recibiendo sus correos, di «No hace falta crear tareas con los correos de esta lista» en el chat de uno de ellos.
+Si solo quieres dejar de recibir tareas de una lista, pero conservar sus correos, escribe «No hace falta crear tareas con nada de esta lista» en el chat de uno de esos correos.
 
-Se excluyen los recibos, los pedidos y los avisos de pago. Los correos que llegan a través de una dirección de grupo, como un Grupo de Google, aparecen bajo el nombre de quien los ha escrito y nunca te dan de baja del grupo. Si el remitente no tiene su propio método para darse de baja, en la fila aparece **Darse de baja a mano**.
+No se incluyen recibos, pedidos ni avisos de pago. Los correos que llegan a través de una dirección de grupo, como Google Group, se muestran bajo el nombre de quien los escribió y nunca te dan de baja del grupo. Si el remitente no tiene una opción propia para darse de baja, la fila muestra **Darse de baja a mano**.
 
-**Limpieza de spam** crea una tarea por ámbito con los correos de remitentes desconocidos que parecen spam. Cada uno tiene las opciones **Spam** o **No es spam**. Outlook mueve el spam a Correo no deseado y Gmail lo marca como spam. La comprobación se hace cada hora, así que normalmente el spam ya está ahí cuando llegas. El spam nuevo se añade a la misma tarea mientras siga abierta.
+**Limpieza de spam** crea una tarea por área con correos de remitentes desconocidos que parecen spam. Cada uno incluye **Spam** o **No es spam**. Outlook mueve el spam a Correo no deseado y Gmail lo marca como spam. La rutina comprueba el correo cada hora, así que normalmente el spam ya estará ahí cuando llegues. Si la tarea sigue abierta, el spam nuevo se añade a ella.
 
-Si Gmail está conectado en modo de solo lectura, como en una Machine alojada, no se pueden mover correos a spam. En ese caso, **Spam** muestra un enlace para marcarlo en Gmail y The Machine recuerda que ese remitente es spam. Si no hay ninguna cuenta de correo conectada, la plantilla muestra **Conectar correo** en lugar de **Añadir**.
+Si Gmail está conectado en modo de solo lectura, como en una Machine alojada, no se pueden mover correos a spam. En ese caso, **Spam** incluye un enlace para marcarlo en Gmail y The Machine recuerda que ese remitente es spam. Si no hay ninguna cuenta de correo conectada, la plantilla muestra **Conectar correo** en lugar de **Añadir**.
 
-Un remitente es desconocido si nunca le has escrito. Un «Re:» solo cuenta como una conversación si has escrito en el hilo. Los correos que llegan a través de una dirección de grupo, como un Grupo de Google, cuentan bajo el nombre de quien los ha escrito, nunca bajo el del grupo.
+Se considera desconocido a quien nunca hayas escrito. Un «Re:» solo cuenta como una conversación si has escrito en el hilo. Los correos que llegan a través de una dirección de grupo, como Google Group, cuentan como correos de quien los escribió, nunca del grupo.
 
-No volverán a preguntarte por un remitente al que hayas marcado como **No es spam** en ese buzón. Si vuelve a llegar a ese buzón un correo de un remitente que marcaste como spam en la tarea o en tu buzón, aparecerá en la siguiente tarea como **Marcado como spam antes**, con **Spam** ya seleccionado. Solo tienes que confirmarlo con un toque.
+No se volverá a preguntar por un remitente al que hayas marcado como **No es spam** en ese buzón. Si un remitente al que marcaste como spam, desde la tarea o desde tu buzón, vuelve a enviar correo a ese buzón, aparecerá en la siguiente tarea como **Marcado como spam antes**, con **Spam** ya seleccionado. Solo tienes que confirmarlo con un toque.
 
-**Spam** solo mueve ese correo, nunca el resto de la conversación. Los correos de grupos o listas de correo se revisan desde cero cada vez. Los correos que tú hayas movido a spam también ayudan a detectar otros parecidos.
+**Spam** mueve solo ese correo, nunca el resto de la conversación. Los correos que llegan a través de un grupo o una lista de correo se evalúan de nuevo cada vez. Los correos que tú hayas movido a spam también ayudan a detectar otros parecidos.
 
-Nada cambia hasta que lo confirmes en la tarea o digas que sí en [Hablar](talk-live.md). Toca un remitente para leer el correo primero: seguirá como no leído y nada cambiará. Puedes leer un newsletter mientras se cargan sus imágenes. Desde Limpieza de spam, las imágenes de la web no se cargan, así que el remitente no puede saber que lo has abierto.
+No cambia nada hasta que lo confirmes en la tarea o respondas que sí en [Hablar](talk-live.md). Toca un remitente para leer primero el correo: seguirá sin leerse y no cambiará nada. Puedes leer un newsletter mientras se cargan sus imágenes. Desde Limpieza de spam, las imágenes de la web no se cargan, así que el remitente no puede saber que lo has abierto.
 
-No volverán a preguntarte por los remitentes sobre los que ya hayas decidido. Si un día no llega ningún newsletter ni spam, no se crea ninguna tarea; además, estas tareas nunca envían notificaciones.
+No se te volverá a preguntar por los remitentes sobre los que ya hayas decidido. Si un día no recibes newsletters ni spam, no se crea ninguna tarea. Estas tareas nunca envían notificaciones.
 
-Cuando hayas decidido sobre todos los remitentes, la tarea indicará que ha terminado y mostrará **Marcar como hecha**.
+Cuando hayas decidido sobre todos los remitentes, la tarea indicará que está terminada y aparecerá **Marcar como hecho**.
 
-**Resumen diario** selecciona, una vez al día y en una sola tarea, unos pocos artículos de newsletters que merecen la pena. En una línea explica por qué te interesa cada uno. Tócalo para leer el correo o usa **Abrir en tu correo**. Solo incluye newsletters, nunca correos de personas, recibos o remitentes de los que te hayas dado de baja, ni nada que ya hayas leído. Si no destaca nada, no se crea ninguna tarea.
+**Resumen diario** selecciona una vez al día los pocos artículos de newsletters que merecen tu atención y los reúne en una tarea. Cada uno incluye una línea que explica por qué te puede interesar. Tócalo para leer el correo o pulsa **Abrir en tu correo**. Solo incluye newsletters, nunca correos de personas, recibos ni remitentes de los que te hayas dado de baja, y tampoco incluye nada que ya hayas leído. Si no hay nada que destacar, no se crea ninguna tarea.
 
-Aprende lo que te interesa a partir de lo que abres, marcas con una estrella o archivas sin leer, y de las opciones **Más como esto** y **Menos como esto** de cada selección. Los temas que utiliza para elegir aparecen en la tarjeta de la rutina, debajo de **Más de** y **Menos de**. Elimina un tema con × o añade uno. Los temas con línea discontinua los ha aprendido por su cuenta. Un resumen nuevo sustituye al que está abierto y nunca envía una notificación.
+Aprende qué te interesa a partir de lo que abres, marcas con una estrella o archivas sin leer, y de lo que indicas con **Más como esto** y **Menos como esto** en cada selección. Los temas que selecciona aparecen en la tarjeta de la rutina, debajo de **Más de** y **Menos de**. Quita un tema con × o añade los tuyos. Los temas con línea discontinua los ha aprendido por su cuenta. Un resumen nuevo sustituye al que esté abierto y nunca envía notificaciones.
 
-Solo lee el remitente, el asunto y el principio de cada newsletter nuevo, y hace a tu IA una pregunta breve sobre ellos, con un límite diario para que siga siendo económico. **Cambiar cuándo** permite ajustar la hora. Cuando cambias sus palabras, se ejecuta como cualquier rutina, usando tus palabras.
+Solo lee el remitente, el asunto y el comienzo de cada newsletter nuevo, y hace a tu IA una pregunta breve al día sobre ellos, con un límite diario para que el coste sea bajo. **Cambiar cuándo** modifica la hora. Cuando cambias las instrucciones, se ejecuta como cualquier rutina con las instrucciones que hayas escrito.
 
-**Cumpleaños** crea una tarea por cada persona cercana cuyo cumpleaños sea hoy: personas a las que escribes tú, como amistades, familiares y contactos habituales. Cada tarea incluye un saludo breve preparado donde sueles hablar con esa persona, como su chat de WhatsApp o el hilo de correo, en su idioma. Solo se envía cuando lo envías tú. Si no hay cumpleaños ese día, no se crea ninguna tarea.
+**Cumpleaños** crea una tarea por cada persona cercana cuyo cumpleaños sea hoy: personas a las que escribes tú, como amistades, familiares y contactos habituales. Cada tarea incluye un saludo breve, preparado en el lugar donde sueles hablar con esa persona, como su chat de WhatsApp o vuestro hilo de correo, y en su idioma. Solo se envía si lo envías tú. Si hoy no cumple años nadie, no se crea ninguna tarea.
 
-Los cumpleaños se obtienen de tus calendarios (los eventos de cumpleaños de Google y el calendario Cumpleaños, que se leen cada mañana aunque no estén sincronizados, y el calendario Cumpleaños de Outlook), de tus contactos de Google en una Machine autoalojada y de un campo de fecha llamado Birthday en una persona de Graph. Si todavía no hay ningún cumpleaños en esas fuentes, el resultado indica **Aún no hay información sobre cumpleaños** y explica cómo añadirla.
+Los cumpleaños se obtienen de tus calendarios (los eventos de cumpleaños y el calendario Cumpleaños de Google, que se leen cada mañana aunque no estén sincronizados, y el calendario Cumpleaños de Outlook), de tus contactos de Google en una Machine autoalojada y de un campo de fecha llamado Birthday en una persona de Graph. Si todavía no hay ningún cumpleaños en esas fuentes, el resultado muestra **Aún no hay información de cumpleaños** y explica cómo añadirla.
 
-**Importar cumpleaños de Facebook**: cuando Cumpleaños está activado, una tarea te ofrece leer la página de cumpleaños de Facebook. Toca **Importar** y The Machine la abre en su navegador, se desplaza hasta que se cargan todos los meses y lee el nombre y el cumpleaños de cada amistad. Muestra cuántos ha encontrado y quién coincide con personas de tu Graph por nombre y apellidos. Si hay más de una persona con el mismo nombre, se omite y se incluye en la lista.
+**Importar cumpleaños de Facebook**: cuando Cumpleaños está activado, una tarea ofrece leer la página de cumpleaños de Facebook. Pulsa **Importar** y The Machine abrirá la página en su navegador, bajará por ella hasta que se hayan cargado todos los meses y leerá el nombre y el cumpleaños de cada amistad. Te muestra cuántos ha encontrado y quién coincide con personas de tu Graph por nombre y apellido. Si más de una persona tiene el mismo nombre, se omite y aparece en una lista.
 
-Solo **Guardar** los añade, en la página de cada persona: el cumpleaños y la foto de perfil de Facebook, si esa persona aún no tiene foto. El cumpleaños o la foto que hayas añadido allí se mantienen, y nunca se sustituye una foto que ya tenga. No se escribe nada en Facebook.
+Solo **Guardar** los añade, en la página de cada persona: el cumpleaños y la foto de perfil de Facebook, si todavía no tiene foto. Los cumpleaños y las fotos que añadas ahí se conservan, y nunca se sustituye una foto que ya tenga. No se escribe nada en Facebook.
 
-No vuelve a leer la página por su cuenta: para hacerlo, toca **Importar de nuevo** en la tarea. El navegador tiene que haber iniciado sesión en Facebook. Si no es así, toca **Iniciar sesión en Facebook** en la tarea e inicia sesión allí. Una vez dentro, leerá la página automáticamente. The Machine nunca inicia sesión por ti.
+No se vuelve a leer por su cuenta: para hacerlo, pulsa **Importar de nuevo** en la tarea. El navegador debe tener la sesión iniciada en Facebook. Si no es así, pulsa **Iniciar sesión en Facebook** en la tarea e inicia sesión allí. Cuando hayas iniciado sesión, la página se lee automáticamente. The Machine nunca inicia sesión por ti.
 
-Se cuenta a las amistades que no estén en tu Graph y se muestran algunos nombres. **Añadir … como contactos personales** las añade todas de una vez, también después de pulsar Guardar: cada una con su nombre y cumpleaños, nunca compartida con un Fleet de trabajo. Se omiten los nombres que ya tenga alguien de tu Graph o que tuviera alguien que eliminaste definitivamente. Los recordatorios de cumpleaños solo llegan para las personas a las que escribes.
+Se cuentan las amistades que no están en tu Graph y se muestran algunos nombres. **Añadir … como contactos personales** las añade todas de una vez, también después de pulsar Guardar: cada una con su nombre y cumpleaños, nunca compartidos con un Fleet de trabajo. Se omite a quien ya tenga una persona con el mismo nombre en tu Graph o haya eliminado permanentemente alguien que estuviera allí. Los recordatorios de cumpleaños siguen apareciendo solo para personas a las que escribes.
 
-**Deshacer** en la tarea elimina exactamente a esas personas, también después de **Importar de nuevo**.
+**Deshacer** en la tarea quita exactamente a esas personas, también después de pulsar **Importar de nuevo**.
 
-**Suscripciones y pruebas** lee tus recibos, facturas y avisos de renovación una vez al mes y reúne tus suscripciones en una sola tarea: cuánto cuesta cada una, cuándo se cobra la próxima vez y un aviso si termina una prueba o sube el precio. Solo se muestran las suscripciones que puede identificar con seguridad. Si no encuentra ninguna, no se crea ninguna tarea.
+**Suscripciones y pruebas** lee tus recibos, facturas y avisos de renovación una vez al mes y reúne tus suscripciones en una tarea: cuánto cuesta cada una, cuándo se cobrará la próxima vez y una indicación si termina una prueba o sube el precio. Solo se muestran las que se pueden identificar con seguridad. Si no encuentra ninguna, no se crea ninguna tarea.
 
-Elige **Mantener** o **Cancelar** para cada una. No volverá a preguntarte por una suscripción que mantengas, a menos que cambie el precio. **Cancelar** muestra la página para cancelarla o un borrador para pedir que la cancelen, que solo se envía cuando lo haces tú. Entre una ejecución y otra, comprueba cada día y crea una tarea si el cobro de una prueba o una renovación se acerca en los próximos 7 días.
+Elige **Mantener** o **Cancelar** para cada una. No volverá a preguntarte por las que mantengas, salvo que cambie el precio. **Cancelar** te lleva a la página de cancelación o prepara un borrador para pedir la baja, que solo se envía si lo envías tú. Entre una ejecución y otra, comprueba cada día si una prueba o renovación se cobrará en los próximos 7 días y, si es así, crea una tarea.
 
-Si quieres que lo haga en la página del servicio, por ejemplo, para pasar a un plan gratuito, pídelo en el chat de la tarea. Al pedirlo, das tu visto bueno: The Machine lo hace en su navegador y cualquier cosa que vaya más allá de lo que has pedido queda pendiente de tu confirmación (consulta [Hazlo](do-it.md)).
+Si quieres que haga algo en el sitio web de la empresa, como cambiarte a un plan gratuito, pídeselo en el chat de la tarea. Esa petición es tu visto bueno: The Machine lo hace en su navegador, pero cualquier cosa que vaya más allá de lo que has pedido espera a que la confirmes (consulta [Hazlo](do-it.md)).
 
-**Mantenerse en contacto** te recuerda de vez en cuando que escribas a alguien cercano, solo cuando hay un motivo real. En la tarjeta, elige quién debe formar parte de una lista breve de personas con las que te escribes tú, en ambos sentidos, desde hace meses. Elimina a alguien con ×.
+**Mantenerse en contacto** te recuerda de vez en cuando que contactes con alguien cercano, solo si hay un motivo real. En su tarjeta, elige quién forma parte de la rutina de una lista breve de personas con las que hablas tú, en ambas direcciones, a lo largo de varios meses. Quita a alguien con ×.
 
-Solo te lo recuerda cuando hace mucho más tiempo de lo habitual que no habláis y hay algo concreto que decir: una noticia que te ha contado, también a partir del resumen de su página, una promesa pendiente o un mensaje que nunca contestaste.
+Solo recibirás un recordatorio si hace mucho más tiempo de lo habitual que no habláis y hay algo concreto que decir: una noticia que haya compartido, también del resumen de su página, una promesa pendiente o un mensaje que no hayas contestado.
 
-Si la noticia tiene una fecha futura, como una mudanza el mes que viene, se vuelve a revisar justo después de ese día junto con sus mensajes más recientes. Se crea una sola tarea con el motivo y un mensaje breve preparado donde sueles hablar con esa persona, en su idioma. Solo se envía cuando lo envías tú. Si no hay nada que decir, no se crea ninguna tarea.
+Si una noticia tiene una fecha futura, como una mudanza el mes que viene, se vuelve a revisar justo después de esa fecha, con sus mensajes más recientes. Se crea una tarea con el motivo y un mensaje breve preparado en el lugar donde sueles hablar con esa persona, en su idioma. Solo se envía si lo envías tú. Si no hay nada que decir, no se crea ninguna tarea.
 
-Envía como máximo dos recordatorios a la semana y uno por persona al mes, y no envía ninguno a alguien con quien hayas hablado hace poco. Si eliges **No hace falta** en un recordatorio, esperará más tiempo antes de volver a recordártelo para esa persona, y cada vez esperará más.
+Como máximo, envía dos recordatorios a la semana y uno al mes por persona. No se envía ninguno a alguien con quien hayas hablado hace poco. Si pulsas **No hace falta** en un recordatorio, la próxima vez esperará más antes de recordarte a esa persona. El tiempo de espera aumenta cada vez.
 
-Nunca envía notificaciones y es Personal: nunca se comparte con un Fleet de trabajo, nunca se basa en el trabajo (lo que haya llegado a tus cuentas de trabajo, o una promesa o un dato sobre el trabajo) y, si tienes una conversación fuera del trabajo, el mensaje se prepara allí.
+Nunca envía notificaciones y siempre es personal: nunca se comparte con un Fleet de trabajo, nunca se basa en el trabajo (lo que haya llegado a tus cuentas de trabajo o una promesa o un dato sobre el trabajo) y, si tienes una conversación fuera del trabajo, el borrador se prepara ahí.
 
-**Hallazgos de segunda mano** vigila una búsqueda en un sitio de segunda mano, como Marktplaats, Vinted, eBay o Facebook Marketplace. Haz allí una búsqueda con los filtros que quieras, copia la dirección de los resultados y pégala después de pulsar **Añadir**. Si quieres, añade filtros con tus propias palabras, como «menos de 300, a menos de 30 km, sin “para piezas”». Cada búsqueda es una rutina independiente, así que tienes que volver a añadirla para la siguiente.
+**Hallazgos de segunda mano** sigue una búsqueda en un sitio de compraventa de segunda mano, como Marktplaats, Vinted, eBay o Facebook Marketplace. Busca con los filtros que quieras, copia la dirección de los resultados y pégala después de pulsar **Añadir**. Si quieres, añade filtros con tus propias palabras, como «menos de 300, a menos de 30 km, sin “para piezas”». Cada búsqueda es una rutina distinta, así que vuelve a añadir la rutina para la siguiente búsqueda.
 
-Cada 3 horas abre la búsqueda en el navegador propio de The Machine y busca anuncios que no haya visto. Primero comprueba el precio, la distancia y las palabras que has excluido, usando código sencillo.
+Cada 3 horas, abre la búsqueda en el navegador de The Machine y busca anuncios que aún no haya visto. Primero comprueba el precio, la distancia y que no aparezcan las palabras que has excluido, con código sencillo.
 
-Abre cada anuncio nuevo que cumpla los requisitos y tu IA valora su estado a partir de la foto y la descripción, y al vendedor a partir de sus reseñas, valoración y antigüedad de la cuenta. Los que parecen una buena opción se incluyen en una sola tarea, cada uno con su foto, título, precio y una valoración de una línea. Toca uno para abrir el anuncio en el navegador de The Machine.
+Abre cada anuncio nuevo que cumpla los requisitos. Tu IA evalúa el estado a partir de la foto y la descripción, y al vendedor a partir de sus reseñas, valoración y antigüedad de la cuenta. Los mejores se añaden a una tarea con su foto, título, precio y una valoración breve. Toca uno para abrir el anuncio en el navegador de The Machine.
 
-Mientras la tarea esté abierta, los hallazgos nuevos se añaden al principio, aumenta el número y recibes otra notificación, porque las buenas ofertas vuelan. Cuando la marques como hecha, el siguiente hallazgo inicia una tarea nueva. Si una ejecución no encuentra nada bueno, no cambia nada.
+Mientras la tarea esté abierta, los nuevos hallazgos se añaden al principio, aumenta el recuento y se te vuelve a avisar, porque las buenas ofertas duran poco. Cuando marques la tarea como hecha, el siguiente hallazgo creará una tarea nueva. Si una ejecución no encuentra nada interesante, no cambia nada.
 
-Es cuidadosa y económica: una lectura de la búsqueda por ejecución, como máximo 6 anuncios abiertos en cada ejecución, con una pausa entre ellos, y como máximo 40 anuncios comprobados al día entre todas tus búsquedas. Cada comprobación es una pregunta breve a tu IA con una foto. En la primera ejecución comprueba los anuncios más recientes y marca el resto como vistos, así que las siguientes solo muestran lo nuevo.
+La rutina es prudente y económica: lee la búsqueda una vez por ejecución, abre como máximo 6 anuncios por ejecución con una pausa entre ellos y comprueba como máximo 40 anuncios al día entre todas tus búsquedas. Cada comprobación consiste en una pregunta breve a tu IA con una foto. En la primera ejecución comprueba los anuncios más recientes y da por vistos los demás, para que las siguientes solo incluyan novedades.
 
-Si el sitio te pide que inicies sesión, muestra una comprobación de robot o impide la lectura, una tarea te lo indica y ofrece **Abrir** para verlo en el navegador de The Machine. Inicia sesión o resuelve allí la comprobación tú mismo; en la siguiente ejecución volverá a leer la página. The Machine nunca inicia sesión ni resuelve comprobaciones por ti, y nunca contacta con vendedores, puja ni compra.
+Si el sitio te pide iniciar sesión, muestra una comprobación para saber si eres un robot o impide la lectura, aparece una tarea que te lo indica, con **Abrir** para verlo en el navegador de The Machine. Inicia sesión o resuelve la comprobación tú. La siguiente ejecución volverá a leer la página. The Machine nunca inicia sesión ni resuelve comprobaciones por ti, y nunca contacta con vendedores, puja ni compra.
 
-**Cambiar búsqueda** en la tarjeta de la rutina permite usar una dirección o unos filtros nuevos; **Cambiar cuándo** permite elegir otra frecuencia, como «cada 6 horas».
+**Cambiar búsqueda** en la tarjeta de la rutina permite introducir otra dirección o cambiar los filtros. **Cambiar cuándo** permite elegir otra frecuencia, como «cada 6 horas».
 
-**Reordenaciones** lee en tu correo las confirmaciones de pedidos de tiendas online y detecta lo que compras una y otra vez, como café, comida para mascotas o vitaminas. Cuando cree que va a tocar comprarlo de nuevo, crea una tarea con el artículo, la tienda, el último precio y la fecha de la última compra.
+**Reordenaciones** lee las confirmaciones de pedidos de tiendas en línea que llegan a tu correo y detecta lo que compras una y otra vez, como café, comida para mascotas o vitaminas. Cuando parece que ha llegado el momento de comprarlo de nuevo, crea una tarea con el producto, la tienda, el último precio y la fecha de la última compra.
 
-**Paga en la tienda** abre [la página de pago de la tienda](shop.md) con el mismo artículo y la misma cantidad, si The Machine puede confirmar que coincide. Si no puede, abre allí la página del artículo. Revisa el pedido y paga en la página de la tienda. The Machine nunca compra nada por ti.
+**Paga en la tienda** abre [la página de pago de la tienda](shop.md) con el mismo producto y la misma cantidad, si The Machine puede confirmar que coinciden. Si no puede, abre la página del producto. Revisa el pedido y paga en la página de la tienda. The Machine nunca compra nada por ti.
 
-Necesita al menos tres pedidos del mismo artículo a intervalos regulares, así que una compra puntual o un intervalo inusual no crea ninguna tarea. De momento, lee las tiendas que funcionan con Shopify. Tu IA solo lee los nuevos correos de pedidos de esas tiendas, con una pregunta breve por ejecución. Estas tareas nunca envían notificaciones, y volver a pedir el artículo cierra la tarea abierta.
+Necesita al menos tres pedidos del mismo producto a un ritmo regular. Por eso, una compra puntual o un intervalo inusual no crea ninguna tarea. De momento, lee las tiendas que usan Shopify. En cada ejecución, tu IA lee el correo de pedidos nuevo de esas tiendas con una sola pregunta breve. Estas tareas nunca envían notificaciones. Si vuelves a pedir el producto, se cierra la tarea que esté abierta.
 
-**Atar cabos** lee tus hilos recientes uno al lado del otro una vez a la semana y busca tareas que solo se hacen visibles al conectar hilos independientes. Por ejemplo, tres clientes informan del mismo error y otro hilo contiene la solución, o una fecha familiar coincide con una reserva.
+**Atar cabos** compara tus conversaciones recientes una vez a la semana para buscar tareas que solo aparecen al relacionar conversaciones distintas. Por ejemplo, tres clientes notifican el mismo error y otra conversación contiene la solución, o una fecha familiar coincide con una reserva.
 
-Crea como máximo cuatro tareas a la semana. Cada una cita los mensajes que conecta e incluye un borrador o un plan listo. Nunca mezcla Trabajo y Personal. Si la conexión es débil, la fecha ya ha pasado o una tarea ya cubre el tema, no crea ninguna tarea. Tampoco vuelve a conectar los mismos hilos. Si en una semana no encuentra nada claro, muestra **Nada nuevo**.
+Crea como máximo cuatro tareas a la semana. Cada una cita los mensajes que relaciona e incluye un borrador o un plan listo. Nunca mezcla trabajo y asuntos personales. Si la conexión entre los mensajes es débil, la fecha ya ha pasado o una tarea ya cubre el asunto, no crea ninguna tarea. Tampoco vuelve a relacionar conversaciones que ya ha unido. Si durante una semana no encuentra nada claro, muestra **Nada nuevo**.
 
-Lee cada hilo una vez y solo vuelve a leerlo cuando llega un mensaje nuevo, así que una semana supone unas pocas preguntas breves a tu IA. **Ejecutar ahora** busca en el momento. **Pruébalo**, dentro de **Editar**, muestra lo que crearía sin crear tareas.
+Lee cada conversación una vez y solo vuelve a leerla si llega un mensaje nuevo. Por eso, cada semana solo hace unas pocas preguntas breves a tu IA. **Ejecutar ahora** la inicia enseguida. **Pruébalo** en **Editar** muestra lo que crearía, sin crear tareas.
 
-**Descubrimientos** busca en la web una vez a la semana cosas que podrían cambiar lo que haces: una subvención o un plazo que encaje con tu trabajo, una norma que afecte a un proyecto o una herramienta mejor para un problema de tus tareas. Se basa en tus proyectos, las tareas que llevan días abiertas, lo que ha aprendido sobre ti y tus intereses del resumen. Es normal que no encuentre nada, en cuyo caso no crea ninguna tarea.
+**Descubrimientos** busca en la web una vez a la semana algo que podría cambiar lo que haces: una subvención o un plazo que encaje con tu trabajo, una norma que afecte a un proyecto o una herramienta mejor para un problema de tus tareas. Se basa en tus proyectos, las tareas que llevan días abiertas, lo que ha aprendido sobre ti y tus intereses del resumen. Es habitual que no encuentre nada. En ese caso, no se crea ninguna tarea.
 
-Trabajo y Personal se revisan por separado y cada hallazgo se convierte en una tarea discreta de ese ámbito, con una explicación breve y enlaces a las fuentes. Nunca busca lo mismo dos veces en una semana ni te muestra dos veces la misma página. Si seleccionas **No hace falta** e indicas el motivo, ayudas a orientar las búsquedas; si hay dos hallazgos sobre un tema, deja de buscarlo. **Hazlo** en un hallazgo solo sirve para leer y preparar un borrador; para registrarte o enviar algo, primero necesita tu visto bueno.
+El trabajo y los asuntos personales se revisan por separado. Cada hallazgo crea una tarea discreta en el área correspondiente, con una breve explicación y enlaces a las fuentes. Nunca busca lo mismo dos veces en una semana ni te muestra dos veces la misma página. Si pulsas **No hace falta** y explicas el motivo, eso le sirve de guía. Si aparecen dos hallazgos sobre el mismo tema, deja de buscarlos. **Hazlo** en un hallazgo solo sirve para leer y preparar un borrador. Para registrarte o enviar algo, tendrá que esperar a que le des el visto bueno.
 
-Las búsquedas solo incluyen palabras sencillas en inglés, palabras de los temas de tu resumen y el año actual o el siguiente, como «small software firm innovation grant». Se excluyen todas las demás palabras: nombres de personas, empresas, proyectos y lugares, dominios de correo, números y direcciones. Cambiar las palabras sirve para orientar lo que busca, pero se sigue ejecutando con su propio código y esas palabras nunca cambian lo que puede enviar una búsqueda.
+En las búsquedas solo se envían palabras corrientes en inglés, palabras de los temas de tu resumen y el año actual o el siguiente, como «subvención para innovación de una pequeña empresa de software». Se omite cualquier otra palabra: nombres de personas, empresas, proyectos y lugares, dominios de correo, números y direcciones. Si cambias las instrucciones, orientas las búsquedas, pero la rutina sigue ejecutándose con su propio código y esos cambios nunca alteran lo que una búsqueda puede enviar.
 
-Las búsquedas se hacen con la búsqueda web que tu Machine ya tiene. Cada ejecución tiene un límite de búsquedas y de uso de la IA, y se detiene al alcanzarlo.
+Las búsquedas se hacen con el buscador web que ya tiene tu Machine. Cada ejecución tiene un límite de búsquedas y de uso de la IA, y se detiene al alcanzarlo.
 
-Mientras la rutina de una plantilla conserve las palabras de la plantilla, se ejecuta con su propio código, sin usar tu plan de IA (Limpieza de spam primero muestra en código los correos nuevos de remitentes desconocidos y solo hace una pregunta breve a tu IA cuando los hay; Mantenerse en contacto solo pregunta por una o dos personas que haya seleccionado). Si le cambias el nombre, eso se mantiene. Cuando cambias sus palabras, se ejecuta como cualquier rutina, usando tus palabras.
+Mientras la rutina de una plantilla conserve las instrucciones originales, se ejecuta con su propio código, sin usar tu plan de IA (Limpieza de spam primero busca en el código los correos nuevos de remitentes desconocidos y solo hace una pregunta breve a tu IA si encuentra alguno; Mantenerse en contacto solo pregunta por una o dos personas que haya seleccionado). Si le cambias el nombre, eso no cambia. Cuando cambias las instrucciones, se ejecuta como cualquier rutina con las instrucciones que hayas escrito.
 
-Limpieza de newsletters y Limpieza de spam siguen creando una sola tarea con una opción por correo. Una rutina Cumpleaños editada muestra el resultado y como máximo un borrador, no una tarea por persona. **Volver a la plantilla**, en **Editar**, restaura las palabras de la plantilla.
+Limpieza de newsletters y Limpieza de spam siguen creando una sola tarea con una opción para cada correo. Si editas Cumpleaños, se muestra su resultado y como máximo un borrador, no una tarea por persona. **Volver a la plantilla** en **Editar** restaura las instrucciones originales.
 
 ## Qué hace una rutina
 
-A la hora indicada, tu Machine lee lo que necesita, como tus mensajes, reuniones y Graph, y añade el resultado a la página Rutinas. Cada resultado indica **Para revisar**, **Nada nuevo** (con el motivo) o **No funcionó** (con el motivo). Una ejecución que termina sin resultado cuenta como fallida, nunca como completada.
+A la hora programada, tu Machine lee lo que necesita, como tus mensajes, reuniones y Graph, y muestra el resultado en la página Rutinas. Cada resultado indica **Para revisar**, **Nada nuevo** (con el motivo) o **No funcionó** (con el motivo). Si una ejecución termina sin resultado, cuenta como fallida, nunca como completada.
 
-Las rutinas solo leen: tus mensajes, páginas web, GitHub y sitios como X en el navegador. No envían mensajes, responden, publican ni cambian nada. Abren las páginas que encuentran en lo que leen o en una búsqueda, direcciones de páginas sencillas y sitios conocidos, nunca una dirección inventada para transmitir lo que han leído. Solo una plantilla cambia el correo, y solo aquello que confirmes en su tarea.
+Las rutinas solo leen: tus mensajes, páginas web, GitHub y sitios como X en el navegador. No envían mensajes, responden, publican ni cambian nada. Abren páginas que han encontrado en lo que leen o en una búsqueda, direcciones de páginas normales y sitios conocidos. Nunca abren una dirección inventada para incluir lo que han leído. Solo una plantilla puede cambiar el correo, y únicamente lo que confirmes en su tarea.
 
-Cuando una rutina termina con una publicación o un mensaje, hace todo lo que puede hasta ese paso y muestra el borrador, por ejemplo, **Publicaría en X:**. Después de una ejecución real, lo recibes como una tarea para aprobarlo; una ejecución de prueba solo lo muestra.
+Si una rutina termina con una publicación o un mensaje, hace todo lo necesario hasta ese paso y muestra el borrador, por ejemplo, **Se publicaría en X:**. Después de una ejecución real, aparece como tarea para que lo apruebes. Una ejecución de prueba solo lo muestra.
 
-El nombre indica de qué trata y adónde va. **De tu rutina**, debajo del nombre, abre la rutina. El botón indica el paso, como **Preparar publicación**: lo deja listo, pero no publica nada. Lo publicas desde el resultado y, si The Machine no puede publicarlo por ti, el botón del resultado abre la página donde puedes hacerlo.
+El nombre indica de qué trata y dónde se publica. Debajo, **Desde tu rutina** abre la rutina. El botón indica el paso, como **Preparar publicación**: sirve para dejarla lista, no para publicarla. Puedes publicarla desde el resultado. Si The Machine no puede publicarla por ti, el botón abre la página donde puedes hacerlo.
 
-La tarea se crea en el ámbito de la cuenta desde la que se enviará, como Trabajo para la cuenta de X de tu empresa, así que nunca te pedirá que la muevas.
+La tarea empieza en el área de la cuenta desde la que se enviará, como Trabajo para la cuenta de X de tu empresa, así que nunca te pide que la cambies de área.
 
-Una ejecución puede seguir tus [habilidades](skills.md) activadas, seleccionadas según lo que haga la rutina: solo se leen completas las que encajan. El resultado las indica debajo de **Usadas:**. Una habilidad nunca hace que una rutina envíe o cambie nada.
+Una ejecución puede seguir tus [habilidades](skills.md) activadas, seleccionadas según lo que haga la rutina. Solo se leen completas las que encajan. El resultado las indica debajo de **Usadas:**. Una habilidad nunca hace que una rutina envíe ni cambie nada.
 
-Tus rutinas aparecen en **Tus rutinas**, debajo de las sugerencias que haya. Los resultados largos se pliegan en una vista previa breve. **Mostrar más**, o tocar el resultado, lo abre.
+Tus rutinas aparecen en **Tus rutinas**, debajo de las sugerencias. Si un resultado es largo, se contrae y muestra una vista previa breve. **Mostrar más** o tocar el resultado lo abre.
 
 Cada ejecución conoce el último resultado, así que puede indicar qué ha cambiado desde entonces.
 
-Después de una ejecución correcta, tu Machine puede escribir una receta para la parte de lectura que siempre es igual, como qué correos o cambios de GitHub tiene que revisar. En las siguientes ejecuciones, primero los lee con código sencillo; luego la IA selecciona lo importante y lo redacta usando menos tokens. La receta solo lee; si deja de funcionar, la ejecución vuelve a leer por su cuenta y la corrige. Aparece debajo de **Avanzado: pasos de script**, en el menú ⋯.
+Después de una buena ejecución, tu Machine puede crear una receta para las partes de la lectura que siempre son iguales, como qué correos o cambios de GitHub debe revisar. En las siguientes ejecuciones, esas partes se leen primero con código sencillo. Después, la IA solo selecciona lo que importa y lo redacta, con menos tokens. La receta solo lee. Si deja de funcionar, la rutina vuelve a leer por su cuenta y la corrige. La encontrarás debajo de **Avanzado: pasos de script** en el menú ⋯.
 
 ## Días sin conexión
 
-Si tu Machine estaba apagada u ocupada, no acumula las ejecuciones pendientes: solo hace la más reciente, una vez. Cada fecha se ejecuta una sola vez, incluso después de reiniciar.
+Si tu Machine estaba apagada u ocupada, las ejecuciones pendientes no se acumulan: solo se ejecuta una vez la más reciente. Cada fecha se procesa una sola vez, incluso después de reiniciar.
 
-Las rutinas se ejecutan de una en una y esperan cuando queda poco uso en tu plan de IA, como todo el trabajo en segundo plano. **Ejecutar ahora** la ejecuta en el momento; el resultado aparece en la tarjeta cuando esté listo.
+Las rutinas se ejecutan de una en una y esperan si queda poco uso en tu plan de IA, como cualquier tarea en segundo plano. **Ejecutar ahora** la inicia enseguida, antes que las ejecuciones programadas. Cuando el resultado esté listo, aparecerá en la tarjeta. Si una ejecución se queda bloqueada o no puede iniciarse ese día, se indica que no funcionó y se vuelve a intentar en la siguiente ejecución.
 
 ## Cambiarla o detenerla
 
-Estas opciones están en el menú ⋯ de la rutina. **Editar** permite cambiar el nombre y lo que hace; la frecuencia y los resultados anteriores se mantienen. **Cambiar cuándo** permite indicar otra frecuencia con tus propias palabras, como «cada día laborable a las 8». Ambas opciones tienen **Guardar** y **Cancelar**. En un ordenador, también puedes cancelar con Esc o haciendo clic fuera.
+Estas opciones están en el menú ⋯ de la rutina. **Editar** cambia el nombre y lo que hace. La hora de ejecución y los resultados anteriores se mantienen. **Cambiar cuándo** permite indicar otra frecuencia con tus propias palabras, como «cada día entre semana a las 8». Ambas opciones incluyen **Guardar** y **Cancelar**. En un ordenador, también puedes cancelar con Esc o haciendo clic fuera.
 
-En **Editar**, **Pruébalo** ejecuta una vez las palabras nuevas y muestra el resultado allí. La rutina se mantiene como estaba hasta que pulses **Guardar**.
+En **Editar**, **Pruébalo** ejecuta una vez las instrucciones nuevas y muestra el resultado allí. La rutina no cambia hasta que pulses **Guardar**.
 
-**Pausar** detiene las ejecuciones hasta que pulses **Reanudar** en su tarjeta. Las rutinas en pausa esperan debajo de tus rutinas, en **En pausa**, y las ejecuciones que no se hicieron mientras estaba en pausa no se recuperan después. **Detener** elimina la rutina definitivamente.
+**Pausar** detiene las ejecuciones hasta que pulses **Reanudar** en su tarjeta. Las rutinas pausadas esperan debajo de tus rutinas, en **En pausa**. No se ejecuta después nada de lo que se haya pasado mientras estaban pausadas. **Detener** termina la rutina definitivamente.
 
-Puedes tener hasta 20 rutinas, incluidas las que están en pausa. Detén una para añadir otra.
+Puedes tener hasta 20 rutinas, incluidas las pausadas. Detén una para añadir otra.
 
-Si usas **Pedir cambios** en una tarea de la rutina o escribes en su chat, y tu nota se aplica a todas las ejecuciones, como «no uses nunca emojis», la tarea te ofrece **Cambiar también la rutina**, tanto en la tarea como en el chat, debajo de la respuesta. Muestra qué cambiaría en las palabras de la rutina, y la rutina solo cambia cuando tocas **Cambiarla**. **Dejarla así** la mantiene como está. Si solo quieres corregir ese borrador, no aparece ninguna opción.
+Si usas **Pedir cambios** en una tarea de la rutina o escribes en su chat, y tu nota se aplica a todas las ejecuciones, como «no uses nunca emojis», la tarea ofrece **Cambiar también la rutina**. La opción aparece en la tarea y en su chat, debajo de la respuesta. Se muestran los cambios que se harán en las instrucciones de la rutina, que solo cambiarán si pulsas **Cambiarla**. **Dejarla así** no cambia nada. Si solo corriges ese borrador, no se ofrece esta opción.
 
 ## Avanzado: pasos de script
 
-No necesitas un script: explica con tus propias palabras lo que debe hacer una rutina y tu Machine se encarga del resto.
+No necesitas ningún script: describe con tus propias palabras lo que quieres que haga una rutina y tu Machine se encarga del resto.
 
-Si tienes experiencia, también puedes hacer que una rutina ejecute tus propios comandos en tu Machine: en el menú ⋯, selecciona **Avanzado: pasos de script**. **Editar** solo los muestra cuando la rutina ya tiene alguno. **Consultar datos** ejecuta primero un comando, en su carpeta (tu carpeta personal si no se indica ninguna), durante el número de segundos indicado como máximo. Lo que imprima se pasa a la ejecución para que trabaje con ello. Si no hay texto, lo que imprima será el resultado.
+Si tienes experiencia, también puedes hacer que una rutina ejecute tus propios comandos en tu Machine. En el menú ⋯, elige **Avanzado: pasos de script**. **Editar** solo muestra los pasos cuando la rutina ya tiene alguno. **Consultar datos** ejecuta primero un comando, en su carpeta (o en tu carpeta de inicio si no indicas ninguna), durante el tiempo máximo que especifiques en segundos. Lo que imprime se pasa a la ejecución para que trabaje con ello. Si no hay instrucciones, lo que imprime es el resultado.
 
-**Comprobación** recibe el resultado como entrada al final de la ejecución. Si termina con un error, la ejecución muestra **No funcionó** y el mensaje de la comprobación. Si falla un comando de Consultar datos, se muestra de la misma manera.
+**Comprobación** recibe el resultado como entrada después de la ejecución. Si termina con un error, la ejecución muestra **No funcionó** y el mensaje de la comprobación. Si falla un comando de Consultar datos, se muestra lo mismo.
 
-Cada comando ocupa una línea y se ejecuta sin shell: no se pueden usar tuberías ni variables. Los pasos de script son tuyos y solo se configuran en tu panel. Las ejecuciones de prueba y las de **Pruébalo** también ejecutan Consultar datos y lo indican; aun así, no envían ni guardan nada. Una rutina nunca envía nada, así que los pasos de script solo deben leer.
+Cada comando debe ir en una sola línea y se ejecuta sin un shell: no se pueden usar tuberías ni variables. Los pasos de script son tuyos y solo se configuran en tu panel. Las ejecuciones de prueba y **Pruébalo** también ejecutan Consultar datos y lo indican. Aun así, no envían ni guardan nada. Las rutinas nunca envían nada, así que los pasos de script solo deberían leer.
 
 ## Desde tus trabajos de OpenClaw
 
-Si antes creaste trabajos programados en OpenClaw, tu Machine los lee (nunca los cambia) y ofrece los que encajan como rutinas en **Sugerido**. Cada uno se ha ejecutado una vez, así que puedes ver un resultado real.
+Si antes creaste tareas programadas en OpenClaw, tu Machine las lee (nunca las cambia) y ofrece las que encajan como rutinas debajo de **Sugerido**. Cada una se ejecutó una vez, así que puedes ver un resultado real.
 
-Conserva las correcciones que hayas hecho al trabajo y excluye lo que haya enviado o publicado. Si un trabajo ejecutaba un script o leía lo que había recopilado otro trabajo con un script, lo añade como Consultar datos. **Añadir** lo convierte en una rutina y **No, gracias** hace que no vuelva a preguntar por ese trabajo. Si un trabajo te recordaba que hicieras algo, aparece como una sugerencia de tarea periódica en Tareas.
+Conserva las correcciones que hayas hecho en la tarea y omite lo que se haya enviado o publicado. Si una tarea ejecutaba un script o leía datos recopilados por un trabajo con script, lo incluye como Consultar datos. **Añadir** la convierte en rutina. **No, gracias** hace que no vuelva a preguntarte por esa tarea. Si una tarea te recordaba que hicieras algo, aparece como oferta de tarea periódica en Tareas.
 
-Antes de añadir una sugerencia, puedes modificarla como cualquier rutina con **Editar** y **Cambiar cuándo**, en su menú ⋯. **Ejecutar de nuevo** la ejecuta ahora con las palabras que tiene, para ver resultados más recientes, por ejemplo, después de un fin de semana tranquilo. Solo lee, se ejecuta una vez por toque y su nuevo resultado sustituye al anterior.
+Antes de añadir una sugerencia, puedes cambiarla como cualquier rutina con **Editar** y **Cambiar cuándo**, en su menú ⋯. **Ejecutar de nuevo** la ejecuta con las instrucciones actuales para ver resultados más recientes, por ejemplo, después de un fin de semana tranquilo. Solo lee, se ejecuta una vez por toque y el resultado nuevo sustituye al anterior.
 
-Puede haber como máximo tres sugerencias a la vez. Después de una semana de ejecuciones correctas, la rutina pregunta **¿Desactivar el antiguo trabajo de OpenClaw?**. Solo se desactiva si tocas **Desactivar**; puedes volver a activarlo en OpenClaw. **Mantener** deja los dos en marcha.
+Puede haber como máximo tres sugerencias a la vez. Después de una semana de buenas ejecuciones, la rutina pregunta **¿Desactivar el antiguo trabajo de OpenClaw?**. Solo se desactiva si pulsas **Desactivar**. Puedes volver a activarlo en OpenClaw. **Mantener** deja ambos en ejecución.
 
 ## A partir de lo que haces
 
-Tu Machine también detecta tareas que haces con cierta frecuencia y las ofrece como rutinas en **Sugerido**, aunque no uses OpenClaw. Busca lo siguiente:
+Tu Machine también detecta las tareas que haces con cierta frecuencia y las ofrece como rutinas debajo de **Sugerido**, aunque no uses OpenClaw. Busca:
 
-- la misma petición, tres veces seguidas o más, como «resume los tickets de asistencia abiertos» todos los lunes;
+- la misma petición tres veces seguidas o más, como «resume los tickets de asistencia abiertos» cada lunes;
 - un correo que envías con cierta frecuencia, como un informe semanal a tu equipo;
-- newsletters y correos de novedades que llegan todas las semanas;
-- un canal de Slack muy activo en el que otras personas escriben todas las semanas;
-- correos que reenvías uno a uno a la misma persona, como los del colegio y las actividades extraescolares que reenvías a tu pareja: un resumen semanal le evitaría tener que reenviarlos;
-- la misma petición que respondes con cierta frecuencia, como una aprobación mensual para la misma persona.
+- newsletters y correos de actualizaciones que llegan todas las semanas;
+- un canal de Slack con mucha actividad en el que otras personas escriben cada semana;
+- correos que reenvías de uno en uno a la misma persona, como mensajes del colegio y del club a tu pareja: un resumen semanal evita que tengas que reenviarlos;
+- la misma petición a la que respondes con cierta frecuencia, como una aprobación mensual para la misma persona.
 
-Cada sugerencia indica qué ha detectado, como «Lo has pedido 4 veces seguidas» o «Has reenviado 6 correos a Sam en 3 semanas», y se ha ejecutado una vez para que puedas ver un resultado real. Piensa en un resumen del equipo, una preparación breve para una llamada semanal, un resumen de asistencia o desarrollo, un seguimiento de tus cifras o un resumen de los newsletters que recibes.
+Cada sugerencia explica qué ha detectado, por ejemplo, «Lo has pedido 4 veces seguidas» o «Has reenviado 6 correos a Sam en 3 semanas». Además, ya se habrá ejecutado una vez para que veas un resultado real. Puede ser un resumen del equipo, un informe breve antes de una llamada semanal, un resumen de asistencia o desarrollo, un seguimiento de tus cifras o un resumen de los newsletters que recibes.
 
-Solo sugiere cosas específicas para ti y que claramente te resulten útiles: un resumen de noticias solo sobre tus propios newsletters, nunca uno genérico. Si nada encaja, no habrá ninguna sugerencia.
+Solo sugiere cosas que sean específicas para ti y claramente útiles: un resumen de noticias basado solo en tus propios newsletters, nunca uno genérico. Si nada encaja, no hay ninguna sugerencia.
 
-Busca como máximo una vez al día y ofrece como máximo una sugerencia nueva a la semana, sin enviar notificaciones. Si eliges **No, gracias**, esa sugerencia no volverá a aparecer. Los reenvíos y las respuestas se mantienen en la cuenta desde la que se enviaron, así que Trabajo y Personal no se mezclan. Todo permanece en tu Machine. Si completas una tarea con cierta frecuencia, aparecerá como sugerencia de tarea periódica.
+Busca como máximo una vez al día y añade como máximo una sugerencia nueva a la semana, sin enviar notificaciones. **No, gracias** evita que vuelva a aparecer esa sugerencia. Los reenvíos y las respuestas se mantienen en la cuenta desde la que se enviaron, así que no se mezclan el trabajo y lo personal. Todo permanece en tu Machine. Una tarea que cierres con cierta frecuencia se ofrece como tarea periódica.
 
 ## Rutinas y tareas periódicas
 
-Una [tarea periódica](recurring.md) te recuerda que tienes que hacer algo. Una rutina es una tarea que tu Machine hace por su cuenta y te muestra. Usa una tarea periódica para «pagar el alquiler el día 1» y una rutina para «cada viernes, dime qué oportunidades se han quedado paradas».
+Una [tarea periódica](recurring.md) te recuerda que tienes que hacer algo. Una rutina es una tarea que tu Machine hace por su cuenta y te muestra. Usa una tarea periódica para «pagar el alquiler el día 1» y una rutina para «cada viernes, dime qué oportunidades llevan tiempo sin moverse».
