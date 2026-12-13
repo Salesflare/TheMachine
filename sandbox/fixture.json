@@ -1695,7 +1695,19 @@
     "from": "Kofi Larkspur",
     "headline": "Head of Sales at Ironbark Outdoor",
     "conversation_id": "li-kofilarkspur",
-    "source_url": "https://linkedin.example/messaging/kofilarkspur"
+    "source_url": "https://linkedin.example/messaging/kofilarkspur",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
@@ -2106,7 +2118,19 @@
     "from": "Thibault Calder",
     "headline": "Head of Sales at Meridian Robotics",
     "conversation_id": "li-thibaultcalder",
-    "source_url": "https://linkedin.example/messaging/thibaultcalder"
+    "source_url": "https://linkedin.example/messaging/thibaultcalder",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
@@ -3042,7 +3066,19 @@
     "from": "Liesel Merrow",
     "headline": "Head of Sales at Fernhill Schools",
     "conversation_id": "li-lieselmerrow",
-    "source_url": "https://linkedin.example/messaging/lieselmerrow"
+    "source_url": "https://linkedin.example/messaging/lieselmerrow",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
@@ -3146,7 +3182,19 @@
     "from": "Teodor Larkspur",
     "headline": "Head of Sales at Ironbark Outdoor",
     "conversation_id": "li-teodorlarkspur",
-    "source_url": "https://linkedin.example/messaging/teodorlarkspur"
+    "source_url": "https://linkedin.example/messaging/teodorlarkspur",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
@@ -4524,7 +4572,19 @@
     "from": "Teodor Dunleavy",
     "headline": "Head of Sales at Northwind Analytics",
     "conversation_id": "li-teodordunleavy",
-    "source_url": "https://linkedin.example/messaging/teodordunleavy"
+    "source_url": "https://linkedin.example/messaging/teodordunleavy",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
@@ -5068,7 +5128,19 @@
     "from": "Ayla Penrose",
     "headline": "Head of Sales at Orchard Street Bakery",
     "conversation_id": "li-aylapenrose",
-    "source_url": "https://linkedin.example/messaging/aylapenrose"
+    "source_url": "https://linkedin.example/messaging/aylapenrose",
+    "reaction_counts": [
+     [
+      "👍",
+      1,
+      true
+     ],
+     [
+      "🙌",
+      1,
+      false
+     ]
+    ]
    }
   },
   {
