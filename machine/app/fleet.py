@@ -75,7 +75,7 @@ def signin_key(config, account):
         provider = {'microsoft_teams': 'microsoft', 'microsoft_todo': 'microsoft'}.get(provider, provider)
     if provider not in SWEPT_SIGNINS:
         return None
-    key = slack_api.key(account) if provider == 'slack' else account.get('stripe_account' if provider == 'stripe' else 'email')
+    key = slack_api.key(account) if provider == 'slack' else account.get('stripe_account') if provider == 'stripe' else account.get('signin') or account.get('email')
     key = str(key or '').strip().lower()
     return (provider, key) if key else None
 

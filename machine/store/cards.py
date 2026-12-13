@@ -882,6 +882,9 @@ class CardsStore:
             if ahead and first_look_running(db):
                 db.execute('INSERT OR IGNORE INTO first_look_ahead(suggestion_id,created_at) VALUES(?,?)', (card['id'], stamp))
             ahead, deliver_after = False, None
+        preparing = card['status'] in todo_states.PREPARING
+        if preparing:
+            ahead = False  # a review adds evidence to a run under way without changing who asked or counting a new draft
         # Its first draft waits while reviews are far behind (ahead_hold.py); one with a run or a draft already never does
         held = bool(ahead and hold and not own and card['status'] in (todo_states.PENDING, todo_states.SNOOZED, *todo_states.CLOSED)
                     and not pressing(urgent or card['urgent'], due or card['due']) and ahead_hold.may_wait(db, sid))
@@ -898,7 +901,7 @@ class CardsStore:
                    'snoozed_until=NULL,resume_status=NULL,awaiting=NULL,handled_hint=NULL,undo_until=NULL,completed_from=NULL,'
                    'feedback_until=NULL,expires_at=CASE WHEN expired_at IS NULL THEN expires_at END,expired_at=NULL WHERE id=?',
                    (suggested[:300], suggested[:300], kept_based_on(card, body), body[:5000], encoded(ids), encoded(accounts), source_line([evidence[i] for i in ids if i in evidence], db),
-                    deliver_after, int(urgent or bool(card['urgent'])), due, int(bool(ahead)), status, sid))
+                    deliver_after, int(urgent or bool(card['urgent'])), due, int(bool(ahead or preparing and card['early'])), status, sid))
         todo_moves.transition(db, sid, status, 'new_signal', at=stamp)
         was = (f"Updated with a new signal{' and brought back' if waiting else ' and reopened' if closed else ''}."
                + (f" Before: {card['title'][:150]}" if title[:300] != card['title'] else ''))
@@ -1403,9 +1406,9 @@ class CardsStore:
         return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=? "
                           'AND suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (since,)).fetchone()[0]
 
-    def ahead_started_room(self, db, cap, taken=0):
+    def ahead_started_room(self, db, cap, taken=0, follow_ups=False):
         """Whether fewer than cap drafts ahead were started in 24 hours."""
-        return self.ahead_started(db) + taken < cap
+        return self.ahead_started(db, follow_ups=follow_ups) + taken < cap
 
     def settle_ahead(self, db):
         return settle_ahead(db)

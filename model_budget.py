@@ -42,19 +42,21 @@ def provider_of(model):
     return provider if '/' in str(model or '') else None
 
 
-def for_model(usage, model):
+def for_model(usage, model, exact=False):
     """Only the selected runtime's quota. An unknown selection, or one whose provider reports no usage under a name
     we recognize, keeps all of it: pacing on the wrong quota only waits, no pacing at all could use up the plan.
     Included AI (models.INCLUDED) is the exception: it has no windows (its monthly cap answers on its own), so the full
     windows of a ChatGPT or Claude sign-in still connected never hold it (2026-12-03: a new owner switched to it after
-    their plan's limit and their setup still waited hours for that plan's reset)."""
+    their plan's limit and their setup still waited hours for that plan's reset). An explicit alternate provider
+    (exact=True) has only its own windows, never the main provider's."""
     import models  # imported here so this module stays a leaf
     provider = provider_of(model)
     if not provider:
         return usage
     if provider == models.INCLUDED:
         return []
-    return [p for p in usage or [] if provider_of(str(p.get('provider') or '') + '/') == provider] or usage
+    own = [p for p in usage or [] if provider_of(str(p.get('provider') or '') + '/') == provider]
+    return own if exact else own or usage
 
 
 def window_kind(label):

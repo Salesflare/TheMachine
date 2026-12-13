@@ -76,6 +76,14 @@ def stays(card, is_committed):
     return card.get('importance') == 'high' or card.get('shape') == 'rising' or bool(is_committed)
 
 
+def reopened(db, cards):
+    """The time an open to-do came back from Snoozed or Done, when it did."""
+    return dict(db.execute(f"""SELECT suggestion_id,max(at) FROM todo_moves WHERE (reason='snooze_over'
+        OR (reason='new_signal' AND from_status IN {todo_states.sql(todo_states.CLOSED)}))
+        AND suggestion_id IN (SELECT value FROM json_each(?)) GROUP BY suggestion_id""",
+        (json.dumps([c['id'] for c in cards]),)))
+
+
 def points(card, is_committed, quiet_days, today):
     """Its effective priority in points (the module's docstring). today: the owner's local date."""
     total = POINTS.get(card.get('importance'), 0) + (COMMITTED if is_committed else 0) + (GOAL if card.get('helps') else 0)

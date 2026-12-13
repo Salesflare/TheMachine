@@ -11,7 +11,7 @@ from connectors.todoist import NoRedirect  # never forwards the credential to a 
 from machine.config import LOG
 import models
 import sources
-from machine.store import ahead_budget, ahead_hold, review_catch_up
+from machine.store import ahead_budget, ahead_hold, ahead_rank, review_catch_up
 from machine.store.cards import pressing
 from machine.store.review import signal_weight
 from timeutil import now
@@ -32,9 +32,60 @@ class AheadHoldApp:
         per_day = ahead_budget.day_room(self.config)
         if per_day <= 0:
             return 0, 'off'
-        if not models.included(self.config):
+        if not self.drafts_included():
             return per_day, 'cap'
         return min(per_day, self.included_per_day()), 'included_budget'
+
+    def drafts_included(self):
+        return models.included(self.config) or (self.background_override('preparation') or ('',))[0] == models.INCLUDED
+
+    def note_ahead_open(self):
+        """The first authenticated status read of a page, not a poll or the desktop robot's look."""
+        self.ahead_open_until = time.monotonic() + ahead_rank.OPEN_SECONDS
+        self.ahead_rank_at = -ahead_rank.CHECK_SECONDS
+
+    def ahead_rank_step(self):
+        """Keep the first few ready. After an open, fill down in the same order, one draft at a time."""
+        top = max(0, min(10, int(self.config.get('prepare_ahead_top', ahead_rank.TOP))))
+        tick = time.monotonic()
+        if not top or tick - getattr(self, 'ahead_rank_at', -ahead_rank.CHECK_SECONDS) < ahead_rank.CHECK_SECONDS:
+            return
+        opened = tick < getattr(self, 'ahead_open_until', 0)
+        current = dt.datetime.fromisoformat(now())
+        since = (current - dt.timedelta(days=1)).isoformat()
+        concurrent = int(self.config.get('preparation_concurrency', 3))
+        with self.store.connect() as db:
+            if self.owner_preparation_waiting(db) or ahead_rank.busy(db, concurrent):
+                return
+        per_day, why = self.ahead_per_day()
+        if not per_day:
+            return
+        self.ahead_rank_at = tick
+        with self.store.connect() as db:
+            if (not self.store.first_magic_done(db) or ahead_rank.spent(db, since) >= ahead_rank.DAILY
+                    or not self.store.ahead_started_room(db, per_day, follow_ups=why == 'included_budget')
+                    or self.ahead_pause(db=db) or self.reviews_behind(db)):
+                return
+            cards = ahead_rank.candidates(db, current, self.goals_lift)
+            for card in cards if opened else cards[:top]:
+                sid = card['id']
+                key = ahead_rank.decision(db, sid, card['event_ids'])
+                ids = json.loads(card['event_ids'])
+                if key and self.store.ahead_room(per_day, card['urgent'], card['due'], _db=db, event_ids=ids, why=why):
+                    break
+            else:
+                return
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if self.owner_preparation_waiting(db) or ahead_rank.busy(db, concurrent):
+                return
+            if (ahead_rank.decision(db, sid, card['event_ids']) == key
+                    and self.store.ahead_room(per_day, card['urgent'], card['due'], _db=db, event_ids=ids, why=why)):
+                self.store.start_ahead(db, sid, key, told=True)
+                LOG.info('draft ahead started why=%s', 'dashboard' if opened else 'ranked')
+                # Look again as soon as that draft is ready, with the latest order.
+                self.ahead_rank_at = -ahead_rank.CHECK_SECONDS
+                return sid
 
     def included_per_day(self):
         """Drafts a day Included AI's month allows (ahead_budget.included_room): drafts ahead and automated follow-ups
@@ -107,7 +158,7 @@ class AheadHoldApp:
         """Every few seconds: the drafts that waited, dropped or started (ahead_hold.ready), inside the usage budget and
         the day's room, as many as can run. Pressing ones and those the owner opened first, the others one after
         another. Returns the to-dos started."""
-        if models.included(self.config):
+        if self.drafts_included():
             self.included_budget()
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
@@ -127,7 +178,7 @@ class AheadHoldApp:
             stale, ready = ahead_hold.stale(db, current), ahead_hold.ready(db, current, pressing)
         # What holds a draft ahead once it is queued (preparation_step): held back there, its to-do would only show as
         # waiting, so until one can start it stays as it is
-        if ready and self.background_pause(job='ahead:' + ready[0][0]):
+        if ready and (self.owner_preparation_waiting() or self.ahead_pause(job='ahead:' + ready[0][0])):
             ready = []
         if not stale and not ready:
             return []
@@ -137,11 +188,11 @@ class AheadHoldApp:
             for sid, why in ahead_hold.stale(db, current).items():
                 ahead_hold.gone(db, sid)
                 LOG.info('draft ahead dropped why=%s', why)
-            for sid, why in ahead_hold.ready(db, current, pressing) if ready else []:
+            for sid, why in ahead_hold.ready(db, current, pressing) if ready and not self.owner_preparation_waiting(db) else []:
                 free, going = ahead_hold.slots(db, current, int(self.config.get('preparation_concurrency', 3)))
-                if why != 'pressing' and (not free or why != 'opened' and going):
+                if not free or why not in ('pressing', 'opened') and going:
                     continue
-                if not self.store.ahead_started_room(db, per_day):  # all of it: its place was taken when its to-do was saved
+                if not self.store.ahead_started_room(db, per_day, follow_ups=room == 'included_budget'):
                     break
                 ahead_hold.gone(db, sid)
                 self.store.start_ahead(db, sid, ahead_hold.DECISION + uuid.uuid4().hex, told=True)
