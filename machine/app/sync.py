@@ -37,6 +37,7 @@ import preparation_state
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
+from machine import todo_states
 
 
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
@@ -945,6 +946,23 @@ class SyncApp:
             found = sources[account['id']] = Slack(self.config, account, self.stop)
         return found
 
+    def answered_soon(self):
+        """After a read that brought messages: a to-do the owner just answered themselves (their own message in its
+        conversation, after it was made) closes now, not at the next ten-minute pass (style_step). Plain rules, no model
+        (Store.answered_elsewhere); what they can't tell (no reply draft, an emoji alone) is the next review's to judge,
+        with the answer in later_in_conversation. A plain read first, so a Machine with no reply to-do open takes no
+        write lock. Why (2026-12): the owner's reply took a median of about five minutes to close its to-do, and up to
+        ten after it was in."""
+        try:
+            with self.store.connect() as db:
+                if not db.execute(f"SELECT 1 FROM suggestions WHERE status IN {todo_states.sql(todo_states.WAITING_ON_OWNER)} "
+                                  'AND handled_hint IS NULL AND next_action IS NOT NULL LIMIT 1').fetchone():
+                    return []
+            return self.store.answered_elsewhere()
+        except sqlite3.Error as error:  # busy: the ten-minute pass closes it
+            LOG.info('answered soon error=%s', type(error).__name__)
+            return []
+
     def collector(self, account, at_once=False):
         """at_once: changed while the app runs (WorkersApp.swap_accounts: signed in again, moved), it reads at once."""
         source = self.slack_source(account) if account.get('service') == 'slack' else None
@@ -982,6 +1000,8 @@ class SyncApp:
                         delay = max(delay, PUSHED[account['transport']])
                         delay = min(delay, result.get('settles_in') or delay)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))
+                    if result['events']:
+                        self.answered_soon()
                     if result.get('waiting'):  # Outlook messages Graph failed to serve: read again next round, never dropped
                         LOG.info('sync account=%s waiting=%d since=%s', account['id'], result['waiting'], result.get('waiting_since'))
                     state = self.store.checkpoint(account['id']) or {}  # none yet: a first read outside its hours wrote nothing
