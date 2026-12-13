@@ -4835,7 +4835,7 @@
  "Paused for the night, catches up at {}.": "Paused for the night, catches up at {}.",
  "Paused for today: its daily usage budget is used up": "Paused for today: its daily usage budget is used up",
  "Paused for today: {} runs reached": {
-  "one": "Paused for today: 1 run reached",
+  "one": "Paused for today: {} run reached",
   "other": "Paused for today: {} runs reached"
  },
  "Payment failed: {}": "Payment failed: {}",
@@ -7807,7 +7807,7 @@
  "Up to {} fields each": "Up to {} fields each",
  "Up to {} rows at a time": "Up to {} rows at a time",
  "Up to {} runs a day": {
-  "one": "Up to 1 run a day",
+  "one": "Up to {} run a day",
   "other": "Up to {} runs a day"
  },
  "Up to {} tags": "Up to {} tags",
@@ -8299,11 +8299,11 @@
  "Worth it, day by day": "Worth it, day by day",
  "Worth it, week by week": "Worth it, week by week",
  "Would have run {} times in the last {} days:": {
-  "one": "Would have run once in the last {1} days:",
+  "one": "Would have run {} time in the last {} days:",
   "other": "Would have run {} times in the last {} days:"
  },
  "Would have run {} times:": {
-  "one": "Would have run once:",
+  "one": "Would have run {} time:",
   "other": "Would have run {} times:"
  },
  "Would share: {}": "Would share: {}",
@@ -9168,7 +9168,7 @@
   "other": "{} Facebook friends aren’t in your Graph yet."
  },
  "{} Fleet items wait for you under To-dos.": {
-  "one": "One Fleet item waits for you under To-dos.",
+  "one": "{} Fleet item waits for you under To-dos.",
   "other": "{} Fleet items wait for you under To-dos."
  },
  "{} Fleet questions wait for you": {
@@ -9566,7 +9566,7 @@
  "{} messages being checked": "{} messages being checked",
  "{} messages checked": "{} messages checked",
  "{} messages left out": {
-  "one": "1 message left out",
+  "one": "{} message left out",
   "other": "{} messages left out"
  },
  "{} messages link to {}": {

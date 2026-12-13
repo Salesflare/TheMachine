@@ -352,7 +352,7 @@ class Runs(unittest.TestCase):
         self.step()
         result = self.app.routines_view()['trying'][0]['test']['result']
         self.assertTrue(result.startswith('Checked back to '), result)
-        self.assertIn('Would have run once:', result)
+        self.assertIn('Would have run 1 time:', result)
 
     def test_its_own_usage_budget_pauses_it_for_the_day(self):
         rid = self.add()

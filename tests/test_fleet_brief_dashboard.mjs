@@ -96,7 +96,7 @@ try{
  assert.deepEqual(values,['ask','never']);
  assert.equal(await page.locator('[data-fleet-details][data-kind="anything"],[data-fleet-details][data-kind="brief"]').count(),0);
  // A teammate's question is a card under To-dos, as text: quoted, marked, never markup
- assert.match(await page.locator('.fleet-todo').innerText(),/One Fleet item waits for you under To-dos/);
+ assert.match(await page.locator('.fleet-todo').innerText(),/1 Fleet item waits for you under To-dos/);
  await page.locator('.fleet-todo [data-tab-go]').click();
  const card=page.locator('#suggestions #fleet-q_'+'1'.repeat(16));await card.waitFor();
  assert.match(await card.innerText(),/From Pat/);

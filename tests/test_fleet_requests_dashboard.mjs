@@ -96,7 +96,7 @@ try{
  assert.equal(await page.locator('#suggestions [id^="fleet-split"], #suggestions .fleet-split-form, [data-fleet-adjust]').count(),0);
  // The Fleet tab keeps people, rules and asks; it only points to Suggestions for what waits.
  await navClick(page.locator('nav [data-tab="fleet"]'));await page.locator('.fleet-todo').waitFor();
- assert.match(await page.locator('.fleet-todo').innerText(),/One Fleet item waits for you under To-dos/);
+ assert.match(await page.locator('.fleet-todo').innerText(),/1 Fleet item waits for you under To-dos/);
  assert.equal(await page.locator('#fleet-view .fleet-card').count(),0);
  // After "who knows": ask that teammate for an intro, with a line why.
  await page.locator('.fleet-intro>summary').click();const offer=page.locator('.fleet-intro-form');
