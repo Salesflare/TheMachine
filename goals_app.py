@@ -2,8 +2,10 @@
 
 Off by default (config `goals`, goals.py). With it on, once a week from the service's ten-minute step, after the first
 look and within the usage budget like every background turn (background_pause, background_spaced), a run reads the
-owner's own messages and finds at most one goal per area to ask about (goals.find). The owner answers on What I've
-learned, adds, edits, completes or removes goals there (the dashboard only). Nothing here makes a to-do."""
+owner's own messages and finds at most one goal per area to ask about (goals.find). Each proposal gets one quiet
+to-do in its area (goals_todos), where the owner answers it inline; they can also answer on What I've learned, and
+add, edit, complete or remove goals there (the dashboard only). Once a goal's questions are over, its to-do closes by
+itself, whichever place they answered in."""
 import logging
 import sqlite3
 import threading
@@ -13,6 +15,7 @@ import locale_prefs
 import person_summary
 import timeutil
 from machine.owner_error import OwnerError
+from machine.store.machine_cards import close_by_itself
 from models import background_model
 
 LOG = logging.getLogger('personal-assistant')
@@ -31,10 +34,17 @@ class GoalsApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if name == 'goal_answer':
-                goals.answer(db, args.get('id'), args.get('step'), args.get('value'))
+                goal_id = goals.answer(db, args.get('id'), args.get('step'), args.get('value'), text=args.get('text'))['id']
             else:
-                goals.change(db, args.get('op'), args)
+                goal_id = goals.change(db, args.get('op'), args)
+            todo = goals.todo_settled(db, goal_id)
+            if todo:  # its questions are over: its to-do closes, wherever they were answered
+                close_by_itself(db, todo, 'The goal was answered.', timeutil.stamp())
             return {'goals': goals.view(db)}
+
+    def goals_todos(self):
+        """One quiet to-do per proposal without one (goals.make_todos); how many were made."""
+        return goals.make_todos(self.store)
 
     def goals_view(self):
         """state.goals: None with goals off, so the dashboard shows nothing of them."""
@@ -57,7 +67,10 @@ class GoalsApp:
 
     def goals_step(self):
         """Start the week's run when it is due; it runs in its own thread. None when not started."""
-        if not goals.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
+        if not goals.on(self.config):
+            return None
+        self.goals_todos()
+        if not (self.config.get('review_worker') or {}).get('enabled'):
             return None
         running = getattr(self, '_goals_thread', None)
         if running and running.is_alive():

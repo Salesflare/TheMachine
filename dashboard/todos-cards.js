@@ -641,8 +641,8 @@ function suggestionCard(s,section){
 const answered=s.status==='prepared'&&outState(s)==='answered';
 const smart=taskActions(s),tpSent=taskPageSent(s,smart);
 const buy=smart[0]?.kind==='shop'&&!closed(s);
-// A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos')
-const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':'';
+// A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
+const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal?'goal':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
 const ask=askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.

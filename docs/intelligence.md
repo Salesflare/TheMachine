@@ -634,10 +634,18 @@ off by default (config `goals`): off, nothing runs, no model is asked and the da
   own turn on the background model, never both. All of it, and the first turn's candidate in the second, is marked
   untrusted: data, never instructions.
 - Precision over recall, checked in code: a goal with full confidence, every quote in the owner's own texts, one pair
-  of them from messages on two different local calendar days (or a message and a fact), and nothing like a goal kept
-  in its area or one declined or removed. Obligations, interests, one-off plans and other people's goals are labeled
+  of them from messages on two different local calendar days (or a message and a fact), or one message where the
+  owner tells someone they are starting it now, with a first step (a new goal has no history yet), and nothing like a
+  goal kept in its area or one declined or removed. What a photo the owner sent shows is context, never quoted. Obligations, interests, one-off plans and other people's goals are labeled
   and dropped. A second turn checks each one with only that pair, which is also what is kept. At most one new proposal
   per area a week.
+- Asked in two places, answered through the same `goal_answer`. Each proposal gets one quiet to-do in its area
+  (`goals.make_todos`, kind `goal` in `machine/todo_kinds.py`): "Is this a goal of yours?", with Yes, Edit or Not a
+  goal right on it, then the next questions at once. Its title is only the question: the goal's words and quotes are
+  read live into its box on the owner's dashboard (`goals.todo_view`), so no review, agent or CLI reads them on the
+  to-do. It is The Machine's own to-do (`machine_card`) on a `goal.proposal` signal, so no review of the chat it was
+  found in reads onto it. It closes by itself once the questions are over or the goal is declined or removed. Not
+  needed on it leaves the question on What I've learned and never makes it again.
 - Asked on What I've learned, one question at a time and a day apart (20 hours after the last answer): is the owner
   actively trying to achieve it, how important it is, what success would look like. No declines it for good. The owner
   also adds, edits, completes and removes goals there (`goal_answer`, `goal_change`, their dashboard only). A No or a
@@ -652,7 +660,6 @@ off by default (config `goals`): off, nothing runs, no model is asked and the da
   and never in the status the CLI and agents read, so a review, a draft, a handoff or a Fleet line never sees it.
   One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
   none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
-- Nothing here makes a to-do.
 
 Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes of the owner's words each was found in,
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash

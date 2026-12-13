@@ -147,6 +147,7 @@ LAZY = {
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
+    'goal': ('todos-goal.js',),  # a goal proposal's to-do: its questions inline (goals.py)
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
