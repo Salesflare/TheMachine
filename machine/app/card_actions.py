@@ -412,6 +412,9 @@ class CardActionsApp:
                 return self.hold_save(args,next_actions.actions(action),why)
             if isinstance(why,(handled_check.Done,handled_check.Newer,handled_check.Unjudged)):raise why  # a held save's (held_release)
             if why:raise ValueError(why)
+        if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
+                or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
+            action = next_actions.with_response_options(action, args.get('response_options'))
         saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None)
         if done_when is not None and not saved.get('replayed'):
             # The result that counts as done ('' clears it): after the send it waits for that, not done (outcomes.py)
@@ -556,7 +559,8 @@ class CardActionsApp:
 
     def revise_draft_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:raise OwnerError('Drafts are edited in the dashboard')
-        return self.store.revise_draft(args['suggestion_id'],args['revision'],'dashboard',args.get('subject'),args.get('body'))
+        return self.store.revise_draft(args['suggestion_id'],args['revision'],'dashboard',args.get('subject'),args.get('body'),
+                                       alternative=args.get('alternative'))
 
     def asked_basis(self, turn):
         """What allowed a send_now or do_now (machine/action_basis.py): the owner's message in the to-do's chat, with their

@@ -1792,7 +1792,7 @@ class DecisionsStore:
             raise OwnerError('This to-do is closed')
         return {'status': 'revised'}
 
-    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None):
+    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None):
         # The owner edits a ready draft themselves: the edit replaces that draft under a new
         # revision, so Send always sends exactly what they last saw; the before/after teaches later drafts.
         with self.connect() as db:
@@ -1814,6 +1814,11 @@ class DecisionsStore:
             if action['kind']=='finish' and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND revision=? AND status IN ('local_preparation','paused','finish_uncertain','done')",(suggestion_id,revision)).fetchone():
                 raise OwnerError('This step already ran or is being checked. Use its current buttons.')
             if action['kind']=='finish':subject=None
+            if alternative is not None:
+                other = action.get('response_options', {}).get('alternative')
+                if not other or other['revision'] != alternative:
+                    raise OwnerError('This draft changed or is no longer ready. Use its current buttons.')
+                subject, body, source = other.get('subject'), other['body'], 'alternative'
             revised=next_actions.revise(action,subject,body)
             if revised['revision']==revision:
                 return {'status':'unchanged','revision':revision}
@@ -1825,7 +1830,8 @@ class DecisionsStore:
             stamp=now()
             proposals.keep(db, suggestion_id)  # the draft as it was offered, before their edit
             db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
-            proposals.note(db, suggestion_id, 'agent_edit' if agent_job is not None else 'owner_edit', said_by='machine' if agent_job is not None else 'owner')
+            by = 'selected_alternative' if alternative is not None else 'agent_edit' if agent_job is not None else 'owner_edit'
+            proposals.note(db, suggestion_id, by, said_by='owner' if by == 'owner_edit' else 'machine')
             if agent_job is None and needs_first(row):  # they filled in what was missing themselves: it can go now
                 outcome=json.loads(row['outcome'])
                 del outcome['needs_first']
@@ -1868,6 +1874,7 @@ class DecisionsStore:
             ready=row and (row['status']=='prepared' or later and row['status']=='snoozed' and row['snoozed_until']==later and send_later.waiting(db,suggestion_id))
             if not ready or not action or action['kind'] not in (*SEND,'merge','prepare','finish','calendar','doc_write','linear'):
                 raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+            action = {k: v for k, v in action.items() if k != 'response_options'}  # private draft advice never goes in a send
             off=abilities.refuse(self.config,action.get('account_id'))  # its Can do things was turned off since the draft
             if off:raise ValueError(off)
             if action.get('to_options'):

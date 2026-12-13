@@ -887,10 +887,14 @@ def load_cards(db, fixture, ids, base):
         card_id = hashlib.sha256(card['key'].encode()).hexdigest()[:16]
         created = stamp(card['minutes_ago'], base)
         snoozed = stamp(-card['snooze_hours'] * 60, base) if card.get('snooze_hours') and not card.get('send_later') else None
+        action = card.get('next_action')
+        if card.get('response_options'):
+            from next_actions import with_response_options
+            action = with_response_options(action, card['response_options'])
         db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,snoozed_until,resume_status,next_action,'
                    'urgent,source_line,project) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                    (card_id, 'sandbox:' + card['key'], card['title'], card['body'], json.dumps(event_ids), json.dumps(card['accounts']), card['status'],
-                    created, snoozed, 'pending' if snoozed else None, json.dumps(card['next_action']) if card.get('next_action') else None,
+                    created, snoozed, 'pending' if snoozed else None, json.dumps(action) if action else None,
                     int(bool(card.get('urgent'))), f"Source: {card['source']} · {(base - dt.timedelta(minutes=card['minutes_ago'])).strftime('%a, %b %d').replace(' 0', ' ')}",
                     card.get('project')))
         if card.get('outcome'):  # what its run said is left (Store.prepare): needs_you with nothing ready reads Needs you

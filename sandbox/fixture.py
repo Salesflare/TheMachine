@@ -102,7 +102,14 @@ STORIES = [
                 (45, False, 'Re: Pricing for our sales team', 'Hi Alex,\n\n25 seats to start, probably 40 by next autumn. Is onboarding included at that size? We want to decide before the end of the month.\n\nMila')],
      # The price in the draft follows a teammate's word in another channel: the to-do says "Based on Priya in #sales" (based_on)
      'team_input': (90, 'Priya Okonedo', 'sales', 'For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats.'),
-     'draft': ('email', 'Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex')},
+     'draft': ('email', 'Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex'),
+     'response_options': {
+         'alternative': {'label': 'Keep the reply in email',
+                         'body': 'Hi Mila,\n\nFor 25 seats, annual billing comes to €8,700 at €29 a seat per month. The same per-seat price applies if you add seats later. Onboarding includes two live team sessions and a call for your admin.\n\nWhat else would help you compare the options before you decide?\n\nBest,\nAlex',
+                         'reason': 'This contact has kept the comparison in email, but a call could help before their decision.'},
+         'change_pills': [
+             {'text': 'Leave out the 40-seat estimate', 'reason': 'They have confirmed 25 seats; 40 is still a forecast.'},
+             {'text': 'Ask about their rollout date', 'reason': 'They asked about onboarding before their upcoming buying decision.'}]}},
     {'key': 'demo', 'person': ('Hanne Ashgrove', 'Brightpath Logistics'), 'status': 'pending', 'minutes': 70,
      'title': 'Prepare for the Brightpath Logistics demo', 'asks': ['Plan the demo around shared inbox reminders', 'Invite Elif to Thursday 14:00 too'],
      'body': 'Thursday 14:00 with Hanne and Elif from operations. They want to see reminders on shared inboxes.',
@@ -601,6 +608,8 @@ def build(profile):
                                    'subject': last if last.startswith('Re: ') else 'Re: ' + last, 'label': 'Send to ' + to['name'].split()[0], 'to_name': to['name'],
                                    'in_reply_to': f"<{thread}.{n}@{OWNER['domain'] if story['thread'][-1][1] else to['domain']}>",
                                    'body': body, 'revision': f'rev{i:04d}'}
+            if story.get('response_options'):
+                card['response_options'] = story['response_options']
         elif kind == 'slack':
             # A reply to the last ask, in the thread of #support it came from (next_actions.slack_thread)
             asked = len(story['slack_thread']) - 1

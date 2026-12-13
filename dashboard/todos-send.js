@@ -1,8 +1,8 @@
 // A lazy part (dashboard_parts.LAZY 'compose'): the send dialog. todos-list.js opens it through openSend(), nothing here until it's in.
 let sendTask=null,sendRevision=null,sendDraft=null,sendHeader=null,sendBatch=null;
 // Review and send opens on the draft itself, ready to edit, with Ask for changes (an instruction I redo the draft from) beside Send.
-const SEND_CHATS=TEXT_SENDS,SEND_EDITABLE=SENDS;
-function sendShow(){const edit=SEND_EDITABLE.includes(sendDraft?.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
+function sendShow(){const edit=SENDS.includes(sendDraft.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
+ setHTML($('#send-ask-pills'),changePills(sendDraft));
  sendStep();if(!$('#send-dialog').open)$('#send-dialog').showModal();$('#send-dialog').scrollTop=0;if(edit)editSend(matchMedia('(pointer:fine)').matches)}
 // Several ready: each shows in turn, the last Send sends all
 function sendOpenAll(id){const ready=sendReady(cardOf(id));if(ready.length<2){openSend(id,ready[0]?.revision);return}
@@ -43,10 +43,10 @@ if(draft.kind==='finish'){$('#send-preview').hidden=false;$('#send-edit').hidden
 const files=draft.attachments||[];$('#send-files').hidden=!files.length;setHTML($('#send-files'),draftFileLinks(id,files));
 sendHeader=()=>sendRows([...(draft.url?[['Page',draft.url]]:[]),...(githubWay(draft)?[[t('How'),githubWay(draft)]]:[]),...(draft.message&&draft.to_name?[['To',draft.to_name]]:[]),...(draft.message?[['What',draft.preview]]:[]),...(draft.message&&!files.length?[['Files','None']]:[])]);sendHeader();sendBody(draftText(draft));
 sendFine(draft.message?`Confirm types exactly this text on the page (replacing an earlier draft there), ${files.length?`attaches ${files.length>1?'these '+files.length+' files':'this file'}`:'attaches no file'}, submits it, checks that it went through and reports back.`:files.length?`Confirm does only this last step with ${files.length>1?'these files':'this file'}, checks that it went through and reports back.`:'Confirm does only this last step, checks that it went through and reports back.');$('#send-dialog').showModal();if(self.keptMark?.(task,draft))editSend();return}
-$('#send-preview').hidden=false;$('#send-edit').hidden=draft.kind==='email_demo';$('#send-subject-label').hidden=SEND_CHATS.includes(draft.kind);
+$('#send-preview').hidden=false;$('#send-edit').hidden=draft.kind==='email_demo';$('#send-subject-label').hidden=TEXT_SENDS.includes(draft.kind);
 // Handing it to someone: the card then waits for their reply.
 const waits=draft.delegate?`After sending, this to-do waits ${draft.wait_days} day${draft.wait_days>1?'s':''} for ${draft.to_name?draft.to_name+'’s':'a'} reply; it closes when they answer.`:'';
-if(SEND_CHATS.includes(draft.kind)){$('#send-title').textContent=draft.kind==='doc_reply'?'Post this reply in the doc?':draft.kind==='x'?(draft.reply_to?'Reply on X?':'Send this X message?'):draft.kind==='slack'?'Send this Slack message?':draft.kind==='whatsapp'?'Send this WhatsApp message?':draft.kind==='telegram'?'Send this Telegram message?':draft.kind==='signal'?'Send this Signal message?':draft.kind==='teams'?'Send this Teams message?':draft.kind==='intercom'?'Send this reply in Intercom?':'Send this LinkedIn message?';
+if(TEXT_SENDS.includes(draft.kind)){$('#send-title').textContent=draft.kind==='doc_reply'?'Post this reply in the doc?':draft.kind==='x'?(draft.reply_to?'Reply on X?':'Send this X message?'):draft.kind==='slack'?'Send this Slack message?':draft.kind==='whatsapp'?'Send this WhatsApp message?':draft.kind==='telegram'?'Send this Telegram message?':draft.kind==='signal'?'Send this Signal message?':draft.kind==='teams'?'Send this Teams message?':draft.kind==='intercom'?'Send this reply in Intercom?':'Send this LinkedIn message?';
 // A WhatsApp message may carry one file: it leads, above a short caption field, and opens before Send now.
 const files=draft.attachments||[];$('#send-files').hidden=!files.length;setHTML($('#send-files'),draftFileLinks(id,files));sendFileFirst(files.length>0);
 sendHeader=()=>sendRows(draft.kind==='doc_reply'?[['To',draft.to_name],['On',draft.doc_title]]:draft.kind==='intercom'?[['To',draft.to_name],['As',draft.as_name+' in Intercom']]:draft.kind==='x'?[['As','@'+draft.handle],draft.reply_to?['Replying to','@'+draft.to_screen_name+(draft.to_text?': “'+draft.to_text+'”':'')]:['To',draft.to_name]]:[['To',draft.profile?linkedinRecipient(draft):draft.to_name+(draft.to_email?' ('+draft.to_email+')':'')],...(replyWhere(draft)?[['Where',replyWhere(draft)]]:[])]);

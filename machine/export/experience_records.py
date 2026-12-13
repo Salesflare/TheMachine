@@ -201,7 +201,8 @@ def _drafts(action):
             text = next_actions.draft_text(a)
         except (KeyError, TypeError):
             text = None
-        item = {'draft': a.get('revision'), 'kind': a.get('kind'), 'to': a.get('to'), 'subject': a.get('subject'), 'text': text}
+        item = {'draft': a.get('revision'), 'kind': a.get('kind'), 'to': a.get('to'), 'subject': a.get('subject'), 'text': text,
+                'response_options': a.get('response_options')}
         out.append({k: v for k, v in item.items() if v not in (None, '', [])})
     return out
 

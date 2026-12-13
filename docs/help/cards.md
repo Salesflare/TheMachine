@@ -86,6 +86,8 @@ Done marks it done and moves on, with Undo. On a computer, Enter sends what's on
 
 **Ask for changes** opens a box in place of the buttons. Ctrl+Enter (⌘Enter on a Mac) sends what you typed, and Esc goes back to the to-do. The to-do then shows **Rewriting…** with your words, and Enter moves on while it's rewritten. When the new draft is ready, it comes back at the end of the run, marked **New draft**.
 
+If an edit is suggested under the box, tap it to request that change right away.
+
 A to-do that asks you something is in the run too: **Answer** gives your answer. To-dos still being prepared join once they're ready. At the end it counts what went out or closed, and what is still being prepared.
 
 ## Check now
@@ -115,6 +117,8 @@ A to-do shows its next step, like **Do it**, **Write reply** or **Review and sen
 When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also snoozes the conversation. Marking the last open to-do done marks the conversation done. Reopening or unsnoozing the to-do brings the conversation back.
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
+
+A prepared draft can offer **Other approach** underneath. Open it to read the second draft, or keep the first. See [Do it](do-it.md) for how to use the second draft or request an edit.
 
 **Mark done** means it's handled. On a computer it sits with the other buttons when they fit on one line. On a phone it's in sight on a ready one without a draft or one that asks you something, otherwise at the top of **…**. It leaves the list at once, with **Undo** in the message. Swipe the message away, or drag it off with the mouse, to close it sooner. The change stays.
 

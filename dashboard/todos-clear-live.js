@@ -21,11 +21,8 @@ function crTick(){if(!cr||cr.busy)return;const id=cr.ids[cr.at],was=crRedo(id),e
 // One that isn't saved comes back at the end, with the error; the typed changes stay in its box (data-keep).
 async function crLater(id,w,f){if(!w.text)cr.left.push(id),cr.at++;cr.asking=false;cr.w.set(id,w);const p=f();crDraw();
  try{await p;w.on=1}catch(e){errCaught(e);toast(e.message,true);if(!cr)return;cr.w.delete(id);cr.left=cr.left.filter(x=>x!==id);if(cr.ids[cr.at]!==id)cr.ids.push(id);crDraw()}}
-// Ask for changes (Answer, on a to-do that asks something) opens its box in the dialog's action row, its buttons keyed
-// like the rest: Ctrl+Enter (⌘Enter) sends, Esc goes back. The box keeps one height focused or not and grows with
-// what is typed (todos-clear-live.css).
-const crAskBar=(s,q,ask,b)=>html`<textarea id="cr-ask" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="2" placeholder="${t(q?'Your answer':'Tell me what to change')}" aria-label="${ask}"></textarea>${b('ask-save',t(q?'Send answer':'Send changes'),kbText('mod+enter'),1)}${b('ask-back',t('Back'),'Esc')}`;
 // Its box, and the run's other drawing of its own (crRedoBox, crNew): todos-clear-run.js draws them in
+const crAskBar=(s,q,ask,b)=>changeBar('cr-ask',s,q,ask,b);
 const crRedoBox=w=>html`<div class="draft cr-redo" role="status"><p class="dm">${t('Rewriting…')}</p><blockquote translate="no">${w.text}</blockquote></div>`;
 const crBox=()=>$('#cr-ask'),crNew=w=>w?.on==2?html`<span class="cr-new">${t('New draft')}</span>`:'';
 function crAskSave(s){const text=crBox().value.trim();if(!text)return crBox().focus();crLater(s.id,{text},()=>saveDecision(s.id,'other',text,!!(needsAsk(s)||s.needs_owner)))}

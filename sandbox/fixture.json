@@ -7735,6 +7735,23 @@
     "in_reply_to": "<t-pricing.2@northwindanalytics.example>",
     "body": "Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex",
     "revision": "rev0000"
+   },
+   "response_options": {
+    "alternative": {
+     "label": "Ask what would help",
+     "body": "Hi Mila,\n\nFor 25 seats, annual billing comes to €8,700 at €29 a seat per month. The same per-seat price applies if you add seats later. Onboarding includes two live team sessions and a call for your admin.\n\nWhat else would help you compare the options before you decide?\n\nBest,\nAlex",
+     "reason": "This contact has kept the comparison in email, but a call could help before their decision."
+    },
+    "change_pills": [
+     {
+      "text": "Leave out the 40-seat estimate",
+      "reason": "They have confirmed 25 seats; 40 is still a forecast."
+     },
+     {
+      "text": "Ask about their rollout date",
+      "reason": "They asked about onboarding before their upcoming buying decision."
+     }
+    ]
    }
   },
   {
