@@ -65,7 +65,7 @@ class Google(Base):
         self.addCleanup(tmp.cleanup)
         self.store_for(tmp.name)
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
-                       'accounts': [GMAIL, ACCOUNT], 'doc_pages': True}
+                       'accounts': [GMAIL, ACCOUNT]}  # no doc_pages key: documents are kept by default
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
         import google_api
         google_api._tokens.clear()
@@ -250,9 +250,15 @@ class Google(Base):
                 docs.any_file(source, self.config, ACCOUNT, 'doc1', helpers_for(), None)
             self.assertEqual(caught.exception.category, kept)
 
-    def test_with_the_flag_off_docs_sync_as_before_and_keep_no_text(self):
+    def test_on_by_default_and_off_only_when_set_to_false(self):
+        self.assertTrue(doc_pages.enabled({}))
+        self.assertTrue(doc_pages.enabled({'doc_pages': True}))
+        self.assertFalse(doc_pages.enabled({'doc_pages': False}))
+        self.assertFalse(doc_pages.enabled(None))
+
+    def test_with_the_flag_set_off_docs_sync_as_before_and_keep_no_text(self):
         from machine.store import history
-        self.config.pop('doc_pages')
+        self.config['doc_pages'] = False
         self.fake.changes = [change(OWNED), change(SHARED)]
         self.sync()
         self.sync(LATER)
@@ -264,6 +270,7 @@ class Google(Base):
         self.assertIsNone(history.kind(ACCOUNT, self.config))  # no History for Docs: no card choice, no backfill
         self.assertIsNone(history.card(self.config, ACCOUNT, None))
         self.assertEqual(history.kind(ACCOUNT, {**self.config, 'doc_pages': True}), 'connector')
+        self.assertEqual(history.kind(ACCOUNT, {k: v for k, v in self.config.items() if k != 'doc_pages'}), 'connector')
 
     def test_turning_the_flag_off_purges_the_kept_text_a_bounded_step_at_a_time(self):
         self.sync()
@@ -490,7 +497,7 @@ class Word(Base):
         self.addCleanup(tmp.cleanup)
         self.store_for(tmp.name)
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'microsoft_broker': {'url': 'https://cp.example/api/microsoft/token'},
-                       'accounts': [base.OUTLOOK, ACCOUNT], 'doc_pages': True}
+                       'accounts': [base.OUTLOOK, ACCOUNT]}  # no doc_pages key: documents are kept by default
         mail_grants.put(self.config, 'microsoft', OWNER, 'refresh-1')
         import ms_graph
         ms_graph._tokens.clear()
@@ -823,8 +830,8 @@ class Word(Base):
         self.assertFalse(doc_pages.refused(sources.SourceError('docs_microsoft', 404)))
         self.assertTrue(doc_pages.refused(sources.SourceError('docs_gone', 404)))
 
-    def test_with_the_flag_off_word_files_sync_as_before_and_keep_no_text(self):
-        self.config.pop('doc_pages')
+    def test_with_the_flag_set_off_word_files_sync_as_before_and_keep_no_text(self):
+        self.config['doc_pages'] = False
         self.sync()
         self.changes = [self.put('i1', ' net 30', '2026-10-27T09:00:00Z'), deleted_item('i2')]
         self.sync()
