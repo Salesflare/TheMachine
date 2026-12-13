@@ -599,6 +599,10 @@ class Sealer:
         folded = ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)).casefold()
         return ' '.join(self._word(w) for w in WORD.findall(folded))
 
+    def key_hash(self, text):
+        """A short keyed hash of a text, to match it again without keeping it (an email file's key, attachment_passages.py)."""
+        return self._word(str(text))
+
     def _word(self, word):
         return base64.b32encode(hashlib.blake2b(word.encode(), key=self._index, digest_size=8).digest()).decode().rstrip('=').lower()
 

@@ -223,7 +223,7 @@ def pieces(text, size=PASSAGE_CHARS):
 def split(blocks, limit=DOC_CHARS):
     """[{'ref', 'head', 'text'}] of a document's blocks: a part never crosses a heading, a page or a sheet's tab, and
     holds at most PASSAGE_CHARS. Up to `limit` characters of text and MAX_PASSAGES parts."""
-    out, stack, cur, used = [], [], None, 0
+    out, stack, cur, used, file = [], [], None, 0, None
 
     def flush():
         nonlocal cur
@@ -240,18 +240,25 @@ def split(blocks, limit=DOC_CHARS):
         text = ' '.join(str(block.get('text') or '').split())
         if not text or used >= limit or len(out) >= MAX_PASSAGES:
             continue
+        if block.get('file') != file:  # one email's next file (attachment_passages.py): its own headings from the start
+            flush()
+            stack, file = [], block.get('file')
         level = int(block.get('heading') or 0)
         if level:
             flush()
             stack = [s for s in stack if s[0] < level] + [(level, text[:120])]
             continue
         section = SEP.join(s[1] for s in stack)
-        place = {'page': block['page']} if block.get('page') else {}
+        place = {key: block[key] for key in ('page', 'slide') if block.get(key)}
+        if file:
+            place['file'] = str(file)[:HEAD_CHARS]
         if section:
             place['section'] = section[:HEAD_CHARS]
         head = section or ''
         if 'row' in block:
             head = SEP.join(x for x in (section, block.get('header') or '') if x)[:HEAD_CHARS]
+        if file:
+            head = SEP.join(x for x in (str(file), head) if x)[:HEAD_CHARS]
         key = (json.dumps(place, sort_keys=True), block.get('tab'), 'row' in block)
         text = text[:max(0, limit - used)]
         for piece in pieces(text):
@@ -271,11 +278,16 @@ def split(blocks, limit=DOC_CHARS):
 
 
 def where(ref):
-    """Where a part is, in a few words for a prompt: "p. 4", "Pricing › Discounts", "Q3!A2:F40"."""
+    """Where a part is, in a few words for a prompt: "p. 4", "Pricing › Discounts", "Q3!A2:F40"; an email's file first
+    ("Offer.pdf · p. 2", "Deck.pptx · slide 3")."""
     ref = ref if isinstance(ref, dict) else {}
     parts = []
+    if ref.get('file'):
+        parts.append(str(ref['file']))
     if ref.get('page'):
         parts.append(f"p. {ref['page']}")
+    if ref.get('slide'):
+        parts.append(f"slide {ref['slide']}")
     if ref.get('range'):
         parts.append(str(ref['range']))
     if ref.get('section'):

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'email-file-parts', 'date': '2026-12-13', 'weight': 2, 'title': 'What your email files say',
+     'text': 'Ask and your to-dos now get the part of a PDF, Word, Excel or PowerPoint file in your email that answers, with the file and its email.',
+     'art': 'files'},
     {'id': 'routine-triggers', 'date': '2026-12-13', 'weight': 3, 'title': 'Routines that run when something happens',
      'text': 'Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. Test against history shows what would have started it.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
