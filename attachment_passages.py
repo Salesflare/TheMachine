@@ -23,19 +23,25 @@ Once a file: the same file (its name, size and type, keyed-hashed under message 
 mailbox is read and kept once, under the newest email that has it (held=1); the others note it (held=0). When the
 holder goes, the others are read again and the next one holds it (the trigger below).
 
-Low-powered Machines: a file over MAX_FILE is skipped, a PDF is read in its own capped process (file_text.apart), an
-Office file's XML parts over MAX_ENTRY are skipped and streamed (never a whole tree), and each file keeps at most
-FILE_CHARS of text, each email passages.DOC_CHARS."""
+Low-powered Machines: a file over MAX_FILE is skipped; a PDF is read in its own capped process (file_text.apart), an
+Office file in this module's (_apart: APART_SECONDS, APART_MEMORY); an Office file's XML parts over MAX_ENTRY are
+skipped and streamed (never a whole tree), a sheet's cells count against FILE_CHARS as they are read, and each file
+keeps at most FILE_CHARS of text, each email passages.DOC_CHARS."""
 import base64
+import datetime as dt
 import hashlib
 import io
 import json
 import logging
+import os
+import subprocess
+import sys
 import time
 import zipfile
 from xml.parsers import expat
 
 import passages
+import timeutil
 from machine import kinds
 
 LOG = logging.getLogger('personal-assistant')
@@ -50,8 +56,11 @@ FILE_CHARS = 60_000     # of a file's text; an email keeps passages.DOC_CHARS in
 FILES = 5               # files read of one email
 SHEETS = 10             # sheets of a workbook
 SHEET_ROWS = 2_000      # rows of a sheet
+COLS = 60               # columns of a row read; cells further right are left out
 SHARED_CHARS = 300_000  # text of a workbook's shared strings kept (its first rows' cells), so a huge table never fills memory
 SLIDES = 200
+APART_SECONDS = 15      # an Office file is read in a process of its own: its time (CPU and wall)
+APART_MEMORY = 512 * 1024 * 1024  # and its memory (address space)
 READS = 3               # emails read in one step
 DOWNLOADS = 4           # files fetched in one step
 SECONDS = 30            # one step's time
@@ -203,42 +212,57 @@ def sheet_blocks(data):
             raw = _part(package, targets.get(rid, ''))
             if raw is None:
                 continue
-            rows, state = [], {'row': None, 'cells': {}, 'col': 0, 'type': '', 'text': [], 'in': False}
+            state = {'row': None, 'cells': {}, 'col': 0, 'type': '', 'text': [], 'in': False, 'rows': 0, 'header': None, 'size': 0}
 
             def start(tag, a, state=state):
                 if tag == 'row':
-                    state.update(row=int(a.get('r') or (state['row'] or 0) + 1), cells={})
+                    state.update(row=int(a.get('r') or (state['row'] or 0) + 1), cells={}, size=0)
                 elif tag == 'c':
                     state.update(col=_col(a.get('r')) or len(state['cells']) + 1, type=a.get('t') or '', text=[])
                 elif tag in ('v', 't'):
                     state['in'] = True
 
-            def end(tag, state=state, rows=rows):
+            def text(chunk, state=state):
+                # a cell's text counts against the file's room as it is read, so a huge cell or row never piles up
+                if state['in'] and state['col'] <= COLS and used + state['size'] <= FILE_CHARS:
+                    state['text'].append(chunk)
+                    state['size'] += len(chunk)
+
+            def end(tag, state=state, name=name):
+                nonlocal used
                 if tag in ('v', 't'):
                     state['in'] = False
                 elif tag == 'c':
                     value = ''.join(state['text']).strip()
+                    state['text'] = []
+                    if state['col'] > COLS:
+                        return
                     if state['type'] == 's' and value.isdigit():
                         value = shared[int(value)] if int(value) < len(shared) else ''
                     elif state['type'] == 'b':
                         value = 'TRUE' if value == '1' else 'FALSE' if value == '0' else value
                     if value:
-                        state['cells'][state['col']] = ' '.join(value.split())
+                        state['cells'][state['col']] = ' '.join(value.split())[:FILE_CHARS]
                 elif tag == 'row':
                     if state['cells']:
-                        width = max(state['cells'])
-                        rows.append((state['row'], [state['cells'].get(i, '') for i in range(1, width + 1)]))
-                    if len(rows) >= SHEET_ROWS:
+                        cells = [state['cells'].get(i, '') for i in range(1, max(state['cells']) + 1)]
+                        line = ' | '.join(cells)
+                        used += len(line)
+                        if used > FILE_CHARS:
+                            raise _Enough
+                        if state['header'] is None:
+                            state['header'] = ' | '.join(c for c in cells if c)
+                            head = ''
+                        else:
+                            head = state['header']
+                        out.append({'text': line, 'row': state['row'], 'cols': len(cells), 'tab': name, 'header': head})
+                        state['rows'] += 1
+                    if state['rows'] >= SHEET_ROWS:
                         raise _Enough
 
-            _stream(raw, start=start, end=end, text=lambda s, state=state: state['in'] and state['text'].append(s))
-            header = ' | '.join(c for c in rows[0][1] if c) if rows else ''
-            for n, (row, cells) in enumerate(rows):
-                line = ' | '.join(cells)
-                used += len(line)
-                if used > FILE_CHARS:
-                    return out
-                out.append({'text': line, 'row': row, 'cols': len(cells), 'tab': name, 'header': header if n else ''})
+            _stream(raw, start=start, end=end, text=text)
+            if used > FILE_CHARS:
+                break
         return out
 
 
@@ -303,15 +327,39 @@ def pdf_blocks(data):
 READERS = {'pdf': pdf_blocks, 'word': word_blocks, 'sheet': sheet_blocks, 'slides': slide_blocks}
 
 
+def read_blocks(kind, data):
+    """One file's blocks, read here: [] for one that can't be read."""
+    try:
+        return READERS[kind](data)
+    except (zipfile.BadZipFile, ValueError, KeyError, OSError, RuntimeError, IndexError, expat.ExpatError, EOFError, NotImplementedError):
+        return []  # a damaged or odd file: nothing kept, the email is still known
+
+
+def _apart(kind, data):
+    """An Office file's blocks, read in a process of its own (as file_text.apart reads a PDF): one made to keep the
+    reader busy or fill memory ends there, under APART_SECONDS and APART_MEMORY, and gives []."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))  # this app's own folder: -I leaves it off the path
+        code = f'import sys; sys.path.insert(0, {here!r}); import attachment_passages; attachment_passages.apart_main()'
+        done = subprocess.run([sys.executable, '-I', '-c', code, kind], input=data, capture_output=True, timeout=APART_SECONDS)
+    except (subprocess.TimeoutExpired, OSError):
+        return []
+    if done.returncode != 0:
+        return []
+    try:
+        found = json.loads(done.stdout or b'[]')
+    except ValueError:
+        return []
+    return [b for b in found if isinstance(b, dict)] if isinstance(found, list) else []
+
+
 def file_blocks(name, data):
-    """The blocks of one file (passages.split's shape), each marked with its file name; [] for one that can't be read."""
+    """The blocks of one file (passages.split's shape), each marked with its file name; [] for one that can't be read.
+    A PDF through file_text's own capped process, an Office file through this module's (_apart)."""
     kind = type_of(name)
     if not kind or not data or len(data) > MAX_FILE:
         return []
-    try:
-        found = READERS[kind](data)
-    except (zipfile.BadZipFile, ValueError, KeyError, OSError, RuntimeError, IndexError, expat.ExpatError, EOFError, NotImplementedError):
-        return []  # a damaged or odd file: nothing kept, the email is still known
+    found = read_blocks(kind, data) if kind == 'pdf' else _apart(kind, data)
     return [{**b, 'file': name} for b in found]
 
 
@@ -325,9 +373,26 @@ def mail_accounts(config):
             and abilities.signals_on(a)]
 
 
+def too_old(account):
+    """The oldest time an email of this mailbox may be read at: for Outlook and IMAP the days their deletion check
+    covers (gmail.deleted_for_good: their changes never name a deleted message), so a file's parts never outlive a
+    deletion this Machine can't see. None for Gmail, whose history names every deletion."""
+    from machine.sources.gmail import GONE_DAYS  # noqa: PLC0415
+    from sources import MICROSOFT_SERVICES  # noqa: PLC0415
+    if account.get('service', 'gmail') not in (*MICROSOFT_SERVICES, 'imap'):
+        return None
+    return (timeutil.clock() - dt.timedelta(days=GONE_DAYS)).isoformat()
+
+
+def _recent(account, occurred_at):
+    after = too_old(account)
+    return after is None or str(occurred_at or '') >= after
+
+
 def scan(db, accounts):
     """Queue the emails with a file this reads, among the ids not looked at yet: newer ones first (above 'top'), then a
-    window of older ones (below 'bottom'). Returns (how many it queued, whether it looked at any ids)."""
+    window of older ones (below 'bottom'). accounts: {id: account}; an Outlook or IMAP email only within too_old.
+    Returns (how many it queued, whether it looked at any ids)."""
     marks = dict(db.execute('SELECT name,id FROM attachment_scan').fetchall())
     newest = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
     top, bottom = marks.get('top'), marks.get('bottom')
@@ -343,9 +408,9 @@ def scan(db, accounts):
     queued = 0
     marks_kinds = ','.join('?' * len(KINDS))
     for low, high in spans:
-        for r in db.execute(f'SELECT id,account_id,metadata FROM events WHERE id>? AND id<=? AND kind IN ({marks_kinds}) AND deleted=0',
+        for r in db.execute(f'SELECT id,account_id,occurred_at,metadata FROM events WHERE id>? AND id<=? AND kind IN ({marks_kinds}) AND deleted=0',
                             (low, high, *KINDS)).fetchall():
-            if r['account_id'] not in accounts:
+            if r['account_id'] not in accounts or not _recent(accounts[r['account_id']], r['occurred_at']):
                 continue
             try:
                 meta = json.loads(r['metadata'] or '{}') if not isinstance(r['metadata'], dict) else r['metadata']
@@ -387,8 +452,8 @@ def index_email(app, account, event_id, budget):
     store = app.store
     sealer = store.sealer if store.protected else None
     with store.connect() as db:
-        row = db.execute('SELECT source_id,title,deleted FROM events WHERE id=?', (event_id,)).fetchone()
-    if not row or row['deleted'] or not row['source_id']:
+        row = db.execute('SELECT source_id,title,deleted,occurred_at FROM events WHERE id=?', (event_id,)).fetchone()
+    if not row or row['deleted'] or not row['source_id'] or not _recent(account, row['occurred_at']):
         with store.connect() as db:
             db.execute('DELETE FROM attachment_files WHERE event_id=?', (event_id,))
         return
@@ -452,7 +517,7 @@ def step(app, seconds=SECONDS):
     while looked and not queued and scans < SCANS:  # mail without files is passed over quickly, each window committed
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            queued, looked = scan(db, set(accounts))
+            queued, looked = scan(db, accounts)
         scans += 1
     resting = app.__dict__.setdefault('attachments_resting', {})
     with app.store.connect() as db:
@@ -494,26 +559,36 @@ PREP_FILE_CHARS = 280   # each line's excerpt
 PREP_FILES_CHARS = 1200  # all of them
 
 
-def allowed(db, config, rows, parts):
+def allowed(db, config, rows, parts, area=None):
     """The parts whose email passes today's rules (events.message_check: an exclusion rule, someone deleted
-    permanently, a thread kept private or judged sensitive, an Only you project), the part's own text read as the
-    email's for exclusion rules too. rows: the emails by id, as the caller's own gate let them through."""
+    permanently, a thread kept private or judged sensitive, an Only you project, and for area 'work' or 'personal' a
+    thread judged the other side's), the part's own text read as the email's for exclusion rules too. rows: the emails
+    by id, as the caller's own gate let them through."""
     from machine.store import events as event_store  # noqa: PLC0415
-    check = event_store.message_check(db, config)
+    check = event_store.message_check(db, config, area if area in ('work', 'personal') else None)
     return [p for p in parts if p['event_id'] in rows and not check(rows[p['event_id']]) and not check({**rows[p['event_id']], 'body': p['text']})]
 
 
 def prep_lines(app, suggestion_id):
-    """The parts of email files that bear on a to-do, for its preparation (recall.py, block files): in the to-do's own
-    accounts (as "Possibly related" reads), its own emails' files too, found by the words of its title and its emails'
-    subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
+    """The parts of email files that bear on a to-do, for its preparation (recall.py, block files): only emails in the
+    to-do's one area (todo_areas.current, its pin too): of its accounts in that area, less threads judged the other
+    side's; a thread judged Personal on a Work mailbox reaches a Personal to-do. Found by the words of its title and its
+    emails' subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
     import ai_access  # noqa: PLC0415
+    import knowledge  # noqa: PLC0415
     import memory_use  # noqa: PLC0415
+    import todo_areas  # noqa: PLC0415
     from machine.app.graph_actions import related_query  # noqa: PLC0415
     with app.store.connect() as db:
-        row = db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         if not row:
             return ''
+        configured = app.config.get('accounts', [])
+        area = todo_areas.current(row['account_ids'], configured, pinned=row['area'])
+        if not area:
+            return ''  # several companies or none known: no guess
+        side = 'personal' if area == todo_areas.PERSONAL else 'work'
+        areas = {a['id']: todo_areas.area_of_account(a) for a in configured if a.get('id')}
         accounts = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
         own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
         titles = [r[0] for r in db.execute('SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
@@ -524,7 +599,10 @@ def prep_lines(app, suggestion_id):
         return ''
     rows = {r['id']: r for r in app.store.events(accounts, event_ids=sorted({p['event_id'] for p in found}), kinds=list(KINDS))}
     with app.store.connect() as db:
-        found = allowed(db, app.config, rows, found)
+        verdict = knowledge.held_check(db, side).verdict
+        # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
+        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (side == 'personal' and verdict(r) == 'personal')}
+        found = allowed(db, app.config, rows, found, side)
     mark = lambda text: ai_access.untrusted(text, 'email')  # noqa: E731
 
     def line_of(p):
@@ -547,3 +625,15 @@ def where(ref):
     """(file name, the place in it): "p. 2", "slide 3", "Q3!A2:F40" with its section."""
     ref = dict(ref or {})
     return str(ref.pop('file', '') or ''), passages.where(ref)
+
+
+def apart_main():
+    """_apart()'s process: an Office file on stdin, its blocks as JSON on stdout, under its own limits."""
+    try:
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (APART_MEMORY, APART_MEMORY))
+        resource.setrlimit(resource.RLIMIT_CPU, (APART_SECONDS, APART_SECONDS))
+    except (ImportError, OSError, ValueError):  # Windows has none of this: the time limit alone
+        pass
+    kind = sys.argv[1] if len(sys.argv) > 1 else ''
+    sys.stdout.write(json.dumps(read_blocks(kind, sys.stdin.buffer.read()) if kind in READERS and kind != 'pdf' else []))

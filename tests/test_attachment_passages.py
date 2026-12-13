@@ -3,6 +3,7 @@ deck's slides kept in parts under the email they came with, read in history's ga
 mailbox, gone with the email, sealed with message protection, never a signal, and found by a to-do's preparation and Ask
 with the file and where in it."""
 import base64
+import datetime as dt
 import json
 import tempfile
 import unittest
@@ -81,13 +82,13 @@ class Base(unittest.TestCase):
             for account in ('mail', 'home'):
                 db.execute('INSERT INTO milestones(name,at) VALUES(?,?)', ('first_import:' + account, timeutil.now()))
 
-    def email(self, source_id, subject, *files, account='mail', listed=True, deleted=False):
+    def email(self, source_id, subject, *files, account='mail', listed=True, deleted=False, at=None):
         """A collected email, its files in the made-up mailbox; its kept list names them unless listed is False."""
         self.box.add(source_id, *files)
         meta = {'from': 'Sam <sam@client.example>', 'thread_id': source_id}
         if listed:
             meta['attachments'] = [{'name': n, 'type': m} for n, m, _ in files]
-        self.store.commit_page(account, {}, [{'account_id': account, 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': timeutil.now(),
+        self.store.commit_page(account, {}, [{'account_id': account, 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': at or timeutil.now(),
                                               'title': subject, 'body': 'See attached.', 'metadata': meta, 'deleted': deleted, 'reviewed': True}])
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source_id,)).fetchone()[0]
@@ -136,14 +137,37 @@ class Readers(unittest.TestCase):
         self.assertEqual(ap.file_blocks('x.xlsx', xlsx), [])
         with patch.object(ap, 'MAX_FILE', 100):
             self.assertEqual(ap.file_blocks('Deck.pptx', DECK), [])
-        with patch.object(ap, 'MAX_ENTRY', 50):
-            self.assertEqual(ap.file_blocks('Deck.pptx', DECK), [])
+        with patch.object(ap, 'MAX_ENTRY', 50):  # in this process: the reader's own process has the shipped caps
+            self.assertEqual(ap.read_blocks('slides', DECK), [])
+            self.assertEqual(ap.read_blocks('word', WORD), [])
+
+    def test_an_office_file_is_read_in_its_own_process_and_a_stuck_one_gives_nothing(self):
+        with patch.object(ap.subprocess, 'run', wraps=ap.subprocess.run) as run:
+            self.assertTrue(ap.file_blocks('Deck.pptx', DECK))
+        self.assertIn('-I', run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs['timeout'], ap.APART_SECONDS)
+        with patch.object(ap.subprocess, 'run', side_effect=ap.subprocess.TimeoutExpired('python', 1)):
+            self.assertEqual(ap.file_blocks('Prices.xlsx', SHEET), [])
+        failed = ap.subprocess.CompletedProcess([], 1, b'', b'MemoryError')
+        with patch.object(ap.subprocess, 'run', return_value=failed):
             self.assertEqual(ap.file_blocks('Terms.docx', WORD), [])
+
+    def test_a_sheet_counts_its_cells_against_the_room_while_reading(self):
+        wide = office_fixtures._zip({
+            'xl/workbook.xml': f'<workbook xmlns="{office_fixtures.S}" xmlns:r="{office_fixtures.R}"><sheets><sheet name="W" r:id="rId1"/></sheets></workbook>',
+            'xl/_rels/workbook.xml.rels': f'<Relationships xmlns="{office_fixtures.PKG}"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+            'xl/worksheets/sheet1.xml': f'<worksheet xmlns="{office_fixtures.S}"><sheetData>'
+            + ''.join(f'<row r="{r}"><c r="A{r}" t="inlineStr"><is><t>{"x" * 5000}</t></is></c><c r="XFD{r}"><v>1</v></c></row>' for r in range(1, 400))
+            + '</sheetData></worksheet>'})
+        rows = ap.read_blocks('sheet', wide)
+        self.assertLessEqual(sum(len(r['text']) for r in rows), ap.FILE_CHARS)
+        self.assertTrue(all(r['cols'] <= ap.COLS for r in rows))  # a cell far to the right never makes a row 16,384 wide
+        self.assertLess(len(rows), 15)
 
     def test_a_file_keeps_at_most_its_share(self):
         big = office_fixtures.workbook({'Log': [[f'line {i} ' + 'word ' * 20] for i in range(5000)]})
         with patch.object(ap, 'SHEET_ROWS', 10_000):
-            rows = ap.file_blocks('log.xlsx', big)
+            rows = ap.read_blocks('sheet', big)
         self.assertLessEqual(sum(len(r['text']) for r in rows), ap.FILE_CHARS)
         self.assertGreater(len(rows), 100)
 
@@ -218,6 +242,22 @@ class Indexing(Base):
             self.run_steps()
         self.assertEqual({h['event_id'] for h in self.found('pay by November')}, {first})
         self.assertEqual({h['event_id'] for h in self.found('Pro tier zanzibar')}, {last})
+
+    def test_outlook_and_imap_mail_is_read_only_within_the_days_their_deletion_check_covers(self):
+        from machine.sources.gmail import GONE_DAYS
+        self.app.config['accounts'].append({'id': 'ol', 'service': 'outlook', 'transport': 'broker', 'email': 'owner@acme.example', 'boundary': 'work:acme'})
+        old = (timeutil.clock() - dt.timedelta(days=GONE_DAYS + 5)).isoformat()
+        recent = (timeutil.clock() - dt.timedelta(days=GONE_DAYS - 5)).isoformat()
+        self.email('o1', 'Old offer', ('Old.pdf', 'application/pdf', PDF), account='ol', at=old)
+        self.email('o2', 'New offer', ('New.pdf', 'application/pdf', PDF), account='ol', at=recent)
+        self.email('g1', 'Old Gmail offer', ('Gmail.pdf', 'application/pdf', PDF), at=old)  # Gmail names every deletion
+        self.run_steps()
+        files = {ap.where(h['ref'])[0] for h in self.found('pay by November', ['ol', 'mail'])}
+        self.assertEqual(files, {'New.pdf', 'Gmail.pdf'})
+        with self.store.connect() as db:  # an Outlook email queued before it aged out is let go unread
+            db.execute("INSERT INTO attachment_files(event_id,account_id,digest,held) SELECT id,'ol','',NULL FROM events WHERE source_id='o1'")
+        self.run_steps()
+        self.assertNotIn('Old.pdf', {ap.where(h['ref'])[0] for h in self.found('pay by November', ['ol'])})
 
     def test_a_step_reads_a_few_emails(self):
         for i in range(ap.READS + 2):
@@ -295,6 +335,44 @@ class Readers_of_parts(Base):
 
     def todo(self, title, event_id, account='mail'):
         return self.store.suggest(f'card:{title}', title, 'Body', [event_id])
+
+    def judge(self, source_id, verdict):
+        """The review's call on an email's thread (share_threads): personal, client, internal or sensitive."""
+        import shared_graph
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            row = db.execute('SELECT id,kind,metadata FROM events WHERE source_id=?', (source_id,)).fetchone()
+            thread = shared_graph.thread_of(row['kind'], json.loads(row['metadata']), row['id'])
+            db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (thread, verdict, timeutil.now()))
+
+    def test_a_personal_thread_on_a_work_mailbox_stays_out_of_work_and_reaches_a_personal_to_do(self):
+        school = self.email('m1', 'School trip invoice', ('Trip.pdf', 'application/pdf', PDF))
+        work = self.email('m2', 'Supplier invoice 4471', ('Invoice.pdf', 'application/pdf', PDF))
+        self.judge('m1', 'personal')
+        self.run_steps()
+        card = self.todo('Pay invoice 4471 total due', work)
+        text = ap.prep_lines(self.app, card['id'])
+        self.assertIn('Invoice.pdf', text)
+        self.assertNotIn('Trip.pdf', text)  # the owner's own life never enters a Work to-do
+        with self.store.connect() as db:  # the same to-do pinned Personal: its mailbox is Work
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card['id'],))
+        text = ap.prep_lines(self.app, card['id'])
+        self.assertIn('Trip.pdf', text)
+        self.assertNotIn('Invoice.pdf', text)  # the Work mailbox's own mail stays out of a Personal to-do
+        self.assertIn(f'- email {school} (mail)', text)
+
+    def test_a_client_thread_on_a_personal_mailbox_stays_out_of_personal_ask_and_a_work_to_do_pinned_there(self):
+        client = self.email('h1', 'Client invoice', ('Invoice.pdf', 'application/pdf', PDF), account='home')
+        self.judge('h1', 'client')
+        self.run_steps()
+        about = {'question': 'invoice 4471 total due', 'accounts': ['home'], 'subjects': [], 'days': None, 'keep': lambda rows: rows}
+        self.assertEqual(ask_memory.documents(self.app, {**about, 'area': 'personal'}, ask_memory.MEMORY_CHARS).entries, [])
+        self.assertTrue(ask_memory.documents(self.app, {**about, 'area': None}, ask_memory.MEMORY_CHARS).entries)  # All
+        card = self.todo('Pay invoice 4471 total due', client)
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # a Personal to-do: the client's thread stays out
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='work' WHERE id=?", (card['id'],))
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # pinned Work: a Personal mailbox's mail is not its area
 
     def test_a_preparation_gets_the_part_its_file_and_its_email(self):
         event = self.email('m1', 'Invoice 4471', ('Invoice.pdf', 'application/pdf', PDF))

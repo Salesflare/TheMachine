@@ -1511,7 +1511,7 @@ class AiApp:
         (parts, the emails they came with)."""
         import attachment_passages
         import passages
-        accounts, _ = self.ai_accounts(connection, area)
+        accounts, want = self.ai_accounts(connection, area)
         if not accounts:
             return [], []
         with self.store.connect() as db:
@@ -1521,7 +1521,7 @@ class AiApp:
         readable, _ = self.ai_messages(connection, area=area, channel='email', event_ids=sorted({p['event_id'] for p in parts}), limit=len(parts))
         readable = {r['id']: r for r in readable}
         with self.store.connect() as db:
-            parts = attachment_passages.allowed(db, self.config, readable, parts)  # the part's own text under exclusion rules
+            parts = attachment_passages.allowed(db, self.config, readable, parts, want)  # the part's own text under exclusion rules
         out = []
         for p in parts:
             if ai_access.has_code(p['title'], p['text'], {}):

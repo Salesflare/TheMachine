@@ -465,9 +465,9 @@ def documents(app, about, room):
     rows = {r['id']: r for r in about['keep'](app.store.events(accounts, event_ids=[p['event_id'] for p in found], kinds=want))}
     found = [p for p in found if p['event_id'] in rows and _within(rows[p['event_id']]['occurred_at'], about['days'])]
     mail = [p for p in found if rows[p['event_id']]['kind'] in attachment_passages.KINDS]
-    if mail:  # an email's file: under the email's own rules (an exclusion, a private thread), its text too
+    if mail:  # an email's file: under the email's own rules (an exclusion, a private thread, the other side's thread), its text too
         with app.store.connect() as db:
-            kept = {id(p) for p in attachment_passages.allowed(db, app.config, rows, mail)}
+            kept = {id(p) for p in attachment_passages.allowed(db, app.config, rows, mail, about.get('area'))}
         found = [p for p in found if rows[p['event_id']]['kind'] not in attachment_passages.KINDS or id(p) in kept]
 
     def line_of(n, p):
