@@ -12,7 +12,9 @@ const AI_FAILED='Your AI didn’t answer a short test. Sign in again or use anot
 const AI_PLAN={chatgpt:['','This ChatGPT account is on the free plan. The Machine works best with a paid plan.'],claude:['This needs a paid Claude plan.','This Claude account is on the free plan. This needs a paid Claude plan.']};
 // A usage limit or no credits left (model_check.limit_note): no sign-in helps, so say that and that it goes on by itself
 const AI_LIMIT={limit:'Your AI reached its usage limit. Your first look starts by itself once it resets.',quota:'Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.'};
-const aiFailedText=fl=>fl.free_tier?aiFreeText():AI_LIMIT[fl.limit]?t(fl.limit==='quota'&&self.NO_BUY?'Your AI account is out of credits. Your first look starts by itself once it has credits again.':AI_LIMIT[fl.limit]):[AI_FAILED,fl.plan==='chatgpt'&&self.NO_BUY?'':AI_PLAN[fl.plan]?.[fl.plan_free?1:0]].filter(Boolean).map(x=>t(x)).join(' ');
+// The owner's own API key refused (model_check.key_refused): only a new key or another AI helps, and the first look waits for it
+const AI_KEY_REFUSED='Your API key stopped working. Add a new key or use another AI.';
+const aiFailedText=fl=>fl.free_tier?aiFreeText():fl.key_refused?t(AI_KEY_REFUSED):AI_LIMIT[fl.limit]?t(fl.limit==='quota'&&self.NO_BUY?'Your AI account is out of credits. Your first look starts by itself once it has credits again.':AI_LIMIT[fl.limit]):[AI_FAILED,fl.plan==='chatgpt'&&self.NO_BUY?'':AI_PLAN[fl.plan]?.[fl.plan_free?1:0]].filter(Boolean).map(x=>t(x)).join(' ');
 const flDetail=i=>i.detail?make('details',{class:'fl-detail'},make('summary',{},t('Details')),make('p',{translate:'no'},i.detail)):'';
 const firstLookDays=(fl,run)=>{const hours=run?run.window_hours:fl?.quick&&fl.hours;return hours?Math.max(1,Math.round(hours/24)):fl?.days||7};
 function reviewLiveRows(live){const rows=[];const name=id=>{const c=(state.connectors||[]).find(c=>c.id===id);return c?(c.display_name||c.email||id):id};

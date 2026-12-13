@@ -14,8 +14,8 @@ fallback in OpenClaw's config, or a model of another provider the Gateway lists)
 look then runs on the first one that answers (App.first_look_model).
 
 The check is stored as the milestone `model_check`: {model, ok, at, error, limit ('quota' or 'limit' when the provider
-said so: limit), free_tier (a limit a free-tier key explains: free_tier), stamp, failed (failures in a row), fallback,
-fallback_at}. A check stopped at a usage limit is the
+said so: limit), free_tier (a limit a free-tier key explains: free_tier), key_refused (the provider refused the owner's
+own API key: key_refused; no fallback then), stamp, failed (failures in a row), fallback, fallback_at}. A check stopped at a usage limit is the
 owner's state, not a bug: it stays out of the error reports and says it lifts by itself (an account out of credits:
 add credits); it is checked again on the same rounds, so the first look starts within minutes of the reset. Read by the hosted agent for the setup page (health `model.check`).
 
@@ -35,7 +35,7 @@ import model_fallback
 from machine import ai_training, claude_signin
 from machine import openclaw_cli
 from machine.credentials.refresh import REVOKED
-from models import oauth_configured, signin_provider
+from models import key_configured, oauth_configured, signin_provider
 
 NAME = 'model_check'
 PROMPT = model_fallback.PROMPT  # fixed: nothing of the owner's goes out
@@ -276,6 +276,13 @@ def fallback(db, model):
     return found.get('fallback') if found and found.get('model') == model and isinstance(found.get('fallback'), str) else None
 
 
+def key_refused(db, model):
+    """The main model `model` failed its last check because its provider refused the owner's own API key (check's
+    key_refused): no other AI stands in for the first look, which says to add a new key or use another AI."""
+    found = last(db)
+    return bool(found and found.get('model') == model and found.get('ok') is False and found.get('key_refused'))
+
+
 def _seconds(found, key, current):
     try:
         return (current - dt.datetime.fromisoformat(found[key])).total_seconds()
@@ -384,6 +391,8 @@ def check(found, config, model, now_text, run=None, status=None):
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
             if free_tier(out, model):
                 out['free_tier'] = True  # Needs you says to use a key with billing on, or Included AI
+            elif not out.get('limit') and AUTH.search(error or '') and key_configured(config, model):
+                out['key_refused'] = True  # the owner's own key, refused: Needs you asks for a new one, or Included AI
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):

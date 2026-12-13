@@ -16,7 +16,7 @@ Mistral has no sign-in for other apps, so it works with an API key. In the [Mist
 
 ## Connect it
 
-On a hosted Machine, open your setup page, go to Your AI and open **Other AI services**. Pick Mistral as the provider, paste the key and press **Save key**. Your Machine tries the key with one tiny request first. A wrong key shows right there, and nothing is saved.
+On a hosted Machine, open your setup page, go to Your AI and open **Other AI services**. Pick Mistral as the provider, paste the key and press **Save key**. The key is checked with Mistral first, and your Machine tries it with one tiny request. A wrong key shows right there, and nothing is saved.
 
 Mistral Large becomes the main model. Mistral Small is there too, a cheaper choice for chats or as a fallback.
 
