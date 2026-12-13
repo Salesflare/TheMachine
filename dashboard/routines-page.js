@@ -38,7 +38,8 @@ async function rtTouchSet(args,b){const r=(routinesData?.routines||[]).find(x=>x
 // Someone else: the same people the server lets in (stay_in_touch.pickable): never Work, a colleague or a teammate's,
 // nor someone only seen, as the suggested. The list is filled in place (rtFindPaint), so the field, and a phone's
 // keyboard, stay while results come. Enter adds the top one (the one coming, while it looks), Esc closes.
-let rtFind=null;  // {q, hits, seq, wait (a look still coming), enter, timer}
+// rtFind: {q, hits, seq, wait (a look still coming), enter, timer}
+let rtFind=null;
 const rtFindKeep=ppl=>n=>n.kind==='person'&&n.side!=='work'&&!n.colleague&&!n.owner&&!n.seen_only&&!ppl.some(p=>p.id===n.id);
 const rtTouchOf=()=>(routinesData?.routines||[]).find(x=>x.template==='touch')?.touch||{};
 function rtFindOpen(open){rtFind=open?{q:'',hits:null,seq:0,enter:false}:null;routinesRender();
@@ -93,7 +94,8 @@ const rtSection=(name,label,cards,fine)=>html`<section class="rt-sec rt-${name}"
 // a routine running next to one with Earlier open, Show more or a form leaves that one as it is.
 function routinesRender(){const box=$('#routines-view'),list=routinesData?.routines;if(!box||!list)return;
  const form=rtForm&&rtPatch(box)&&rtForm.id;rtKeep(box,()=>rtFull(box,list,form));
- if(rtFind&&!$('#rt-touch-hits')?.childElementCount)rtFindPaint();  // Someone else's results, in a card drawn again
+ // Someone else's results, in a card drawn again
+ if(rtFind&&!$('#rt-touch-hits')?.childElementCount)rtFindPaint();
  rtReveal(box);rtLook(4000)}
 // A routine's link opened (rtWant, openRoutineLink in shell-page-head.js): that routine in view, marked for a moment. One
 // gone since says so.

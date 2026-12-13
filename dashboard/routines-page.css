@@ -20,7 +20,9 @@
 .rt-chip.rt-chip-add:hover{border-style:solid;color:var(--text)}
 .rt-chip.rt-chip-add[aria-expanded="true"]{border-style:solid;color:var(--text)}
 /* Someone else: the field, its results under it as a new to-do's Person (connections-newtodo.css .nc-hits) */
-.rt-touch-find{max-width:420px}.rt-touch-find input{width:100%;margin:0}.rt-touch-find .nc-hits:empty{display:none}
+.rt-touch-find{max-width:420px}.rt-touch-find input{width:100%;margin:0}.rt-touch-find input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+/* one ring, as an inline edit (graph-crm.css), not the outer focus ring with its gap */
+.rt-touch-find input:is(:focus,:focus-visible){outline:0;border-color:var(--mint);box-shadow:0 0 0 2px color-mix(in srgb,var(--mint) 24%,transparent)}.rt-touch-find .nc-hits:empty{display:none}
 .rt-touch-find .nc-read{padding:7px 10px;color:var(--c-text-3)}
 /*@eager*/
 .rt .more{margin-top:4px}.rt .more+.actions{margin-top:0}
