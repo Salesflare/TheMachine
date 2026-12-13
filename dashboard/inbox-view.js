@@ -21,7 +21,8 @@ const ibAt=v=>{const d=new Date(v);return isNaN(d)?'':localDay(d)===localDay(new
 const ibPromise=r=>html`<p class="ib-out"><b>${r.by==='me'?t('You promised'):t('{} promised',String(r.promiser||'').split(/\s+/)[0]||t('Unknown sender'))}</b> <a href="${promiseHref({id:r.promise})}" translate="no">${r.title}</a>${r.due?' · '+t('due {}',localeDate(new Date(r.due+'T12:00'),DL,{day:'numeric',month:'short'})):''}</p>`;
 const ibOut=r=>{if(r.state==='promise'&&r.promise)return ibPromise(r);const w=r.todo&&({todo:'To-do',waiting:'Waiting on others'}[r.state]||
  (r.kind==='salesflare.email'&&{done:'Done',dismissed:'Not needed'}[r.state]));
- return w?html`<p class="ib-out"><b>${t(w)}</b> <a href="#card=${r.todo}" translate="no">${r.title}</a></p>`:''};
+ // no label on a title that starts with it
+ const l=w&&t(w);return w?html`<p class="ib-out">${RegExp('^'+l.split(' ',2).join(' ')+'\\b','i').test(r.title)?'':html`<b>${l}</b> `}<a href="#card=${r.todo}" translate="no">${r.title}</a></p>`:''};
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;

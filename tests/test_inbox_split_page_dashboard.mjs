@@ -33,7 +33,7 @@ const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel
 assert.ok(mail>=0&&wa>=0&&li>=0&&grp>=0);
 // Current to-dos, a waiting to-do and a promise get a line; older closed responses must not draw a to-do line.
 Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pilot dates'});
-const TODOS={intercom:['waiting','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
+const TODOS={intercom:['waiting','Waiting on Dana: switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
  telegram:['promise','Bring the projector to the booth'],email:['dismissed','Confirm the booth quote']};
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,t[0]==='promise'?{state:t[0],promise:40+i,by:'them',promiser:'Kai Mora',title:`${t[1]} <b>early</b>`,due:'2026-12-16'}:{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
 // the Slack channel (dump_channels CHANNEL, a place titled by its name): its circle has the channel's #, never "?"
@@ -343,7 +343,10 @@ try{
    for(const r of rows.filter(r=>r.state===state)){
     const line=page.locator(`.ib-item:has([data-ib-event="${r.id}"]) .ib-out`);
     assert.equal(await line.count(),label?1:0,state);
-    if(label){assert.equal(await line.locator('b').textContent(),en[label]);assert.equal(await line.locator('a[href^="#card="]').count(),1,state)}
+    if(label){assert.equal(await line.locator('a[href^="#card="]').count(),1,state);
+     // a title that already starts as its label ("Waiting on Dana: …") goes without it, never "Waiting on others Waiting on …"
+     if(r.title.startsWith('Waiting on'))assert.deepEqual([await line.locator('b').count(),await line.textContent()],[0,r.title],state);
+     else assert.equal(await line.locator('b').textContent(),en[label])}
    }
   }
   // a promise says who promised what and by when, never the bare word "Promise": the what links to the promise's page,
