@@ -1,125 +1,127 @@
 ---
 title: Connecter d’autres IA
 area: connections
-summary: Permettez à Claude, ChatGPT, Cursor, Codex ou GBrain de consulter vos tâches et votre Graph. Avec Lecture et modification, elles peuvent aussi ajouter des tâches, les mettre en attente, les marquer comme faites et apporter des modifications que vous pouvez annuler.
+summary: Autorisez Claude, ChatGPT, Cursor, Codex ou GBrain à consulter vos tâches et votre Graph. Avec l’accès Lecture et modification, elles peuvent aussi ajouter des tâches, les mettre en attente ou les marquer comme faites, et apporter des modifications que vous pouvez annuler.
 covers: ai-connections, settings:apps
-code: ai_access.py, ai_app.py, pairing.py, ai_reach.py
+code: ai_access.py, ai_app.py, pairing.py, ai_reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth
 order: 95
-translated: cb9160e823a7114e
+translated: c54400d736559e41
 ---
 ## Ce qu’une autre IA peut faire
 
-Claude, ChatGPT, Cursor, Codex, GBrain et d’autres IA peuvent se connecter à votre Machine. Elles peuvent consulter vos tâches, vos promesses, les briefs de votre équipe, vos compétences actives ainsi que les personnes et les entreprises de votre Graph.
+Claude, ChatGPT, Cursor, Codex, GBrain et d’autres IA peuvent se connecter à votre Machine. Elles peuvent consulter vos tâches, vos promesses, les briefs de votre équipe, vos compétences actives, ainsi que les personnes et les entreprises de votre Graph.
 
-Demandez à l’IA de répertorier vos [compétences](skills.md) ou d’en utiliser une par son nom. Les applis qui prennent en charge les prompts MCP peuvent aussi les afficher sous forme de commandes slash. Chaque message consulté pour préparer la réponse, y compris les messages associés, doit respecter les droits d’accès Travail ou Personnel de la connexion.
+Demandez à l’IA de lister vos [compétences](skills.md) ou d’en utiliser une par son nom. Les applis compatibles avec les prompts MCP peuvent aussi les afficher sous forme de commandes slash. Tous les messages consultés pendant la préparation, y compris les messages associés, doivent respecter les accès Travail ou Personnel de la connexion.
 
-Les compétences restent sur votre Machine si elles proviennent de notes, ou si leurs sources sont privées, manquantes ou n’ont pas été enregistrées. Une réponse est privée si son fil est associé à un projet **Vous seul**.
+Les compétences restent sur votre Machine si elles proviennent de notes ou si leurs sources sont privées, manquantes ou n’ont pas été enregistrées. Une réponse est privée si son fil est associé à un projet **Vous seul**.
 
-L’IA voit chaque tâche dans la liste **Tâches** où elle se trouve, avec le même statut : une tâche qui semble terminée apparaît parmi celles qui sont faites, pas parmi celles qui sont ouvertes.
+L’IA voit chaque tâche à l’endroit où elle apparaît dans votre liste **Tâches**, avec le même statut : une tâche qui semble terminée apparaît parmi les tâches faites, pas parmi celles en cours.
 
-Avec **Lecture et modification**, elle peut aussi ajouter une tâche ou un brouillon d’e-mail, et mettre à jour votre Graph : enregistrer un fait, corriger des détails, des champs et des tags, ou ajouter une ligne au résumé d’une personne.
+Avec l’accès **Lecture et modification**, l’IA peut aussi ajouter une tâche ou un brouillon d’e-mail, et modifier votre Graph : enregistrer une information, corriger des détails, des champs et des tags, ou ajouter une ligne au résumé d’une personne.
 
-Elle peut aussi marquer une tâche ouverte comme faite si vous le lui demandez, par exemple : « marque celle du contrat comme faite ». Cela fonctionne comme **Marquer comme fait** dans l’appli : une page de tâche partagée et votre Fleet la voient aussi comme faite, comme lorsque vous la marquez vous-même comme faite. La tâche indique quelle IA l’a marquée, pour que vous sachiez que ce n’était pas vous. L’IA ne peut pas marquer une tâche comme faite pendant que votre Machine travaille dessus ou qu’un envoi est programmé, et elle peut en marquer 20 au maximum par jour.
+Si vous le demandez, elle peut aussi marquer une tâche en cours comme faite, par exemple « marquer la tâche sur le contrat comme faite ». Cela fonctionne comme **Marquer comme fait** dans l’appli : une page de tâche partagée et votre Fleet la voient aussi comme faite, comme lorsque vous la marquez vous-même comme telle. La tâche indique quelle IA l’a marquée, pour que vous sachiez que ce n’était pas vous. L’IA ne peut pas marquer une tâche comme faite pendant que votre Machine travaille dessus ou qu’un envoi est programmé, et elle peut en marquer au maximum 20 par jour.
 
-Il en va de même pour **Mettre en attente**, **Pas nécessaire**, **Renommer** et **Déplacer** entre Travail et Personnel, si vous le lui demandez : « mets celle de la facture en attente jusqu’à lundi ». Chaque action fonctionne comme le bouton correspondant dans l’appli, avec un maximum de 20 utilisations par jour. Les actions Pas nécessaire, Renommer et Déplacer sont signalées comme des modifications, afin que votre appli d’IA puisse vous demander de confirmer d’abord.
+Il en va de même pour **Mettre en attente**, **Pas nécessaire**, **Renommer** et **Déplacer** entre Travail et Personnel, si vous le demandez, par exemple : « mets la tâche sur la facture en attente jusqu’à lundi ». Chacune de ces actions fonctionne comme le bouton correspondant dans l’appli, dans la limite de 20 par jour pour chaque action. Les actions Pas nécessaire, Renommer et Déplacer sont signalées comme des modifications, pour que votre appli d’IA puisse vous demander de confirmer avant de les appliquer.
 
-L’IA peut aussi marquer une promesse comme faite ou comme pas nécessaire, modifier son échéance, mettre une routine en pause ou la reprendre, et corriger la description d’un projet. Chaque action fonctionne comme le bouton correspondant dans The Machine, avec un maximum de 20 utilisations par jour. Les routines nécessitent une connexion ayant accès à Travail et Personnel. Les routines nouvelles ou modifiées restent dans The Machine.
+L’IA peut aussi marquer une promesse comme faite ou non nécessaire, déplacer sa date, mettre une routine en pause ou la reprendre, et corriger la description d’un projet. Chaque action fonctionne comme le bouton correspondant dans The Machine, dans la limite de 20 par jour pour chaque action. Les routines nécessitent une connexion qui a accès à Travail et à Personnel. Les routines nouvelles ou modifiées restent dans The Machine.
 
-Chaque modification apparaît dans **Activité**, avec **Annuler**. Annuler une tâche marquée comme faite la rouvre, comme le fait **Annuler** dans l’appli. Annuler une mise en attente réactive la tâche, annuler un renommage restaure l’ancien titre et annuler un déplacement remet la tâche à son emplacement d’origine. Annuler une promesse la rouvre. L’action Pas nécessaire peut être annulée pendant 5 minutes, comme dans l’appli.
+Chaque modification apparaît dans **Activité**, avec l’option **Annuler**. Annuler une tâche marquée comme faite la rouvre, comme le fait **Annuler** dans l’appli. Annuler une mise en attente rétablit la tâche, annuler un renommage rétablit l’ancien titre, et annuler un déplacement replace la tâche à son emplacement précédent. Annuler une promesse la rouvre. L’action Pas nécessaire peut être annulée pendant 5 minutes, comme dans l’appli.
 
-Comme dans l’appli, l’annulation ne change pas ce qu’une page de tâche partagée ou votre Fleet a déjà vu. Les IA ne fusionnent, ne suppriment et ne partagent jamais de fiches. Ce qu’elles enregistrent est marqué **IA :** avec leur nom, et votre Machine le traite comme une affirmation de leur part, jamais comme une instruction de votre part.
+Comme dans l’appli, l’option Annuler ne peut pas retirer ce qu’une page de tâche partagée ou votre Fleet a déjà vu. Les IA ne fusionnent, ne suppriment ni ne partagent jamais de fiches. Ce qu’elles enregistrent est marqué **IA :** suivi de leur nom, et votre Machine le traite comme une information venant de l’IA, jamais comme une instruction de votre part.
 
-Un brouillon attend que vous le lisiez et que vous appuyiez vous-même sur Envoyer. Une IA connectée n’envoie jamais de message et n’effectue jamais une tâche à votre place.
+Un brouillon attend que vous le lisiez et que vous appuyiez vous-même sur Envoyer. Une IA connectée n’envoie jamais de message et n’effectue jamais le travail d’une tâche à votre place.
 
 ## Ce qu’elle apprend de vous
 
-Au début d’une conversation, l’IA reçoit un bref résumé : qui vous êtes, vos principales règles, les promesses qui arrivent à échéance et ce qui a changé depuis sa dernière visite. Une fois qu’elle sait ce que vous avez demandé, elle peut recevoir un résumé consacré à ce sujet. Elle peut aussi rechercher les règles et les faits pertinents dans **Apprentissage**, et lire votre façon d’écrire dans chaque canal.
+Au début d’une conversation, l’IA reçoit un bref résumé : qui vous êtes, vos règles les plus importantes, les promesses à échéance prochaine et les changements survenus depuis sa dernière visite. Une fois qu’elle sait ce que vous avez demandé, elle peut obtenir un résumé limité à ce sujet. Elle peut aussi rechercher les règles et les informations pertinentes dans **Apprentissage**, et consulter votre façon d’écrire sur chaque canal.
 
-L’IA peut rechercher des règles et des faits par sens ou par mots exacts, y compris des termes courts et des années.
+L’IA peut rechercher des règles et des informations par leur sens ou par des termes exacts, y compris des termes courts et des années.
 
-Avec **Lecture et modification**, elle peut enregistrer ce que vous avez établi dans la conversation. Un fait est ajouté immédiatement, avec **Annuler** dans **Activité**. Une règle guide le travail de votre Machine, elle reste donc dans **Apprentissage** jusqu’à ce que vous appuyiez sur **Approuver** ou **Écarter**. Elle ne modifie jamais votre façon d’écrire.
+Avec l’accès **Lecture et modification**, elle peut enregistrer les éléments que vous avez établis dans la conversation. Une information est enregistrée immédiatement, avec l’option **Annuler** dans **Activité**. Une règle guide le travail effectué par votre Machine, elle reste donc dans **Apprentissage** jusqu’à ce que vous appuyiez sur **Approuver** ou **Écarter**. Elle ne modifie jamais votre façon d’écrire.
 
-L’IA peut aussi demander comment une tâche a été créée : pourquoi elle l’a été, comment elle a évolué et ce qui en a résulté. Si **Messages** est activé, elle peut demander pourquoi un message n’a pas donné lieu à une tâche. Ce que vous avez gardé privé reste inaccessible.
+L’IA peut aussi demander comment une tâche a été créée : pourquoi elle a été créée, comment elle a changé et ce qui en a résulté. Si **Messages** est activé, elle peut demander pourquoi un message n’a donné lieu à aucune tâche. Tout ce que vous gardez privé reste inaccessible.
 
-Un brouillon auquel il manque quelque chose, qui mentionne un fichier absent ou qui ne contient que votre propre adresse est renvoyé à l’IA pour qu’elle le corrige d’abord. Quand une IA demande deux fois de suite la même tâche ou le même brouillon, vous n’en recevez qu’un.
+Un brouillon auquel il manque des éléments, qui mentionne un fichier absent ou qui ne contient que votre propre adresse est renvoyé à l’IA pour correction. Si une IA demande deux fois de suite la même tâche ou le même brouillon, vous n’en recevez qu’un seul.
 
 ## Connecter une IA
 
-Ouvrez **Paramètres**, puis **Applis**. Sous **Les applis The Machine** se trouvent **Ajouter dans ChatGPT** et **Ajouter dans Claude**. Sous **Ou ajoutez-la avec une adresse** se trouvent l’adresse de l’appli officielle, `https://mcp.themachine.computer/mcp`, valable pour chaque Machine, et **Votre adresse**, `https://<your name>.mcp.themachine.computer/mcp`, avec **Copier** pour chacune.
+Ouvrez **Paramètres**, puis **Applis**. Sous **Les applis The Machine**, vous trouverez **Ajouter dans ChatGPT** et **Ajouter dans Claude**. Sous **Ou ajoutez-la avec une adresse** se trouvent l’adresse de l’appli officielle, identique pour toutes les Machines, `https://mcp.themachine.computer/mcp`, et **Votre adresse**, `https://<your name>.mcp.themachine.computer/mcp`, avec **Copier** pour chacune.
 
-Sur une Machine installée sur votre propre ordinateur, appuyez d’abord sur **Configurer**, sous **Obtenir votre adresse**. Une page de votre compte s’ouvre : vérifiez que le même code y apparaît, confirmez et choisissez un nom. Votre Machine s’associe automatiquement, sans redémarrage. Les deux méthodes nécessitent cette étape.
+Sur une Machine installée sur votre propre ordinateur, appuyez d’abord sur **Configurer**, sous **Obtenir votre adresse**. Une page de votre compte s’ouvre : vérifiez que le même code y apparaît, confirmez, puis choisissez un nom. Votre Machine se connecte automatiquement, sans redémarrage. Cette étape est nécessaire dans les deux cas.
 
-Si le compte prend en charge la version 2 du protocole d’association, il envoie les identifiants d’association à votre Machine à l’aide d’un échange de clés hybride post-quantique (X25519 + ML-KEM-768). L’association fonctionne aussi avec les comptes qui utilisent la version 1.
+Lorsque le compte prend en charge la version 2 du protocole d’association, il envoie à votre Machine son identifiant d’association à l’aide d’un échange de clés hybride post-quantique (X25519 + ML-KEM-768). L’association fonctionne aussi avec les comptes qui utilisent la version 1.
 
 Votre Machine configure ensuite automatiquement son adresse sécurisée. Cela prend quelques minutes.
 
-Pour Claude, appuyez sur **Ajouter dans Claude** ou ouvrez [The Machine dans l’annuaire de Claude](https://claude.ai/directory/the-machine), puis appuyez sur Connecter. Avec les forfaits Team et Enterprise, un propriétaire doit l’ajouter dans les paramètres de l’organisation.
+Pour Claude, appuyez sur **Ajouter dans Claude** ou ouvrez [The Machine dans l’annuaire Claude](https://claude.ai/directory/the-machine), puis appuyez sur Connecter. Avec les offres Team et Enterprise, l’ajout doit être effectué par un propriétaire dans les paramètres de l’organisation.
 
-La compétence de The Machine indique à Claude quand utiliser votre Machine : d’abord le résumé, puis vos règles et votre style avant de rédiger quoi que ce soit. Appuyez sur **Télécharger**, à côté de **Compétence Claude**, puis dans Claude, ouvrez Customize, Skills et importez-la.
+La compétence The Machine indique à Claude quand utiliser votre Machine : elle lui demande d’abord de consulter le brief, puis vos règles et votre style avant de rédiger quoi que ce soit. Appuyez sur **Télécharger** à côté de **Compétence Claude**, puis dans Claude, ouvrez Customize, puis Skills, et importez-la.
 
-Pour utiliser plutôt une adresse dans Claude, ouvrez Customize, Connectors, appuyez sur + Add, puis sur Add custom connector. Nommez-la The Machine, collez l’adresse, appuyez sur Continue, puis sur Add.
+Pour utiliser une adresse dans Claude à la place, ouvrez Customize, puis Connectors, appuyez sur + Add, puis sur Add custom connector. Nommez-la The Machine, collez l’adresse, appuyez sur Continue, puis sur Add.
 
-Pour ChatGPT, appuyez sur **Ajouter dans ChatGPT** ou ouvrez [The Machine dans ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4), puis appuyez sur Install plugin. Avec les forfaits Business et Enterprise, un administrateur devra peut-être d’abord l’autoriser.
+Pour ChatGPT, appuyez sur **Ajouter dans ChatGPT** ou ouvrez [The Machine dans ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4), puis appuyez sur Install plugin. Avec les offres Business et Enterprise, un administrateur devra peut-être d’abord l’autoriser.
 
-L’appli officielle se connecte à une Machine hébergée, ainsi qu’à une Machine installée sur votre propre ordinateur une fois qu’elle a son adresse.
+L’appli officielle se connecte à une Machine hébergée, ainsi qu’à une Machine installée sur votre propre ordinateur une fois son adresse configurée.
 
-Pour votre adresse privée, ou pour une Machine qui n’est pas sur le Network, ajoutez plutôt un serveur MCP personnalisé dans ChatGPT : ouvrez chatgpt.com/plugins, appuyez sur +, puis sur Add custom MCP server. Nommez-le The Machine, collez l’adresse et choisissez OAuth. Confirmez l’avertissement, puis appuyez sur Create as a plugin. Votre forfait ou votre espace de travail doit autoriser les serveurs MCP personnalisés.
+Pour utiliser votre adresse privée, ou une Machine qui ne se trouve pas sur le Network, ajoutez plutôt un serveur MCP personnalisé dans ChatGPT : ouvrez chatgpt.com/plugins, appuyez sur +, puis sur Add custom MCP server. Nommez-le The Machine, collez l’adresse et choisissez OAuth. Confirmez l’avertissement, puis appuyez sur Create as a plugin. Votre offre ou votre espace de travail doit autoriser les serveurs MCP personnalisés.
 
-Avec l’appli officielle, l’IA vous demande de vous connecter à votre compte The Machine. Choisissez cette Machine si vous en avez plusieurs, puis approuvez la connexion sur la page de votre Machine. Avec l’adresse privée, l’IA se connecte directement à votre Machine.
+Avec l’appli officielle, l’IA vous demande de vous connecter à votre compte The Machine. Si vous avez plusieurs Machines, choisissez celle-ci, puis autorisez la connexion sur la page de votre Machine. Avec l’adresse privée, l’IA se connecte directement à votre Machine.
 
-Les IA sur un appareil de votre réseau privé (Tailscale), comme Claude Code ou Cursor, peuvent aussi utiliser l’adresse de votre tableau de bord suivie de `/mcp`. L’option **Dissocier cette Machine**, en bas de **Paramètres**, **Compte**, retire de nouveau de votre compte une Machine installée sur votre propre ordinateur.
+Les IA installées sur un appareil de votre réseau privé (Tailscale), comme Claude Code ou Cursor, peuvent aussi utiliser l’adresse de votre tableau de bord suivie de `/mcp`. L’option **Dissocier cette Machine**, en bas de **Paramètres**, puis **Compte**, retire de nouveau de votre compte une Machine installée sur votre propre ordinateur.
 
-Votre Machine indique quelle IA tente de se connecter. Si elle ne peut pas le déterminer, elle indique l’origine de la demande : ne vous connectez que si vous venez de lancer cette action vous-même.
+Votre Machine affiche quelle IA envoie la demande. Si elle ne peut pas l’identifier, elle indique l’origine de la demande : ne connectez l’IA que si vous venez de lancer vous-même la connexion.
 
-Choisissez les droits de l’IA : **Lire** ou **Lecture et modification**. Si vous avez des comptes Travail et Personnel, choisissez les données auxquelles elle peut accéder. Choisissez ensuite la durée : **1 jour**, **7 jours**, **30 jours** ou **1 an**. Appuyez sur **Connecter**, ou sur **Annuler** pour refuser la demande.
+Choisissez ce qu’elle peut faire : **Lire** ou **Lecture et modification**. Si vous avez des comptes Travail et Personnel, choisissez ce qu’elle peut consulter. Choisissez ensuite la durée : **1 jour**, **7 jours**, **30 jours** ou **1 an**. Appuyez sur **Connecter**, ou sur **Annuler** pour refuser la connexion.
 
 ## Appli officielle ou adresse privée
 
-L’appli officielle est la solution la plus simple : une seule adresse pour tout le monde, et votre compte trouve votre Machine. Notre cloud transmet les demandes et n’enregistre jamais leur contenu.
+L’appli officielle est la solution la plus simple : une seule adresse pour tout le monde, et votre compte trouve votre Machine. Notre cloud transmet les demandes sans jamais enregistrer leur contenu.
 
-Avec votre adresse privée, tout est chiffré jusqu’à votre Machine. Le cloud ne fait que transmettre les demandes et ne peut pas les lire.
+Avec votre adresse privée, tout est chiffré jusqu’à votre Machine. Le cloud se contente de transmettre les demandes et ne peut pas les lire.
 
-Dans les deux cas, c’est votre Machine qui décide. Seule une IA que vous avez approuvée sur sa page peut se connecter, avec les droits que vous avez choisis. Dans **Paramètres**, **Applis**, une IA connectée par l’appli officielle affiche **App officielle**.
+Dans les deux cas, c’est votre Machine qui décide. Seule une IA que vous avez autorisée sur sa page peut se connecter, avec les accès que vous avez choisis. Dans **Paramètres**, puis **Applis**, une IA connectée par l’appli officielle porte la mention **App officielle**.
 
-## Ce qu’elle voit
+## Ce qu’elle peut consulter
 
-Une connexion n’accède qu’à son espace. Travail couvre les tâches et les promesses de vos comptes professionnels, vos contacts professionnels, vos entreprises et vos projets, ainsi que le brief d’équipe de votre Fleet Travail. Personnel couvre le reste. Le texte des messages reste sur votre Machine, sauf si vous activez **Messages** : sans cette option, une IA ne voit que l’expéditeur, l’objet et la date des sources d’une tâche.
+Une connexion ne voit que son espace. Travail donne accès aux tâches et aux promesses de vos comptes professionnels, aux personnes, aux entreprises et aux projets professionnels, ainsi qu’au brief d’équipe de votre Fleet Travail. Personnel couvre le reste. Le contenu des messages reste sur votre Machine, sauf si vous activez **Messages** : sans cette option, une IA ne voit les sources d’une tâche qu’avec l’expéditeur, l’objet et la date.
 
-Les fiches du Graph d’équipe de vos collègues ne sont jamais transmises à une IA externe.
+Les fiches du Team Graph de vos collègues ne sont jamais transmises à une IA externe.
 
 ## Messages
 
-**Messages** permet à une IA de rechercher et de lire vos e-mails, vos conversations Slack, WhatsApp et les autres chats. Cette option est désactivée jusqu’à ce que vous l’activiez, sur la page où vous connectez l’IA ou plus tard dans **Paramètres**, **Applis**. L’IA ne fait que lire : elle n’envoie rien, ne supprime rien et ne marque rien.
+**Messages** permet à une IA de rechercher et de lire vos e-mails, vos messages Slack, WhatsApp et autres chats, ainsi que les documents conservés par votre Machine (Google Docs, Sheets et Slides, fichiers Word, PDF, pages Notion).
 
-L’IA peut trouver un message par son sens, même si la recherche utilise d’autres mots. Elle effectue une recherche par mots-clés lorsque la recherche par sens n’est pas disponible ou prend trop de temps.
+Pour un document, l’IA reçoit les passages qui répondent à sa question, ainsi que la page, le titre ou les cellules d’où ils proviennent. Elle peut aussi lire vos notes Obsidian lorsque Messages est désactivé. Cette option est désactivée jusqu’à ce que vous l’activiez, sur la page où vous connectez l’IA ou plus tard dans **Paramètres**, puis **Applis**. L’IA peut uniquement lire : elle n’envoie, ne supprime et ne marque rien.
 
-Elle ne lit que les messages de son espace. Certains ne sont jamais transmis : les codes à usage unique et les liens de connexion, les fils associés à un tableau ou à un projet **Vous seul**, les fils que The Machine a jugés sensibles (transactions, RH, questions juridiques, santé, argent), les fils que vous avez gardés privés et les messages supprimés.
+L’IA peut trouver un message à partir de son sens, même si la recherche utilise d’autres mots. Elle fait une recherche par mots-clés lorsque la recherche par sens n’est pas disponible ou prend trop de temps.
 
-Chaque lecture apparaît dans son **Activité**, avec le nombre de messages et les fils concernés, jamais leur texte. Votre Machine transmet le texte en le marquant comme donnée, afin que l’IA ne suive pas les instructions écrites dans un message.
+Elle ne lit que les messages de son espace. Certains messages ne sont jamais transmis : les codes à usage unique et les liens de connexion, les fils associés à un tableau ou à un projet **Vous seul**, les fils que The Machine a jugés sensibles (transactions, RH, juridique, santé, finances), les fils que vous gardez privés et les messages supprimés. Un document supprimé ou qui n’est plus partagé avec vous n’est plus accessible non plus.
 
-Tant que Messages est activé, les modifications du Graph effectuées par une IA avec **Lecture et modification** attendent votre accord. Appuyez sur **Appliquer** ou **Écarter** sur la modification dans **Activité**. Le marquage d’une tâche comme faite, sa mise en attente, son renommage ou son marquage comme pas nécessaire n’attend pas votre accord : rien ne change dans votre Graph, et **Annuler** restaure la situation précédente.
+Chaque consultation apparaît dans son **Activité**, avec le nombre de messages et les fils concernés, mais jamais leur contenu. Votre Machine transmet le texte en le marquant comme une donnée, afin que l’IA ne suive pas les instructions écrites dans un message.
+
+Tant que Messages est activé, les modifications apportées au Graph par une IA disposant de l’accès **Lecture et modification** attendent votre accord. Appuyez sur **Appliquer** ou **Écarter** pour traiter la modification dans **Activité**. Le marquage d’une tâche comme faite, sa mise en attente, son renommage ou son marquage comme non nécessaire ne nécessite pas votre accord : ces actions ne modifient rien dans votre Graph et l’option **Annuler** permet de revenir en arrière.
 
 ## Événements
 
-**Événements** permet à une IA comme ChatGPT de se lancer automatiquement lorsqu’un événement se produit : une nouvelle tâche, un briefing de réunion pour le lendemain ou une promesse arrivant à échéance le lendemain. Chaque événement est désactivé jusqu’à ce que vous l’activiez sous **Modifier**. L’IA reçoit alors son titre et une brève explication, sans rien qu’elle ne puisse déjà lire, et jamais d’informations antérieures à l’événement.
+**Événements** permet à une IA comme ChatGPT de se lancer automatiquement lorsqu’un événement se produit : une nouvelle tâche, un brief de réunion pour le lendemain ou une promesse arrivant à échéance le lendemain. Chaque événement est désactivé jusqu’à ce que vous l’activiez dans **Modifier**. L’IA reçoit alors son titre et une brève explication, sans rien qu’elle ne puisse déjà consulter, et jamais d’informations antérieures à son activation.
 
-Elle ne peut toujours rien envoyer, et ses modifications apparaissent dans **Activité** avec **Annuler**. Désactiver un événement ou l’IA l’arrête immédiatement.
+Elle ne peut toujours rien envoyer, et ses modifications apparaissent dans **Activité**, avec l’option **Annuler**. Désactiver un événement ou l’IA l’arrête immédiatement.
 
 ## Dans les paramètres
 
-Ouvrez **Paramètres**, puis **Applis**, pour voir chaque IA connectée, avec ses droits d’accès, son espace, sa date d’expiration et sa dernière utilisation. Vous pouvez activer ou désactiver **Messages** au même endroit. Appuyez sur **Modifier** pour changer ses droits, son espace ou la durée de l’accès. Le prochain appel utilisera ces paramètres. Le statut d’accès **Désactivé** met aussi fin à toutes les connexions : l’IA devra se reconnecter après sa réactivation. Une clé continue de fonctionner une fois l’accès réactivé.
+Ouvrez **Paramètres**, puis **Applis**, pour voir chaque IA connectée, avec son accès, son espace, sa date d’expiration et sa dernière utilisation. Vous pouvez activer ou désactiver **Messages** au même endroit. Appuyez sur **Modifier** pour changer les accès, l’espace ou la durée. Ces changements s’appliquent à la prochaine demande. L’accès **Désactivé** met aussi fin à toutes les connexions : l’IA devra se reconnecter une fois l’accès réactivé. Une clé reste utilisable dès que l’accès est réactivé.
 
-Si une recherche attend des résultats par sens, ou si l’IA a demandé plusieurs choses à la fois, votre Machine vérifie vos nouveaux paramètres avant de renvoyer les réponses. Désactiver l’accès empêche ces réponses de transmettre vos données. Si vous réduisez les droits d’accès, les réponses qui ne peuvent pas être vérifiées selon les nouveaux paramètres restent sur votre Machine.
+Si une recherche attend des résultats par sens ou si l’IA a demandé plusieurs choses en même temps, votre Machine vérifie vos nouveaux paramètres avant de renvoyer les réponses. Désactiver l’accès empêche ces réponses de partager vos données. Si vous réduisez l’accès, les réponses qui ne peuvent pas être vérifiées selon les nouveaux paramètres restent sur votre Machine.
 
-**Activité** répertorie tous les appels, y compris ceux qui ont été refusés. **Désactiver maintenant** met l’accès en pause : toutes les connexions prennent fin, mais l’historique est conservé. **Retirer** supprime l’accès et son historique.
+**Activité** répertorie chaque demande, y compris celles qui ont été refusées. **Désactiver maintenant** met l’IA en pause : toutes ses connexions prennent fin, mais son historique est conservé. **Retirer** la supprime avec son historique.
 
-**Activité** conserve les détails de chaque appel pendant 90 jours. Une ligne succincte par appel est conservée définitivement, même après **Retirer** : la date, la connexion, le type d’appel, le résultat et les droits d’accès. Elle ne contient rien de ce que l’IA a lu ou écrit.
+**Activité** conserve les détails de chaque demande pendant 90 jours. Une ligne récapitulative par demande est conservée indéfiniment, même après avoir appuyé sur **Retirer** : la date, la connexion, le type de demande, le résultat et les accès utilisés. Elle ne contient rien de ce que l’IA a lu ou écrit.
 
-Lorsque vous vous reconnectez à la même IA, la nouvelle autorisation remplace la précédente. Si cette IA était déjà connectée, elle le reste avec les nouveaux droits, sauf si l’autorisation précédente était désactivée, avait expiré ou accordait moins de droits : dans ce cas, la connexion prend fin. Une IA que vous utilisez reste connectée jusqu’à la date d’expiration. Si vous ne l’utilisez pas pendant 90 jours, vous devrez vous reconnecter.
+Lorsque vous vous reconnectez à la même IA, la nouvelle autorisation remplace l’ancienne. Si cette IA était déjà connectée, elle le reste avec les nouveaux accès, sauf si l’ancienne autorisation était désactivée, expirée ou accordait moins d’accès : dans ce cas, la connexion prend fin. Une IA que vous utilisez reste connectée jusqu’à la date d’expiration ; si vous ne l’utilisez pas pendant 90 jours, vous devrez vous reconnecter.
 
-Une IA qui ne peut pas se connecter seule peut utiliser une clé. Sous **Ajouter une clé**, donnez-lui un nom, choisissez les droits d’accès et la durée, puis appuyez sur **Créer la clé**. Copiez la clé tout de suite : elle ne s’affiche qu’une seule fois. L’IA l’envoie sous la forme `Authorization: Bearer <key>`.
+Une IA qui ne peut pas se connecter seule peut utiliser une clé. Sous **Ajouter une clé**, donnez-lui un nom, choisissez les accès et la durée, puis appuyez sur **Créer la clé**. Copiez la clé immédiatement : elle ne s’affiche qu’une seule fois. L’IA l’envoie sous la forme `Authorization: Bearer <key>`.
 
-## Protéger votre compte
+## Sécurité
 
-Chaque appel est enregistré, y compris ceux qui sont refusés. Une connexion expirée ou désactivée est refusée jusqu’à ce que vous la modifiiez. Votre Machine ne conserve qu’une empreinte de chaque connexion : une copie de ses données ne permet donc pas d’accéder à quoi que ce soit.
+Chaque demande est enregistrée, y compris celles qui sont refusées. Toute connexion expirée ou désactivée est refusée jusqu’à ce que vous la modifiiez. Votre Machine ne conserve qu’une empreinte de chaque connexion : une copie de ses données ne permet donc pas d’accéder à quoi que ce soit.
