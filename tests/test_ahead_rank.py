@@ -106,6 +106,42 @@ class Ranked(Fake):
             self.assertIsNone(self.ranked())
         self.assertEqual(self.ranked(), sid)
 
+    def test_one_ranked_draft_at_a_time_and_never_past_the_concurrency(self):
+        self.app.config['preparation_concurrency'] = 3
+        first = self.card('first', importance='high')
+        second = self.card('second')
+        self.app.note_ahead_open()  # the open window would fill down the list, still one at a time
+        self.assertEqual(self.ranked(), first)
+        self.assertIsNone(self.ranked())  # one queued already
+        calls = []
+        self.app.preparation_step(self.runner(calls))
+        self.assertEqual(self.prep(first)[2], 'running')
+        self.assertIsNone(self.ranked())  # none over a running draft ahead
+        self.assertFalse(self.q('SELECT 1 FROM preparations WHERE suggestion_id=?', second))
+        self.finish(first)
+        self.assertEqual(self.ranked(), second)
+        self.app.config['preparation_concurrency'] = 1
+        third = self.card('third')
+        self.app.preparation_step(self.runner(calls))
+        self.assertIsNone(self.ranked())  # the only slot is taken
+        self.assertFalse(self.q('SELECT 1 FROM preparations WHERE suggestion_id=?', third))
+
+    def test_included_ai_cap_stops_ranked_drafts(self):
+        sid = self.card('task')
+        with (patch('machine.app.ahead_hold.models.included', return_value=True),
+              patch.object(self.app, 'included_budget'),
+              patch.object(self.app, 'included_per_day', return_value=0)):
+            self.assertIsNone(self.ranked())  # its month has no room for drafts
+        with (patch('machine.app.ahead_hold.models.included', return_value=True),
+              patch.object(self.app, 'included_budget'),
+              patch.object(self.app, 'included_per_day', return_value=1)):
+            self.assertEqual(self.ranked(), sid)
+            self.app.preparation_step(self.runner([]))
+            self.finish(sid)
+            self.card('next')
+            self.assertIsNone(self.ranked())  # its one draft for the day is spent
+        self.assertEqual(self.q("SELECT count(*) FROM decisions WHERE choice='prepare_ahead'"), [(1,)])
+
     def test_the_selected_drafts_provider_can_hold_a_start(self):
         sid = self.card('task')
         self.app.model_usage = usage() + [{'provider': 'anthropic', 'windows': [{'label': '5h', 'used': 100}]}]
