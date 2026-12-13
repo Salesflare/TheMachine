@@ -56,4 +56,3 @@ Held-out, 32 questions, no model call:
 The same with embeddings on, apart from time: meaning lifts nothing the words miss here.
 
     python3 evals/doc-passages/run.py --split heldout --wired [--embeddings http://127.0.0.1:8792]
-
