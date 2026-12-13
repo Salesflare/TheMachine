@@ -1576,7 +1576,7 @@ class LinkedInTransport:
         return ['--conversation', action['conversation_id']] if action.get('conversation_id') else ['--profile', action['profile']]
 
     def run(self, action, args, timeout=240, **kwargs):
-        cdp = self.config.get('browser_cdp_url') if args[0] == 'reply' and self.cli(action) == str(LINKEDIN_INBOX) else None
+        cdp = self.config.get('browser_cdp_url') if args[0] in ('reply', 'react') and self.cli(action) == str(LINKEDIN_INBOX) else None
         result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
                                 env=browser_env(self.config, action, 'LINKEDIN_INBOX', extra={'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else None), **kwargs)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
@@ -1637,6 +1637,22 @@ class LinkedInTransport:
             return {'rejected': {'signed-out': 'signed out', 'wrong-mailbox': 'wrong browser account',
                                  'wrong-page': 'browser tab moved'}.get(out.get('code'), 'browser unavailable')}
         return self.outcome(out, job)
+
+    def react(self, action, job, emoji, previous):
+        """The owner's dashboard reaction, through the bundled reader's react command: the reply's lock, tab and
+        mailbox checks, one write, never retried. Busy means nothing was sent."""
+        try:
+            result = self.run(action, ['react', '--conversation', action['conversation_id'], '--message', action['message_id'],
+                                       '--emoji', emoji or previous, *([] if emoji else ['--remove']),
+                                       '--send-id', 'assistant-' + job['id'], '--yes'], timeout=55)
+            out = json.loads(result.stdout or '{}')
+        except LinkedInBusy:
+            return {'rejected': 'busy'}
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return {}  # the process may have lost the response to its one write
+        if out.get('sent') in ('busy', 'not-sent', 'failed'):
+            return {'rejected': out.get('code') or out.get('status') or out['sent']}
+        return {'message_id': action['message_id']} if out.get('sent') == 'sent' else {}
 
     def reconcile(self, action, job):
         result = self.run(action, ['verify', '--send-id', 'assistant-' + job['id']])
