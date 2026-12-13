@@ -480,11 +480,11 @@ def same_signin(accounts, account, store=None):
     def family(a):
         service = a.get('service', 'gmail')
         return 'microsoft' if service in MICROSOFT_SERVICES else 'google' if service in ('gmail', 'calendar') else None
-    email, kind = str(account.get('email') or '').lower(), family(account)
+    email, kind = str(account.get('signin') or account.get('email') or '').lower(), family(account)  # signin: google_api.adopt
     ids = [account['id']]
     if not email or not kind:
         return ids
-    others = [a['id'] for a in accounts if a.get('id') != account['id'] and family(a) == kind and str(a.get('email') or '').lower() == email
+    others = [a['id'] for a in accounts if a.get('id') != account['id'] and family(a) == kind and str(a.get('signin') or a.get('email') or '').lower() == email
               and a.get('transport') == account.get('transport') and a.get('client') == account.get('client')]
     if others and store is not None:
         with store.connect() as db:

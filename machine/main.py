@@ -15,6 +15,7 @@ import check_now
 from corrections_app import CorrectionsApp
 import fleet
 import fleet_reviews
+import google_api
 from gbrain_app import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
@@ -218,6 +219,18 @@ def heal_timezone(config, config_path=None):
             LOG.warning('timezone not saved as %s: %s', found, error)
 
 
+def upgrade_accounts(config, config_path=None):
+    """A Gmail or Calendar account kept with the earlier `mailbox` field in today's form (google_api.upgrade), in
+    config.json too, so every reader of the file sees the same addresses."""
+    before = json.dumps(config.get('accounts'))
+    if json.dumps(google_api.upgrade(config).get('accounts')) != before and config_path:
+        import onboarding
+        try:
+            onboarding.save(config_path, onboarding.load(config_path), by='system')  # load upgrades it
+        except (OSError, ValueError, onboarding.SetupError) as error:
+            LOG.warning('accounts not saved in their new form: %s', type(error).__name__)
+
+
 class App(*APP_MIXINS):
     # action name -> method, from the mixins' ACTIONS; App.action calls it as method(name, args, owner_dashboard). Who
     # may call an action is still the reviewed sets above (OWNER_ACTIONS, DASHBOARD_ACTIONS, SUPPORT_ACTIONS, ...).
@@ -228,6 +241,7 @@ class App(*APP_MIXINS):
 
     def __init__(self, config, config_path=None):
         heal_timezone(config, config_path)
+        upgrade_accounts(config, config_path)
         set_timezone(config.get('timezone'))
         locale_prefs.configure(config)
         try:

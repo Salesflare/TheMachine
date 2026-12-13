@@ -82,7 +82,7 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
                 'team_id': 'T00000000', 'user_id': 'U00000000', 'node_id': 'replace-with-your-openclaw-node-id',
                 'identity_sha256': ('sha256-of-your-linked-whatsapp-jid', 'sha256-of-your-telegram-user-id', 'sha256-of-your-linked-signal-number')}
 # Per-account identity: never copied when a new account starts from one you already have.
-IDENTITY = {'id', 'email', 'mailbox', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
+IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
             'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
             'scope_check', 'workspace', 'member_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
@@ -728,7 +728,7 @@ def discover(config):
 
 def load(path):
     try:
-        return json.loads(Path(path).read_text())
+        return google_api.upgrade(json.loads(Path(path).read_text()))  # an address kept as mailbox before (google_api.upgrade)
     except OSError as error:
         raise SetupError(f'Cannot read {path}: {error.strerror}', 'run ./install.sh first') from None
     except ValueError as error:
@@ -934,10 +934,10 @@ from work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL
 
 def same_signin(config, account):
     """The accounts that share this one's sign-in (its address: Gmail and Calendar of one Google account), itself included."""
-    email = str(account.get('email') or account.get('handle') or '').strip().lower()
+    email = str(account.get('signin') or account.get('email') or account.get('handle') or '').strip().lower()  # signin: google_api.adopt
     if '@' not in email:
         return [account]
-    return [a for a in config.get('accounts', []) if a is account or 'shop' not in (a.get('service'), account.get('service')) and str(a.get('email') or a.get('handle') or '').strip().lower() == email]
+    return [a for a in config.get('accounts', []) if a is account or 'shop' not in (a.get('service'), account.get('service')) and str(a.get('signin') or a.get('email') or a.get('handle') or '').strip().lower() == email]
 
 
 def set_boundary(config_path, account_id, boundary):
@@ -1177,7 +1177,7 @@ def check(config, account):
                 return 'source_check_unavailable'
         return None
     except a.SourceError as error:
-        return google_api.recheck(config, account, str(error), check)  # a changed Gmail address: learn_mailbox
+        return google_api.recheck(config, account, error)  # another Gmail address than the sign-in's: adopt
     except (OSError, KeyError, TypeError, ValueError) as error:
         return 'setup_incomplete:' + type(error).__name__
 
@@ -2425,7 +2425,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     config.setdefault('credentials', {})[provider + '-broker'] = device_token  # its own device token, as for the Network
     tid = str(grant.get('tid') or '').lower() if provider == 'microsoft' else ''
     tid = tid if TENANT_ID.fullmatch(tid) else ''
-    same = [a for a in config.get('accounts', []) if str(a.get('email', '')).lower() == email and a.get('boundary')]
+    same = [a for a in config.get('accounts', []) if str(a.get('signin') or a.get('email', '')).lower() == email and a.get('boundary')]
     if same or provider not in ('google', 'microsoft'):
         boundary = same[0]['boundary'] if same else boundary_label(company_of(email) or ('work' if provider in ('zoom', 'google_meet', 'salesforce') else 'personal'))
         doubt = False
@@ -2440,7 +2440,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     checked = []
     try:
         for service in GRANT_SERVICES[provider]:
-            account = next((a for a in config.get('accounts', []) if a.get('service') == service and str(a.get('email', '')).lower() == email), None)
+            account = google_api.signed_in(config.get('accounts'), service, email)  # by its sign-in: an adopted Gmail address stays
             if account is None:
                 account = new_account(config, service, ui=AnswersUI({'part of your life': boundary, 'company': boundary, 'sign-in': email,
                                                                      'address': email}))
@@ -2448,7 +2448,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
                 account.update({} if service in BOTH else {'boundary_by': 'guess'})  # guessed from the address (a task app: nothing to set)
                 if doubt:
                     account['scope_check'] = True
-            account = {**account, 'email': email, 'transport': 'broker'}
+            account = {**account, 'email': account.get('email') if account.get('signin') else email, 'transport': 'broker'}
             for kept in ('client', 'credential', 'credential_variable'):
                 account.pop(kept, None)  # gog's client, or a token pasted before: the sign-in reads it now
             if service in ('calendar', 'outlook_calendar'):

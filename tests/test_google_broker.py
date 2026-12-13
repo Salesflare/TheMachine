@@ -164,66 +164,106 @@ class Broker(unittest.TestCase):
             self.fake.google[primary] = (200, {'id': spelling})
             self.assertIsNone(onboarding.check(self.config, gmail), spelling)
             self.assertIsNone(onboarding.check(self.config, calendar), spelling)
-        for other in ('alexsample2@gmail.com', 'alexsample@example.com'):
+        app = onboarding.assistant()
+        for other in ('alexsample2@gmail.com', 'alexsample@example.com'):  # a read after connect: another mailbox fails
             self.fake.google[profile] = (200, {'emailAddress': other, 'historyId': '7'})
             self.fake.google[primary] = (200, {'id': other})
-            self.assertEqual(onboarding.check(self.config, gmail), 'account_identity_mismatch_no_signin', other)
-            self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch_no_signin', other)
+            for source, account in ((app.Gmail, gmail), (app.Calendar, calendar)):
+                with self.assertRaisesRegex(sources.SourceError, 'account_identity_mismatch'):
+                    source(self.config, account).profile()
         self.assertFalse(google_api.same_mailbox('a.lex@acme.test', 'alex@acme.test'))  # dots matter outside Gmail
 
     PROFILE = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
-    SEND_AS = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs'
     PRIMARY = 'https://www.googleapis.com/calendar/v3/calendars/primary'
 
-    def renamed(self, token_sub, aliases):
-        """A sign-in named old.name@gmail.com whose token opens newname@gmail.com: the broker recorded sub '111' from the
-        sign-in's ID token; the token belongs to `token_sub`; that mailbox lists `aliases` as send-as."""
+    def other_address(self, broker_sub='111', token_sub='111'):
+        """A sign-in named login@acme.test (a Google account made with a non-Gmail login, or an old Gmail name) whose
+        token opens the mailbox alex.new@gmail.com."""
         self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
-        self.fake.sub = '111'
-        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'NewName@gmail.com', 'historyId': '7'})
-        self.fake.google[self.PRIMARY] = (200, {'id': 'newname@gmail.com'})
-        self.fake.google[google_api.TOKENINFO] = (200, {'sub': token_sub, 'scope': 'https://www.googleapis.com/auth/gmail.readonly'})
-        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com', 'isPrimary': True}, *aliases]})
-        gmail = {**self.account, 'email': 'old.name@gmail.com'}
+        self.fake.sub = broker_sub
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'Alex.New@gmail.com', 'historyId': '7'})
+        self.fake.google[self.PRIMARY] = (200, {'id': 'alex.new@gmail.com'})
+        self.fake.google[google_api.TOKENINFO] = (200, {'sub': token_sub} if token_sub else {'scope': 'x'})
+        gmail = {**self.account, 'email': 'login@acme.test'}
         return gmail, {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
 
-    def test_a_renamed_gmail_address_connects_with_the_mailbox_of_the_same_google_account(self):
-        """Gmail lets an owner change their address and keeps the old one on the account; Google's sign-in can still
-        name it by the old one. The connect learns the new address as `mailbox` (Gmail, primary calendar and send checks
-        then accept it), and later reads still refuse any other mailbox."""
-        for account in self.renamed('111', [{'sendAsEmail': 'Old.Name@gmail.com'}]):
+    def test_a_login_address_other_than_the_gmail_address_connects_with_gmail_s_own_address(self):
+        """The token our broker hands out for the sign-in identifies the mailbox: Gmail's own address becomes the
+        account's email, the sign-in's address is kept as `signin` for the broker and mail_grants, and stays the owner's."""
+        import own_addresses
+        for account in self.other_address():
             connected = dict(account)
             self.assertIsNone(onboarding.check(self.config, connected))
-            self.assertEqual(connected['mailbox'], 'newname@gmail.com')
-        self.assertTrue(google_api.is_account_mailbox('old.name@gmail.com', connected))
-        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'someone@gmail.com', 'historyId': '7'})
-        self.assertEqual(onboarding.check(self.config, {**account, 'service': 'gmail', 'mailbox': 'newname@gmail.com'}), 'account_identity_mismatch')
+            self.assertEqual((connected['email'], connected['signin']), ('alex.new@gmail.com', 'login@acme.test'))
+            self.assertEqual(connected['boundary'], 'work:Acme')  # its Work or Personal area stays
+        asked = [c[3]['email'] for c in self.fake.calls if c[1] == BROKER]
+        self.assertEqual(set(asked), {'login@acme.test'})  # every token asked for by the sign-in's address
+        self.assertEqual(google_api.signin(connected), 'login@acme.test')
+        self.assertEqual(onboarding.IDENTITY >= {'signin'}, True)  # never copied to a new account
+        mine = own_addresses.primaries({'accounts': [{**connected, 'service': 'gmail'}]})
+        self.assertEqual(set(mine), {'alex.new@gmail.com', 'login@acme.test'})
+        for unknown in ((None, '111'), ('111', None)):  # no sub at the broker, or Google names none: accepted
+            gmail, _ = self.other_address(*unknown)
+            self.assertIsNone(onboarding.check(self.config, gmail), unknown)
+            self.assertEqual(gmail['email'], 'alex.new@gmail.com')
 
-    def test_another_google_account_that_lists_the_sign_in_address_as_send_as_is_refused(self):
-        """Two distinct Google accounts: the token opens another account's mailbox, which lists the sign-in address as a
-        verified send-as. Its sub isn't the sign-in's: refused, nothing learned."""
-        for account in self.renamed('222', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'accepted'}]):
+    def test_another_google_account_than_the_sign_in_s_is_refused(self):
+        """The broker recorded the sign-in's Google account id and tokeninfo names another: a real mix-up, refused."""
+        for account in self.other_address(token_sub='222'):
             refused = dict(account)
             self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch_account')
-            self.assertNotIn('mailbox', refused)
+            self.assertEqual((refused['email'], refused.get('signin')), ('login@acme.test', None))
 
-    def test_no_recorded_sign_in_an_unverified_alias_or_no_alias_learns_nothing(self):
-        gmail, _ = self.renamed('111', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'pending'}])
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_send')  # pending send-as
-        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com', 'isPrimary': True}]})
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_no_send')  # no tie at all
-        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'old.name@gmail.com'}]})
-        self.fake.sub = None  # a broker that recorded no sign-in id (an older control plane): fails closed
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_no_signin')
-        self.fake.sub = '111'
-        self.fake.google[google_api.TOKENINFO] = (400, None)  # Google doesn't say whose token it is
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_unreadable')
-        self.fake.google[google_api.TOKENINFO] = (200, {'scope': 'x'})  # Google answers without an account id
-        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch_empty')
-        self.assertTrue(set(google_api.MISMATCH_WHY) >= {'no_signin', 'unreadable', 'empty', 'account', 'send', 'no_send'})
-        self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'transport': 'gog'}))  # only through the broker
+    def test_after_the_address_is_adopted_a_token_for_another_mailbox_is_still_refused(self):
+        gmail, calendar = self.other_address()
+        for account in (gmail, calendar):
+            self.assertIsNone(onboarding.check(self.config, account))
+        app = onboarding.assistant()
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'someone@gmail.com', 'historyId': '7'})
+        self.fake.google[self.PRIMARY] = (200, {'id': 'someone@gmail.com'})
+        for source, account in ((app.Gmail, gmail), (app.Calendar, calendar)):
+            with self.assertRaisesRegex(sources.SourceError, 'account_identity_mismatch'):
+                source(self.config, account).profile()
+            # and a connect check again adopts nothing more: the address was adopted once
+            self.assertEqual(onboarding.check(self.config, dict(account)), 'account_identity_mismatch')
+        self.assertFalse(google_api.adopt(self.config, {**gmail, 'signin': None, 'transport': 'gog'}, google_api.mismatch('a@b.example')))  # broker only
         tokeninfo = [c for c in self.fake.calls if c[1] == google_api.TOKENINFO]
         self.assertTrue(tokeninfo and all(c[0] == 'POST' and 'access' not in c[1] for c in tokeninfo))  # token in the body only
+
+
+    def test_the_connect_reads_gmail_s_profile_once(self):
+        gmail, _ = self.other_address()
+        self.assertIsNone(onboarding.check(self.config, gmail))
+        self.assertEqual(len([c for c in self.fake.calls if c[1] == self.PROFILE]), 1)  # adopted from the read that refused
+
+    def test_an_account_kept_with_the_earlier_mailbox_field_takes_today_s_form_on_load(self):
+        """#2961 kept Gmail's address as `mailbox` beside the sign-in's `email`: loaded, it becomes email and signin, its
+        id and settings kept, so Gmail, Calendar and the send check read it as before, in config.json too."""
+        import tempfile
+        from pathlib import Path
+        import machine.main
+        gmail = {**self.account, 'email': 'login@acme.test', 'mailbox': 'alex.new@gmail.com', 'exclusions': {'senders': ['x@y.test']}}
+        calendar = {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'config.json'
+            path.write_text(json.dumps({**self.config, 'accounts': [gmail, calendar]}))
+            loaded = onboarding.load(path)['accounts']
+            self.assertEqual([(x['id'], x['email'], x['signin'], 'mailbox' in x, x['exclusions']) for x in loaded],
+                             [(x['id'], 'alex.new@gmail.com', 'login@acme.test', False, gmail['exclusions']) for x in (gmail, calendar)])
+            config = json.loads(path.read_text())
+            machine.main.upgrade_accounts(config, path)
+            self.assertEqual(json.loads(path.read_text())['accounts'], loaded)
+            self.assertEqual(config['accounts'], loaded)
+        self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'alex.new@gmail.com', 'historyId': '7'})
+        self.fake.google[self.PRIMARY] = (200, {'id': 'alex.new@gmail.com'})
+        app = onboarding.assistant()
+        for source, account in ((app.Gmail, loaded[0]), (app.Calendar, loaded[1])):
+            source(self.config, account).profile()  # no refusal
+        self.fake.granted.add('https://www.googleapis.com/auth/gmail.send')
+        email = n.EmailTransport({**self.config, 'accounts': loaded}, sources.credential, sources.gog_read)
+        email.preflight({'kind': 'email', 'account_id': loaded[0]['id'], 'from': 'alex.new@gmail.com'})  # and sends as before
+        self.assertEqual({c[3]['email'] for c in self.fake.calls if c[1] == BROKER}, {'login@acme.test'})
 
 
 if __name__ == '__main__':

@@ -144,7 +144,7 @@ class Source:
                 return url, before['mail_thread']
             thread = parts.fragment.rpartition('/')[2]
             mail = next((a for a in self.config.get('accounts', []) if a.get('service') == 'gmail' and not a.get('shared')
-                         and str(a.get('email') or '').lower() == self.signin['email']), None)
+                         and self.signin['email'] in (str(a.get('email') or '').lower(), str(a.get('signin') or '').lower())), None)
             if not mail or not GMAIL_THREAD.fullmatch(thread):
                 return url, None
             # A Gmail thread's id is its first message's id: the mail the task was made from, or the thread it started
