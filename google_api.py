@@ -246,7 +246,7 @@ TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo'
 
 def token_subject(access, timeout=20):
     """The stable Google account id (`sub`) an access token belongs to, from Google's tokeninfo (the token in a POST
-    body, never in a URL); None when Google doesn't say."""
+    body, never in a URL); '' when Google answered without one, None when it didn't answer."""
     request = urllib.request.Request(TOKENINFO, data=urllib.parse.urlencode({'access_token': access}).encode(), method='POST',
                                      headers={'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'})
     try:
@@ -257,7 +257,7 @@ def token_subject(access, timeout=20):
         return None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, AttributeError, http.client.HTTPException):
         return None
-    return str(subject) if subject else None
+    return str(subject) if subject else ''
 
 
 def learn_mailbox(config, account):
@@ -266,26 +266,46 @@ def learn_mailbox(config, account):
     its `sub` (tokeninfo) is the one the broker recorded from that sign-in's ID token, and (2) that mailbox lists the
     sign-in address as a verified address: `accepted`, or no verificationStatus at all, which Gmail gives only the
     account's own addresses, never a custom From (Gmail keeps an old address that way after a change).
-    Otherwise it is someone else's mailbox and nothing is learned. True when it learned one; the connect checks again."""
+    Otherwise it is someone else's mailbox and nothing is learned. True when it learned one (the connect checks again);
+    else why not, content-free (MISMATCH_WHY), or '' where it doesn't apply."""
     if account.get('transport') != 'broker' or account.get('service') not in ('gmail', 'calendar') or account.get('mailbox'):
-        return False
+        return ''
     import sources
     read = 'https://www.googleapis.com/auth/gmail.readonly'
     try:
         signed_in = _broker(config, sources.credential, {'email': account['email']}).get('sub')
-        if not signed_in or token_subject(token(config, sources.credential, account, read)) != str(signed_in):
-            return False
+        if not signed_in:
+            return 'no_signin'
+        subject = token_subject(token(config, sources.credential, account, read))
+        if subject != str(signed_in):
+            return 'unreadable' if subject is None else 'empty' if not subject else 'account'
         found = str(call(config, sources.credential, account, 'gmail.users.getProfile', {'userId': 'me'}, read).get('emailAddress') or '')
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[a-z]{2,}', found.strip().lower()) or same_mailbox(found, account.get('email')):
-            return False
+            return 'invalid'
         aliases = call(config, sources.credential, account, 'gmail.users.settings.sendAs.list', {'userId': 'me'}, read).get('sendAs') or ()
     except BrokerError:
-        return False
+        return 'read'
     if not any(same_mailbox(entry.get('sendAsEmail'), account.get('email')) and entry.get('verificationStatus', 'accepted') == 'accepted'
                for entry in aliases if isinstance(entry, dict)):
-        return False
+        return 'send' if any(same_mailbox(e.get('sendAsEmail'), account.get('email')) for e in aliases if isinstance(e, dict)) else 'no_send'
     account['mailbox'] = found.strip().lower()
     return True
+
+
+# Why learn_mailbox learned nothing, appended to account_identity_mismatch: the broker recorded no sign-in id
+# (no_signin); tokeninfo didn't answer (unreadable) or named no account (empty) or another account (account); Gmail's
+# profile named no address or the sign-in's own (invalid); a read failed (read); the sign-in address is a send-as but
+# not verified (send) or not one at all (no_send).
+MISMATCH_WHY = ('no_signin', 'unreadable', 'empty', 'account', 'invalid', 'read', 'send', 'no_send')
+
+
+def recheck(config, account, error, check):
+    """onboarding.check's answer after a refusal: on account_identity_mismatch, checked again once learn_mailbox learned
+    the mailbox, else the code with why it learned nothing (account_identity_mismatch_send)."""
+    if error != 'account_identity_mismatch':
+        return error
+    learned = learn_mailbox(config, account)
+    return check(config, account) if learned is True else error + ('_' + learned if learned else '')
 
 
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,

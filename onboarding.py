@@ -1177,7 +1177,7 @@ def check(config, account):
                 return 'source_check_unavailable'
         return None
     except a.SourceError as error:
-        return check(config, account) if str(error) == 'account_identity_mismatch' and google_api.learn_mailbox(config, account) else str(error)  # a changed Gmail address
+        return google_api.recheck(config, account, str(error), check)  # a changed Gmail address: learn_mailbox
     except (OSError, KeyError, TypeError, ValueError) as error:
         return 'setup_incomplete:' + type(error).__name__
 
