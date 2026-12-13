@@ -908,6 +908,12 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('"MachineWearTalk"', host)
         self.assertIn('originOf(sourceOrigin.toString()) != origin', host)
         self.assertIn('!isMainFrame', host)
+        # The app answers one address only, on the saved origin: the page's AudioWorklet script, the same as the bridge's
+        self.assertIn('url.path != WORKLET_PATH || originOf(url.toString()) != origin', host)
+        assets = MOBILE / 'android/app/src/main/assets'
+        self.assertIn("const WORKLET_PATH = '/__machine-wear-talk-audio.js';", (assets / 'wear-talk-bridge.js').read_text())
+        self.assertIn('WORKLET_PATH = "/__machine-wear-talk-audio.js"', host)
+        self.assertIn("registerProcessor('wear-talk-down'", (assets / 'wear-talk-audio.js').read_text())
 
         # Watch Talk mic opens strictly while Live and unmuted, and never stores Talk audio on disk
         self.assertIn('state is LiveTalkUiState.Live && !state.muted', (self.WEAR_SRC / 'LiveTalkState.kt').read_text())

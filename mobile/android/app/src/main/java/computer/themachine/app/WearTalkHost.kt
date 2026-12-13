@@ -12,6 +12,7 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,6 +23,7 @@ import androidx.webkit.WebViewFeature
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ArrayBlockingQueue
@@ -150,14 +152,25 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     close()
                     return
                 }
-                val source = loadBridgeScript()
-                if (source.isEmpty()) {
+                val source = loadAsset(BRIDGE_ASSET)
+                val audio = loadAsset(AUDIO_ASSET)
+                if (source.isEmpty() || audio.isEmpty()) {
                     callbacks?.onError("Talk live couldn't start on this phone.")
                     close()
                     return
                 }
                 val quotedBase = JSONObject.quote(machineUrl)
-                view.evaluateJavascript("($source)($quotedBase);", null)
+                view.evaluateJavascript("$audio\n;($source)($quotedBase);", null)
+            }
+
+            // The page's AudioWorklet loads the shared audio script from the Machine's own origin (its page policy
+            // loads scripts from there only): this one address is answered from the app, never the network
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url ?: return null
+                if (request.method != "GET" || url.path != WORKLET_PATH || originOf(url.toString()) != origin) return null
+                val audio = loadAsset(AUDIO_ASSET)
+                if (audio.isEmpty()) return null
+                return WebResourceResponse("text/javascript", "utf-8", ByteArrayInputStream(audio.toByteArray(StandardCharsets.UTF_8)))
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -343,8 +356,8 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         }
     }
 
-    private fun loadBridgeScript(): String = runCatching {
-        app.assets.open("wear-talk-bridge.js").use { input ->
+    private fun loadAsset(name: String): String = runCatching {
+        app.assets.open(name).use { input ->
             val out = ByteArrayOutputStream()
             val buf = ByteArray(8192)
             while (true) {
@@ -360,6 +373,11 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val RELEASE_WAIT_MS = 3_000L
         private const val AUDIO_QUEUE = 50
+        private const val BRIDGE_ASSET = "wear-talk-bridge.js"
+        private const val AUDIO_ASSET = "wear-talk-audio.js"
+
+        /** Where the page's AudioWorklet loads [AUDIO_ASSET] (wear-talk-bridge.js WORKLET_PATH). */
+        internal const val WORKLET_PATH = "/__machine-wear-talk-audio.js"
 
         internal fun originOf(url: String?): String? {
             if (url.isNullOrBlank()) return null

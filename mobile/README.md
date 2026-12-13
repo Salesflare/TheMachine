@@ -319,15 +319,16 @@ the Machine directly and never holding Machine credentials.
 
 - **Phone bridge** (`WearBridgeService.kt`, `WearBridgeLogic.kt`, `WearMachineClient.kt`, `WearAudioStore.kt`,
   `WearSync.kt`, `WearSyncJob.kt`, `WearTalkProtocol.kt`, `WearTalkSessionLogic.kt`, `WearTalkHost.kt`,
-  `assets/wear-talk-bridge.js`): handles full-duplex live Talk over `ChannelClient` (`/machine/wear/talk/audio/<session>`)
-  by hosting the dashboard's real `talkStart` WebRTC session inside a dedicated offscreen WebView strictly pinned to the
-  saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz mono PCM16 20 ms frames over Web Audio
-  and `MachineWearTalk` `ArrayBuffer` messages, reusing the Machine's exact `talk_live.py` confirmation/readback/Undo
-  rules without adding any new send path). While it carries a Talk the phone app runs `WearTalkForeground`, a quiet
-  foreground service so Android doesn't slow or freeze its audio with the screen locked: type `shortService` on
-  Android 14+ (no permission or Play declaration of its own; about 3 minutes, renewed by the watch's
-  `/machine/wear/talk/keep` message every 2 minutes, which Android allows inside `WearBridgeService`'s callback),
-  untyped below. It also handles `/machine/wear/decide` (`done` and `snooze` only, using
+  `assets/wear-talk-bridge.js`, `assets/wear-talk-audio.js`): handles full-duplex live Talk over `ChannelClient`
+  (`/machine/wear/talk/audio/<session>`) by hosting the dashboard's real `talkStart` WebRTC session inside a dedicated
+  offscreen WebView strictly pinned to the saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz
+  mono PCM16 frames over `MachineWearTalk` `ArrayBuffer` messages and Web Audio, which runs in an AudioWorklet off the
+  page's main thread: the app answers its one script address on the Machine's origin from `wear-talk-audio.js`;
+  reusing the Machine's exact `talk_live.py` confirmation/readback/Undo rules without adding any new send path). While
+  it carries a Talk the phone app runs `WearTalkForeground`, a quiet foreground service so Android doesn't slow or
+  freeze its audio with the screen locked: type `shortService` on Android 14+ (no permission or Play declaration of
+  its own; about 3 minutes, renewed by the watch's `/machine/wear/talk/keep` message every 2 minutes, which Android
+  allows inside `WearBridgeService`'s callback), untyped below. It also handles `/machine/wear/decide` (`done` and `snooze` only, using
   `NotificationActions.decide`; acks say done, refused or transient so the watch keeps transient ones under the same
   decision id), `/machine/wear/refresh` (`wear_todos`), and chunked meeting audio streams
   (`/machine/wear/meeting/chunk/<pairing>/<session>/<seq>` -> `wear_meeting_chunk`, then `wear_meeting_finish`;
