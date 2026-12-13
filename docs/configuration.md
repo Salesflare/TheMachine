@@ -119,6 +119,7 @@
 | `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
 | `linkedin_reactions` | off | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
+| `skill_reads` | off | [One-call reads](skills.md#one-call-reads): a skill's message searches that its runs made the same way on three to-dos that went to Done, tested on those to-dos, are made by the Machine in one call for the next run of that skill; read-only, and the run reads as usual when they don't fit |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |
 | `todo_scope` | `all` | The To-dos filter the dashboard opens on: `all`, `work` or `personal` |

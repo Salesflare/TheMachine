@@ -223,6 +223,13 @@ class RunReads:
         with self.lock:
             self._ids(run).update(self._read(v) for v in views if not v.get('body_offset') and not v.get('body_matched'))
 
+    def unmark(self, run, views):
+        """Events a result read but never showed after all (one-call reads over their size): not read."""
+        if not run:
+            return
+        with self.lock:
+            self._ids(run).difference_update(self._read(v) for v in views)
+
     def before(self, run, keys):
         """Of these keys (tuples: a history page, a Slack message listed), the ones this run got before; all are marked
         now. Empty without a run."""

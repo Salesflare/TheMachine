@@ -383,7 +383,8 @@ OTHER_WRITERS = {
     'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'crm.py', 'crm_import.py'},
     'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
-                    'evals/learning-channels/run.py'},  # the eval's made-up Machine: the people its owner knows
+                    'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
+                    'evals/skill-reads/run.py'},  # and the organizations its made-up to-dos are about
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},

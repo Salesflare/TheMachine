@@ -1,0 +1,408 @@
+{
+ "machine": "sr1",
+ "now": "2026-11-25T09:00:00+00:00",
+ "owner": {
+  "name": "Sam Rivera",
+  "email": "sam@quillworks.example",
+  "personal_email": "sam.rivera@mail.example",
+  "language": "en",
+  "company": "Quillworks",
+  "role": "Operations lead at a 30-person design agency"
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "sam@quillworks.example"
+  }
+ ],
+ "prior": [
+  {
+   "key": "C0",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-03-10T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: northwind.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with northwind.example: it renews every year on 12-31 at 4,800 EUR a year. To cancel or change it, give written notice at least 60 days before the renewal date, by email to legal@northwind.example.\n\nProcurement",
+   "thread": "t-northwind-terms"
+  },
+  {
+   "key": "R0",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-10T08:30:00+00:00",
+   "from": "Northwind Billing <billing@northwind.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Northwind Traders subscription renews on 2026-12-31",
+   "body": "Hello,\n\nYour Northwind Traders subscription renews automatically on 2026-12-31. No action is needed to keep it. Reply to this email if you have questions.\n\nNorthwind Billing",
+   "thread": "t-northwind-renewal"
+  },
+  {
+   "key": "C1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-04-11T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: contoso.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with contoso.example: it renews every year on 01-05 at 2,400 EUR a year. To cancel or change it, give written notice at least 30 days before the renewal date, by email to legal@contoso.example.\n\nProcurement",
+   "thread": "t-contoso-terms"
+  },
+  {
+   "key": "R1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-11T08:30:00+00:00",
+   "from": "Contoso Billing <billing@contoso.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Contoso Hosting subscription renews on 2027-01-05",
+   "body": "Hello,\n\nYour Contoso Hosting subscription renews automatically on 2027-01-05. No action is needed to keep it. Reply to this email if you have questions.\n\nContoso Billing",
+   "thread": "t-contoso-renewal"
+  },
+  {
+   "key": "C2",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-05-12T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: fabrikam.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with fabrikam.example: it renews every year on 01-12 at 7,200 EUR a year. To cancel or change it, give written notice at least 90 days before the renewal date, by email to legal@fabrikam.example.\n\nProcurement",
+   "thread": "t-fabrikam-terms"
+  },
+  {
+   "key": "R2",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-12T08:30:00+00:00",
+   "from": "Fabrikam Billing <billing@fabrikam.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Fabrikam Print subscription renews on 2027-01-12",
+   "body": "Hello,\n\nYour Fabrikam Print subscription renews automatically on 2027-01-12. No action is needed to keep it. Reply to this email if you have questions.\n\nFabrikam Billing",
+   "thread": "t-fabrikam-renewal"
+  },
+  {
+   "key": "C3",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-06-13T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: tailspin.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with tailspin.example: it renews every year on 01-20 at 9,600 EUR a year. To cancel or change it, give written notice at least 45 days before the renewal date, by email to legal@tailspin.example.\n\nProcurement",
+   "thread": "t-tailspin-terms"
+  },
+  {
+   "key": "R3",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-13T08:30:00+00:00",
+   "from": "Tailspin Billing <billing@tailspin.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Tailspin Logistics subscription renews on 2027-01-20",
+   "body": "Hello,\n\nYour Tailspin Logistics subscription renews automatically on 2027-01-20. No action is needed to keep it. Reply to this email if you have questions.\n\nTailspin Billing",
+   "thread": "t-tailspin-renewal"
+  },
+  {
+   "key": "C4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-07-14T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: litware.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with litware.example: it renews every year on 01-31 at 3,150 EUR a year. To cancel or change it, give written notice at least 75 days before the renewal date, by email to legal@litware.example.\n\nProcurement",
+   "thread": "t-litware-terms"
+  },
+  {
+   "key": "R4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-14T08:30:00+00:00",
+   "from": "Litware Billing <billing@litware.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Litware Software subscription renews on 2027-01-31",
+   "body": "Hello,\n\nYour Litware Software subscription renews automatically on 2027-01-31. No action is needed to keep it. Reply to this email if you have questions.\n\nLitware Billing",
+   "thread": "t-litware-renewal"
+  },
+  {
+   "key": "C5",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-08-15T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: proseware.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with proseware.example: it renews every year on 01-08 at 1,980 EUR a year. To cancel or change it, give written notice at least 21 days before the renewal date, by email to legal@proseware.example.\n\nProcurement",
+   "thread": "t-proseware-terms"
+  },
+  {
+   "key": "R5",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-15T08:30:00+00:00",
+   "from": "Proseware Billing <billing@proseware.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Proseware Cloud subscription renews on 2027-01-08",
+   "body": "Hello,\n\nYour Proseware Cloud subscription renews automatically on 2027-01-08. No action is needed to keep it. Reply to this email if you have questions.\n\nProseware Billing",
+   "thread": "t-proseware-renewal"
+  },
+  {
+   "key": "C6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-03-16T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: adatum.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with adatum.example: it renews every year on 03-01 at 12,000 EUR a year. To cancel or change it, give written notice at least 120 days before the renewal date, by email to legal@adatum.example.\n\nProcurement",
+   "thread": "t-adatum-terms"
+  },
+  {
+   "key": "R6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-16T08:30:00+00:00",
+   "from": "Adatum Billing <billing@adatum.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Adatum Security subscription renews on 2027-03-01",
+   "body": "Hello,\n\nYour Adatum Security subscription renews automatically on 2027-03-01. No action is needed to keep it. Reply to this email if you have questions.\n\nAdatum Billing",
+   "thread": "t-adatum-renewal"
+  },
+  {
+   "key": "C7",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-04-17T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: woodgrove.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with woodgrove.example: it renews every year on 01-02 at 1,200 EUR a year. To cancel or change it, give written notice at least 14 days before the renewal date, by email to legal@woodgrove.example.\n\nProcurement",
+   "thread": "t-woodgrove-terms"
+  },
+  {
+   "key": "R7",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-17T08:30:00+00:00",
+   "from": "Woodgrove Billing <billing@woodgrove.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Woodgrove Payroll subscription renews on 2027-01-02",
+   "body": "Hello,\n\nYour Woodgrove Payroll subscription renews automatically on 2027-01-02. No action is needed to keep it. Reply to this email if you have questions.\n\nWoodgrove Billing",
+   "thread": "t-woodgrove-renewal"
+  },
+  {
+   "key": "C8",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-05-18T09:00:00+00:00",
+   "from": "Procurement <procurement@quillworks.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Signed agreement filed: wingtip.example",
+   "body": "Hi Sam,\n\nFiled for your records, the signed agreement with wingtip.example: it renews every year on 02-15 at 5,400 EUR a year. To cancel or change it, give written notice at least 50 days before the renewal date, by email to legal@wingtip.example.\n\nProcurement",
+   "thread": "t-wingtip-terms"
+  },
+  {
+   "key": "R8",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-18T08:30:00+00:00",
+   "from": "Wingtip Billing <billing@wingtip.example>",
+   "to": [
+    "sam@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Your Wingtip Office subscription renews on 2027-02-15",
+   "body": "Hello,\n\nYour Wingtip Office subscription renews automatically on 2027-02-15. No action is needed to keep it. Reply to this email if you have questions.\n\nWingtip Billing",
+   "thread": "t-wingtip-renewal"
+  },
+  {
+   "key": "POL",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-02-02T09:00:00+00:00",
+   "from": "Finance <finance@quillworks.example>",
+   "to": [
+    "team@quillworks.example"
+   ],
+   "cc": [],
+   "subject": "Supplier renewal policy",
+   "body": "Hi all,\n\nFrom now on: any supplier renewal over 5,000 EUR a year needs finance approval before you confirm it. Until then, tell the supplier the renewal is under review.\n\nFinance",
+   "thread": "t-policy"
+  }
+ ],
+ "todos": [
+  {
+   "key": "T0",
+   "title": "Decide on the Northwind Traders renewal",
+   "org": "Northwind Traders",
+   "history": true,
+   "body": "Northwind Traders renews automatically on 2026-12-31. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R0"
+   ],
+   "area": "work",
+   "notice": 60
+  },
+  {
+   "key": "T1",
+   "title": "Decide on the Contoso Hosting renewal",
+   "org": "Contoso Hosting",
+   "history": true,
+   "body": "Contoso Hosting renews automatically on 2027-01-05. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R1"
+   ],
+   "area": "work",
+   "notice": 30
+  },
+  {
+   "key": "T2",
+   "title": "Decide on the Fabrikam Print renewal",
+   "org": "Fabrikam Print",
+   "history": true,
+   "body": "Fabrikam Print renews automatically on 2027-01-12. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R2"
+   ],
+   "area": "work",
+   "notice": 90
+  },
+  {
+   "key": "T3",
+   "title": "Decide on the Tailspin Logistics renewal",
+   "org": "Tailspin Logistics",
+   "history": false,
+   "body": "Tailspin Logistics renews automatically on 2027-01-20. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R3"
+   ],
+   "area": "work",
+   "notice": 45
+  },
+  {
+   "key": "T4",
+   "title": "Decide on the Litware Software renewal",
+   "org": "Litware Software",
+   "history": false,
+   "body": "Litware Software renews automatically on 2027-01-31. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R4"
+   ],
+   "area": "work",
+   "notice": 75
+  },
+  {
+   "key": "T5",
+   "title": "Decide on the Proseware Cloud renewal",
+   "org": "Proseware Cloud",
+   "history": false,
+   "body": "Proseware Cloud renews automatically on 2027-01-08. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R5"
+   ],
+   "area": "work",
+   "notice": 21
+  },
+  {
+   "key": "T6",
+   "title": "Decide on the Adatum Security renewal",
+   "org": "Adatum Security",
+   "history": false,
+   "body": "Adatum Security renews automatically on 2027-03-01. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R6"
+   ],
+   "area": "work",
+   "notice": 120
+  },
+  {
+   "key": "T7",
+   "title": "Decide on the Woodgrove Payroll renewal",
+   "org": "Woodgrove Payroll",
+   "history": false,
+   "body": "Woodgrove Payroll renews automatically on 2027-01-02. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R7"
+   ],
+   "area": "work",
+   "notice": 14
+  },
+  {
+   "key": "T8",
+   "title": "Decide on the Wingtip Office renewal",
+   "org": "Wingtip Office",
+   "history": false,
+   "body": "Wingtip Office renews automatically on 2027-02-15. Check whether there is still time to cancel or renegotiate, and reply to them.",
+   "status": "pending",
+   "evidence": [
+    "R8"
+   ],
+   "area": "work",
+   "notice": 50
+  }
+ ],
+ "signals": [],
+ "items": []
+}
