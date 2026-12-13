@@ -7,7 +7,6 @@ import urllib.parse
 import urllib.request
 import uuid
 
-import goals
 from connectors.todoist import NoRedirect  # never forwards the credential to a redirect target
 from machine.config import LOG
 import models
@@ -67,7 +66,7 @@ class AheadHoldApp:
                     or not self.store.ahead_started_room(db, per_day, follow_ups=why == 'included_budget')
                     or self.ahead_pause(db=db) or self.reviews_behind(db)):
                 return
-            cards = ahead_rank.candidates(db, current, goals.on(self.config))
+            cards = ahead_rank.candidates(db, current, self.goals_lift)
             for card in cards if opened else cards[:top]:
                 sid = card['id']
                 key = ahead_rank.decision(db, sid, card['event_ids'])

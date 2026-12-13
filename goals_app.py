@@ -13,6 +13,7 @@ import threading
 import goals
 import locale_prefs
 import person_summary
+import priority
 import timeutil
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself
@@ -64,6 +65,19 @@ class GoalsApp:
                 goals.helps(db, cards)
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('goals helps error=%s', type(error).__name__)
+
+    def goals_lift(self, db, cards):
+        """The points a confirmed goal adds to open to-dos (priority.lift), for ranking drafts ahead: the goal's text
+        never stays on the cards (goals.helps)."""
+        if not goals.on(self.config) or not cards:
+            return
+        try:
+            goals.helps(db, cards)
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('goals lift error=%s', type(error).__name__)
+        priority.lift(cards)
+        for card in cards:
+            card.pop('helps', None)
 
     def goals_step(self):
         """Start the week's run when it is due; it runs in its own thread. None when not started."""

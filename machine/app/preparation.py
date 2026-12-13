@@ -767,7 +767,7 @@ class PreparationApp:
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
                 # session then, without using up its retry. The dashboard says which limit and when it resets.
-                until=result.get('_limit_until') or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
+                until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
@@ -1053,8 +1053,10 @@ class PreparationApp:
                     WHERE a.run_id=? AND a.attempt=1 AND a.asked_provider!='default'""", (request['job_id'],)).fetchone()
             draft_model = '/'.join(asked) if asked else None
         until = self.note_usage_limit(receipt, draft_model=draft_model)
-        if until:
-            receipt['_limit_until'] = until
+        # A draft-only provider's limit (the sign-in's own is usage_limit), kept apart so the receipt reads the same as
+        # the program's
+        if until and draft_model:
+            self.__dict__.setdefault('limit_until_by_job', {})[request['job_id']] = until
         return receipt
 
     def note_unavailable(self, request, receipt):

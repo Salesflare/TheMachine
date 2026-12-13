@@ -3,7 +3,6 @@ import datetime as dt
 import hashlib
 import json
 
-import goals
 import graph
 import meeting_prep
 import notify
@@ -31,8 +30,9 @@ def busy(db, concurrency):
         "SELECT 1 FROM preparations WHERE status='queued' AND decision_id LIKE ? LIMIT 1", (PREFIX + '%',)).fetchone()
 
 
-def ranked(rows, db, current, with_goals):
-    """Ordinary For you to-dos, using the same effective priority and order as the open list."""
+def ranked(rows, db, current, lift=None):
+    """Ordinary For you to-dos, using the same effective priority and order as the open list. `lift(db, rows)` adds
+    the goals' points (goals_app.goals_lift), never their text."""
     tz = local_tz()
     stamp = current.isoformat()
     for row in rows:
@@ -43,15 +43,14 @@ def ranked(rows, db, current, with_goals):
     known = priority.annotate(db, rows, stamp, tz)
     still_needed.older(db, rows, stamp, tz, known)
     still_needed.annotate(db, rows, stamp, tz)
-    if with_goals:
-        goals.helps(db, rows)
-        priority.lift(rows)
+    if lift:
+        lift(db, rows)
     tomorrow = (current.astimezone(tz).date() + dt.timedelta(days=1)).isoformat()
     return notify.open_order([r for r in rows if (not r.get('older') or (r.get('due') or 'z') <= tomorrow)
                               and not (r.get('still_needed') or {}).get('folded')], current.astimezone(tz))
 
 
-def candidates(db, current, with_goals):
+def candidates(db, current, lift=None):
     """One ordinary to-do per slot. Ready and preparing to-dos still occupy their ranks."""
     rows = [dict(r) for r in db.execute(f"""SELECT s.id,s.status,s.event_ids,s.created_at,s.importance,s.shape,s.urgent,s.due,s.due_at,
         s.expires_at,s.outcome,s.handled_hint,s.dedupe_key
@@ -66,7 +65,7 @@ def candidates(db, current, with_goals):
                        WHERE e.kind='gateway.alert')""", (current.isoformat(),))
         if not looks_done(dict(r)) and not waits_on_others(dict(r)) and not meeting_prep.is_briefing(r['dedupe_key'])
         and not reading_digest.is_digest(db, r['id'])]
-    return ranked(rows, db, current, with_goals)
+    return ranked(rows, db, current, lift)
 
 
 def decision(db, sid, event_ids):
