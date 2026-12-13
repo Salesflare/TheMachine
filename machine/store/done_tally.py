@@ -62,13 +62,19 @@ def plan(seed, day, counts):
     return {'at': p['at'], 'variant': p['variant']} if p['wins'] else None
 
 
-def seed(db):
-    """The Machine's own random seed for the daily rolls, made once."""
+def stored_seed(db):
+    """The seed made before, or None."""
     row = db.execute('SELECT detail FROM milestones WHERE name=?', (SEED,)).fetchone()
     try:
-        value = json.loads(row[0] or '{}').get('seed') if row else None
+        return json.loads(row[0] or '{}').get('seed') if row else None
     except (TypeError, ValueError, AttributeError):
-        value = None
+        return None
+
+
+def seed(db):
+    """The Machine's own random seed for the daily rolls, made once: at a to-do marked done (Store._decide), in that
+    write, so the status that shows the counters only ever reads."""
+    value = stored_seed(db)
     if not value:
         value = secrets.token_hex(8)
         db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (SEED, now(), json.dumps({'seed': value})))
@@ -111,7 +117,7 @@ def view(db, tz=None):
             week += 1
             one_click += one
     return {'day': today.isoformat(), 'week_of': week_of.isoformat(), 'today': counts.get(today, 0), 'week': week,
-            'one_click': one_click, 'cheer': plan(seed(db), today, counts)}
+            'one_click': one_click, 'cheer': plan(key, today, counts) if (key := stored_seed(db)) else None}
 
 
 class DoneTallyStore:

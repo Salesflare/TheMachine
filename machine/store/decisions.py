@@ -45,7 +45,7 @@ from machine.store.cards import rename_in, return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
-from machine.store import action_outcomes, decision_rows, outcomes
+from machine.store import action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
 import skills
 import task_sync
@@ -1031,6 +1031,7 @@ class DecisionsStore:
                        (decision_id, suggestion_id, encoded(asked), now()))
         if choice == 'complete':
             db.execute('UPDATE suggestions SET completed_from=? WHERE id=?', (completed_from or resume,suggestion_id))
+            done_tally.seed(db)  # the daily celebration's seed, made at the first done (the status only reads it)
         if choice in ('complete','reject'):
             prior_job=db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             db.execute('UPDATE suggestions SET closed_from=?,closed_decision_id=?,undo_until=?,closed_state=? WHERE id=?',

@@ -882,6 +882,10 @@ def load_cards(db, fixture, ids, base):
     from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
+    # In one click (done_tally.py): the last few closed with Mark done went out as prepared instead, approved with Send
+    # and nothing changed
+    closing = [c for c in fixture['cards'] if c.get('choice') == 'complete' and c.get('status') == todo_states.COMPLETED]
+    one_click = {c['key'] for c in sorted(closing, key=lambda c: (not c.get('next_action'), c['minutes_ago']))[:7]}
     for card in fixture['cards']:
         event_ids = [ids[k] for k in card['events'] if k in ids]
         if not event_ids:
@@ -929,7 +933,14 @@ def load_cards(db, fixture, ids, base):
             send_later_card(db, card, card_id, created, base)
         if card.get('project'):  # Graph > Projects: the card's thread carries its project, as a review labels it
             graph.label(db, event_ids, card['project'], 'review', created)
-        if card.get('choice'):
+        if card['key'] in one_click:
+            at, job, action = stamp(max(card['minutes_ago'] - 30, 1), base), 'job-' + card_id, card.get('next_action') or {}
+            decision_rows.write(db, 'a' + card_id, card_id, 'send', '', 'dashboard', at, who=decision_rows.AS_NAMED)
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+                       "VALUES(?,?,?,?,'sent',?,?,?,'dashboard','')", (job, card_id, str(action.get('revision') or '1'), json.dumps(action), at, at, 'a' + card_id))
+            decision_rows.write(db, 'sent:' + job, card_id, 'complete', '', 'assistant', at, who=decision_rows.BY_MACHINE)
+            db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', ('sent:' + job, card_id))
+        elif card.get('choice'):
             decision_rows.write(db, 'd' + card_id, card_id, card['choice'], '', 'dashboard', stamp(max(card['minutes_ago'] - 30, 1), base), who=decision_rows.AS_NAMED)
             if card.get('status') in todo_states.CLOSED:  # closed by that tap (Store._decide): To-dos' done counts read it
                 db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', ('d' + card_id, card_id))

@@ -338,7 +338,7 @@ SHARED_SCHEMA = {
 # the owner instead. One table per line, sorted, so parallel pull requests merge.
 OTHER_WRITERS = {
     'action_jobs': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
-                    'machine/export/hold.py'},
+                    'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
     'analyses': {'graph.py', 'machine/app/review.py', 'sandbox/load.py', 'work_removal.py'},

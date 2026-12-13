@@ -15,7 +15,8 @@ const tallyNum=n=>{try{return new Intl.NumberFormat(DL).format(n)}catch{return S
 function tallySeen(d){let s={};try{s=JSON.parse(localStorage.getItem(TALLY_SEEN)||'{}')||{}}catch{}
  const wk=s.week_of===d.week_of;return {today:s.day===d.day?+s.today||0:0,week:wk?+s.week||0:0,one_click:wk?+s.one_click||0:0}}
 function tallyKeep(){const d=state?.done_tally;if(!d||!tallyShown)return;try{localStorage.setItem(TALLY_SEEN,JSON.stringify({day:d.day,week_of:d.week_of,...tallyShown}))}catch{}}
-const tallyItem=(k,line,tip)=>html`<span class="dt-i" data-dt="${k}"${tip?html` title="${tip}"`:''}>${htmlT(line,html`<b class="dt-n">${tallyNum(tallyShown[k])}</b>`)}</span>`;
+// One click shows from this week's first: a 0 there reads like a miss next to the others
+const tallyItem=(k,line,tip)=>html`<span class="dt-i" data-dt="${k}"${k==='one_click'&&!tallyShown[k]?' hidden':''}${tip?html` title="${tip}"`:''}>${htmlT(line,html`<b class="dt-n">${tallyNum(tallyShown[k])}</b>`)}</span>`;
 function tallyDraw(){setHTML(tallyBox,html`<svg class="dt-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>${tallyItem('today','{} done today')}${tallyItem('week','{} this week')}${tallyItem('one_click','{} in one click',t('Sent or approved as prepared, with no changes'))}`)}
 function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)return;
  if(!tallyBox){tallyBox=make('div',{id:'done-tally',class:'dt-row',role:'group','aria-label':t('Done')});inbox.prepend(tallyBox);
@@ -26,9 +27,15 @@ function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)retur
  // an Undo, or a count from another device that went down: shown as it is, no animation
  let down=false;for(const k of TALLY_KEYS)if(d[k]<tallyShown[k]){tallyShown[k]=d[k];down=true}
  if(down){for(const k of TALLY_KEYS)tallyPut(k);tallyKeep()}
- tallyBox.hidden=!d.week&&!tallyShown.week;tallyBox.classList.toggle('dt-tuck',($('#page-head')?.offsetHeight||0)>0);  // tucked under the greeting, where it shows
+ tallyBox.hidden=!d.week&&!tallyShown.week;tallyPlace();
  tallyCheer(d);tallyPrev=d;tallyTry()}
-const tallyPut=k=>{const b=tallyBox?.querySelector(`[data-dt="${k}"] .dt-n`);if(b)b.textContent=tallyNum(tallyShown[k])};
+// Under the greeting, where it shows: a line's gap under it, and the head's own gap to the first card under the row instead
+const TALLY_GAP=10;
+function tallyPlace(){if(!tallyBox||tallyBox.hidden)return;const h=$('#page-head'),tuck=!!h&&!h.hidden&&h.offsetHeight>0;
+ tallyBox.classList.toggle('dt-tuck',tuck);if(!tuck){tallyBox.style.margin='';return}
+ const mb=parseFloat(getComputedStyle(h).marginBottom)||0;const st=tallyBox.style;st.marginTop=TALLY_GAP-mb+'px';st.marginBottom=mb+'px'}
+addEventListener('resize',()=>requestAnimationFrame(tallyPlace),{passive:true});
+const tallyPut=k=>{const i=tallyBox?.querySelector(`[data-dt="${k}"]`),b=i?.querySelector('.dt-n');if(!b)return;b.textContent=tallyNum(tallyShown[k]);if(k==='one_click')i.hidden=!tallyShown[k]};
 const tallyWaits=()=>{const d=state?.done_tally;return !!d&&!!tallyShown&&TALLY_KEYS.some(k=>d[k]>tallyShown[k])};
 // The count goes up once it can be seen: the row fully on screen, the page shown, no scroll for a moment, then a beat
 addEventListener('scroll',()=>{tallyScroll=Date.now();tallyReady=0;if(tallyWaits())tallyTry()},{capture:true,passive:true});
@@ -49,6 +56,8 @@ async function tallyRun(){const d=state.done_tally;tallyBusy=true;
   if(!b){tallyShown[k]=to;continue}
   item.classList.remove('dt-up');void item.offsetWidth;item.classList.add('dt-up');
   if(tallyStill()){tallyShown[k]=to;tallyPut(k);continue}
+  // the first one click of the week: the part itself comes in, with its number
+  if(item.hidden){tallyShown[k]=to;tallyPut(k);await item.animate([{opacity:0,transform:'translateX(-6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.3,.7,.4,1)'}).finished.catch(()=>{});continue}
   const from=tallyShown[k],steps=to-from;
   if(steps>4){await tallyCount(b,from,to);tallyShown[k]=to}
   else for(let n=from+1;n<=to&&tallySeenNow();n++){await tallyRoll(b,n,steps>1?110:170);tallyShown[k]=n}

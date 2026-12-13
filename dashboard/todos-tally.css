@@ -2,7 +2,7 @@
 /* The counters on top of To-dos (todos-tally.js): one quiet line under the page's head, a small tick, the numbers in
    ink and the words muted. A number that went up rolls to its new value and glows mint for a moment. */
 .dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:0 0 16px;color:var(--muted);font-size:var(--fs-sm);line-height:20px}
-.dt-row.dt-tuck{margin:-18px 0 20px}
+/* Under the greeting (.dt-tuck) todos-tally.js places it by the head's measures */
 /* With no greeting over it (a narrow screen), the line sits between the notices and the setup card, 16px from each */
 .dt-row:not([hidden]):not(.dt-tuck)~.setup-card{margin-top:0}
 .dt-row[hidden],body.m-chat .dt-row{display:none}
@@ -13,4 +13,4 @@
 .dt-i[title]{cursor:default}
 .dt-up .dt-n{animation:dt-glow 1.4s ease-out}
 @keyframes dt-glow{0%,35%{color:var(--mint)}100%{color:var(--text)}}
-@media (max-width:560px){.dt-row{font-size:var(--fs-xs)}.dt-row.dt-tuck{margin:-14px 0 16px}.dt-tick{width:14px;height:14px;margin-right:6px}.dt-i+.dt-i::before{width:16px}}
+@media (max-width:560px){.dt-row{font-size:var(--fs-xs)}.dt-tick{width:14px;height:14px;margin-right:6px}.dt-i+.dt-i::before{width:16px}}

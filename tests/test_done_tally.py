@@ -151,12 +151,17 @@ class Counts(unittest.TestCase):
 
     @pinned(SUNDAY)
     def test_the_seed_is_kept_so_the_day_stays_the_same(self):
-        first = self.tally()['cheer']
+        self.assertIsNone(self.tally()['cheer'])      # the status only reads: no seed before the first done
         with self.store.connect() as db:
-            kept = done_tally.seed(db)
+            self.assertIsNone(done_tally.stored_seed(db))
+        self.store.decide(self.todo(), 'complete', '', 'd1', 'dashboard')
+        with self.store.connect() as db:
+            kept = done_tally.stored_seed(db)
+            self.assertTrue(kept)
             self.assertEqual(done_tally.seed(db), kept)
+        first = self.tally()['cheer']
         self.assertEqual(self.tally()['cheer'], first)
-        self.assertEqual(first, done_tally.plan(kept, dt.date(2026, 12, 13), {}))
+        self.assertEqual(first, done_tally.plan(kept, dt.date(2026, 12, 13), {dt.date(2026, 12, 13): 1}))
 
 
 if __name__ == '__main__':

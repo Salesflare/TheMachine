@@ -10,7 +10,7 @@ order: 11
 
 A quiet line on top of **To-dos** counts the to-dos you finished: **done today**, **this week** (from Monday), and **in one click**. A to-do counts when you mark it done, or when you send or approve what it prepared. Ones the Machine closed by itself, or that you marked **Not needed**, don't count.
 
-One click means you sent or approved it as prepared: no **Ask for changes** and no edits first.
+One click means you sent or approved it as prepared: no **Ask for changes** and no edits first. It shows from the week's first one.
 
 When a number went up since you last looked, it counts up once you see it. Each device remembers what it last showed you. The line hides in a week with nothing done yet.
 
