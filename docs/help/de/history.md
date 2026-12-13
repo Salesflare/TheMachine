@@ -1,62 +1,69 @@
 ---
 title: Verlauf
 area: connections
-summary: Standardmäßig ein Jahr ältere E-Mails, Meetings, Chats und Notion-Seiten oder alles, um danach zu suchen, sie zu lesen und deine Kontakte besser kennenzulernen. Nie eine Aufgabe.
+summary: Standardmäßig ein Jahr ältere E-Mails, Besprechungen, Chats und Notion-Seiten oder alles davon. Durchsuche und lies sie, um mehr über deine Kontakte zu erfahren. Nie eine Aufgabe.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
 keywords: older messages, backfill, archive, past emails, all history, how far back
-translated: 87395620bfa90c43
+translated: cfea7be482398132
 ---
 ## Was gespeichert wird
 
-Deine Machine lädt etwa ein Jahr ältere E-Mails, Meetings, [Notion](notion.md)-Seiten sowie Nachrichten aus WhatsApp, Slack und Teams. Wenn du möchtest, lädt sie auch mehr, siehe „Wie weit zurück“ weiter unten. Du kannst danach suchen, auch nach Bedeutung. Sie werden in Threads angezeigt, und im [Kalender](calendar.md) siehst du vergangene Meetings.
+Deine Machine importiert etwa ein Jahr ältere E-Mails, Besprechungen, [Notion](notion.md)-Seiten sowie Nachrichten aus WhatsApp, Slack und Teams. Du kannst auch mehr auswählen (siehe „Wie weit zurück“, weiter unten). Die Suche findet diese Inhalte, auch nach ihrer Bedeutung. In Threads werden sie ebenfalls angezeigt und im [Kalender](calendar.md) siehst du vergangene Besprechungen.
 
-Bei jeder Verbindung unter **Verbindungen** steht, wie weit sie zurückreicht, zum Beispiel **Verlauf: bis November 2025**.
+Unter **Verbindungen** steht bei jeder Verbindung, wie weit sie zurückreicht, zum Beispiel **Verlauf: zurück bis** November 2025.
 
-## Was deinem Graph hinzugefügt wird
+## Was zum Graph hinzukommt
 
-Dein [Graph](graph.md) berücksichtigt, wie nah du anderen Menschen stehst, wann du zuletzt mit ihnen gesprochen hast, wer wen kennt und welche Personen und Organisationen es gibt. Auch in der Timeline einer Person oder Organisation werden die Daten angezeigt, damit der letzte Kontakt immer zu sehen ist. Antworten deiner Fleet auf die Frage „Wer kennt wen?“ berücksichtigen Daten aus Arbeitskonten. Dabei gelten dieselben [Freigaberegeln](sharing-rules.md) wie für neue E-Mails.
+Dein [Graph](graph.md) berücksichtigt diese Inhalte: wie eng du mit anderen verbunden bist, wann ihr zuletzt gesprochen habt, wer wen kennt und wer die Personen und Organisationen sind. Auch in der Timeline einer Person oder Organisation werden sie angezeigt, damit der letzte Kontakt immer zu sehen ist. Antworten deiner Fleet auf die Frage „Wer kennt wen?“ berücksichtigen diese Inhalte aus Arbeitskonten. Dabei gelten dieselben [Freigaberegeln](sharing-rules.md) wie für neue E-Mails.
 
-Berücksichtigt werden etwa die letzten 13 Monate. Ältere Daten kannst du durchsuchen und lesen.
+Berücksichtigt werden etwa die letzten 13 Monate. Ältere Verläufe kannst du durchsuchen und lesen.
 
-## Was nie passiert
+## Was es nie tut
 
-Aus älteren Daten wird nie eine Aufgabe oder ein Versprechen erstellt. Sie zählen nie als neu, lösen nie eine Prüfung aus und werden nie einem Projekt hinzugefügt. Persönliche Daten bleiben privat, wie persönliche E-Mails.
+Es erstellt nie eine Aufgabe oder ein Versprechen, zählt nie als neu, startet nie eine Prüfung und wird nie zu einem Projekt hinzugefügt. Persönlicher Verlauf bleibt persönlich, genau wie persönliche E-Mails.
 
-Abgesehen von der Suche nach Bedeutung liest dein KI-Modell diese Daten nur an vier Stellen:
+Abgesehen von der Suche nach Bedeutung liest dein KI-Modell diese Inhalte nur an vier Stellen:
 
-- wenn eine Suche etwas findet, zum Beispiel für eine Frage oder eine gerade bearbeitete Aufgabe
-- bei E-Mails mit Buchungsdetails, für [Reisen und Veranstaltungen](calendar.md#trips-and-events)
-- für ein [Briefing vor Meetings](calendar.md#ready-for-your-meetings): Notizen zu früheren Meetings und einige ältere Nachrichten mit den Personen, die du triffst
-- einmal pro Postfach die E-Mails, die du selbst geschrieben hast, um zu erkennen, wie du arbeitest. Siehe „Notizen aus älteren E-Mails“ weiter unten.
+- in den Suchergebnissen, zum Beispiel bei einer Frage von dir oder wenn eine Aufgabe bearbeitet wird
+- in E-Mails mit Buchungsdetails, für [Reisen und Veranstaltungen](calendar.md#trips-and-events)
+- in einem [Briefing für Besprechungen](calendar.md#ready-for-your-meetings): Notizen zu früheren Besprechungen und einige ältere Nachrichten von den Personen, die du triffst
+- in Nachrichten, die du selbst per E-Mail oder Chat geschrieben hast, um zu lernen, wie du arbeitest (siehe „Notizen aus deinen eigenen Nachrichten“ weiter unten)
 
 ## Wann es läuft
 
-Der Vorgang beginnt, nachdem deine Nachrichten zum ersten Mal geprüft wurden. Für jede Verbindung startet er erst, wenn deren erste Woche abgeschlossen ist. Das gilt auch für Verbindungen, die du später hinzufügst. Er läuft langsam im Hintergrund und pausiert, während eine Prüfung oder Synchronisierung läuft, wenn ein Dienst ihn zum Verlangsamen auffordert oder wenn auf deiner Machine wenig Speicherplatz frei ist. Neue Nachrichten haben immer Vorrang.
+Der Vorgang beginnt nach dem ersten Durchlauf deiner Nachrichten. Für jede Verbindung startet er erst, wenn die erste Woche eingelesen ist, auch bei einer Verbindung, die du später hinzufügst. Er läuft langsam im Hintergrund und pausiert, während eine Prüfung oder Synchronisierung läuft, wenn ein Dienst um langsameres Arbeiten bittet oder wenn deiner Machine der Speicherplatz ausgeht. Neue Nachrichten haben immer Vorrang.
 
-Sobald der Verlauf eines Postfachs geladen ist, liest deine Machine die gespeicherten E-Mails noch einmal, um Buchungs- und Ticketdetails zu erfassen. So werden auch ältere Buchungen unter [Reisen und Veranstaltungen](calendar.md#trips-and-events) angezeigt. Das läuft genauso langsam und pausiert aus denselben Gründen.
+Sobald der Verlauf eines Postfachs eingelesen ist, liest deine Machine die gespeicherten E-Mails noch einmal nach Buchungs- und Ticketdetails durch. So werden auch ältere Buchungen unter [Reisen und Veranstaltungen](calendar.md#trips-and-events) angezeigt. Das geschieht ebenso langsam und pausiert aus denselben Gründen.
 
-Verwendet werden die Zugriffsrechte, die jede Verbindung bereits hat. Du musst nichts Neues genehmigen.
+Dabei werden die Zugriffsrechte genutzt, die jede Verbindung bereits hat. Du musst nichts Neues genehmigen.
 
-## Notizen aus älteren E-Mails
+## Notizen aus deinen eigenen Nachrichten
 
-Sobald der Verlauf und die neuen E-Mails eines Postfachs geladen sind, liest deine Machine einmal die E-Mails, die du selbst darin geschrieben hast, und merkt sich, wie du arbeitest: deine Preise und Konditionen, wie du Dinge erledigt haben möchtest und worum du dich kümmerst. Sie werden unter **Lernen**, **Was ich gelernt habe** angezeigt, jeweils mit dem Datum, an dem du die Notiz geschrieben hast, und deinen eigenen Worten. Du kannst jede Notiz **Bearbeiten** oder **Entfernen**. Eine entfernte Notiz wird nicht wieder hinzugefügt.
+Sobald der Verlauf eines Gmail-Postfachs und seine neuen Nachrichten eingelesen sind, liest deine Machine einmal die E-Mails durch, die du selbst geschrieben hast, und merkt sich, wie du arbeitest: deine Preise und Bedingungen, wie du Dinge erledigt haben möchtest und worum du dich kümmerst.
 
-- Es zählen nur deine eigenen Worte. Was andere dich gefragt haben, sagt nichts darüber aus, wie du arbeitest.
-- Was du einem Kunden mitgeteilt hast, bleibt auf dessen Graph-Seite, außer aus deinen Worten geht hervor, dass es deine Arbeitsweise für alle ist, oder du hast es nur deinen eigenen Kolleginnen und Kollegen mitgeteilt. Mehrere Personen bei einem Kunden gelten weiterhin als ein Kunde. Ein Angebot für einen Kunden bleibt auch dann bei diesem Kunden, wenn du es einer Kollegin oder einem Kollegen mitgeteilt hast.
-- Wenn eine neuere E-Mail von dir etwas ändert, gilt die neuere Angabe.
-- Jedes Postfach wird einzeln ausgewertet, in jeder Sprache, in der du schreibst.
-- Eine Regel, die du zweimal mit anderen Worten, aus zwei Blickwinkeln oder in Teilen geschrieben hast, zum Beispiel ein Ziel und der dazugehörige Sollwert, wird nur einmal gespeichert.
-- Eine Notiz, in der nur „er“ oder „sie“ stehen würde, nennt die Person, wenn sie aus deiner Nachricht hervorgeht, oder lässt sie weg.
-- Die Einordnung als Arbeit oder Privat richtet sich danach, warum etwas so ist: Ein Abend, den du für deinen Chor freihältst, ist privat, auch wenn du es einem Kunden mitgeteilt hast. Private Notizen werden nicht in der Arbeit verwendet.
-- Es wird nie eine Aufgabe, ein Versprechen oder eine Antwort erstellt. Was vorbei ist, bleibt vorbei.
+Es wird ausprobiert, auch Slack-, Teams-, WhatsApp-, Telegram-, Signal-, LinkedIn-, X- und andere E-Mails zu lesen und ungefähr einmal täglich zu berücksichtigen, was du schreibst, sobald es eingeht. Mit `history_notes_channels` im [Konfigurationshandbuch](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) kannst du das aktivieren.
 
-Der Vorgang läuft nach der ersten Prüfung im Hintergrund, hält sich wie andere Hintergrundaufgaben an die Grenzen deines Tarifs und verwendet pro Postfach höchstens 8 kurze Durchläufe. Mit `history_notes: false` in der Einstellungsdatei kannst du ihn ausschalten.
+Die Einträge erscheinen unter **Lernen**, **Was ich gelernt habe**. Bei jedem stehen, wo und wann du es geschrieben hast, und deine eigenen Worte. Du kannst sie **Bearbeiten** oder **Entfernen**. Ein entfernter Eintrag kommt nie wieder, auch dann nicht, wenn du ihn noch einmal erwähnst.
+
+- Es zählen nur deine eigenen Worte. Was jemand anderes gefragt hat, sagt nichts darüber aus, wie du arbeitest. Dasselbe gilt für eine Reaktion, ein Zitat oder eine weitergeleitete Nachricht.
+- Gespeichert wird nur, was dauerhaft gilt: „Ich nehme vor 10 Uhr nie Anrufe an“ bleibt erhalten, „Schick es morgen“ nicht.
+- Was du einem Kunden gesagt hast, gilt nur für diesen Kunden. Nur was du ausschließlich deinen eigenen Kollegen gesagt hast, gilt für alle.
+- Gelesen wird, was deine Machine bereits hat. Dafür werden keine Daten bei Slack, WhatsApp oder einem anderen Dienst abgefragt.
+- Was du einem Kunden gesagt hast, bleibt auf dessen Graph-Seite. Für alle gilt es nur, wenn du es ausschließlich deinen eigenen Kollegen gesagt hast, per E-Mail oder Direktnachricht. Gruppenchats und Slack-Kanäle begründen nie eine Regel für alle. Mehrere Personen bei einem Kunden zählen weiterhin als ein Kunde. Ein Geschäft für einen Kunden bleibt diesem zugeordnet, auch wenn du einem Kollegen davon erzählt hast. Aus anderen Gruppenchats wird nur gespeichert, was sich auf eine Person bezieht, zum Beispiel wer eine Aufgabe übernimmt.
+- Wenn eine neuere Nachricht von dir etwas ändert, gilt die neuere. Was dadurch ersetzt wird, verschwindet aus „Was ich gelernt habe“. Unter **Änderungen** kannst du es mit **Rückgängig** wiederherstellen. Eine ältere Nachricht, die später eingeht, ersetzt nie etwas Neueres.
+- Jede Verbindung wird separat verarbeitet, in allen Sprachen, in denen du schreibst.
+- Eine Regel, die du zweimal mit anderen Worten, aus zwei Blickwinkeln oder in Teilen geschrieben hast (zum Beispiel ein Ziel und sein Zielwert), wird nur einmal gespeichert.
+- Bei einer Notiz, die sonst nur „er“ oder „sie“ sagen würde, wird aus deiner Nachricht ergänzt, um wen es geht. Andernfalls wird die Notiz weggelassen.
+- Ob etwas beruflich oder persönlich ist, richtet sich danach, warum es so ist: Ein Abend, den du für deinen Chor freihältst, ist persönlich, auch wenn du es einem Kunden gesagt hast. Persönliche Notizen bleiben aus der Arbeit heraus.
+- Nie eine Aufgabe, ein Versprechen oder eine Antwort. Was vorbei ist, bleibt vorbei.
+
+Der Vorgang läuft nach dem ersten Durchlauf im Hintergrund. Er wartet, während eine Prüfung oder Aufgabe vorbereitet wird, berücksichtigt wie andere Hintergrundvorgänge die Grenzen deines Tarifs und verwendet pro Durchlauf höchstens 8 kleine Verarbeitungsschritte. Mit `history_notes: false` in der Einstellungsdatei kannst du ihn ausschalten.
 
 ## Wie weit zurück
 
-Etwa ein Jahr. Um den Zeitraum für eine Verbindung zu ändern, öffne ihre Karte unter **Verbindungen**, dann **Details**, und wähle **Verlauf**: **Aus**, **1 Jahr**, **2 Jahre** oder **Alle**. Bei einem längeren Zeitraum wird dort weitergemacht, wo der Vorgang aufgehört hat. Bei einem kürzeren Zeitraum bleiben die bereits geladenen Daten erhalten. Auf deinem eigenen Computer legt `history_days` in der Einstellungsdatei den Zeitraum für alle Verbindungen fest. Mit 0 wird er ausgeschaltet, oder mit `"all"`. Telegram und andere Quellen laden keinen älteren Verlauf.
+Etwa ein Jahr. Um den Zeitraum für eine Verbindung zu ändern, öffne ihre Karte unter **Verbindungen**, dann **Details** und wähle **Verlauf**: **Aus**, **1 Jahr**, **2 Jahre** oder **Alle**. Bei einem längeren Zeitraum wird ab der Stelle weitergemacht, an der der Vorgang aufgehört hat. Bei einem kürzeren Zeitraum bleiben bereits importierte Inhalte erhalten. Auf deinem eigenen Computer gilt `history_days` in der Einstellungsdatei für alle Verbindungen. Mit 0 wird der Verlauf ausgeschaltet, oder du verwendest `"all"`. Telegram und andere Quellen importieren keine älteren Verläufe.
 
-**Alle** reicht so weit zurück, wie es die Quelle zulässt, und wird im selben langsamen Tempo geladen. Neue Nachrichten und das erste oder zweite Jahr jeder anderen Verbindung haben Vorrang. Ein Postfach mit 100.000 E-Mails dauert etwa eineinhalb Tage und benötigt 0.3 bis 1.5 GB Speicherplatz.
+**Alle** reicht so weit zurück, wie es die Quelle erlaubt. Der Vorgang läuft ebenso langsam und beginnt erst nach neuen Nachrichten und nachdem bei jeder anderen Verbindung das erste oder zweite Jahr eingelesen wurde. Bei einem Postfach mit 100,000 E-Mails dauert es etwa eineinhalb Tage und benötigt 0.3 bis 1.5 GB Speicherplatz.
 
-LinkedIn- und X-Nachrichten reichen 90 Tage zurück. Sie werden sehr langsam gelesen: einige wenige kleine Abrufe pro Stunde, nur tagsüber. Wenn die Website den Zugriff einschränkt, wird einen Tag lang nichts abgerufen, damit dein Konto sicher bleibt (`social_history_days`, mit 0 wird der Vorgang ausgeschaltet).
+Nachrichten von LinkedIn und X reichen 90 Tage zurück. Sie werden sehr langsam gelesen: einige wenige kleine Lesevorgänge pro Stunde, nur tagsüber. Wenn die Website den Zugriff einschränkt, wird einen Tag lang nichts gelesen, damit dein Konto geschützt bleibt (`social_history_days`; mit 0 wird der Vorgang ausgeschaltet).
