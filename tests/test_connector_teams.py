@@ -505,5 +505,28 @@ class TeamsTests(unittest.TestCase):
         self.assertEqual(graph._touches('teams.message', channel, owner, set())[0][2:], (0.05, 'seen'))
 
 
+class OwnWords(unittest.TestCase):
+    """What the owner wrote in a Teams message, apart from the message a reply quotes, and whether all who heard it are known."""
+
+    def event(self, html, members):
+        raw = {'id': '1700000000001', 'messageType': 'message', 'createdDateTime': '2026-12-01T10:00:00Z', 'from': {'user': {'id': 'me', 'displayName': 'Sam'}},
+               'body': {'contentType': 'html', 'content': html}, 'attachments': [], 'mentions': []}
+        return teams.message_event({'id': 'teams'}, {'id': '19:c@thread.v2', 'kind': 'group', 'name': 'Ops'}, raw, {'me': ('Sam', 'sam@acme.example'), **members}, 'me')
+
+    def test_a_reply_keeps_its_own_words_apart_from_the_quote(self):
+        event = self.event('<blockquote itemscope="" itemtype="http://schema.skype.com/Reply" itemid="1699">'
+                           '<strong itemprop="mri" itemid="8:orgid:u2">Casey</strong><span itemprop="time" itemid="1699"></span>'
+                           '<p itemprop="preview">Can we get 30 percent off?</p></blockquote><p>We cap discounts at 15 percent.</p>',
+                           {'u2': ('Pat', 'pat@acme.example')})
+        self.assertIn('30 percent off', event['body'])  # the message reads as Teams shows it
+        self.assertEqual((event['metadata']['quoted'], event['metadata']['own_text']), (True, 'We cap discounts at 15 percent.'))
+        plain = self.event('<p>No quote here.</p>', {'u2': ('Pat', 'pat@acme.example')})['metadata']
+        self.assertEqual((plain['quoted'], 'own_text' in plain, plain['to_complete']), (False, False, True))
+
+    def test_a_member_without_an_address_leaves_who_heard_it_unknown(self):
+        meta = self.event('<p>Hi</p>', {'u2': ('Pat', 'pat@acme.example'), 'u3': ('Guest', '')})['metadata']
+        self.assertEqual((meta['to'], meta['to_complete']), (['pat@acme.example'], False))
+
+
 if __name__ == '__main__':
     unittest.main()

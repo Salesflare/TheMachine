@@ -492,6 +492,9 @@ class StoreCore:
                     db.execute('ALTER TABLE skill_clusters ADD COLUMN ' + column)
             # What a fact means, to pick the ones a task needs (when embeddings are on).
             db.execute('CREATE TABLE IF NOT EXISTS fact_vectors(fact_id INTEGER PRIMARY KEY,model TEXT NOT NULL,vector BLOB NOT NULL)')
+            # A forgotten fact's vector, kept apart from fact_vectors so no search or prompt ever finds it: read only so
+            # what the owner removed is not learned again in other words (history_notes.removed_near)
+            db.execute('CREATE TABLE IF NOT EXISTS forgotten_vectors(fact_id INTEGER PRIMARY KEY,model TEXT NOT NULL,vector BLOB NOT NULL)')
             # Offered to one review once: an edit (or the owner's own reply instead of the draft) by its id,
             # an unlearned style note as 'note:<decision id>', and the condense pass as 'condense:<date>'.
             db.execute('CREATE TABLE IF NOT EXISTS edits_offered(edit_id TEXT PRIMARY KEY,run_id TEXT NOT NULL,offered_at TEXT NOT NULL)')

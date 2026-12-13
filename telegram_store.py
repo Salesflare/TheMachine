@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, kind TEXT NOT NULL, name B
   archived INTEGER NOT NULL DEFAULT 0, skipped TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, read_outbox_max_id INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS messages(chat_id TEXT NOT NULL, msg_id INTEGER NOT NULL, from_me INTEGER NOT NULL, sender_id TEXT,
   sender_name BLOB, text BLOB, media_type TEXT NOT NULL DEFAULT '', occurred_at TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
-  deleted INTEGER NOT NULL DEFAULT 0, reply_to INTEGER, reactions BLOB, PRIMARY KEY(chat_id, msg_id));
+  deleted INTEGER NOT NULL DEFAULT 0, reply_to INTEGER, reactions BLOB, forwarded INTEGER, PRIMARY KEY(chat_id, msg_id));
 CREATE INDEX IF NOT EXISTS messages_at ON messages(occurred_at);
 CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id TEXT, text BLOB, approval TEXT, created_at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued', msg_id INTEGER, error TEXT, done_at TEXT);
@@ -138,8 +138,11 @@ def connect(store, readonly=False):
         db.executescript(SCHEMA)
         if 'read_outbox_max_id' not in {r[1] for r in db.execute('PRAGMA table_info(chats)')}:
             db.execute('ALTER TABLE chats ADD COLUMN read_outbox_max_id INTEGER NOT NULL DEFAULT 0')
-        if 'reactions' not in {r[1] for r in db.execute('PRAGMA table_info(messages)')}:
+        columns = {r[1] for r in db.execute('PRAGMA table_info(messages)')}
+        if 'reactions' not in columns:
             db.execute('ALTER TABLE messages ADD COLUMN reactions BLOB')
+        if 'forwarded' not in columns:  # whether Telegram marked it forwarded; NULL for one kept before it was asked (2026-12)
+            db.execute('ALTER TABLE messages ADD COLUMN forwarded INTEGER')
         try:
             path.chmod(0o600)
         except OSError:

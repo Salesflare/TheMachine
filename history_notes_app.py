@@ -1,23 +1,32 @@
-"""Notes from the owner's older email, the App's part: a domain mixin of App (only machine/main.py composes it;
+"""Notes from the owner's own messages, the App's part: a domain mixin of App (only machine/main.py composes it;
 docs/code-map.md).
 
 From the service's ten-minute step, after the first look, once a connection's history and its live sync are all in,
-one bounded pass reads what the owner wrote in that history and keeps how they work as notes on Learning
-(history_notes.py). It waits for the usage budget and the gap between background turns like every other
-(model_budget, background_pause), runs on the background model in its own thread, and never makes a to-do, a promise
-or a reply."""
+one bounded pass reads what the owner wrote on it (mail or chat) and keeps how they work as notes on Learning
+(history_notes.py); later passes read what came in since, from where the last one got (its cursor). It waits for the
+usage budget and the gap between background turns like every other (model_budget, background_pause), steps aside while
+a review or a preparation runs (it never takes their turns), runs on the background model in its own thread, and never
+makes a to-do, a promise or a reply."""
+import datetime as dt
 import logging
 import threading
 
 import chat_model
+import check_now
 import help_chat
 import model_service
 import history_notes
 from models import openclaw_model
+import timeutil
 from timeutil import clock, local_tz
 
 LOG = logging.getLogger('personal-assistant')
-TRIES = 3  # passes that failed on the same connections before they are left alone
+class Held(Exception):
+    """A gate the step checks (a review, a preparation, the budget) closed mid-pass: never counted as a failure."""
+
+
+TRIES = 3  # passes that failed on the same connections before they are left alone (a later pass: until the next day)
+PREPARATION_HOURS = 2  # a preparation started longer ago than this no longer holds the notes back
 
 
 class HistoryNotesApp:
@@ -32,12 +41,14 @@ class HistoryNotesApp:
         accounts = self.config.get('accounts') or []
         with self.store.connect() as db:
             due = history_notes.due(db, accounts, self.config) if self.store.first_magic_done(db) else []
-        if not due or self.background_pause(job='history-notes') or not self.background_spaced():
+            busy = bool(due) and history_notes_busy(db)
+            # one connection a pass, with the whole budget of messages and turns, or first passes of small ones together
+            # (first_together); only what was read is marked, the next one waits for a later step
+            group = history_notes.first_together(db, due, self.owner_emails(), accounts) if due and not busy else []
+        if not due or busy or self.background_pause(job='history-notes') or not self.background_spaced():
             return False
         self.background_started()
-        # one mailbox a pass: each gets the whole budget of messages and turns, and only the one that was read is marked;
-        # the next one waits for a later step
-        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(due[:1], helpers), daemon=True, name='history-notes')
+        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(group, helpers), daemon=True, name='history-notes')
         self.history_notes_thread.start()
         return True
 
@@ -58,15 +69,30 @@ class HistoryNotesApp:
         answered = []
 
         def ask(prompt, thinking=None):
+            # the gates the step checked hold before every turn too: a review, a preparation or a budget hold that
+            # began mid-pass stops it, nothing saved and the cursor where it was, and it goes on at a later step
+            with self.store.connect() as db:
+                held = history_notes_busy(db)
+            if held or self.background_pause(job='history-notes'):
+                raise Held()
             reply = given(prompt, thinking=thinking) if thinking else given(prompt)
             answered.append(True)
             return reply
         today = f'{clock(local_tz()):%B %d, %Y}'
+        with self.store.connect() as db:
+            cursor = history_notes.since(db, account_ids[0]) if len(account_ids) == 1 else None
+        after = (cursor.get('at') or '', int(cursor.get('id') or 0)) if cursor else None
         try:
-            found = history_notes.run(self.store, self.config.get('accounts') or [], account_ids, self.owner_emails(), today, ask)
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                history_notes.mark_read(db, account_ids, found)
+            # the cursor moves in the transaction that saves the notes: a pass cut short reads the same messages again
+            found = history_notes.run(self.store, self.config.get('accounts') or [], account_ids, self.owner_emails(), today, ask,
+                                      after=after, done=lambda db, found: history_notes.mark_read(db, account_ids, found))
+            if found.get('waiting') is not None:  # too few new messages yet: looked again in a day, the cursor stays
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    history_notes.set_since(db, account_ids, after)
+        except Held:
+            LOG.info('history notes: held mid-pass, goes on at a later step')
+            return {'error': Held.__name__}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
             # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
             # counts as a try like any failure, so a pass never spends its turns again every step
@@ -78,10 +104,23 @@ class HistoryNotesApp:
             tries[key] = tries.get(key, 0) + 1
             LOG.info('history notes error=%s try=%s', type(error).__name__, tries[key])
             if tries[key] >= TRIES:
+                tries.pop(key)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
-                    history_notes.mark_read(db, account_ids, {'error': type(error).__name__})
+                    if after is None:  # a first pass is never marked read when it failed: it runs again after RETRY_HOURS
+                        history_notes.mark_read(db, account_ids, {'error': type(error).__name__})
+                    else:
+                        history_notes.set_since(db, account_ids, after)
             return {'error': type(error).__name__}
-        LOG.info('history notes read=%s turns=%s kept=%s dropped=%s', found['read'], found['turns'], len(found['items']),
-                 ','.join(f'{k}:{v}' for k, v in sorted(found['dropped'].items())))
+        LOG.info('history notes later=%s read=%s turns=%s kept=%s waiting=%s dropped=%s', int(after is not None), found['read'], found['turns'],
+                 len(found['items']), found.get('waiting', 0), ','.join(f'{k}:{v}' for k, v in sorted(found['dropped'].items())))
         return found
+
+
+def history_notes_busy(db):
+    """A review or a preparation runs: notes from the owner's messages wait (they never take those turns' place)."""
+    if check_now.reviewing(db):
+        return True
+    since = (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(hours=PREPARATION_HOURS)).isoformat()  # one that never finished (a crash) holds nothing for good
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='preparation_runs'").fetchone()
+                and db.execute('SELECT 1 FROM preparation_runs WHERE finished_at IS NULL AND started_at>? LIMIT 1', (since,)).fetchone())

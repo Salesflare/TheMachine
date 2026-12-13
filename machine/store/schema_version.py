@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 26
+SCHEMA_VERSION = 27
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -46,10 +46,11 @@ MIGRATIONS = {
     24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',
     25: 'inbox_state: Inbox Done and Snooze choices and their history, a new table, empty',
     26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (goals.py, off by default), new tables, empty',
+    27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (history_notes.py), a new table, empty",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'cf39278570e74fd43b8bb1c877f08b6a8ffac3a9784c32992b485b0a56432e2b'
+TABLES_DIGEST = '7ab6d1c9d438711bf3311433246b67b0597c3333871d60afb88004e74cdd82a6'
 
 
 def tables_digest(names):

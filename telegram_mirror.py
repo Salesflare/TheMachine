@@ -171,13 +171,14 @@ def save_message(db, seal, chat_id, message, chat_name):
     if gone(str(chat_id)) or (not out and gone(str(getattr(message, 'sender_id', '') or ''))):
         return False
     name = 'You' if out else sender_name(message, chat_name)
-    db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, media_type, occurred_at, edited, deleted, reply_to, reactions) '
-               'VALUES (?,?,?,?,?,?,?,?,?,0,?,?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET text=excluded.text, media_type=excluded.media_type, '
-               'edited=excluded.edited, sender_name=excluded.sender_name, reactions=excluded.reactions',
+    db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, media_type, occurred_at, edited, deleted, reply_to, reactions, forwarded) '
+               'VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET text=excluded.text, media_type=excluded.media_type, '
+               'edited=excluded.edited, sender_name=excluded.sender_name, reactions=excluded.reactions, forwarded=excluded.forwarded',
                (str(chat_id), int(message.id), int(out), None if out else str(getattr(message, 'sender_id', '') or ''),
                 seal.seal(name[:200]), seal.seal((getattr(message, 'message', None) or '')[:40000]), media_kind(message),
                 date.astimezone(dt.timezone.utc).isoformat(), int(getattr(message, 'edit_date', None) is not None),
-                getattr(message, 'reply_to_msg_id', None), seal.seal(json.dumps(reaction_counts(getattr(message, 'reactions', None))))))
+                getattr(message, 'reply_to_msg_id', None), seal.seal(json.dumps(reaction_counts(getattr(message, 'reactions', None)))),
+                int(getattr(message, 'fwd_from', None) is not None)))  # a forward is someone else's words, also when the owner sent it
     return True
 
 

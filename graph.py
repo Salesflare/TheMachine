@@ -4095,7 +4095,7 @@ def delete_person(db, node_id, config, now):
         facts |= {r[0] for r in db.execute(f'SELECT fact_id FROM fact_about WHERE node_id IN ({marks})', ids)}
     if _table(db, 'facts'):
         facts |= {r['id'] for r in db.execute('SELECT id,text FROM facts').fetchall() if mentions(r['text'], needles)}
-        for table, column in (('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('facts', 'id')):
+        for table, column in (('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')):
             if _table(db, table):
                 db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(f,) for f in facts])
     # Cards stay as the owner's work, without their name or addresses.

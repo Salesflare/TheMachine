@@ -3,6 +3,7 @@ changes (machine/stamps.py): the Fleet marks, the hash index and the sharing rul
 import copy
 import datetime as dt
 import json
+import sqlite3
 
 import graph
 from machine import stamps
@@ -92,3 +93,25 @@ def renewed(scope, db, memo, hold, private=None):
     out.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (out.hold,))}
     out._slack_load(db)
     return out
+
+
+def slack_places(db, accounts):
+    """(outside, connect, email, inside) of the Slack on these connections: the members outside the company's own Slack
+    (another company's member or a guest) and those inside it, as users.info said (slack_members); the conversations
+    shared with another company (Slack Connect, marked when the conversations are listed); each member's email."""
+    outside, inside, connect, email = set(), set(), set(), {}
+    try:
+        for user, out in db.execute('SELECT user_id,outside FROM slack_members'):
+            (outside if out else inside).add(user)
+        email = {r[0][6:]: str(r[1]).lower() for r in db.execute(
+            "SELECT identifier,email FROM identity_names WHERE identifier LIKE 'slack:%' AND email LIKE '%@%'")}
+        for (state,) in db.execute('SELECT state FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))',
+                                   (json.dumps(sorted(accounts)),)):
+            try:
+                channels = (json.loads(state or '{}') or {}).get('channels') or []
+            except (ValueError, AttributeError):
+                continue
+            connect |= {str(c.get('id')) for c in channels if isinstance(c, dict) and c.get('external')}
+    except sqlite3.OperationalError:
+        pass  # no Slack read yet
+    return outside, connect, email, inside

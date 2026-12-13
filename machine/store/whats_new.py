@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'learn-from-all-channels', 'date': '2026-12-12', 'weight': 2, 'title': 'Learns from your chats too',
+     'text': 'What you write in Slack, Teams, WhatsApp and your other chats now teaches your Machine how you work. Edit or remove any of it in Learning.',
+     'art': 'learn'},
     {'id': 'inbox-swipe', 'date': '2026-12-12', 'weight': 2, 'title': 'Swipe Inbox conversations on your phone',
      'text': 'Swipe right to mark a conversation done, or left to snooze it.',
      'art': 'swipe'},

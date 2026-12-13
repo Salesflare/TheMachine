@@ -370,12 +370,12 @@ def link_fact(db, fact_id, node_ids, by):
                    [(fact_id, n, by, now()) for n in dict.fromkeys(node_ids)])
 
 
-HISTORY_SOURCE = 'history:email'  # a note from the owner's own older email (history_notes.py)
+HISTORY_SOURCE = 'history:email'  # a note from the owner's own email (history_notes.py); 'history:<service>' from a chat
 
 
-def history_fact(db, text, rule, preference, event_id, day, quote, side, node=None):
-    """One note from the owner's own older email (history_notes.py): a fact (preference: one of how they like things
-    done) or a rule, in their words (quote: the stretch of that message it says), from that message (decision_id
+def history_fact(db, text, rule, preference, event_id, day, quote, side, node=None, source=HISTORY_SOURCE):
+    """One note from the owner's own messages (history_notes.py; source 'history:<channel>': email, slack, whatsapp...): a
+    fact (preference: one of how they like things done) or a rule, in their words (quote: the stretch of that message it says), from that message (decision_id
     'history:<day>:<event id>', day YYYY-MM-DD: the dashboard says when they wrote it). side: its area by meaning, work
     or personal; node: the one person or organization it is an arrangement with (scope 'with:<node>', fact_about by
     'history'), else it holds in its area (scope 'area'). Never twice: one with the same text that is current, or that
@@ -390,7 +390,7 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
     fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,side,quote,scope,run_id,run_attempt) '
                          'VALUES(?,?,NULL,?,?,?,?,?,?,?,?,?)',
                          (text, f'history:{day}:{event_id}', now(), 'draft' if rule else 'fact', None if rule else ('preference' if preference else 'fact'),
-                          HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area', *run_stamp.stamp(db))).lastrowid
+                          source if str(source).startswith('history:') else HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area', *run_stamp.stamp(db))).lastrowid
     row_sides.fact(db, fact_id)
     if node:
         link_fact(db, fact_id, [node], 'history')
@@ -1080,9 +1080,11 @@ class FactsStore:
             if undo:
                 db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=?', ('fact:' + str(int(fact_id)),))
             # its vector, and those of what it replaced (forgotten with it), go: nothing reads them, and nothing close in
-            # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts)
-            db.execute("WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
-                       'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
+            # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts).
+            # Its own is kept apart (forgotten_vectors), read only to keep it from being learned again (history_notes.removed_near)
+            gone = "WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
+            db.execute('INSERT OR REPLACE INTO forgotten_vectors(fact_id,model,vector) SELECT fact_id,model,vector FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
+            db.execute(gone + 'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
             if row['kind'] == 'draft':
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Removed draft rule: ' + row['text'], str(fact_id)))
             if said:
