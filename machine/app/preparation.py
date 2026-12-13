@@ -20,6 +20,7 @@ import error_feed
 import follow_ups
 import github_route
 import i18n
+import models
 from machine.app.graph_actions import account_services
 from machine.app.prep_reads import history_once, inline_block, review_brief
 from machine.app.recall import recall
@@ -162,8 +163,10 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
 
 
 def fast_browser_prompt(config):
-    """The run's line on fast browser steps (the bridge's assistant_browser_step), with fast_browser on (off by default)."""
-    if (config or {}).get('fast_browser') is not True:
+    """The run's line on fast browser steps (the bridge's assistant_browser_step), unless fast_browser is set to false or
+    the main model's sign-in has no step model there (a Claude sign-in: the bridge then offers no tool)."""
+    main = chat_model.main(config or {})[0]
+    if (config or {}).get('fast_browser') is False or (main and main.split('/')[0] not in models.SMALL_MODELS):
         return ''
     return ("\n- Fast browser steps: for filling in a form, picking options or going through a wizard on a tab you opened, hand the step "
             "to assistant_browser_step with that tab's target_id and a goal that gives every value word for word and where to stop. "

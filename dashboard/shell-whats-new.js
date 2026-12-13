@@ -119,6 +119,10 @@ const WN_ART={
   +wnGo(176,90,16)+wnR('c',214,18,160,148,12)+wnBar(230,32,64,'s')+`<path class="e" d="M214 48h160"/>${wnR('f',222,55,144,34,8)}`
   +[['m',56,'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'],['m',42,'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-7h6v7"/>'],['t',36]].map(([c,w,p],i)=>{const y=72+i*38;
    return wnR(c,232,y-10,20,20,6)+wnBar(262,y-8,i<2?66:54,'s')+wnBar(262,y+3,w)+(p?`${wnC('t',350,y,12)}<g class="l" transform="translate(342.2 ${y-7.8}) scale(.65)">${p}</g>`:'')}).join(''),
+ // A page in the browser whose fields fill in one after another, each done, with a quick mark (a bolt) on it
+ formfill:()=>wnR('c',110,18,220,148,12)+[0,1,2].map(i=>wnC('q',128+i*12,33,3.5)).join('')+'<path class="e" d="M110 47h220"/>'
+  +[70,102,134].map((y,i)=>wnBar(128,y-3,40,'s')+wnR('f',178,y-12,108,24,6)+wnBar(188,y-3,[72,54,64][i],'m')+wnTick(306,y,9)).join('')
+  +wnC('m',330,22,17)+'<path class="k" d="M333 11l-9 13h7l-2 9 9-13h-7z"/>',
  shop:()=>wnChoice()+`<path class="l" d="M320 68h10l7 31h39l6-24h-50m10 35h2m24 0h2"/>`,
  new:()=>wnStar(220,90,24)};
 let wn;
