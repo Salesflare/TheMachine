@@ -648,8 +648,8 @@ off by default (config `goals`): off, nothing runs, no model is asked and the da
   On the owner's own dashboard, an open to-do whose title and first 400 characters share two words with a confirmed
   goal of its own area (not one marked not very important) shows "Helps: <goal>" and sits ahead of the others not due
   by tomorrow (`goals.helps`). Its area is its recorded side: its area column, else the side recorded on all of its
-  signals; with neither it gets none. Read when the status is built, never stored on the to-do, so a review, a draft,
-  a handoff or a Fleet line never sees it.
+  signals; with neither it gets none. Added only to the dashboard's own answer (api/status), never stored on the to-do
+  and never in the status the CLI and agents read, so a review, a draft, a handoff or a Fleet line never sees it.
   One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
   none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
 - Nothing here makes a to-do.

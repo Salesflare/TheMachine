@@ -339,7 +339,8 @@ class Goals(unittest.TestCase):
         self.todo('done', 'Send the seed round deck to a second fund', events=[work], status='completed')
         self.todo('other', 'Pay the plumber', events=[work])
         with self.store.connect() as db:
-            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
+            # as the status shows them: the area today's accounts give each, which never counts (its row's does)
+            cards = [dict(r, area='personal' if r['area'] == 'work:Larkspur' else 'work') for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
             stored = [tuple(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
         self.app.goals_helps(cards)
         self.assertEqual({c['id']: c['helps'] for c in cards if 'helps' in c},
@@ -429,6 +430,13 @@ class NeverShared(unittest.TestCase):
         for text in shared:
             self.assertNotIn('Close the seed round by March', text)
             self.assertNotIn('Helps', text)
+        # only the owner's dashboard answer marks them, on its own copies: never the status the CLI and agents read
+        root = Path(__file__).parent.parent
+        callers = sorted(str(p.relative_to(root)) for p in root.rglob('*.py') if 'tests' not in p.parts and 'node_modules' not in p.parts
+                         and re.search(r'\bgoals_helps\(|\bgoals\.helps\(', p.read_text(errors='ignore')))
+        self.assertEqual(callers, ['goals_app.py', 'machine/web/handler.py'])
+        handler = (root / 'machine/web/handler.py').read_text()
+        self.assertIn("shown = dashboard_status(app.action('status'", handler)
 
 
 if __name__ == '__main__':

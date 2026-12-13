@@ -512,49 +512,46 @@ def confirmed(db, area=None):
 
 # Which open to-dos help a goal -------------------------------------------------------------------------------------------
 
-def _todo_side(card, sides):
-    """A to-do's recorded side: its area column when set (Personal, or Work at a company), else the one side recorded on
-    every signal it came from (events.side); None when none is recorded or they differ."""
-    area = card.get('area')
-    if area:
-        return 'personal' if area == todo_areas.PERSONAL else 'work'
+def _signal_ids(row):
     try:
-        ids = [i for i in json.loads(card.get('event_ids') or '[]') if isinstance(i, int)]
+        ids = json.loads(row['event_ids'] or '[]')
     except (TypeError, ValueError):
-        return None
-    found = {sides.get(i) for i in ids}
-    return next(iter(found)) if len(found) == 1 and found <= set(AREAS) else None
+        return []
+    return [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else []
 
 
 def helps(db, cards):
     """card['helps']: the confirmed goal of its own area an open to-do moves forward, when its title and the start of
     its text share HELPS_WORDS words with it (the one sharing most, important first; one marked not very important
-    counts for nothing). A Personal goal never reaches a Work to-do or the other way round, and a to-do with no recorded
-    side gets none. For the owner's own dashboard only, which puts these ahead of the others not due soon and says
-    "Helps: <goal>" on them: read here in code, never stored on the to-do and never in a prompt, so nothing that reads
-    the to-do (a review, a draft, a Fleet line, a handoff) sees it."""
+    counts for nothing). Its area is its recorded side, read from its row (a view shows the area today's accounts
+    give it): the area column when set (Personal, or Work at a company), else the one side recorded on every signal it
+    came from (events.side); with neither, or signals on both sides, none. A Personal goal never reaches a Work to-do
+    or the other way round. Only the owner's dashboard answer (api/status) calls this, on its own copies of the cards:
+    never stored on the to-do, never in the status the CLI and agents read, never in a prompt."""
     ensure(db)
-    aims = {area: [(g['text'], _words(g['text'])) for g in confirmed(db, area) if g['importance'] != 'low'] for area in AREAS}
-    live = [c for c in cards if c.get('status') not in todo_states.CLOSED]
+    aims = {area: [] for area in AREAS}
+    for g in confirmed(db):
+        if g['importance'] != 'low' and g['area'] in aims:
+            aims[g['area']].append((g['text'], _words(g['text'])))
+    live = {c['id']: c for c in cards if c.get('id') and c.get('status') not in todo_states.CLOSED}
     if not live or not any(aims.values()):
         return
-    ids = set()
-    for c in live:
-        try:
-            ids.update(i for i in json.loads(c.get('event_ids') or '[]') if isinstance(i, int))
-        except (TypeError, ValueError):
-            pass
-    sides = {}
-    if ids and 'side' in {r[1] for r in db.execute('PRAGMA table_info(events)')}:
-        sides = dict(db.execute('SELECT e.id,e.side FROM events e JOIN json_each(?) j ON e.id=j.value', (json.dumps(sorted(ids)),)).fetchall())
-    for c in live:
-        side = _todo_side(c, sides)
+    rows = db.execute('SELECT s.id,s.title,s.body,s.area,s.event_ids FROM suggestions s JOIN json_each(?) j ON s.id=j.value',
+                      (json.dumps(list(live)),)).fetchall()
+    unplaced = sorted({i for r in rows if not r['area'] for i in _signal_ids(r)})
+    sides = dict(db.execute('SELECT e.id,e.side FROM events e JOIN json_each(?) j ON e.id=j.value', (json.dumps(unplaced),)).fetchall()) if unplaced else {}
+    for r in rows:
+        if r['area']:
+            side = 'personal' if r['area'] == todo_areas.PERSONAL else 'work'
+        else:
+            found = {sides.get(i) for i in _signal_ids(r)}
+            side = next(iter(found)) if len(found) == 1 else None
         if not aims.get(side):
             continue
-        said = _words(f"{c.get('title') or ''} {str(c.get('body') or '')[:HELPS_CHARS]}")
+        said = _words(f"{r['title'] or ''} {str(r['body'] or '')[:HELPS_CHARS]}")
         shared, text = max(((len(said & words), text) for text, words in aims[side]), key=lambda x: x[0])
         if shared >= HELPS_WORDS:
-            c['helps'] = text
+            live[r['id']]['helps'] = text
 
 
 # The one nudge -------------------------------------------------------------------------------------------------------

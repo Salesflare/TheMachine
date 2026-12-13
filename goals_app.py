@@ -44,12 +44,16 @@ class GoalsApp:
             return goals.view(db)
 
     def goals_helps(self, cards):
-        """Mark the open to-dos on the owner's status that help a confirmed goal of their own area (goals.helps); nothing
-        with goals off. Only the status reads it: never stored, never in a prompt."""
+        """Mark the open to-dos that help a confirmed goal of their own area (goals.helps); nothing with goals off. Only
+        the owner's dashboard answer calls it, on its own copies (machine/web/handler.py get_api_status): the status the
+        CLI and agents read never has it."""
         if not goals.on(self.config) or not cards:
             return
-        with self.store.connect() as db:
-            goals.helps(db, cards)
+        try:
+            with self.store.connect() as db:
+                goals.helps(db, cards)
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('goals helps error=%s', type(error).__name__)
 
     def goals_step(self):
         """Start the week's run when it is due; it runs in its own thread. None when not started."""

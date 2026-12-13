@@ -4,12 +4,13 @@
 const localDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const closed=s=>TODO.CLOSED.includes(s.status);
 // The open lists' order (For you, Waiting on others; the sidebar the same): what is overdue or due by
-// tomorrow first, then the rest; each newest first by when it was added, the time its to-do shows. A tie (one review
-// made them together) goes to the one about the people closest to you (weight), then the id. A to-do a new signal
-// reopened was added when it came back (reopened_at, Store.card_views), not weeks before.
+// tomorrow first, then one that helps a goal of its own area (helps, goals.py; only with goals on), then the rest; each
+// newest first by when it was added, the time its to-do shows. A tie (one review made them together) goes to the one
+// about the people closest to you (weight), then the id. A to-do a new signal reopened was added when it came back
+// (reopened_at, Store.card_views), not weeks before.
 const dueSoon=s=>{if(!s.due)return false;const at=s.due_at?Date.parse(s.due_at):NaN;if(!isNaN(at)&&at<Date.now())return true;const t=new Date();t.setDate(t.getDate()+1);return s.due<=localDay(t)};
 const cameIn=s=>s.reopened_at||s.created_at,addedAt=s=>Date.parse(cameIn(s))||0;
-const openOrder=(a,b)=>dueSoon(b)-dueSoon(a)||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
+const openOrder=(a,b)=>dueSoon(b)-dueSoon(a)||!!b.helps-!!a.helps||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
 // For you: due by tomorrow, a Fleet ask, a board's follow-ups, the rest, each in openOrder. Prepared, Needs you and
 // Preparing… are only chips: the order reads the to-do's own fields, so a run starting or ending never moves it.
 const plainTodo=x=>!!x&&typeof x==='object'&&!(x instanceof SafeHTML);
