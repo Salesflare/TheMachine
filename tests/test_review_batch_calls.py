@@ -638,6 +638,76 @@ class BatchedReview(unittest.TestCase):
         self.assertTrue(self.app.batch_review_on())  # nothing failed batched
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)
 
+    def at(self, minutes):
+        """now() that many minutes from the first call's."""
+        if not hasattr(self, 'start'):
+            self.start = dt.datetime.fromisoformat(a.now())
+        return patch_everywhere(a, 'now', return_value=(self.start + dt.timedelta(minutes=minutes)).isoformat())
+
+    def test_an_agent_turn_that_ends_ok_without_finishing_is_reported_and_its_batch_is_not_handed_over_again(self):
+        # 2026-12: an agent turn that couldn't reach its tools ended "Done." on a batch with a note too long to read
+        # whole; the claim came back and was handed over again a minute later, about 35 times an hour, for hours
+        ids = self.commit(message('long', 'Long note', 'word ' * 8000), message('short', 'Hello', 'Just saying hi'))
+        with self.at(0):
+            result, runner = self.review(Model(), Runner('admitted'))
+        self.assertEqual((result, [r['action'] for r in runner.requests]), ('admitted', ['start']))
+        with self.at(1), self.assertLogs('personal-assistant', 'ERROR') as logs:
+            result, runner = self.review(Model(), Runner('ok'))  # the agent turn ends ok, its claim unfinished
+        self.assertEqual(result, 'ok')
+        self.assertIn('review loop unfinished', '\n'.join(logs.output))
+        self.assertEqual([r['kind'] for r in self.rows('SELECT kind FROM error_feed')], ['ReviewLoop.unfinished'])
+        self.assertEqual(self.rows('SELECT status,last_error,failures FROM analyses'),
+                         [{'status': 'retryable', 'last_error': 'review_not_finished', 'failures': 1}])
+        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['short'], 'why': 'Just a hello'}]})
+        with self.at(3):
+            result, runner = self.review(model)
+        self.assertEqual((result, runner.requests), ('ok', []))  # batched, no agent turn again
+        self.assertEqual(len(model.prompts), 1)
+        self.assertNotIn('word word word', model.prompts[0])  # never judged on part of the long note
+        self.assertEqual(self.rows('SELECT status FROM analyses'), [{'status': 'complete'}])
+        # the long note deferred: after SET_ASIDE_AFTER it is set aside until it changes, the short one reviewed
+        self.assertEqual(self.rows('SELECT source_id,deferrals,analyzed_version<version waiting FROM events ORDER BY source_id'),
+                         [{'source_id': 'long', 'deferrals': 1, 'waiting': 1}, {'source_id': 'short', 'deferrals': 0, 'waiting': 0}])
+
+    def test_the_same_claim_resumed_again_backs_off_by_its_attempts(self):
+        from machine.app import review_loop
+        self.assertEqual([review_loop.resume_gap(n, {}) for n in (1, 2, 3, 138)], [60, 120, 240, 1800])
+        self.commit(message('long', 'Long note', 'word ' * 8000))
+        with self.at(0):
+            self.review(Model(), Runner('admitted'))
+        with self.at(1), self.assertLogs('personal-assistant', 'ERROR'):
+            self.review(Model(), Runner('ok'))
+        with self.store.connect() as db:
+            db.execute('UPDATE analyses SET attempts=3')  # resumed twice before
+        with self.at(4):  # 3 minutes after the last run: within its 4
+            result, runner = self.review(Model(), Runner('admitted'))
+        self.assertEqual((result, runner.requests, len(self.rows('SELECT 1 FROM review_runs'))), (None, [], 1))
+        with self.at(6):
+            result, runner = self.review(Model(lambda prompt: {}), Runner('admitted'))
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertEqual(len(self.rows('SELECT 1 FROM review_runs')), 2)
+
+    def test_reviews_past_the_hourly_cap_wait_and_raise_an_error_once(self):
+        from machine.app import review_loop
+        self.commit(message('one', 'Hello', 'Just saying hi'))
+        start = dt.datetime.fromisoformat(a.now())
+        with self.store.connect() as db:
+            for n in range(review_loop.RUNS_PER_HOUR):
+                at = (start - dt.timedelta(minutes=50 - n * 2)).isoformat()
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at) VALUES(?,?,?,?,?)",
+                           (f'{n:032x}', 'ok', at, at, at))
+        with self.assertLogs('personal-assistant', 'ERROR') as logs:
+            for minutes in (0, 5):
+                with self.at(minutes):
+                    result, runner = self.review(Model(), Runner('admitted'))
+                self.assertEqual((result, runner.requests), (None, []))
+        self.assertEqual(sum('review loop cap' in line for line in logs.output), 1)  # once an hour, not every tick
+        self.assertEqual([(r['kind'], r['count']) for r in self.rows('SELECT kind,count FROM error_feed')], [('ReviewLoop.cap', 1)])
+        self.assertEqual(len(self.rows('SELECT 1 FROM review_runs')), review_loop.RUNS_PER_HOUR)
+        with self.at(45):  # the oldest of them past the hour: room again
+            result, _ = self.review(Model(lambda prompt: {}))
+        self.assertEqual(result, 'ok')
+
     def test_blocks_the_agent_prompt_leaves_out_for_its_limit_still_reach_the_batched_calls(self):
         ids = self.commit(message('one', 'Intro', "I'll send you the deck by Monday. Sam"))
         self.review(Model({'promises': [{'direction': 'theirs', 'event_id': ids['one'], 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}],

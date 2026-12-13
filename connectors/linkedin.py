@@ -28,6 +28,8 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
+from machine import reactions
+
 # Reads only from start to end hour, local time (an account's active_hours overrides it); the dashboard says when it reads again.
 READ_HOURS = (7, 22)
 KINDS = {'linkedin.message': 'LinkedIn'}
@@ -148,6 +150,8 @@ def event(account, raw, helpers):
     token = raw.get('originToken')
     if raw['fromMe'] and isinstance(token, str) and re.fullmatch(r'assistant-[a-zA-Z0-9_-]{1,128}', token):
         metadata['linkedin_sent_job'] = token.removeprefix('assistant-')
+    if isinstance(raw.get('reactions'), list):  # kept current each time the message is read again (machine/store/events.py)
+        metadata['reaction_counts'] = reactions.counts(raw['reactions'])
     return {'account_id': account['id'], 'source_id': hashlib.sha256(urn.encode()).hexdigest(), 'kind': 'linkedin.message',
             'occurred_at': helpers.iso(at / 1000), 'title': name[:1000], 'body': body[:40000], 'metadata': metadata, 'deleted': False}
 

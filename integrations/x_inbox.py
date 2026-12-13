@@ -105,6 +105,19 @@ __CLIENT__
     for (const m of (t.extended_entities || t.entities || {}).media || []) if (m.url) text = text.split(m.url).join('').trim() + ' [' + (m.type || 'media') + ']';
     return text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
   };
+  // A DM's reactions as X sends them with it (only with supports_reactions=true): [emoji, how many, whether one is the
+  // account's own]. Its older reactions have names, newer ones carry the emoji itself.
+  const RX = {funny: '😂', surprised: '😲', sad: '😢', like: '❤️', excited: '🔥', agree: '👍', disagree: '👎'};
+  const reactions = (msg) => {
+    const counts = new Map();
+    for (const x of (Array.isArray(msg && msg.message_reactions) ? msg.message_reactions : []).slice(0, 200)) {
+      const emoji = String((x && (x.reaction_key === 'emoji' ? x.emoji_reaction : RX[x.reaction_key] || x.emoji_reaction)) || '');
+      if (!emoji) continue;
+      const [n, mine] = counts.get(emoji) || [0, false];
+      counts.set(emoji, [n + 1, mine || String(x.sender_id) === target.id]);
+    }
+    return [...counts].map(([emoji, [n, mine]]) => [emoji, n, mine]);
+  };
   const out = {account: {id: target.id, screen_name: target.screen_name, name: target.name || ''}, mentions: [], dms: [], profiles: {}, state: {...(P.state || {})}};
   // What their profile says, from the user objects these answers carry anyway (no extra request): bio, place, website, photo.
   const keep = (id, u) => {
@@ -122,7 +135,7 @@ __CLIENT__
       // conversations active since P.since, one page of one conversation at a time. Only items from P.since to P.until
       // return. Anything unexpected throws, so the caller stops for a day instead of trying again.
       const S = {phase: 'mentions', queue: [], ...(P.state || {})}, odd = (what) => fail('odd-answer', {detail: what});
-      const dmq = 'include_groups=true&include_inbox_timelines=true&dm_users=true&include_conversation_info=true&count=' + P.count;
+      const dmq = 'include_groups=true&include_inbox_timelines=true&dm_users=true&include_conversation_info=true&supports_reactions=true&count=' + P.count;
       const queueFrom = (box) => {
         const users = box.users || {}, name = (id) => (users[id] || {}).name || '@' + ((users[id] || {}).screen_name || '?');
         const convs = Object.values(box.conversations || {});
@@ -170,11 +183,12 @@ __CLIENT__
         const line = j && j.conversation_timeline;
         if (!line || typeof line !== 'object') throw odd('DM conversation answer without its timeline');
         const users = line.users || {}, person = (id) => { const u = users[id] || {}; return {id, name: u.name || '', screen_name: u.screen_name || ''}; };
-        const msgs = (line.entries || []).map(e => e.message && e.message.message_data).filter(Boolean);
-        for (const m of msgs) {
+        const held = (line.entries || []).map(e => e.message).filter(e => e && e.message_data), msgs = held.map(e => e.message_data);
+        for (const e of held) {
+          const m = e.message_data;
           if (+m.time < P.since || +m.time >= P.until) continue;
           out.dms.push({id: m.id, at: +m.time, conversation_id: c.id, from_me: m.sender_id === target.id, from: person(m.sender_id),
-            with: c.with, group: c.group, request: c.request, text: expand(m) + (m.attachment ? (m.text ? ' ' : '') + '[attachment]' : '')});
+            with: c.with, group: c.group, request: c.request, text: expand(m) + (m.attachment ? (m.text ? ' ' : '') + '[attachment]' : ''), reactions: reactions(e)});
         }
         if (line.status !== 'HAS_MORE' || !line.min_entry_id || !msgs.length || msgs.some(m => +m.time < P.since)) S.queue.shift();
         else if (line.min_entry_id === c.max_id) throw odd('DM cursor did not advance');
@@ -216,23 +230,40 @@ __CLIENT__
     if (mentionsDone) { out.state.mention_since_id = top; delete out.state.mention_catchup; }
     else out.state.mention_catchup = {cursor, since_id: sinceId, top, since_ms: sinceMs};
     // DMs: the DM inbox (not X Chat, which is end-to-end encrypted). Reading doesn't mark anything read.
-    const q = 'include_groups=true&include_inbox_timelines=true&dm_users=true&include_conversation_info=true&count=50';
+    const q = 'include_groups=true&include_inbox_timelines=true&dm_users=true&include_conversation_info=true&supports_reactions=true&count=50';
     let box = null;
     if (P.state.dm_cursor) {
       try { box = (await call('/i/api/1.1/dm/user_updates.json?' + q + '&cursor=' + encodeURIComponent(P.state.dm_cursor))).user_events; } catch (e) { if (e.code !== 'query-failed') throw e; }
     }
     if (!box) box = (await call('/i/api/1.1/dm/inbox_initial_state.json?' + q)).inbox_initial_state;
-    const dmUsers = box.users || {}, convs = box.conversations || {};
-    const person = (id) => { const u = dmUsers[id] || {}; return {id, name: u.name || '', screen_name: u.screen_name || ''}; };
+    const take = (entries, dmUsers, convs, only) => {
+      const person = (id) => { const u = dmUsers[id] || {}; return {id, name: u.name || '', screen_name: u.screen_name || ''}; };
+      for (const e of entries || []) {
+        const m = e.message && e.message.message_data;
+        if (!m || +m.time < P.since || (only && !only.has(String(m.id)))) continue;
+        const c = convs[e.message.conversation_id] || {};
+        const others = (c.participants || []).map(p => p.user_id).filter(id => id !== target.id);
+        if (c.type !== 'GROUP_DM') others.forEach(id => keep(id, dmUsers[id]));
+        out.dms.push({id: m.id, at: +m.time, conversation_id: e.message.conversation_id, from_me: m.sender_id === target.id, from: person(m.sender_id),
+          with: c.name || others.map(id => person(id).name || '@' + person(id).screen_name).join(', ') || person(m.sender_id === target.id ? m.recipient_id : m.sender_id).name,
+          group: c.type === 'GROUP_DM', request: c.trusted === false, text: expand(m) + (m.attachment ? (m.text ? ' ' : '') + '[attachment]' : ''),
+          reactions: reactions(e.message)});
+      }
+    };
+    take(box.entries, box.users || {}, box.conversations || {});
+    // A reaction added or taken back since the last read comes as its own entry, without its message: that message is read
+    // again with its conversation's newest messages (one request per conversation, at most 3 a run), so its counts stay whole.
+    const read = new Set(out.dms.map(m => String(m.id))), changed = new Map();
     for (const e of box.entries || []) {
-      const m = e.message && e.message.message_data;
-      if (!m || +m.time < P.since) continue;
-      const c = convs[e.message.conversation_id] || {};
-      const others = (c.participants || []).map(p => p.user_id).filter(id => id !== target.id);
-      if (c.type !== 'GROUP_DM') others.forEach(id => keep(id, dmUsers[id]));
-      out.dms.push({id: m.id, at: +m.time, conversation_id: e.message.conversation_id, from_me: m.sender_id === target.id, from: person(m.sender_id),
-        with: c.name || others.map(id => person(id).name || '@' + person(id).screen_name).join(', ') || person(m.sender_id === target.id ? m.recipient_id : m.sender_id).name,
-        group: c.type === 'GROUP_DM', request: c.trusted === false, text: expand(m) + (m.attachment ? (m.text ? ' ' : '') + '[attachment]' : '')});
+      const x = e.reaction_create || e.reaction_delete;
+      if (x && x.conversation_id && x.message_id && !read.has(String(x.message_id)) && !/^e/i.test(x.conversation_id))
+        changed.set(x.conversation_id, (changed.get(x.conversation_id) || new Set()).add(String(x.message_id)));
+    }
+    for (const [conversation, ids] of [...changed].slice(0, 3)) {
+      let line = {};
+      try { line = (await call('/i/api/1.1/dm/conversation/' + encodeURIComponent(conversation) + '.json?' + q + '&context=FETCH_DM_CONVERSATION')).conversation_timeline || {}; }
+      catch (e) { if (e.code !== 'query-failed') throw e; }  // a conversation left or gone: its messages stay as they were
+      take(line.entries, line.users || {}, line.conversations || {}, ids);
     }
     if (box.cursor) out.state.dm_cursor = box.cursor;
   } catch (e) {

@@ -201,6 +201,14 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   The same goes for a run whose context leaves too little room for messages. Each call gets the run's preferences,
   promises, facts and notes whole, also when the agent prompt's smaller limit leaves some out.
 
+  A run that ends ok but leaves its claim unfinished (an agent turn that never got to finish_analysis) is a review
+  loop: an error in the log and the error reports, and a failure counted on its batch. Its next run reviews the claim
+  batched and defers a body too long to read here instead of handing it to an agent turn again, so that message is
+  set aside after two deferrals until it changes. Resuming the same claim waits 1, 2, 4 minutes and so on by its
+  attempts, up to `max_retry_seconds`. At most `max_runs_per_hour` (20) regular runs start in an hour; past that the
+  next one waits and an error goes to the error reports once an hour. The first look and Review now don't count
+  (`machine/app/review_loop.py`).
+
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
   is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A Work
