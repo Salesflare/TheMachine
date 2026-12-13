@@ -267,6 +267,7 @@ class Ingest(unittest.TestCase):
 
     def test_an_older_whatsapp_row_is_known_by_wacli_fixed_text(self):
         self.assertEqual(reactions.of('whatsapp.message', {}, 'Reacted 😂 to Sent image'), {'to': '', 'emoji': '😂'})
+        self.assertEqual(reactions.of('whatsapp.message', {}, 'Reacted to Sent image'), {'to': '', 'emoji': ''})  # taken back
         self.assertIsNone(reactions.of('whatsapp.message', {}, 'Reacted badly to it'))
         self.assertIsNone(reactions.of('slack.message', {}, 'Reacted 😂 to it'))
         self.assertIsNone(reactions.of('whatsapp.message', {'media_type': 'image'}, 'Reacted 😂 to it'))

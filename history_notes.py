@@ -109,6 +109,7 @@ SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where
 CHANNELS = 'history_notes_channels'  # config: true reads every channel and keeps learning (later passes); off by default
 MAIL_ONLY = ('gmail',)  # without it: the connections read, one pass each, as before every channel was
 READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare', 'intercom'))
+CHATS = tuple(k for k in READS if EVENT_KINDS[k]['family'] == CHAT)
 WINDOW = 2000  # a later pass: at most this many new rows after the cursor, oldest arrival first
 MIN_NEW = 20  # a later pass waits for this many new messages of the owner's, or for the oldest to wait WAIT_DAYS
 WAIT_DAYS = 7
@@ -611,6 +612,17 @@ def slack_unquoted(body):
     return re.sub(r'(?m)^[ \t]*(?:>|&gt;).*(?:\n|$)', '', body)
 
 
+WACLI_DISPLAY = re.compile(r'(?:>|\(message\)|WhatsApp(?: (?:audio|video))? call\b)')
+
+
+def wacli_display(body):
+    """A WhatsApp row kept before the source marked its DisplayText (display_text): whether its body has the shape
+    wacli gives a DisplayText and never a typed message (a quoted reply's "> " line, a placeholder, a call's own row;
+    a reaction, also one taken back, is reactions.of's). wacli's fixed markup, not the owner's words: anything else
+    they typed."""
+    return bool(WACLI_DISPLAY.match(str(body or '').lstrip()))
+
+
 def owner_words(row, meta, owner):
     """What the owner wrote themselves in one stored message, by what its source says and never by its words: a list
     of {'said', 'to', 'heard', 'group', 'at'}, or [] when none is theirs.
@@ -648,13 +660,13 @@ def owner_words(row, meta, owner):
         # (its member list is today's, not that day's)
         return [{'said': slack_text_named(said, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner, 'at': at}]
     if meta.get('from_me') is not True or meta.get('forwarded') or meta.get('revoked') or meta.get('no_content') \
-            or meta.get('security_code_omitted') or meta.get('request') or reactions.KEY in meta:
+            or meta.get('security_code_omitted') or meta.get('request') or reactions.of(kind, meta, body.lstrip() if 'display_text' not in meta else None):
         return []  # a reaction is no words of theirs: its text may be the message it reacts to
     if kind == 'telegram.message' and meta.get('forwarded') is not False:
         return []  # kept before the mirror marked forwards: whose words they are is not known
-    if kind == 'whatsapp.message' and meta.get('display_text') is not False:
+    if kind == 'whatsapp.message' and (meta.get('display_text') is True or 'display_text' not in meta and wacli_display(body)):
         return []  # WhatsApp's DisplayText, not what they typed (a reaction with the message it reacts to, a quoted
-        # reply, a notice), or kept before the two were told apart: whose words they are is not known
+        # reply, a notice); a row kept before the two were told apart is told by wacli's own shape for them
     if kind == 'teams.message':
         if meta.get('quoted') is None or meta.get('quoted') and not isinstance(meta.get('own_text'), str):
             return []  # kept before Teams quotes were told apart, or one whose quote can't be: whose words they are is not known
@@ -810,31 +822,52 @@ def batches(rows, chars=None, messages=None):
 
 
 def _waits_for_history(db, account, config, chosen):
-    """A connection whose history is still coming in (its backfill not done): its first pass waits, so it reads it all."""
+    """A connection whose history is still coming in (its backfill not done): its first pass waits, so it reads it all.
+    With later passes on (CHANNELS), at most HISTORY_WAIT_DAYS after its first message came in: a slow backfill (Slack's
+    rate limits take weeks) never holds its learning back, as later passes read the history that arrives after."""
     if history_store.kind(account) is None or history_store.kind(account) == 'whatsapp' and not account.get('store'):
         return False  # it has no history to wait for
     if not history_store.depth(config, account, chosen.get(account['id'])):
         return False
     row = db.execute('SELECT done_at FROM history_backfill WHERE account_id=?', (account['id'],)).fetchone()
-    return not (row and row[0])
+    if row and row[0]:
+        return False
+    if config.get(CHANNELS) is True:
+        first = db.execute('SELECT MIN(ingested_at) FROM events WHERE account_id=?', (account['id'],)).fetchone()[0]
+        try:
+            return not first or dt.datetime.fromisoformat(timeutil.now()) - dt.datetime.fromisoformat(first) < dt.timedelta(days=HISTORY_WAIT_DAYS)
+        except ValueError:
+            return True
+    return True
+
+
+HISTORY_WAIT_DAYS = 7
 
 
 def since(db, account_id):
     """Where a connection's later passes got: {'at', 'id', 'checked', 'more'}, or None before its first pass. A first pass
-    from before the cursor (2026-12) counts as having read what had come in by then."""
+    from before the cursor (2026-12) counts as having read what had come in by then. One from before every chat row was
+    read (no EVERY_CHANNEL in its record: Gmail only, or a pass that skipped WhatsApp rows kept before display_text and
+    whose count may be other connections' it was read with) is no first pass for a chat connection, whatever it counted,
+    nor for one where it read nothing: their history gets one bounded first pass now."""
+    first = db.execute('SELECT value FROM learning_state WHERE key=?', (RUN + ':' + account_id,)).fetchone()
+    try:
+        record = json.loads(first[0]) if first else {}
+    except ValueError:
+        record = {}
+    record = record if isinstance(record, dict) else {}
+    if first and not record.get(EVERY_CHANNEL) and (record.get('read') == 0 or db.execute(
+            f"SELECT 1 FROM events WHERE account_id=? AND kind IN ({','.join('?' for _ in CHATS)}) LIMIT 1", [account_id, *CHATS]).fetchone()):
+        return None
     row = db.execute('SELECT value FROM learning_state WHERE key=?', (SINCE + ':' + account_id,)).fetchone()
     if row:
         try:
             return json.loads(row[0])
         except ValueError:
             pass
-    first = db.execute('SELECT value FROM learning_state WHERE key=?', (RUN + ':' + account_id,)).fetchone()
     if not first:
         return None
-    try:
-        at = str(json.loads(first[0]).get('at') or '')
-    except (ValueError, AttributeError):
-        at = ''
+    at = str(record.get('at') or '')
     kinds = ','.join('?' for _ in READS)
     found = db.execute(f'SELECT ingested_at,id FROM events WHERE account_id=? AND kind IN ({kinds}) AND ingested_at<=? ORDER BY ingested_at DESC, id DESC LIMIT 1',
                        [account_id, *READS, at]).fetchone() if at else None
@@ -876,6 +909,8 @@ def due(db, accounts, config=None):
             continue
         if not channels and a.get('service') not in MAIL_ONLY:
             continue
+        if channels and not db.execute(f'SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN ({kinds}) LIMIT 1', [a['id'], *READS]).fetchone():
+            continue  # no mail or chat stored (a calendar, notes, tasks, a browser): nothing the owner wrote to read
         cursor = since(db, a['id'])
         if cursor is None:
             retry = db.execute('SELECT value FROM learning_state WHERE key=?', (RETRY + ':' + a['id'],)).fetchone()
@@ -945,7 +980,7 @@ def mark_read(db, account_ids, found):
         key = RUN + ':' + account + (':' + timeutil.now()[:19] if later else '')
         learning_loop.state_set(db, key, json.dumps({
             'at': learning_loop.now(), 'kept': len(found.get('items') or ()), 'read': found.get('read', 0), 'turns': found.get('turns', 0),
-            'dropped': found.get('dropped') or {}, 'notes': kept, 'set_aside': (found.get('set_aside') or [])[:SET_ASIDE],
+            'dropped': found.get('dropped') or {}, 'notes': kept, 'set_aside': (found.get('set_aside') or [])[:SET_ASIDE], EVERY_CHANNEL: True,
             **({'error': found['error']} if found.get('error') else {}), **({'later': True} if later else {})}, ensure_ascii=False))
         if later:
             learning_loop.state_keep_newest(db, RUN + ':' + account + ':', LATER_RECORDS)
@@ -957,6 +992,7 @@ LATER_RECORDS = 30  # a connection's later passes whose record is kept
 VERSION = 'history_notes_version'  # learning_state: VERSION + ':' + fact id, when the edit a note came from was written
 EVIDENCE = 'history_notes_evidence'  # learning_state: EVIDENCE + ':' + fact id, the messages a note joined from several came from
 RETRY = 'history_notes_retry'  # learning_state: RETRY + ':' + account id, when a first pass that failed may run again
+EVERY_CHANNEL = 'every_channel'  # in a pass's record: it read every channel (READS), not Gmail only as before 2026-12-13
 RETRY_HOURS = 24
 
 

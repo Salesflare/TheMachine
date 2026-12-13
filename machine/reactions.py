@@ -39,8 +39,9 @@ EMOJI = 32  # characters at most: one emoji with its modifiers
 REMOVABLE = re.compile(r'(?::[a-z0-9_+-]{1,64}(?:::skin-tone-[2-6])?:|[\u200d\u20e3\u2100-\u27ff\ufe0f\U0001f000-\U0001faff#*0-9]{1,32})')
 SAID = 60  # characters of the reacted-to text a reaction shows when its message isn't shown
 # Before reactions were marked, wacli's own fixed text was all a stored WhatsApp reaction had: "Reacted 👍 to …"
-# (its buildDisplayText, the same in every language). Read only for whatsapp.message rows without the mark.
-WACLI = re.compile(r'Reacted ([^\w\s]{1,16}) to ')  # an emoji: never a word ("Reacted badly to ...")
+# (its buildDisplayText, the same in every language), or "Reacted to …" with no emoji when one was taken back. Read
+# only for whatsapp.message rows without the mark.
+WACLI = re.compile(r'Reacted (?:([^\w\s]{1,16}) )?to ')  # an emoji or none: never a word ("Reacted badly to ...")
 
 
 def mark(to, emoji):
@@ -68,7 +69,7 @@ def of(kind, meta, body=None):
     if kind == 'whatsapp.message' and isinstance(body, str) and not (meta or {}).get('media_type'):
         old = WACLI.match(body)
         if old:
-            return {'to': '', 'emoji': old[1]}
+            return {'to': '', 'emoji': old[1] or ''}
     return None
 
 

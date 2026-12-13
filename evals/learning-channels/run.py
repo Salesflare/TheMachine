@@ -37,6 +37,7 @@ OWNER_SLACK = 'U0OWNER001'
 TURNS = {'extract': history_notes.EXTRACT[:40], 'review': history_notes.REVIEW[:40],
          'removed_check': getattr(history_notes, 'REMOVED_CHECK', '\0')[:40]}
 RETRIES = {}  # per case: passes run again after one that read nothing
+LEGACY = False  # --legacy: WhatsApp rows kept before display_text was marked, with the owner's reactions to others' words
 
 
 def ask_model(base, key, model, counts):
@@ -101,8 +102,15 @@ def load(store, case):
         else:
             group = to.startswith('group:')
             meta = {'chat_name': to[6:].strip() if group else to, 'from_me': mine, **({'chat_kind': 'group'} if group else {}),
-                    # a typed message as its connector marks it: WhatsApp's text, not its DisplayText; Telegram's not forwarded
-                    **({'display_text': False} if kind == 'whatsapp.message' else {'forwarded': False} if kind == 'telegram.message' else {})}
+                    # a typed message as its connector marks it: WhatsApp's text, not its DisplayText; Telegram's not forwarded.
+                    # --legacy: WhatsApp rows as kept before the source marked DisplayText (no display_text at all)
+                    **({} if kind == 'whatsapp.message' and LEGACY else {'display_text': False} if kind == 'whatsapp.message'
+                       else {'forwarded': False} if kind == 'telegram.message' else {})}
+            if kind == 'whatsapp.message' and LEGACY and not mine:  # and the owner's reaction to it, as wacli's DisplayText gives it
+                store.commit_page(m['account'], {}, [{'account_id': m['account'], 'source_id': m['id'] + '-reaction', 'kind': kind,
+                                                      'occurred_at': (NOW - dt.timedelta(days=m['days_ago'], minutes=-5)).isoformat(), 'title': meta['chat_name'],
+                                                      'body': 'Reacted 👍 to "' + m['body'] + '"', 'metadata': dict(meta, from_me=True), 'deleted': False}],
+                                  history=bool(m.get('history')))
         at = (NOW - dt.timedelta(days=m['days_ago'])).isoformat()
         store.commit_page(m['account'], {}, [{'account_id': m['account'], 'source_id': m['id'], 'kind': kind, 'occurred_at': at,
                                               'title': (m.get('subject') or m['body'][:60]), 'body': m['body'], 'metadata': meta, 'deleted': False}],
@@ -181,7 +189,10 @@ def main():
     p.add_argument('--main', help="another history_notes.py (main's) as the baseline")
     p.add_argument('--only', help='cases by name, comma separated (a tuning set; the rest held out)')
     p.add_argument('--out')
+    p.add_argument('--legacy', action='store_true', help='WhatsApp rows as kept before display_text was marked, plus the owner reacting to every other message')
     a = p.parse_args()
+    global LEGACY
+    LEGACY = a.legacy
     arms = {'change': history_notes}
     if a.main:
         spec = importlib.util.spec_from_file_location('main_history_notes', a.main)
