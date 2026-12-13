@@ -241,23 +241,48 @@ def is_account_mailbox(found, account):
     return same_mailbox(found, account.get('email')) or bool(account.get('mailbox')) and same_mailbox(found, account['mailbox'])
 
 
+TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo'
+
+
+def token_subject(access, timeout=20):
+    """The stable Google account id (`sub`) an access token belongs to, from Google's tokeninfo (the token in a POST
+    body, never in a URL); None when Google doesn't say."""
+    request = urllib.request.Request(TOKENINFO, data=urllib.parse.urlencode({'access_token': access}).encode(), method='POST',
+                                     headers={'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            subject = json.loads(response.read(200_000)).get('sub')
+    except urllib.error.HTTPError as error:
+        error.close()
+        return None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, AttributeError, http.client.HTTPException):
+        return None
+    return str(subject) if subject else None
+
+
 def learn_mailbox(config, account):
     """At a connect through the broker that failed with account_identity_mismatch (onboarding.check): Gmail's own
-    address for this sign-in, kept as the account's `mailbox` when that mailbox lists the sign-in address among its own
-    send-as addresses (Gmail keeps an old address that way after a change). Without that tie it is someone else's
-    mailbox and nothing is learned. True when it learned one; the connect then checks again."""
+    address for this sign-in, kept as the account's `mailbox` when (1) the token is the original sign-in's Google account:
+    its `sub` (tokeninfo) is the one the broker recorded from that sign-in's ID token, and (2) that mailbox lists the
+    sign-in address as a verified address: `accepted`, or no verificationStatus at all, which Gmail gives only the
+    account's own addresses, never a custom From (Gmail keeps an old address that way after a change).
+    Otherwise it is someone else's mailbox and nothing is learned. True when it learned one; the connect checks again."""
     if account.get('transport') != 'broker' or account.get('service') not in ('gmail', 'calendar') or account.get('mailbox'):
         return False
     import sources
     read = 'https://www.googleapis.com/auth/gmail.readonly'
     try:
+        signed_in = _broker(config, sources.credential, {'email': account['email']}).get('sub')
+        if not signed_in or token_subject(token(config, sources.credential, account, read)) != str(signed_in):
+            return False
         found = str(call(config, sources.credential, account, 'gmail.users.getProfile', {'userId': 'me'}, read).get('emailAddress') or '')
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[a-z]{2,}', found.strip().lower()) or same_mailbox(found, account.get('email')):
             return False
         aliases = call(config, sources.credential, account, 'gmail.users.settings.sendAs.list', {'userId': 'me'}, read).get('sendAs') or ()
     except BrokerError:
         return False
-    if not any(same_mailbox(entry.get('sendAsEmail'), account.get('email')) for entry in aliases if isinstance(entry, dict)):
+    if not any(same_mailbox(entry.get('sendAsEmail'), account.get('email')) and entry.get('verificationStatus', 'accepted') == 'accepted'
+               for entry in aliases if isinstance(entry, dict)):
         return False
     account['mailbox'] = found.strip().lower()
     return True

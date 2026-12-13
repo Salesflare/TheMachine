@@ -27,16 +27,16 @@ class Fake:
     """The broker grants `granted`; Google answers from `google` (url prefix -> status, body)."""
 
     def __init__(self, granted=('https://www.googleapis.com/auth/gmail.readonly',)):
-        self.granted, self.google, self.calls, self.issued = set(granted), {}, [], 0
+        self.granted, self.google, self.calls, self.issued, self.sub = set(granted), {}, [], 0, None  # sub: the sign-in's, as the broker recorded it
 
     def __call__(self, request, timeout=None):
-        body = json.loads(request.data) if request.data else None
+        body = (request.data.decode() if request.full_url == google_api.TOKENINFO else json.loads(request.data)) if request.data else None
         self.calls.append((request.get_method(), request.full_url, request.headers.get('Authorization'), body))
         if request.full_url == BROKER:
             if request.headers.get('Authorization') != 'Bearer machine-token':
                 raise urllib.error.HTTPError(BROKER, 401, 'no', {}, io.BytesIO())
             if 'scope' not in body:
-                return Response(json.dumps({'scopes': sorted(self.granted)}).encode())
+                return Response(json.dumps({'scopes': sorted(self.granted), **({'sub': self.sub} if self.sub else {})}).encode())
             if body['scope'] not in self.granted:
                 raise urllib.error.HTTPError(BROKER, 403, 'no', {}, io.BytesIO())
             self.issued += 1
@@ -171,36 +171,56 @@ class Broker(unittest.TestCase):
             self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch', other)
         self.assertFalse(google_api.same_mailbox('a.lex@acme.test', 'alex@acme.test'))  # dots matter outside Gmail
 
-    def test_a_changed_gmail_address_connects_when_the_mailbox_keeps_the_sign_in_address(self):
-        """Gmail lets an owner change their address and keeps the old one as a send-as alias; Google's sign-in can still
-        name the account by the old one. The connect learns the new address as the account's `mailbox` only when that
-        mailbox lists the sign-in address among its send-as addresses; the Gmail, primary calendar and send checks then
-        accept it. A mailbox without that tie is someone else's: refused, nothing learned."""
-        profile = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
-        send_as = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs'
-        primary = 'https://www.googleapis.com/calendar/v3/calendars/primary'
+    PROFILE = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
+    SEND_AS = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs'
+    PRIMARY = 'https://www.googleapis.com/calendar/v3/calendars/primary'
+
+    def renamed(self, token_sub, aliases):
+        """A sign-in named old.name@gmail.com whose token opens newname@gmail.com: the broker recorded sub '111' from the
+        sign-in's ID token; the token belongs to `token_sub`; that mailbox lists `aliases` as send-as."""
         self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
-        self.fake.google[profile] = (200, {'emailAddress': 'NewName@gmail.com', 'historyId': '7'})
-        self.fake.google[primary] = (200, {'id': 'newname@gmail.com'})
+        self.fake.sub = '111'
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'NewName@gmail.com', 'historyId': '7'})
+        self.fake.google[self.PRIMARY] = (200, {'id': 'newname@gmail.com'})
+        self.fake.google[google_api.TOKENINFO] = (200, {'sub': token_sub, 'scope': 'https://www.googleapis.com/auth/gmail.readonly'})
+        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com', 'isPrimary': True}, *aliases]})
         gmail = {**self.account, 'email': 'old.name@gmail.com'}
-        calendar = {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
-        for account in (gmail, calendar):  # no send-as list (or no tie in it): refused
-            self.assertEqual(onboarding.check(self.config, dict(account)), 'account_identity_mismatch')
-            self.fake.google[send_as] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com'}, {'sendAsEmail': 'other@acme.test'}]})
-            refused = dict(account)
-            self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch')
-            self.assertNotIn('mailbox', refused)
-            del self.fake.google[send_as]
-        self.fake.google[send_as] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com'}, {'sendAsEmail': 'Old.Name@gmail.com'}]})
-        for account in (gmail, calendar):
+        return gmail, {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
+
+    def test_a_renamed_gmail_address_connects_with_the_mailbox_of_the_same_google_account(self):
+        """Gmail lets an owner change their address and keeps the old one on the account; Google's sign-in can still
+        name it by the old one. The connect learns the new address as `mailbox` (Gmail, primary calendar and send checks
+        then accept it), and later reads still refuse any other mailbox."""
+        for account in self.renamed('111', [{'sendAsEmail': 'Old.Name@gmail.com'}]):
             connected = dict(account)
             self.assertIsNone(onboarding.check(self.config, connected))
             self.assertEqual(connected['mailbox'], 'newname@gmail.com')
-        self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'transport': 'gog'}))  # only through the broker
-        # once learned, every later read still checks: the sign-in address or that mailbox, nothing else
         self.assertTrue(google_api.is_account_mailbox('old.name@gmail.com', connected))
-        self.fake.google[profile] = (200, {'emailAddress': 'someone@gmail.com', 'historyId': '7'})
-        self.assertEqual(onboarding.check(self.config, {**gmail, 'mailbox': 'newname@gmail.com'}), 'account_identity_mismatch')
+        self.fake.google[self.PROFILE] = (200, {'emailAddress': 'someone@gmail.com', 'historyId': '7'})
+        self.assertEqual(onboarding.check(self.config, {**account, 'service': 'gmail', 'mailbox': 'newname@gmail.com'}), 'account_identity_mismatch')
+
+    def test_another_google_account_that_lists_the_sign_in_address_as_send_as_is_refused(self):
+        """Two distinct Google accounts: the token opens another account's mailbox, which lists the sign-in address as a
+        verified send-as. Its sub isn't the sign-in's: refused, nothing learned."""
+        for account in self.renamed('222', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'accepted'}]):
+            refused = dict(account)
+            self.assertEqual(onboarding.check(self.config, refused), 'account_identity_mismatch')
+            self.assertNotIn('mailbox', refused)
+
+    def test_no_recorded_sign_in_an_unverified_alias_or_no_alias_learns_nothing(self):
+        gmail, _ = self.renamed('111', [{'sendAsEmail': 'old.name@gmail.com', 'verificationStatus': 'pending'}])
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')  # pending send-as
+        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'newname@gmail.com', 'isPrimary': True}]})
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')  # no tie at all
+        self.fake.google[self.SEND_AS] = (200, {'sendAs': [{'sendAsEmail': 'old.name@gmail.com'}]})
+        self.fake.sub = None  # a broker that recorded no sign-in id (an older control plane): fails closed
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')
+        self.fake.sub = '111'
+        self.fake.google[google_api.TOKENINFO] = (400, None)  # Google doesn't say whose token it is
+        self.assertEqual(onboarding.check(self.config, dict(gmail)), 'account_identity_mismatch')
+        self.assertFalse(google_api.learn_mailbox(self.config, {**gmail, 'transport': 'gog'}))  # only through the broker
+        tokeninfo = [c for c in self.fake.calls if c[1] == google_api.TOKENINFO]
+        self.assertTrue(tokeninfo and all(c[0] == 'POST' and 'access' not in c[1] for c in tokeninfo))  # token in the body only
 
 
 if __name__ == '__main__':
