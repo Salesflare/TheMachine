@@ -86,7 +86,9 @@ is not a ChatGPT sign-out.
 The first pass before a review (automated signals that clearly need nothing are set aside,
 [architecture](architecture.md#how-a-review-runs)) runs on GPT-6 Luna with a ChatGPT sign-in, and on Claude Code's
 `haiku` on the Claude CLI route. When `agents.defaults.models` lists models and leaves `openai/gpt-6-luna` out, or on
-another provider, there is no first pass and the review reads every signal.
+another provider, there is no first pass and the review reads every signal. Luna runs at low thinking, or with
+thinking off where its `openclaw.json` entry doesn't say it reasons (Included AI's), since OpenClaw refuses other
+levels for such a model. A level the Gateway refuses anyway is logged once and not asked again.
 
 ### Your Claude plan
 

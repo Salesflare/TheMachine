@@ -191,6 +191,16 @@ class Start(unittest.TestCase):
             self.assertEqual(self.app.preparation_gateway({**first, 'message': 'x' * (LIMIT + 1)})['status'], 'admitted')
         self.assertEqual([s['message'] for s in self.sent], ['short', 'short'])
 
+    def test_a_start_logs_where_its_time_went_without_its_text(self):
+        with self.rich(related='\n\nRELATED secret words'), self.assertLogs(preparation.LOG, logging.INFO) as logs:
+            self.step()
+        line = next(r.getMessage() for r in logs.records if 'preparation start timing' in r.getMessage())
+        self.assertRegex(line, r'context=full build=\d+\.\ds runner=\d+\.\ds status=admitted parts=')
+        self.assertNotIn('secret', line)
+        start = start_message.StartMessage(3000)
+        start.spans = {'related': 2.04, 'facts': 0.5, 'hint': 0.01}
+        self.assertEqual(start.slowest(), 'related:2.0,facts:0.5')
+
     def test_why_a_call_was_unavailable_is_logged_once_as_a_code(self):
         status = {'action': 'status', 'kind': 'routine', 'job_id': 'e' * 32}
         with self.node({'status': 'unavailable', 'reason': 'timeout'}, {'status': 'unavailable', 'reason': 'timeout'},

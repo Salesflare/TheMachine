@@ -7,6 +7,7 @@ note names what went and the call that reads it.
 
 `REFUSED`: how a start that can never succeed is named, by the runner (preparation-run.mjs, before any Gateway call) or
 here. It ends at once as what it is, never as a wait for the AI."""
+import time
 
 REFUSED = {'prompt_too_long', 'invalid_attachments', 'invalid_request'}
 
@@ -62,12 +63,26 @@ class StartMessage:
 
     def __init__(self, limit, tail=''):
         self.limit, self.tail, self.base, self.blocks = limit, tail, '', []
+        self.spans, self.marked = {}, time.monotonic()
+
+    def mark(self, name):
+        """The seconds since the last mark go to `name`: what putting that part together took (a block's text is made
+        right before it is added). For the service log's timing line: part names and seconds, never text."""
+        at = time.monotonic()
+        self.spans[name] = self.spans.get(name, 0) + at - self.marked
+        self.marked = at
+
+    def slowest(self, floor=0.1, most=8):
+        """The parts that took at least `floor` seconds, slowest first, as name:seconds."""
+        spans = sorted(((s, n) for n, s in self.spans.items() if s >= floor), reverse=True)[:most]
+        return ','.join(f'{n}:{s:.1f}' for s, n in spans) or '-'
 
     def base_room(self):
         return self.limit - RESERVE - len(self.tail)
 
     def add(self, name, text, rank, left=None):
         """One block, in the message's order. left(): called when it is left out."""
+        self.mark(name)
         if text:
             self.blocks.append((name, text, rank, left))
 

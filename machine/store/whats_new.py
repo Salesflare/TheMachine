@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'fast-browser', 'date': '2026-12-14', 'weight': 2, 'title': 'Quicker forms in Do it',
+     'text': 'Do it now fills in forms and goes through wizards faster, with a quick model doing the clicks. It still stops before anything is sent or paid.',
+     'art': 'formfill'},
     {'id': 'email-file-parts', 'date': '2026-12-13', 'weight': 2, 'title': 'What your email files say',
      'text': 'Ask and your to-dos now get the part of a PDF, Word, Excel or PowerPoint file in your email that answers, with the file and its email.',
      'art': 'files'},

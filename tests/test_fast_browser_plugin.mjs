@@ -10,7 +10,7 @@ const folder = await mkdtemp(join(tmpdir(), 'fast-browser-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {observe, runStep, smallModel, smallModelCall, registerFastBrowser, firstObject, DANGER, SECRET, TOOL} = await import('../openclaw-plugin/fast-browser.ts');
+  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, DANGER, SECRET, TOOL} = await import('../openclaw-plugin/fast-browser.ts');
 
   const FORM = `- heading "Contact us" [level=1]
 - textbox "Full name" [ref=e1]
@@ -102,14 +102,18 @@ try {
 
   assert.deepEqual(firstObject('{"a":"}{"} {"b":1}'), {a: '}{'});
 
-  // The small model of the run's sign-in, within the owner's allowlist
-  assert.equal(smallModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}}}}), 'openai/gpt-6-luna');
-  assert.equal(smallModel({agents: {defaults: {model: 'included/gpt-6-luna'}}}), 'included/gpt-6-luna');
-  assert.equal(smallModel({agents: {defaults: {model: {primary: 'anthropic/x'}}}}), '');
-  assert.equal(smallModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}, models: {'openai/gpt-6.2-sol': {}}}}}), '');
-  assert.equal(smallModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}, models: {'openai/*': {}}}}}), 'openai/gpt-6-luna');
+  // The step model of the run's sign-in and its effort: the first the owner's allowlist allows
+  const sol = {ref: 'openai/gpt-6.2-sol', effort: 'low'};
+  assert.deepEqual(stepModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}}}}), sol);
+  assert.deepEqual(stepModel({agents: {defaults: {model: {primary: 'openai-codex/gpt-6-luna'}}}}), {ref: 'openai-codex/gpt-6.2-sol', effort: 'low'});
+  assert.deepEqual(stepModel({agents: {defaults: {model: 'included/gpt-6-luna'}}}), {ref: 'included/gpt-6.1-terra', effort: 'none'});
+  assert.deepEqual(stepModel({agents: {defaults: {model: 'included/gpt-6-luna', models: {'included/gpt-6-luna': {}}}}}), {ref: 'included/gpt-6-luna', effort: 'low'});
+  assert.equal(stepModel({agents: {defaults: {model: {primary: 'anthropic/x'}}}}), null);
+  assert.equal(stepModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}, models: {'openai/gpt-6.1-sol': {}}}}}), null);
+  assert.deepEqual(stepModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}, models: {'openai/*': {}}}}}), sol);
+  assert.deepEqual(stepModel({agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}, models: {'openai/gpt-6.2-sol': {}}}}}), sol);
 
-  // The Responses request gets the schema and no reasoning; after a refused try, plain requests
+  // The Responses request gets the schema and the model's effort; after a refused try, plain requests
   const cfg = {agents: {defaults: {model: {primary: 'openai/gpt-6.2-sol'}}}};
   const api = {runtime: {config: {current: () => cfg}}};
   const payloads = [];
@@ -120,26 +124,26 @@ try {
       return {stopReason: 'stop', content: [{type: 'text', text: '{"actions":[],"confidence":1}'}]};
     },
   });
-  const model = smallModelCall(api, 'openai/gpt-6-luna', sdk);
+  const model = stepModelCall(api, 'openai/gpt-6.2-sol', 'low', sdk);
   assert.deepEqual(await model({system: 's', input: 'i', schema: {type: 'object'}, attempt: 0}), {actions: [], confidence: 1});
-  assert.equal(payloads[0].reasoning.effort, 'none');
+  assert.equal(payloads[0].reasoning.effort, 'low');
   assert.equal(payloads[0].text.format.type, 'json_schema');
   await model({system: 's', input: 'i', schema: {}, attempt: 1});
   await model({system: 's', input: 'i', schema: {}, attempt: 0});
   assert.equal(payloads[1].text, undefined);
   assert.equal(payloads[2].reasoning, undefined);
 
-  // Offered only to a to-do's own run, with fast_browser on and a small model
+  // Offered only to a to-do's own run, with fast_browser not turned off and a step model
   const factories = [];
   registerFastBrowser({...api, registerTool: (factory, options) => factories.push([factory, options])}, key => key.endsWith('-run') ? 'job1' : null,
     async () => ({ok: true, snapshot: '', url: ''}), sdk);
   const [[factory, options]] = factories;
   assert.equal(options.name, TOOL);
   const run = {agentId: 'main', sessionKey: 'agent:main:assistant-review-preparation-abc-run'};
+  await writeFile(config, JSON.stringify({fast_browser: false}));
+  assert.equal(factory(run), null);  // turned off
   await writeFile(config, JSON.stringify({}));
-  assert.equal(factory(run), null);  // off by default
-  await writeFile(config, JSON.stringify({fast_browser: true}));
-  assert.equal(factory(run).name, TOOL);
+  assert.equal(factory(run).name, TOOL);  // on by default
   for (const other of [{...run, sessionKey: 'agent:main:main'}, {...run, sessionKey: 'agent:main:assistant-review-signals-abc-run'},
     {...run, sessionKey: 'agent:main:assistant-review-preparation-abc'}, {...run, agentId: 'other'}, {...run, sandboxed: true}]) {
     assert.equal(factory(other), null, JSON.stringify(other));
@@ -149,7 +153,7 @@ try {
   const out = JSON.parse((await tool.execute('c1', {goal: 'g', target_id: 'T1'})).content[0].text);
   assert.equal(out.status, 'handed_back');  // the empty page offers nothing: the small model's empty answer is unsure
   cfg.agents.defaults.model.primary = 'anthropic/x';
-  assert.equal(factory(run), null);  // no small model on this sign-in
+  assert.equal(factory(run), null);  // no step model on this sign-in: the run drives the browser itself
   console.log('fast browser plugin ok');
 } finally {
   await rm(folder, {recursive: true, force: true});

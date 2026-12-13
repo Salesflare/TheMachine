@@ -4,10 +4,12 @@ clearly needs nothing is set aside, so the big model reads less. A call goes onl
 background turn (model_budget, `signals`: new signals), in a thread of its own so the worker never waits on it, at most
 one at a time and one every GAP_SECONDS. Off with review_worker first_pass false, without a small model on the
 sign-in, and before the first review finished: then every signal goes to the review as before. A call that fails sorts
-nothing (FAIL_SECONDS before the next); what it didn't sort goes to the review as before."""
+nothing (FAIL_SECONDS before the next; one the Gateway refused for its thinking level, logged once, isn't asked again
+while the small model and its level stay the same); what it didn't sort goes to the review as before."""
 import threading
 import time
 
+import help_chat
 import model_service
 from machine.config import LOG
 from machine.store import first_pass
@@ -30,7 +32,7 @@ class FirstPassApp:
         if not self.first_pass_on() or self.__dict__.get('_first_pass_busy') or time.monotonic() < self.__dict__.get('_first_pass_next', 0):
             return None
         model = small_model(self.config)
-        if not model:
+        if not model or model == self.__dict__.get('_first_pass_refused'):
             return None
         with self.store.connect() as db:
             if not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
@@ -58,6 +60,13 @@ class FirstPassApp:
                 raise ValueError('no_result')
             kept = self.store.first_pass_keep(rows, found, model[0])
             LOG.info('first pass sorted=%s aside=%s', len(rows), kept)
+        except help_chat.Unavailable as error:
+            if error.reason != 'refused':
+                self._first_pass_next = time.monotonic() + FAIL_SECONDS
+                LOG.warning('first pass error=%s', type(error).__name__)
+            else:  # the Gateway refused the model's thinking level: asked again it refuses again
+                self._first_pass_refused = model
+                LOG.error('first pass stopped: the Gateway refused thinking=%s for model=%s', model[1], model[0])
         except Exception as error:  # nothing sorted: the review reads them as before
             self._first_pass_next = time.monotonic() + FAIL_SECONDS
             LOG.warning('first pass error=%s', type(error).__name__)

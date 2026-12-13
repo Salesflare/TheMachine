@@ -238,7 +238,10 @@ def small_model(config):
     name = SMALL_MODELS.get(provider)
     if not name or not chat_model.allowed(config, f'{provider}/{name}'):
         return None
-    return f'{provider}/{name}', 'low'
+    # OpenClaw takes only "off" for a model whose openclaw.json entry doesn't say it reasons (Included AI's GPT-6 Luna:
+    # the control plane lists it without `reasoning`) and refuses the run asked at "low"
+    entry = _provider_model(config, f'{provider}/{name}')
+    return f'{provider}/{name}', 'off' if entry is not None and entry.get('reasoning') is not True else 'low'
 
 
 def _openclaw_json(config):
@@ -267,10 +270,16 @@ def takes_images(config, ref):
         return False
     if ref in image_route(config) or chat_model.claude_code(config, ref):
         return True
+    found = _provider_model(config, ref)
+    return bool(found) and 'image' in (found.get('input') or ())
+
+
+def _provider_model(config, ref):
+    """A model's own entry in openclaw.json's `models.providers` (a provider of the owner's or the control plane's), or
+    None: OpenClaw's built-in catalog has it, or nothing does."""
     provider, _, name = ref.partition('/')
     entry = ((_openclaw_json(config).get('models') or {}).get('providers') or {}).get(provider)
-    found = next((m for m in (entry or {}).get('models') or () if isinstance(m, dict) and m.get('id') == name), None) if isinstance(entry, dict) else None
-    return bool(found) and 'image' in (found.get('input') or ())
+    return next((m for m in (entry or {}).get('models') or () if isinstance(m, dict) and m.get('id') == name), None) if isinstance(entry, dict) else None
 
 
 def has_model(config=None, wait=True, answered=None, unknown=True):

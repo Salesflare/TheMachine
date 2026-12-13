@@ -7,7 +7,8 @@
 // The service writes requests as JSON lines on stdin: {id, prompt, model?, thinking?, timeout_ms?}, or {cancel: id} to
 // stop a turn it gave up on. Just before a turn goes to the Gateway this writes {id, sent: true}; its answer is one
 // JSON line on stdout: {id, ok: true, text, usage?}, or {id, error} with error one of 'timeout', 'unavailable' (the Gateway
-// answered without a reply, as the CLI then fails too), 'gateway' (the Gateway couldn't be reached: the request never
+// answered without a reply, as the CLI then fails too), 'refused' (the Gateway refused the turn's thinking level for its
+// model: asked again, it refuses again), 'gateway' (the Gateway couldn't be reached: the request never
 // went), 'lost' (the connection dropped after the request went: the model may still be answering it), 'cancelled',
 // 'invalid' (a request this helper doesn't take) or 'stale' (OpenClaw or its settings changed since this process loaded
 // them). The service runs a turn answered 'gateway', 'invalid' or 'stale' through the CLI instead, never a 'lost' one.
@@ -88,6 +89,7 @@ export function failure(error, isTransport = () => false) {
   const said = `${error?.code || ''} ${message}`;
   if (error?.code === 'ERR_MODULE_NOT_FOUND') return 'stale';
   if (/timeout|timed out/i.test(message)) return 'timeout';
+  if (/thinking level "[^"]*" is not supported/i.test(message)) return 'refused';
   if (error?.requestDispatched === true) return 'lost';
   if (error?.requestDispatched === false || /ECONNREFUSED|ENOENT|EHOSTUNREACH|unreachable/i.test(said)) return 'gateway';
   if (isTransport(error) || /ECONNRESET|gateway closed|socket hang up/i.test(said)) return 'lost';

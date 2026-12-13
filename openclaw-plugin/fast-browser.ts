@@ -1,7 +1,7 @@
-// Fast browser steps (config fast_browser, off by default): a Do it run hands a bounded browser step on a tab it opened
-// (fill in a form, pick options, go through a wizard) to the small model of its own sign-in, instead of a main-model turn
-// per click. Each round reads the page once (the browser tool's own AI snapshot, through the Gateway's browser.request:
-// the same profile, routing, refs and navigation policy as the run's browser tool), lets the small model pick the next
+// Fast browser steps (config fast_browser, on unless set to false): a Do it run hands a bounded browser step on a tab it
+// opened (fill in a form, pick options, go through a wizard) to a fast step model of its own sign-in, instead of a
+// main-model turn per click. Each round reads the page once (the browser tool's own AI snapshot, through the Gateway's
+// browser.request: the same profile, routing, refs and navigation policy as the run's browser tool), lets the step model pick the next
 // operations on refs it saw, and acts on them. It hands back to the run on done, blocked, unsure, no progress, a dialog,
 // a password or code field, a click that may send, pay, publish, delete or accept, failures or the step limit; the run
 // checks the result and does the rest with its browser tool. It never opens an address, so it reaches no page the run's
@@ -18,7 +18,15 @@ const STEPS = 15;            // operations at most
 const ROUNDS = 12;           // small model calls at most
 const MOST_CONTROLS = 120, MOST_TEXT = 3000, MOST_BATCH = 8;
 const SURE = 0.5;            // the small model's own confidence below which it hands back
-const SMALL = {openai: 'gpt-6-luna', 'openai-codex': 'gpt-6-luna', included: 'gpt-6-luna'} as Record<string, string>;  // models.SMALL_MODELS
+// The step model per sign-in with its reasoning effort: the first one the owner's allowlist allows. Picked by a bench on
+// test pages and public test sites (2026-12-13): GPT-6 Luna without reasoning said done on a settings page it hadn't
+// changed; GPT-6.2 Sol at low effort and GPT-6.1 Terra (Included AI's other model) got every step right at Luna's speed.
+// A Claude sign-in has none: Claude Code's print mode starts a process per call, and Haiku took about twice as long a step.
+const STEP_MODELS: Record<string, [string, string][]> = {
+  openai: [['gpt-6.2-sol', 'low'], ['gpt-6-luna', 'low']],
+  'openai-codex': [['gpt-6.2-sol', 'low'], ['gpt-6-luna', 'low']],
+  included: [['gpt-6.1-terra', 'none'], ['gpt-6-luna', 'low']],
+};
 const OPERATIONS = ['CLICK', 'TYPE_TEXT', 'SELECT', 'WAIT', 'DONE', 'BLOCKED'];
 
 const LINE = /^(?<indent>\s*)- (?<role>[a-zA-Z]+)(?: "(?<name>(?:[^"\\]|\\.)*)")?(?<attributes>(?: \[[^\]]*\])*)(?::(?: (?<value>.*))?)?$/;
@@ -42,18 +50,19 @@ export const DANGER = new RegExp(['\\b(pay|pay now|purchase|buy|buy now|place (y
 function settings(): any {
   try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')); } catch { return null; }
 }
-export function on(): boolean { return settings()?.fast_browser === true; }
+export function on(): boolean { return settings()?.fast_browser !== false; }  // on unless the owner turned it off
 
-// The small model of the run's sign-in (models.small_model), or '' when it has none or the owner's allowlist leaves it out
-export function smallModel(cfg: any): string {
+// The step model of the run's sign-in and its reasoning effort ({ref, effort}), or null when the sign-in has none or the
+// owner's allowlist leaves them all out
+export function stepModel(cfg: any): {ref: string; effort: string} | null {
   const primary = cfg?.agents?.defaults?.model?.primary ?? cfg?.agents?.defaults?.model;
   const provider = typeof primary === 'string' ? primary.split('/')[0] : '';
-  const name = SMALL[provider];
-  if (!name) return '';
-  const ref = `${provider}/${name}`, defaults = cfg?.agents?.defaults || {};
+  const defaults = cfg?.agents?.defaults || {};
   const keys = new Set([...Object.keys(defaults.models && typeof defaults.models === 'object' ? defaults.models : {}),
     ...(Array.isArray(defaults.modelPolicy?.allow) ? defaults.modelPolicy.allow : [])]);
-  return !keys.size || keys.has(ref) || keys.has(`${provider}/*`) || keys.has('*') ? ref : '';
+  const allowed = (ref: string) => !keys.size || keys.has(ref) || keys.has(`${provider}/*`) || keys.has('*');
+  const found = (STEP_MODELS[provider] || []).find(([name]) => allowed(`${provider}/${name}`));
+  return found ? {ref: `${provider}/${found[0]}`, effort: found[1]} : null;
 }
 
 // The page as the small model sees it: the controls it may use (by ref) and the text around them
@@ -203,21 +212,21 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
   }
 }
 
-// The small model through OpenClaw, on the Machine's own sign-in (as web-search.ts): a JSON answer to the schema
-export function smallModelCall(api: any, modelRef: string, sdk: () => Promise<any>) {
-  let plain = false;  // a sign-in that refused the schema or no reasoning once gets plain requests after
+// The step model through OpenClaw, on the Machine's own sign-in (as web-search.ts): a JSON answer to the schema
+export function stepModelCall(api: any, modelRef: string, effort: string, sdk: () => Promise<any>) {
+  let plain = false;  // a sign-in that refused the schema or the effort once gets plain requests after
   return async ({system, input, schema, attempt}: any) => {
     if (attempt) plain = true;
     const {prepareSimpleCompletionModelForAgent, completeWithPreparedSimpleCompletionModel} = await sdk();
     const cfg = api.runtime.config.current(), signal = AbortSignal.timeout(30000);
     const prepared = await prepareSimpleCompletionModelForAgent({cfg, agentId: 'main', modelRef, signal});
-    if (!prepared || prepared.error) throw new Error('the small model is not available');
-    // On the Responses API: the schema, and no reasoning
+    if (!prepared || prepared.error) throw new Error('the step model is not available');
+    // On the Responses API: the schema, and the model's effort
     const onPayload = (body: any) => body && Array.isArray(body.input) && !plain
-      ? {...body, reasoning: {effort: 'none'}, text: {...(body.text || {}), format: {type: 'json_schema', name: 'browser_step', schema, strict: true}}} : body;
+      ? {...body, reasoning: {effort}, text: {...(body.text || {}), format: {type: 'json_schema', name: 'browser_step', schema, strict: true}}} : body;
     const reply = await completeWithPreparedSimpleCompletionModel({model: prepared.model, auth: prepared.auth, cfg,
       context: {systemPrompt: system, messages: [{role: 'user', content: input, timestamp: Date.now()}]}, options: {signal, onPayload}});
-    if (reply?.stopReason !== 'stop') throw new Error(`the small model stopped: ${reply?.stopReason || 'no reply'}`);
+    if (reply?.stopReason !== 'stop') throw new Error(`the step model stopped: ${reply?.stopReason || 'no reply'}`);
     return firstObject((Array.isArray(reply.content) ? reply.content : []).filter((p: any) => p?.type === 'text').map((p: any) => String(p.text || '')).join(''));
   };
 }
@@ -228,13 +237,14 @@ async function gatewayBrowser(request: any) {
 }
 async function completionRuntime(): Promise<any> { return await import('openclaw/plugin-sdk/simple-completion-runtime'); }
 
-// Offered only to a to-do's own run (a Do it), with fast_browser on and a small model on its sign-in
+// Offered only to a to-do's own run (a Do it), with fast_browser on and a step model on its sign-in; without the tool the
+// run drives every step with its browser tool, as it does with whatever the tool hands back
 export function registerFastBrowser(api: any, currentRun: (key: string) => any, browser = gatewayBrowser, sdk = completionRuntime) {
   api.registerTool((context: any) => {
     const key = context.sessionKey || '';
     if (context.agentId !== 'main' || context.sandboxed || !/^agent:main:assistant-review-preparation-/.test(key) || !currentRun(key) || !on()) return null;
-    const modelRef = smallModel(api.runtime.config.current());
-    if (!modelRef) return null;
+    const step = stepModel(api.runtime.config.current());
+    if (!step) return null;
     return {
       name: TOOL, label: 'Fast browser step',
       description: 'Hand a bounded step on a browser tab you opened to a fast small model: fill in a form, pick options, tick boxes, go through a wizard or a search\'s suggestions. It acts only on that tab\'s current page and what its clicks lead to, never opens an address, never types a password or code, and hands back before a click that may send, pay, publish, delete or accept. Hold the browser lease as for the browser tool. It returns status done or handed_back with the reason, its steps and the page now (address, text, controls with refs for the browser tool): check that page before relying on it, and finish what it hands back with the browser tool.',
@@ -247,7 +257,7 @@ export function registerFastBrowser(api: any, currentRun: (key: string) => any, 
         const goal = String(params?.goal || '').trim().slice(0, 1500), targetId = String(params?.target_id || '').trim();
         if (!goal || !targetId) throw new Error('target_id and goal are needed');
         if (!currentRun(key)) throw new Error('Fast browser steps belong to the current run');
-        const result = await runStep({goal, targetId, browser, model: smallModelCall(api, modelRef, sdk),
+        const result = await runStep({goal, targetId, browser, model: stepModelCall(api, step.ref, step.effort, sdk),
           maxSteps: Math.min(STEPS, Math.max(1, Number.parseInt(params?.max_steps, 10) || STEPS))});
         return {content: [{type: 'text', text: JSON.stringify(result)}]};
       },

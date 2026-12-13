@@ -59,7 +59,8 @@ _asked = []
 class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
     when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
-    `openclaw` command held the slot all along (busy), else None: other places that ask a model say which one the
+    `openclaw` command held the slot all along (busy), 'refused' when the Gateway refused the turn's thinking level for
+    its model (asked again, it refuses again), else None: other places that ask a model say which one the
     owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):

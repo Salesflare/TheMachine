@@ -56,7 +56,7 @@ def answer(req):
         return
     if p.startswith('many'):
         time.sleep(0.05)
-    errors = {'late': 'timeout', 'fail': 'unavailable', 'gateway': 'gateway', 'invalid': 'invalid', 'stale': 'stale', 'lost': 'lost'}
+    errors = {'late': 'timeout', 'fail': 'unavailable', 'refused': 'refused', 'gateway': 'gateway', 'invalid': 'invalid', 'stale': 'stale', 'lost': 'lost'}
     if p in errors:
         reply = {'id': req['id'], 'error': errors[p]}
     elif p == 'blank':
@@ -166,6 +166,10 @@ class ModelService(unittest.TestCase):
                 model_service.run({}, 'fail')
             with self.assertRaisesRegex(help_chat.Unavailable, 'took too long'):
                 model_service.run({}, 'late')
+            # A thinking level the Gateway refused for the model: the same words, and a reason callers can tell apart
+            with self.assertRaisesRegex(help_chat.Unavailable, 'can’t reach your model') as refused:
+                model_service.run({}, 'refused')
+            self.assertEqual(refused.exception.reason, 'refused')
 
     def test_the_gateway_waits_as_long_as_the_cli_let_it(self):
         """The CLI waits 120 s for the Gateway whatever the caller gives it: a turn with 180 s still ended there, as

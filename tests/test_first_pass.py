@@ -156,6 +156,28 @@ class FirstPass(unittest.TestCase):
         self.assertGreater(self.app._first_pass_next, 0)  # waits FAIL_SECONDS before the next try
         self.assertFalse(self.app._first_pass_busy)
 
+    def test_a_refused_thinking_level_is_logged_once_and_not_asked_again(self):
+        calls = []
+
+        def refused(prompt):
+            calls.append(prompt)
+            raise first_pass_app.help_chat.Unavailable('no', reason='refused')
+        self.app.first_pass_model = refused
+        with self.assertLogs(first_pass_app.LOG, 'ERROR') as said:
+            self.run_step()
+            for _ in range(3):  # FAIL_SECONDS later and later again: the same model and level aren't asked
+                self.app._first_pass_next = 0
+                self.assertIsNone(self.run_step())
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(said.records), 1)
+        self.assertIn('thinking=low', said.output[0])
+        # Another level (or model) for the small model: asked again
+        with patch.object(first_pass_app, 'small_model', lambda config: ('openai/gpt-6-luna', 'off')):
+            self.model({'m1': 'newsletter'})
+            self.app._first_pass_next = 0
+            self.assertIsNotNone(self.run_step())
+        self.assertNotIn('m1', self.pending())
+
     def test_no_call_while_paced_off_without_a_small_model_or_before_the_first_review(self):
         self.model({'m1': 'newsletter'})
         self.app.background_pause = lambda **kwargs: {'window': '5h', 'until': None}
