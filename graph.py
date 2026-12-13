@@ -452,7 +452,7 @@ def touches(kind, m, owner, wrote_to):
     """[(identifier, name, weight, role)] for one signal. Roles: 'owner' (the owner wrote to them),
     'them' (they wrote to the owner directly), 'met' (a meeting with the owner), 'seen' (present).
     A system or relay address is never one of them."""
-    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
+    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else __import__('doc_pages').graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
 
 
 def relayed(kind, m):
@@ -1622,12 +1622,12 @@ def detail(db, node_id, events=12):
     view = node_view(row, neighbours(db, node_id, 20))
     # What already happened first, newest first; what is still to come (meetings ahead) only after it, soonest first.
     # Newest by date alone, a person with a few meetings ahead had only those, and none of their latest messages.
-    current = timeutil.stamp()
+    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (doc_links.py), never here
     order = 'ORDER BY at>? ASC, CASE WHEN at>? THEN at END ASC, at DESC LIMIT ?'
-    rows = db.execute(f'SELECT event_id,probable,at FROM graph_events WHERE node_id=? {order}', (node_id, current, current, events)).fetchall()
+    rows = db.execute(f'SELECT event_id,probable,at FROM graph_events WHERE node_id=? AND event_id NOT IN {texts} {order}', (node_id, current, current, events)).fetchall()
     if row['kind'] == 'org':  # an organization's timeline: the messages and meetings of the people in it
         rows = db.execute("SELECT g.event_id,MIN(g.probable) AS probable,MAX(g.at) AS at FROM graph_events g JOIN graph_links l ON l.a=g.node_id "
-                          f"WHERE l.b=? AND l.kind='member' GROUP BY g.event_id {order}", (node_id, current, current, events)).fetchall()
+                          f"WHERE l.b=? AND l.kind='member' AND g.event_id NOT IN {texts} GROUP BY g.event_id {order}", (node_id, current, current, events)).fetchall()
     view['event_ids'] = [r[0] for r in rows]
     view['probable_ids'] = [r[0] for r in rows if r[1]]
     view['open'] = open_between(db, node_id, known=KNOWN_ON_PAGE)
@@ -1740,7 +1740,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         have = signals.get(event_id)
         if have:
             have[2] = min(have[2], probable)
-        else:
+        elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (doc_links.py)
             signals[event_id] = [at, kind_, probable]
     on = people if kind != 'project' else [node]
     for start in range(0, len(on), 400):

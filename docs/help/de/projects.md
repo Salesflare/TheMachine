@@ -1,114 +1,114 @@
 ---
 title: Projekte
 area: graph
-summary: Was in deinen Nachrichten auftaucht oder von dir hinzugefügt wird, auf Boards mit Phasen wie Deals in einem CRM.
+summary: Was gerade läuft: Projekte, die in deinen Nachrichten gefunden oder von Hand hinzugefügt wurden, auf Boards mit Phasen wie Deals in einem CRM.
 code: graph.py, crm.py, dashboard.html
 order: 4
-translated: c9ab2b2aeaccae70
+translated: 8a8e10b9688ac34c
 ---
-Deine Machine benennt Projekte danach, worum es in deinen Nachrichten geht. Nachrichten, die dazugehören könnten, werden als „wahrscheinlich Teil des Projekts“ angezeigt. Benennst du ein Projekt auf seiner Seite nach einem anderen Projekt um, werden beide zusammengeführt. Mit **Bearbeiten** wird stattdessen angezeigt, dass dieser Name bereits vergeben ist. Oder verwalte Projekte manuell, wie Deals in einem CRM.
+Deine Machine benennt Projekte nach dem Inhalt deiner Nachrichten. Nachrichten, die dazugehören könnten, werden als „wahrscheinlich Teil davon“ angezeigt. Benennst du ein Projekt auf seiner Seite nach einem anderen Projekt, werden beide zusammengeführt. **Bearbeiten** weist dich stattdessen darauf hin, dass dieser Name bereits vergeben ist. Oder verwalte Projekte von Hand, wie Deals in einem CRM.
 
-## Projekt hinzufügen
+## Ein Projekt hinzufügen
 
 **Neues Projekt** oben auf einem Board, **+ Hinzufügen** unter einer Phase, **Neues Projekt** oben in der Liste, **+** in der oberen Leiste auf dem Handy oder auf der Seite einer Person oder Organisation.
 
-Gib einen Namen, ein Board und eine Phase an. Oder wähle **+ Neues Board**: Benenne es, prüfe die Phasen, die The Machine dafür vorschlägt, entferne eine oder füge eigene hinzu. Wenn du speicherst, kommt das Projekt in die erste Phase. Füge eine Organisation hinzu (durchsuche deinen Graph oder wähle **Hinzufügen**, um eine neue anzulegen), einen Wert, ein voraussichtliches Abschlussdatum, Personen und Notizen. Projekte in deinem Graph mit einem ähnlichen Namen werden zuerst angezeigt.
+Gib einen Namen, ein Board und eine Phase an. Oder wähle **+ Neues Board**: Benenne es, prüfe die von The Machine vorgeschlagenen Phasen, entferne eine oder füge eigene hinzu. Beim Speichern kommt das Projekt in die erste Phase. Füge eine Organisation hinzu (durchsuche deinen Graph oder wähle **Hinzufügen**, um eine neue anzulegen), einen Wert, ein voraussichtliches Abschlussdatum, Personen und Notizen. Projekte in deinem Graph mit einem ähnlichen Namen werden zuerst angezeigt.
 
-## Projekt bearbeiten, gewinnen oder verlieren
+## Ein Projekt bearbeiten, gewinnen oder verlieren
 
-- **Bearbeiten** auf der Projektseite oder **Bearbeiten** im **⋯** auf dem Board (oder drücke E) ändert alle oben genannten Angaben. **Speichern** wird aktiv, sobald du etwas änderst. Bei einem Projekt, das keinem Board zugeordnet ist, findest du auf der Seite **Auf ein Board setzen**. Wenn es noch keine Boards gibt, wird ein neues erstellt.
-- Für einen Deal kannst du **Gewonnen** oder **Verloren** auswählen und einen Grund angeben: bei einem Projekt mit Wert oder voraussichtlichem Abschlussdatum oder auf einem Board, auf dem es ein solches Projekt gibt. Gewonnene Projekte kommen in die letzte Phase des Boards, verlorene in „Stockt“ oder „Abgelehnt“. Andere Projekte werden mit **Erledigt** abgeschlossen. Mit **Wieder öffnen** machst du das rückgängig.
+- **Bearbeiten** auf der Projektseite oder **Bearbeiten** im **⋯** des Projekts auf dem Board (oder drücke E) ändert alle oben genannten Angaben. **Speichern** wird aktiviert, sobald du etwas änderst. Bei einem Projekt ohne Board findest du auf der Seite **Auf ein Board setzen**. Wenn es noch keine Boards gibt, wird ein neues erstellt.
+- Bei einem Deal kannst du **Gewonnen** oder **Verloren** wählen und den Grund angeben. Das geht bei einem Projekt mit Wert oder voraussichtlichem Abschlussdatum oder auf einem Board, auf dem mindestens ein solches Projekt liegt. Gewonnene Projekte kommen in die letzte Phase des Boards, verlorene in „Ins Stocken geraten“ oder „Abgelehnt“. Andere Projekte enden mit **Erledigt**. Mit **Wieder öffnen** machst du das rückgängig.
 - **Archivieren** entfernt das Projekt vom Board und aus den Listen. Eine neue Nachricht dazu holt es zurück.
-- **Löschen** entfernt das Projekt endgültig. Die Nachrichten und Personen bleiben erhalten.
+- **Löschen** entfernt es endgültig. Nachrichten und Personen bleiben erhalten.
 
 ## Beschreibung
 
-Ein oder zwei Sätze unter dem Projektnamen: worum es geht und wie der Stand ist. Deine Machine erstellt die Beschreibung aus den Nachrichten, Aufgaben, Versprechen, Fakten und der Phase des Projekts. Sie aktualisiert sie, wenn sich etwas ändert, etwa durch eine neue Nachricht, einen Phasenwechsel oder einen Gewinn oder Verlust. Wenn es noch nichts Konkretes zu sagen gibt, wird keine Beschreibung angezeigt.
+Ein oder zwei Sätze unter dem Projektnamen: worum es geht und wie der Stand ist. Deine Machine erstellt die Beschreibung anhand der Nachrichten, Aufgaben, Versprechen, Fakten und Phase des Projekts und aktualisiert sie, wenn sich etwas ändert, etwa durch eine neue Nachricht, einen Phasenwechsel oder einen Gewinn oder Verlust. Gibt es noch nichts Konkretes zu sagen, wird keine Beschreibung angezeigt.
 
-Ändere die Beschreibung unter **Beschreibung** in **Bearbeiten**. Danach gehört sie dir: Es steht „Von dir bearbeitet“ dabei, und deine Machine lässt sie unverändert. Mit **Aktuell halten**, darunter oder in **Bearbeiten**, übergibst du sie wieder deiner Machine. Wenn du eine leere Beschreibung speicherst, wird keine angezeigt.
+Ändere sie unter **Beschreibung** in **Bearbeiten** beim Projekt. Danach gehört sie dir: „Von dir bearbeitet“. Deine Machine lässt sie dann unverändert. Mit **Aktuell halten** darunter oder in **Bearbeiten** gibst du sie wieder ab. Wenn du sie leer speicherst, wird keine Beschreibung angezeigt.
 
-Bei einem geteilten Work-Projekt sieht dein Team die Beschreibung nur, wenn auch alles, worauf sie beruht, mit dem Team geteilt wurde. Deine eigene Bearbeitung bleibt bei dir.
+Bei einem geteilten Work-Projekt sieht dein Team die Beschreibung nur, wenn alles, worauf sie beruht, auch mit dem Team geteilt wurde. Deine eigenen Änderungen bleiben für dich sichtbar.
 
-## Projekt verschieben
+## Ein Projekt verschieben
 
-Zieh das Projekt auf eine beliebige andere Phasenspalte, auch weit unten in einer langen Spalte. Wenn du dich dem Rand eines seitlich scrollbareren Boards näherst, scrollt das Board mit. Auf dem Handy oder mit der Tastatur kannst du **⋯** und dann **Verschieben nach** auswählen. Deine Änderung bleibt bestehen, bis eine neuere Nachricht das Projekt verschiebt.
+Zieh es an eine beliebige Stelle in die Spalte einer anderen Phase, auch weit unten in einer langen Spalte. Wenn du dich am Rand eines Boards befindest, das seitlich scrollt, scrollt das Board mit. Auf dem Handy oder mit der Tastatur wählst du **⋯** und dann **Verschieben nach**. Deine Verschiebung bleibt bestehen, bis eine neuere Nachricht das Projekt verschiebt.
 
-Unter **Phasen** oben auf einem Board kannst du auswählen, welche Phasen angezeigt werden. Die Auswahl gilt nur für dieses Board. Mit **Entfernen** werden wieder alle Phasen angezeigt.
+Mit **Phasen** oben auf einem Board kannst du auswählen, welche Phasen angezeigt werden. Die Auswahl gilt nur für dieses Board. Mit **Entfernen** werden wieder alle angezeigt.
 
-„4 ohne Antwort seit mehr als 10 Tagen“ unter einer Phase: Tippe darauf, um nur diese Projekte auf dem Board und in der Liste anzuzeigen. Tippe noch einmal, um alle anzuzeigen.
+„4 ohne Antwort seit über 10 Tagen“ unter einer Phase: Tippe darauf, um nur diese Projekte auf dem Board und in der Liste anzuzeigen. Tippe erneut, um alle anzuzeigen.
 
-Jede Karte zeigt den nächsten Schritt, den Grund für die Verschiebung mit Datum und in der Ecke, wie lange dein letzter Kontakt zurückliegt, etwa „3d“ oder „heute“. Ein Name, der mit demselben Wort wie viele andere beginnt, etwa „Sale: Acme“, wenn Acme die Organisation ist, wird als „Acme“ angezeigt.
+Jede Karte zeigt den nächsten Schritt, den Grund für die Verschiebung samt Datum und in der Ecke, wie lange dein letzter Kontakt her ist, zum Beispiel „3d“ oder „heute“. Beginnt ein Name wie viele andere, etwa „Verkauf: Acme“, wobei Acme die Organisation ist, wird nur „Acme“ angezeigt.
 
-## Projekt aufteilen
+## Ein Projekt aufteilen
 
-Wenn ein Projekt mehr als eine Sache umfasst, schlägt deine Machine mit **Aufteilen…** im **⋯** zwei bis vier neue Projekte vor. Jedes bekommt einen Namen, eine kurze Beschreibung und eine Zuordnung der Threads, Aufgaben und Personen. Geändert wird erst einmal nichts: Benenne die Projekte um, verschiebe Elemente in einen anderen Teil, lass sie im Projekt oder nimm sie heraus und bestätige dann.
+Wenn ein Projekt mehr als eine Sache umfasst, kannst du mit **Aufteilen…** im **⋯** deine Machine um zwei bis vier neue Projekte bitten. Für jedes gibt es einen Namen, eine kurze Beschreibung und eine Zuordnung der Threads, Aufgaben und Personen. Zunächst ändert sich nichts: Benenne die Projekte um, verschiebe Elemente in andere Teile, lass sie im Projekt oder entferne sie daraus. Bestätige dann.
 
-Die neuen Projekte kommen auf dasselbe Board und in dieselbe Phase wie das ursprüngliche Projekt und werden mit denselben Personen geteilt, niemals mit mehr. Auf der Seite wird anschließend angezeigt, in welche Projekte es aufgeteilt wurde. Mit **Rückgängig** setzt du alles zurück.
+Die neuen Projekte liegen auf demselben Board und in derselben Phase wie das ursprüngliche Projekt und werden mit denselben Personen geteilt, niemals mit mehr. Auf der Seite steht danach, in welche Projekte es aufgeteilt wurde. Mit **Rückgängig** machst du die Aufteilung rückgängig.
 
-## Ein Projekt pro Arbeit
+## Ein Projekt pro Arbeitsbereich
 
-Ein Projekt umfasst eine zusammenhängende Arbeit mit denselben Personen oder einem gemeinsamen Ziel, etwa einen Deal mit Partner und Kunde oder eine Party. Dieselbe Art von Nachricht an viele einzelne Personen, etwa Einladungen, Angebote oder Bewerbungen, ist kein einzelnes Projekt: Jede Person, die antwortet, bekommt ein eigenes Projekt. Nachrichten, auf die niemand geantwortet hat, gehören zu keinem Projekt.
+Ein Projekt umfasst eine Arbeit mit denselben Personen oder einem gemeinsamen Ziel, zum Beispiel einen Deal mit Partner und Kunde oder eine Veranstaltung. Dieselbe Art von Nachricht an viele einzelne Personen, etwa Einladungen, Angebote oder Bewerber, ist kein einzelnes Projekt. Jede Person, die antwortet, erhält ein eigenes Projekt. Nachrichten, auf die niemand antwortet, kommen nicht in Projekte.
 
-Deine Machine ordnet ein neues Gespräch keinem Projekt zu, das bereits mehrere voneinander unabhängige Kontakte umfasst, mit denen es keine gemeinsamen Personen gibt. Wenn eine Prüfung für eine Mail oder einen Slack-Thread ein neues Projekt vorschlägt, der Thread aber bereits zu einem Projekt auf einem Board gehört, bleibt er dort: ein Gespräch, eine Karte. Deine eigenen Entscheidungen haben immer Vorrang.
+Deine Machine ordnet eine neue Unterhaltung keinem Projekt zu, in dem bereits mehrere voneinander unabhängige Kontakte stehen, die sie nicht gemeinsam haben. Wenn eine Prüfung für eine Mail oder einen Slack-Thread ein neues Projekt vorschlägt, der Thread aber bereits zu einem Projekt auf einem Board gehört, bleibt er dort: eine Unterhaltung, eine Karte. Deine eigenen Entscheidungen gelten immer.
 
-Wenn ein Projekt bereits viele voneinander unabhängige Kontakte umfasst, wird auf seiner Seite darauf hingewiesen, etwa mit „Umfasst 40 unabhängige Kontakte, 35 haben nie geantwortet“. Mit **Aufteilen…** wird dann vorgeschlagen, für jeden Kontakt, der geantwortet hat, ein eigenes Projekt anzulegen. Gibt es für den Kontakt bereits ein Projekt, wird die Nachricht diesem zugeordnet. Nachrichten, auf die niemand geantwortet hat, werden herausgenommen. Es wird nichts gelöscht, und mit **Rückgängig** machst du die Änderung rückgängig. Mit **Als einen Kontakt behalten** bleibt alles wie bisher.
+Wenn ein Projekt bereits viele voneinander unabhängige Kontakte umfasst, steht das auf der Projektseite, zum Beispiel „Enthält 40 einzelne Kontakte, 35 davon haben nie geantwortet“. Mit **Aufteilen…** wird dort ein Projekt pro Kontakt vorgeschlagen, der geantwortet hat. Es wird dem eigenen Projekt des Kontakts hinzugefügt, sofern es eines gibt. Nachrichten ohne Antwort werden entfernt. Es wird nichts gelöscht, und mit **Rückgängig** stellst du den vorherigen Stand wieder her. Mit **Als einen Kontakt behalten** bleibt alles wie bisher.
 
 ## Aufgaben eines Projekts
 
-Eine Aufgabe kann zu einem Projekt gehören. Deine Machine ordnet sie einem Projekt zu, wenn ihr Thread oder die Personen, um die es geht, nur einem offenen Projekt zugeordnet sind. Der Projektname erscheint dann unter dem Aufgabentitel. Mit **Projekt** unter **Details** der Aufgabe oder **Einem Projekt zuordnen** im Befehlsmenü (Ctrl K) kannst du die Zuordnung ändern oder entfernen. Deine Auswahl bleibt bestehen.
+Eine Aufgabe kann zu einem Projekt gehören. Deine Machine ordnet sie einem Projekt zu, wenn der Thread oder die Personen, um die es geht, zu einem einzelnen offenen Projekt gehören. Der Projektname steht dann unter dem Aufgabentitel. Mit **Projekt** unter **Details** der Aufgabe oder **Einem Projekt zuordnen** im Befehlsmenü (Ctrl K) kannst du das ändern oder die Zuordnung entfernen. Deine Auswahl bleibt bestehen.
 
-Auf der Projektseite werden die Aufgaben unter **Aufgaben** angezeigt, offene zuerst. Auf dem Board steht, wie viele Aufgaben offen sind. Wenn du eine Aufgabe mit einem geteilten Projekt verknüpfst, werden dadurch keine weiteren Inhalte geteilt: Dein Team sieht weiterhin nur, was aus geteilten Nachrichten stammt.
+Auf der Projektseite stehen die Aufgaben unter **Aufgaben**, offene zuerst. Auf dem Board wird angezeigt, wie viele offen sind. Unter **Dokumente** stehen die Dokumente, auf die in den Nachrichten des Projekts verlinkt wird oder die den Projektnamen tragen ([Dokumente](docs.md#on-people-and-projects)). Verknüpfst du eine Aufgabe mit einem geteilten Projekt, wird dadurch nichts Weiteres geteilt. Dein Team sieht weiterhin nur Inhalte aus geteilten Nachrichten.
 
-Einmal pro Woche sucht deine Machine nach Projekten, bei denen es ruhig geworden ist: Seit mindestens 10 Tagen gab es nichts Neues, keine offene Aufgabe und kein Versprechen. Für höchstens drei davon fügt sie eine Aufgabe mit einem konkreten nächsten Schritt hinzu, etwa „Sam das unterschriebene Bestellformular schicken“, und verknüpft sie mit der Nachricht, aus der sie den Schritt abgeleitet hat. Wenn kein klarer Schritt erkennbar ist, wird keine Aufgabe hinzugefügt. Wenn du eine Aufgabe verwirfst, wird dieses Projekt vier Wochen lang nicht erneut vorgeschlagen.
+Einmal pro Woche sucht deine Machine nach Projekten, bei denen es ruhig geworden ist: seit mindestens 10 Tagen nichts Neues, keine offene Aufgabe und kein offenes Versprechen. Für höchstens drei davon fügt sie eine Aufgabe mit einem konkreten nächsten Schritt hinzu, etwa „Sam das unterschriebene Bestellformular schicken“, verknüpft mit der Nachricht, aus der sie den Schritt abgeleitet hat. Ist kein klarer Schritt erkennbar, wird keiner hinzugefügt. Wenn du einen Vorschlag verwirfst, wird dieses Projekt vier Wochen lang nicht erneut vorgeschlagen.
 
-Wenn der nächste Schritt etwas ist, worum sie dich schriftlich gebeten haben, etwa einen Plan oder Antworten, wird er als **Vorbereitet** angezeigt. Es wird nichts gesendet, bis du es freigibst. Alles andere, etwa eine Entscheidung oder etwas, das du persönlich erledigst, bleibt bei dir.
+Wenn es sich um etwas handelt, worum sie dich schriftlich gebeten haben, etwa einen Plan oder Antworten, kommt die Aufgabe **Vorbereitet**. Es wird nichts gesendet, bevor du es freigibst. Alles andere, etwa eine Entscheidung oder etwas, das du persönlich erledigst, bleibt dir überlassen.
 
-## Organisation eines Projekts
+## Die Organisation eines Projekts
 
-Jedes Projekt kann mit einer Organisation verknüpft werden. Sie wird mit einem Link auf der Projektseite, in der Liste und auf dem Board angezeigt.
+Jedes Projekt kann mit einer Organisation verknüpft werden. Sie wird auf der Projektseite, in der Liste und auf dem Board mit einem Link angezeigt.
 
-Wenn noch niemand eine Organisation ausgewählt hat, ordnet deine Machine sie anhand der Personen und Nachrichten des Projekts zu. Deine Kolleginnen und Kollegen lässt sie dabei außen vor. Das passiert nur, wenn eindeutig eine Organisation auf der anderen Seite steht: Persönliche E-Mail-Adressen wie Gmail zählen nie, und bei einem Projekt mit mehreren Unternehmen wird keine Organisation zugeordnet. Im Projektformular steht dann „Aus den Personen“.
+Wenn niemand eine Organisation ausgewählt hat, ordnet deine Machine anhand der Personen und Nachrichten des Projekts eine zu. Deine Kolleginnen und Kollegen lässt sie dabei außen vor. Das geschieht nur, wenn eindeutig eine Organisation die Gegenseite ist: private E-Mail-Adressen wie Gmail zählen nie, und bei Projekten mit mehreren Unternehmen wird keine Organisation zugeordnet. Im Projektformular steht dann „Aus den Personen“.
 
-Sie wartet außerdem, bis du jemandem aus dieser Organisation geschrieben oder die Person getroffen hast. Eine Nachricht von einer fremden Person ordnet einem Projekt also nie ihre Organisation zu.
+Außerdem wartet sie, bis du jemandem in dieser Organisation geschrieben oder die Person getroffen hast. Eine Nachricht von einer unbekannten Person ordnet einem Projekt also nie deren Organisation zu.
 
-Bei einer anschließenden Prüfung wird die Zuordnung mit dem Projektthema abgeglichen: Eine Organisation, die nur der Arbeitsplatz einer Person im Projekt ist, etwa der Arbeitgeber eines Freundes bei einem Konzert, wird entfernt.
+Bei einer weiteren Prüfung wird die Organisation mit dem Thema des Projekts abgeglichen. Gehört sie nur zum Arbeitsplatz einer Person im Projekt, etwa der Arbeitgeber eines Freundes bei einem Konzert, wird sie entfernt.
 
-Deine Auswahl in **Bearbeiten** bleibt immer bestehen, auch wenn du die Organisation entfernst. Mit **Gleiche Organisation wie…** werden die Projekte einer Organisation zusammengeführt, mit **Abtrennen** wieder getrennt.
+Deine Auswahl unter **Bearbeiten** bleibt immer bestehen, auch wenn du die Organisation entfernst. Mit **Gleiche Organisation wie…** werden die Projekte einer Organisation verschoben, mit **Abtrennen** kommen sie zurück.
 
 ## Boards
 
-Projekte derselben Art in verschiedenen Phasen, etwa eine Pipeline zur Bewertung. Über **⋯** auf einem Board findest du **Board bearbeiten** (Name, Phasen und zugehörige Projekte), **Auf diesem Board öffnen** und **Neues Board**.
+Projekte derselben Art werden in Phasen organisiert, etwa in einer Pipeline für Bewertungen. Über **⋯** auf einem Board findest du **Board bearbeiten** (Name, Phasen und zugehörige Projekte), **Auf diesem Board öffnen** und **Neues Board**.
 
-Prüfungen fügen passende Projekte hinzu und ordnen sie einer Phase zu. Wenn sie sich nicht sicher sind, wird auf dem Board „2 Projekte könnten hierher gehören“ angezeigt. Wähle **Hinzufügen** oder **Auslassen**. Markiere mehrere Projekte oder wähle **Alle auswählen**, um sie auf einmal zu bearbeiten. Wenn du es dir anders überlegst, kannst du die Änderung direkt danach mit **Rückgängig** zurücknehmen. Wenn ein Projekt mehrere Gegenparteien umfasst, wird es beim Hinzufügen in ein eigenes Projekt pro Gegenpartei aufgeteilt.
+Bei Prüfungen werden passende Projekte hinzugefügt und einer Phase zugeordnet. Wenn deine Machine unsicher ist, zeigt das Board „2 Projekte könnten hierher gehören“: **Hinzufügen** oder **Auslassen**. Wähle einige aus oder **Alle auswählen**, um sie auf einmal zu bearbeiten. Direkt danach kannst du mit **Rückgängig** deine Auswahl ändern. Ein Projekt mit mehreren Gegenparteien wird beim Hinzufügen in ein Projekt pro Gegenpartei aufgeteilt.
 
-Ein neues Board oder ein gespeichertes Board aus den Vorschlägen durchsucht einmal deinen gesamten Verlauf. Es erstellt für jede passende Organisation ein Projekt und ordnet es einer Phase zu. Währenddessen steht in der Kopfzeile „Verlauf wird durchsucht …“. Anschließend wird angezeigt, wie viele Projekte hinzugefügt wurden und wie viele auf dich warten. Bei einem Nur-für-dich-Board bleiben die gefundenen Projekte bei dir.
+Ein neues Board oder ein vorgeschlagenes Board, das du speicherst, durchsucht einmal deinen gesamten Verlauf. Es erstellt für jede passende Organisation ein Projekt und ordnet es einer Phase zu. Währenddessen steht in der Kopfzeile „Dein Verlauf wird durchsucht …“. Danach wird angezeigt, wie viele Projekte hinzugefügt wurden und wie viele auf dich warten. Was ein Nur-für-dich-Board findet, bleibt für dich sichtbar.
 
-Mit **Nachfassen…** im **⋯** eines Boards werden automatisch Nachfassnachrichten verschickt, wenn jemand nicht antwortet. Weitere Informationen findest du unter [Nachfassnachrichten](follow-ups.md).
+Mit **Nachfassen…** im **⋯** eines Boards werden Nachrichten automatisch nachverfolgt, wenn jemand nicht antwortet. Weitere Informationen findest du unter [Nachfassnachrichten](follow-ups.md).
 
-## Fertig, wenn
+## Erledigt, wenn
 
-Mit **Fertig, wenn** unter **Bearbeiten** kannst du für jedes Projekt, ob es auf einem Board liegt oder nicht, in einfachen Worten festlegen, woran der Abschluss zu erkennen ist. Dafür gibt es zwei Nachweise: **Eine Live-Seite** (The Machine öffnet den Link aus der Nachricht und prüft, ob dort auf dich verlinkt wird) oder **Ihre Nachricht**. Bei Einträgen von Partnern schlagen Prüfungen einen Nachweis vor.
+Mit **Fertig, wenn** unter **Bearbeiten** bei einem beliebigen Projekt, mit oder ohne Board, kannst du in einfachen Worten angeben, wann es abgeschlossen ist und woran das zu erkennen ist: **Eine Live-Seite** (The Machine öffnet den Link aus der Nachricht und prüft, ob dort auf dich verlinkt wird) oder **Ihre Nachricht**. Bei Verzeichniseinträgen schlagen Prüfungen eine passende Option vor.
 
-Eine Prüfung verschiebt ein Projekt nur dann in die letzte Phase, wenn der Nachweis vorliegt und auf der Projektseite verlinkt ist. Projekte ohne Board werden stattdessen als erledigt markiert. Mit **Rückgängig** im **⋯** unter „Letzte Änderungen“ kannst du das rückgängig machen.
+Eine Prüfung verschiebt ein Projekt nur dann in die letzte Phase, wenn der Nachweis vorliegt und auf der Projektseite verlinkt ist. Ein Projekt ohne Board wird stattdessen als erledigt markiert. Mit **Rückgängig** im **⋯** unter „Letzte Änderungen“ kannst du das rückgängig machen.
 
-Änderst du später **Fertig, wenn** und der Nachweis eines erledigten Projekts passt nicht mehr, wird es wieder geöffnet. Die zugehörige Aufgabe wird an die neue Bedingung angepasst. Du kannst weiterhin manuell **Erledigt** oder **Gewonnen** auswählen. Auf der Seite wird außerdem angezeigt, was den Abschluss verhindert, etwa eine ausstehende Antwort seit mehr als 10 Tagen oder ein überfälliges Versprechen. Wenn es noch keine Aufgabe dazu gibt, wird eine hinzugefügt. Die Prüfung läuft an jedem Arbeitstag, auch wenn keine neuen Nachrichten eingegangen sind. Ohne dich wird nichts gesendet.
+Änderst du später **Fertig, wenn** und der Nachweis eines erledigten Projekts nicht mehr passt, wird es wieder geöffnet. Die zugehörige Aufgabe folgt der neuen Bedingung. **Erledigt** oder **Gewonnen** kannst du weiterhin von Hand festlegen. Auf der Seite wird auch angezeigt, was das Projekt aufhält, etwa keine Antwort seit über 10 Tagen oder ein überfälliges Versprechen. Wenn es noch keine Aufgabe dazu gibt, wird eine hinzugefügt. Die Prüfung erfolgt an jedem Arbeitstag, auch wenn keine neuen Nachrichten eingegangen sind. Ohne dich wird nichts gesendet.
 
 ## Pipeline
 
-Mit **Pipeline** oben auf einem Board werden die Werte der offenen Projekte je Phase addiert. Außerdem wird angezeigt, welcher Betrag voraussichtlich pro Monat abgeschlossen wird, basierend auf den Abschlussdaten. Gewonnene, verlorene und stockende Projekte gelten nicht als offen. Was du diesen Monat gewonnen hast, wird separat angezeigt.
+Mit **Pipeline** oben auf einem Board wird der Gesamtwert der offenen Projekte pro Phase angezeigt. Außerdem siehst du, welcher Wert voraussichtlich in welchem Monat abgeschlossen wird, basierend auf den Abschlussdaten. Gewonnene, verlorene und ins Stocken geratene Projekte sind nicht offen. Was du diesen Monat gewonnen hast, wird separat angezeigt.
 
-Die Werte sind in Euro angegeben, sofern deine Machine nicht auf eine andere Währung eingestellt ist. Mit **Inhaber** im Filter werden nur deine Projekte gezählt.
+Werte werden in Euro angegeben, sofern deine Machine nicht auf eine andere Währung eingestellt ist. Mit **Inhaber** unter „Filter“ werden nur deine Projekte gezählt.
 
-## Board eines Teammitglieds
+## Das Board eines Teammitglieds
 
-Unter **Team** werden die Boards angezeigt, die deine Teammitglieder mit dir teilen, neben deinen eigenen. Boards mit den meisten deiner Projekte stehen zuerst. In der Kopfzeile siehst du, wem das Board gehört und mit wem es geteilt wird: mit dem ganzen Team („Adas Board, mit dem Team geteilt“) oder nur mit den ausgewählten Teammitgliedern („Ada hat dieses Board mit dir geteilt“).
+Unter **Team** werden die Boards angezeigt, die deine Teammitglieder mit dir teilen. Boards mit den meisten deiner Projekte stehen zuerst. In der Kopfzeile siehst du, wem das Board gehört und mit wem es geteilt wird: mit dem ganzen Team („Adas Board, mit dem Team geteilt“) oder nur mit den ausgewählten Teammitgliedern („Ada hat dieses Board mit dir geteilt“).
 
-Bei jedem Projekt wird mit Datum angezeigt, was zuletzt passiert ist: die neueste Zeile, die mit dem Team geteilt wurde, oder, falls später, die letzte Verschiebung. Auf einem Board mit Projekten von mehreren Teammitgliedern steht am Ende der Zeile, wem das Projekt gehört („von Ada“).
+Bei jedem Projekt steht, was zuletzt passiert ist, samt Datum: die neueste mit dem Team geteilte Zeile oder, falls später, die letzte Verschiebung. Auf einem Board mit Projekten mehrerer Teammitglieder endet diese Zeile mit dem Namen der zuständigen Person, etwa „von Ada“.
 
-Auf dem Board eines Teammitglieds können weniger Projekte stehen, als diese Person selbst sieht: Ein Projekt, das sie privat hält oder das ein persönliches Gespräch enthält, verlässt ihre Machine nie. Eine Person, die für sie privat ist, erscheint nicht in den Projekten, die geteilt werden. Auf deinem eigenen Board steht in der Kopfzeile „Mit dem Team geteilt“ und wie viele Projekte bei dir bleiben. Diese Projekte sind mit einem Schloss gekennzeichnet.
+Auf dem Board eines Teammitglieds können weniger Projekte zu sehen sein als bei der Person selbst: Ein Projekt, das sie privat hält oder in dem es eine private Unterhaltung gibt, verlässt ihre Machine nie. Personen, die für sie als privat gelten, erscheinen nicht in den Projekten, die geteilt werden. Auf deinem eigenen Board steht in der Kopfzeile „Mit dem Team geteilt“ und wie viele Projekte nur für dich sichtbar sind. Diese Projekte sind mit einem Schloss gekennzeichnet.
 
-Mit **Meine**, **Wartet auf mich** und **Alle** legst du fest, was auf einem geteilten Board und in der Team-Projektliste angezeigt wird. „Meine“ zeigt Projekte, an denen du beteiligt bist: durch einen Thread, als Inhaber des Projekts oder mit einer eigenen Aufgabe dazu. „Wartet auf mich“ zeigt Projekte, bei denen du am Zug bist: mit einer offenen Aufgabe dazu oder einem Thread, in dem die neueste Nachricht an dich gerichtet ist.
+Mit **Meine**, **Wartet auf mich** und **Alle** legst du fest, was auf einem geteilten Board und in der Team-Projektliste angezeigt wird. „Meine“ zeigt Projekte, an denen du beteiligt bist: über einen Thread, als Inhaber des Projekts oder mit einer eigenen Aufgabe dazu. „Wartet auf mich“ zeigt, worauf du reagieren musst: eine offene Aufgabe zum Projekt oder einen Thread, in dem die neueste Nachricht an dich gerichtet ist.
 
-Jedes Projekt sieht genauso aus wie auf dem Board seines Inhabers und steht in derselben Reihenfolge: Organisation, Zeit seit der neuesten geteilten Zeile, nächster Schritt und „Keine Antwort seit N Tagen“. Ein nächster Schritt oder Grund aus einer Nachricht, die bei dieser Person bleibt, wird nicht angezeigt. Die übrigen Projekte einer Phase sind unter **N weitere anzeigen** eingeklappt. Nichts davon ändert, was geteilt wird.
+Jedes Projekt wird so angezeigt wie auf dem Board seines Inhabers und in derselben Reihenfolge: Organisation, Zeit seit der neuesten geteilten Zeile, nächster Schritt und „Keine Antwort seit N Tagen“. Ein nächster Schritt oder ein Grund aus einer Nachricht, die nur für den Inhaber sichtbar ist, wird nicht angezeigt. Der Rest einer Phase wird unter **N weitere anzeigen** eingeklappt. Nichts davon ändert, was geteilt wird.
 
-Auf jedem Board wird ein Projekt, das nach dem Board benannt ist, ohne den Boardnamen angezeigt („Listings: Acme“ erscheint auf Listings als „Acme“).
+Auf jedem Board wird bei einem Projekt, dessen Name mit dem Namen des Boards beginnt, der Boardname weggelassen. Auf „Listings“ wird „Listings: Acme“ also als „Acme“ angezeigt.

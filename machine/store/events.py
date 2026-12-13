@@ -41,6 +41,7 @@ from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text
 import meeting_notes
 import message_seal
+import passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 import verified_sender
@@ -692,6 +693,10 @@ class EventsStore:
                 promote = bool(event.get('signal')) and not history
                 if 'signal' in event:
                     event = {k: v for k, v in event.items() if k != 'signal'}
+                # a document's whole text in parts with where each is (doc_pages.page): its passages, never stored as such
+                given = event.get('passages')
+                if 'passages' in event:
+                    event = {k: v for k, v in event.items() if k != 'passages'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
                     event = {**event, 'title': '', 'body': ''}
                 if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
@@ -730,6 +735,8 @@ class EventsStore:
                 if counts is not None:
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
+                if given and not how:  # an edit past what the body keeps is a new version too
+                    digest = hashlib.sha256((digest + encoded(given)).encode()).hexdigest()
                 claimed_job = None if history else claim_sent(db, account, event, self.owner_user_ids)
                 facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
                 mail_kind = event['kind'] in MAIL_KINDS
@@ -798,6 +805,9 @@ class EventsStore:
                                                                                                 values[-1], *row_sides.event(db, account))).lastrowid
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
+                if event['kind'] in passages.KINDS and not event['deleted']:  # its old passages went with the update (passages.py triggers)
+                    passages.write(db, old['id'] if old else new_id, event['title'],
+                                   passages.blocks_of(event['kind'], event['title'], event['body'], given), self.sealer if self.protected else None)
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)

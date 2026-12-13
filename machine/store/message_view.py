@@ -353,7 +353,10 @@ def _not_linked_yet(db, event_ids):
     ids = [int(i) for i in event_ids]
     if not ids:
         return []
-    linked = {r[0] for r in db.execute('SELECT DISTINCT event_id FROM graph_events WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    # linked to a person: one tied to a project or organization alone (the owner's send kept before its synced copy) is
+    # still with the conversation's person
+    linked = {r[0] for r in db.execute("SELECT DISTINCT g.event_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id AND n.kind='person' "
+                                       'WHERE g.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     found, out = {}, []
     nobody = graph.Owner({})  # the owner's own identities are no person in the Graph: they find no one either way
     for row in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0', (json.dumps(ids),)):

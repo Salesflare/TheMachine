@@ -40,7 +40,11 @@ stopped by a usage or rate limit says so on the dashboard and the setup page, wi
 words it stays out of the error reports; read from the plan's windows alone (full until a reset still to come) it is
 still reported, and never for a refused sign-in or a test that never reached the AI. One stopped because the account is
 out of credits (`insufficient_quota`, a billing or spending limit) says to add credits. A request too long for the model
-is neither. Either way the first look starts by itself once a retry passes. While
+is neither. A limit a free-tier key explains (`model_check.free_tier`: the provider names its free tier, or a Gemini API
+key on `google/` hits a rate limit on the test) offers no stand-in until a reset: Needs you says to use a key with
+billing turned on, with the account's AI step and **Use Included AI** on a hosted Machine (`model_pause` `free_tier`). A
+test that runs out of time right after a limit keeps that limit's words, so it stays a limit. Either way the first look
+starts by itself once a retry passes. While
 Claude Code says its sign-in can't be used, it is retried hourly instead, and checks of new messages wait (no fallback
 billed apart is set): each would fail the same way. So does The Machine's own background work (profile and learning
 passes, routines, prepared drafts: `background_pause`'s `signin` window). The owner's **Check now** and what they ask

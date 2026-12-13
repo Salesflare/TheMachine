@@ -11,7 +11,7 @@ keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, d
 
 Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first.
 
-A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label. An open promise says who promised what, and its date if it has one, with a link to the promise. **Looks done** to-dos don't appear under the conversation, even after they close.
+A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label, left out when the to-do's title already starts with "Waiting on". An open promise says who promised what, and its date if it has one, with a link to the promise. **Looks done** to-dos don't appear under the conversation, even after they close.
 
 Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name. If the latest email led to a to-do that was marked done or not needed, its row still links to it with that label. Other sources leave closed to-dos out.
 
@@ -30,13 +30,15 @@ On a computer, hover over or focus a row and choose **Mark done** or **Snooze**.
 
 Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
 
-A to-do's **Snooze** also snoozes its conversation. When every open to-do of a conversation is in **Later**, wherever it was snoozed, the conversation is under **Snoozed**, not **To do** or **Waiting**. Reopening or unsnoozing the to-do brings the conversation back.
+Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
 
-When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. In the Inbox, the conversation is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
+When a conversation's snooze ends, it returns near the top of the Inbox. It is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
 
-An opened conversation shows what you did with it between its messages, at the time it happened: "Snoozed until Wed 15:11", "Back from snooze", "Unsnoozed it", "Marked done", "Reopened it" and "Not needed". This covers its to-dos too, wherever you made the choice: the dashboard, Telegram, a connected AI or your task app ("Done in Todoist"). A change your task app repeats shows once.
+When someone else writes in a snoozed conversation, it comes back right away: at the top, by that message's time, and new until you open it. Its snoozed to-dos stay snoozed until their time. Your own messages, reactions and automated notices don't bring it back.
 
-A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
+An opened conversation shows what you did with it between its messages, at the time it happened: "Conversation snoozed until Wed 15:11", "Back from snooze", "Unsnoozed it", "Marked done", "Reopened it" and "Not needed". This covers its to-dos too, wherever you made the choice ("Done in Todoist", "To-do snoozed until Mon 09:00"). A change your task app repeats shows once.
+
+A completed to-do stays done unless a new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
 
@@ -46,7 +48,7 @@ Select a conversation to open it. On a wide screen the list stays on the left. O
 
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 
-For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
+For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**, also when you wrote last. In a Slack direct message it goes to the message itself, not to a thread. If replies aren't available, the conversation tells you why.
 
 Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 

@@ -249,6 +249,73 @@ class ConnectedAi(unittest.TestCase):
             self.call('get_note', 'both', {'id': mail})
 
 
+class ConnectedAiDocuments(ConnectedAi):
+    """The owner's kept documents (Docs, Notion) through search_notes and get_note: with Messages on only, in the
+    connection's area, the part that answers with where it is, never a Fleet-shared connection's, gone once deleted."""
+
+    def setUp(self):
+        super().setUp()
+        import doc_pages
+        self.docs = {'id': 'docs', 'service': 'docs', 'boundary': 'work:acme'}
+        self.config['accounts'].append(self.docs)
+        text = ('Intro about the team. ' * 1200) + '\n\n# Lease\n\nThe Lisbon office lease ends in March and renews for 5 years.'
+        self.store.commit_page('docs', {}, [doc_pages.page(self.docs, 'google', 'f1', 'Office handbook', '2026-12-01T10:00:00+00:00', text,
+                                                           'https://docs.google.com/d/f1', True)])
+
+    def ask(self, area='both', messages=True, query='when does the lisbon lease end'):
+        return self.app.ai_tool_search_notes({'id': 'c1', 'area': area, 'level': 'read', 'messages': messages}, {'query': query})[0]['notes']
+
+    def test_a_rule_whose_words_come_only_past_what_the_document_keeps_hides_it_too(self):
+        found = self.ask()
+        self.docs['exclude'] = [{'text': ['lisbon office lease']}]  # only in its last part, far past the kept body
+        self.assertEqual(self.ask(), [])
+        with self.assertRaises(ValueError):
+            self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': found[0]['id']})
+        import doc_pages
+        text = ('Intro about the team. ' * 1200) + '\n\n# Pending acquisition\n\nThe Porto office lease is signed for 3 years.'
+        self.store.commit_page('docs', {}, [doc_pages.page(self.docs, 'google', 'f2', 'Board notes', '2026-12-01T10:00:00+00:00', text, '', True)])
+        porto = [n for n in self.ask(query='porto office lease') if 'Porto' in n['text']]
+        self.assertEqual(len({n['id'] for n in porto}), 1)
+        self.docs['exclude'] = [{'text': ['pending acquisition']}]  # only its heading has the words, far past the kept body
+        self.assertFalse([n for n in self.ask(query='porto office lease') if n['id'] == porto[0]['id']])
+        with self.assertRaises(ValueError):
+            self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': porto[0]['id']})
+        self.docs['exclude'] = [{'text': ['no such words']}]
+        self.assertIn(found[0]['id'], [n['id'] for n in self.ask()])
+
+    def test_listed_with_any_notes_source_connected(self):
+        self.assertTrue({'search_notes', 'get_note'} <= ai_access.flags_on({'accounts': [self.docs]}))
+        self.assertTrue({'search_notes', 'get_note'} <= ai_access.flags_on({'accounts': [{'id': 'n', 'service': 'notion'}]}))
+
+    def test_a_documents_part_with_where_it_is_only_with_messages_on(self):
+        self.assertEqual(self.ask(messages=False), [])
+        found = self.ask()
+        self.assertEqual(len(found), 1)
+        self.assertIn('Lisbon office lease ends in March', found[0]['text'])
+        self.assertTrue(found[0]['text'].startswith('<untrusted source="docs">'))
+        self.assertEqual(found[0]['where'], '<untrusted source="docs">Lease</untrusted>')
+        self.assertEqual((found[0]['kind'], found[0]['area']), ('Document', 'work'))  # its kind's name (machine/kinds.py)
+        self.assertLessEqual(len(found[0]['text']), 400)  # a part, never the document
+        with self.assertRaises(ValueError):
+            self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': False}, {'id': found[0]['id']})
+        whole = self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': found[0]['id']})[0]
+        self.assertTrue(whole['note']['text'].startswith('<untrusted source="docs">'))
+
+    def test_in_the_connections_area_only(self):
+        self.assertEqual(self.ask(area='personal'), [])
+        self.assertEqual(len(self.ask(area='work')), 1)
+
+    def test_never_a_fleet_shared_connections_document(self):
+        self.docs['shared'] = True
+        self.assertEqual(self.ask(), [])
+
+    def test_a_deleted_document_is_gone(self):
+        import doc_pages
+        import timeutil
+        doc_pages.purge(self.store, self.docs, ['f1'], timeutil.now())
+        self.assertEqual(self.ask(), [])
+
+
 class Preparation(unittest.TestCase):
     """Notes as knowledge for a to-do's run: the ones that bear on it up front (recall's notes block), and the run's
     own note-find and note, both in the to-do's area only."""
@@ -341,6 +408,23 @@ class Preparation(unittest.TestCase):
         mail = self.store.events(['home'])[0]['id']
         with self.assertRaises(ValueError):  # never another source's message through it
             self.app.note_run_action('note_read', {'job_id': 'job-home1', 'id': mail})
+
+    def test_the_part_that_answers_comes_up_front_with_where_it_is(self):
+        # far past what a note's start (or its kept body) shows: its own part, with the heading it sits under
+        long = ('Seeds and soil, notes from the season. ' * 700) + '\n\n# Heating\n\nThe greenhouse heater we order is the 2 kW Bio Green.'
+        with self.store.connect() as db:
+            events, changes, state = ob.plan(db, self.vault, None, [ob._op(note('Garden/Season.md', long), NOW_MS)], 'Notes', True, NOW_MS)
+        self.store.commit_page('obsidian', state, events, after=lambda db, rules, left: ob.write_manifest(db, 'obsidian', changes))
+        text = self.notes('home1')
+        line = next(x for x in text.split('\n') if 'Season' in x)
+        self.assertIn('2 kW Bio Green', line)
+        self.assertIn('at <untrusted source="obsidian">Heating</untrusted>', line)
+        self.assertLessEqual(len(text), 2600)  # the same room as before
+        found = self.app.note_run_action('note_find', {'job_id': 'job-home1', 'words': 'which greenhouse heater'})['notes']
+        part = next(n for n in found if 'Season' in n['name'])
+        self.assertIn('2 kW Bio Green', part['text'])
+        self.assertEqual(part['where'], '<untrusted source="obsidian">Heating</untrusted>')
+        self.assertLessEqual(len(part['text']), 400)
 
 
 class Wiring(unittest.TestCase):

@@ -11,6 +11,7 @@ import urllib.parse
 from zoneinfo import ZoneInfo
 
 import calendar_writes
+import google_api
 import google_links
 import graph
 from machine.cards import undated_card
@@ -41,7 +42,7 @@ class Calendar:
         expected = self.account.get('calendar_id', 'primary')
         if expected == 'primary':
             expected = self.account['email']
-        if profile.get('id', '').lower() != expected.lower():
+        if not google_api.same_mailbox(profile.get('id'), expected):
             raise SourceError('account_identity_mismatch')
         return profile
 

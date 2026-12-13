@@ -14,7 +14,7 @@ const dashboard=await dashboardPage();
 const now=new Date().toISOString();
 const card={id:'teams',display_name:'Microsoft Teams',email:'owner@acme.example',service:'teams',transport:'broker',boundary:'work',events:42,recent_events:12,
  last_success:now,what:'Chats, meeting chats and meeting notes. Replies only after you press Send.',hosted_signin:'microsoft_teams',
- teams_missing:{replies:'reconnect',channels:'admin',transcripts:'admin',notes:'admin'}};
+ teams_missing:{replies:'reconnect',channels:'admin',transcripts:'admin',notes:'admin'},reconnect:'Reconnect to send replies.'};  // reconnect: as the status sends it (machine/store/views.py)
 const posted=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');

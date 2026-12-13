@@ -109,6 +109,11 @@ document.addEventListener('scroll',e=>{if(e.target.matches?.('.fleet-tabs,.sub-t
 new MutationObserver(()=>document.querySelectorAll('.fleet-tabs:not([data-faded]),.sub-tabs:not([data-faded])').forEach(r=>{if(r.closest('[hidden],dialog:not([open])'))return;r.dataset.faded='';tabsShow(r)})).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
 // people() lives in the Graph's own part: callers outside it that await the redraw go through here.
 const graphPeople=(...a)=>lazyIn('graph')?people(...a):lazyPart('graph').then(()=>people(...a));
+// A picker's search (a new to-do's Person, Stay in touch's Someone else): the Graph's own search, the matches keep(n)
+// lets through, at most six, each with its line (a person's address, an organization's domain); its rows (.nc-hits),
+// data-hit their index, none when it found nobody
+const pickerFind=(q,keep)=>request('api/graph?q='+encodeURIComponent(q)).then(r=>(r.found||[]).filter(keep).slice(0,6).map(n=>({id:n.id,name:n.name,note:n.kind==='person'?(n.ids||[])[0]||'':n.kind==='org'?n.domain||'Organization':'Project'})));
+const pickerFindRows=(hits,none)=>hits.length?html`${hits.map((h,i)=>html`<li><button type="button" data-hit="${i}"><span translate="no">${h.name}</span>${h.note?html`<small>${String(h.note).replace(/<[^>]*>/g,'').trim()}</small>`:''}</button></li>`)}`:html`<li class="nc-read">${none}</li>`;
 // Graph: People (closest, gone quiet, new), Projects and Organizations.
 const GRAPH_PANES=['people','projects','orgs'];
 const graphPaneOk=p=>GRAPH_PANES.includes(p);

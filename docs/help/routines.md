@@ -3,9 +3,9 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: routines.py, routines_app.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: routines.py, routines_app.py, routine_triggers.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
-keywords: routine, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
+keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
 ## Make one
 
@@ -14,6 +14,28 @@ Open **Routines** in the sidebar and say what it should do and when, in one line
 Without a time it runs at 8:00. The time is on your Machine's clock. Its first run gives it a short name.
 
 **Add** first does a test run, so you see what it gives before you keep it. Nothing is sent or saved. Then **Add** keeps it on its rhythm, **Change** tries other words or a new name and **Cancel** drops it.
+
+## When something happens
+
+A routine can also run when a message comes in. Start with "whenever", then what happens, a comma and what to do: "whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up". Add a condition with "only if": "whenever an invoice comes in, only if it is over 1,000, add it to my sheet".
+
+Its test run is a **Test against history**: it lists which messages of the past 14 days would have started it, and nothing runs. In a busy inbox it checks the latest few hundred and says how far back that got; when your messages start later, like a newly connected mailbox, it says where they start. **Test against history** on its card does it again. Its card says **When** and what happens, in place of a rhythm.
+
+It looks at mail and chats unless your words name a service ("on Slack", "by email") or meetings ("a meeting invite"). Name an address or domain ("anyone at acme.com") to watch only those. Name a company, Work or Personal to stay in that area.
+
+It only looks at messages that come in after you add or resume it. It never runs for imported history, what a newly connected account brings in first, your own messages or anything The Machine made, like a routine's draft.
+
+Each run stays in the area of the messages that started it: it reads only that area's messages and uses only what The Machine learned there, and its drafts wait for you on a to-do like any routine's.
+
+Plain checks come first: the kind of message, who sent it, its area. Only when your words need judging, like "reports a bug", does a small AI model read the new messages, in batches and with a daily cap, so it stays cheap.
+
+Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A Slack direct message counts as one conversation; a channel goes by its threads. A customer's new reply in an Intercom conversation counts as a new message, and the small model reads that reply. A run that is still waiting takes the new messages along.
+
+Its card says how many runs it starts a day: up to 50 unless you pick another number. Change when has Runs a day: 20, 50, 100 or No limit. When the day's runs are used up, the card says Paused for today and counts the messages left out. Raise the limit starts it again right away.
+
+With No limit, the daily cap on messages the small model checks and your usage budget still apply, and so does each routine's own daily usage budget: when that is used up, it is paused until tomorrow.
+
+**Change when** switches between a rhythm and "whenever ..." words. **Pause** stops it looking; after **Resume** it starts from what comes in next.
 
 ## Templates
 
@@ -71,7 +93,7 @@ Pick **Keep** or **Cancel it** for each. A kept one isn’t asked about again un
 
 To have it done on their site, like moving to a free plan, ask in the to-do's chat. Asking there is your OK: The Machine does it in its browser, and anything beyond what you asked waits for your confirm (see [Do it](do-it.md)).
 
-**Stay in touch** nudges you now and then to reach out to someone close, only when there is a real reason. On its card, pick who is in it from a short list of people you write with yourself, both ways, over months. Remove someone with ×.
+**Stay in touch** nudges you now and then to reach out to someone close, only when there is a real reason. On its card, pick who is in it from a short list of people you write with yourself, both ways, over months, or tap **Someone else** to find anyone else in your Graph by name or address. Enter adds the top match, Esc closes. Work contacts and colleagues don't show there. Remove someone with ×.
 
 A nudge comes only when you haven’t talked in much longer than usual and there is something specific to say: news they shared, also from the summary on their page, a promise still open or a message you never answered.
 

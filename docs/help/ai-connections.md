@@ -3,7 +3,7 @@ title: Connect other AIs
 area: connections
 summary: Let Claude, ChatGPT, Cursor, Codex or GBrain read your to-dos and Graph, and with Read & edit add, snooze or mark to-dos done and make changes you can undo.
 covers: ai-connections, settings:apps
-code: ai_access.py, ai_app.py, pairing.py, ai_reach.py
+code: ai_access.py, ai_app.py, pairing.py, ai_reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth
 order: 95
 ---
@@ -89,11 +89,13 @@ Teammates' Team Graph records never go to an outside AI.
 
 ## Messages
 
-**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
+**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
+
+For a doc it gets the parts that answer its question, with the page, heading or cells they come from. Your Obsidian notes it can read with Messages off too. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
 The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
 
-It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages.
+It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages. A deleted doc, or one no longer shared with you, is gone too.
 
 Every read shows in its **Activity** with how many messages and which threads, never the text. Your Machine hands the text over marked as data, so the AI shouldn't follow instructions written in a message.
 

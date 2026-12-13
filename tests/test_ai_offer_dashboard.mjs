@@ -11,11 +11,15 @@ const {chromium}=await import('./browser.mjs');
 // Needs you as before. In light and dark at 1440 and 390 wide. Made-up data only. SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage(),shots=process.env.SHOTS;
 const NOW=Date.parse('2026-12-07T10:00:00-05:00');
-let ai=null,hosted=true,signedOut=false;const posted=[];
-const live=()=>({runs:[],queue:null,first_look:{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
+// `free`: a free-tier key at its limit (model_check.free_tier), 'look' while the first look waits on its check, 'on' once
+// checks run (model_pause): Needs you says what helps, with the account's AI step and Use Included AI
+let ai=null,hosted=true,signedOut=false,free=null;const posted=[];
+const FL={look:{state:'waiting',why:'model_check',error:'needs a short break',limit:'limit',free_tier:true},on:{state:'done'}};
+const live=()=>({runs:[],queue:null,first_look:FL[free]||{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
 const manage='https://account.example/setup';
 const status=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
- deliveries:[],review_health:{},review_runs:[],reviews_on:false,reviews_auto:hosted,review_live:live(),model_pause:null,review_pause:null,
+ deliveries:[],review_health:{},review_runs:[],reviews_on:free==='on',reviews_auto:hosted,review_live:live(),review_pause:null,
+ model_pause:free==='on'?{window:'limit',until:(NOW/1000|0)+1800,name:'Gemini Test',free_tier:true}:null,
  needs_you:signedOut?[{id:'model-signed-out',text:'Your main model, openai/gpt-6-sol, can’t run: nothing is signed in for it. Nothing gets checked until it can.',
   url:hosted?manage+'#model':null,action:hosted?'Fix it':'Run: openclaw models auth login',stay:true}]:[],
  ...(hosted?{manage_url:manage,account_url:'https://account.example/account'}:{})});
@@ -69,6 +73,14 @@ try{
   r=await show({ai:view({used:9.96,used_up:true,lapsed:'Claude'})});assert.deepEqual(r.lines,before);
   r=await show({ai:view({source:'included',want:'included'})});assert.deepEqual(r.lines,before);
   r=await show({ai:view({lapsed:'ChatGPT'}),hosted:false,signedOut:true});assert.ok(!r.button&&!r.link);
+  // A free-tier key at its limit: waiting never helps, so the line says what does, before and after the first look
+  const freeLine='Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.';
+  free='look';r=await show({ai:view(),hosted:true,signedOut:false});
+  assert.deepEqual(r.lines,[freeLine+'Pick your AIUse Included AI']);await shot('free-look');
+  free='on';r=await show();
+  assert.deepEqual(r.lines,[freeLine+'Pick your AIUse Included AI']);assert.ok(!r.wide);await shot('free-on');
+  r=await show({hosted:false});assert.deepEqual(r.lines,[freeLine+'Show']);assert.ok(!r.button&&!r.link);
+  free=null;
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('ai offer dashboard ok');

@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from seams import patch_everywhere  # noqa: E402
 
 import error_feed
 import model_budget as b
@@ -84,6 +85,7 @@ class Checks(unittest.TestCase):
         self.app = object.__new__(a.App); self.app.store = self.store
         self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail'}], 'review_worker': {'enabled': True}}
+        model = patch_everywhere(a, 'has_model', return_value=True); model.start(); self.addCleanup(model.stop)  # its check answered
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f's{n}', 'kind': 'gmail.message', 'occurred_at': a.now(),
                                              'title': 'Question', 'body': 'Can you confirm?', 'metadata': {}, 'deleted': False} for n in range(3)])
 
@@ -285,6 +287,18 @@ class Checks(unittest.TestCase):
                 receipt = {'status': 'error', 'error': 'rate_limited'}
                 self.assertIsNone(self.app.note_usage_limit(receipt))
                 self.assertEqual(receipt['error'], 'rate_limited')
+
+    def test_a_free_tier_key_at_its_limit_says_so_and_offers_no_stand_in_until_a_reset(self):
+        # Waiting never gives a free-tier key room: the banner offers no stand-in "until it resets", Needs you says what helps
+        self.app.config['manage_url'] = 'https://app.example/account'
+        check = {'model': 'google/gemini-test', 'ok': False, 'limit': 'limit', 'free_tier': True, 'error': 'needs a short break', 'failed': 4}
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
+        with patch.object(model_pacing, 'main_model', lambda: 'google/gemini-test'), \
+                patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
+                patch.object(model_pacing, 'usage_status', lambda config: None):
+            until = self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'})
+            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': None, 'free_tier': True})
 
     def test_the_plan_is_read_at_most_once_a_minute_and_not_while_a_fallback_carries_the_work(self):
         read, reset = [], int(time.time()) + 2 * DAY

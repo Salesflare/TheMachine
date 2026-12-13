@@ -58,6 +58,7 @@ from machine.store.first_look import FIRST_ACTIONS, first_action, first_useful, 
 from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
+from models import has_model
 import next_actions
 import notify
 import shared_graph
@@ -559,6 +560,11 @@ class ReviewApp:
                 # AI's check answers again (first_look.claude_signed_out_hold); the owner's Check now still goes
                 if not asked and self.claude_signed_out_hold(db):
                     review_pause.note(db, {'window': 'signin', 'until': None})
+                    return None
+                # The quick look waits for the AI's real check (model_check.py), as the first look with reviews off
+                # does: reviews turned on by the hosted setup seconds after a Claude sign-in started it before the new
+                # sign-in answered, and its one call failed (2026-12-13). The check runs from the review worker.
+                if quick and not asked and not has_model(self.config, wait=False, answered=db):
                     return None
                 # One usage check before every background turn (model_budget). New signals are not paced per day, only
                 # at the week's WEEK_CAP and the 5-hour window; the owner's Review now goes like their own chat.
@@ -1169,6 +1175,11 @@ class ReviewApp:
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])
         selected = args.get('account_ids', [])
+        scope = self.routine_read_scope(args) if name in ('events', 'related') and args.get('_routine_session') else None
+        if scope is not None:  # a routine's run a message started: that message's area only, never "all"
+            accounts = [a for a in accounts if a in scope]
+            if selected in ('all', ['all']):
+                raise ValueError('This run reads only the accounts of the messages that started it: ' + json.dumps(accounts))
         if name in ('events', 'related') and selected in ('all', ['all']):
             selected = accounts  # search everything, asked for explicitly
         elif isinstance(selected, list):  # every account named, Browser history's left out (Talk and the CLI name them all)

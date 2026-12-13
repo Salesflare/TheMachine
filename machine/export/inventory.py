@@ -85,7 +85,7 @@ _BY_PART = {
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
-        project_splits project_spread_kept project_people event_projects boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
+        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -210,7 +210,10 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
     entity_identifiers person:identifier message:event_id- account:account_id
+    doc_passage_state message:event_id
+    doc_passages message:event_id*
     event_passages message:event_id*
+    doc_mentions message:event_id
     event_projects message:event_id
     event_search message:rowid
     event_vector_changes message:event_id
@@ -437,6 +440,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     done_elsewhere_turns: the turns a Mark done spent, and when
     edits_offered: ids and times
     email_bounce_cc_scan: a scan's last message id
+    doc_mention_mark: the last message id read for document links
     email_bounce_scan: a scan's last message id
     enrich_prefs: settings
     entities: an id and a kind; who it is sits in entity_identifiers
@@ -501,6 +505,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     own_addresses: the owner's own addresses
     own_domains: the owner's own domains
     owner_numbers: the owner's own phone numbers
+    passage_search: no rows of its own: the word index (FTS5, external content) of doc_passages, kept in step with its rows by triggers; an event's deletion removes them
     pacing_prefs: settings
     pacing_starts: when pacing ran
     person_summary_runs: a run's counts

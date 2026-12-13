@@ -4,38 +4,38 @@ area: graph
 summary: Le aziende nei tuoi messaggi: la loro pagina, le persone e i progetti, e come aggiungerle, modificarle o unirle.
 code: graph.py, crm.py, enrichment.py, dashboard.html
 order: 3
-translated: 9b6e4d2cf1923502
+translated: 4a44b34d07d50c59
 ---
-Aziende individuate dagli indirizzi e dai nomi nei tuoi messaggi. Settore, dimensioni, sede e logo vengono cercati automaticamente: vedi [Dettagli organizzazione](organization-data.md).
+Aziende individuate dagli indirizzi e dai nomi nei tuoi messaggi. Settore, dimensioni, sede e logo vengono cercati automaticamente: consulta [Dettagli organizzazione](organization-data.md).
 
 ## La pagina di un’organizzazione
 
-È strutturata come quella di una persona: logo, nome e attività, una riga su come siete in contatto, poi **Contatto** (sito web e LinkedIn), **Con te** (che rapporto hai con l’organizzazione), le persone che ne fanno parte e la **Cronologia**.
+È strutturata come quella di una persona: logo, nome e attività, una riga su come siete in contatto, poi **Contatto** (sito web e LinkedIn), **Con te** (che rapporto hai con l’organizzazione), le persone che ne fanno parte e la sua **Cronologia**.
 
-L’elenco dei **Progetti** mostra prima quelli aperti, con la rispettiva fase. Nella cronologia trovi i messaggi delle persone, le conversazioni Intercom provenienti dal suo dominio e gli aggiornamenti dei suoi progetti. Vedi [Cronologia](people.md#timeline).
+I **Progetti** aperti compaiono per primi nell’elenco, ciascuno con la propria fase. **Documenti** elenca i documenti di cui le persone dell’organizzazione sono proprietarie o che hanno modificato per ultime ([Documenti](docs.md#on-people-and-projects)). Nella cronologia trovi i messaggi delle persone, le conversazioni su Intercom provenienti dal suo dominio e gli aggiornamenti dei suoi progetti. Consulta [Cronologia](people.md#timeline).
 
 **Chiedi alla Fleet chi la conosce** per trovare un contatto tramite la tua Fleet.
 
 ## Aggiungere un’organizzazione
 
-Seleziona **Nuova organizzazione** in alto nella sezione Organizzazioni, oppure **+** nella barra superiore sul telefono. Inserisci il nome e il sito web. Se nel tuo Graph ce n’è già una simile, il modulo la mostra per prima, così puoi aprire quella esistente. **Aggiungi** apre la nuova pagina.
+Seleziona **Nuova organizzazione** nella parte superiore di Organizzazioni, oppure **+** nella barra superiore sul telefono. Inserisci un nome e il sito web. Se nel tuo Graph ce n’è già una simile, il modulo te la mostra per prima, così puoi aprire quella esistente. Seleziona **Aggiungi** per aprire la nuova pagina.
 
-Puoi eliminare un’organizzazione che hai aggiunto dal menu **⋯**, se non ci sono persone associate.
+Puoi eliminare un’organizzazione che hai aggiunto dal menu **⋯**, se non ci sono persone al suo interno.
 
 ## Modificare un’organizzazione
 
-Seleziona **Modifica** in alto per cambiare i dettagli e il rapporto che hai con l’organizzazione. Per cambiare il logo, selezionalo: scegli **Carica un’immagine**, selezionane una tra quelle trovate oppure **Rimuovi foto**. Il nuovo logo viene mostrato per intero nel cerchio di ritaglio, su sfondo bianco, così anche un logo largo entra nell’inquadratura. Trascinalo e ingrandiscilo o riducilo per modificarla, poi seleziona **Salva**.
+Seleziona **Modifica** in alto per cambiare i dettagli e il rapporto che hai con l’organizzazione. Per cambiare il logo, fai clic su di esso e seleziona **Carica un’immagine**, scegli un’immagine trovata per l’organizzazione oppure seleziona **Rimuovi foto**. Il nuovo logo viene mostrato per intero nel cerchio di ritaglio, su sfondo bianco, così anche un logo largo può adattarsi. Trascinalo e ingrandiscilo per modificarne l’inquadratura, poi seleziona **Salva**.
 
 ## Unire due organizzazioni
 
-Il numero di organizzazioni che sembrano duplicate è indicato in alto nella sezione Organizzazioni. Seleziona **Rivedi** per esaminarle alla voce **Stessa organizzazione?**: scegli **Unisci** oppure **Non è la stessa**.
+Le organizzazioni che sembrano doppioni vengono conteggiate nella parte superiore di Organizzazioni. Seleziona **Rivedi** per esaminarle alla voce **Stessa organizzazione?**: seleziona **Unisci** oppure **Non è la stessa**.
 
-Per unirle manualmente, nella pagina di un’organizzazione seleziona **⋯**, poi **Stessa organizzazione di…**. L’organizzazione verrà unita a un’altra, insieme alle persone, ai progetti e alle note.
+Per unirle manualmente, seleziona **⋯**, poi **Stessa organizzazione di…** nella pagina di un’organizzazione. Questa verrà aggiunta a un’altra, insieme alle sue persone, ai suoi progetti e alle sue note.
 
-**Aggiungi un sito web…** permette di aggiungere un altro sito, per esempio il dominio .io accanto al .com. Le persone con un indirizzo di quel dominio verranno associate all’organizzazione e i suoi dettagli verranno cercati per ogni sito web.
+Seleziona **Aggiungi un sito web…** per aggiungere un altro sito web dell’organizzazione, ad esempio il suo .io accanto al suo .com. Le persone con un indirizzo su quel dominio entreranno a farne parte e i dettagli verranno cercati per ogni sito web.
 
-I siti sono elencati in **Siti web**, ognuno con **Separa** per annullare l’unione. Le modifiche successive all’organizzazione unita vengono conservate.
+I siti sono elencati in **Siti web**, ognuno con l’opzione **Separa** per annullare l’unione. Le modifiche successive all’organizzazione unita vengono mantenute.
 
 ## Email di warm-up
 
-Le email degli strumenti di warm-up vengono escluse e raccolte sotto «Nascosta come warm-up», con **Annulla** accanto a ogni dominio.
+Le email inviate dagli strumenti di warm-up vengono escluse e raccolte in «Nascosta come warm-up». Puoi selezionare **Annulla** per ogni dominio.

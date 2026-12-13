@@ -10,6 +10,7 @@ conversation is marked as read. Reading never writes anything to LinkedIn.
   linkedin-inbox show N|NAME [--limit N] [--json]   (N = number from `list`)
   linkedin-inbox send (--to N|NAME | --profile SLUG) --text TEXT [--send-id ID] [--yes] [--json]
   linkedin-inbox reply --conversation URN --send-id ID --yes < approved-text
+  linkedin-inbox react --conversation URN --message URN --emoji E [--remove] --send-id ID --yes  (JSON)
   linkedin-inbox sync --since MS                    (JSON for the personal assistant)
   linkedin-inbox history --since MS --until MS      (JSON: one small page of older messages, for history)
   linkedin-inbox connections [--start N]             (JSON: one page of connections, for the Graph)
@@ -364,6 +365,38 @@ async () => {
     return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv, ...measured};
   } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200), ...(P.reply ? {timings} : {})}; }
   finally { timed('post_ms', posted); }
+}
+"""
+
+# One reaction on one message, as LinkedIn's own messaging client sends it (voyager-web messenger: react() and unreact()
+# post {messageUrn, emoji} to messengerMessages?action=reactWithEmoji / unreactWithEmoji with its usual headers and
+# accept application/json). Each emoji is the viewer's own and separate, up to 20 different ones a message. Same
+# checks as a reply: the neutral tab, a fresh /me, and the conversation and message both in the signed-in mailbox.
+REACT_JS = r"""
+async () => {
+  const P = __PARAMS__;
+  if (location.origin !== 'https://www.linkedin.com' || location.pathname !== '/robots.txt') return {error: 'wrong-page'};
+  const csrf = (document.cookie.match(/(?:^|;\s*)JSESSIONID="?([^";]+)/) || [])[1];
+  if (!csrf) return {error: 'signed-out'};
+  const h = {'csrf-token': csrf, 'x-restli-protocol-version': '2.0.0', 'accept': 'application/json'};
+  try {
+    const r = await fetch('/voyager/api/me', {headers: {...h, accept: 'application/vnd.linkedin.normalized+json+2.1'},
+      credentials: 'include', signal: AbortSignal.timeout(6000), cache: 'no-store'});
+    if (r.status === 401) return {error: 'signed-out'};
+    if (!r.ok) return {error: 'query-failed', status: r.status};
+    const me = await r.json();
+    const mailbox = String(me.data && me.data['*miniProfile'] || '').replace('fs_miniProfile', 'fsd_profile');
+    if (!mailbox.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out'};
+    if (!P.conversation.startsWith('urn:li:msg_conversation:(' + mailbox + ',') || !P.message.startsWith('urn:li:msg_message:(' + mailbox + ','))
+      return {error: 'wrong-mailbox'};
+  } catch (e) { return {error: 'query-failed'}; }
+  try {
+    const r = await fetch('/voyager/api/voyagerMessagingDashMessengerMessages?action=' + (P.remove ? 'unreactWithEmoji' : 'reactWithEmoji'),
+      {method: 'POST', headers: {...h, 'content-type': 'text/plain;charset=UTF-8'}, credentials: 'include',
+       signal: AbortSignal.timeout(8000), redirect: 'error', body: JSON.stringify({messageUrn: P.message, emoji: P.emoji})});
+    if (r.ok && !/text\/html/i.test(r.headers.get('content-type') || '')) return {sent: 'sent', status: r.status};
+    return {sent: r.ok || r.status >= 500 ? 'uncertain' : 'failed', status: r.status};
+  } catch (e) { return {sent: 'uncertain'}; }
 }
 """
 
@@ -1053,6 +1086,61 @@ def reply_locked(token, conversation, text, timings):
         return {'sent': 'uncertain'} if admitted else {'sent': 'not-sent', 'code': 'browser'}
 
 
+MESSAGE_URN = r'urn:li:msg_message:\(urn:li:fsd_profile:[\w-]+,[\w=+/-]+\)'
+CONVERSATION_URN = r'urn:li:msg_conversation:\(urn:li:fsd_profile:[\w-]+,[\w=+/-]+\)'
+
+
+def cmd_react(a):
+    """The owner's dashboard reaction on one message: the same send log, lock, tab and checks as an approved reply.
+    Off unless the Machine's linkedin_reactions setting is on (the caller checks it). Never retried by itself."""
+    if (not a.yes or not re.fullmatch(CONVERSATION_URN, a.conversation) or not re.fullmatch(MESSAGE_URN, a.message)
+            or a.message.split(',')[0].removeprefix('urn:li:msg_message:') != a.conversation.split(',')[0].removeprefix('urn:li:msg_conversation:')
+            or not a.emoji or len(a.emoji) > 32 or not a.token):
+        raise Fail('a reaction needs an exact conversation, a message in it, one emoji and a send id')
+    target = {'conversationUrn': a.conversation, 'message': a.message}
+    entry = {'token': a.token, 'kind': 'reaction', 'to': target, 'emoji': a.emoji, 'remove': a.remove}
+    try:
+        SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with (SENDS_LOG.parent / 'send.lock').open('a') as lock:
+            try:
+                portable.lock(lock, blocking=False)
+            except BlockingIOError:
+                raise Busy('the LinkedIn send log is busy') from None
+            if prev := prior_send(a.token):
+                out = {'sent': 'sent' if prev['result'] == 'sent' else 'uncertain'}
+            elif dry_run():
+                log_send({**entry, 'result': 'dry-run'})
+                out = {'sent': 'dry-run'}
+            else:
+                out = react_locked(a, entry)
+    except Busy:
+        out = {'sent': 'busy'}
+    print(json.dumps(out))
+
+
+def react_locked(a, entry):
+    admitted = False
+    try:
+        with reply_tab({}) as (label, cdp):
+            log_send({**entry, 'result': 'intent'})
+            admitted = True
+            params = {'conversation': a.conversation, 'message': a.message, 'emoji': a.emoji, 'remove': a.remove}
+            out = evaluate(label, REACT_JS.replace('__PARAMS__', json.dumps(params)), 18000, cdp=cdp)
+            if code := out.get('error'):
+                log_send({**entry, 'result': 'reply-not-written'})
+                if code == 'wrong-page':
+                    remember_tab(label, False, reply_ledger())
+                elif code == 'signed-out':
+                    retire_reply_tab(label, cdp)
+                return {'sent': 'not-sent', 'code': code}
+            log_send({**entry, 'result': out.get('sent') or 'uncertain', 'status': out.get('status')})
+            return {k: out[k] for k in ('sent', 'status') if k in out}
+    except Busy:
+        raise
+    except Exception:
+        return {'sent': 'uncertain'} if admitted else {'sent': 'not-sent', 'code': 'browser'}
+
+
 def retire_reply_tab(label, cdp):
     ledger = reply_ledger()
     remember_tab(label, False, ledger)  # invalidate even if the browser cannot close the tab
@@ -1312,6 +1400,14 @@ def main():
     p.add_argument('--send-id', dest='token', required=True)
     p.add_argument('--yes', action='store_true')
     p.set_defaults(fn=cmd_reply)
+    p = sub.add_parser('react', help='JSON: add (or with --remove take back) your reaction on one message')
+    p.add_argument('--conversation', required=True)
+    p.add_argument('--message', required=True)
+    p.add_argument('--emoji', required=True)
+    p.add_argument('--remove', action='store_true')
+    p.add_argument('--send-id', dest='token', required=True)
+    p.add_argument('--yes', action='store_true')
+    p.set_defaults(fn=cmd_react)
     p = sub.add_parser('sync', help='JSON: messages newer than --since (ms) in recently active conversations')
     p.add_argument('--since', type=int, required=True)
     p.add_argument('--state', help='committed page cursors from the assistant database')

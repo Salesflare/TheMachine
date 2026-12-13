@@ -26,11 +26,14 @@ import re
 import sqlite3
 import unicodedata
 
+import doc_links
 import embeddings
 import fact_links
 import graph
 import memory_use
+import passages
 import person_summary
+from machine import kinds
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
@@ -40,7 +43,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
-MEMORY_CHARS = 1600   # all four blocks together at most: about 400 tokens, inside the prompt's own limit
+MEMORY_CHARS = 1600   # all five blocks together at most: about 400 tokens, inside the prompt's own limit
 PROMISES = 4
 PROMISE_HITS = 3          # a promise the question's records don't have: only on one of the search's best messages
 FACTS = 3
@@ -55,6 +58,8 @@ PROMISE_CHARS = 220
 FACT_CHARS = 260
 SUMMARY_CHARS = 500
 MEETING_CHARS = 450   # of one meeting's notes: the part that matched
+DOCUMENTS = 3         # parts of the owner's notes and documents (passages.py), two a document at most
+DOCUMENT_CHARS = 300  # of one part: the sentences around the asked words
 FACT_FLOOR = 0.6           # cosine of a fact to the question: under it the fact is not about the question (unrelated ones reach 0.5)
 LEARNED = 3           # facts and rules Talk's recall gets for its words (learned)
 LEARNED_TIMEOUT = 2   # seconds for the words' vector in Talk's recall; slower, and words only (a voice waits on it)
@@ -65,9 +70,10 @@ CHAT_TIMEOUT = 10
 NAMED = 2             # organizations and projects named in one question
 NAME_LETTERS = 4      # a name's first word counts alone from this many letters, when no other record has it
 MEETING_KINDS = tuple(sorted(embeddings.PASSAGE_KINDS - set(graph.MESSAGE_KINDS)))
-ORDER = ('promises', 'facts', 'records', 'meetings')
+ORDER = ('promises', 'facts', 'records', 'meetings', 'documents')
 INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks, F: something it learned, "
-         "S: its summary of a person, organization or project, M: meeting notes. They count like the messages. After a "
+         "S: its summary of a person, organization or project, M: meeting notes, D: a doc. They count like the "
+         "messages. After a "
          "fact from one put its own tag, like [P1], never a message's number.")
 
 
@@ -442,17 +448,43 @@ def meetings(app, about, room):
     return _block(*_lines(rows[:MEETINGS], room, line_of))
 
 
-BLOCKS = {'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings}
+def documents(app, about, room):
+    """The parts of the area's notes and documents (passages.py: every notes kind) that answer the question, two a
+    document at most, with where each is: by words, the documents on the records it names first (doc_links), no model call."""
+    accounts, question = about['accounts'], about['question']
+    if not accounts or not question:
+        return _block([], [])
+    with app.store.connect() as db:
+        linked = {i for s in about['subjects'] for i in doc_links._ids(db, s['id'])}
+        found = passages.search(db, sorted(accounts), question, DOCUMENTS * 3, linked=linked)
+    if not found:
+        return _block([], [])
+    rows = {r['id']: r for r in about['keep'](app.store.events(accounts, event_ids=[p['event_id'] for p in found], kinds=list(passages.KINDS)))}
+    found = [p for p in found if p['event_id'] in rows and _within(rows[p['event_id']]['occurred_at'], about['days'])]
+
+    def line_of(n, p):
+        r, tag = rows[p['event_id']], f'D{n}'
+        where = passages.where(p['ref'])
+        title = ' '.join(str(r['title'] or '').split())[:160]
+        # its title and place are its author's words as much as its text: all inside the marks that say "data"
+        line = (f"[{tag}] {kinds.KINDS[r['kind']]['name']}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
+                + f": {_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
+        note = lambda: memory_use.note('signal', r['id'], line, 'about' if r['id'] in linked else 'match', source='signal', at=r['occurred_at'])
+        return note, tag, line, {'type': 'document', 'id': r['id'], 'title': title, 'from': where, 'at': str(r['occurred_at'] or '')[:32], 'kind': r['kind']}
+    return _block(*_lines(found[:DOCUMENTS], room, line_of))
+
+
+BLOCKS = {'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents}
 
 
 def add(memory, app):
-    """Puts the four blocks on an `ask` recall (machine/app/recall.py)."""
+    """Puts the five blocks on an `ask` recall (machine/app/recall.py)."""
     for name in ORDER:
         memory.add(name, functools.partial(BLOCKS[name], app))
 
 
 def read(memory, about, budget):
-    """The four blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
+    """The five blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
     budget: (text, entries by tag). ('', {}) when nothing matched: the prompt is then the one without them."""
     parts, entries, used = [], {}, len(INTRO) + 1
     for name in ORDER:

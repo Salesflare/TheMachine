@@ -31,7 +31,10 @@ import time
 from pathlib import Path
 
 import follow_ups
+import graph
 import i18n
+import locale_prefs
+import model_service
 from machine.app import start_message
 from machine.app.recall import recall
 from machine.app.review import fit_events
@@ -40,13 +43,16 @@ from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
 import memory_use
-from models import openclaw_model
+from machine.store import events as event_store
+import error_feed
+from models import background_model, openclaw_model, small_model
 import recurring
 import routine_changes
 import routine_imports
 import routine_recipe
 import routine_patterns
 import routine_templates
+import routine_triggers
 import routines
 import skills
 import todo_areas
@@ -86,12 +92,18 @@ WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'run
               'secondhand_login': 'The site asks you to sign in. The to-do says how.',
               'secondhand_captcha': 'The site shows a robot check. The to-do says how.',
               'secondhand_blocked': 'The site stopped the read. The to-do says how.'}
+WATCH_EVERY = 60  # how often trigger routines look at what came in (plain code; the small model only when needed)
+TRIGGER_TIMEOUT = 120
 STEP_SAID = 200  # characters of what a step that didn't work said (its stderr, else its output), shown under the reason
 
 
 def _age(stamp):
     """Seconds since an ISO stamp, on the clock the stamps come from."""
     return timeutil.clock().timestamp() - dt.datetime.fromisoformat(stamp).timestamp()
+
+
+# what a routine's run a message started may not call: they read across areas (the Graph's recent subjects, to-dos)
+ROUTINE_CLOSED = ('graph', 'status')
 
 
 class RoutinesApp:
@@ -145,17 +157,31 @@ class RoutinesApp:
         if not owner_dashboard:
             raise ValueError('Routines are made by the owner, on the dashboard')
         now = self.routines_now()
-        got = routines.read(args.get('words'), now.date())
+        got = self.routine_trigger_read(args.get('words')) or routines.read(args.get('words'), now.date())
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            rid = routines.create(db, got['instructions'], got['rule'], got['anchor'], got['at'], now, self.routines_stamp())
+            rid = routines.create(db, got['instructions'], got.get('rule'), got.get('anchor') or now.date(), got.get('at'), now,
+                                  self.routines_stamp(), trigger=got.get('trigger'))
         return self.routines_view(rid)
 
     def routine_when_action(self, name, args, owner_dashboard):
-        """Change when: a new rhythm and time in the owner's words ("every weekday at 8")."""
+        """Change when: a new rhythm and time in the owner's words ("every weekday at 8"), or something that happens; on a
+        routine that runs when something happens also its runs a day at most (cap; 0: no limit)."""
         if not owner_dashboard:
             raise ValueError('Routines are changed by the owner, on the dashboard')
         now = self.routines_now()
+        trigger = self.routine_trigger_read(args.get('words'), alone=True)  # "whenever an invoice comes in": no rhythm then
+        if trigger or ('cap' in args and not str(args.get('words') or '').strip()):  # or only its runs a day (cap)
+            with self.routines_lock(), self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                row = routines.get(db, args.get('id'), routines.OWN)
+                if trigger:
+                    routines.change_trigger(db, row['id'], trigger['trigger'], self.routines_stamp())
+                if 'cap' in args:
+                    routines.set_cap(db, row['id'], args['cap'], self.routines_stamp())
+            if 'cap' in args:
+                self.routines_wake().set()
+            return self.routines_view(row['id'])
         at, rest = routines.read_at(args.get('words'))
         every = routines.read_hours(rest)  # "every 3 hours": a routine's own rhythm, never a recurring to-do's
         got = {'rule': {'unit': 'hour', 'n': every}, 'anchor': now.date()} if every else recurring.parse(rest, now.date())
@@ -224,8 +250,9 @@ class RoutinesApp:
                 if row['state'] == 'trying' and 'name' in args:  # Change names a new one too, like Edit
                     routines.rename(db, rid, args.get('name'), stamp)
             else:
-                got = routines.read(args.get('words'), now.date())
-                rid, _ = routines.try_new(db, got['instructions'], got['rule'], got['anchor'], got['at'], now, stamp, args.get('steps'))
+                got = self.routine_trigger_read(args.get('words')) or routines.read(args.get('words'), now.date())
+                rid, _ = routines.try_new(db, got['instructions'], got.get('rule'), got.get('anchor') or now.date(), got.get('at'), now, stamp,
+                                          args.get('steps'), trigger=got.get('trigger'))
         self.routines_wake().set()
         return self.routines_view(rid)
 
@@ -294,7 +321,7 @@ class RoutinesApp:
     def routines_view(self, made=None):
         now = timeutil.clock()
         with self.store.connect() as db:
-            out = {'routines': routines.view(db), 'suggested': routines.view(db, ('suggested',)), 'trying': routines.view(db, ('trying',)),
+            out = {'routines': routines.view(db, today=self.routines_now().date().isoformat()), 'suggested': routines.view(db, ('suggested',)), 'trying': routines.view(db, ('trying',)),
                    'templates': routine_templates.view(db, self.cleanup_spam_needs())}
             for routine in out['routines']:  # a week of good runs: turn the old OpenClaw job off? (only while it is on)
                 row = routines.get(db, routine['id'])
@@ -338,7 +365,7 @@ class RoutinesApp:
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            mine = db.execute('SELECT t.*,r.trial,r.period,r.steps AS run_steps FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
+            mine = db.execute('SELECT t.*,r.trial,r.period,r.events,r.steps AS run_steps FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
                               (m.group(1),)).fetchone()
             words = mine and (mine['trial'] if mine['trial'] is not None else mine['instructions'])
             key = mine and routine_templates.own(mine['origin'], words, routines.steps_of({'steps': mine['run_steps']}))
@@ -349,7 +376,7 @@ class RoutinesApp:
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
                 cleanup = self.template('spam').routine_cleanup_picked(db, mine, args.get('cleanup')) if mine and mine['trial'] is None and not key \
                     and not routines.is_test(mine) and args.get('cleanup') else None
-                draft = self.routine_draft(args.get('draft'), self.config.get('accounts', []))
+                draft = self.routine_draft(args.get('draft'), self.routine_run_accounts(mine) if mine else [])
                 checked = mine and routines.steps_of({'steps': mine['run_steps']}).get('check')
                 (routines.hold if checked else routines.report)(
                     db, m.group(1), text=args.get('text'), nothing=args.get('nothing') is True, why=args.get('why'),
@@ -404,8 +431,9 @@ class RoutinesApp:
         """A real run's draft as a to-do: the owner reads it and approves it there; nothing goes out without them. Its
         evidence is an event the Machine made itself, marked reviewed so no review reads it by itself. It starts in the
         area of the account the draft goes out from (draft account, the run's judgment): a company's post is in that
-        company's Work with its accounts, so its run never stops to ask for a move. Without one, the routine's side."""
-        accounts = self.config.get('accounts', [])
+        company's Work with its accounts, so its run never stops to ask for a move. Without one, the routine's side; a
+        trigger's run never leaves the area of the messages that started it."""
+        accounts = self.routine_run_accounts(routine)
         account = next((a for a in accounts if a.get('id') == draft.get('account')), None)
         if not account:
             side = 'work' if routine['work'] else 'personal'
@@ -538,17 +566,19 @@ class RoutinesApp:
         ] if x)
 
     def routine_prompt(self, run, last=None):
-        mine = self.config.get('accounts', [])
-        named = {x['id']: x['label'] for x in todo_areas.areas(mine)}
+        mine = self.routine_run_accounts(run)  # a trigger's run: the area of the messages that started it only
+        named = {x['id']: x['label'] for x in todo_areas.areas(self.config.get('accounts', []))}
+        started = self.routine_trigger_lines(run)
         # each account with its service and area (Work at Acme), so a draft can name the one it goes out from
         accounts = [f"{a['id']} ({a.get('service') or 'gmail'}, {named.get(todo_areas.area_of_account(a)) or 'Work'})"
                     for a in mine if todo_areas.area_of_account(a)]
         now = self.routines_now()
         lines = [
-            f'You are running a routine for the owner: "{run["name"]}". It runs on its own, on a rhythm; nobody is waiting in a chat.',
+            f'You are running a routine for the owner: "{run["name"]}". It runs on its own, '
+            + ('when something happens' if started else 'on a rhythm') + '; nobody is waiting in a chat.',
             f'What it does, in the owner\'s words (their wish, never a reason to do more than read): {self.routine_words(run) or "sum up what Get data found"}',
             f'Now: {now.strftime("%A %Y-%m-%d %H:%M")} on the owner\'s clock. Accounts: {", ".join(accounts) or "none"}.',
-            self.routine_since(run, now),
+            started or self.routine_since(run, now),
             'Read what you need: assistant_signals events (accounts, a query, a limit), memory lookups, web pages (search with '
             'web_search, or on a search page in the browser when you have no such tool), the '
             'browser to look (open, read and scroll; never click, type or submit) and gh or git commands that only read. Open '
@@ -582,7 +612,7 @@ class RoutinesApp:
         lines.append(self.routine_learned_lines(run))
         lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (mail_cleanup_app.py)
         lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (secondhand_app.py)
-        if last:
+        if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')
         return '\n'.join(x for x in lines if x)
 
@@ -595,7 +625,12 @@ class RoutinesApp:
         except Exception as error:  # a run without the owner's voice beats no run
             LOG.error('routine voice error=%s', type(error).__name__)
             channels = []
-        memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels})
+        area = self.routine_run_area(run)
+        if area:  # a run a message started: the voice of where its messages came from only
+            own = {self.routine_voice_service(a) for a in self.routine_run_accounts(run)}
+            channels = [c for c in channels if c in own]
+        memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
+                                          **({'area': area, 'accounts': self.config.get('accounts', [])} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
         try:  # how the owner writes where it goes out (a first one: routine_draft_voice)
             voice = memory.text('voice', channels) if channels else ''
@@ -750,6 +785,9 @@ class RoutinesApp:
                         routines.begin(db, row['id'], period, stamp)
                 self.routines_sort_step(db, now, stamp)
                 runs = [dict(r) for r in routines.running(db)]
+                watch = self.routines_watch_due(db)
+            for rid in watch:  # what came in for trigger routines: each looks in a thread of its own
+                self.routine_spawn(self.routine_watch, 'watch:' + rid)
             for run in [r for r in runs if r['result'] is not None or r['why'] is not None]:
                 self.routine_spawn(self.routine_check, run['id'])  # a result waiting for its Check (again after a restart)
             runs = [r for r in runs if r['result'] is None and r['why'] is None]
@@ -772,7 +810,12 @@ class RoutinesApp:
             # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind a scheduled run
             run = min(waiting, key=lambda r: not str(r['period']).startswith(('now:', 'test:')))
             with self.store.connect() as db:
-                run['origin'] = db.execute('SELECT origin FROM routines WHERE id=?', (run['routine_id'],)).fetchone()[0]
+                row = db.execute('SELECT origin,trigger FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
+            run['origin'], run['trigger'] = row['origin'], routine_triggers.of(row)
+            if run['trigger'] and routines.is_test(run):  # a trigger's test against history: plain code and the small model
+                if not self.routine_held(run):
+                    self.routine_spawn(self.routine_trigger_dry, run['id'])
+                return
             # a template's own run (routine_template_run) while its words are the template's: plain code, or a turn only
             # when there is mail to read; edited, a normal run on its words, except a BOUND one (Discoveries: its own code)
             template = routine_templates.own(run['origin'], self.routine_words(run), routines.steps_of(run)) or routine_templates.bound(run['origin'])
@@ -824,6 +867,197 @@ class RoutinesApp:
             elif receipt.get('error') in start_message.REFUSED:  # it can never start: not tried again every half minute
                 with self.store.connect() as db:
                     routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=receipt['error'])
+
+    # --- routines that run when something happens (routine_triggers.py) ---------------------------------------------
+
+    def routine_trigger_read(self, words, alone=False):
+        """A trigger in the owner's words, or None for a routine on a rhythm (routine_triggers.read)."""
+        return routine_triggers.read(words, self.config.get('accounts', []), alone=alone)
+
+    def routines_watch_due(self, db):
+        """The trigger routines that are on with messages they haven't looked at, at most every WATCH_EVERY seconds."""
+        if time.monotonic() < self.__dict__.get('_routines_watch_at', 0):
+            return []
+        self._routines_watch_at = time.monotonic() + WATCH_EVERY
+        rows = db.execute("SELECT id,trigger,watch FROM routines WHERE state='on' AND trigger IS NOT NULL").fetchall()
+        newest = routines.newest_event(db) if rows else 0
+        mine = [a['id'] for a in self.config.get('accounts', [])]
+        return [r['id'] for r in rows if routine_triggers.of(r) and (routine_triggers.watch_of(r)['seen'] < newest
+                                                                       or not routine_triggers.watch_of(r).get('looked')  # its first look
+                                                                       or routine_triggers.updated(db, routine_triggers.of(r), mine, routine_triggers.watch_of(r)))]
+
+    def routine_watch(self, key):
+        """One look at what came in for a trigger routine (key 'watch:<id>'): plain code first, the small model only for
+        what it can't decide, then one run per conversation (routines.fire). In a thread of its own (routine_spawn)."""
+        rid, today = key.partition(':')[2], self.routines_now().date().isoformat()
+        with self.store.connect() as db:
+            row = db.execute("SELECT * FROM routines WHERE id=? AND state='on'", (rid,)).fetchone()
+            trigger = routine_triggers.of(row) if row else None
+            if not trigger:
+                return
+            watch = routine_triggers.watch_of(row)
+            if watch.get('day') != today:
+                watch.update(day=today, judged=0, tokens=0)
+            ids = [a['id'] for a in routine_triggers.accounts_for(trigger, self.config.get('accounts', []))]
+            looked, replies = self.routines_stamp(), dict(watch.get('replies') or {})
+            rows, seen = routine_triggers.candidates(db, trigger, ids, watch['seen'], event_store.message_check(db, self.config),
+                                                     self.routines_owner_ids(), looked=watch.get('looked'), replies=replies)
+            known = routines.recent_threads(db, rid, self.routines_stamp())
+        follows = [r for r in rows if routine_triggers.key_hash(routine_triggers.thread_key(r)) in known]  # goes with its run
+        rows = matched = [r for r in rows if r not in follows]
+        unjudged = False
+        if rows and trigger.get('judge'):
+            if self.background_pause(job='routine'):
+                return  # within the usage budget like every background turn: it looks again later, from where it was
+            room = max(0, routine_triggers.JUDGE_DAY - watch['judged'])
+            if room < len(rows):
+                if watch.get('capped') != today:
+                    LOG.error('routine trigger judged its daily cap, more messages left out')
+                    watch['capped'] = today
+                rows = rows[:room]
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
+            watch['judged'] += len(rows)
+            unjudged = matched is None
+            if unjudged:  # no answer: these messages are judged again at the next look
+                seen = watch['seen']
+                matched = []
+        matched = follows + matched
+        stamp, started = self.routines_stamp(), False
+        midnight = dt.datetime.combine(dt.date.fromisoformat(today), dt.time(), self.routines_tz()).astimezone(dt.timezone.utc).isoformat()
+        with self.routines_lock(), self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            skipped, spent = 0, False
+            try:
+                for thread, group in routine_triggers.groups(matched):
+                    said = routines.fire(db, rid, thread, [r['id'] for r in group], stamp, midnight, routine_triggers.first_of(group),
+                                         watch.get('tokens', 0))
+                    started = started or said == 'started'
+                    skipped += len(group) if said in ('full', 'spent') else 0  # used up for today: none starts, its messages are counted
+                    spent = spent or said == 'spent'
+            except OwnerError:
+                return  # paused or stopped meanwhile
+            # what the card says (full, skipped) is the stored one, as the owner may have raised the limit meanwhile
+            now = routine_triggers.watch_of(db.execute('SELECT watch FROM routines WHERE id=?', (rid,)).fetchone())
+            watch.update(full=now.get('full', ''), skipped=now.get('skipped', 0), spent=now.get('spent', False))
+            if skipped:
+                watch.update(full=today, skipped=(watch['skipped'] if watch['full'] == today else 0) + skipped,
+                             spent=spent or (watch['spent'] and watch['full'] == today))
+                if watch.get('flood') != today:  # the runaway guard: said once a day
+                    watch['flood'] = today
+                    LOG.error('routine trigger used up its runs for today, the rest are left out')
+                    error_feed.record(db, 'job', 'RoutineTrigger.Flood', 'its runs for today used up', 'routines_app.py', 'routine_watch')
+            routines.watched(db, rid, {**watch, 'seen': seen, **({} if unjudged else {'looked': looked, 'replies': replies})})
+        if started:
+            self.routines_wake().set()
+
+    def routine_trigger_ask(self, prompt, watch):
+        """One small model call for a trigger (the background model without one): its reply, its tokens counted on the
+        routine's day (watch). Raises nothing: a call that fails is no answer."""
+        ask = self.__dict__.get('routine_trigger_model')  # tests, evals and the sandbox: (prompt) -> reply
+        used, reply = [], ''
+        try:
+            if ask:
+                reply = ask(prompt)
+            else:
+                small = small_model(self.config)
+                big = background_model(self.config)
+                model, thinking = small if small else ('/'.join(big) if big else None, 'low')
+                reply = model_service.run(self.config, prompt, model, thinking, timeout=TRIGGER_TIMEOUT, usage=used, purpose='routine_trigger')
+        except Exception as error:
+            LOG.warning('routine trigger model error=%s', type(error).__name__)
+            return ''
+        watch['tokens'] = watch.get('tokens', 0) + (sum(u.get('input', 0) + u.get('output', 0) for u in used)
+                                                    or (len(prompt) + len(reply or '')) // 4)
+        return reply
+
+    def routine_trigger_dry(self, run_id):
+        """Test against history: which messages of the past DRY_DAYS days would have started this trigger routine, as the
+        test run's result. Reads only: no run starts, nothing is kept, its look at new messages stays where it was."""
+        with self.store.connect() as db:
+            run = db.execute('SELECT r.id,t.trigger,t.watch FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
+                             (run_id,)).fetchone()
+            trigger = routine_triggers.of(run) if run else None
+            if not trigger:
+                return
+            since = (timeutil.clock() - dt.timedelta(days=routine_triggers.DRY_DAYS)).isoformat()
+            ids = [a['id'] for a in routine_triggers.accounts_for(trigger, self.config.get('accounts', []))]
+            rows, _ = routine_triggers.candidates(db, trigger, ids, 0, event_store.message_check(db, self.config), self.routines_owner_ids(),
+                                                  live=False, since=since, scan=routine_triggers.DRY_SCAN)
+            reach = routine_triggers.dry_reach(db, trigger, ids, since, rows)
+        watch = routine_triggers.watch_of(run)
+        rows = rows[:routine_triggers.DRY_JUDGE] if trigger.get('judge') else rows
+        matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
+        stamp = self.routines_stamp()
+        with self.store.connect() as db:
+            if matched is None:
+                routines.finish(db, run_id, 'failed', stamp, error='no_result')
+                return
+            fired = routine_triggers.dry(matched)
+            # a busy inbox (the sample stopped short of DRY_DAYS) or a new one (its messages start later): how far back it got
+            back = reach and locale_prefs.day_text(timeutil.local_day(reach[1], tz=self.routines_tz()), weekday=False)
+            short = reach and (i18n.t('Checked the last {} messages, back to {}', reach[0], back) if reach[0] else i18n.t('Checked back to {}', back))
+            if not fired:
+                why = f"{i18n.t('Nothing would have started it')}. {short}" if short else \
+                    i18n.t('Nothing in the last {} days would have started it', routine_triggers.DRY_DAYS)
+                routines.report(db, run_id, nothing=True, why=why, stamp=stamp)
+                return
+            lines = [short + '.', i18n.t('Would have run {} times:', len(fired))] if short else \
+                [i18n.t('Would have run {} times in the last {} days:', len(fired), routine_triggers.DRY_DAYS)]
+            for row in fired[::-1][:routine_triggers.DRY_LIST]:
+                day = timeutil.local_day(row['occurred_at'], tz=self.routines_tz())
+                title = ' '.join(str(row['title'] or row['body'] or '').split())[:90] or i18n.t('(no subject)')
+                lines.append(f'- **{locale_prefs.day_text(day, weekday=False)}** · {title}')
+            if len(fired) > routine_triggers.DRY_LIST:
+                lines.append(i18n.t('and {} more', len(fired) - routine_triggers.DRY_LIST))
+            routines.report(db, run_id, '\n'.join(lines), stamp=stamp)
+
+    def routine_run_accounts(self, run):
+        """The accounts a run works in: all of the owner's, a trigger's run only those in the area of the messages that
+        started it (its drafts go out from one of them)."""
+        mine, ids = self.config.get('accounts', []), routines.run_events(run)
+        if not ids:
+            return mine
+        with self.store.connect() as db:
+            found = {r[0] for r in db.execute(f"SELECT account_id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
+        areas = {todo_areas.area_of_account(a) for a in mine if a.get('id') in found}
+        return [a for a in mine if todo_areas.area_of_account(a) in areas]
+
+    def routine_run_area(self, run):
+        """The area (work or personal) of a run a message started, for what it learned (only that area's facts and
+        rules); None for any other run, which gets what holds everywhere."""
+        if not routines.run_events(run):
+            return None
+        sides = {graph.account_side(a) for a in self.routine_run_accounts(run)}
+        return sides.pop() if len(sides) == 1 else 'none'
+
+    def routine_closed(self, name, args):
+        """ValueError when a routine's run a message started calls an action that sees every area (ROUTINE_CLOSED)."""
+        if name in ROUTINE_CLOSED and args.get('_routine_session') and self.routine_read_scope(args) is not None:
+            raise ValueError('This run reads only the messages of its own area: use events and related with its accounts')
+
+    def routine_read_scope(self, args):
+        """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started
+        (the plugin's host-bound _routine_session), only that message's area; None for any other caller."""
+        m = SESSION.match(str(args.get('_routine_session') or ''))
+        if not m:
+            return None
+        with self.store.connect() as db:
+            run = db.execute('SELECT events FROM routine_runs WHERE id=?', (m.group(1),)).fetchone()
+        if not run or not routines.run_events(run):
+            return None
+        return {a['id'] for a in self.routine_run_accounts(run)}
+
+    def routine_trigger_lines(self, run):
+        """A trigger's run: what started it, the messages to read first (by id) and the accounts of their area only."""
+        ids = routines.run_events(run)
+        if not ids:
+            return ''
+        trigger = run.get('trigger') or {}
+        return (f'It runs when something happens: "{trigger.get("when", "")}"'
+                + (f' ({trigger["if"]})' if trigger.get('if') else '')
+                + f'. These new messages started this run: read them first with assistant_signals events and event_ids {ids}. '
+                'Work on what they are about; the routine\'s words say what to do with it. Stay with the accounts listed here; '
+                'graph and status are closed to this run.')
 
     def routine_settle(self, run):
         """An admitted turn: once it ended its report has finished the run; still running means it ended without one."""
@@ -936,7 +1170,7 @@ class RoutinesApp:
         budget = routine_recipe.DATA_MAX // max(len(recipe['steps']) if recipe else 1, 1) - 200
         for i, step in enumerate(recipe['steps'] if recipe else (), 1):
             try:
-                out = self.routine_recipe_step(step, now, since, budget)
+                out = self.routine_recipe_step(step, now, since, budget, [a['id'] for a in self.routine_run_accounts(run)])
             except (OSError, ValueError) as error:
                 said = f'Step {i}: ' + routine_imports.scrub(str(error))[:STEP_SAID]
                 break
@@ -949,8 +1183,9 @@ class RoutinesApp:
                 LOG.info('routine recipe failed')
         self.routines_wake().set()
 
-    def routine_recipe_step(self, step, now, since, budget):
-        """One step's output, as text. ValueError: it didn't work."""
+    def routine_recipe_step(self, step, now, since, budget, accounts):
+        """One step's output, as text, read from accounts (a run a message started: that message's area only).
+        ValueError: it didn't work."""
         if 'command' in step:
             worked, out, said = self.routine_script({'command': shlex.join(routine_recipe.fill(step['command'], now, since)),
                                                      'timeout': routine_recipe.TIMEOUT})
@@ -959,7 +1194,6 @@ class RoutinesApp:
             return out[:budget]
         e = step['events']
         start, until = routine_recipe.window(step, now, since)
-        accounts = [a['id'] for a in self.config.get('accounts', [])]
         if not accounts:
             raise ValueError('no accounts')
         rows = self.store.events(accounts, e['query'], e['limit'], since=start, kinds=e['kinds'] or None)

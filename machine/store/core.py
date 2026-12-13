@@ -58,6 +58,7 @@ import note_history
 import result_files
 import message_seal
 import note_pages
+import passages
 import trip_notes
 import pacing
 import leaddelta_people
@@ -542,6 +543,7 @@ class StoreCore:
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             inbox_state.ensure(db)
             thread_snoozes.ensure(db)
+            inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).
             db.execute('CREATE TABLE IF NOT EXISTS promises(id INTEGER PRIMARY KEY,direction TEXT NOT NULL,who TEXT NOT NULL,what TEXT NOT NULL,due TEXT,'
@@ -653,7 +655,9 @@ class StoreCore:
                         # and the Calendar tab's week (Store._calendar): without it, a pass over every event of every account
                         "CREATE INDEX IF NOT EXISTS events_kind_calendar_event ON events(occurred_at) WHERE kind='calendar.event'",
                         # and the phone's calls on its card and the Android calls tile (phone_calls.received)
-                        "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'"):
+                        "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'",
+                        # and the documents linked to projects by their title or a link in the project's messages (doc_links.py)
+                        "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
@@ -665,6 +669,7 @@ class StoreCore:
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
+            passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only

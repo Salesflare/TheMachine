@@ -88,6 +88,20 @@ class PdfText(unittest.TestCase):
             self.assertEqual(file_text.excerpt(two_pages(compress), 'application/pdf'),
                              'Invoice 4471\nZanzibarquill Supplies (made up)\nTotal due: EUR 255.00\n\nPlease pay by 20 November 2026.')
 
+    def test_a_page_of_several_content_streams_stays_one_page(self):
+        doc = pdf([
+            b'<</Type/Catalog/Pages 2 0 R>>',
+            b'<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>',
+            b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 8 0 R>>>>/Contents[5 0 R 6 0 R]>>',
+            b'<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 8 0 R>>>>/Contents 7 0 R>>',
+            stream(b'BT /F1 11 Tf 72 720 Td (Page one, top.) Tj ET'),
+            stream(b'BT /F1 11 Tf 72 700 Td (Page one, bottom.) Tj ET'),
+            stream(b'BT /F1 11 Tf 72 720 Td (Page two.) Tj ET'),
+            b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+        ])
+        pages = file_text.pdf_text(doc, sep='\f').split('\f')
+        self.assertEqual([' '.join(p.split()) for p in pages if p.strip()], ['Page one, top. Page one, bottom.', 'Page two.'])
+
     def test_fonts_read_through_their_tounicode_map_also_in_object_streams(self):
         for packed in (False, True):
             self.assertEqual(file_text.excerpt(cid_pdf(packed), 'application/pdf'), 'CAFé RENT\nflAT 12', packed)

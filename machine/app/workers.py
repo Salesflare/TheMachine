@@ -423,6 +423,11 @@ class WorkersApp:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
+            try:  # documents and notes kept before passages (passages.py): a batch split each ten minutes until all are
+                import passages
+                passages.backfill(self.store)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('passages backfill error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
                 self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model())
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes

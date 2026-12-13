@@ -674,6 +674,37 @@ class TeamsHistory(Base):
         self.assertEqual(seen[0][0]['chats'], [])  # its chats are not read again
 
 
+class DocsHistory(Base):
+    accounts = [{'id': 'docs', 'service': 'docs', 'email': 'owner@example.com', 'boundary': 'work:Example'}]
+
+    def test_a_docs_history_from_before_its_formats_walks_once_more_for_the_new_ones_only(self):
+        import doc_pages
+        self.first_look_over()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at) VALUES('first_import:docs',?)", (NOW,))
+            history.save(db, 'docs', {'cursor': None, 'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'},
+                         NOW, 5, '2026-01-01T00:00:00+00:00', True, 365)
+        seen = []
+
+        def page(config, account, helpers, state, upper, target, store=None):
+            seen.append(dict(state))
+            return [], True
+        import machine.sources.connectors as connectors
+        with mock.patch.object(connectors, 'load_connector', return_value=mock.Mock(history_page=page, HISTORY_UPPER_DAYS=0)):
+            self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())  # walked once for them: done again
+        self.assertEqual(len(seen), 1)
+        self.assertEqual((seen[0]['formats'], seen[0]['new_only']), (doc_pages.FORMATS, True))
+        self.assertEqual(seen[0]['target'], history.target(NOW, 365))  # its whole window again, from now
+
+    def test_the_formats_walk_reads_only_the_formats_added_since(self):
+        import doc_pages
+        import machine.sources.connectors as connectors
+        docs = connectors.load_connector('docs')._parts()
+        self.assertTrue(set(doc_pages.NEW_MIMES) <= set(docs.KEPT_MIMES) and docs.DOC_MIME not in doc_pages.NEW_MIMES)
+        self.assertTrue(set(doc_pages.NEW_KEPT) <= set(docs.KEPT) and not set(doc_pages.NEW_KEPT) & set(docs.WORD))
+
+
 class NotionHistory(Base):
     """A Notion connection from before its history (2026-12): after the update its walk starts by itself, after the
     first look, one small step at a time, from where its sync's own window ends."""

@@ -1225,7 +1225,7 @@ class AiApp:
         with self.store.connect() as db:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
-                'state': r['state'], 'next_due': r['next_due']} for r in rows]
+                'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
         return {'routines': out}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
@@ -1412,10 +1412,17 @@ class AiApp:
         return self.store.events(ids, query=query, limit=limit, kinds=kinds, event_ids=event_ids, visible=visible), []
 
     def ai_checked(self, rows):
-        """Today's privacy rules for Obsidian notes, whose area is checked separately in ai_notes."""
+        """Today's privacy rules for notes and documents, whose area is checked separately in ai_notes. A document
+        longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (passages.py), so a rule whose
+        words come only further on hides it too."""
+        import doc_pages
+        import passages
         with self.store.connect() as db:
             check = event_store.message_check(db, self.config)
-            return [r for r in rows if not check(r)]
+            rows = [r for r in rows if not check(r)]
+            long = [r['id'] for r in rows if len(str(r.get('body') or '')) >= doc_pages.TEXT_KEEP - 1]
+            parts = passages.texts(db, long) if long else {}
+            return [r for r in rows if not any(check({**r, 'body': text}) for text in parts.get(r['id'], ()))]
 
     def ai_message(self, r, size, start=None):
         m = r['metadata'] if isinstance(r['metadata'], dict) else {}

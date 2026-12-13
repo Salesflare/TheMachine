@@ -37,9 +37,18 @@ def returned(row, stamp):
     return bool(row and row['state'] == 'snoozed' and row['latest_at'] < row['until'] <= stamp)
 
 
+def came_back(db, thread):
+    """The thread's last Inbox snooze, ended by someone else writing (ingest) and not opened since: the thread reads as
+    new until opened, as a new message's does. None once a newer choice was made or it was opened."""
+    row = db.execute('SELECT * FROM inbox_state WHERE thread=? ORDER BY at DESC LIMIT 1', (thread,)).fetchone()
+    if row and row['ended_by'] == 'incoming' and row['state'] == 'snoozed' and not row['seen_at']:
+        return row
+    return None
+
+
 def seen(db, row, stamp):
     """The owner opened a thread back from snooze: it no longer reads as new."""
-    if returned(row, stamp) and not row['seen_at']:
+    if row and not row['seen_at'] and (returned(row, stamp) or row['ended_by'] == 'incoming'):
         db.execute('UPDATE inbox_state SET seen_at=? WHERE id=?', (stamp, row['id']))
 
 
@@ -98,27 +107,31 @@ def woke(db, before, stamp):
 
 
 def decision(store, db, suggestion_id, choice, source, result, decision_id):
-    """Mirror owner's To-do decisions, within the decision's transaction."""
+    """Mirror owner's To-do decisions, within the decision's transaction. Snoozing a to-do snoozes only the to-do,
+    never its conversation: only the Inbox's own Snooze does that (InboxApp.inbox_change)."""
     config = store.config or {}
     if config.get('inbox') is False or source not in ('dashboard', 'telegram') or result.get('duplicate'):
         return
-    if choice not in ('complete', 'snooze', 'accept', 'reopen', 'undo'):
+    if choice not in ('complete', 'accept', 'reopen', 'undo'):
         return
     stamp = timeutil.now()
     for thread, row in inbox_threads.todo_threads(db, suggestion_id):
         previous = get(db, thread)
-        until = result.get('snoozed_until')
         if choice == 'complete' and result['status'] == todo_states.COMPLETED:
             if not inbox_threads.linked(db, row, todo_states.OPEN):
                 put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous)
-        elif choice == 'snooze' and until:
-            put(db, thread, row, 'snoozed', until, stamp, 'todo', [decision_id], previous)
         elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
             end(db, previous, stamp, 'undo')
-            if choice == 'undo' and result['status'] == todo_states.SNOOZED:
-                until = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
-                if until and until > stamp:
-                    put(db, thread, row, 'snoozed', until, stamp, 'undo', [decision_id])
+
+
+def end_todo_snoozes(db):
+    """Conversations under Snoozed only because a to-do on them was snoozed outside the Inbox (the mirror before
+    to-do snoozes stopped moving conversations) come out, and a mail thread moved with them returns. Ones snoozed in
+    the Inbox stay."""
+    stamp = timeutil.now()
+    for row in db.execute("SELECT * FROM inbox_state WHERE ended_at IS NULL AND state='snoozed' AND (source='todo' "
+                          "OR source='undo' AND decisions<>'[]' AND decisions NOT LIKE '%\"inbox-%')").fetchall():
+        end(db, row, stamp, 'todo')
 
 
 def ingest(store, db, event, event_id):
@@ -144,8 +157,5 @@ def ingest(store, db, event, event_id):
         if (event['occurred_at'], event_id) > (previous['latest_at'], previous['latest_id']):
             db.execute('UPDATE inbox_state SET latest_id=?,latest_at=? WHERE id=?',
                        (event_id, event['occurred_at'], previous['id']))
-    else:
+    else:  # someone else wrote: the conversation is back in the Inbox; its to-dos under Later stay there till their time
         end(db, previous, stamp, 'incoming', event_id)
-        if previous['state'] == 'snoozed':
-            for todo in inbox_threads.linked(db, row, (todo_states.SNOOZED,)):
-                store.wake_snoozed_todo(db, todo['id'], stamp, incoming=True)

@@ -87,15 +87,19 @@ class ModelPacingApp:
         ended rate limited on one is known for a limit, not a hiccup (2026-12-06: a new owner's free-tier key refused
         every turn, and reviews tried again every few minutes with nothing on the dashboard to say why or to offer
         Included AI). Never while a working fallback carries the work."""
+        return bool(self.main_check_limited())
+
+    def main_check_limited(self):
+        """check_limited's failed check itself (its free_tier among it), else None."""
         store = getattr(self, 'store', None)
         if store is None or self.fallback_covers():
-            return False
+            return None
         try:
             with store.connect() as db:
                 found = model_check.last(db) or {}
         except (sqlite3.Error, OSError):
-            return False
-        return found.get('ok') is False and bool(found.get('limit')) and found.get('model') == main_model()
+            return None
+        return found if found.get('ok') is False and found.get('limit') and found.get('model') == main_model() else None
 
     def fallback_health(self):
         health = getattr(self, '_fallback_health', None)
@@ -230,8 +234,12 @@ class ModelPacingApp:
         limit resets (standin_offer); `included`: Included AI is the fallback answering meanwhile."""
         found = self.background_pause(owner=True)
         if found:
-            offer = found.get('limited') and self.standin_offer()
-            return {'window': found['window'], 'until': found.get('until'), 'name': self.model_name(), **({'standin': True} if offer else {})}
+            # A free-tier key (model_check.free_tier) never gets room by waiting: Needs you offers a paid key or Included
+            # AI for good (shell-needs-you.js), not a stand-in until a reset
+            free = found.get('limited') and (self.main_check_limited() or {}).get('free_tier')
+            offer = found.get('limited') and not free and self.standin_offer()
+            return {'window': found['window'], 'until': found.get('until'), 'name': self.model_name(),
+                    **({'free_tier': True} if free else {}), **({'standin': True} if offer else {})}
         covered = self.fallback_covers()
         if not covered:
             return None

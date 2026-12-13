@@ -109,7 +109,7 @@ Viene conteggiata solo la posta che ricevi. Le tue risposte vengono lette per ca
 
 ## I pulsanti
 
-Un’attività mostra il prossimo passaggio, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Scopri di più in [Fallo](do-it.md) e [Posticipare un’attività](snooze.md).
+Un’attività mostra il prossimo passaggio, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Scopri di più in [Fallo](do-it.md) e [Posticipa](snooze.md).
 
 Se un’attività è collegata a una conversazione della [Posta in arrivo](inbox.md), posticiparla posticipa anche la conversazione. Segnare come completata l’ultima attività aperta completa anche la conversazione. Riaprire o togliere il posticipo all’attività riporta la conversazione nell’elenco.
 
