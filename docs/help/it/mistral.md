@@ -1,32 +1,32 @@
 ---
 title: Mistral
 area: connections
-summary: Fai funzionare la tua Machine con i modelli di Mistral, con una chiave API di Mistral. Le Chat Pro include crediti API.
+summary: Usa la tua Machine con i modelli di Mistral tramite una chiave API di Mistral. Le Chat Pro include crediti API.
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 5d782f28fb69efef
+translated: 6b4229375288ec7f
 ---
 ## A cosa serve
 
-Mistral è un fornitore europeo di IA. Con una chiave API di Mistral, la tua Machine legge e prepara le bozze con i modelli di Mistral. The Machine non ha un’IA propria: le richieste vanno direttamente a Mistral, con il tuo account e alle sue condizioni.
+Mistral è un fornitore europeo di IA. Con una chiave API di Mistral, la tua Machine legge e prepara bozze con i modelli di Mistral. La Machine non ha un’IA propria: le richieste vanno direttamente a Mistral, con il tuo account e alle condizioni di Mistral.
 
-## Prendi una chiave
+## Procurati una chiave
 
-Mistral non ha un accesso per le altre app, quindi funziona con una chiave API. Nella [console di Mistral](https://console.mistral.ai/), apri API keys e creane una. Le Chat Pro include crediti API ogni mese; dopo, Mistral fa pagare in base all’uso.
+Mistral non permette di accedere ad altre app, quindi serve una chiave API. Nella [console di Mistral](https://console.mistral.ai/), apri le chiavi API e creane una. Le Chat Pro include crediti API mensili; una volta esauriti, Mistral ti addebita i costi in base all’utilizzo.
 
-## Collegalo
+## Collega Mistral
 
-Su una Machine in hosting, apri la tua pagina di configurazione, vai a La tua IA e apri **Altri servizi di IA**. Scegli Mistral come provider, incolla la chiave e premi **Salva chiave**. La tua Machine prova prima la chiave con una richiesta minima. Una chiave sbagliata si vede subito, e non viene salvato nulla.
+Su una Machine ospitata, apri la pagina di configurazione, vai su La tua IA e apri **Altri servizi di IA**. Scegli Mistral come fornitore, incolla la chiave e premi **Salva chiave**. Prima la chiave viene verificata con Mistral, poi la tua Machine la prova con una richiesta minima. Se la chiave non è valida, lo vedrai subito e non verrà salvato nulla.
 
-Mistral Large diventa il modello principale. C’è anche Mistral Small, una scelta più economica per le chat o come riserva.
+Mistral Large diventa il modello principale. È disponibile anche Mistral Small, un’opzione più economica per le chat o come alternativa di riserva.
 
-Sul tuo computer, vedi la [guida ai modelli](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Se usi il tuo computer, consulta la [guida ai modelli](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
 
-## Uso
+## Utilizzo
 
-**Impostazioni**, **Modello** dice "Usa la tua chiave API di Mistral". Una chiave API non ha limiti di utilizzo, quindi il lavoro in background non si ferma mai per un limite. Vedi [Modello](model.md).
+In **Impostazioni**, **Modello** indica «Usa la tua chiave API di Mistral». Le chiavi API non hanno limiti di utilizzo, quindi il lavoro in background non si interrompe per questo. Vedi [Modello](model.md).
 
-## Rimuovilo
+## Rimuovi Mistral
 
-Nella tua pagina di configurazione, in La tua IA, premi **Rimuovi** accanto a Mistral in **Chiavi**. La chiave viene eliminata dalla tua Machine e, se Mistral era il tuo modello principale, subentra un altro modello collegato. Per annullare la chiave stessa, eliminala nella console di Mistral.
+Nella pagina di configurazione, sotto La tua IA, premi **Rimuovi** accanto a Mistral in **Chiavi**. La chiave viene eliminata dalla tua Machine. Se Mistral era il modello principale, subentra un altro modello collegato. Per annullare la chiave, eliminala nella console di Mistral.

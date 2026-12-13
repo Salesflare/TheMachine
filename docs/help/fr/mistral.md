@@ -1,32 +1,32 @@
 ---
 title: Mistral
 area: connections
-summary: Faites tourner votre Machine sur les modèles de Mistral, avec une clé API de Mistral. Le Chat Pro inclut des crédits API.
+summary: Utilisez les modèles de Mistral sur votre Machine avec une clé API Mistral. Le Chat Pro inclut des crédits API.
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 5d782f28fb69efef
+translated: 6b4229375288ec7f
 ---
 ## À quoi ça sert
 
-Mistral est un fournisseur d’IA européen. Avec une clé API de Mistral, votre Machine lit et rédige avec les modèles de Mistral. The Machine n’a pas d’IA à elle : les requêtes vont directement à Mistral, sous votre compte et selon ses conditions.
+Mistral est un fournisseur européen d’IA. Avec une clé API Mistral, votre Machine lit et rédige avec les modèles de Mistral. The Machine n’a pas sa propre IA : les requêtes sont envoyées directement à Mistral, avec votre compte et selon ses conditions.
 
 ## Obtenir une clé
 
-Mistral n’a pas de connexion pour les autres apps, donc cela passe par une clé API. Dans la [console Mistral](https://console.mistral.ai/), ouvrez API keys et créez-en une. Le Chat Pro inclut des crédits API chaque mois ; ensuite, Mistral facture à l’usage.
+Mistral ne propose pas de connexion pour les autres applications. Il faut donc une clé API. Dans la [console Mistral](https://console.mistral.ai/), ouvrez la section des clés API et créez-en une. Le Chat Pro inclut des crédits API mensuels. Une fois ces crédits utilisés, Mistral facture chaque utilisation.
 
-## Connecter
+## Connecter Mistral
 
-Sur une Machine hébergée, ouvrez votre page de configuration, allez à Votre IA et ouvrez **Autres services d’IA**. Choisissez Mistral comme fournisseur, collez la clé et appuyez sur **Enregistrer la clé**. Votre Machine essaie d’abord la clé avec une toute petite requête. Une clé erronée s’affiche tout de suite, et rien n’est enregistré.
+Sur une Machine hébergée, ouvrez votre page de configuration, accédez à Votre IA, puis à **Autres services d’IA**. Choisissez Mistral comme fournisseur, collez la clé et appuyez sur **Enregistrer la clé**. La clé est d’abord vérifiée auprès de Mistral, puis votre Machine la teste avec une toute petite requête. Si la clé est incorrecte, un message s’affiche à cet endroit et rien n’est enregistré.
 
-Mistral Large devient le modèle principal. Mistral Small est là aussi, un choix moins cher pour les chats ou comme modèle de secours.
+Mistral Large devient le modèle principal. Mistral Small est également disponible, à moindre coût, pour les chats ou comme solution de secours.
 
 Sur votre propre ordinateur, consultez le [guide des modèles](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
 
 ## Utilisation
 
-**Paramètres**, **Modèle** indique « Utilise votre clé API Mistral ». Une clé API n’a pas de limites d’utilisation, donc le travail en arrière-plan ne fait jamais de pause pour elle. Voir [Modèle](model.md).
+Dans **Paramètres**, **Modèle** indique « Utilise votre clé API Mistral ». Une clé API n’a pas de limite d’utilisation, donc les tâches en arrière-plan ne sont jamais mises en pause pour cette raison. Consultez [Modèle](model.md).
 
-## Le retirer
+## Supprimer Mistral
 
-Sur votre page de configuration, sous Votre IA, appuyez sur **Retirer** à côté de Mistral dans **Clés**. La clé est supprimée de votre Machine, et si Mistral était votre modèle principal, un autre modèle connecté prend le relais. Pour annuler la clé elle-même, supprimez-la dans la console Mistral.
+Sur votre page de configuration, dans Votre IA, appuyez sur **Retirer** à côté de Mistral dans **Clés**. La clé est supprimée de votre Machine. Si Mistral exécutait le modèle principal, un autre modèle connecté prend le relais. Pour révoquer la clé elle-même, supprimez-la dans la console Mistral.
