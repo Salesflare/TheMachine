@@ -46,6 +46,8 @@ def comment(cid, author, text, when='2026-10-27T09:30:00.000Z', replies=(), html
 
 ROBIN = {'displayName': 'Robin Reviewer', 'emailAddress': 'robin@partner.example'}
 SAM = {'displayName': 'Sam Sharer', 'emailAddress': 'sam@partner.example'}
+BUSINESS_DRIVE = 'b!3kq8Yw-JmUeKpZ9xT2vL_aQ7rN1cX4fH6sD0gB5iE8oWuMtRyPzVnCjKlAhGdFsS'  # OneDrive for Business: its own '!'
+BUSINESS_ITEM = '01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K'
 
 
 class GoogleFake:
@@ -327,7 +329,7 @@ class Microsoft(unittest.TestCase):
                                         '@microsoft.graph.downloadUrl': 'https://acme-my.sharepoint.com/download/sow?tempauth=x'}).encode())
         if url.path.startswith('/v1.0/me/drive/root/search('):
             return Response(json.dumps({'value': self.found}).encode())
-        if url.path == '/v1.0/drives/d1/items/f1':
+        if url.path == '/v1.0/drives/d1/items/f1' or urllib.parse.unquote(url.path) == f'/v1.0/drives/{BUSINESS_DRIVE}/items/{BUSINESS_ITEM}':
             return Response(json.dumps(self.found[0] | {'@microsoft.graph.downloadUrl': 'https://acme-my.sharepoint.com/download/f1?tempauth=x'}).encode())
         raise AssertionError('unexpected request ' + request.full_url)
 
@@ -335,6 +337,13 @@ class Microsoft(unittest.TestCase):
     def drive_file(name, **more):
         return {'id': 'f1', 'name': name, 'size': 900, 'webUrl': 'https://acme-my.sharepoint.com/' + name.replace(' ', '%20'),
                 'parentReference': {'driveId': 'd1'}, 'lastModifiedDateTime': '2026-10-27T09:20:00Z', 'file': {'mimeType': 'x/y'}, **more}
+
+    def test_a_business_drives_file_id_splits_at_its_second_exclamation_mark(self):
+        self.assertEqual(docs.file_parts(BUSINESS_DRIVE + '!' + BUSINESS_ITEM), (BUSINESS_DRIVE, BUSINESS_ITEM))
+        self.assertEqual(docs.file_parts('d4648f06c91d9d3d!D4648F06C91D9D3D!54927'), ('d4648f06c91d9d3d', 'D4648F06C91D9D3D!54927'))  # personal
+        self.found, self.file = [self.drive_file('SOW.docx')], docx()
+        read = docs.read_text(self.config, ACCOUNT, BUSINESS_DRIVE + '!' + BUSINESS_ITEM, helpers_for())
+        self.assertIn('Statement of work', read['text'])
 
     def test_finds_files_of_any_kind_with_the_same_scope(self):
         folder = {k: v for k, v in self.drive_file('Offers').items() if k != 'file'} | {'folder': {'childCount': 2}}

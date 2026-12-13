@@ -420,7 +420,7 @@ class Microsoft:
         return out[:MAX_FOUND]
 
     def text(self, file_id):
-        drive, _, item_id = str(file_id).partition('!')
+        drive, item_id = file_parts(file_id)
         item = self.item(drive, item_id)
         name = str(item.get('name') or '').lower()
         if not name.endswith(WORD + PLAIN + ('.pdf',)):
@@ -461,6 +461,17 @@ def stamp(value):
     except (TypeError, ValueError):
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
+
+
+def file_parts(file_id):
+    """(drive, item) of a OneDrive file id, <drive>!<item>. A business drive's id has a '!' of its own (b!...), and a
+    personal drive's item id does (ABC123!105): a b! id splits at its second '!', any other at its first."""
+    text = str(file_id)
+    if text.startswith('b!'):
+        drive, _, item = text[2:].partition('!')
+        return 'b!' + drive, item
+    drive, _, item = text.partition('!')
+    return drive, item
 
 
 def link_token(link):
@@ -1240,14 +1251,14 @@ class Writer:
 
     # Word on OneDrive and SharePoint
     def item_and_bytes(self, file_id):
-        drive, _, item_id = str(file_id).partition('!')
+        drive, item_id = file_parts(file_id)
         item = self.source.item(drive, item_id)
         if not str(item.get('name') or '').lower().endswith('.docx'):
             raise self.helpers.SourceError('docs_edit_unsupported')
         return item, self.source.download(item)
 
     def put(self, file_id, data, etag):
-        drive, _, item_id = str(file_id).partition('!')
+        drive, item_id = file_parts(file_id)
         if not etag:
             raise self.helpers.SourceError('docs_microsoft', 412)
         return self.source.call('drives.item.content', {'drive': drive, 'id': item_id}, body=data, content_type=DOCX_MIME,
