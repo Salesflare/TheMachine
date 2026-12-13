@@ -36,3 +36,23 @@ The second needs a local embedding server (llama-server with embeddinggemma-300m
 
 The answer in the block far more often than now, the right document as often or more, and a block no larger than
 now, without embeddings. Embeddings may lift it further but are never needed.
+
+## The shipped paths
+
+`--wired` also runs what ships, on the same questions, with each kind in its own Work connection:
+
+- prep: `App.note_lines` for a to-do with the question as its title (the whole notes block, its rule included).
+- ask: Ask's `documents` block (`ask_memory.documents`, inside `MEMORY_CHARS`). Before it, Ask read no document.
+- ai: a connected AI's `search_notes` with Messages on, Work. Before it, only Obsidian notes.
+
+Held-out, 32 questions, no model call:
+
+| Path | Answer in what the model gets (before / after) | Right doc in first 4 | Tokens (before / after) | Median ms, no embeddings / with |
+|---|---|---|---|---|
+| prep | 0% / 78% | 66% / 88% | 625 / 635 | 240 / 255 |
+| ask | 0% / 75% | 0% / 84% | 0 / 241 | 45 / 31 |
+| ai | 0% / 84% | 0% / 91% | 0 / 1307 | 62 / 42 |
+
+The same with embeddings on, apart from time: meaning lifts nothing the words miss here.
+
+    python3 evals/doc-passages/run.py --split heldout --wired [--embeddings http://127.0.0.1:8792]

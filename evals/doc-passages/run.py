@@ -28,14 +28,21 @@ import doc_pages  # noqa: E402
 import embeddings  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 import passages  # noqa: E402
-from machine.app import obsidian  # noqa: E402
+from machine import kinds  # noqa: E402
+from machine.app import ask_memory, obsidian  # noqa: E402
 from machine.app.graph_actions import related_query  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('doc_passages_corpus', HERE / 'corpus.py')
 corpus = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(corpus)
 
-ACCOUNT = 'work'
+# each kind in its own Work connection, as a Machine has them; the arms read them all
+SERVICES = sorted({kinds.KINDS[d['kind']]['service'] for d in corpus.build()[0]})  # the corpus' kinds' services
+ACCOUNTS = [f'{service}-work' for service in SERVICES]
+
+
+def account_of(kind):
+    return f"{kinds.KINDS[kind]['service']}-work"
 AT = '2026-12-01T10:00:00+00:00'
 EXCERPT = 300  # a found part's line around the asked words: four lines fit PREP_NOTES_CHARS, about as long as the current ones
 
@@ -47,10 +54,10 @@ def events_of(docs):
             text = d['text'].replace('\f', '\n\n') if d['form'] == 'pdf' else d['text']
             blocks = (passages.text_blocks(d['text']) if d['form'] == 'pdf' else passages.csv_blocks(d['text']) if d['form'] == 'sheet'
                       else None)
-            out.append(doc_pages.page({'id': ACCOUNT}, 'google', d['id'], d['title'], AT, text, f"https://docs.example/{d['id']}", True,
+            out.append(doc_pages.page({'id': account_of(d['kind'])}, 'google', d['id'], d['title'], AT, text, f"https://docs.example/{d['id']}", True,
                                       blocks=blocks, form=d['form'] if d['form'] in ('pdf', 'sheet') else None))
         else:
-            out.append({'account_id': ACCOUNT, 'source_id': f"{d['kind']}:{d['id']}", 'kind': d['kind'], 'occurred_at': AT,
+            out.append({'account_id': account_of(d['kind']), 'source_id': f"{d['kind']}:{d['id']}", 'kind': d['kind'], 'occurred_at': AT,
                         'title': d['title'], 'body': d['text'], 'metadata': {}, 'deleted': False, 'reviewed': True})
     return out
 
@@ -59,7 +66,9 @@ def seed(folder, settings):
     store = machine_main.Store(Path(folder) / 'events.sqlite')
     docs, cases = corpus.build()
     started = time.perf_counter()
-    store.commit_page(ACCOUNT, {}, events_of(docs))
+    made = events_of(docs)
+    for account in ACCOUNTS:
+        store.commit_page(account, {}, [e for e in made if e['account_id'] == account])
     indexed = time.perf_counter() - started
     with store.connect() as db:
         ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
@@ -93,10 +102,10 @@ def current(store, settings, query):
     """note_lines as it is: App.related's documents (meaning and words fused when embeddings are on, else words), each
     a line with the start of its text."""
     if settings:
-        found = [(h[0], h[1]) for h in embeddings.related(store.connect, settings, [ACCOUNT], (), query, obsidian.PREP_NOTES * 3)]
+        found = [(h[0], h[1]) for h in embeddings.related(store.connect, settings, ACCOUNTS, (), query, obsidian.PREP_NOTES * 3)]
     else:
         with store.connect() as db:
-            found = [(i, None) for i in embeddings.fts_ids(db, [ACCOUNT], query, obsidian.PREP_NOTES * 3)]
+            found = [(i, None) for i in embeddings.fts_ids(db, ACCOUNTS, query, obsidian.PREP_NOTES * 3)]
     with store.connect() as db:
         rows = rows_by_id(db, [i for i, _ in found])
     lines, size, docs = [], 0, []
@@ -118,10 +127,10 @@ def new(store, settings, query):
     """The same block from passages: the best parts (at most two a document), each around the asked words and where it is."""
     near = None
     if settings:
-        near = {h[0]: h[1] for h in embeddings.related(store.connect, settings, [ACCOUNT], (), query, obsidian.PREP_NOTES * 3)
+        near = {h[0]: h[1] for h in embeddings.related(store.connect, settings, ACCOUNTS, (), query, obsidian.PREP_NOTES * 3)
                 if h[1] is not None}
     with store.connect() as db:
-        found = passages.search(db, [ACCOUNT], query, obsidian.PREP_NOTES * 2, near=near)
+        found = passages.search(db, ACCOUNTS, query, obsidian.PREP_NOTES * 2, near=near)
     def line_of(p):
         where = passages.where(p['ref'])
         mark = lambda text: ai_access.untrusted(text, obsidian.NOTE_KINDS.get(p['kind'], 'obsidian'))  # noqa: E731 - as note_view marks
@@ -151,6 +160,61 @@ def placed(case, found, gold):
             return first <= place <= last
         return str(place) in str(ref.get('section') or '')
     return False
+
+
+def wired_app(store, settings=None):
+    """An App over the eval's store, as a Machine has it: the Google Docs, the Notion page and the Obsidian notes each in
+    their own Work connection, and a Work mailbox for the to-dos."""
+    app = object.__new__(machine_main.App)
+    app.config, app.store = {'accounts': [{'id': f'{service}-work', 'service': service, 'boundary': 'work:acme'} for service in SERVICES]
+                             + [{'id': 'mail', 'service': 'gmail', 'boundary': 'work:acme'}], **({'embeddings': settings} if settings else {})}, store
+    return app
+
+
+def wired(app, arm, query, title):
+    """(block text, event ids in order) from the shipped path: prep (App.note_lines for a to-do with this title), ask
+    (ask_memory.documents in MEMORY_CHARS) or ai (a connected AI's search_notes with Messages on, Work)."""
+    if arm == 'prep':
+        # the to-do's message, in a Work mail connection: its title is the to-do's, so the query stays the question's
+        app.store.commit_page('mail', {}, [{'account_id': 'mail', 'source_id': f'm:{title}', 'kind': 'gmail.message', 'occurred_at': AT,
+                                            'title': title, 'body': '', 'metadata': {}, 'deleted': False, 'reviewed': True}])
+        with app.store.connect() as db:
+            mail = db.execute("SELECT id FROM events WHERE source_id=?", (f'm:{title}',)).fetchone()[0]
+        card = app.store.suggest(f'eval:{title}', title, 'Body', [mail])
+        text = app.note_lines(card['id'])
+        ids = [int(line.split(' ', 3)[2]) for line in text.split('\n') if line.startswith('- note ')]
+        return text, ids
+    if arm == 'ask' and not hasattr(ask_memory, 'documents'):  # before: Ask read no document (MESSAGE_KINDS only)
+        return '', []
+    if arm == 'ask':
+        about = {'question': title, 'accounts': ACCOUNTS, 'subjects': [], 'days': None, 'keep': lambda rows: rows}
+        block = ask_memory.documents(app, about, ask_memory.MEMORY_CHARS - len(ask_memory.INTRO))
+        return str(block), [e['id'] for e in block.entries]
+    found, _ = app.ai_tool_search_notes({'id': 'eval', 'area': 'work', 'level': 'read', 'messages': True}, {'query': title})
+    return json.dumps(found['notes'], ensure_ascii=False), [int(n['id']) for n in found['notes']]
+
+
+def run_wired(store, cases, by_doc, settings=None):
+    """The three wired paths, each scored like the arms: answer in what the model gets, the right document in its first
+    PREP_NOTES, size (characters / 4) and time."""
+    import memory_use
+    memory_use.note = lambda *a, **k: None  # the use log is the store's, not measured here
+    app, out = wired_app(store, settings), {}
+    for arm in ('prep', 'ask', 'ai'):
+        rows, times = [], []
+        for c in cases:
+            started = time.perf_counter()
+            text, ids = wired(app, arm, related_query(c['query']), c['query'])
+            times.append((time.perf_counter() - started) * 1000)
+            plain = ' '.join(text.replace('\\n', ' ').split())
+            rows.append({'id': c['id'], 'answer': c['answer'] in plain, 'doc': by_doc[c['doc']] in ids[:obsidian.PREP_NOTES], 'chars': len(text)})
+        n = len(rows)
+        out[arm] = {'answer_in_block': round(sum(r['answer'] for r in rows) / n, 3),
+                    'doc_in_first_4': round(sum(r['doc'] for r in rows) / n, 3),
+                    'block_tokens_mean': round(statistics.mean(r['chars'] for r in rows) / 4),
+                    'ms_median': round(statistics.median(times), 1), 'ms_p95': round(sorted(times)[int(0.95 * (n - 1))], 1),
+                    'missed': [r['id'] for r in rows if not r['answer']]}
+    return out
 
 
 def run(args):
@@ -184,6 +248,8 @@ def run(args):
                 'search_ms_median': round(statistics.median(times), 1), 'search_ms_p95': round(sorted(times)[int(0.95 * (n - 1))], 1),
                 'missed': [r['id'] for r in rows if not r['answer']],
             }
+        if args.wired:
+            out['wired'] = run_wired(store, cases, by_doc, settings)
     return out
 
 
@@ -193,6 +259,7 @@ def main():
     parser.add_argument('--model', default='embeddinggemma-300m')
     parser.add_argument('--split', default='heldout', choices=('dev', 'heldout', 'all'))
     parser.add_argument('--out', default='')
+    parser.add_argument('--wired', action='store_true', help='also the shipped paths: preparation, Ask, connected AI')
     args = parser.parse_args()
     result = run(args)
     text = json.dumps(result, indent=2)

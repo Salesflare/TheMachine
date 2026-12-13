@@ -84,9 +84,10 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
  else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||q.split(/\s+/).length>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
  return groups}
 // What the answer used besides messages (ask_memory.py), each named as what it is and opening where it lives: a
-// promise its page, a fact Learning, a person, project or organization its record, meeting notes the notes
+// promise its page, a fact Learning, a person, project or organization its record, meeting notes the notes, a
+// document's part (with where it is) the document
 const PAL_MEMORY={promise:['Promise',m=>{location.hash=promiseHref(m)}],fact:['Learned',()=>{location.hash='#learning=learned'}],person:['Summary',m=>{location.hash=graphHash(m.id)}],
- project:['Project',m=>{location.hash=graphHash(m.id)}],org:['Organization',m=>{location.hash=graphHash(m.id)}],meeting:['Meeting notes',m=>msgOpen(m)]};
+ project:['Project',m=>{location.hash=graphHash(m.id)}],org:['Organization',m=>{location.hash=graphHash(m.id)}],meeting:['Meeting notes',m=>msgOpen(m)],document:['Document',m=>msgOpen(m)]};
 const palMemoryRow=m=>{const [name,go]=PAL_MEMORY[m.type]||PAL_MEMORY.meeting;
  return {a:{id:'ask:'+m.type+':'+m.id,run:()=>go(m),entity:true},label:m.title||t(name),sub:[t(name),m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}};
 // While it works: three gentle dots (still with reduced motion), and Looking… for a screen reader

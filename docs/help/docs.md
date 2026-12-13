@@ -25,6 +25,8 @@ Your Machine keeps the text of your docs, so it knows what's in them when it wor
 
 It keeps them current: an edit comes in once the doc has been still for about 15 minutes. Older docs come in too, a few at a time, after the first sync.
 
+It keeps all of a long doc, in parts, and knows where each part is: its heading, a PDF's page or a sheet's cells. Ask, a to-do's work and a connected AI with **Messages** on get the part that answers, not just the start.
+
 Your Search finds them. A to-do's work uses only docs from its own area, Work or Personal. A doc never becomes a to-do by itself.
 
 When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine.
