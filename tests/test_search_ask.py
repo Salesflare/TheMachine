@@ -659,7 +659,7 @@ class AskMemory(unittest.TestCase):
         self.assertEqual(found['answer'], 'It starts with twelve seats, as Kim said.')
         self.assertEqual([(m['type'], m['title'], m['from']) for m in found['memory']], [('document', 'Initech pilot plan', 'Seats')])
         self.assertIn('[D1] Document, ', self.memory())
-        self.assertIn('Initech pilot plan · Seats\n<<<The pilot starts with twelve seats in March.>>>', self.memory())
+        self.assertIn('\n<<<Initech pilot plan · Seats: The pilot starts with twelve seats in March.>>>', self.memory())  # all of it data
         self.assertNotIn('boiler', self.prompts[-1])  # the other area's document
         self.assertLessEqual(len(self.memory()), ask_memory.MEMORY_CHARS)
 

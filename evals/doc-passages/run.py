@@ -28,6 +28,7 @@ import doc_pages  # noqa: E402
 import embeddings  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 import passages  # noqa: E402
+from machine import kinds  # noqa: E402
 from machine.app import ask_memory, obsidian  # noqa: E402
 from machine.app.graph_actions import related_query  # noqa: E402
 
@@ -36,8 +37,12 @@ corpus = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(corpus)
 
 # each kind in its own Work connection, as a Machine has them; the arms read them all
-WIRED = {'docs.page': 'docs-work', 'notion.page': 'notion-work', 'obsidian.note': 'obsidian-work'}
-ACCOUNTS = sorted(WIRED.values())
+SERVICES = sorted({kinds.KINDS[d['kind']]['service'] for d in corpus.build()[0]})  # the corpus' kinds' services
+ACCOUNTS = [f'{service}-work' for service in SERVICES]
+
+
+def account_of(kind):
+    return f"{kinds.KINDS[kind]['service']}-work"
 AT = '2026-12-01T10:00:00+00:00'
 EXCERPT = 300  # a found part's line around the asked words: four lines fit PREP_NOTES_CHARS, about as long as the current ones
 
@@ -49,10 +54,10 @@ def events_of(docs):
             text = d['text'].replace('\f', '\n\n') if d['form'] == 'pdf' else d['text']
             blocks = (passages.text_blocks(d['text']) if d['form'] == 'pdf' else passages.csv_blocks(d['text']) if d['form'] == 'sheet'
                       else None)
-            out.append(doc_pages.page({'id': WIRED['docs.page']}, 'google', d['id'], d['title'], AT, text, f"https://docs.example/{d['id']}", True,
+            out.append(doc_pages.page({'id': account_of(d['kind'])}, 'google', d['id'], d['title'], AT, text, f"https://docs.example/{d['id']}", True,
                                       blocks=blocks, form=d['form'] if d['form'] in ('pdf', 'sheet') else None))
         else:
-            out.append({'account_id': WIRED[d['kind']], 'source_id': f"{d['kind']}:{d['id']}", 'kind': d['kind'], 'occurred_at': AT,
+            out.append({'account_id': account_of(d['kind']), 'source_id': f"{d['kind']}:{d['id']}", 'kind': d['kind'], 'occurred_at': AT,
                         'title': d['title'], 'body': d['text'], 'metadata': {}, 'deleted': False, 'reviewed': True})
     return out
 
@@ -161,7 +166,7 @@ def wired_app(store, settings=None):
     """An App over the eval's store, as a Machine has it: the Google Docs, the Notion page and the Obsidian notes each in
     their own Work connection, and a Work mailbox for the to-dos."""
     app = object.__new__(machine_main.App)
-    app.config, app.store = {'accounts': [{'id': WIRED[k], 'service': WIRED[k].split('-')[0], 'boundary': 'work:acme'} for k in WIRED]
+    app.config, app.store = {'accounts': [{'id': f'{service}-work', 'service': service, 'boundary': 'work:acme'} for service in SERVICES]
                              + [{'id': 'mail', 'service': 'gmail', 'boundary': 'work:acme'}], **({'embeddings': settings} if settings else {})}, store
     return app
 

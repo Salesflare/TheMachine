@@ -265,6 +265,15 @@ class ConnectedAiDocuments(ConnectedAi):
     def ask(self, area='both', messages=True, query='when does the lisbon lease end'):
         return self.app.ai_tool_search_notes({'id': 'c1', 'area': area, 'level': 'read', 'messages': messages}, {'query': query})[0]['notes']
 
+    def test_a_rule_whose_words_come_only_past_what_the_document_keeps_hides_it_too(self):
+        found = self.ask()
+        self.docs['exclude'] = [{'text': ['lisbon office lease']}]  # only in its last part, far past the kept body
+        self.assertEqual(self.ask(), [])
+        with self.assertRaises(ValueError):
+            self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': found[0]['id']})
+        self.docs['exclude'] = [{'text': ['no such words']}]
+        self.assertEqual(len(self.ask()), 1)
+
     def test_listed_with_any_notes_source_connected(self):
         self.assertTrue({'search_notes', 'get_note'} <= ai_access.flags_on({'accounts': [self.docs]}))
         self.assertTrue({'search_notes', 'get_note'} <= ai_access.flags_on({'accounts': [{'id': 'n', 'service': 'notion'}]}))

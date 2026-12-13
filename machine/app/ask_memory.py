@@ -466,8 +466,9 @@ def documents(app, about, room):
         r, tag = rows[p['event_id']], f'D{n}'
         where = passages.where(p['ref'])
         title = ' '.join(str(r['title'] or '').split())[:160]
-        line = (f"[{tag}] {kinds.KINDS[r['kind']]['name']}, {str(r['occurred_at'])[:10]}: {_data(title)}" + (f' · {_data(where)}' if where else '')
-                + f"\n<<<{_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
+        # its title and place are its author's words as much as its text: all inside the marks that say "data"
+        line = (f"[{tag}] {kinds.KINDS[r['kind']]['name']}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
+                + f": {_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
         note = lambda: memory_use.note('signal', r['id'], line, 'about' if r['id'] in linked else 'match', source='signal', at=r['occurred_at'])
         return note, tag, line, {'type': 'document', 'id': r['id'], 'title': title, 'from': where, 'at': str(r['occurred_at'] or '')[:32], 'kind': r['kind']}
     return _block(*_lines(found[:DOCUMENTS], room, line_of))
