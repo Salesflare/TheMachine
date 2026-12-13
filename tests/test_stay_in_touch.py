@@ -116,19 +116,39 @@ class StayInTouch(unittest.TestCase):
         kim = self.person('15550101', 'Kim Park', last=3)
         self.person('15550102', 'Lou Grant', side='work')  # Work: not here
         self.person('15550103', 'Ann Lee', first=40, last=10)  # only a few weeks: not over months
-        pat = 'wa:15550104'  # writes, the owner never answers
+        pat = 'wa:15550104'  # writes, the owner never answers: not suggested
         with self.store.connect() as db:
             db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,?,?,?,?)',
                        (pat, 'person', 'Pat Doe', 2.0, ago(5)[:10], 9, json.dumps({'identifiers': [pat], 'wrote': 0, 'heard': 9})))
         view = self.app.template('touch').touch_view()
         self.assertEqual(view, {'people': [], 'suggested': [{'id': sam, 'name': 'Sam Rivera'}, {'id': kim, 'name': 'Kim Park'}]})
         self.pick(sam)
-        with self.assertRaises(OwnerError):
-            self.pick(pat)  # never the whole Graph
         view = self.app.template('touch').touch_view()
         self.assertEqual(([p['id'] for p in view['people']], [p['id'] for p in view['suggested']]), ([sam], [kim]))
         self.app.action('touch_people', {'remove': sam}, owner_dashboard=True)
         self.assertEqual(self.app.template('touch').touch_view()['people'], [])
+
+    def test_someone_else_found_in_the_graph_can_be_added_but_never_work(self):
+        # Someone else on the card: anyone the Graph's search finds, not only the suggested, as long as they aren't
+        # Work, a colleague, a teammate's or someone only seen
+        pat = 'wa:15550104'  # writes, the owner never answers: not suggested, yet the owner may pick them
+        rows = [(pat, 'Pat Doe', {'wrote': 0, 'heard': 9}), ('wa:15550105', 'Lou Grant', {'side': 'work'}),
+                ('wa:15550106', 'Dee Moss', {'colleague': True}), ('wa:15550107', 'Ray Holt', {'owner': 'u_team'}),
+                ('wa:15550108', 'Cy Vance', {'seen_only': True})]
+        with self.store.connect() as db:
+            for node, name, info in rows:
+                db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,?,?,?,?)',
+                           (node, 'person', name, 2.0, ago(5)[:10], 9, json.dumps({'identifiers': [node], **info})))
+        self.assertEqual(self.app.template('touch').touch_view()['suggested'], [])
+        self.pick(pat)
+        for node, _, _ in rows[1:]:
+            with self.assertRaises(OwnerError):
+                self.pick(node)
+        with self.assertRaises(OwnerError):
+            self.pick('wa:15550199')  # not in the Graph
+        with self.assertRaises(OwnerError):
+            self.app.action('touch_people', {'add': pat}, owner_dashboard=False)
+        self.assertEqual(self.app.template('touch').touch_view()['people'], [{'id': pat, 'name': 'Pat Doe'}])
 
     def test_nobody_picked_says_so_without_a_model_call(self):
         self.person('15550100', 'Sam Rivera')

@@ -91,7 +91,7 @@ function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement(
  $('#nc-chips').addEventListener('click',e=>{const x=e.target.closest('[data-nc-drop]');if(x){const[k,i]=x.dataset.ncDrop.split(':');if(k==='due')nc.due=null;else if(k==='repeat')nc.repeat=null;else nc[k].splice(+i,1);ncChips();return}
   const b=e.target.closest('[data-nc]');if(!b)return;const k=b.dataset.nc;
   if(k==='work'||k==='personal'){nc.scope=nc.scope===k?null:k;ncChips();return}ncPick(nc.pick===k?null:k)});
- $('#nc-pick').addEventListener('click',e=>{const h=e.target.closest('[data-nc-hit]');if(h)ncChoose(+h.dataset.ncHit)});
+ $('#nc-pick').addEventListener('click',e=>{const h=e.target.closest('[data-hit]');if(h)ncChoose(+h.dataset.hit)});
  d.addEventListener('close',()=>{ncPick(null);ncForget(nc.files);nc.files=[];ncTray();if(nc.byPointer)setTimeout(()=>document.activeElement?.closest?.('[data-new-card]')&&document.activeElement.blur())});
  return d}
 function ncChips(){ncRepeatFollow();const due=nc.due?html`<button type="button" class="set" data-nc="due">Due ${ncRead(nc.due)}<span class="x" data-nc-drop="due:0" aria-label="Remove the due date">×</span></button>`:html`<button type="button" data-nc="due" aria-expanded="${nc.pick==='due'}">Due</button>`;
@@ -118,11 +118,11 @@ function ncPick(k){nc.pick=k;nc.hits=[];const box=$('#nc-pick');if(!box)return;n
  f.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ncPick(null);$('#nc-text').focus();return}
   if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();if(k==='due'){const d=ncDue(f.value);if(d){nc.due=d;ncPick(null);$('#nc-text').focus()}}else if(nc.hits.length)ncChoose(0)})}
 async function ncSearch(k,q){q=q.trim();const list=$('#nc-hits');if(!list)return;if(q.length<2){nc.hits=[];list.replaceChildren();return}
- try{if(k==='about'){const r=await request('api/graph?q='+encodeURIComponent(q));nc.hits=(r.found||[]).filter(n=>['person','org','project'].includes(n.kind)&&!nc.about.some(a=>a.id===n.id)).slice(0,6).map(n=>({id:n.id,name:n.name,note:n.kind==='person'?(n.ids||[])[0]||'':n.kind==='org'?n.domain||'Organization':'Project'}))}
+ try{if(k==='about')nc.hits=await pickerFind(q,n=>['person','org','project'].includes(n.kind)&&!nc.about.some(a=>a.id===n.id));
   else{const r=await request('api/events?account=all&kind=message&q='+encodeURIComponent(q));nc.hits=(Array.isArray(r)?r:[]).filter(e=>NC_SOURCE[e.kind]).filter(e=>!nc.attach.some(a=>a.id===e.id)).slice(0,6).map(ncHit)}}
  catch(e){nc.hits=[]}
  if(nc.pick!==k||$('#nc-find')?.value.trim()!==q)return;
- setHTML(list,nc.hits.length?html`${nc.hits.map((h,i)=>k==='attach'?html`<li><button type="button" class="nc-msg" data-nc-hit="${i}"><span class="nc-msg-title" translate="no">${h.title}</span><small><span class="nc-src">${h.source}</span>${[h.who,h.when].filter(Boolean).map(x=>html`<span class="nc-msg-meta">${x}</span>`)}</small></button></li>`:html`<li><button type="button" data-nc-hit="${i}">${h.name||h.title}${h.note?html`<small>${String(h.note).replace(/<[^>]*>/g,'').trim()}</small>`:''}</button></li>`)}`:html`<li class="nc-read">${k==='about'?'Nobody by that name.':'No messages match.'}</li>`)}
+ setHTML(list,k==='about'?pickerFindRows(nc.hits,'Nobody by that name.'):nc.hits.length?html`${nc.hits.map((h,i)=>html`<li><button type="button" class="nc-msg" data-hit="${i}"><span class="nc-msg-title" translate="no">${h.title}</span><small><span class="nc-src">${h.source}</span>${[h.who,h.when].filter(Boolean).map(x=>html`<span class="nc-msg-meta">${x}</span>`)}</small></button></li>`)}`:html`<li class="nc-read">No messages match.</li>`)}
 function ncChoose(i){const h=nc.hits[i];if(!h)return;if(nc.pick==='about')nc.about.push({id:h.id,name:h.name});else nc.attach.push({id:h.id,title:h.title});ncPick(null);$('#nc-text').focus()}
 function ncOpen(o={}){const d=ncDialog();if(d.open)return;Object.assign(nc,{scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null,due:null,repeat:null,about:o.about||[],attach:[],files:[],
   draft:[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),pick:null,busy:false,byPointer:false});

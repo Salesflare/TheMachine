@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'touch-someone-else', 'date': '2026-12-13', 'weight': 1, 'title': 'Stay in touch with anyone',
+     'text': 'On the Stay in touch routine, tap Someone else to add anyone from your Graph, not only the people it suggests.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'profile'},
     {'id': 'linkedin-x-reactions', 'date': '2026-12-13', 'weight': 1, 'title': 'Reactions on LinkedIn and X messages',
      'text': 'Emoji reactions on your LinkedIn messages and X direct messages now show on the message, like in Slack and Teams.',
      'art': 'rxpick'},
