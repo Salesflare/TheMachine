@@ -4,13 +4,14 @@
 const localDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const closed=s=>TODO.CLOSED.includes(s.status);
 // The open lists' order (For you, Waiting on others; the sidebar the same): what is overdue or due by
-// tomorrow first, then one that helps a goal of its own area (helps, goals.py; only with goals on), then the rest; each
-// newest first by when it was added, the time its to-do shows. A tie (one review made them together) goes to the one
-// about the people closest to you (weight), then the id. A to-do a new signal reopened was added when it came back
+// tomorrow first, then by its priority (priority.py, worked out each time from how much it matters, a promise of
+// yours, a goal it helps, its people, a deadline and how time changes it): the ones ahead, the rest, the ones behind;
+// each newest first by when it was added, the time its to-do shows. A tie (one review made them together) goes to the
+// one about the people closest to you (weight), then the id. A to-do a new signal reopened was added when it came back
 // (reopened_at, Store.card_views), not weeks before.
 const dueSoon=s=>{if(!s.due)return false;const at=s.due_at?Date.parse(s.due_at):NaN;if(!isNaN(at)&&at<Date.now())return true;const t=new Date();t.setDate(t.getDate()+1);return s.due<=localDay(t)};
-const cameIn=s=>s.reopened_at||s.created_at,addedAt=s=>Date.parse(cameIn(s))||0;
-const openOrder=(a,b)=>dueSoon(b)-dueSoon(a)||!!b.helps-!!a.helps||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
+const cameIn=s=>s.reopened_at||s.created_at,addedAt=s=>Date.parse(cameIn(s))||0,prio=s=>s.priority??1;
+const openOrder=(a,b)=>dueSoon(b)-dueSoon(a)||prio(b)-prio(a)||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
 // For you: due by tomorrow, a Fleet ask, a board's follow-ups, the rest, each in openOrder. Prepared, Needs you and
 // Preparing… are only chips: the order reads the to-do's own fields, so a run starting or ending never moves it.
 const plainTodo=x=>!!x&&typeof x==='object'&&!(x instanceof SafeHTML);
@@ -50,7 +51,8 @@ const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_writ
 // Its line on the to-do is drawn by the lazy part 'older' (todos-older.js stillNeeded), the old to-dos' part.
 const stillAsks=s=>!!s.still_needed&&!closed(s)&&s.status!=='snoozed'&&!snoozeNeedsAttention(s)&&!looksDone(s)&&!waitsOnOthers(s);
 const setAside=s=>stillAsks(s)&&!!s.still_needed.folded;
-// Older (still_needed.older): nothing new on it for a week, not urgent, not due soon and no send on its way. It waits in
+// Older (still_needed.older): nothing new on it for a week, not urgent, not due soon, not important, rising or promised
+// unless it fades (priority.stays), not helping a goal, and no send on its way. It waits in
 // Older under For you, where Dismiss all closes them all (todos-older.js); a new message or a tap of the owner's brings it back.
 const isOlder=s=>!!s.older&&!dueSoon(s)&&!fuBusy(s);
 // The board's follow-ups as one to-do: "8 follow-ups ready for <board>" once one is written, else

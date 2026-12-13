@@ -658,6 +658,26 @@ Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes o
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash
 of what a run read).
 
+### Effective priority
+
+Which open to-dos come ahead (`priority.py`), worked out in code each time the list is read: no model call of its own,
+no setting, and nothing the owner sets by hand.
+
+- The review that makes or updates a to-do may add two words, only when they apply: `importance` (high: it matters
+  whatever the date; low: nice to have) and `shape` (rising: waiting makes it worse; fading: it loses its point with
+  time). Stored on the to-do (`suggestions.importance`, `.shape`); an update that leaves one out keeps it. Never in the
+  status agents read, so they cost no review tokens beyond the short rule and the two keys.
+- Points: its importance, an open promise of the owner's on it (a `promises` row, direction mine, on the to-do or a
+  message it came from), a confirmed goal of its area it helps (`goals.helps`, owner dashboard only), how close its
+  people are (the Graph's weight: regular +1, close +2), a deadline within a week, and its shape against the days since
+  its last news (`still_needed.last_touch`): rising gains a point every 3 quiet days, fading loses one, up to 3.
+- Tiers: ahead (3 points or more), normal, behind (-2 or fewer). The open lists put what is due by tomorrow first, then
+  the tiers, newest first within each (`openOrder`, `notify.open_order` for the watch, digests and task sync).
+- Older: important, rising, promised and goal to-dos stay in For you however long nothing new came, unless they fade.
+- Not urgency: `urgent` still only says a notification can't wait. Importance never changes when anyone is notified.
+
+evals/priority measures it against the order before.
+
 ### Summaries
 
 `person_summary.py` rewrites summaries in the background, never on every signal:

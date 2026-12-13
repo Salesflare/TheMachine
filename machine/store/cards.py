@@ -20,6 +20,7 @@ import locale_prefs
 import mail_senders
 import meeting_mail
 import meeting_prep
+import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
@@ -594,7 +595,7 @@ class CardsStore:
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,
-                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False):
+                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None):
         """A new card, or with match (the review) the existing card about the same matter brought up to date:
         card_id names the card the reviewer judged to be the same matter, separate says it is a different one.
         waiting_on: the review's word that the owner did their part of that open card and the next step is someone
@@ -611,14 +612,17 @@ class CardsStore:
         org: the review's word on which organization the matter is about (graph.card_org: its node id, domain or name;
         '' for none). Only the matter decides it, never who is on it; None leaves it as it was (not said).
         quiet: a new card is not sent by itself (delivery not_sent); a ping about it already went (the team brief's summary).
-        hold: with ahead, its draft waits until reviews have caught up (ahead_hold.py); the card itself goes as any other."""
+        hold: with ahead, its draft waits until reviews have caught up (ahead_hold.py); the card itself goes as any other.
+        importance ('high', 'low') and shape ('rising', 'fading'): the review's words for its effective priority
+        (priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
         if _db is None:
             with self.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 return self.suggest(dedupe_key, title, body, event_ids, when, digest_at, work, urgent, due, ahead, awaiting, project,
                                     card_id, separate, reopen, match, _db=db, suggestion_id=suggestion_id, owner_step=owner_step,
                                     expires_at=expires_at, expires_what=expires_what, company=company, personal=personal, waiting_on=waiting_on,
-                                    org=org, quiet=quiet, hold=hold)
+                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape)
+        importance, shape = priority.clean(importance, shape)
         if not dedupe_key or not title or not body or not event_ids:
             raise ValueError('Evidence, title, body and stable dedupe_key are required')
         if waiting_on is not None:
@@ -729,6 +733,8 @@ class CardsStore:
                     db.execute('UPDATE suggestions SET expires_at=?,expires_what=? WHERE id=?', (*expiry, target['id']))
                 if org is not None and not saved.get('attached'):  # the review's latest word on what it is about
                     db.execute('UPDATE suggestions SET org=? WHERE id=?', (org, target['id']))
+                if (importance or shape) and not saved.get('attached'):  # its latest word on how much it matters (priority.py)
+                    db.execute('UPDATE suggestions SET importance=coalesce(?,importance),shape=coalesce(?,shape) WHERE id=?', (importance, shape, target['id']))
                 return saved
             if due:
                 # A deadline within three days goes out now; one that the
@@ -763,6 +769,8 @@ class CardsStore:
                 db.execute('UPDATE suggestions SET expires_at=?,expires_what=? WHERE id=?', (*expiry, suggestion_id))
             if org is not None:
                 db.execute('UPDATE suggestions SET org=? WHERE id=?', (org, suggestion_id))
+            if importance or shape:
+                db.execute('UPDATE suggestions SET importance=?,shape=? WHERE id=?', (importance, shape, suggestion_id))
             if company:  # pinned there, as a move is: a later signal on another company's mailbox doesn't pull it back
                 db.execute('UPDATE suggestions SET area=? WHERE id=?', (company, suggestion_id))
             db.execute('INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,?,?)',

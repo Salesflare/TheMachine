@@ -79,6 +79,7 @@ import missed_work
 import next_actions
 from machine import linkedin_profile
 import own_addresses
+import priority
 import recurring
 import result_files
 import routine_changes
@@ -968,7 +969,9 @@ class ViewsStore(ConversationStore):
             recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (recurring.py)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (calendar_clashes.py)
             still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (still_needed.py)
-            still_needed.older(db, cards, now(), local_tz())  # Older: nothing new on it for a week (still_needed.py)
+            stamp = now()
+            known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (priority.py), after their weight above
+            still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (still_needed.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
             return
         few = len(cards) <= 200  # a Done page: only its own; the status payload: all at once

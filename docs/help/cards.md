@@ -24,6 +24,8 @@ After you send, a short note says where the to-do went, like "Sent. Moved to Don
 
 **For you** puts first what's overdue or due by tomorrow, then questions from your Fleet, then a board's follow-ups, then the rest. Within each, newest first. A to-do keeps its place while your Machine prepares it and when it's done: only its mark changes. The other open groups put overdue or due by tomorrow first, the rest newest first. The sidebar keeps the same order.
 
+Right after what's due soon come the to-dos that matter most, and the ones losing their point go last. Your Machine judges this from what it already knows: how much it matters, a promise you made, a deadline this week, how close you are to the people, and whether waiting makes it worse or less relevant. Nothing to set, and no extra AI cost.
+
 With [goals](dashboard.md) on, a to-do that moves one of your goals forward comes before others not due soon, with **Helps:** and the goal under it.
 
 **Looks done** means your Machine found a sign that the work is finished. While it's still open, **Reopen** puts it back on your list, and your Machine learns from it. These never show as late. When a message shows it's done, it closes by itself after a day, with **Undo**. Otherwise it waits for your **Mark done**.
@@ -48,7 +50,7 @@ If the page doesn't show it and the deadline is still ahead, it reads the page o
 
 A to-do with nothing new for a week moves from For you to **Older**, so fresh ones come first after a few days away. Nothing new means no new message on it and nothing you did on it, like a chat message, an edit or a snooze. Just looking at it doesn't count.
 
-Urgent ones, ones due soon and ones with a send on its way stay in For you. **Dismiss all** marks every to-do in Older not needed after one confirm, as **Not needed** does one by one, with **Undo**. Something new on one brings it back to For you.
+Urgent ones, ones due soon and ones with a send on its way stay in For you. So do important ones, ones that get worse with waiting, ones you promised and ones that help a goal, unless they're losing their point. **Dismiss all** marks every to-do in Older not needed after one confirm, as **Not needed** does one by one, with **Undo**. Something new on one brings it back to For you.
 
 A to-do nobody touched for a week asks once: **Still needed?** **Not needed** closes it, with **Undo**. **Keep** keeps it, and it never asks again. With no answer for another week, it folds into Coming back later, and the number on the app icon and the morning digest stop counting it. Opening it, a chat message, an edit, a snooze or a new message brings it back.
 
