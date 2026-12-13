@@ -150,32 +150,55 @@ class Runs(unittest.TestCase):
         self.step()
         self.assertEqual(len(self.runs(rid)), 1)
 
-    def test_a_customers_reply_in_an_intercom_conversation_starts_it(self):
+    def intercom(self):
+        """An Intercom account, and conversation(parts, customer_at): its one conversation, updated in place."""
         self.app.config['accounts'].append({'id': 'i', 'service': 'intercom', 'workspace_id': 'ws', 'boundary': 'work:acme.example'})
         with self.store.connect() as db:
             db.execute('INSERT INTO milestones(name,at) VALUES(?,?)', ('first_import:i', '2000-01-01T00:00:00+00:00'))
-        clock = int(timeutil.clock().timestamp())
 
-        def conversation(body, customer_at):
+        def conversation(parts, customer_at):
+            body = '\n'.join(['How do I log in?'] + [f'{customer_at - 100 + n} · {who} · comment: {text}' for n, (who, text) in enumerate(parts)])
             self.store.commit_page('i', {}, [{'account_id': 'i', 'source_id': 'c1', 'kind': 'intercom.conversation',
                                               'occurred_at': timeutil.clock().isoformat(), 'title': 'Support conversation', 'body': body,
-                                              'deleted': False, 'metadata': {'conversation_id': 'c1', 'customer_at': customer_at,
-                                                                             'from': 'ann@client.example'}}])
+                                              'deleted': False, 'metadata': {'conversation_id': 'c1', 'customer_at': customer_at, 'from': 'ann@client.example',
+                                                                             'author_roles': {'Ann': 'customer', 'Tom': 'team'}}}])
+        return conversation
+
+    def test_a_customers_reply_in_an_intercom_conversation_starts_it(self):
+        conversation, clock = self.intercom(), int(timeutil.clock().timestamp())
         rid = self.add()
-        self.mail('Lunch?')  # a look, so the next ones know when it last looked
-        conversation('How do I log in?', clock - 600)
+        self.mail('Lunch?')
+        conversation([], clock - 600)
         self.step()
         self.assertEqual(self.runs(rid), [])
-        conversation('How do I log in?\nAnn: now I found a bug in the export', clock - 60)  # the same row, updated in place
+        reply = [('Tom', 'Try the reset link, any bug there?'), ('Ann', 'That worked. But the export crashes on large files')]
+        conversation(reply, clock - 60)  # the same row, updated in place
+        self.step()
+        self.assertIn('export crashes', self.asked[-1])  # the small model reads what the customer wrote last
+        self.assertNotIn('How do I log in', self.asked[-1])
+        self.assertNotIn('reset link', self.asked[-1])
+        runs = self.runs(rid)
+        self.assertEqual(runs, [])  # "crashes" is no bug to this fake model: judged, nothing started
+        conversation(reply + [('Ann', 'Found the bug: it is the date column')], clock - 30)
         self.step()
         runs = self.runs(rid)
         self.assertEqual(len(runs), 1)
-        self.assertTrue(runs[0]['period'].endswith(f'.{clock - 60}'))
+        self.assertTrue(runs[0]['period'].endswith(f'.{clock - 30}'))
         asked = len(self.asked)
-        conversation('How do I log in?\nAnn: now I found a bug in the export\nTeam: thanks, looking', clock - 60)  # a teammate's reply
+        conversation(reply + [('Ann', 'Found the bug: it is the date column'), ('Tom', 'Thanks, looking')], clock - 30)  # a teammate's reply
         self.step()
         self.assertEqual((len(self.runs(rid)), len(self.asked)), (1, asked))  # no new message: not judged again
 
+    def test_a_new_routine_wakes_on_a_reply_in_a_conversation_it_had_seen(self):
+        conversation, clock = self.intercom(), int(timeutil.clock().timestamp())
+        conversation([], clock - 600)  # there before the routine
+        rid = self.add()
+        self.step()  # its first look: nothing new, it notes when it looked
+        conversation([('Ann', 'I found a bug in the export')], clock - 60)
+        self.step()
+        self.assertEqual(len(self.runs(rid)), 1)
+
+    def test_a_waiting_run_takes_the_conversation_along(self):
         rid = self.add()
         self.paused = 'usage'  # runs wait, and nothing is judged while the budget holds it
         self.mail('Bug: login loops', thread='bug-2')
@@ -246,10 +269,15 @@ class Runs(unittest.TestCase):
         work = self.runs(rid)[0]
         with self.store.connect() as db:
             db.execute("UPDATE routine_runs SET state='ready',result='WORK-ONLY result' WHERE id=?", (work['id'],))
+        with self.store.connect() as db:  # one learned in each area
+            db.executemany("INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,side) VALUES(?,'d',?,'fact','fact',?)",
+                           [('The team ships on Fridays (WORK-FACT)', timeutil.now(), 'work'), ('The school closes at three (HOME-FACT)', timeutil.now(), 'personal')])
         self.mail('Bug in the school app', account='p', thread='p-1')
         self.step()
         mine = [r for r in self.runs(rid) if r['id'] != work['id']][0]
         self.assertNotIn('WORK-ONLY', self.sent[-1]['message'])  # never the last result of another area
+        self.assertIn('HOME-FACT', self.sent[-1]['message'])  # what it learned: that area's only
+        self.assertNotIn('WORK-FACT', self.sent[-1]['message'])
         session = {'_routine_session': 'agent:main:assistant-review-routine-' + mine['id']}
         with self.assertRaisesRegex(ValueError, 'only the accounts'):
             self.app.events_action('events', {'account_ids': ['all'], **session})
@@ -263,6 +291,9 @@ class Runs(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app.read_accounts({'account_ids': ['w'], **session})
         self.assertEqual(self.app.read_accounts({'account_ids': ['p'], **session})[0], ['p'])
+        for name in ('graph', 'status'):  # they see every area: closed to it
+            with self.assertRaisesRegex(ValueError, 'its own area'):
+                self.app.action(name, {'op': 'search', 'query': 'export', **session})
         self.assertEqual(len(self.app.events_action('events', {'account_ids': ['all']})['events']), 2)  # the owner's own reads: everything
 
     def test_paused_it_skips_what_came_in_meanwhile(self):
@@ -313,6 +344,27 @@ class Runs(unittest.TestCase):
         self.step()
         runs = self.runs(rid)
         self.assertEqual([r['period'][:5] for r in runs], ['test:'])
+
+    def test_test_against_history_says_where_a_new_mailbox_starts(self):
+        self.mail('Bug: export fails', ago=60 * 24 * 3)
+        self.mail('Lunch?', ago=60 * 24 * 5)
+        self.app.action('routine_try', {'words': BUG}, owner_dashboard=True)
+        self.step()
+        result = self.app.routines_view()['trying'][0]['test']['result']
+        self.assertTrue(result.startswith('Checked back to '), result)
+        self.assertIn('Would have run once:', result)
+
+    def test_its_own_usage_budget_pauses_it_for_the_day(self):
+        rid = self.add()
+        self.app.action('routine_when', {'id': rid, 'words': '', 'cap': 0}, owner_dashboard=True)  # No limit
+        with patch.object(tr, 'TOKENS_DAY', tr.RUN_TOKENS * 2 + 5000):  # two runs and its small model's tokens
+            for n in range(4):
+                self.mail(f'Bug number {n}')
+            with self.assertLogs('personal-assistant', 'ERROR'):
+                self.step()
+        self.assertEqual(len(self.runs(rid)), 2)
+        card = self.app.routines_view()['routines'][0]['trigger']
+        self.assertEqual((card['spent'], card['full']), (True, 2))
 
     def test_test_against_history_says_how_far_back_a_busy_inbox_got(self):
         for days in (1, 2, 3, 4, 5):

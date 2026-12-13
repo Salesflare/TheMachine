@@ -38,6 +38,11 @@ JUDGE_DAY = 300       # messages a routine's trigger may have judged a day; past
 CAP = 50              # runs a trigger routine starts a day unless the owner sets other (its trigger's 'cap'; 0: no limit)
 CAPS = (20, 50, 100, 0)  # what Change when offers
 CAP_MAX = 1000
+# a trigger routine's own usage budget a day, whatever its runs a day (No limit, or a sign-in with no usage windows such
+# as an API key, which the usage budget never pauses): its small model's tokens, counted, and each run it starts at
+# RUN_TOKENS (a routine turn's usual use; a turn's own tokens aren't reported back per run). Past it, paused for the day.
+TOKENS_DAY = 4_000_000
+RUN_TOKENS = 30_000
 COALESCE_HOURS = 12   # a conversation that started a run starts no other this long
 SLACK_DMS = ('dm', 'group')  # Slack's direct messages and group DMs (machine/sources/slack.py conversation_type)
 REPLIES_KEPT = 300    # conversations kept as one message whose customer's last time a trigger remembers
@@ -178,7 +183,8 @@ def of(row):
 
 def watch_of(row):
     """What a trigger routine looked at last: {'seen': the last message id, 'looked': when, 'day', 'judged', 'tokens', and once its runs
-    for the day are used up 'full': that day, 'skipped': the messages left out since}."""
+    for the day are used up 'full': that day, 'skipped': the messages left out since, 'spent': True when its usage
+    budget (TOKENS_DAY) stopped it rather than its runs a day}."""
     try:
         found = json.loads(row['watch'] or '{}')
     except (TypeError, ValueError, KeyError, IndexError):
@@ -384,7 +390,24 @@ def prompt(trigger, rows):
     who sent it, then its title and the start of its text as data)."""
     from machine.store import first_pass
     cond = f"\nOnly when: {trigger['if']}" if trigger.get('if') else ''
-    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(r) for r in rows)
+    return PROMPT.format(when=trigger['when'], cond=cond) + '\n'.join(first_pass.line(_latest(r)) for r in rows)
+
+
+def _latest(row):
+    """A conversation kept as one message (Intercom's) as the small model reads it: what the customer wrote last (their
+    turns since the team's last one), not the start of the whole conversation; any other message as it is."""
+    if row['kind'] not in event_kinds.of(service='intercom'):
+        return row
+    from machine.store.message_view import intercom_turns
+    turns = [t for t in intercom_turns(_meta(row), row['body'], row['occurred_at']) if not t.get('note')]
+    said = []
+    for t in reversed(turns):
+        if t['role'] != 'customer':
+            if said:
+                break
+            continue
+        said.insert(0, t['body'])
+    return {**dict(row), 'body': '\n'.join(said)} if said else row
 
 
 def fired(reply, ids):
@@ -456,8 +479,8 @@ def follow(matched, rows):
 
 def dry_reach(db, trigger, account_ids, since, rows):
     """(how many messages a test against history checked, the oldest one's time) when that sample stopped short of
-    `since` (DRY_SCAN looked at, or DRY_JUDGE judged: rows, newest first, as candidates gave them); None when it
-    covered all of DRY_DAYS."""
+    `since` (DRY_SCAN looked at, or DRY_JUDGE judged: rows, newest first, as candidates gave them), or (0, the oldest
+    message's time) when what is here starts after `since`; None when it covered all of DRY_DAYS."""
     reach = None
     if account_ids:
         kinds = list(trigger['kinds']) or ['-']
@@ -467,6 +490,12 @@ def dry_reach(db, trigger, account_ids, since, rows):
         reach = found and (DRY_SCAN, found[0])
     if trigger.get('judge') and len(rows) > DRY_JUDGE and (not reach or rows[DRY_JUDGE - 1]['occurred_at'] > reach[1]):
         reach = (DRY_JUDGE, rows[DRY_JUDGE - 1]['occurred_at'])
+    if not reach and account_ids:  # what is here starts later (a new mailbox brings in its last week): (0, its oldest)
+        kinds = list(trigger['kinds']) or ['-']
+        oldest = db.execute(f"SELECT min(occurred_at) FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
+                            f"({','.join('?' * len(kinds))}) AND deleted=0", (*account_ids, *kinds)).fetchone()[0]
+        if oldest and _when(oldest) > _when(since) + dt.timedelta(days=1):
+            reach = (0, oldest)
     return reach or None
 
 

@@ -31,6 +31,7 @@ import time
 from pathlib import Path
 
 import follow_ups
+import graph
 import i18n
 import locale_prefs
 import model_service
@@ -620,7 +621,12 @@ class RoutinesApp:
         except Exception as error:  # a run without the owner's voice beats no run
             LOG.error('routine voice error=%s', type(error).__name__)
             channels = []
-        memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels})
+        area = self.routine_run_area(run)
+        if area:  # a run a message started: the voice of where its messages came from only
+            own = {self.routine_voice_service(a) for a in self.routine_run_accounts(run)}
+            channels = [c for c in channels if c in own]
+        memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
+                                          **({'area': area, 'accounts': self.config.get('accounts', [])} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
         try:  # how the owner writes where it goes out (a first one: routine_draft_voice)
             voice = memory.text('voice', channels) if channels else ''
@@ -873,6 +879,7 @@ class RoutinesApp:
         newest = routines.newest_event(db) if rows else 0
         mine = [a['id'] for a in self.config.get('accounts', [])]
         return [r['id'] for r in rows if routine_triggers.of(r) and (routine_triggers.watch_of(r)['seen'] < newest
+                                                                       or not routine_triggers.watch_of(r).get('looked')  # its first look
                                                                        or routine_triggers.updated(db, routine_triggers.of(r), mine, routine_triggers.watch_of(r)))]
 
     def routine_watch(self, key):
@@ -915,19 +922,22 @@ class RoutinesApp:
         midnight = dt.datetime.combine(dt.date.fromisoformat(today), dt.time(), self.routines_tz()).astimezone(dt.timezone.utc).isoformat()
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            skipped = 0
+            skipped, spent = 0, False
             try:
                 for thread, group in routine_triggers.groups(matched):
-                    said = routines.fire(db, rid, thread, [r['id'] for r in group], stamp, midnight, routine_triggers.first_of(group))
+                    said = routines.fire(db, rid, thread, [r['id'] for r in group], stamp, midnight, routine_triggers.first_of(group),
+                                         watch.get('tokens', 0))
                     started = started or said == 'started'
-                    skipped += len(group) if said == 'full' else 0  # its runs for today used up: none starts, its messages are counted
+                    skipped += len(group) if said in ('full', 'spent') else 0  # used up for today: none starts, its messages are counted
+                    spent = spent or said == 'spent'
             except OwnerError:
                 return  # paused or stopped meanwhile
             # what the card says (full, skipped) is the stored one, as the owner may have raised the limit meanwhile
             now = routine_triggers.watch_of(db.execute('SELECT watch FROM routines WHERE id=?', (rid,)).fetchone())
-            watch.update(full=now.get('full', ''), skipped=now.get('skipped', 0))
+            watch.update(full=now.get('full', ''), skipped=now.get('skipped', 0), spent=now.get('spent', False))
             if skipped:
-                watch.update(full=today, skipped=(watch['skipped'] if watch['full'] == today else 0) + skipped)
+                watch.update(full=today, skipped=(watch['skipped'] if watch['full'] == today else 0) + skipped,
+                             spent=spent or (watch['spent'] and watch['full'] == today))
                 if watch.get('flood') != today:  # the runaway guard: said once a day
                     watch['flood'] = today
                     LOG.error('routine trigger used up its runs for today, the rest are left out')
@@ -979,9 +989,9 @@ class RoutinesApp:
                 routines.finish(db, run_id, 'failed', stamp, error='no_result')
                 return
             fired = routine_triggers.dry(matched)
-            # a busy inbox: the sample stopped short of DRY_DAYS, and says how far back it got
-            short = reach and i18n.t('Checked the last {} messages, back to {}', reach[0],
-                                     locale_prefs.day_text(timeutil.local_day(reach[1], tz=self.routines_tz()), weekday=False))
+            # a busy inbox (the sample stopped short of DRY_DAYS) or a new one (its messages start later): how far back it got
+            back = reach and locale_prefs.day_text(timeutil.local_day(reach[1], tz=self.routines_tz()), weekday=False)
+            short = reach and (i18n.t('Checked the last {} messages, back to {}', reach[0], back) if reach[0] else i18n.t('Checked back to {}', back))
             if not fired:
                 why = f"{i18n.t('Nothing would have started it')}. {short}" if short else \
                     i18n.t('Nothing in the last {} days would have started it', routine_triggers.DRY_DAYS)
@@ -1008,6 +1018,14 @@ class RoutinesApp:
         areas = {todo_areas.area_of_account(a) for a in mine if a.get('id') in found}
         return [a for a in mine if todo_areas.area_of_account(a) in areas]
 
+    def routine_run_area(self, run):
+        """The area (work or personal) of a run a message started, for what it learned (only that area's facts and
+        rules); None for any other run, which gets what holds everywhere."""
+        if not routines.run_events(run):
+            return None
+        sides = {graph.account_side(a) for a in self.routine_run_accounts(run)}
+        return sides.pop() if len(sides) == 1 else 'none'
+
     def routine_read_scope(self, args):
         """The account ids a read may see (events, related, read_around, filter_messages): in a run a message started
         (the plugin's host-bound _routine_session), only that message's area; None for any other caller."""
@@ -1029,7 +1047,8 @@ class RoutinesApp:
         return (f'It runs when something happens: "{trigger.get("when", "")}"'
                 + (f' ({trigger["if"]})' if trigger.get('if') else '')
                 + f'. These new messages started this run: read them first with assistant_signals events and event_ids {ids}. '
-                'Work on what they are about; the routine\'s words say what to do with it. Stay with the accounts listed here.')
+                'Work on what they are about; the routine\'s words say what to do with it. Stay with the accounts listed here; '
+                'graph and status are closed to this run.')
 
     def routine_settle(self, run):
         """An admitted turn: once it ended its report has finished the run; still running means it ended without one."""

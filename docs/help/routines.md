@@ -19,17 +19,21 @@ Without a time it runs at 8:00. The time is on your Machine's clock. Its first r
 
 A routine can also run when a message comes in. Start with "whenever", then what happens, a comma and what to do: "whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up". Add a condition with "only if": "whenever an invoice comes in, only if it is over 1,000, add it to my sheet".
 
-Its test run is a **Test against history**: it lists which messages of the past 14 days would have started it, and nothing runs. In a busy inbox it checks the latest few hundred and says how far back that got. **Test against history** on its card does it again. Its card says **When** and what happens, in place of a rhythm.
+Its test run is a **Test against history**: it lists which messages of the past 14 days would have started it, and nothing runs. In a busy inbox it checks the latest few hundred and says how far back that got; when your messages start later, like a newly connected mailbox, it says where they start. **Test against history** on its card does it again. Its card says **When** and what happens, in place of a rhythm.
 
 It looks at mail and chats unless your words name a service ("on Slack", "by email") or meetings ("a meeting invite"). Name an address or domain ("anyone at acme.com") to watch only those. Name a company, Work or Personal to stay in that area.
 
-It only looks at messages that come in after you add or resume it. It never runs for imported history, what a newly connected account brings in first, your own messages or anything The Machine made, like a routine's draft. Each run stays in the area of the messages that started it: it reads only that area's messages, and its drafts wait for you on a to-do like any routine's.
+It only looks at messages that come in after you add or resume it. It never runs for imported history, what a newly connected account brings in first, your own messages or anything The Machine made, like a routine's draft.
+
+Each run stays in the area of the messages that started it: it reads only that area's messages and uses only what The Machine learned there, and its drafts wait for you on a to-do like any routine's.
 
 Plain checks come first: the kind of message, who sent it, its area. Only when your words need judging, like "reports a bug", does a small AI model read the new messages, in batches and with a daily cap, so it stays cheap.
 
-Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A Slack direct message counts as one conversation; a channel goes by its threads. A customer's new reply in an Intercom conversation counts as a new message. A run that is still waiting takes the new messages along.
+Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A Slack direct message counts as one conversation; a channel goes by its threads. A customer's new reply in an Intercom conversation counts as a new message, and the small model reads that reply. A run that is still waiting takes the new messages along.
 
-Its card says how many runs it starts a day: up to 50 unless you pick another number. Change when has Runs a day: 20, 50, 100 or No limit. When the day's runs are used up, the card says Paused for today and counts the messages left out. Raise the limit starts it again right away. With No limit, the daily cap on messages the small model checks and your usage budget still apply.
+Its card says how many runs it starts a day: up to 50 unless you pick another number. Change when has Runs a day: 20, 50, 100 or No limit. When the day's runs are used up, the card says Paused for today and counts the messages left out. Raise the limit starts it again right away.
+
+With No limit, the daily cap on messages the small model checks and your usage budget still apply, and so does each routine's own daily usage budget: when that is used up, it is paused until tomorrow.
 
 **Change when** switches between a rhythm and "whenever ..." words. **Pause** stops it looking; after **Resume** it starts from what comes in next.
 

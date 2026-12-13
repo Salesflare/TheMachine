@@ -337,7 +337,7 @@ def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work
                 int(bool(work)), first_due(rule, anchor, at, now_local).isoformat() if state == 'on' and not trigger else None, origin,
                 stamp if state == 'on' else None, json.dumps(steps) if steps else None,
                 json.dumps(why) if why else None, json.dumps(trigger) if trigger else None,
-                json.dumps({'seen': newest_event(db)}) if trigger else None, stamp, stamp))
+                json.dumps(_from_now(db, {})) if trigger else None, stamp, stamp))
     return rid
 
 
@@ -356,10 +356,17 @@ def _due(row, now_local):
     return first_due(json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), row['at'], now_local).isoformat()
 
 
+def _from_now(db, watch):
+    """A watch that looks from now on: from the newest message, and with no last look yet, so its first look comes
+    right away (routines_app.routines_watch_due) and sets when it looked: what changed before that, while it was paused
+    or not there yet, never starts it."""
+    return {**watch, 'seen': newest_event(db), 'looked': None, 'replies': {}}
+
+
 def _watch_from_now(db, row):
     """A trigger routine added or resumed looks only at what comes in from now on (its watch, from the newest message)."""
     if routine_triggers.of(row):
-        db.execute('UPDATE routines SET watch=? WHERE id=?', (json.dumps({**routine_triggers.watch_of(row), 'seen': newest_event(db)}), row['id']))
+        db.execute('UPDATE routines SET watch=? WHERE id=?', (json.dumps(_from_now(db, routine_triggers.watch_of(row))), row['id']))
 
 
 def change_trigger(db, routine_id, trigger, stamp):
@@ -372,7 +379,7 @@ def change_trigger(db, routine_id, trigger, stamp):
     if old == trigger:
         return
     db.execute('UPDATE routines SET trigger=?,watch=?,rule=?,next_due=NULL,updated_at=? WHERE id=?',
-               (json.dumps(trigger), json.dumps({**routine_triggers.watch_of(row), 'seen': newest_event(db)}), json.dumps(routine_triggers.DAILY),
+               (json.dumps(trigger), json.dumps(_from_now(db, routine_triggers.watch_of(row))), json.dumps(routine_triggers.DAILY),
                 stamp, row['id']))
 
 
@@ -383,7 +390,7 @@ def set_cap(db, routine_id, cap, stamp):
     trigger = routine_triggers.of(row)
     if not trigger:
         raise OwnerError('Only a routine that runs when something happens has a daily limit')
-    watch = {**routine_triggers.watch_of(row), 'full': '', 'skipped': 0}
+    watch = {**routine_triggers.watch_of(row), 'full': '', 'skipped': 0, 'spent': False}
     db.execute('UPDATE routines SET trigger=?,watch=?,updated_at=? WHERE id=?',
                (json.dumps({**trigger, 'cap': routine_triggers.clean_cap(cap)}), json.dumps(watch), stamp, row['id']))
 
@@ -716,16 +723,18 @@ def _trigger_view(row, today=None):
         return None
     watch = routine_triggers.watch_of(row)
     return {'when': trigger['when'], 'if': trigger.get('if'), 'words': trigger.get('words') or '', 'areas': trigger.get('areas') or [],
-            'cap': routine_triggers.cap_of(trigger), 'full': watch.get('skipped', 0) if today and watch.get('full') == today else None}
+            'cap': routine_triggers.cap_of(trigger), 'full': watch.get('skipped', 0) if today and watch.get('full') == today else None,
+            'spent': bool(today and watch.get('full') == today and watch.get('spent'))}
 
 
 # --- runs a trigger starts (routine_triggers.py) ---------------------------------------------------------------------
 
-def fire(db, routine_id, key, event_ids, stamp, day_start, first=None):
+def fire(db, routine_id, key, event_ids, stamp, day_start, first=None, tokens=0):
     """A conversation's new matches for a trigger routine: 'started' (a run, period 'event:<conversation>:<first
     message>' or `first`, with its messages), 'joined' (they went with a run of that conversation that is still waiting), 'coalesced'
-    (that conversation started a run in the last COALESCE_HOURS) or 'full' (its runs for the day, routine_triggers.cap_of,
-    started since day_start, the owner's midnight: none starts)."""
+    (that conversation started a run in the last COALESCE_HOURS), 'full' (its runs for the day, routine_triggers.cap_of,
+    started since day_start, the owner's midnight: none starts) or 'spent' (its usage budget for the day,
+    routine_triggers.TOKENS_DAY, with `tokens` its small model's today)."""
     row = get(db, routine_id, ('on',))
     cap = routine_triggers.cap_of(routine_triggers.of(row))
     ids = [int(i) for i in event_ids][:routine_triggers.RUN_EVENTS]
@@ -739,9 +748,12 @@ def fire(db, routine_id, key, event_ids, stamp, day_start, first=None):
         return 'joined'
     if last:
         return 'coalesced'
-    if cap and db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
-                          (row['id'], day_start)).fetchone()[0] >= cap:
+    today = db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
+                       (row['id'], day_start)).fetchone()[0]
+    if cap and today >= cap:
         return 'full'
+    if tokens + (today + 1) * routine_triggers.RUN_TOKENS > routine_triggers.TOKENS_DAY:
+        return 'spent'  # its own usage budget for the day (tokens: its small model's today)
     run_id = begin(db, row['id'], mark[:-1] + (first or str(ids[0])), stamp)
     if not run_id:
         return 'coalesced'  # that message started a run before

@@ -3,7 +3,7 @@
 // A trigger routine's runs a day (routine_triggers.cap_of; 0: no limit), and once they are used up today, the messages
 // left out since and a way to raise it (Change when, its Runs a day)
 const rtCap=r=>{const g=r.trigger;if(!g)return'';if(g.full==null)return html`<p class="rt-cap">${g.cap?t('Up to {} runs a day',g.cap):t('No daily limit')}</p>`;
- return html`<p class="rt-cap rt-full"><span>${t('Paused for today: {} runs reached',g.cap)}${g.full?' · '+t('{} messages left out',g.full):''}</span> <button type="button" class="link" data-rt-do="cap">${t('Raise the limit')}</button></p>`};
+ return html`<p class="rt-cap rt-full"><span>${g.spent?t('Paused for today: its daily usage budget is used up'):t('Paused for today: {} runs reached',g.cap)}${g.full?' · '+t('{} messages left out',g.full):''}</span>${g.spent?'':html` <button type="button" class="link" data-rt-do="cap">${t('Raise the limit')}</button>`}</p>`};
 const rtCapPick=g=>{const caps=[20,50,100,0];if(!caps.includes(g.cap))caps.splice(caps.findIndex(c=>!c||c>g.cap),0,g.cap);
  return html`<label class="rt-cap-pick"><span>${t('Runs a day')}</span><select name="cap">${caps.map(c=>html`<option value="${c}"${c===g.cap?html` selected`:''}>${c?String(c):t('No limit')}</option>`)}</select></label>`};
 // Someone else: the same people the server lets in (stay_in_touch.pickable): never Work, a colleague or a teammate's,

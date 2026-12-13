@@ -1097,6 +1097,7 @@
  "Check who gets an invite and tap again. Nothing was sent.": "Check who gets an invite and tap again. Nothing was sent.",
  "Check-in moved": "Check-in moved",
  "Checked": "Checked",
+ "Checked back to {}": "Checked back to {}",
  "Checked by your model. Change anything below.": "Checked by your model. Change anything below.",
  "Checked it against what was agreed": "Checked it against what was agreed",
  "Checked off: {}": "Checked off: {}",
@@ -4830,6 +4831,7 @@
  "Paused a routine": "Paused a routine",
  "Paused for a moment; it retries by itself.": "Paused for a moment; it retries by itself.",
  "Paused for the night, catches up at {}.": "Paused for the night, catches up at {}.",
+ "Paused for today: its daily usage budget is used up": "Paused for today: its daily usage budget is used up",
  "Paused for today: {} runs reached": {
   "one": "Paused for today: 1 run reached",
   "other": "Paused for today: {} runs reached"
@@ -7466,6 +7468,7 @@
  "This result is too large to preview": "This result is too large to preview",
  "This review is closed": "This review is closed",
  "This run reads only the accounts of the messages that started it: {}": "This run reads only the accounts of the messages that started it: {}",
+ "This run reads only the messages of its own area: use events and related with its accounts": "This run reads only the messages of its own area: use events and related with its accounts",
  "This send was held back. It retries.": "This send was held back. It retries.",
  "This service cannot save its settings": "This service cannot save its settings",
  "This service can’t save its settings: use": "This service can’t save its settings: use",
