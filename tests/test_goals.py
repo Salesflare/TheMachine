@@ -1,8 +1,9 @@
 """The owner's goals (goals.py, goals_app.py): off unless turned on, and then nothing runs, asks a model or shows; found
 only in the owner's own words, never someone else's, each area on its own; checked in code and by a second turn; asked
-about one step at a time, a day apart; added, edited, completed and removed by the owner on the dashboard only; used
-in code, never as words in a prompt (so never in a review's Fleet lines or a Connect the dots draft), never as a to-do;
-a No or a removal clears its words; one rare recap line for an important goal gone quiet. Made-up data, a stand-in model."""
+about one step at a time, a day apart on What I've learned, or all at once on the proposal's own quiet to-do, which
+closes by itself once answered; added, edited, completed and removed by the owner on the dashboard only; used in code,
+never as words in a prompt (so never in a review's Fleet lines or a Connect the dots draft); a No or a removal clears
+its words; one rare recap line for an important goal gone quiet. Made-up data, a stand-in model."""
 import datetime as dt
 import importlib.util
 import json
@@ -117,7 +118,7 @@ class Goals(unittest.TestCase):
             self.assertIn('The marathon in April is my first', [e['quote'] for e in kept])
             self.assertTrue(all(e['event_id'] for e in kept))
             self.assertEqual(len({e['day'] for e in kept}), 2)
-            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # never a to-do
+            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # a run makes no to-do (goals_step does)
         self.assertTrue(all(FRIEND not in p for p in self.prompts))  # someone else's message never goes in
 
     def test_someone_elses_words_are_never_the_owners_goal(self):
@@ -208,6 +209,81 @@ class Goals(unittest.TestCase):
         self.assertEqual(self.run_once(NOW + dt.timedelta(days=8)), 0)  # never proposed again
         self.assertTrue(all('first marathon in April' not in p for p in self.prompts[asked:]))  # nor sent to the model
         self.assertEqual([g['status'] for g in self.rows()], ['declined'])
+
+    def goal_todos(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM suggestions WHERE dedupe_key LIKE 'goal:%' ORDER BY created_at")]
+
+    def test_a_proposal_is_one_quiet_todo_in_its_area_answered_on_it(self):
+        from machine import todo_kinds
+        self.labels['personal'] = self.marathon
+        self.run_once()
+        gid = self.rows()[0]['id']
+        self.assertEqual(self.app.goals_todos(), 1)
+        self.assertEqual(self.app.goals_todos(), 0)  # made once
+        [s] = self.goal_todos()
+        self.assertEqual(s['title'], 'Is this a goal of yours?')  # its words only in its box, read live
+        self.assertEqual(s['area'], 'personal')
+        with self.store.connect() as db:
+            self.assertTrue(todo_kinds.quiet(db, s['id']))  # it waits in the list, never a buzz
+            self.assertIsNotNone(todo_kinds.refused(db, s['id']))  # no Do it: it is answered on the to-do
+            shown = todo_kinds.views(db, s['id'], [])['goal']
+            [kind] = [r[0] for r in db.execute('SELECT e.kind FROM events e JOIN json_each(?) j ON e.id=j.value', (s['event_ids'],))]
+        self.assertEqual(kind, 'goal.proposal')  # its own signal: the chat or thread it was found in never reads onto it
+        self.assertEqual((shown['id'], shown['text'], shown['step']), (gid, 'Run a first marathon in April', 'active'))
+        self.assertIn('The marathon in April is my first', shown['quotes'])  # read live from goal_evidence, never copied
+        self.assertNotIn('marathon', s['body'] + s['title'])
+        # Edit: their words, then Yes; the next questions come right away on the to-do, with no day between
+        self.app.goal_action('goal_answer', {'id': gid, 'step': 'active', 'value': 'yes', 'text': 'Run the April marathon under 4 hours'}, True)
+        with self.store.connect() as db:
+            shown = todo_kinds.views(db, s['id'], [])['goal']
+        self.assertEqual((shown['text'], shown['step']), ('Run the April marathon under 4 hours', 'importance'))
+        self.assertEqual(self.goal_todos()[0]['status'], 'pending')
+        self.app.goal_action('goal_answer', {'id': gid, 'step': 'importance', 'value': 'high'}, True)
+        self.app.goal_action('goal_answer', {'id': gid, 'step': 'success', 'value': ''}, True)
+        self.assertEqual(self.goal_todos()[0]['status'], 'completed')  # the questions are over: it closes by itself
+        self.assertEqual(self.app.goals_view()['items'][0]['text'], 'Run the April marathon under 4 hours')
+
+    def test_not_a_goal_or_an_answer_on_what_ive_learned_closes_it_and_not_needed_keeps_the_question(self):
+        self.labels['personal'] = self.marathon
+        self.run_once()
+        gid = self.rows()[0]['id']
+        self.app.goals_todos()
+        self.app.goal_action('goal_answer', {'id': gid, 'step': 'active', 'value': 'no'}, True)  # Not a goal
+        self.assertEqual(self.goal_todos()[0]['status'], 'completed')
+        self.assertEqual(self.rows()[0]['status'], 'declined')
+        with self.store.connect() as db:  # a second proposal: the owner closes its to-do without answering
+            db.execute("INSERT INTO goals(text,area,status,step,source,created_at,updated_at) VALUES('Learn Spanish','personal','proposed','active','found','x','x')")
+            other = db.execute("SELECT id FROM goals WHERE text='Learn Spanish'").fetchone()[0]
+            event = db.execute("SELECT id FROM events WHERE kind='gmail.message' AND account_id='p' LIMIT 1").fetchone()[0]
+            db.execute('INSERT INTO goal_evidence(goal_id,event_id,quote,day) VALUES(?,?,?,?)', (other, event, 'Spanish', '2026-11-01'))
+        self.app.goals_todos()
+        sid = self.goal_todos()[-1]['id']
+        self.store.decide(sid, 'reject', '', 'dashboard-not-needed', 'dashboard')
+        self.assertEqual(self.app.goals_todos(), 0)  # never made again
+        timeutil.pin(NOW + dt.timedelta(days=1))  # one question a day there
+        self.assertEqual(self.app.goals_view()['ask']['id'], other)  # the question stays on What I've learned
+        self.app.goal_action('goal_answer', {'id': other, 'step': 'active', 'value': 'yes'}, True)
+        self.app.goal_action('goal_change', {'op': 'remove', 'id': other}, True)  # removed there: nothing left open
+        self.assertEqual([t['status'] for t in self.goal_todos()], ['completed', 'rejected'])
+
+    def test_a_goal_started_now_needs_one_message_and_a_photos_words_are_never_quoted(self):
+        import whatsapp_images
+        self.mail('p', 'Starting a pottery course next week, booked ten Tuesday classes.', days=1)
+        self.mail('p', 'Look at this one\n\n' + whatsapp_images.MARK + '\nShows: A screenshot of a chat.\nText in it: I am learning to fly this year', days=2)
+
+        def started(texts):
+            return [{'kind': 'goal', 'text': 'Learn pottery', 'confidence': 3, 'start': True,
+                     'quotes': [{'source': self.source(texts, 'pottery'), 'quote': 'Starting a pottery course next week'}]},
+                    {'kind': 'goal', 'text': 'Learn to fly', 'confidence': 3, 'start': True,
+                     'quotes': [{'source': self.source(texts, 'Look at this one'), 'quote': 'I am learning to fly this year'}]}]
+        self.labels['personal'] = started
+        dropped = {}
+        self.app.goals_dropped = dropped
+        self.assertEqual(self.run_once(), 1)
+        self.assertEqual([g['text'] for g in self.rows()], ['Learn pottery'])
+        self.assertEqual(dropped.get('quote'), 1)  # a photo's text is context, never the owner's words
+        self.assertIn('Sent a photo that shows: A screenshot of a chat.', self.prompts[0] if 'personal side' in self.prompts[0] else self.prompts[1])
 
     def test_quotes_on_one_local_day_are_too_thin(self):
         def same_day(texts):

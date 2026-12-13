@@ -122,7 +122,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `missed_work_app.py` (`MissedWorkApp`): the weekly missed-work audit's background turn and the owner's label on a
     miss (`missed_work_label`).
   - `goals_app.py` (`GoalsApp`): the owner's goals, off by default (config `goals`): the weekly background run that
-    finds one to ask about and the owner's answers and changes (`goal_answer`, `goal_change`).
+    finds one to ask about, its own to-do (`goals_todos`, made by `goals.make_todos`), and the owner's answers and changes (`goal_answer`, `goal_change`).
   - `bring_in_app.py` (`BringInApp`): Bring these in: the daily background turn over OpenClaw's notes and the
     owner's ticks (`bring_in_decide`).
   - `history_notes_app.py` (`HistoryNotesApp`): Notes from your own messages: the background passes over what the

@@ -62,12 +62,18 @@ def ask(base, key, model, effort, prompt, spent, cap):
 
 
 def load(m, path, main):
-    """A store with the owner's mail and an App with goals on."""
-    accounts = [{'id': a['id'], 'service': 'gmail', 'boundary': a['boundary'], 'email': a['email']} for a in m['accounts']]
+    """A store with the owner's mail and WhatsApp chats, and an App with goals on."""
+    accounts = [{'id': a['id'], 'service': a.get('service', 'gmail'), 'boundary': a['boundary'], 'email': a.get('email', '')} for a in m['accounts']]
     email = {a['id']: a['email'].lower() for a in accounts}
     store = main.Store(path)
     store.accounts = accounts
     for n, x in enumerate(m['messages']):
+        at = (NOW - dt.timedelta(days=x['day'], hours=n % 5)).isoformat()
+        if 'chat' in x:  # a WhatsApp message in a chat with someone; from_me: the owner wrote it
+            meta = {'chat_id': 'c-' + x['chat'], 'chat_name': x['chat'], 'from_me': x['from_me'], 'message_id': x['key']}
+            store.commit_page(x['account'], {}, [{'account_id': x['account'], 'source_id': x['key'], 'kind': 'whatsapp.message', 'deleted': False,
+                                                  'occurred_at': at, 'title': x['chat'], 'body': x['body'], 'metadata': meta}])
+            continue
         sent = x['from'][1].lower() == email[x['account']]
         meta = {'from': f'{x["from"][0]} <{x["from"][1]}>', 'to': ', '.join(f'{t[0]} <{t[1]}>' for t in x['to']),
                 'thread_id': f't{n}', 'labels': ['SENT'] if sent else ['INBOX']}

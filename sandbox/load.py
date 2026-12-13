@@ -228,13 +228,18 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
 
 
 def load_goals(store, base):
-    """Goals (goals.py): one the weekly run found, waiting for its first question, and two the owner added and answered,
-    each written the way goals.py writes it."""
+    """Goals (goals.py): two the weekly run found, waiting for their first question, each on its own to-do too
+    (goals.make_todos), and two the owner added and answered, each written the way goals.py writes it."""
     import goals
     with store.connect() as db:
+        said = {area: db.execute('SELECT id FROM events WHERE account_id=? ORDER BY occurred_at DESC LIMIT 1', (account,)).fetchone()
+                for area, account in (('work', 'work-gmail'), ('personal', 'home-gmail'))}
         evidence = [{'quote': 'the partner program is my main thing this quarter', 'day': stamp(60 * 24 * 20, base)[:10]},
                     {'quote': 'still aiming to launch partners in March', 'day': stamp(60 * 24 * 6, base)[:10]}]
-        goals.propose(db, [{'area': 'work', 'text': 'Launch the partner program by March', 'evidence': evidence}], stamp(60 * 30, base))
+        start = [{'quote': 'starting to run twice a week, bought proper shoes', 'day': stamp(60 * 24, base)[:10]}]
+        for area, text, quotes in (('work', 'Launch the partner program by March', evidence), ('personal', 'Start running twice a week', start)):
+            goals.propose(db, [{'area': area, 'text': text, 'evidence': [dict(q, event_id=said[area] and said[area][0]) for q in quotes]}],
+                          stamp(60 * 30, base))
         at = stamp(60 * 24 * 30, base)
         for text, area, importance, success in (('Hire two account executives', 'work', 'high', 'Both signed by April'),
                                                 ('Run a first half marathon', 'personal', 'medium', '')):
@@ -242,6 +247,7 @@ def load_goals(store, base):
             goals.answer(db, goal_id, 'importance', importance, at)
             goals.answer(db, goal_id, 'success', success, at)
         db.commit()
+    goals.make_todos(store)
 
 
 def insert_events(db, events, base, analyzed=1):

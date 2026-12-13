@@ -122,6 +122,8 @@ KINDS = {
     'machine.fault': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.parked_fix': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.moved': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
+    # a goal proposal's to-do (goals_app.goals_todos): its own signal, so no chat or thread of the owner's reads onto it
+    'goal.proposal': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
 }
 
 # The kinds of message a to-do can send (a prepared action's `kind`), in the order the code lists them. A send kind's row:

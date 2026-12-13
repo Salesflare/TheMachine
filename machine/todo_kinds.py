@@ -76,6 +76,10 @@ KINDS = (
     # Reorders: Do it on the dashboard only (reorder_checkout), so the owner reviews and pays at the store.
     TodoKind('reorder', 'reorder', test='is_reorder', metas=False, table='reorder_todos', quiet=True, close_only=True,
              refused=lambda: i18n.t('Open it at the store from the to-do.')),
+    # A goal proposal (goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
+    # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).
+    TodoKind('goal', 'goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True,
+             refused=lambda: i18n.t('Answer it on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )

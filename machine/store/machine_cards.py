@@ -102,10 +102,10 @@ def parked_redo(db, suggestion_id):
 
 
 class MachineCardsStore:
-    def machine_card(self, account_id, kind, source_id, title, body, signal, metadata, digest=None, at=None, quiet=False):
+    def machine_card(self, account_id, kind, source_id, title, body, signal, metadata, digest=None, at=None, quiet=False, area=None):
         """A to-do of The Machine's own (an update's note, a problem in the computer's logs) with its signal, once per
         source_id: the signal is already read, so no review makes a second one. `quiet`: on the dashboard only, never
-        pushed or in a digest. Whether it is new."""
+        pushed or in a digest. `area`: 'work' or 'personal' when it belongs to one (a goal's question). Whether it is new."""
         stamp = now()
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -115,7 +115,8 @@ class MachineCardsStore:
                                  hashlib.sha256((digest or source_id).encode()).hexdigest(), stamp, *row_sides.event(db, account_id)))
             if not cursor.rowcount:
                 return False
-            card = self.suggest(source_id, title[:90], body[:699], [cursor.lastrowid], when='now', owner_step=True, _db=db)
+            card = self.suggest(source_id, title[:90], body[:699], [cursor.lastrowid], when='now', owner_step=True, _db=db,
+                                work=area == 'work', personal=area == 'personal')
             db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (card['id'],))  # no thread to read, nothing to plan
             if quiet:
                 db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL",

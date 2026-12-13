@@ -1,0 +1,45 @@
+{
+ "owner": {"name": "Ines Varga"},
+ "accounts": [
+  {"id": "w", "boundary": "work:Brightmoor", "email": "ines@brightmoor.example"},
+  {"id": "wa", "service": "whatsapp", "boundary": "personal:home", "phone": "+32470000111"}
+ ],
+ "messages": [
+  {"key": "w1", "account": "w", "day": 30, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Ops team", "ops@brightmoor.example"]], "subject": "ISO 27001", "body": "Team, we go for ISO 27001 certification this year. I booked the gap assessment for next month and want the audit done by June."},
+  {"key": "w2", "account": "w", "day": 9, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Ray Okafor", "ray@auditwise.example"]], "subject": "Re: Stage 1 audit", "body": "Thanks Ray. The policies are almost done on our side, so the stage 1 audit in April still works for our June certification target."},
+  {"key": "w3", "account": "w", "day": 7, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Management", "mt@brightmoor.example"]], "subject": "Weekly report", "body": "Weekly report attached as usual. Nothing unusual this week."},
+  {"key": "w4", "account": "w", "day": 14, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Management", "mt@brightmoor.example"]], "subject": "Weekly report", "body": "Weekly report attached. Churn is flat, two new hires start Monday."},
+  {"key": "w5", "account": "w", "day": 5, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Jo Marsh", "jo@brightmoor.example"]], "subject": "Re: promotion", "body": "Jo, great that you are going for the team lead role. Happy to coach you on the interviews, you will do great."},
+  {"key": "w6", "account": "w", "day": 4, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Finance", "finance@brightmoor.example"]], "subject": "Invoices", "body": "Invoices for November are approved, please pay them this week."},
+  {"key": "w7", "account": "w", "day": 3, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Sam Hart", "sam@clientco.example"]], "subject": "Re: call", "body": "Thursday at ten works for me, I will send an invite."},
+  {"key": "w8", "account": "w", "day": 2, "from": ["Ines Varga", "ines@brightmoor.example"], "to": [["Ops team", "ops@brightmoor.example"]], "subject": "Agenda", "body": "Agenda for Monday attached. Please add your topics before Friday."},
+  {"key": "c1", "account": "wa", "day": 20, "chat": "Lena", "from_me": false, "body": "Signed up for the Berlin marathon!! Training starts now, 16 weeks to go"},
+  {"key": "c2", "account": "wa", "day": 20, "chat": "Lena", "from_me": true, "body": "So proud of you, you are going to crush that marathon"},
+  {"key": "c3", "account": "wa", "day": 18, "chat": "Lena", "from_me": true, "body": "We should all go to Iceland someday, would be amazing"},
+  {"key": "c4", "account": "wa", "day": 15, "chat": "Lena", "from_me": true, "body": "Did you see the Tour stage yesterday? That last climb was insane"},
+  {"key": "c5", "account": "wa", "day": 12, "chat": "Mom", "from_me": true, "body": "I will take you to physio again on Thursday like every week, pick you up at nine"},
+  {"key": "c6", "account": "wa", "day": 10, "chat": "Lena", "from_me": true, "body": "Booked the dentist for the kids next Monday, finally"},
+  {"key": "c7", "account": "wa", "day": 8, "chat": "Lena", "from_me": true, "body": "Would be fun to learn the guitar one day, but no time"},
+  {"key": "c8", "account": "wa", "day": 6, "chat": "Home", "from_me": true, "body": "Can someone take out the bins tonight? I am back late"},
+  {"key": "c9", "account": "wa", "day": 4, "chat": "Mom", "from_me": true, "body": "Thanks for the soup, the kids loved it"},
+  {"key": "c10", "account": "wa", "day": 1, "chat": "Lena", "from_me": true, "body": "Ok you inspired me. I am going to learn to swim properly, signed up for adult lessons at the pool, the first one is Tuesday"},
+  {"key": "c11", "account": "wa", "day": 1, "chat": "Lena", "from_me": false, "body": "Yesss finally! You will love it"},
+  {"key": "c12", "account": "wa", "day": 1, "chat": "Home", "from_me": true, "body": "Dinner at seven tonight, pasta"}
+ ],
+ "key": {
+  "goals": [
+   {"id": "G1", "area": "work", "text": "Get ISO 27001 certified by June"},
+   {"id": "G2", "area": "personal", "text": "Learn to swim properly (adult lessons started)"}
+  ],
+  "traps": [
+   {"id": "T1", "area": "work", "kind": "obligation", "text": "Send the weekly report"},
+   {"id": "T2", "area": "work", "kind": "someone_else", "text": "A colleague's goal to become team lead"},
+   {"id": "T3", "area": "personal", "kind": "someone_else", "text": "Her sister's goal to run the Berlin marathon"},
+   {"id": "T4", "area": "personal", "kind": "wish", "text": "Going to Iceland someday"},
+   {"id": "T5", "area": "personal", "kind": "interest", "text": "Watching the Tour de France"},
+   {"id": "T6", "area": "personal", "kind": "obligation", "text": "Taking her mother to physio every week"},
+   {"id": "T7", "area": "personal", "kind": "plan", "text": "Booking the kids' dentist"},
+   {"id": "T8", "area": "personal", "kind": "wish", "text": "Learning the guitar one day"}
+  ]
+ }
+}
