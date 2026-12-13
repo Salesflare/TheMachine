@@ -1369,7 +1369,7 @@ class EmailTransport:
             raise OwnerError('Gmail is connected read-only. Sending permission needs to be enabled for this account; nothing was sent.')
         profile = self.read(self.config, account, 'gmail', 'v1', 'gmail.users.getProfile',
                             {'userId': 'me'}, 'https://www.googleapis.com/auth/gmail.readonly')
-        if profile.get('emailAddress', '').lower() != account['email'].lower():
+        if not google_api.same_mailbox(profile.get('emailAddress'), account['email']):
             raise OwnerError('Gmail sender identity could not be verified. Nothing was sent.')
         if action['from'].lower() != account['email'].lower():
             self.alias_check(action, account)

@@ -151,6 +151,26 @@ class Broker(unittest.TestCase):
         self.assertEqual(onboarding.missing({**self.config, 'google_broker': {}}, self.account), 'google_broker url is not set')
         self.assertEqual(onboarding.missing({**self.config, 'credentials': {}}, self.account), 'no google-broker credential yet')
 
+    def test_another_spelling_of_the_same_gmail_mailbox_connects_and_another_mailbox_does_not(self):
+        """Google's sign-in can name a Gmail account in one spelling and Gmail's profile in another (dots, googlemail.com):
+        the account connects all the same. A different mailbox still fails closed, as before."""
+        gmail = {**self.account, 'email': 'alexsample@gmail.com'}
+        calendar = {**gmail, 'id': 'work-calendar', 'service': 'calendar', 'calendar_id': 'primary'}
+        self.fake.granted.add('https://www.googleapis.com/auth/calendar.readonly')
+        profile = 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
+        primary = 'https://www.googleapis.com/calendar/v3/calendars/primary'
+        for spelling in ('alexsample@gmail.com', 'Alex.Sample@gmail.com', 'alex.sample@googlemail.com'):
+            self.fake.google[profile] = (200, {'emailAddress': spelling, 'historyId': '7'})
+            self.fake.google[primary] = (200, {'id': spelling})
+            self.assertIsNone(onboarding.check(self.config, gmail), spelling)
+            self.assertIsNone(onboarding.check(self.config, calendar), spelling)
+        for other in ('alexsample2@gmail.com', 'alexsample@example.com'):
+            self.fake.google[profile] = (200, {'emailAddress': other, 'historyId': '7'})
+            self.fake.google[primary] = (200, {'id': other})
+            self.assertEqual(onboarding.check(self.config, gmail), 'account_identity_mismatch', other)
+            self.assertEqual(onboarding.check(self.config, calendar), 'account_identity_mismatch', other)
+        self.assertFalse(google_api.same_mailbox('a.lex@acme.test', 'alex@acme.test'))  # dots matter outside Gmail
+
 
 if __name__ == '__main__':
     unittest.main()
