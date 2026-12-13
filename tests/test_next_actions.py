@@ -571,6 +571,21 @@ class ThreadSnoozes(unittest.TestCase):
         with self.assertLogs(machine_config.LOG,'ERROR'):self.app().thread_snooze_step(Down())
         row=self.snoozes()[0];self.assertEqual(row['status'],'snoozed');self.assertIsNotNone(row['retry_at'])
 
+    def test_a_snooze_for_a_removed_account_closes_and_the_next_one_still_wakes(self):
+        self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())
+        with self.store.connect() as db:
+            db.execute("UPDATE thread_snoozes SET status='snoozed',until='2000-01-01T00:00:00+00:00',created_at='2000-01-01T00:00:00+00:00'")
+            db.execute("INSERT INTO thread_snoozes(job_id,account_id,thread_id,until,status,created_at,updated_at) VALUES('gone','removed','old1','1999-01-01T00:00:00+00:00','snoozed','1999-01-01T00:00:00+00:00','1999-01-01T00:00:00+00:00')")
+        calls=[]
+        class Gmail:
+            def wake(self,account,thread):calls.append((account,thread));return 'returned'
+        app=self.app()
+        with self.assertNoLogs(machine_config.LOG,'ERROR'):app.thread_snooze_step(Gmail());app.thread_snooze_step(Gmail())
+        rows={r['job_id']:r for r in self.snoozes()}
+        self.assertEqual((rows['gone']['status'],rows['gone']['retry_at']),('account_removed',None))
+        self.assertEqual(calls,[('work','abc123')])  # never a call for the removed account's thread
+        self.assertEqual(sum(r['status']=='returned' for r in rows.values()),1)
+
     def test_outlook_down_for_a_moment_retries_without_an_error_report(self):
         # Graph answered 502 while a snoozed thread was due back: retried later, a warning, not a bug in the error reports.
         import urllib.error

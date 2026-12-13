@@ -741,6 +741,11 @@ class WorkersApp:
                     return
         if not row:return
         checking=next_actions.snooze_send_status(row['status'],row['account_id'],self.config.get('accounts',[]))=='confirming'
+        if not any(a['id']==row['account_id'] for a in self.config.get('accounts',[])):
+            # Its connection was removed: there is no mailbox left to move the thread in. Close it, so it stops retrying.
+            with self.store.connect() as db:
+                db.execute("UPDATE thread_snoozes SET status='account_removed',error=NULL,retry_at=NULL,updated_at=? WHERE job_id=?",(now(),row['job_id']))
+            return
         gmail=gmail or next_actions.ThreadSnooze(self.config,credential,gog_read)
         try:
             if row['status']=='restore':
