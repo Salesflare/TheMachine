@@ -1232,6 +1232,9 @@ class FactsStore:
         if settings and about:
             try:
                 ranked = self.facts_ranked(embeddings.document(asked.get('title') or '', asked.get('text') or ''), facts, settings)
+            except embeddings.EmbeddingError as error:
+                if str(error) not in embeddings.PREPARATION_SKIPS:
+                    (LOG.info if embeddings.waiting(error) else LOG.error)('fact ranking error=%s', error)
             except Exception as error:  # the embedding server is down: those that share its words, then those that count most
                 LOG.error('fact ranking error=%s', type(error).__name__)
         said, shared = {}, {}

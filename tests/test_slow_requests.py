@@ -1,4 +1,5 @@
 import http.client
+from contextlib import closing
 import json
 import tempfile
 import threading
@@ -80,6 +81,36 @@ class SlowRequests(unittest.TestCase):
         with patch.object(a.App, 'action', return_value={'ok': True}), patch.object(a.LOG, 'warning') as warning:
             self.assertEqual(self.post(port, 'notify_active', {}), 200)
         self.assertFalse([c for c in warning.call_args_list if 'slow request' in str(c)])
+
+    def test_warm_status_never_queues_behind_the_database_watch(self):
+        from machine import timing
+        port = self.serve()
+        headers = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'}
+
+        def poll():
+            with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=3)) as conn:
+                conn.request('GET', '/api/status', headers=headers)
+                return json.load(conn.getresponse())
+
+        before = poll()
+        self.assertTrue(timing.aside_settled())
+        seen, release = threading.Event(), threading.Event()
+        mark = self.app.status_mark
+
+        def hold_mark(*args):
+            seen.set()
+            release.wait(8)
+            return mark(*args)
+
+        with patch.object(self.app, 'status_mark', side_effect=hold_mark):
+            try:
+                self.assertEqual(poll()['suggestions'], before['suggestions'])
+                self.assertTrue(seen.wait(5), 'the refresh checks the mark on the side')
+                # Another tab opens while that check holds the condition, before the refresh even reaches the build.
+                self.assertEqual(poll()['suggestions'], before['suggestions'])
+            finally:
+                release.set()
+                self.assertTrue(timing.aside_settled())
 
     def test_a_request_reads_the_fleet_directory_once(self):
         """The Fleet tab asked for the Fleet directory some 400 times per answer, a database connection each (db_connections
