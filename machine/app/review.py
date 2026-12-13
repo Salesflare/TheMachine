@@ -63,7 +63,7 @@ import notify
 import shared_graph
 from machine import night_pause
 from machine import todo_states
-from machine.app import review_status
+from machine.app import review_loop, review_status
 from timeutil import now
 from machine.owner_error import OwnerError
 import timeutil
@@ -521,6 +521,10 @@ class ReviewApp:
                     retry = min(retry, settings.get('retry_seconds', 60))
                 if failed and last and model_check.recovered_since(db, last['finished_at']):
                     retry = 0
+                # The same claim resumed again after runs that ended ok without finishing it backs off by its attempts
+                # (machine/app/review_loop.py): a minute apart, it was resumed about 35 times an hour
+                if recovery and not failed:
+                    retry = review_loop.resume_gap(active['attempts'], settings)
                 # The first review digs on (first_dig): its next batch right away, after a failure within the backoff above
                 dig = None if recovery else self.first_dig(db, stamp)
                 dig = dig if dig and 'left' in dig else None
@@ -567,6 +571,12 @@ class ReviewApp:
                 self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True)
                 review_pause.note(db, self.review_paused)  # for a hosted Machine's stall alert
                 if self.review_paused:
+                    return None
+                # A ceiling on regular runs an hour, whatever made them run (review_loop.py): an ERROR once an hour
+                if not quick and not dig and not asked and review_loop.over_cap(db, stamp, settings):
+                    if time.time() - getattr(self, 'review_cap_noted', 0) >= 3600:
+                        self.review_cap_noted = time.time()
+                        review_loop.report(db, 'cap', 'reviews an hour reached the cap, next review waits', 'review_step', self.store.code_version)
                     return None
                 if quick:
                     run = {'run_id': uuid.uuid4().hex, 'status': 'starting', 'started_at': now(), 'attempts': 0}
@@ -759,6 +769,10 @@ class ReviewApp:
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""
         self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
 
+    def review_loop_noted(self, kind, message, function):
+        with self.store.connect() as db:
+            review_loop.report(db, kind, message, function, self.store.code_version)
+
     def review_read(self, read, default, notes):
         """What a run's end reads to decide (the AI's health, a split, a count), or `default` when the read fails: a
         read never keeps the run's end from being saved. Its failure is noted (review_note_failed)."""
@@ -836,8 +850,14 @@ class ReviewApp:
                 # Only while the AI answers its check: a failure while it doesn't (a sign-in gone) is the AI's, not the batch's.
                 reason = receipt.get('reason') if receipt.get('reason') in REVIEW_REASONS else None
                 on_batch = status != 'ok' and review_split.batch_failure(error, reason) and self.review_read(lambda: model_check.answering(db), False, notes)
-                db.execute("UPDATE analyses SET status='retryable',last_error=coalesce(last_error,'run_interrupted'),error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
-                           (now(), int(on_batch), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
+                # A run that ended ok with its claim unfinished (an agent turn that never got to finish_analysis): the same
+                # batch would be reviewed again. A failure on the batch, marked so its next batched run defers what only an
+                # agent turn could read (batch_read), and an ERROR (review_loop.py)
+                unfinished = status == 'ok' and bool(self.review_read(lambda: review_loop.unfinished_claim(db, run['run_id']), None, notes))
+                db.execute("UPDATE analyses SET status='retryable',last_error=CASE WHEN ? THEN ? ELSE coalesce(last_error,'run_interrupted') END,error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
+                           (int(unfinished), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
+                if unfinished:
+                    notes.append(lambda: self.review_loop_noted('unfinished', 'review ended ok without finishing its batch, the batch goes again', 'review_end'))
                 if resumed:
                     notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':
