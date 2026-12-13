@@ -366,11 +366,26 @@ def change_trigger(db, routine_id, trigger, stamp):
     """Change when to something that happens (routine_triggers.read): it runs on what comes in from now on, no longer on
     a rhythm. The same trigger again keeps where it was."""
     row = get(db, routine_id, OWN)
-    if routine_triggers.of(row) == trigger:
+    old = routine_triggers.of(row) or {}
+    if 'cap' in old and 'cap' not in trigger:  # new words keep the runs a day the owner picked
+        trigger = {**trigger, 'cap': old['cap']}
+    if old == trigger:
         return
     db.execute('UPDATE routines SET trigger=?,watch=?,rule=?,next_due=NULL,updated_at=? WHERE id=?',
                (json.dumps(trigger), json.dumps({**routine_triggers.watch_of(row), 'seen': newest_event(db)}), json.dumps(routine_triggers.DAILY),
                 stamp, row['id']))
+
+
+def set_cap(db, routine_id, cap, stamp):
+    """Change when on a trigger routine: the runs it starts a day at most (0: no limit). Raised past what ran today, it
+    starts again at once."""
+    row = get(db, routine_id, OWN)
+    trigger = routine_triggers.of(row)
+    if not trigger:
+        raise OwnerError('Only a routine that runs when something happens has a daily limit')
+    watch = {**routine_triggers.watch_of(row), 'full': '', 'skipped': 0}
+    db.execute('UPDATE routines SET trigger=?,watch=?,updated_at=? WHERE id=?',
+               (json.dumps({**trigger, 'cap': routine_triggers.clean_cap(cap)}), json.dumps(watch), stamp, row['id']))
 
 
 def _words(instructions, steps=None):
@@ -668,8 +683,9 @@ def last_run(db, routine_id):
     return row[0] if row else None
 
 
-def view(db, states=LIVE):
-    """The Routines page: the owner's routines (or the suggestions), with their rhythm and last runs, newest first."""
+def view(db, states=LIVE, today=None):
+    """The Routines page: the owner's routines (or the suggestions), with their rhythm and last runs, newest first
+    (today: the owner's day, for a trigger's runs used up)."""
     out = []
     marks = ','.join('?' * len(states))
     for r in db.execute(f'SELECT * FROM routines WHERE state IN ({marks}) ORDER BY created_at', states).fetchall():
@@ -687,24 +703,31 @@ def view(db, states=LIVE):
                     'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'next_due': r['next_due'] if r['state'] == 'on' else None,
                     'origin': r['origin'], 'accepted_at': r['accepted_at'], 'old_job': r['old_job'], 'runs': runs, 'test': test,
                     'why': json.loads(r['why']) if r['why'] else None,
-                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r)})
+                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today)})
     return out
 
 
-def _trigger_view(row):
-    """What a trigger routine's card says about its trigger: what happens, its condition, the words to edit, the areas."""
+def _trigger_view(row, today=None):
+    """What a trigger routine's card says about its trigger: what happens, its condition, the words to edit, the areas,
+    its runs a day at most (cap, 0: no limit) and, once they are used up today (the owner's day), the messages left
+    out since (full)."""
     trigger = routine_triggers.of(row)
-    return {'when': trigger['when'], 'if': trigger.get('if'), 'words': trigger.get('words') or '', 'areas': trigger.get('areas') or []} if trigger else None
+    if not trigger:
+        return None
+    watch = routine_triggers.watch_of(row)
+    return {'when': trigger['when'], 'if': trigger.get('if'), 'words': trigger.get('words') or '', 'areas': trigger.get('areas') or [],
+            'cap': routine_triggers.cap_of(trigger), 'full': watch.get('skipped', 0) if today and watch.get('full') == today else None}
 
 
 # --- runs a trigger starts (routine_triggers.py) ---------------------------------------------------------------------
 
-def fire(db, routine_id, key, event_ids, stamp, flood_hours=24):
+def fire(db, routine_id, key, event_ids, stamp, day_start, first=None):
     """A conversation's new matches for a trigger routine: 'started' (a run, period 'event:<conversation>:<first
-    message>', with its messages), 'joined' (they went with a run of that conversation that is still waiting), 'coalesced'
-    (that conversation started a run in the last COALESCE_HOURS) or 'flood' (FIRES_DAY runs in 24 hours: the runaway
-    guard; none starts)."""
+    message>' or `first`, with its messages), 'joined' (they went with a run of that conversation that is still waiting), 'coalesced'
+    (that conversation started a run in the last COALESCE_HOURS) or 'full' (its runs for the day, routine_triggers.cap_of,
+    started since day_start, the owner's midnight: none starts)."""
     row = get(db, routine_id, ('on',))
+    cap = routine_triggers.cap_of(routine_triggers.of(row))
     ids = [int(i) for i in event_ids][:routine_triggers.RUN_EVENTS]
     mark = 'event:' + routine_triggers.key_hash(key) + ':%'
     since = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=routine_triggers.COALESCE_HOURS)).isoformat()
@@ -716,11 +739,10 @@ def fire(db, routine_id, key, event_ids, stamp, flood_hours=24):
         return 'joined'
     if last:
         return 'coalesced'
-    day = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=flood_hours)).isoformat()
-    if db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
-                  (row['id'], day)).fetchone()[0] >= routine_triggers.FIRES_DAY:
-        return 'flood'
-    run_id = begin(db, row['id'], mark[:-1] + str(ids[0]), stamp)
+    if cap and db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
+                          (row['id'], day_start)).fetchone()[0] >= cap:
+        return 'full'
+    run_id = begin(db, row['id'], mark[:-1] + (first or str(ids[0])), stamp)
     if not run_id:
         return 'coalesced'  # that message started a run before
     db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps(ids), run_id))

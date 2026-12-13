@@ -406,6 +406,13 @@ def load_routines(store, base):
         routines.report(db, test, f'Would have run 3 times in the last 14 days:\n- **{days[0]}** · CSV export hangs after the update\n'
                                   f'- **{days[1]}** · Calendar sync shows every meeting twice\n- **{days[2]}** · App closes right after sign-in',
                         stamp=stamp(19, base))
+        # and one whose runs for today are used up: Paused for today, the messages left out counted, Raise the limit
+        got = routine_triggers.read('Whenever an invoice comes in, add it to my expenses sheet')
+        bills = routines.create(db, got['instructions'], None, today, None, now, stamp(9 * 24 * 60, base), name='Invoices',
+                                trigger={**got['trigger'], 'cap': 20})
+        run_id = routines.begin(db, bills, 'event:sandbox:2', stamp(40, base))
+        routines.finish(db, run_id, 'ready', stamp(38, base), result='Added **Fernwave** invoice INV-2207 to the expenses sheet.')
+        routines.watched(db, bills, {'seen': routines.newest_event(db), 'day': today.isoformat(), 'full': today.isoformat(), 'skipped': 6})
         db.commit()
 
 

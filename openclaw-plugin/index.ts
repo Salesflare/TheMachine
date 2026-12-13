@@ -290,6 +290,10 @@ export default definePluginEntry({
           if (!/^agent:main:assistant-review-skills-[a-f0-9]{32}$/.test(key)) throw new Error('Only the Find my skills turn reports skills');
           args._skills_session = key;
         }
+        if (['events', 'related', 'read_around', 'filter_messages'].includes(params.action) && /^agent:main:assistant-review-routine-[a-f0-9]{32}$/.test(key)) {
+          // A routine's run that a message started reads only that message's area (RoutinesApp.routine_read_scope)
+          args._routine_session = key;  // host-bound, never model-supplied
+        }
         if (params.action === 'routine_result') {
           if (!/^agent:main:assistant-review-routine-[a-f0-9]{32}$/.test(key)) throw new Error('Only a routine’s own run reports its result');
           args._routine_session = key;

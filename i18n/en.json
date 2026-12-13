@@ -1101,6 +1101,7 @@
  "Checked it against what was agreed": "Checked it against what was agreed",
  "Checked off: {}": "Checked off: {}",
  "Checked open to-dos": "Checked open to-dos",
+ "Checked the last {} messages, back to {}": "Checked the last {} messages, back to {}",
  "Checked {}": "Checked {}",
  "Checked {} messages at {}": {
   "one": "Checked {} message at {}",
@@ -3797,6 +3798,7 @@
  "No common free time, 8:00 to 21:00.": "No common free time, 8:00 to 21:00.",
  "No completed conversations.": "No completed conversations.",
  "No conversations yet.": "No conversations yet.",
+ "No daily limit": "No daily limit",
  "No decisions yet.": "No decisions yet.",
  "No deliveries yet.": "No deliveries yet.",
  "No description.": "No description.",
@@ -3815,6 +3817,7 @@
  "No hosted Machine": "No hosted Machine",
  "No inboxes were harmed.": "No inboxes were harmed.",
  "No keyring password": "No keyring password",
+ "No limit": "No limit",
  "No link to the page yet": "No link to the page yet",
  "No list": "No list",
  "No listings on the search page": "No listings on the search page",
@@ -4201,6 +4204,7 @@
  "Nothing was sent: {}": "Nothing was sent: {}",
  "Nothing was uploaded": "Nothing was uploaded",
  "Nothing worth looking up this week": "Nothing worth looking up this week",
+ "Nothing would have started it": "Nothing would have started it",
  "Nothing yet.": "Nothing yet.",
  "Nothing yet. I learn it from your notes, edits and messages.": "Nothing yet. I learn it from your notes, edits and messages.",
  "Nothing yet. Tap Team or Only you on any thread in the Graph.": "Nothing yet. Tap Team or Only you on any thread in the Graph.",
@@ -4408,6 +4412,7 @@
  "Only a paired self-hosted Machine signs in this way": "Only a paired self-hosted Machine signs in this way",
  "Only a real owner-approved email can use the email transport": "Only a real owner-approved email can use the email transport",
  "Only a reply in an existing thread can be snoozed after sending": "Only a reply in an existing thread can be snoozed after sending",
+ "Only a routine that runs when something happens has a daily limit": "Only a routine that runs when something happens has a daily limit",
  "Only about": "Only about",
  "Only about, for {}: {}": "Only about, for {}: {}",
  "Only about…": "Only about…",
@@ -4825,6 +4830,10 @@
  "Paused a routine": "Paused a routine",
  "Paused for a moment; it retries by itself.": "Paused for a moment; it retries by itself.",
  "Paused for the night, catches up at {}.": "Paused for the night, catches up at {}.",
+ "Paused for today: {} runs reached": {
+  "one": "Paused for today: 1 run reached",
+  "other": "Paused for today: {} runs reached"
+ },
  "Payment failed: {}": "Payment failed: {}",
  "Payment for a subscription": "Payment for a subscription",
  "Payment is being retried": "Payment is being retried",
@@ -4925,6 +4934,7 @@
  "Pick how far back": "Pick how far back",
  "Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.": "Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.",
  "Pick how important it is": "Pick how important it is",
+ "Pick how many runs a day": "Pick how many runs a day",
  "Pick how often it repeats": "Pick how often it repeats",
  "Pick one": "Pick one",
  "Pick one friend": "Pick one friend",
@@ -5128,6 +5138,7 @@
  "Quieter lately: {}": "Quieter lately: {}",
  "Quietly judging your unread count.": "Quietly judging your unread count.",
  "RSS feed": "RSS feed",
+ "Raise the limit": "Raise the limit",
  "Raised hands": "Raised hands",
  "Ran a command": "Ran a command",
  "Ran {}, but {} stopped again. Ask in this to-do’s chat and The Machine looks into why.": "Ran {}, but {} stopped again. Ask in this to-do’s chat and The Machine looks into why.",
@@ -5623,6 +5634,7 @@
  "Running it now": "Running it now",
  "Running low on {}?": "Running low on {}?",
  "Running…": "Running…",
+ "Runs a day": "Runs a day",
  "Runs in Codex cloud, not on your computer.": "Runs in Codex cloud, not on your computer.",
  "Runs in your Claude session on {}.": "Runs in your Claude session on {}.",
  "Runs on": "Runs on",
@@ -7453,6 +7465,7 @@
  "This result is not linked to that task": "This result is not linked to that task",
  "This result is too large to preview": "This result is too large to preview",
  "This review is closed": "This review is closed",
+ "This run reads only the accounts of the messages that started it: {}": "This run reads only the accounts of the messages that started it: {}",
  "This send was held back. It retries.": "This send was held back. It retries.",
  "This service cannot save its settings": "This service cannot save its settings",
  "This service can’t save its settings: use": "This service can’t save its settings: use",
@@ -7787,6 +7800,10 @@
  "Up to {} choices": "Up to {} choices",
  "Up to {} fields each": "Up to {} fields each",
  "Up to {} rows at a time": "Up to {} rows at a time",
+ "Up to {} runs a day": {
+  "one": "Up to 1 run a day",
+  "other": "Up to {} runs a day"
+ },
  "Up to {} tags": "Up to {} tags",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "Up to {}, one per line. Leave empty for one link you send yourself.",
  "Update": "Update",
@@ -8119,6 +8136,7 @@
  "When {}": "When {}",
  "When:": "When:",
  "When: {}": "When: {}",
+ "Whenever an invoice comes in": "Whenever an invoice comes in",
  "Where": "Where",
  "Where (optional)": "Where (optional)",
  "Where Hand to Claude Code and Hand to Codex send a to-do.": "Where Hand to Claude Code and Hand to Codex send a to-do.",
@@ -8276,6 +8294,10 @@
  "Would have run {} times in the last {} days:": {
   "one": "Would have run once in the last {1} days:",
   "other": "Would have run {} times in the last {} days:"
+ },
+ "Would have run {} times:": {
+  "one": "Would have run once:",
+  "other": "Would have run {} times:"
  },
  "Would share: {}": "Would share: {}",
  "Write a follow-up": "Write a follow-up",
@@ -9535,6 +9557,10 @@
  },
  "{} messages being checked": "{} messages being checked",
  "{} messages checked": "{} messages checked",
+ "{} messages left out": {
+  "one": "1 message left out",
+  "other": "{} messages left out"
+ },
  "{} messages link to {}": {
   "one": "{} message links to {}",
   "other": "{} messages link to {}"

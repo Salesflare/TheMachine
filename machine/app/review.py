@@ -1175,6 +1175,11 @@ class ReviewApp:
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])
         selected = args.get('account_ids', [])
+        scope = self.routine_read_scope(args) if name in ('events', 'related') and args.get('_routine_session') else None
+        if scope is not None:  # a routine's run a message started: that message's area only, never "all"
+            accounts = [a for a in accounts if a in scope]
+            if selected in ('all', ['all']):
+                raise ValueError('This run reads only the accounts of the messages that started it: ' + json.dumps(accounts))
         if name in ('events', 'related') and selected in ('all', ['all']):
             selected = accounts  # search everything, asked for explicitly
         elif isinstance(selected, list):  # every account named, Browser history's left out (Talk and the CLI name them all)

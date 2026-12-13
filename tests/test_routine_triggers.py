@@ -47,6 +47,24 @@ class Words(unittest.TestCase):
             tr.read('whenever a bug comes in')
         self.assertEqual(tr.read('whenever a bug comes in', alone=True)['trigger']['when'], 'a bug comes in')
 
+    def test_a_slack_dm_is_one_conversation_and_a_channel_goes_by_threads(self):
+        def slack(i, kind, channel, ts, thread=None):
+            return {'id': i, 'account_id': 's', 'metadata': json.dumps({'conversation_type': kind, 'channel_id': channel,
+                                                                        'message_ts': ts, 'thread_ts': thread or ts})}
+        rows = [slack(1, 'dm', 'D1', '1.1'), slack(2, 'dm', 'D1', '2.1'), slack(3, 'group', 'G1', '3.1'), slack(4, 'group', 'G1', '4.1'),
+                slack(5, 'channel', 'C1', '5.1'), slack(6, 'channel', 'C1', '6.1'), slack(7, 'channel', 'C1', '7.1', thread='5.1')]
+        self.assertEqual([[r['id'] for r in g] for _, g in tr.groups(rows)], [[1, 2], [3, 4], [5, 7], [6]])
+
+    def test_a_number_with_separators_stays_one_number(self):
+        for words, cond in (('Whenever an invoice comes in, only if it is over 1,000, add it to my sheet', 'only if it is over 1,000'),
+                            ('Whenever an invoice comes in, only if it is over 1.000, add it to my sheet', 'only if it is over 1.000'),
+                            ('Whenever an invoice comes in, only if it is over 1 000, add it to my sheet', 'only if it is over 1 000'),
+                            ('Whenever an invoice comes in, only if it is over 12,500.50, add it to my sheet', 'only if it is over 12,500.50')):
+            got = tr.read(words)
+            self.assertEqual((got['trigger']['if'], got['instructions']), (cond, 'Add it to my sheet'), words)
+        help_example = tr.read('Whenever an invoice comes in, only if it is over 1,000, add it to my expenses sheet')
+        self.assertEqual(help_example['trigger']['if'], 'only if it is over 1,000')
+
     def test_areas_named(self):
         self.assertEqual(tr.read('Whenever someone emails me about work, note it', ACCOUNTS)['trigger']['areas'], ['work:acme.example'])
         self.assertEqual(tr.read(BUG, ACCOUNTS)['trigger']['areas'], [])
@@ -60,6 +78,8 @@ class Runs(unittest.TestCase):
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'timezone': 'Europe/Brussels',
                            'openclaw_state': self.temp.name + '/none.sqlite'}
         self.store.accounts = self.app.config['accounts']
+        with self.store.connect() as db:  # their first imports were in long ago: what comes now is live
+            db.executemany('INSERT INTO milestones(name,at) VALUES(?,?)', [('first_import:' + a['id'], '2000-01-01T00:00:00+00:00') for a in ACCOUNTS])
         self.paused, self.sent, self.asked = None, [], []
         for name, value in (('background_pause', lambda s, **k: self.paused), ('background_spaced', lambda s: True),
                             ('background_started', lambda s: None),
@@ -75,10 +95,10 @@ class Runs(unittest.TestCase):
         blocks = prompt.split('Messages:\n', 1)[1].split('\n[')
         return json.dumps({'match': [int(b.strip('[').split(']')[0]) for b in blocks if 'bug' in b.lower()]})
 
-    def mail(self, title, account='w', sender='Ann <ann@client.example>', thread=None, labels=('INBOX',), history=False, ago=5, **extra):
+    def mail(self, title, account='w', sender='Ann <ann@client.example>', thread=None, labels=('INBOX',), history=False, ago=5, state=None, **extra):
         self.n += 1
         at = (timeutil.clock() - dt.timedelta(minutes=ago)).isoformat()
-        self.store.commit_page(account, {}, [{'account_id': account, 'source_id': f'm{self.n}', 'kind': 'gmail.message', 'occurred_at': at,
+        self.store.commit_page(account, state or {}, [{'account_id': account, 'source_id': f'm{self.n}', 'kind': 'gmail.message', 'occurred_at': at,
                                               'title': title, 'body': title + '.', 'deleted': False,
                                               'metadata': {'from': sender, 'labels': list(labels), 'thread_id': thread or f't{self.n}', **extra}}],
                                history=history)
@@ -119,7 +139,43 @@ class Runs(unittest.TestCase):
         self.step()  # nothing new: no model call
         self.assertEqual(len(self.asked), 1)
 
-    def test_a_waiting_run_takes_the_conversation_along(self):
+    def test_a_new_connections_first_import_never_starts_it(self):
+        rid = self.add()
+        self.app.config['accounts'].append({'id': 'n', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'})
+        self.mail('Bug: reported last week', account='n', ago=60 * 24 * 1, state={'mode': 'bootstrap', 'page_token': 'x'})
+        self.mail('Bug: reported today', account='n', state={'mode': 'incremental'})  # its last page: the import is in
+        self.step()
+        self.assertEqual(self.runs(rid), [])
+        self.mail('Bug: a new one', account='n')
+        self.step()
+        self.assertEqual(len(self.runs(rid)), 1)
+
+    def test_a_customers_reply_in_an_intercom_conversation_starts_it(self):
+        self.app.config['accounts'].append({'id': 'i', 'service': 'intercom', 'workspace_id': 'ws', 'boundary': 'work:acme.example'})
+        with self.store.connect() as db:
+            db.execute('INSERT INTO milestones(name,at) VALUES(?,?)', ('first_import:i', '2000-01-01T00:00:00+00:00'))
+        clock = int(timeutil.clock().timestamp())
+
+        def conversation(body, customer_at):
+            self.store.commit_page('i', {}, [{'account_id': 'i', 'source_id': 'c1', 'kind': 'intercom.conversation',
+                                              'occurred_at': timeutil.clock().isoformat(), 'title': 'Support conversation', 'body': body,
+                                              'deleted': False, 'metadata': {'conversation_id': 'c1', 'customer_at': customer_at,
+                                                                             'from': 'ann@client.example'}}])
+        rid = self.add()
+        self.mail('Lunch?')  # a look, so the next ones know when it last looked
+        conversation('How do I log in?', clock - 600)
+        self.step()
+        self.assertEqual(self.runs(rid), [])
+        conversation('How do I log in?\nAnn: now I found a bug in the export', clock - 60)  # the same row, updated in place
+        self.step()
+        runs = self.runs(rid)
+        self.assertEqual(len(runs), 1)
+        self.assertTrue(runs[0]['period'].endswith(f'.{clock - 60}'))
+        asked = len(self.asked)
+        conversation('How do I log in?\nAnn: now I found a bug in the export\nTeam: thanks, looking', clock - 60)  # a teammate's reply
+        self.step()
+        self.assertEqual((len(self.runs(rid)), len(self.asked)), (1, asked))  # no new message: not judged again
+
         rid = self.add()
         self.paused = 'usage'  # runs wait, and nothing is judged while the budget holds it
         self.mail('Bug: login loops', thread='bug-2')
@@ -148,15 +204,32 @@ class Runs(unittest.TestCase):
         self.step()
         self.assertEqual(self.runs(rid), [])
 
-    def test_the_runaway_guard_logs_an_error(self):
+    def test_its_runs_a_day_are_capped_and_the_card_says_so(self):
         rid = self.add()
-        with patch.object(tr, 'FIRES_DAY', 2):
-            for n in range(4):
-                self.mail(f'Bug number {n}')
-            with self.assertLogs('personal-assistant', 'ERROR') as said:
-                self.step()
+        card = lambda: next(r for r in self.app.routines_view()['routines'] if r['id'] == rid)['trigger']
+        self.assertEqual((card()['cap'], card()['full']), (tr.CAP, None))  # Up to 50 runs a day
+        self.app.action('routine_when', {'id': rid, 'words': '', 'cap': 2}, owner_dashboard=True)
+        self.assertEqual(card()['cap'], 2)
+        for n in range(5):
+            self.mail(f'Bug number {n}')
+        with self.assertLogs('personal-assistant', 'ERROR') as said:
+            self.step()
         self.assertEqual(len(self.runs(rid)), 2)
-        self.assertIn('too many runs', ' '.join(said.output))
+        self.assertIn('used up its runs', ' '.join(said.output))
+        self.assertEqual(card()['full'], 3)  # Paused for today: 2 runs reached · 3 messages left out
+        self.mail('Bug number 5')
+        with self.assertNoLogs('personal-assistant', 'ERROR'):  # said once a day
+            self.step()
+        self.assertEqual(card()['full'], 4)
+        self.app.action('routine_when', {'id': rid, 'words': 'whenever a customer reports a bug or a crash'}, owner_dashboard=True)
+        self.assertEqual(card()['cap'], 2)  # new words keep the limit
+        self.app.action('routine_when', {'id': rid, 'words': '', 'cap': 0}, owner_dashboard=True)  # No limit: it runs again at once
+        self.assertEqual((card()['cap'], card()['full']), (0, None))
+        self.mail('Bug number 6')
+        self.step()
+        self.assertEqual(len(self.runs(rid)), 3)
+        with self.assertRaises(Exception):
+            self.app.action('routine_when', {'id': rid, 'words': '', 'cap': -1}, owner_dashboard=True)
 
     def test_a_run_stays_in_the_area_of_its_messages(self):
         self.add()
@@ -165,6 +238,32 @@ class Runs(unittest.TestCase):
         message = self.sent[-1]['message']
         self.assertIn('p (gmail', message)
         self.assertNotIn('w (gmail', message)
+
+    def test_a_run_reads_only_the_area_of_its_messages(self):
+        rid = self.add()
+        self.mail('Bug: the work export fails', thread='w-1')
+        self.step()
+        work = self.runs(rid)[0]
+        with self.store.connect() as db:
+            db.execute("UPDATE routine_runs SET state='ready',result='WORK-ONLY result' WHERE id=?", (work['id'],))
+        self.mail('Bug in the school app', account='p', thread='p-1')
+        self.step()
+        mine = [r for r in self.runs(rid) if r['id'] != work['id']][0]
+        self.assertNotIn('WORK-ONLY', self.sent[-1]['message'])  # never the last result of another area
+        session = {'_routine_session': 'agent:main:assistant-review-routine-' + mine['id']}
+        with self.assertRaisesRegex(ValueError, 'only the accounts'):
+            self.app.events_action('events', {'account_ids': ['all'], **session})
+        with self.assertRaises(ValueError):
+            self.app.events_action('events', {'account_ids': ['w'], **session})
+        rows = self.app.events_action('events', {'account_ids': ['p', 'w'], **session})['events']
+        self.assertTrue(rows)
+        self.assertNotIn('work export', json.dumps(rows))
+        with self.assertRaisesRegex(ValueError, 'only the accounts'):
+            self.app.read_accounts({'account_ids': ['all'], **session})
+        with self.assertRaises(ValueError):
+            self.app.read_accounts({'account_ids': ['w'], **session})
+        self.assertEqual(self.app.read_accounts({'account_ids': ['p'], **session})[0], ['p'])
+        self.assertEqual(len(self.app.events_action('events', {'account_ids': ['all']})['events']), 2)  # the owner's own reads: everything
 
     def test_paused_it_skips_what_came_in_meanwhile(self):
         rid = self.add()
@@ -214,6 +313,17 @@ class Runs(unittest.TestCase):
         self.step()
         runs = self.runs(rid)
         self.assertEqual([r['period'][:5] for r in runs], ['test:'])
+
+    def test_test_against_history_says_how_far_back_a_busy_inbox_got(self):
+        for days in (1, 2, 3, 4, 5):
+            self.mail(f'Bug number {days}', ago=60 * 24 * days)
+        with patch.object(tr, 'DRY_SCAN', 3):
+            self.app.action('routine_try', {'words': BUG}, owner_dashboard=True)
+            self.step()
+        result = self.app.routines_view()['trying'][0]['test']['result']
+        self.assertTrue(result.startswith('Checked the last 3 messages, back to '), result)
+        self.assertIn('Would have run 3 times:', result)
+        self.assertNotIn('Bug number 4', result)
 
 
 if __name__ == '__main__':

@@ -26,7 +26,7 @@ const rtRows=s=>String(s||'').split('\n').reduce((n,l)=>n+(l.trim()?Math.ceil(l.
 function rtBody(r,inner,rows,always){const key='rt-'+r.id,fold=always||rows>3,open=expandedBodies.has(key);
  return html`<div class="rt-body${fold&&!open?html` clamp`:''}"${always?'':html` data-clamp="${key}"`}>${inner}</div>${fold?html`<button type="button" class="more" data-more="${key}" aria-expanded="${open}">${t(open?'Show less':'Show more')}</button>`:''}`}
 function rtCard(r){const [last,...older]=r.runs,paused=r.state==='paused',what=r.instructions!==r.name&&r.instructions;
- return html`<article class="rt${paused?html` paused`:''}" data-rt="${r.id}"><h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}</p>${what?html`<p class="rt-what rt-short">${what}</p>`:''}${r.interests?lazyIn('digest')?digestInterests(r):(lazyRun('digest',routinesRender),''):''}${r.touch?rtTouch(r.touch):''}${r.search?rtSearch(r):''}${rtStepLine(r)}${rtBody(r,html`${r.trigger&&r.test?rtRun(r.test,1):''}${last?rtRun(last):r.trigger&&r.test?'':html`<p class="rt-why">${t('No result yet.')}</p>`}${older.length?html`<details class="rt-earlier"><summary>${t('Earlier')}</summary>${older.map(x=>rtRun(x))}</details>`:''}`,last?1+rtRows(last.result||last.why):1,paused&&rtRows(last?.result||last?.why)>1)}
+ return html`<article class="rt${paused?html` paused`:''}" data-rt="${r.id}"><h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}</p>${r.trigger?lazyIn('rtmore')?rtCap(r):(lazyRun('rtmore',routinesRender),''):''}${what?html`<p class="rt-what rt-short">${what}</p>`:''}${r.interests?lazyIn('digest')?digestInterests(r):(lazyRun('digest',routinesRender),''):''}${r.touch?rtTouch(r.touch):''}${r.search?rtSearch(r):''}${rtStepLine(r)}${rtBody(r,html`${r.trigger&&r.test?rtRun(r.test,1):''}${last?rtRun(last):r.trigger&&r.test?'':html`<p class="rt-why">${t('No result yet.')}</p>`}${older.length?html`<details class="rt-earlier"><summary>${t('Earlier')}</summary>${older.map(x=>rtRun(x))}</details>`:''}`,last?1+rtRows(last.result||last.why):1,paused&&rtRows(last?.result||last?.why)>1)}
   ${r.old_job?html`<div class="rt-old"><p>${t('Turn off the old OpenClaw job?')}</p><button type="button" class="ghost" data-rt-old="off">${t('Turn it off')}</button><button type="button" class="quiet" data-rt-old="keep">${t('Keep it')}</button></div>`:''}
   <div class="actions">${paused?html`<button type="button" class="ghost" data-rt-do="resume">${t('Resume')}</button>`:r.trigger?html`<button type="button" class="ghost" data-rt-do="now"${r.test?.state==='running'?html` disabled`:''}>${t('Test against history')}</button>`:html`<button type="button" class="ghost" data-rt-do="now"${last?.state==='running'?html` disabled`:''}>${t('Run now')}</button>`}<details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}"><button type="button" data-rt-do="edit">${t('Edit')}</button><button type="button" data-rt-do="when">${t('Change when')}</button>${paused?'':html`<button type="button" data-rt-do="pause">${t('Pause')}</button>`}<button type="button" data-rt-do="steps">${t('Advanced: script steps')}</button><button type="button" class="danger" data-rt-do="stop">${t('Stop')}</button></div></details></div></article>`}
 // Stay in touch (stay_in_touch.py): who is in it, each with its remove, a few of the owner's close people to add, one
@@ -37,30 +37,8 @@ function rtTouch(x){const ppl=x.people||[],sg=x.suggested||[];
   rtFind?html`<div class="rt-touch-find" id="rt-touch-find" data-rt-own="touch"><input name="who" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="${t('A name or an address')}" aria-label="${t('Find someone')}"><ul class="nc-hits" id="rt-touch-hits" aria-live="polite"></ul></div>`:''}</div>`}
 async function rtTouchSet(args,b){const r=(routinesData?.routines||[]).find(x=>x.template==='touch');b.disabled=true;
  try{const res=await rtPost('touch_people',args);if(args.add)rtFind=null;if(r){r.touch=res.touch;routinesRender()}return true}catch(e){errCaught(e);toast(e.message,true);b.disabled=false;return false}}
-// Someone else: the same people the server lets in (stay_in_touch.pickable): never Work, a colleague or a teammate's,
-// nor someone only seen, as the suggested. The list is filled in place (rtFindPaint), so the field, and a phone's
-// keyboard, stay while results come. Enter adds the top one (the one coming, while it looks), Esc closes.
-// rtFind: {q, hits, seq, wait (a look still coming), enter, timer}
+// rtFind: {q, hits, seq, wait (a look still coming), enter, timer}, while Someone else is open (routines-more.js)
 let rtFind=null;
-const rtFindKeep=ppl=>n=>n.kind==='person'&&n.side!=='work'&&!n.colleague&&!n.owner&&!n.seen_only&&!ppl.some(p=>p.id===n.id);
-const rtTouchOf=()=>(routinesData?.routines||[]).find(x=>x.template==='touch')?.touch||{};
-function rtFindOpen(open){rtFind=open?{q:'',hits:null,seq:0,enter:false}:null;routinesRender();
- if(open){const i=$('#rt-touch-find input');i?.focus({preventScroll:true});rtFindShow()}else $('#routines-view [data-touch-find]')?.focus({preventScroll:true})}
-function rtFindPaint(){const ul=$('#rt-touch-hits'),f=rtFind;if(!ul||!f)return;setHTML(ul,f.q.length>=2&&f.hits?pickerFindRows(f.hits,t('No one outside work by that name')):'');rtFindShow()}
-// On a phone the keyboard covers the page's lower part and the top bar its top: the field and its results move into
-// what is left, the field first when they don't all fit
-function rtFindShow(){const box=$('#rt-touch-find'),vv=window.visualViewport;if(!box||!vv)return;const r=box.getBoundingClientRect(),bottom=vv.offsetTop+vv.height-8;
- let top=vv.offsetTop;for(let e=document.elementFromPoint(r.left+r.width/2,top+1);e&&e!==document.body;e=e.parentElement){const p=getComputedStyle(e).position;if(p==='fixed'||p==='sticky'){top=Math.max(top,e.getBoundingClientRect().bottom);break}}
- top+=8;const d=r.top<top?r.top-top:r.bottom>bottom?Math.min(r.bottom-bottom,r.top-top):0;if(d)(rtScroller($('#routines-view'))||window).scrollBy(0,d)}
-window.visualViewport?.addEventListener('resize',()=>{if(rtFind)rtFindShow()});
-function rtFindType(q){const f=rtFind;if(!f)return;f.q=q.trim();clearTimeout(f.timer);f.seq++;f.enter=false;if(f.q.length<2){f.hits=null;f.wait=false;rtFindPaint();return}
- f.wait=true;f.timer=setTimeout(async()=>{const seq=f.seq,want=f.q;let hits=[];try{hits=await pickerFind(want,rtFindKeep(rtTouchOf().people||[]))}catch(e){errCaught(e)}
-  if(rtFind!==f||seq!==f.seq)return;f.hits=hits;f.wait=false;rtFindPaint();if(f.enter){f.enter=false;rtFindPick(0)}},200)}
-function rtFindPick(i){const h=rtFind?.hits?.[i],b=$(`#rt-touch-hits [data-hit="${i}"]`);if(!h||!b)return;rtTouchSet({add:h.id},b).then(ok=>{if(ok)$('#routines-view [data-touch-find]')?.focus({preventScroll:true})})}
-$('#routines-view').addEventListener('input',e=>{if(e.target.closest('#rt-touch-find'))rtFindType(e.target.value)});
-$('#routines-view').addEventListener('keydown',e=>{if(!e.target.closest('#rt-touch-find')||e.isComposing||e.keyCode===229)return;
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();rtFindOpen(false);return}
- if(e.key!=='Enter')return;e.preventDefault();const f=rtFind;if(!f||f.q.length<2)return;if(f.wait)f.enter=true;else rtFindPick(0)});
 // What a suggestion from the owner's activity saw (routine_patterns.py), at the end of its rhythm line
 const RT_SEEN={ask:['Asked {} times in a row'],sent:['Sent {} times in a row'],mail:['{} senders every week'],slack:['About {} messages a week'],
  forward:['Forwarded {} mails to {} in {} weeks','n','to','weeks'],reply:['Answered the same request from {} {} times in a row','to','n']};
@@ -97,7 +75,7 @@ const rtSection=(name,label,cards,fine)=>html`<section class="rt-sec rt-${name}"
 function routinesRender(){const box=$('#routines-view'),list=routinesData?.routines;if(!box||!list)return;
  const form=rtForm&&rtPatch(box)&&rtForm.id;rtKeep(box,()=>rtFull(box,list,form));
  // Someone else's results, in a card drawn again
- if(rtFind&&!$('#rt-touch-hits')?.childElementCount)rtFindPaint();
+ if(rtFind&&lazyIn('rtmore')&&!$('#rt-touch-hits')?.childElementCount)rtFindPaint();
  rtReveal(box);rtLook(4000)}
 // A routine's link opened (rtWant, openRoutineLink in shell-page-head.js): that routine in view, marked for a moment. One
 // gone since says so.
@@ -172,17 +150,18 @@ const rtWordsIn=f=>[...f.elements].find(x=>x.matches('textarea,input:not(.rt-nam
 function rtOpen(card,kind,words,focus=true){const adv=kind==='steps';if(adv){kind='edit';focus='get'}const id=card.dataset.rt,r=[...routinesData.routines,...routinesData.suggested||[],...routinesData.trying||[]].find(x=>x.id===id),same=rtForm?.id===id&&rtForm.kind===kind,tried=rtForm?.id===id&&rtForm.tried,busy=r?.test?.state==='running';
  const steps=same&&rtForm.steps||rtStepsFlat(r?.steps),open=adv||(same?rtForm.open:!!(steps.get||steps.check));
  $('#routines-view .rt-form')?.remove();card.querySelector('.more-actions')?.removeAttribute('open');rtForm={id,kind,words:words??(kind==='when'?'':r?.instructions||''),name:same&&rtForm.name!=null?rtForm.name:r?.name||'',tried,steps,open};
- card.querySelector('.actions').insertAdjacentHTML('beforebegin',html`<form class="rt-form" data-rt-form="${kind}">${kind==='when'?html`<input autocomplete="off" placeholder="${t('Every weekday at 8')}" aria-label="${t('Change when')}">`:html`${kind!=='when'?html`<input class="rt-name" maxlength="80" autocomplete="off" spellcheck="true" autocapitalize="sentences" aria-label="${t('Name')}">`:''}<textarea class="rt-grow" rows="1" spellcheck="true" autocapitalize="sentences" aria-label="${t('Edit')}"></textarea>${open?rtStepsForm(steps,r?.recipe):''}`}${kind==='edit'&&tried&&r.test?rtRun(r.test,1):''}<p class="rt-form-acts">${kind==='change'?html`<button class="primary"${busy?html` disabled`:''}>${t('Try it')}</button>`:html`<button class="primary">${t('Save')}</button>${kind==='edit'&&r?.state!=='suggested'?html`<button type="button" class="ghost" data-rt-try${busy?html` disabled`:''}>${t('Try it')}</button>`:''}`}<button type="button" class="quiet" data-rt-cancel>${t('Cancel')}</button>${kind==='edit'&&r?.edited?html`<button type="button" class="quiet rt-back" data-rt-back>${t('Back to the template')}</button>`:''}</p></form>`.s);
- const fm=card.querySelector('.rt-form'),x=rtWordsIn(fm),nm=fm.querySelector('.rt-name');x.value=rtForm.words;if(nm)nm.value=rtForm.name;if(kind!=='when')rtGrow(x);if(focus){const y=card.querySelector(`.rt-form [data-step="${focus}"]`)||x;y.focus({preventScroll:true});y.setSelectionRange?.(y.value.length,y.value.length)}}
+ card.querySelector('.actions').insertAdjacentHTML('beforebegin',html`<form class="rt-form" data-rt-form="${kind}">${kind==='when'?html`<input autocomplete="off" placeholder="${t(r?.trigger?'Whenever an invoice comes in':'Every weekday at 8')}" aria-label="${t('Change when')}">${r?.trigger&&lazyIn('rtmore')?rtCapPick(r.trigger):''}`:html`${kind!=='when'?html`<input class="rt-name" maxlength="80" autocomplete="off" spellcheck="true" autocapitalize="sentences" aria-label="${t('Name')}">`:''}<textarea class="rt-grow" rows="1" spellcheck="true" autocapitalize="sentences" aria-label="${t('Edit')}"></textarea>${open?rtStepsForm(steps,r?.recipe):''}`}${kind==='edit'&&tried&&r.test?rtRun(r.test,1):''}<p class="rt-form-acts">${kind==='change'?html`<button class="primary"${busy?html` disabled`:''}>${t('Try it')}</button>`:html`<button class="primary">${t('Save')}</button>${kind==='edit'&&r?.state!=='suggested'?html`<button type="button" class="ghost" data-rt-try${busy?html` disabled`:''}>${t('Try it')}</button>`:''}`}<button type="button" class="quiet" data-rt-cancel>${t('Cancel')}</button>${kind==='edit'&&r?.edited?html`<button type="button" class="quiet rt-back" data-rt-back>${t('Back to the template')}</button>`:''}</p></form>`.s);
+ const fm=card.querySelector('.rt-form'),x=rtWordsIn(fm),nm=fm.querySelector('.rt-name');x.value=rtForm.words;if(nm)nm.value=rtForm.name;if(kind!=='when')rtGrow(x);if(focus){const y=card.querySelector(focus==='cap'?'.rt-form select[name="cap"]':`.rt-form [data-step="${focus}"]`)||x;y.focus({preventScroll:true});y.setSelectionRange?.(y.value.length,y.value.length)}}
 function rtShut(back){const f=$('#routines-view .rt-form');rtForm=null;if(!f)return;const id=f.closest('[data-rt]')?.dataset.rt;f.remove();if(rtStale)routinesRender();
  if(back)$(`#routines-view [data-rt="${id}"] .more-actions>summary`)?.focus({preventScroll:true})}
 // Not while it saves: it went from under the pointer and the click missed
-document.addEventListener('pointerdown',e=>{const f=$('#routines-view .rt-form');if(f&&!f.dataset.rtSave&&!f.contains(e.target)&&matchMedia('(pointer:fine)').matches&&!e.target.closest?.('[data-rt-do="edit"],[data-rt-do="when"],[data-rt-do="change"],[data-rt-do="steps"]'))rtShut()});
-$('#routines-view').addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('[data-rt-own]')){rtSearchSave(e.target);return}const f=e.target,input=rtWordsIn(f),words=input.value.trim(),b=f.querySelector('.primary'),steps=rtStepsOf(f);if(!words&&!steps?.get)return;
+document.addEventListener('pointerdown',e=>{const f=$('#routines-view .rt-form');if(f&&!f.dataset.rtSave&&!f.contains(e.target)&&matchMedia('(pointer:fine)').matches&&!e.target.closest?.('[data-rt-do="edit"],[data-rt-do="when"],[data-rt-do="cap"],[data-rt-do="change"],[data-rt-do="steps"]'))rtShut()});
+$('#routines-view').addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('[data-rt-own]')){rtSearchSave(e.target);return}const f=e.target,input=rtWordsIn(f),words=input.value.trim(),b=f.querySelector('.primary'),steps=rtStepsOf(f),capIn=f.elements.cap,cap=capIn&&+capIn.value,capNew=!!capIn&&cap!==+capIn.querySelector('[selected]')?.value;
+ if(!words&&!steps?.get&&!capNew)return;
  if(input.id==='rt-words'){rtDo('routine_try',{words},b).then(ok=>{if(ok)rtGrow(Object.assign($('#rt-words'),{value:''}))});return}
  const id=f.closest('[data-rt]').dataset.rt,kind=f.dataset.rtForm,nm=f.querySelector('.rt-name'),name=nm?.value.trim(),was=[...routinesData.routines,...routinesData.suggested||[],...routinesData.trying||[]].find(r=>r.id===id)?.name;
  const n=f.dataset.rtSave=++rtSaves+'';
- rtDo(kind==='change'?'routine_try':kind==='edit'?'routine_edit':'routine_when',{id,words,...(steps?{steps}:{}),...(nm&&name!==was?{name}:{})},b).then(ok=>{const g=$('#routines-view .rt-form');if(g?.dataset.rtSave!==n)return;delete g.dataset.rtSave;if(ok)rtShut()})});  // not one opened since
+ rtDo(kind==='change'?'routine_try':kind==='edit'?'routine_edit':'routine_when',{id,words,...(steps?{steps}:{}),...(nm&&name!==was?{name}:{}),...(capNew?{cap}:{})},b).then(ok=>{const g=$('#routines-view .rt-form');if(g?.dataset.rtSave!==n)return;delete g.dataset.rtSave;if(ok)rtShut()})});  // not one opened since
 let rtSaves=0;
 // As the chat box: Enter adds or saves, Shift+Enter or a phone's Enter is a new line
 $('#routines-view').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS'||!d.closest('[data-rt]'))return;const k=rtDetailKey(d);d.open?rtDetails.add(k):rtDetails.delete(k)},true);
@@ -195,8 +174,8 @@ $('#routines-view').addEventListener('click',e=>{if(e.target.closest('[data-rt-c
  const tr=e.target.closest('[data-rt-try]');if(tr){const words=rtWordsIn(tr.form).value.trim(),steps=rtStepsOf(tr.form);if(words||steps?.get){rtForm.tried=true;rtDo('routine_try',{id:rtForm.id,words,steps},tr)}return}
  const m=e.target.closest('[data-more]');if(m){const key=m.dataset.more,open=!expandedBodies.has(key);open?expandedBodies.add(key):expandedBodies.delete(key);m.previousElementSibling.classList.toggle('clamp',!open);m.setAttribute('aria-expanded',open);m.textContent=t(open?'Show less':'Show more');const c=rtShown.get(m.closest('[data-rt]')?.dataset.rt);if(c)c.s=c.redo();return}
  const tc=e.target.closest('[data-touch-add],[data-touch-drop]');if(tc){rtTouchSet(tc.dataset.touchAdd?{add:tc.dataset.touchAdd}:{remove:tc.dataset.touchDrop},tc);return}
- if(e.target.closest('[data-touch-find]')){rtFindOpen(!rtFind);return}
- const th=e.target.closest('#rt-touch-hits [data-hit]');if(th){rtFindPick(+th.dataset.hit);return}
+ if(e.target.closest('[data-touch-find]')){const open=!rtFind;lazyRun('rtmore',()=>rtFindOpen(open));return}
+ const th=lazyIn('rtmore')&&e.target.closest('#rt-touch-hits [data-hit]');if(th){rtFindPick(+th.dataset.hit);return}
  const su=e.target.closest('[data-rt-setup]');if(su){rtSetup=su.dataset.rtSetup;routinesRender();$('#routines-view [data-rt-own] [name]')?.focus();return}
  const sc=e.target.closest('[data-rt-search-cancel]');if(sc){if(sc.dataset.rtSearchCancel)rtChanging.delete(sc.dataset.rtSearchCancel);else rtSetup='';routinesRender();return}
  const se=e.target.closest('[data-rt-search-edit]');if(se){const id=se.dataset.rtSearchEdit;rtChanging.add(id);routinesRender();$(`#routines-view [data-rt-search="${CSS.escape(id)}"] [name]`)?.focus();return}
@@ -207,5 +186,6 @@ $('#routines-view').addEventListener('click',e=>{if(e.target.closest('[data-rt-c
  else if(what==='no')rtDo('routine_state',{id,to:'stop'},b);
  else if(what==='now')rtDo('routine_run_now',{id},b,b.textContent===t('Test against history')?'':t('Running it now'));
  else if(what==='edit'||what==='when'||what==='change'||what==='steps')rtOpen(card,what);
+ else if(what==='cap')rtOpen(card,'when',undefined,'cap');
  else if(what==='stop'&&!b.dataset.sure){e.stopPropagation();b.dataset.sure='1';b.textContent=t('Stop for good?');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t('Stop')}},4000)}
  else rtDo('routine_state',{id,to:what},b,what==='stop'?t('Routine stopped'):'')});

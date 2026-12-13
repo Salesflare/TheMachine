@@ -100,6 +100,9 @@ def main():
     store.owner_user_ids = {'UOWNER'}
     now = sys.modules['timeutil'].clock()  # loaded by machine.main from --root
     by_source = {}
+    with store.connect() as db:  # connections whose first import is in before these: every message here comes in live
+        for a in ACCOUNTS:
+            store.note_first_import(db, a['id'], {})
     for n, m in enumerate(messages):
         e = event_of(m, n, now)
         store.commit_page(e['account_id'], {}, [e], history=bool(m.get('history')))

@@ -24,6 +24,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/routines'){res.end(all());return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);posts.push({action:b.action,...b.args});
   if(b.action==='routine_try'){if(b.args.id===ID)list=list.map(r=>({...r,test:{id:'t2',state:'ready',started_at:now,trial:b.args.words,result:'**Tried** it',got:!!b.args.steps?.get}}));else trying=[tryOne(b.args.words)];res.end(all());return}
+  if(b.action==='routine_when'&&'cap' in b.args){list=list.map(r=>({...r,trigger:{...r.trigger,cap:b.args.cap,full:null}}));res.end(all());return}
   if(b.action==='routine_edit'){await editGate;list=list.map(r=>({...r,steps:b.args.steps,...(b.args.name?{name:b.args.name}:{})}));res.end(all());return}
   if(b.action==='routine_state'&&b.args.id===TID){trying=[];res.end(all());return}
   if(b.action==='routine_accept'){list=[...list,{...suggestion(),state:'on'}];suggested=[];res.end(JSON.stringify({routines:list,suggested}));return}
@@ -205,13 +206,25 @@ try{
   list=list.map(r=>({...r,state:'paused'}));await page.evaluate(()=>routinesView(true));
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-when`)?.textContent==='Every hour · Paused',ID);
   // One that runs when something happens: When and what happens, no rhythm; Run now is Test against history, its result on the card
-  list=[{...routine(),next_due:null,trigger:{when:'a customer reports a bug',if:null,words:'',areas:[]},runs:[],
+  list=[{...routine(),next_due:null,trigger:{when:'a customer reports a bug',if:null,words:'',areas:[],cap:50,full:null},runs:[],
    test:{id:'t3',state:'ready',started_at:now,result:'Would have run 2 times in the last 14 days:\n- **2026-11-02** · Export hangs'}}];
   await page.evaluate(()=>routinesView(true));
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-when`)?.textContent==='When a customer reports a bug',ID);
   assert.equal(await page.locator(`[data-rt="${ID}"] [data-rt-do="now"]`).innerText(),'Test against history');
   assert.match(await page.locator(`[data-rt="${ID}"] .rt-result`).innerText(),/Would have run 2 times/);
   assert.equal(await page.locator(`[data-rt="${ID}"] .rt-why`).count(),0);  // never also No result yet
+  // Its runs a day in one line; used up today: it says so, with the messages left out and Raise the limit (Change when's Runs a day)
+  assert.equal(await page.locator(`[data-rt="${ID}"] .rt-cap`).innerText(),'Up to 50 runs a day');
+  list=list.map(r=>({...r,trigger:{...r.trigger,full:3}}));await page.evaluate(()=>routinesView(true));
+  await page.waitForFunction(id=>/Paused for today: 50 runs reached · 3 messages left out/.test(document.querySelector(`[data-rt="${id}"] .rt-cap`)?.textContent),ID);
+  posts.length=0;await page.locator(`[data-rt="${ID}"] [data-rt-do="cap"]`).click();
+  const pick=page.locator(`[data-rt="${ID}"] .rt-form select[name="cap"]`);await pick.waitFor();
+  assert.deepEqual(await pick.locator('option').evaluateAll(n=>n.map(x=>x.textContent)),['20','50','100','No limit']);
+  assert.equal(await pick.inputValue(),'50');assert.ok(await pick.evaluate(x=>x===document.activeElement),'Raise the limit puts the focus on it');
+  await pick.selectOption('100');await page.locator(`[data-rt="${ID}"] .rt-form .primary`).click();
+  await page.locator(`[data-rt="${ID}"] .rt-form`).waitFor({state:'detached'});
+  assert.deepEqual(sent('routine_when'),[{action:'routine_when',id:ID,words:'',cap:100}]);
+  await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-cap`)?.textContent==='Up to 100 runs a day',ID);
   await context.close();
  }
  assert.deepEqual(errors,[]);

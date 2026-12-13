@@ -35,8 +35,12 @@ WHEN_MAX = 300
 SCAN = 200            # new messages looked at per watch
 BATCH = 40            # messages per small model call
 JUDGE_DAY = 300       # messages a routine's trigger may have judged a day; past it they don't start it (logged)
-FIRES_DAY = 12        # runs a trigger may start in 24 hours; past it none starts and an ERROR goes to the log
+CAP = 50              # runs a trigger routine starts a day unless the owner sets other (its trigger's 'cap'; 0: no limit)
+CAPS = (20, 50, 100, 0)  # what Change when offers
+CAP_MAX = 1000
 COALESCE_HOURS = 12   # a conversation that started a run starts no other this long
+SLACK_DMS = ('dm', 'group')  # Slack's direct messages and group DMs (machine/sources/slack.py conversation_type)
+REPLIES_KEPT = 300    # conversations kept as one message whose customer's last time a trigger remembers
 STALE_DAYS = 2        # a message this much older than when it came in is history (a late import), never a trigger
 RUN_EVENTS = 20       # messages one run takes at most
 DRY_DAYS = 14
@@ -51,7 +55,8 @@ LEAD = re.compile(r'^\s*(?:whenever|every\s+time|each\s+time|any\s*time|as\s+soo
                   r'chaque\s+fois\s+qu(?:e|\')|d[eè]s\s+qu(?:e|\')|quand|lorsqu(?:e|\')|'
                   r'cada\s+vez\s+que|siempre\s+que|cuando|sempre\s+que|quando|ogni\s+volta\s+che|non\s+appena)\b\s*', re.I)
 # where what happens ends and what to do starts: a comma, a colon, "then"
-SPLIT = re.compile(r'\s*(?:[,;:]|\s-\s|\bthen\b|\bdan\b|\bdann\b|\balors\b|\bentonces\b)\s*', re.I)
+# a comma, ; or : between two digits is part of a number (over 1,000), never the end of the trigger
+SPLIT = re.compile(r'\s*(?:(?<!\d)[,;:]|[,;:](?!\d)|\s-\s|\bthen\b|\bdan\b|\bdann\b|\balors\b|\bentonces\b)\s*', re.I)
 CONDITION = re.compile(r'\b(?:(?:but\s+)?only\s+(?:if|when)|if|unless|alleen\s+als|tenzij|falls|nur\s+wenn|au?sser\s+wenn|sauf\s+si|a\s+menos\s+que)\b', re.I)
 # services a trigger names: only their messages (machine/kinds.py service), by the short name the Add page shows; mail
 # by MAIL_WORDS; a few by other words people use for them
@@ -172,13 +177,30 @@ def of(row):
 
 
 def watch_of(row):
-    """What a trigger routine looked at last: {'seen': the last message id, 'day', 'judged', 'tokens', 'flood': the day
-    the runaway guard last said so}."""
+    """What a trigger routine looked at last: {'seen': the last message id, 'looked': when, 'day', 'judged', 'tokens', and once its runs
+    for the day are used up 'full': that day, 'skipped': the messages left out since}."""
     try:
         found = json.loads(row['watch'] or '{}')
     except (TypeError, ValueError, KeyError, IndexError):
         found = {}
     return {'seen': 0, 'day': '', 'judged': 0, 'tokens': 0, **(found if isinstance(found, dict) else {})}
+
+
+def cap_of(trigger):
+    """The runs a trigger routine starts a day at most: its own limit, or CAP; 0 is no limit (the small model's daily
+    JUDGE_DAY and the usage budget still hold)."""
+    value = (trigger or {}).get('cap')
+    return CAP if value is None else clean_cap(value)
+
+
+def clean_cap(value):
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        raise OwnerError('Pick how many runs a day') from None
+    if not 0 <= value <= CAP_MAX:
+        raise OwnerError('Pick how many runs a day')
+    return value
 
 
 def describe(trigger):
@@ -226,10 +248,13 @@ def passes(trigger, row, owner_ids=()):
     return not senders or any(s in _from(m) for s in senders)
 
 
-def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=True, since=None, scan=SCAN):
+def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=True, since=None, scan=SCAN, looked=None, replies=None):
     """(messages plain code lets through, the id to look after next time). live: new messages after after_id that came
-    in live (at most `scan`); else (a test against history) messages since `since`, newest first, history imports
-    included. check: events.message_check's check (what may be shown today)."""
+    in live (at most `scan`), and since the last look (`looked`) a conversation kept as one message (an Intercom
+    conversation) that the customer wrote in again (_reply_at, not yet in `replies`, {event id: the customer's last
+    time} it keeps up to date; its row has a 'reply' then); else (a test against
+    history) messages since `since`, newest first, history imports included. check: events.message_check's check
+    (what may be shown today)."""
     newest = db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
     if not account_ids:
         return [], max(after_id, newest)
@@ -238,16 +263,96 @@ def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=Tru
     if live:
         rows = db.execute(sql + 'AND id>? AND id<=? ORDER BY id LIMIT ?', (*account_ids, *kinds, after_id, newest, scan)).fetchall()
         seen = rows[-1]['id'] if len(rows) == scan else max(after_id, newest)
+        if looked and after_id:
+            came = db.execute(sql + UPDATED + 'ORDER BY id LIMIT ?', (*account_ids, *kinds, after_id, looked, scan)).fetchall()
+            rows = [dict(r, reply=at) for r in came for at in [_reply_at(r, looked)] if at and (replies or {}).get(str(r['id'])) != at] + rows
+        if replies is not None:
+            for row in rows:
+                at = _meta(row).get('customer_at')
+                if type(at) is int:
+                    replies.pop(str(row['id']), None)
+                    replies[str(row['id'])] = at
+            for old in list(replies)[:-REPLIES_KEPT]:
+                del replies[old]
     else:
         rows = db.execute(sql + 'AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?', (*account_ids, *kinds, since, scan)).fetchall()
         seen = after_id
-    out = []
+    out, first = [], _first_imports(db, account_ids) if live else {}
     for row in rows:
-        if live and (row['history'] or _late(row)):
+        if live and (row['history'] or _late(row) or _first_import(first.get(row['account_id']), row)):
             continue
         if passes(trigger, row, owner_ids) and not check(row):
             out.append(dict(row))
     return out, seen
+
+
+UPDATED = 'AND id<=? AND version>1 AND ingested_at>? '  # a message seen before that changed since the last look
+
+
+def updated(db, trigger, account_ids, watch):
+    """Whether a message of its kinds that it looked at before changed since its last look (a customer may have
+    written in an Intercom conversation again): candidates reads them."""
+    if not account_ids or not watch.get('looked') or not watch.get('seen'):
+        return False
+    kinds = list(trigger['kinds']) or ['-']
+    return bool(db.execute(f"SELECT 1 FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
+                           f"({','.join('?' * len(kinds))}) AND deleted=0 {UPDATED}LIMIT 1",
+                           (*account_ids, *kinds, watch['seen'], watch['looked'])).fetchone())
+
+
+def _reply_at(row, looked):
+    """When the customer last wrote in a conversation kept as one message (its metadata's customer_at, Intercom's), if
+    that may be after the last look (a day's room for a slow sync: the run's name, by that time, never starts twice);
+    else None. A teammate's reply, a state change or an edit is no new message."""
+    at = _meta(row).get('customer_at')
+    if type(at) is not int:
+        return None
+    try:
+        return at if dt.datetime.fromtimestamp(at, dt.timezone.utc) > _when(looked) - dt.timedelta(days=1) else None
+    except (OverflowError, OSError, TypeError, ValueError):
+        return None
+
+
+def _first_imports(db, account_ids):
+    """{account: when its first import was all in, or True while it still imports (or resyncs)}: what a newly connected
+    connection brings in first is its past, never news (machine/store/first_look.py note_first_import). One from before
+    those milestones, or a plugin's own cursor, has none: its messages are judged as they come."""
+    marks = ','.join('?' * len(account_ids))
+    names = [p + a for a in account_ids for p in ('first_page:', 'first_import:')]
+    found = dict(db.execute(f"SELECT name,at FROM milestones WHERE name IN ({','.join('?' * len(names))})", names).fetchall())
+    out = {}
+    for account, state in db.execute(f'SELECT account_id,state FROM checkpoints WHERE account_id IN ({marks})', account_ids):
+        try:
+            mode = (json.loads(state or '{}') or {}).get('mode')
+        except (TypeError, ValueError, AttributeError):
+            mode = None
+        if mode == 'resync':
+            out[account] = True
+    for account in account_ids:
+        if account in out:
+            continue
+        if found.get('first_import:' + account):
+            out[account] = found['first_import:' + account]
+        elif found.get('first_page:' + account):
+            out[account] = True
+    return out
+
+
+def _first_import(until, row):
+    """Whether a message came in with its connection's first import (until: _first_imports' word on its account)."""
+    if until is None:
+        return False
+    if until is True:
+        return True
+    try:
+        return _when(row['ingested_at']) <= _when(until)
+    except (TypeError, ValueError):
+        return True
+
+
+def _when(value):
+    when = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
 
 
 def _late(row):
@@ -295,8 +400,11 @@ def fired(reply, ids):
 
 
 def thread_key(row):
-    """The conversation a message is in (its account and thread, chat or Intercom conversation), else the message itself."""
+    """The conversation a message is in (its account and thread, chat or Intercom conversation), else the message itself.
+    A Slack direct message or group DM is one conversation (its channel), as a chat is: a channel by its threads."""
     m = _meta(row)
+    if m.get('conversation_type') in SLACK_DMS and m.get('channel_id'):
+        return f"{row['account_id']}:channel_id:{m['channel_id']}"
     for key in ('thread_id', 'conversation_id', 'chat_id', 'thread_ts'):
         if m.get(key):
             return f"{row['account_id']}:{key}:{m[key]}"
@@ -305,6 +413,12 @@ def thread_key(row):
 
 def key_hash(key):
     return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def first_of(group):
+    """A run's name after its conversation (routines.fire): its first message, and for a conversation kept as one
+    message the customer's reply it came for, so each reply starts at most one run."""
+    return f"{group[0]['id']}.{group[0]['reply']}" if group[0].get('reply') else str(group[0]['id'])
 
 
 def groups(rows):
@@ -338,6 +452,22 @@ def follow(matched, rows):
         first[thread_key(r)] = min(first.get(thread_key(r), r['id']), r['id'])
     return sorted({r['id']: r for r in list(matched) + [r for r in rows if r['id'] > first.get(thread_key(r), r['id'] + 1)]}.values(),
                   key=lambda r: r['id'])
+
+
+def dry_reach(db, trigger, account_ids, since, rows):
+    """(how many messages a test against history checked, the oldest one's time) when that sample stopped short of
+    `since` (DRY_SCAN looked at, or DRY_JUDGE judged: rows, newest first, as candidates gave them); None when it
+    covered all of DRY_DAYS."""
+    reach = None
+    if account_ids:
+        kinds = list(trigger['kinds']) or ['-']
+        found = db.execute(f"SELECT occurred_at FROM events WHERE account_id IN ({','.join('?' * len(account_ids))}) AND kind IN "
+                           f"({','.join('?' * len(kinds))}) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT 1 OFFSET ?",
+                           (*account_ids, *kinds, since, DRY_SCAN - 1)).fetchone()
+        reach = found and (DRY_SCAN, found[0])
+    if trigger.get('judge') and len(rows) > DRY_JUDGE and (not reach or rows[DRY_JUDGE - 1]['occurred_at'] > reach[1]):
+        reach = (DRY_JUDGE, rows[DRY_JUDGE - 1]['occurred_at'])
+    return reach or None
 
 
 def dry(rows, hours=COALESCE_HOURS):
