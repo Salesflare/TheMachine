@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The top of Fleet and its Handoffs box, at 390px and 1440px, light and dark:
-// - "One Fleet item waits for you under To-dos." sits in a quiet notice card (pageNotice), its text centered with a
+// - "1 Fleet item waits for you under To-dos." sits in a quiet notice card (pageNotice), its text centered with a
 //   Show button on the right, with room above the Fleet tabs; plural with two items; the Network off is the same card.
 // - Handoffs have their own box, not the "Who knows someone?" one: open ones first, accepted and done ones quieter with
 //   three shown and a Show more, the time leading two lines of summary, and the whole row opening its card where it is still there.
@@ -50,7 +50,7 @@ try{
   // The notice: one card, before the tabs, text and Show inside it, nothing past the screen's edge.
   const notice=page.locator('#fleet-view>.notice-card');
   assert.equal(await notice.count(),1,at_);
-  assert.equal(await notice.locator('>span').innerText(),'One Fleet item waits for you under To-dos.');
+  assert.equal(await notice.locator('>span').innerText(),'1 Fleet item waits for you under To-dos.');
   assert.equal(await page.locator('#fleet-view p.note').count(),0,'no bare notice line');
   const [card,text,show,tabs,title]=await Promise.all(['#fleet-view>.notice-card','#fleet-view>.notice-card>span','#fleet-view>.notice-card .head-link','.fleet-tabs','#page-head'].map(s=>box(page,s)));
   assert.equal(await notice.locator('.head-link').innerText(),'Show');
