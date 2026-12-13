@@ -115,6 +115,19 @@ class WhatsAppPhotos(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM whatsapp_photo_asks").fetchone()[0], 0)
         self.assertEqual(self.saved(), set())
 
+    def test_someone_who_keeps_writing_after_no_picture_is_asked_again_in_three_days(self):
+        # a new chat: they hid their picture from non-contacts, then saved the owner's number. 30 days is too long to wait
+        self.add(tg.chat(1, '3255702', 'Eli Moss'))
+        self.build()
+        self.step({})
+        with self.store.connect() as db:  # they wrote again two days later (the next build's last_at)
+            db.execute("UPDATE graph_nodes SET last_at=? WHERE id='wa:3255702'", ((tg.NOW + dt.timedelta(days=2)).date().isoformat(),))
+        self.step({}, now=(tg.NOW + dt.timedelta(days=2, hours=23)).isoformat())
+        self.assertEqual(len(self.asked), 1)  # never more often than every three days
+        self.step({'id': '6', 'url': 'https://pps.whatsapp.net/v/t61/e.jpg'}, now=(tg.NOW + dt.timedelta(days=3, hours=1)).isoformat())
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(self.saved(), {'wa:3255702'})
+
     def test_a_picture_that_didnt_download_is_asked_again_the_next_day(self):
         self.add(tg.chat(1, '3255711', 'Ivy Low'))
         self.build()

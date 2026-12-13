@@ -4,7 +4,8 @@ only reads the one or two it picked.
 
 Who is in it: only the people the owner picked (touch_people), from a short list of their actual close people
 (suggested): someone they write to themselves one to one and who writes back, each on SUGGEST_DAYS days or more,
-over SPAN_DAYS or more, and who isn't Work (their Type) or a colleague. Never the whole Graph.
+over SPAN_DAYS or more, and who isn't Work (their Type) or a colleague; or anyone else they find in the Graph's search
+(Someone else on the card) who isn't Work either (pickable). Never the whole Graph on its own.
 
 A person gets a nudge only when all of these hold (shortlist):
 - a gap well past their own rhythm with the owner: no one-to-one contact in max(MIN_GAP, GAP_TIMES x their usual gap)
@@ -128,9 +129,15 @@ def exchanges(db, node_id, now, owner_slack=(), work=()):
             'last': graph.parse_time(kept[-1][0]['occurred_at']), 'latest': personal[-LAST:], 'last_mine': personal[-1][1] if personal else True}
 
 
+def pickable(info):
+    """Whether the owner may put someone in it (Someone else, besides the suggested): not Work (their Type), not a
+    colleague or a teammate's, and someone they've been in contact with (graph people.py seen_only)."""
+    return not (info.get('side') == 'work' or info.get('colleague') or info.get('owner') or info.get('seen_only'))
+
+
 def close(info, found):
     """Whether these exchanges make someone the owner's actual close person: both ways, over months, not Work."""
-    if info.get('side') == 'work' or info.get('colleague') or info.get('seen_only'):
+    if not pickable(info):
         return False
     return bool(found) and len(found['mine']) >= SUGGEST_DAYS and len(found['theirs']) >= SUGGEST_DAYS \
         and (found['last'] - found['first']).days >= SPAN_DAYS

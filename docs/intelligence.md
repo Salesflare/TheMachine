@@ -1031,7 +1031,8 @@ at most 200 KB, checked by its own bytes, fetched over `https` from a public add
   day for people and groups combined). Without it, nothing is asked.
 - It asks for people in your Graph with no photo whose WhatsApp address it has seen in a chat, closest first, at most 50
   a day (`whatsapp_photo_asks`). Groups with a message in the last seven days use any remaining slots. Saved pictures
-  stay on the Machine. A missing or hidden picture is retried after 30 days if it is still eligible, and a failed
+  stay on the Machine. A missing or hidden picture is retried after 30 days if it is still eligible, or after 3 days
+  once they wrote again (`PHOTO_TALKED_DAYS`: someone new often hides it until they save your number), and a failed
   download after a day. When the mirror can't answer, the Machine waits 6 hours before asking again.
 - Nothing is sent to them: no message, read receipt or presence.
 
@@ -1042,7 +1043,7 @@ Telegram session.
   most 50 asks a day (`telegram_photo_asks`).
 - The mirror fetches only the small profile photo (160 px), one at a time a few seconds apart, and keeps it sealed in
   its store (`photo_asks`) until the next pass saves it into `person_photos` and removes it from the store.
-- Asked again after 30 days for someone without one. A Telegram flood wait pauses only the photos. When the mirror
+- Asked again after 30 days for someone without one, or after 3 days once they wrote again. A Telegram flood wait pauses only the photos. When the mirror
   can't answer, the Machine waits 6 hours. Nothing is sent to them.
 
 ### Facts from your connectors

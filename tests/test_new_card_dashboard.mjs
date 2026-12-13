@@ -93,21 +93,21 @@ try{
   {const d=new Date(NOW+10*864e5),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
    await page.locator('#nc-date').fill(iso);assert.match(await page.locator('#nc-chips').textContent(),new RegExp('Due \\w{3}, \\w{3} '+d.getDate()+'\\b'))}
   await page.locator('[data-nc="due"]').click();await page.locator('#nc-find').fill('friday');await page.locator('#nc-find').press('Enter');
-  await page.locator('[data-nc="about"]').click();await page.locator('#nc-find').fill('Pat');await page.locator('[data-nc-hit="0"]').waitFor();await page.locator('[data-nc-hit="0"]').click();
-  await page.locator('[data-nc="attach"]').click();await page.locator('#nc-find').fill('contract');await page.locator('[data-nc-hit="0"]').waitFor();
+  await page.locator('[data-nc="about"]').click();await page.locator('#nc-find').fill('Pat');await page.locator('[data-hit="0"]').waitFor();await page.locator('[data-hit="0"]').click();
+  await page.locator('[data-nc="attach"]').click();await page.locator('#nc-find').fill('contract');await page.locator('[data-hit="0"]').waitFor();
   // Any message, not only email: each hit says where it is from, who sent it and when; a chat message reads by its first words
-  assert.equal(await page.locator('[data-nc-hit]').count(),3,'mail, Slack and WhatsApp, never a meeting (it asks for kind=message)');assert.deepEqual([...new Set(eventKinds)],['message']);
+  assert.equal(await page.locator('[data-hit]').count(),3,'mail, Slack and WhatsApp, never a meeting (it asks for kind=message)');assert.deepEqual([...new Set(eventKinds)],['message']);
   assert.equal(await page.locator('[data-nc="attach"]').count(),1);assert.match(await page.locator('[data-nc="attach"]').textContent(),/^Message$/);
   assert.equal(await page.locator('#nc-find').getAttribute('placeholder'),'Search by text or sender');assert.equal(await page.locator('#nc-find').getAttribute('aria-label'),'Attach a message');
-  const hit=async i=>[await page.locator(`[data-nc-hit="${i}"] .nc-msg-title`).textContent(),await page.locator(`[data-nc-hit="${i}"] small`).innerText()];
+  const hit=async i=>[await page.locator(`[data-hit="${i}"] .nc-msg-title`).textContent(),await page.locator(`[data-hit="${i}"] small`).innerText()];
   {const [t,m]=await hit(0);assert.equal(t,'Contract draft');assert.match(m,/^Email\s+Sam Lee\s+Oct 21$/)}
   {const [t,m]=await hit(1);assert.equal(t,'can you check the contract before the call? Legal wants it…','the first words of a Slack message, its link as its text');assert.match(m,/^Slack\s+Mira Hart\s+Oct 20$/)}
   {const [t,m]=await hit(2);assert.equal(t,'Contract signed!');assert.match(m,/^WhatsApp\s+Robin\s+Oct 19$/)}
   await shot(page,'message-picker');
   await page.locator('#nc-find').press('Enter');
   assert.match(await page.locator('#nc-chips').textContent(),/Pat Doe.*Contract draft/);
-  await page.locator('[data-nc="attach"]').last().click();await page.locator('#nc-find').fill('contract');await page.locator('[data-nc-hit="0"]').waitFor();
-  assert.equal(await page.locator('[data-nc-hit]').count(),2,'one already attached is not offered again');await page.locator('[data-nc-hit="0"]').click();
+  await page.locator('[data-nc="attach"]').last().click();await page.locator('#nc-find').fill('contract');await page.locator('[data-hit="0"]').waitFor();
+  assert.equal(await page.locator('[data-hit]').count(),2,'one already attached is not offered again');await page.locator('[data-hit="0"]').click();
   assert.match(await page.locator('#nc-chips').textContent(),/Contract draft.*can you check the contract/);
   assert.equal(actions.length,0,'nothing is saved before Enter');
   await page.locator('#nc-text').press('Enter');await dialog.waitFor({state:'hidden'});

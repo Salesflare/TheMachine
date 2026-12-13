@@ -3,7 +3,7 @@ title: Microsoft OneDrive
 area: connections
 summary: Comments, mentions and tracked changes on your Word files in OneDrive. New docs and edits wait for your OK.
 covers: connector:docs
-code: connectors/docs.py, doc_pages.py, google_files.py, google_links.py, machine/app/docs.py, doc_writes.py, next_actions.py, onboarding.py
+code: connectors/docs.py, doc_links.py, doc_pages.py, google_files.py, google_links.py, machine/app/docs.py, doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
 ---
 ## What it reads
@@ -124,6 +124,18 @@ For a large file, ask in the chat for the tab, cells or slides you mean. If a fi
 On your own computer, your Machine can make a new Google Doc in a Gmail account signed in there that already has Drive access. It doesn't read your other Google Docs or their comments. **Docs and files** shows it as Google Docs, on that account. It can also change a doc it made there for a to-do.
 
 It also reads a Google Sheet or Slides file linked in a to-do, or pasted in its chat, if that Google sign-in already has access to Drive, Sheets or Slides. It never asks Google for more, and doesn't change them there. If Google says no, turn on the Google Sheets or Slides API in that sign-in's own Google project.
+
+## On people and projects
+
+Each doc it keeps also shows where it belongs:
+
+- On the page of the person who owns it or edited it last, and on their organization's page. Your Machine reads those names from the file itself, never from who it's shared with.
+- On a project's page, when its messages link the Google Doc, or when the doc's title is the project's name. Word files join a project by title only.
+- In a to-do's preparation, when the to-do is about those people or that project.
+
+A record's page lists them under **Documents**, newest edit first. Each opens in Google Docs or Word.
+
+A Personal doc never shows on a Work page or reaches a Work to-do, and a Work doc never shows on a Personal one. Docs stay out of your team's Graph.
 
 ## Work or personal
 

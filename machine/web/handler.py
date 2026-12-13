@@ -842,6 +842,7 @@ def make_handler(app):
                     found['timeline'] = app.graph_timeline(found['id'])
                     found['recent'] = found['timeline'].pop('items')
                     found['slack_links'] = app.slack_links(found)
+                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
                     try:  # Recent changes: what The Machine changed or learned about it, each with its source (record_log.py)

@@ -872,6 +872,20 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('pic', rows['Two people'])  # two people: no one photo
         self.assertNotIn('pic', rows['Outside photo'])  # only a photo from outside: initials
 
+    def test_a_chat_whose_newest_message_is_linked_to_a_project_only_still_shows_its_person(self):
+        # the owner's own reply, newest, that the Graph tied to a project but to no person (a send kept before its synced
+        # copy): the row shows who the chat is with, as the conversation's own messages do, never initials
+        pic = 'api/person-photo?p=' + 'e' * 32
+        theirs, mine = self.add(chat('Lunch Friday?', '3161@s.whatsapp.net', minutes_ago=9, sender_id='3161@s.whatsapp.net', sender_display='Sam Lee'),
+                                chat('Friday works', '3161@s.whatsapp.net', minutes_ago=3, from_me=True))
+        with self.store.connect() as db:
+            graph.ensure(db)
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:sam','person','Sam Lee',1,1,?)", (json.dumps({'profile': {'photo': pic}}),))
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('project:1','project','Pilot',1,1,'{}')")
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,0)', [('p:sam', theirs, ''), ('project:1', mine, '')])
+        [row] = [r for r in self.page()['items'] if r['id'] == mine]
+        self.assertEqual(row.get('pic'), pic)
+
     def test_a_conversation_the_team_opened_is_with_its_contact_not_the_teammate(self):
         # a real one's shape: a teammate's video message (automated, opened by the admin), the customer never wrote; the
         # connector named its contact from who it went to (contact_found). The Graph links it to the teammate (its first

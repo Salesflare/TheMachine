@@ -11,7 +11,8 @@ conversation, so in their language and the owner's voice, and nothing is sent un
 notifies by itself and is never shared with a Work Fleet. A nudge left alone lapses after a week. A test run only
 shows its reasons.
 
-On the routine's card: who is in it and a short list of the owner's close people to add (touch_people)."""
+On the routine's card: who is in it, a short list of the owner's close people to add, and Someone else, the Graph's
+search for anyone else outside Work (touch_people)."""
 import datetime as dt
 import json
 import logging
@@ -36,7 +37,8 @@ class StayInTouch(routine_templates.Template):
     ACTIONS = {'touch_people': 'touch_people_action'}  # its nudges are ordinary to-dos
 
     def touch_people_action(self, name, args, owner_dashboard):
-        """Add someone from the suggested list (add: their node id), or take someone out (remove)."""
+        """Add someone (add: their node id), from the suggested list or found with Someone else, or take someone out
+        (remove). Only someone stay_in_touch.pickable lets in: never Work, a colleague or a teammate's."""
         if not owner_dashboard:
             raise OwnerError('Only the owner changes this, on the dashboard')
         now = timeutil.clock()
@@ -48,9 +50,8 @@ class StayInTouch(routine_templates.Template):
             else:
                 node = str(args.get('add') or '')
                 row = db.execute('SELECT info FROM graph_nodes WHERE id=? AND kind=?', (node, 'person')).fetchone()
-                if not row or not stay_in_touch.close(json.loads(row['info'] or '{}'),
-                                                      stay_in_touch.exchanges(db, node, now, self.store.owner_user_ids)):
-                    raise OwnerError(i18n.t('Only people you write with often can be added'))
+                if not row or not stay_in_touch.pickable(json.loads(row['info'] or '{}')):
+                    raise OwnerError(i18n.t('Only people you know outside work can be added'))
                 stay_in_touch.add(db, node, self.routines_stamp())
             return {'saved': True, 'touch': self.touch_view(db, now)}
 

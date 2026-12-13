@@ -654,7 +654,9 @@ class StoreCore:
                         # and the Calendar tab's week (Store._calendar): without it, a pass over every event of every account
                         "CREATE INDEX IF NOT EXISTS events_kind_calendar_event ON events(occurred_at) WHERE kind='calendar.event'",
                         # and the phone's calls on its card and the Android calls tile (phone_calls.received)
-                        "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'"):
+                        "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'",
+                        # and the documents linked to projects by their title or a link in the project's messages (doc_links.py)
+                        "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without

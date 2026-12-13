@@ -85,7 +85,7 @@ _BY_PART = {
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
-        project_splits project_spread_kept project_people event_projects boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
+        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
@@ -211,6 +211,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounces message:event_id person:address@ account:account_id
     entity_identifiers person:identifier message:event_id- account:account_id
     event_passages message:event_id*
+    doc_mentions message:event_id
     event_projects message:event_id
     event_search message:rowid
     event_vector_changes message:event_id
@@ -437,6 +438,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     done_elsewhere_turns: the turns a Mark done spent, and when
     edits_offered: ids and times
     email_bounce_cc_scan: a scan's last message id
+    doc_mention_mark: the last message id read for document links
     email_bounce_scan: a scan's last message id
     enrich_prefs: settings
     entities: an id and a kind; who it is sits in entity_identifiers
