@@ -204,6 +204,14 @@ try{
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-when`)?.textContent==='Every hour',ID);
   list=list.map(r=>({...r,state:'paused'}));await page.evaluate(()=>routinesView(true));
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-when`)?.textContent==='Every hour · Paused',ID);
+  // One that runs when something happens: When and what happens, no rhythm; Run now is Test against history, its result on the card
+  list=[{...routine(),next_due:null,trigger:{when:'a customer reports a bug',if:null,words:'',areas:[]},runs:[],
+   test:{id:'t3',state:'ready',started_at:now,result:'Would have run 2 times in the last 14 days:\n- **2026-11-02** · Export hangs'}}];
+  await page.evaluate(()=>routinesView(true));
+  await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-when`)?.textContent==='When a customer reports a bug',ID);
+  assert.equal(await page.locator(`[data-rt="${ID}"] [data-rt-do="now"]`).innerText(),'Test against history');
+  assert.match(await page.locator(`[data-rt="${ID}"] .rt-result`).innerText(),/Would have run 2 times/);
+  assert.equal(await page.locator(`[data-rt="${ID}"] .rt-why`).count(),0);  // never also No result yet
   await context.close();
  }
  assert.deepEqual(errors,[]);

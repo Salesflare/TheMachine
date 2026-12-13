@@ -3,9 +3,9 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: routines.py, routines_app.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: routines.py, routines_app.py, routine_triggers.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
-keywords: routine, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
+keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
 ## Make one
 
@@ -14,6 +14,22 @@ Open **Routines** in the sidebar and say what it should do and when, in one line
 Without a time it runs at 8:00. The time is on your Machine's clock. Its first run gives it a short name.
 
 **Add** first does a test run, so you see what it gives before you keep it. Nothing is sent or saved. Then **Add** keeps it on its rhythm, **Change** tries other words or a new name and **Cancel** drops it.
+
+## When something happens
+
+A routine can also run when a message comes in. Start with "whenever", then what happens, a comma and what to do: "whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up". Add a condition with "only if": "whenever an invoice comes in, only if it is over 1,000, add it to my sheet".
+
+Its test run is a **Test against history**: it lists which messages of the past 14 days would have started it, and nothing runs. **Test against history** on its card does it again. Its card says **When** and what happens, in place of a rhythm.
+
+It looks at mail and chats unless your words name a service ("on Slack", "by email") or meetings ("a meeting invite"). Name an address or domain ("anyone at acme.com") to watch only those. Name a company, Work or Personal to stay in that area.
+
+It only looks at messages that come in after you add or resume it. It never runs for imported history, your own messages or anything The Machine made, like a routine's draft. Each run stays in the area of the messages that started it, and its drafts wait for you on a to-do like any routine's.
+
+Plain checks come first: the kind of message, who sent it, its area. Only when your words need judging, like "reports a bug", does a small AI model read the new messages, in batches and with a daily cap, so it stays cheap.
+
+Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A run that is still waiting takes the new messages along. At most 12 runs a day: past that it stops for the day.
+
+**Change when** switches between a rhythm and "whenever ..." words. **Pause** stops it looking; after **Resume** it starts from what comes in next.
 
 ## Templates
 

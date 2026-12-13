@@ -36,16 +36,23 @@ until Add or Save keeps it.
 A suggestion can also come from what the owner does on a rhythm (routine_patterns.py, origin 'pattern:<kind>:<key>'): it
 is sorted the same way, with `why` (JSON numbers, like {"kind": "ask", "n": 4}) for the line that says what it saw.
 
+A routine can run when something happens instead of on a rhythm (routine_triggers.py, `trigger`): it has no next date,
+and each conversation whose new message matches starts one run, period 'event:<conversation>:<first message>', with the
+messages it is for (`events`). It looks only at what came in after it was added or resumed (`watch`, the last message id
+it looked at). Its Run now is a test against history: a dry test run that lists what would have started it.
+
 Tables (this module owns them): routines, routine_runs."""
 import datetime as dt
 import json
 import re
 import shlex
+import sqlite3
 import uuid
 
 import recurring
 import routine_changes
 import routine_recipe
+import routine_triggers
 from machine.owner_error import OwnerError
 
 STATES = ('on', 'paused', 'stopped')
@@ -86,11 +93,15 @@ def ensure(db):
       CREATE INDEX IF NOT EXISTS routine_runs_routine ON routine_runs(routine_id,started_at);
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
-    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe'):  # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's)
+    # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
+    # a routine that runs when something happens, routine_triggers.py)
+    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch'):
         if column not in have:
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
-    for column in ('trial', 'used', 'steps', 'data', 'recipe'):  # trial: Try it's words; used: skills it followed; steps it ran with, data: Get data's output; recipe: what the recipe did
+    # trial: Try it's words; used: skills it followed; steps it ran with, data: Get data's output; recipe: what the recipe
+    # did; events: the messages that started a trigger's run
+    for column in ('trial', 'used', 'steps', 'data', 'recipe', 'events'):
         if column not in have:
             db.execute(f'ALTER TABLE routine_runs ADD COLUMN {column} TEXT')
     routine_changes.ensure(db)  # a lasting change learned from a note on one of its to-dos
@@ -240,7 +251,7 @@ def _past(now_local, at):
 def due_period(row, now_local):
     """The period a routine runs for now (a date, as 'YYYY-MM-DD'), or None. Missed dates don't stack: the newest one
     that is due runs, once."""
-    if row['state'] != 'on' or not row['next_due']:
+    if row['state'] != 'on' or not row['next_due'] or routine_triggers.of(row):
         return None
     if hourly(json.loads(row['rule'])):  # its newest slot once due: missed hours don't stack either
         if 'T' in row['next_due'] and now_local < dt.datetime.fromisoformat(row['next_due']):
@@ -310,21 +321,56 @@ def steps_of(row):
         return {}
 
 
-def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work=False, origin=None, state='on', steps=None, why=None):
+def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work=False, origin=None, state='on', steps=None, why=None,
+           trigger=None):
+    """A new routine; trigger (routine_triggers.read): one that runs when something happens, from what comes in next."""
     if state in ('on', 'trying'):
         _full(db)
-    rule, at = clean_rule(rule), clean_at(at)
+    rule, at = clean_rule(routine_triggers.DAILY if trigger else rule), clean_at(at or ('09:00' if trigger else None))
     anchor = anchor if hourly(rule) else recurring.anchor_for(rule, anchor)  # a weekdays routine never starts on a weekend
     steps = clean_steps(steps)
     instructions = _words(instructions, steps)
     rid = uuid.uuid4().hex
-    db.execute('INSERT INTO routines(id,name,instructions,rule,anchor,at,state,work,next_due,origin,accepted_at,steps,why,created_at,updated_at) '
-               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    db.execute('INSERT INTO routines(id,name,instructions,rule,anchor,at,state,work,next_due,origin,accepted_at,steps,why,trigger,watch,created_at,updated_at) '
+               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (rid, (name or name_of(instructions) or 'Get data')[:NAME_MAX], instructions, json.dumps(rule), anchor.isoformat(), at, state,
-                int(bool(work)), first_due(rule, anchor, at, now_local).isoformat() if state == 'on' else None, origin,
+                int(bool(work)), first_due(rule, anchor, at, now_local).isoformat() if state == 'on' and not trigger else None, origin,
                 stamp if state == 'on' else None, json.dumps(steps) if steps else None,
-                json.dumps(why) if why else None, stamp, stamp))
+                json.dumps(why) if why else None, json.dumps(trigger) if trigger else None,
+                json.dumps({'seen': newest_event(db)}) if trigger else None, stamp, stamp))
     return rid
+
+
+def newest_event(db):
+    """The newest message's id: a trigger looks only at what comes in after it (0 with no messages yet)."""
+    try:
+        return db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
+    except sqlite3.OperationalError:  # no events table (a store without sources)
+        return 0
+
+
+def _due(row, now_local):
+    """Its next date from now on, or None for a trigger routine (it has none)."""
+    if routine_triggers.of(row):
+        return None
+    return first_due(json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), row['at'], now_local).isoformat()
+
+
+def _watch_from_now(db, row):
+    """A trigger routine added or resumed looks only at what comes in from now on (its watch, from the newest message)."""
+    if routine_triggers.of(row):
+        db.execute('UPDATE routines SET watch=? WHERE id=?', (json.dumps({**routine_triggers.watch_of(row), 'seen': newest_event(db)}), row['id']))
+
+
+def change_trigger(db, routine_id, trigger, stamp):
+    """Change when to something that happens (routine_triggers.read): it runs on what comes in from now on, no longer on
+    a rhythm. The same trigger again keeps where it was."""
+    row = get(db, routine_id, OWN)
+    if routine_triggers.of(row) == trigger:
+        return
+    db.execute('UPDATE routines SET trigger=?,watch=?,rule=?,next_due=NULL,updated_at=? WHERE id=?',
+               (json.dumps(trigger), json.dumps({**routine_triggers.watch_of(row), 'seen': newest_event(db)}), json.dumps(routine_triggers.DAILY),
+                stamp, row['id']))
 
 
 def _words(instructions, steps=None):
@@ -343,10 +389,11 @@ def get(db, routine_id, states=LIVE):
 
 
 def change_when(db, routine_id, rule, anchor, at, now_local, stamp):
+    """A new rhythm and time; a routine that ran when something happened runs on it from now on instead."""
     row = get(db, routine_id, OWN)
     rule, at = clean_rule(rule), clean_at(at)
     anchor = anchor if hourly(rule) else recurring.anchor_for(rule, anchor)
-    db.execute('UPDATE routines SET rule=?,anchor=?,at=?,next_due=?,updated_at=? WHERE id=?',
+    db.execute('UPDATE routines SET rule=?,anchor=?,at=?,next_due=?,trigger=NULL,watch=NULL,updated_at=? WHERE id=?',
                (json.dumps(rule), anchor.isoformat(), at, first_due(rule, anchor, at, now_local).isoformat(), stamp, row['id']))
 
 
@@ -416,7 +463,8 @@ def set_state(db, routine_id, state, now_local, stamp):
     row = get(db, routine_id, LIVE + ('suggested',) if state == 'stopped' else LIVE)  # No thanks on a suggestion stops it
     due = row['next_due']
     if state == 'on' and row['state'] != 'on':
-        due = first_due(json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), row['at'], now_local).isoformat()
+        due = _due(row, now_local)
+        _watch_from_now(db, row)  # a trigger never starts on what came in while it was paused
     db.execute('UPDATE routines SET state=?,next_due=?,updated_at=? WHERE id=?', (state, due, stamp, row['id']))
 
 
@@ -435,10 +483,12 @@ def begin(db, routine_id, period, stamp, now_local=None):
     run_id = uuid.uuid4().hex
     made = db.execute('INSERT OR IGNORE INTO routine_runs(id,routine_id,period,version,state,started_at,steps) VALUES(?,?,?,?,?,?,?)',
                       (run_id, row['id'], period, row['version'], 'running', stamp, row['steps'])).rowcount
-    if not period.startswith(('now:', 'sort:', 'test:')) and 'T' in period:  # an hourly slot: the next one
+    if period.startswith(('now:', 'sort:', 'test:', 'event:')):
+        pass  # no date of its rhythm
+    elif 'T' in period:  # an hourly slot: the next one
         nxt = (dt.datetime.fromisoformat(period) + dt.timedelta(hours=hours(json.loads(row['rule'])))).isoformat()
         db.execute('UPDATE routines SET next_due=? WHERE id=? AND (next_due IS NULL OR next_due<?)', (nxt, row['id'], nxt))
-    elif not period.startswith(('now:', 'sort:', 'test:')):
+    else:
         after = dt.date.fromisoformat(period)
         nxt = recurring.next_after(json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), after)
         db.execute('UPDATE routines SET next_due=? WHERE id=? AND (next_due IS NULL OR next_due<?)', (nxt.isoformat(), row['id'], nxt.isoformat()))
@@ -449,7 +499,7 @@ def run_now(db, routine_id, stamp):
     """Run now: one at a time per routine. On a suggestion it is Run again: a test run of its words now (dry, shown in
     place of its preview, kept as its first result on Add), one per press."""
     row = get(db, routine_id, OWN)
-    if row['state'] == 'suggested':
+    if row['state'] == 'suggested' or routine_triggers.of(row):  # a trigger's: a test against history
         return try_words(db, row['id'], row['instructions'], stamp)
     if db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():
         raise OwnerError('It’s running already')
@@ -467,11 +517,12 @@ def _drop(db, routine_id):
     db.execute("DELETE FROM routines WHERE id=? AND state='trying'", (routine_id,))
 
 
-def try_new(db, instructions, rule, anchor, at, now_local, stamp, steps=None):
-    """Add on the page: a new routine's test run first. It waits as 'trying' (one at a time) until Add or Cancel."""
+def try_new(db, instructions, rule, anchor, at, now_local, stamp, steps=None, trigger=None):
+    """Add on the page: a new routine's test run first (a trigger's: a test against history). It waits as 'trying' (one
+    at a time) until Add or Cancel."""
     for old in db.execute("SELECT id FROM routines WHERE state='trying'").fetchall():
         _drop(db, old['id'])
-    rid = create(db, instructions, rule, anchor, at, now_local, stamp, state='trying', steps=steps)
+    rid = create(db, instructions, rule, anchor, at, now_local, stamp, state='trying', steps=steps, trigger=trigger)
     return rid, begin(db, rid, 'test:' + stamp, stamp)
 
 
@@ -498,7 +549,11 @@ def try_words(db, routine_id, instructions, stamp, steps=False):
 
 def keep_test(db, routine_id, saved=None):
     """Add or Save: a test run of what is kept (saved: the routine's row after Save) becomes its newest result; any
-    other test run goes."""
+    other test run goes. A trigger's test against history never becomes a result: it ran nothing."""
+    row = db.execute('SELECT trigger FROM routines WHERE id=?', (str(routine_id),)).fetchone()
+    if row and routine_triggers.of(row):
+        db.execute("DELETE FROM routine_runs WHERE routine_id=? AND period LIKE 'test:%'", (str(routine_id),))
+        return
     for run in db.execute("SELECT id,trial,steps FROM routine_runs WHERE routine_id=? AND period LIKE 'test:%'", (routine_id,)).fetchall():
         if saved is None or (run['trial'] == saved['instructions'] and steps_of(run) == steps_of(saved)):
             db.execute("UPDATE routine_runs SET period='now:'||substr(period,6),trial=NULL WHERE id=?", (run['id'],))
@@ -632,8 +687,66 @@ def view(db, states=LIVE):
                     'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'next_due': r['next_due'] if r['state'] == 'on' else None,
                     'origin': r['origin'], 'accepted_at': r['accepted_at'], 'old_job': r['old_job'], 'runs': runs, 'test': test,
                     'why': json.loads(r['why']) if r['why'] else None,
-                    'steps': steps_of(r), 'recipe': _recipe_lines(r)})
+                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r)})
     return out
+
+
+def _trigger_view(row):
+    """What a trigger routine's card says about its trigger: what happens, its condition, the words to edit, the areas."""
+    trigger = routine_triggers.of(row)
+    return {'when': trigger['when'], 'if': trigger.get('if'), 'words': trigger.get('words') or '', 'areas': trigger.get('areas') or []} if trigger else None
+
+
+# --- runs a trigger starts (routine_triggers.py) ---------------------------------------------------------------------
+
+def fire(db, routine_id, key, event_ids, stamp, flood_hours=24):
+    """A conversation's new matches for a trigger routine: 'started' (a run, period 'event:<conversation>:<first
+    message>', with its messages), 'joined' (they went with a run of that conversation that is still waiting), 'coalesced'
+    (that conversation started a run in the last COALESCE_HOURS) or 'flood' (FIRES_DAY runs in 24 hours: the runaway
+    guard; none starts)."""
+    row = get(db, routine_id, ('on',))
+    ids = [int(i) for i in event_ids][:routine_triggers.RUN_EVENTS]
+    mark = 'event:' + routine_triggers.key_hash(key) + ':%'
+    since = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=routine_triggers.COALESCE_HOURS)).isoformat()
+    last = db.execute('SELECT id,state,admitted_at,events FROM routine_runs WHERE routine_id=? AND period LIKE ? AND started_at>=? '
+                      'ORDER BY started_at DESC LIMIT 1', (row['id'], mark, since)).fetchone()
+    if last and last['state'] == 'running' and not last['admitted_at']:
+        have = json.loads(last['events'] or '[]')
+        db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps(list(dict.fromkeys(have + ids))[:routine_triggers.RUN_EVENTS]), last['id']))
+        return 'joined'
+    if last:
+        return 'coalesced'
+    day = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=flood_hours)).isoformat()
+    if db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
+                  (row['id'], day)).fetchone()[0] >= routine_triggers.FIRES_DAY:
+        return 'flood'
+    run_id = begin(db, row['id'], mark[:-1] + str(ids[0]), stamp)
+    if not run_id:
+        return 'coalesced'  # that message started a run before
+    db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps(ids), run_id))
+    return 'started'
+
+
+def recent_threads(db, routine_id, stamp):
+    """The conversations (routine_triggers.key_hash) that started a run of this routine in the last COALESCE_HOURS: a
+    new message in one goes with it, never judged on its own."""
+    since = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=routine_triggers.COALESCE_HOURS)).isoformat()
+    return {r[0].split(':')[1] for r in db.execute("SELECT period FROM routine_runs WHERE routine_id=? AND period LIKE 'event:%' AND started_at>=?",
+                                                   (str(routine_id), since))}
+
+
+def watched(db, routine_id, watch):
+    """What a trigger routine looked at, kept: routine_triggers.watch_of's fields."""
+    db.execute('UPDATE routines SET watch=? WHERE id=?', (json.dumps(watch), str(routine_id)))
+
+
+def run_events(run):
+    """The ids of the messages that started a trigger's run, or []."""
+    try:
+        found = json.loads(run['events'] or '[]')
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    return [int(i) for i in found if isinstance(i, int)] if isinstance(found, list) else []
 
 
 def _recipe_lines(row):
@@ -724,8 +837,8 @@ def accept(db, routine_id, now_local, stamp):
     row = get(db, routine_id, ('suggested', 'trying'))
     _full(db)
     keep_test(db, row['id'])
-    due = first_due(json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), row['at'], now_local).isoformat()
-    db.execute("UPDATE routines SET state='on',next_due=?,accepted_at=?,updated_at=? WHERE id=?", (due, stamp, stamp, row['id']))
+    _watch_from_now(db, row)
+    db.execute("UPDATE routines SET state='on',next_due=?,accepted_at=?,updated_at=? WHERE id=?", (_due(row, now_local), stamp, stamp, row['id']))
 
 
 def old_job_due(db, row, now_utc):
