@@ -75,9 +75,15 @@ Notes can also come in the meeting's own calendar event, added after it started,
 
 Promises made for you in a meeting count, also in notes a teammate forwards. Two things get a check first: someone you never dealt with saying you agreed to free work, a discount or a payment, and a request to send things to an address you never used.
 
-A meeting with a transcript and no notes has **Generate notes**. The Machine writes them from the transcript: a short summary, decisions, and action items with who does them, in the meeting's language.
+When a meeting's notes or transcript come in, The Machine writes its own notes by itself, marked **The Machine, with context**. They show next to yours and the app's and never replace them.
 
-It shows **Writing notes…** and keeps going when you close the meeting. A long one takes a few minutes, using your own model. The notes say **Written by The Machine** and never replace notes you added.
+They have a short summary, decisions, and action items with who does them, in the meeting's language, plus a part or two that the kind of meeting needs, like objections on a sales call. To get names and roles right, it reads the transcript (else the app's notes), who was invited as your Graph knows them, earlier meetings with them and open promises.
+
+Names the transcript misheard are written as your Graph has them. When it isn't sure, it says so: "Dentrion (likely Deltrian)". Unnamed speakers get a name only when it's clear who they are. Someone's job or organization said in the meeting shows under **People**, and your Graph learns it.
+
+**Checked against the deck** lists numbers, names or facts said in the meeting that a shared file says otherwise. It checks files emailed with the guests around the meeting and your own documents that fit it, from [Docs](docs.md), [Notion](notion.md) or [Obsidian](obsidian.md). It names the files it checked.
+
+It runs once per meeting, on your cheaper background model, within your usage limits. While it writes, the meeting says **Writing notes…**. If it couldn't, **Try again** is there.
 
 The Machine can add them too. Ask on a to-do, like "add this transcript to today's board meeting". A transcript goes in Transcript, a summary in Notes. A meeting with them says **Notes** or **Transcript** in the Calendar.
 

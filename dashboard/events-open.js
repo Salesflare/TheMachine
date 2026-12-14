@@ -11,7 +11,7 @@ const openEvent=(ev,title,{local,read}={})=>openOriginal(ev,title,false,local,nu
 // A chat that can be answered opens as its chat instead (msgRoute in events-reply-chat.js).
 async function openOriginal(ev,title,raw,local,run,read){try{await lazyPart('replychat')}catch(e){errCaught(e);toast(e.message,true);return}return msgRoute({ev,title,raw,local,run,read})}
 // A meeting, wherever it is opened (a timeline, Events, a to-do's source, a search): the Calendar's own details, with its
-// Notes, Transcript and Generate notes, and its invite one tap away. When the meeting can't be read that way, its invite.
+// Notes (The Machine's own too), Transcript, and its invite one tap away. When the meeting can't be read that way, its invite.
 async function openMeeting(ev,title){let m=null;try{m=(await request('api/meeting?event='+encodeURIComponent(ev))).meeting}catch(e){errCaught(e)}
  if(!m){openOriginal(ev,title,true);return}if($('#email-dialog').open)$('#email-dialog').close();lazyRun('calendar',()=>calView(m))}
 $('#email-content').addEventListener('click',e=>{const b=e.target.closest('[data-open-meeting]');if(b)openMeeting(b.dataset.openMeeting,'')});

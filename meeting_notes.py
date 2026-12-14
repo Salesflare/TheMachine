@@ -31,6 +31,9 @@ NOTES, TRANSCRIPT = 'meeting.notes', 'meeting.transcript'
 ADDED = NOTES
 FIELDS = {'notes': NOTES, 'transcript': TRANSCRIPT}  # the field's name in the API, and its kind
 PREFIX = {NOTES: 'notes:', TRANSCRIPT: 'transcript:'}
+# The Machine's own notes of a meeting (meeting_writer.py): a notes signal of their own next to the owner's and the app's,
+# never in their place (source_id machine-notes:<the meeting's event id>)
+OURS = 'machine-notes:'
 # Where the owner recorded a meeting themselves (machine/app/wear.py): their watch, the desktop app, or their phone. A
 # step nobody else took on is theirs (meeting_writer._recorder), and its notes get a to-do that opens them (wear_notes_ready).
 OWN_RECORDINGS = ('wear', 'desktop', 'phone')
@@ -166,7 +169,7 @@ def for_event(db, event_id, day, kinds=KINDS):
 
 # ------------------------------------------------------------------ notes and transcripts added to a meeting
 def _meeting_id(source_id):
-    m = re.fullmatch(r'(?:notes|transcript):(\d+)', str(source_id or ''))
+    m = re.fullmatch(r'(?:notes|transcript|machine-notes):(\d+)', str(source_id or ''))
     return int(m[1]) if m else None
 
 
@@ -265,6 +268,34 @@ def plan(db, event_id, text, by, at, append=False, field='notes', written_from=N
             ('update', row['id'], record) if row else ('insert', record))
 
 
+def ours(db, event):
+    """The Machine's own notes of this meeting (a row of `meeting`), or None."""
+    return db.execute("SELECT id,body,metadata,ingested_at FROM events WHERE account_id=? AND source_id=? AND kind='meeting.notes' AND deleted=0",
+                      (event['account_id'], OURS + str(event['id']))).fetchone()
+
+
+def plan_ours(db, event_id, text, at, written_from, extra=None):
+    """What saving The Machine's own notes of a meeting changes (meeting_writer.py): a write for
+    Store.save_meeting_notes, or None when they are the same. A notes signal of their own (OURS), so the owner's notes
+    and the app's stay as they are; with the meeting's people, so sharing judges them as the meeting. written_from:
+    'transcript' or 'notes', what they were written from; extra: more metadata (the files they were checked against)."""
+    event = meeting(db, event_id)
+    text = clean(text)[:MAX_CHARS]
+    if not event or not text:
+        return None
+    em = json.loads(event['metadata'] or '{}')
+    meta = {'event_id': event['id'], 'start_at': event['occurred_at'], 'end_at': em.get('end_at'), 'format': 'markdown', 'field': 'notes',
+            'added_by': 'machine', 'added_at': at, 'written_from': written_from, 'with_context': True, **(extra or {}), **_people_meta(em)}
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    source_id = OURS + str(event['id'])
+    row = db.execute('SELECT id,content_hash,deleted,metadata FROM events WHERE account_id=? AND source_id=?', (event['account_id'], source_id)).fetchone()
+    if row and row['content_hash'] == digest and not row['deleted'] and json.loads(row['metadata'] or '{}').get('written_from') == written_from:
+        return None  # the same notes from the same record (a transcript after notes always counts: meeting_writer.due)
+    record = {'account_id': event['account_id'], 'source_id': source_id, 'kind': NOTES, 'occurred_at': event['occurred_at'], 'title': event['title'],
+              'body': text, 'metadata': json.dumps(meta), 'content_hash': digest, 'ingested_at': at}
+    return ('update', row['id'], record) if row else ('insert', record)
+
+
 # A transcript line: a timestamp and a speaker, in either order ("[0:01] Speaker 1: ...", "00:01:02 Dana: ...",
 # "Dana (00:01): ...", "Dana  0:01" with the words on the next lines), or a WebVTT cue timing. Structure only, never words.
 TIME = r'[\[(]?(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?[\])]?'
@@ -328,8 +359,13 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
     offset = max(0, int(offset or 0))
     em = json.loads(event['metadata'] or '{}')
     out = {'event_id': event['id'], 'title': event['title'], 'start': event['occurred_at'], 'end': em.get('end_at') or event['occurred_at'],
-           'notes': None, 'transcript': None, **{name: None for name in SOURCES}}
+           'notes': None, 'transcript': None, **{name: None for name in SOURCES}, 'machine': None}
     meeting_minutes = _minutes(dict(event))
+    mine = ours(db, event) if only != TRANSCRIPT else None
+    if mine:  # The Machine's own, next to the others (plan_ours)
+        m = json.loads(mine['metadata'] or '{}')
+        out['machine'] = {'notes': {'id': mine['id'], **_page(mine['body'] or '', offset, limit), 'by': 'machine', 'at': m.get('added_at') or mine['ingested_at'],
+                                    'written_from': m.get('written_from') or 'transcript'}, 'transcript': None, 'url': None}
     for kind, key in ((NOTES, 'notes'), (TRANSCRIPT, 'transcript')):
         if only and kind != only:
             continue

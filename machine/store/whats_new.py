@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'meeting-notes-with-context', 'date': '2026-12-14', 'weight': 3, 'title': 'Meeting notes, checked',
+     'text': 'Every meeting with notes or a transcript gets The Machine’s own notes too, with names fixed and numbers checked against the shared deck.',
+     'art': 'meeting'},
     {'id': 'fireflies-connector', 'date': '2026-12-14', 'weight': 1, 'title': 'Fireflies meeting notes',
      'text': 'Connect Fireflies and its summaries and transcripts show on the right meeting in your Calendar, for to-dos and follow-ups.',
      'action': {'label': 'Connect Fireflies', 'run': 'go-connections'}, 'art': 'meeting'},
