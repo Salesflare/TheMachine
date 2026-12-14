@@ -399,7 +399,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(services.SERVICES['imessage']['label'], 'iMessage (Mac)')
         self.assertIn(im.DESKTOP, app_sync.PUSHED)
         self.assertIn('imessage_receipts', inventory.TABLES)
-        for path in ('dashboard/logos/mono/imessage.svg', 'dashboard/logos/imessage.svg', 'docs/help/imessage.md'):
+        for path in ('dashboard/logos/mono/imessage.svg', 'dashboard/logos/imessage.svg'):  # its help page: test_help
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn('imessage_rows', (ROOT / 'desktop/src/machine.rs').read_text())
         self.assertIn('NSAppleEventsUsageDescription', (ROOT / 'desktop/mac/Info.plist').read_text())

@@ -105,7 +105,7 @@ SERVICES = {
     'signal': {**_NO, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT, 'own_number': True,
                'transports': ('signal_mirror', 'signal_mirror_store')},
     # Messages on a Mac: read there, or through The Machine desktop app on it (machine/sources/imessage.py)
-    'imessage': {**_NO, 'name': 'iMessage', 'label': 'iMessage (Mac)', 'short': 'iMessage', 'sharing': 'iMessage', 'group': CHAT,
+    'imessage': {**_NO, 'name': 'iMessage', 'read_now': True, 'label': 'iMessage (Mac)', 'short': 'iMessage', 'sharing': 'iMessage', 'group': CHAT,
                  'transports': ('imessage-mac', 'imessage-desktop'), 'no_scope': True, 'own_number': True},
     'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',), 'history': True},
     'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',), 'history': True},

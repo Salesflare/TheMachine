@@ -1,5 +1,6 @@
 """Card quality (hit rate), follow-ups on other people's promises, and checks before a result is saved."""
 import json
+import re
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -133,7 +134,7 @@ class HitRate(Base):
         en = a.json.loads((Path(a.__file__).parent / 'i18n' / 'en.json').read_text())
         for kind in [*a.TODO_SOURCE, 'rss.item', 'zoom.summary', 'docs.comment', 'none']:
             label = a.todo_source(kind)
-            self.assertTrue(label[:1].isupper() and label in en, (kind, label))  # capitalized, and every language has it
+            self.assertTrue((label[:1].isupper() or re.match(r'i[A-Z]', label)) and label in en, (kind, label))  # capitalized (iMessage as it is), and every language has it
 
     def test_trend_per_local_day_and_week(self):
         at = {'a': '2026-10-14T21:30:00+00:00', 'b': '2026-10-14T22:30:00+00:00', 'c': '2026-10-12T08:00:00+00:00', 'd': '2026-10-08T08:00:00+00:00'}

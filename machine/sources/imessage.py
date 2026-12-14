@@ -91,7 +91,7 @@ HINTS = (('imessage_offline', 'your Mac is asleep or off; it catches up when it 
          ('imessage_no_access', 'give The Machine Full Disk Access on your Mac: System Settings, Privacy & Security'),
          ('imessage_not_mac', 'iMessage is read on a Mac; turn it on in The Machine desktop app there'))
 ERRORS = {'imessage_offline': ('Your Mac isn’t connected', 'open The Machine desktop app on it. It catches up by itself',
-                               'imessage#your-mac-isnt-connected'),
+                               'imessage#your-mac-isn-t-connected'),
           'imessage_no_access': ('Your Machine can’t read Messages', 'give it Full Disk Access: System Settings, Privacy & Security',
                                  'imessage#full-disk-access')}
 NOTE = 'On your Mac. Your Machine needs Full Disk Access to read Messages.'

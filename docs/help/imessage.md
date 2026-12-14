@@ -42,7 +42,7 @@ The app reads new messages every 30 seconds while your Mac is on. The desktop ap
 
 When your Machine itself runs on your Mac, **+ Add** shows **This Mac**. Give the program your Machine runs as Full Disk Access, then select **Set up**. Or run `assistant connect imessage` in a terminal.
 
-### Full Disk Access
+## Full Disk Access
 
 macOS keeps Messages behind Full Disk Access. Open System Settings, **Privacy & Security**, **Full Disk Access**, and turn on The Machine (or the program your Machine runs as). Then go back to the app or select **Set up** again.
 
