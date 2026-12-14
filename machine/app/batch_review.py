@@ -65,7 +65,7 @@ from machine import model_reply
 from machine.app import review_loop
 from machine.faults import fault_frames
 from machine.store import review_saves
-from machine.prompts.batch_review import batch_prompt, follow_up, instructions
+from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded
 from models import background_model
@@ -132,11 +132,20 @@ def batch_fits(parts, offered=(), owner=''):
     return len(fixed) + MIN_ROOM <= PROMPT_CHARS
 
 
+def message_room(accounts, status, claim, context):
+    """Characters left for messages in every call of a claim: the limit less the prompt without them, less what a call
+    adds with them besides their own text (the meeting rule when one is a meeting's record, the count's digits; chunks
+    counts each one's comma). Packed to the last character, a call with a meeting's record once passed the limit."""
+    extra = len('\n\n' + MEETING_RULE) + len(str(BATCH_SIGNALS))
+    return PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context)) - extra
+
+
 def chunks(views, size=BATCH_SIGNALS, chars=BATCH_CHARS):
-    """The claim's messages in calls of at most size messages and about chars characters, in the claim's order."""
+    """The claim's messages in calls of at most size messages and at most chars characters as the batch's list shows
+    them (each with its comma), in the claim's order; one longer than chars goes alone (batch_round refuses it)."""
     out, current, used = [], [], 0
     for view in views:
-        length = len(encoded(view))
+        length = len(encoded(view)) + 1
         if current and (len(current) >= size or used + length > chars):
             out.append(current)
             current, used = [], 0
@@ -452,7 +461,7 @@ class BatchReviewApp:
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
-        room = PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context))  # for messages, in every call
+        room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
         return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room,
@@ -484,9 +493,10 @@ class BatchReviewApp:
             if clock() >= deadline:
                 raise
             named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
-            part = chunks([v for v in views if v.get('id') in named] or views, chars=min(BATCH_CHARS, room))[0]
+            told = [str(refusal)]  # its lines go with the messages: their room is smaller by them
+            part = chunks([v for v in views if v.get('id') in named] or views, chars=min(BATCH_CHARS, room - len(follow_up(told))))[0]
             prompt = batch_prompt(accounts, part, status, claim, **context)
-            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
+            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=told, deadline=deadline)
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
