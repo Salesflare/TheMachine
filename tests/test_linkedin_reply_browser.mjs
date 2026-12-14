@@ -139,7 +139,9 @@ async function startBrowser() {
   }).listen(0, '127.0.0.1');
   await once(site, 'listening');
   chrome = spawn(process.env.CHROMIUM_PATH || chromium.executablePath(), [
-    '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
+    // This direct launch needs the same mock macOS keychain as the other Chromium tests. A clean profile's
+    // first page can otherwise wait for cookie encryption while Chrome tries to unlock the login keychain.
+    '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking', '--use-mock-keychain',
     '--remote-debugging-port=0', '--no-proxy-server', '--ignore-certificate-errors-spki-list=' + pin,
     `--host-resolver-rules=MAP www.linkedin.com 127.0.0.1:${site.address().port}, MAP * ~NOTFOUND`,
     '--user-data-dir=' + join(tmp, 'chromium'), 'about:blank',

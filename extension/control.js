@@ -543,20 +543,17 @@
         try {
           await attach(tab.id, began);
           if (url !== 'about:blank') await act(began, tab.id, () => ext.tabs.update(tab.id, {url}));
+          const shown = await info(tab.id);
+          await held(tab.id);
+          // A site's worker can attach during navigation. Wait before giving out the receipt for this new tab.
+          await framesCovered(tab.id);
           if (stopped(began)) throw new Error('Stopped');
+          return {tab: tab.id, info: shown};
         } catch (error) {
           await letGo(tab.id);
           if (!released.has(tab.id)) await undo(() => ext.tabs.remove(tab.id));  // one the person took stays theirs
           throw error;
         }
-        const shown = await info(tab.id);
-        await held(tab.id);
-        if (stopped(began)) {  // made after Stop, the borrow's end or the connection's: closed, never handed over
-          await letGo(tab.id);
-          await undo(() => ext.tabs.remove(tab.id));
-          throw new Error('Stopped');
-        }
-        return {tab: tab.id, info: shown};
       },
       close: async ({tab}, began) => { await mine(tab); await act(began, tab, () => ext.tabs.remove(tab)); return {}; },
       activate: async ({tab}, began) => { await mine(tab); await act(began, tab, () => ext.tabs.update(tab, {active: true})); return {}; },

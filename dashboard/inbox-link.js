@@ -18,7 +18,9 @@ async function ibLinkItem(d,menu,id,o,more){
   const from=location.hash||(d.todo?'#card='+d.todo.id:'#'+$('main>section:not([hidden])').id);
   // Drop the dialog's phone history layer. The Inbox destination is one step from the page that opened the dialog.
   history.replaceState({...history.state,layer:0,under:0},'',backURL(from));
-  d.close();ibLink={id,row};location.hash=h;history.replaceState({ibJump:d.id},'');
+  // Finish closing the source before the Inbox can add a close handler to the same dialog.
+  d.addEventListener('close',()=>{if(location.hash!==from)return;
+   ibLink={id,row};location.hash=h;history.replaceState({ibJump:d.id},'')},{once:true});d.close();
  },o);menu.prepend(a)
 }
 

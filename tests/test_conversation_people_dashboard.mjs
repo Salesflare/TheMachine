@@ -171,7 +171,17 @@ if(!preview){
     await page.evaluate(id=>openEvent(String(id)),group.id);
     const win=page.locator('#send-dialog[open]');
     await win.locator('.reply-kebab').click();
+    // A slow frame can deliver the source dialog's close after the Inbox has switched tabs and loaded its controls.
+    if(mobile)await win.evaluate(d=>d.addEventListener('close',e=>{
+     e.stopImmediatePropagation();d.finishClose=()=>d.dispatchEvent(new Event('close'));
+    },{capture:true,once:true}));
     await win.getByRole('menuitem',{name:t('Open in Inbox')}).click();
+    if(mobile){
+     await page.waitForFunction(()=>document.querySelector('#send-dialog').finishClose);
+     assert.equal(await page.evaluate(()=>{
+      const d=document.querySelector('#send-dialog'),jump=history.state?.ibJump;d.finishClose();delete d.finishClose;return jump;
+     }),undefined,'the Inbox jump waits for the source dialog to finish closing');
+    }
     await page.locator('#conversations:not([hidden])').waitFor({state:'attached'});
     releaseControls();
     await chat.waitFor();
@@ -184,6 +194,7 @@ if(!preview){
     await page.goBack();await selected.waitFor({state:'attached'});await known.waitFor();
     await page.waitForFunction(y=>Math.abs(document.querySelector('#send-dialog[open] #send-ctx')?.scrollTop-y)<=1,jumpTop);
     assert.equal(await page.evaluate(()=>history.state?.ibJump),'send-dialog');
+    assert.equal(new URL(page.url()).hash,'#conversations/'+group.id);
    }
    if(!shots&&width===1440&&scheme==='light'){
     await page.setViewportSize({width:2000,height:900});
