@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFile, spawn} from 'node:child_process';
 import {createHash, X509Certificate} from 'node:crypto';
 import {once} from 'node:events';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:https';
 import {tmpdir} from 'node:os';
 import {delimiter, join} from 'node:path';
@@ -18,6 +18,15 @@ let site, chrome, chromeClosed, cdp, port, initialPages;
 const pages = async () => (await (await fetch(cdp + '/json/list')).json()).filter(page => page.type === 'page');
 const pageIds = async () => (await pages()).map(page => page.id);
 await writeFile(join(tmp, 'sitecustomize.py'), `import os, sys
+
+# A sample that runs out of time: every Python process of it (the reader the transport starts too, not only the
+# runner) writes where its threads wait, for the failure to show
+if 'LINKEDIN_REPLY_TEST_STACKS' in os.environ:
+    import faulthandler
+    _stacks = open(os.path.join(os.environ['LINKEDIN_REPLY_TEST_STACKS'], str(os.getpid())), 'w')
+    _stacks.write(' '.join(getattr(sys, 'argv', [])) + '\\n')
+    _stacks.flush()
+    faulthandler.dump_traceback_later(20, exit=False, file=_stacks)
 
 def trace_inventory(event, args):
     if event == 'urllib.Request' and args[0].endswith('/json/list'):
@@ -167,7 +176,9 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   await mkdir(home, {recursive: true});
   const cliTrace = join(tmp, name, 'cli');
   const useGateway = ['managed', 'gateway', 'gateway-crash', 'loading'].includes(name);
-  const env = {...process.env, HOME: home, USERPROFILE: home, PYTHONPATH: process.cwd(),
+  const stacks = join(tmp, name, 'stacks');
+  await mkdir(stacks, {recursive: true});
+  const env = {...process.env, HOME: home, USERPROFILE: home, PYTHONPATH: tmp + delimiter + process.cwd(), LINKEDIN_REPLY_TEST_STACKS: stacks,
     LINKEDIN_INBOX_BROWSER_PROFILE: 'openclaw', LINKEDIN_INBOX_BROWSER_CDP: useGateway ? '' : cdp,
     OPENCLAW_WORKSPACE: join(tmp, name), XDG_CACHE_HOME: join(tmp, name, 'cache'),
     LINKEDIN_REPLY_TEST_CASE: name, LINKEDIN_REPLY_TEST_READING: reading};
@@ -175,7 +186,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
     const config = join(home, 'openclaw.json');
     await writeFile(config, JSON.stringify({browser: {defaultProfile: 'openclaw',
       profiles: {openclaw: {cdpPort: Number(port), attachOnly: name.startsWith('gateway')}}}}));
-    Object.assign(env, {PATH: tmp + delimiter + env.PATH, PYTHONPATH: tmp + delimiter + env.PYTHONPATH,
+    Object.assign(env, {PATH: tmp + delimiter + env.PATH,
       OPENCLAW_CONFIG_PATH: config, LINKEDIN_REPLY_TEST_CDP: cdp, LINKEDIN_REPLY_TEST_CLI_TRACE: cliTrace});
   }
   let read;
@@ -185,8 +196,10 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   }
   let result;
   try {
-    result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000}).catch(error => {
-      error.message = name + ': ' + error.message + ' tabs=' + tabs + ' requests=' + requests.join(',');
+    result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000}).catch(async error => {
+      const waits = await Promise.all((await readdir(stacks)).map(file => readFile(join(stacks, file), 'utf8')));
+      error.message = name + ': ' + error.message + ' tabs=' + tabs + ' requests=' + requests.join(',') +
+        waits.filter(text => text.includes('Thread')).map(text => '\n--- ' + text).join('');
       throw error;
     });
     const trace = name + ': ' + result.stderr + 'tabs=' + tabs + ' requests=' + requests.join(',');

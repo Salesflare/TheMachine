@@ -7,8 +7,6 @@
 [data-delivery-id][data-tick-style=signal],.ib-what .msg-tick.signal{vertical-align:-.75px}
 @media(max-width:720px){
  .convo-t:has([data-tick-style=signal]){display:inline-flex;align-items:center}
- .convo-t .msg-tick.signal{transform:translateY(-.5px)}
- .convo-t .msg-tick.telegram[data-delivery=read]{transform:translateY(.35px)}
 }
 .msg-tick.telegram{color:#275d43}
 [data-theme=dark] .msg-tick.telegram{color:#9bdfc0}

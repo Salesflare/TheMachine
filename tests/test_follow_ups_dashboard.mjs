@@ -330,10 +330,13 @@ try{
    assert.equal(await dlg.locator('.fr-item.on b').textContent(),'Fjord studio');
    assert.equal(await page.evaluate(el=>el.isConnected,first),true,'j redrew the list');
    await page.waitForFunction(()=>{const l=document.querySelector('#fu-review .fr-list').getBoundingClientRect(),r=document.querySelector('#fu-review .fr-item.on').getBoundingClientRect();return r.top>=l.top-1&&r.top<l.bottom-20});
-   await page.waitForTimeout(400);await shot(page,`review-8-moved-${width}x${height}-${scheme}`);
+   // the reveal scrolls smoothly: wait until the list has stopped (same spot for 5 frames), not a set time
+   const still=()=>page.evaluate(()=>new Promise(done=>{const l=document.querySelector('#fu-review .fr-list');let at=l.scrollTop,same=0;
+    const look=()=>{if(l.scrollTop===at){if(++same>=5)return done()}else{at=l.scrollTop;same=0}requestAnimationFrame(look)};requestAnimationFrame(look)}));
+   await still();await shot(page,`review-8-moved-${width}x${height}-${scheme}`);
    if(width>600){const hov=dlg.locator('.fr-item:not(.on)').last();await hov.hover();assert.equal(await hov.locator('.fr-actions').evaluate(a=>getComputedStyle(a).visibility),'visible');await shot(page,`review-8-hover-${width}x${height}-${scheme}`);await page.mouse.move(2,2)}
    // a poll that changes nothing leaves the list alone; one that changes a draft redraws it at the same spot
-   const list=dlg.locator('.fr-list');await list.evaluate(l=>{l.scrollTop=Math.min(260,l.scrollHeight-l.clientHeight)});const at=await list.evaluate(l=>l.scrollTop);
+   const list=dlg.locator('.fr-list');await list.evaluate(l=>{l.scrollTop=Math.min(260,l.scrollHeight-l.clientHeight)});await still();const at=await list.evaluate(l=>l.scrollTop);
    await page.evaluate(()=>refresh());assert.equal(await page.evaluate(el=>el.isConnected,first),true,'a poll with no changes redrew the list');
    suggestions=suggestions.map(s=>s.id==='f130000000000000'?{...s,next_action:{...s.next_action,body:'Hi Ana, a fresh line.',revision:'r13b'}}:s);
    await page.evaluate(()=>refresh());await dlg.locator('.fr-body',{hasText:'a fresh line'}).waitFor();

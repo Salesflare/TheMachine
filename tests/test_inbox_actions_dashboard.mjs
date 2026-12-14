@@ -164,7 +164,11 @@ if(preview){
     await page.locator('#snooze-dialog[open]').waitFor();await page.locator('#snooze-dialog [aria-label="Close picker"]').click();
     await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));assert.equal(await opened(),0)}
    // a fast fling commits short of the commit point too
-   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.2,0,{steps:4,ms:40})}
+   // (the release runs the swipe's end at once: the row is on its way out, or the moves the page saw say why not)
+   {const [x,y,w]=await mid(1);
+    await page.evaluate(()=>{self.seen=[];for(const type of ['pointerdown','pointermove','pointerup'])addEventListener(type,e=>self.seen.push([type,Math.round(e.timeStamp),Math.round(e.clientX)]),{capture:true})});
+    await drag(x+80,y,-w*.2,0,{steps:4,ms:40});
+    assert.ok(await item(1).evaluate(el=>el.classList.contains('ib-swipe-out')),'the fling did not commit: '+JSON.stringify(await page.evaluate(()=>self.seen)))}
    const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
    await preset.waitFor();await preset.click();
    await item(1).waitFor({state:'detached'});
@@ -205,8 +209,10 @@ if(preview){
   await email.waitFor({state:'hidden'});await item(2).waitFor({state:'detached'});
   await done.waitFor();await shot('open-email-mark-done-toast');
   await item(3).locator('.ib-row').click();
+  // the row leaves before the server has the request: wait for its answer
+  const third=page.waitForResponse(r=>r.url().includes('/api/action')&&JSON.parse(r.request().postData()||'{}').args?.event===3);
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
-  await item(3).waitFor({state:'detached'});
+  await item(3).waitFor({state:'detached'});await third;
   assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
   assert.deepEqual(errors,[]);
   await context.close();

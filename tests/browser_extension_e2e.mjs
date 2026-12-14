@@ -287,11 +287,14 @@ try {
     tabLeft: await sw(id => chrome.tabs.get(id).then(() => true, () => false), oldTab)};
   // ...and a page of the Machine's whose policy can't be confirmed (the clipboard rule taken away here only) closes
   // its tab before the Machine reads anything of it (fails closed)
+  // (a page that didn't open above has no tab here: its open's answer stands in, so the check names what went wrong)
   await sw(id => chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [id]}), await sw(() => Control.clipboardRule([]).id));
-  await sw(id => chrome.debugger.sendCommand({tabId: id}, 'Page.reload', {}), workerTab);
-  await new Promise(resolve => setTimeout(resolve, 1500));
-  const unconfirmed = await call('cdp', {tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}});
-  clipboard.withoutTheRule = {read: unconfirmed.error || 'read', tabLeft: await sw(id => chrome.tabs.get(id).then(() => true, () => false), workerTab)};
+  if (workerTab) {
+    await sw(id => chrome.debugger.sendCommand({tabId: id}, 'Page.reload', {}), workerTab);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+  }
+  const unconfirmed = workerTab ? await call('cdp', {tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
+  clipboard.withoutTheRule = {read: unconfirmed.error || 'read', tabLeft: workerTab ? await sw(id => chrome.tabs.get(id).then(() => true, () => false), workerTab) : 'never opened'};
   await field('typed');
   const groups = await sw(() => chrome.tabGroups.query({}).then(gs => gs.map(g => g.title)));
   const badge = await sw(() => chrome.action.getBadgeText({}));

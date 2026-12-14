@@ -29,7 +29,15 @@ const open=async(width,height)=>{const context=await browser.newContext({viewpor
  await page.evaluate(()=>document.querySelector('[data-graph-sub="projects"]').click());
  await page.locator('#people-view .proj-board:not([hidden]) .pboard').waitFor();
  const more=page.locator('.lane[data-lane="Contacted"] .lane-more');if(await more.count())await more.click();
- await page.locator('.lane[data-lane="Contacted"] .tile').nth(20).waitFor();return {context,page}};
+ await page.locator('.lane[data-lane="Contacted"] .tile').nth(20).waitFor();
+ // a move redraws the board at once, then again from the reload that follows it: counted, so the next drag waits for it
+ await page.evaluate(()=>{const load=people;window.boardLoads=0;people=async(...a)=>{try{return await load(...a)}finally{window.boardLoads++}}});
+ return {context,page}};
+// After a drop: the tile in its new column and the move posted, and the board reloaded after it (the reload redraws
+// every tile, so a drag started before it ends would hold a tile that is gone)
+const move=async(page,node,lane)=>{const loads=await page.evaluate(()=>boardLoads);await dragAcross(page,node,lane);
+ await page.locator(`.lane[data-lane="${lane}"] .tile[data-node="${node}"]`).waitFor();await posted();
+ await page.waitForFunction(n=>boardLoads>n,loads);await page.locator(`.lane[data-lane="${lane}"] .tile[data-node="${node}"]`).waitFor()};
 const posted=async(n=1)=>{const until=Date.now()+15000;while(calls.length<n&&Date.now()<until)await new Promise(r=>setTimeout(r,20))};
 const shot=async(page,name)=>{if(process.env.BOARD_DROP_SHOT)await page.screenshot({path:`${process.env.BOARD_DROP_SHOT}/${name}.png`})};
 // Press a tile, then let go over the target column at the tile's own height, with real mouse moves (native drag and drop)
@@ -42,11 +50,9 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  {const {context,page}=await open(1440,700);
   // Deep in the long column, far below where the other columns' tiles end: a short column and an empty one take it
-  calls=[];await dragAcross(page,'project:28','Agreed');
-  await page.locator('.lane[data-lane="Agreed"] .tile[data-node="project:28"]').waitFor();await posted();
+  calls=[];await move(page,'project:28','Agreed');
   assert.deepEqual(calls.map(c=>[c.action,c.args.node_id,c.args.stage]),[['graph_stage','project:28','Agreed']]);
-  calls=[];await dragAcross(page,'project:27','In review');
-  await page.locator('.lane[data-lane="In review"] .tile[data-node="project:27"]').waitFor();await posted();
+  calls=[];await move(page,'project:27','In review');
   assert.deepEqual(calls.map(c=>[c.action,c.args.node_id,c.args.stage]),[['graph_stage','project:27','In review']]);
   // The columns of a row stand as tall as the longest one
   const tall=await page.locator('.pboard .lane:not(.side)').evaluateAll(l=>l.map(x=>Math.round(x.getBoundingClientRect().height)));
