@@ -3,9 +3,9 @@
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
 (docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
-owner's knowledge, never news, each Google Doc's and each Word file's own text (docs.page, doc_pages.py; Word files in
-the owner's own OneDrive only): kept current as it changes, gone when the doc is deleted or no longer shared with the
-owner, older ones brought in as history.
+owner's knowledge, never news, the text of supported Google Drive and OneDrive files (docs.page, doc_pages.py):
+kept current as it changes, gone when the doc is deleted or no longer shared with the owner. OneDrive's own files
+come through its delta; the shared list adds files when Graph provides it.
 
 The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
 Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
@@ -97,7 +97,7 @@ EXPORTED = {DOC_MIME: 'Google Doc', 'application/vnd.google-apps.presentation': 
             'application/vnd.google-apps.spreadsheet': 'Google Sheet'}
 WORD = ('.docx', '.docm')
 PLAIN = ('.txt', '.md', '.csv')
-KEPT = WORD + ('.pdf',) + PLAIN  # the owner's OneDrive files whose text is kept (doc_pages.is_word), each tracked by the delta
+KEPT = WORD + ('.pdf',) + PLAIN  # the OneDrive formats whose text is kept (doc_pages.is_word)
 SHEET_MIME, SLIDES_MIME = 'application/vnd.google-apps.spreadsheet', 'application/vnd.google-apps.presentation'
 KEPT_MIMES = (DOC_MIME, SHEET_MIME, SLIDES_MIME)  # Google files whose text is kept: Sheets and Slides with drive.readonly only (doc_pages.kinds_read)
 MAX_PDF = 10_000_000  # a PDF's text is read from at most this much (chat_files.FILE_BYTES, the same reader)
@@ -105,6 +105,7 @@ LOOKBACK_DAYS = 30   # docs changed this recently are checked for new comments
 OVERLAP_HOURS = 2    # each run rereads comments this far back, so one made during the last run is not missed
 MAX_FILES = 40       # docs checked per run, most recently changed first
 MAX_SHARED = 25
+MAX_SHARED_PAGES = 20
 MAX_DOWNLOAD = 15_000_000
 RATE_REASONS = ('userRateLimitExceeded', 'rateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded')  # Drive's 403s that are quota
 MAX_TEXT = 200_000   # characters of a doc's text handed to a run
@@ -363,13 +364,22 @@ class Microsoft:
         return items, link_token(page.get('@odata.nextLink') or '')
 
     def shared(self):
-        """Files shared with the owner, or None when Microsoft doesn't give the list: it retires it, so a refusal says
-        nothing about the connection (a lost consent or an outage shows on the next call, the owner's own files)."""
-        try:
-            page = self.call('drive.shared', {'$top': 100})
-        except self.helpers.SourceError:
-            return None
-        return [i for i in (page.get('value') if isinstance(page, dict) else None) or [] if isinstance(i, dict)]
+        """A complete shared list, or None if Graph refuses, gives an invalid response or needs more pages than we can
+        read this sync. Only a complete list can confirm that a file is gone. Graph is retiring this endpoint."""
+        items, params = [], {'$top': 100, 'allowexternal': True}
+        for _ in range(MAX_SHARED_PAGES):
+            try:
+                page = self.call('drive.shared', params)
+            except self.helpers.SourceError:
+                return None
+            if not isinstance(page, dict) or not isinstance(page.get('value'), list) or any(not isinstance(i, dict) for i in page['value']):
+                return None
+            items.extend(page['value'])
+            link = page.get('@odata.nextLink')
+            if not link:
+                return items
+            params = {'$link': link}
+        return None
 
     def item(self, drive, item_id):
         return self.call('drives.item', {'drive': drive, 'id': item_id})
@@ -595,7 +605,7 @@ def word_blocks(data):
 
 
 def kept_text(name, data):
-    """(text, blocks, form) of a file of the owner's OneDrive whose text is kept (doc_pages.is_kept): a Word file with
+    """(text, blocks, form) of a OneDrive file whose text is kept (doc_pages.is_word): a Word file with
     its headings, a PDF a page at a time, a CSV's rows with their ranges, a text or markdown file by its paragraphs."""
     name = str(name or '').lower()
     if name.endswith(WORD):
@@ -769,18 +779,26 @@ def sync_google(store, config, account, helpers, state, now):
 
 def sync_microsoft(store, config, account, helpers, state, now):
     source = Microsoft(config, account, helpers)
+    parts = _parts()
     owner = str(account['email']).lower()
     since = stamp(state.get('since'))
     start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
     seen, marks = dict(state.get('seen') or {}), dict(state.get('suggested') or {})
     events = []
-    shared_docs = []
+    pages, read_at = doc_pages.on(account) and doc_pages.enabled(config), now.isoformat()
+    retired = {} if pages else doc_pages.retire(store, account, now)  # before Graph: a failing connection retires too
+    skipped = dict(state.get('shared_skipped') or {}) if pages else {}
+    shared_after = state.get('shared_after') or ''
+    shared_docs = {}
     # A refused list is asked again an hour later, within the two hours every poll looks back: no share is missed meanwhile.
     again = stamp(state.get('shared_again'))
-    listed = [] if state.get('word_pending') or (again and now < again) else source.shared()
-    if listed is None:
+    deferred = again and now < again
+    listed = None if deferred else source.shared()
+    if listed is None and not deferred:
         again = now + dt.timedelta(hours=1)
-    for item in (listed or [])[:MAX_SHARED * 2]:
+    held = doc_pages.held_shared(store, account['id']) if pages and listed is not None else {}
+    current = set()
+    for index, item in enumerate(listed or []):
         remote = item.get('remoteItem') if isinstance(item.get('remoteItem'), dict) else item
         share = (remote.get('shared') or {}) if isinstance(remote.get('shared'), dict) else {}
         drive = str((remote.get('parentReference') or {}).get('driveId') or '')
@@ -791,21 +809,29 @@ def sync_microsoft(store, config, account, helpers, state, now):
         key = short_id(file_id, 'shared')
         holder = share.get('sharedBy') or share.get('owner') or {}
         by = person(holder.get('user') if isinstance(holder, dict) else {})
-        if at and at >= start and key not in seen and by[1] != owner:
+        if (index < MAX_SHARED * 2 and 'deleted' not in remote and at and at >= start
+                and key not in seen and by[1] != owner):
             seen[key] = 'shared'
             events.append(shared_event(account, owner, 'microsoft', file_id, remote.get('name'), at.isoformat(), by, remote.get('webUrl'),
                                        (remote.get('file') or {}).get('mimeType')))
         changed = stamp(remote.get('lastModifiedDateTime'))
-        if str(remote.get('name') or '').lower().endswith(WORD) and changed and changed >= start:
-            shared_docs.append((drive, str(remote['id']), False))
+        if pages and isinstance(item.get('remoteItem'), dict) and doc_pages.is_word(parts, remote):
+            current.add(file_id)
+            version = [changed.isoformat() if changed else None, remote.get('eTag') or item.get('eTag')]
+            if held.get(file_id) != version and skipped.get(file_id) != version:
+                shared_docs[file_id] = (drive, str(remote['id']), version)
+        elif not pages and index < MAX_SHARED * 2 and str(remote.get('name') or '').lower().endswith(WORD) and changed and changed >= start:
+            shared_docs[file_id] = (drive, str(remote['id']), None)
+    if listed is not None and pages:
+        doc_pages.purge(store, account, held.keys() - current, read_at)
+        skipped = {f: v for f, v in skipped.items() if f in current}
     # The owner's own drive. Its Word files' text (docs.page) is kept while the doc_pages flag is on, for the owner's own
     # connection only; a stale delta (410) lists the drive again first (doc_pages.microsoft_reconcile), and the token it
     # ends with counts only then. With the flag off, as before: no text, a stale delta starts over.
-    pages, read_at = doc_pages.on(account) and doc_pages.enabled(config), now.isoformat()
-    retired = {} if pages else doc_pages.retire(store, account, now)  # before any Graph call: a failing connection retires too
     rec = state.get('reconcile') if pages else None
-    pending, token = list(state.get('word_pending') or []), state.get('word_next')
-    if not pending:
+    old_pending, token = state.get('word_pending') or [], state.get('word_next')
+    pending = [entry for entry in old_pending if entry[2]]  # never read a shared item again without a fresh list
+    if not old_pending:
         own, removed = [], set()
         if not rec:
             changes, token = source.delta(state.get('delta'))
@@ -815,13 +841,18 @@ def sync_microsoft(store, config, account, helpers, state, now):
                 changes, token = source.delta(None)
             if not rec:
                 own = [[str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True] for i in changes
-                       if i.get('id') and doc_pages.is_word(_parts(), i)]
+                       if i.get('id') and doc_pages.is_word(parts, i)]
                 removed = doc_pages.microsoft_removed(source, changes) if pages else set()
         if rec:
-            own, removed, token, rec = doc_pages.microsoft_reconcile(_parts(), store, source, account, rec, len(shared_docs))
+            own, removed, token, rec = doc_pages.microsoft_reconcile(parts, store, source, account, rec)
         doc_pages.purge(store, account, removed, read_at)  # confirmed now: kept whatever a read below does
-        pending = own + shared_docs
-    for drive, item_id, owned in pending[:MAX_FILES]:
+        pending = own
+    # Share the existing budget. Keep room for shared files even when the owner's delta is busy.
+    reserve = min(MAX_FILES, len(shared_docs), doc_pages.TEXT_DOCS)
+    own_count = min(len(pending), MAX_FILES - reserve)
+    shared_ids = sorted(shared_docs, key=lambda f: (f <= shared_after, f))[:MAX_FILES - own_count]
+    batch = pending[:own_count] + [(shared_docs[f][0], shared_docs[f][1], False) for f in shared_ids]
+    for drive, item_id, owned in batch:
         file_id = drive + '!' + item_id
         try:
             if pages:
@@ -830,21 +861,35 @@ def sync_microsoft(store, config, account, helpers, state, now):
                 item = source.item(drive, item_id)
                 got = item, source.download(item)
         except helpers.SourceError as error:
+            if pages and not owned and error.category == 'docs_file_too_large':
+                doc_pages.purge(store, account, [file_id], read_at, (doc_pages.KIND,))
+                skipped[file_id] = shared_docs[file_id][2]
             if error.status == 423 or error.category in doc_pages.SKIPPED or not pages and error.status in (403, 404):
                 continue
             raise
         if got is None:  # gone, or closed to the owner: this connection's copies of it go
             doc_pages.purge(store, account, [file_id], read_at)
+            events = [e for e in events if e['metadata'].get('file_id') != file_id]
+            skipped.pop(file_id, None)
             continue
         item, data = got
-        if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
-            kept = doc_pages.word_page(_parts(), account, file_id, item, data, read_at)
-            events += [kept] if kept else []
+        if pages:
+            kept = (doc_pages.word_page(parts, account, file_id, item, data, read_at, owned=owned)
+                    if owned or doc_pages.is_word(parts, item) else None)
+            if not owned:
+                if kept is None:
+                    doc_pages.purge(store, account, [file_id], read_at, (doc_pages.KIND,))
+                    skipped[file_id] = shared_docs[file_id][2]
+                else:
+                    kept['metadata']['shared_version'] = shared_docs[file_id][2]
+                    skipped.pop(file_id, None)
+            if kept:
+                events.append(kept)
         title, link = item.get('name'), item.get('webUrl')
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
             mention = owner in c['mailto']
-            if not at or not c['text'] or (not owned and not mention):
+            if not at or not c['text'] or (not owned and (not mention or at < start)):
                 continue
             key = short_id(file_id, 'comment', c['id'], c['date'], c['author'])
             if key in seen:
@@ -870,7 +915,7 @@ def sync_microsoft(store, config, account, helpers, state, now):
                 changed = stamp(item.get('lastModifiedDateTime')) or now
                 events.append(suggestion_event(account, owner, 'microsoft', file_id, title, changed.isoformat(), new,
                                                editor if editor[0] or editor[1] else (', '.join(sorted(authors))[:120], ''), link))
-    remaining = pending[MAX_FILES:]
+    remaining = pending[own_count:]
     more = bool(remaining or rec)
     cycle_at = state.get('word_cycle_at') or now.isoformat()
     return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
@@ -878,6 +923,8 @@ def sync_microsoft(store, config, account, helpers, state, now):
                     'word_next': token if remaining else None, **retired,
                     'reconcile': rec, 'word_cycle_at': cycle_at if more else None,
                     'shared_again': again.isoformat() if again and now < again else None,
+                    'shared_skipped': skipped or None,
+                    'shared_after': shared_ids[-1] if shared_ids and len(shared_docs) > len(shared_ids) else None,
                     'more': more, 'caught_up_at': cycle_at}
 
 

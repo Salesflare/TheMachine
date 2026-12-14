@@ -21,6 +21,7 @@ from machine.owner_error import OwnerError
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import mail_grants
+import passages
 import sources
 import test_connector_docs as base  # its fakes; a module import, so its own tests are not collected again here
 from test_connector_docs import ACCOUNT, GMAIL, OWNED, OWNER, SHARED, GoogleFake, docx, helpers_for
@@ -503,6 +504,7 @@ class Word(Base):
         ms_graph._tokens.clear()
         self.files = {}  # item id: [name, last modified, words in its text, drive]
         self.changes, self.expired, self.shared = [], set(), []
+        self.shared_page_size = 100
         self.refuse, self.download_fail = {}, {}  # a Graph path's status (until cleared); a download's statuses, one a try
         self.requests, self.tokens, self.page_size, self.clock = [], 0, 200, 0
         self.broker_fail = None  # the sign-in broker's status, when it fails
@@ -531,14 +533,22 @@ class Word(Base):
             self.requests.append(('DOWNLOAD', item_id))
             if self.download_fail.get(item_id):
                 raise urllib.error.HTTPError(request.full_url, self.download_fail[item_id].pop(0), 'no', {}, io.BytesIO(b''))
+            if self.files[item_id][0].endswith('.md'):
+                return base.Response(self.files[item_id][2].encode())
             return base.Response(docx(comments=[('0', 'Robin Reviewer', 'Is this final?')], changes=[('1', 'Robin Reviewer', self.files[item_id][2])]))
-        self.requests.append(('GET', url.path, query.get('token')))
-        if url.path in self.refuse:
-            raise urllib.error.HTTPError(request.full_url, self.refuse[url.path], 'no', {}, io.BytesIO(b'{}'))
+        self.requests.append(('GET', url.path, query.get('token') or query.get('$skiptoken')))
+        status = self.refuse.get(url.path + '?' + url.query, self.refuse.get(url.path))
+        if status:
+            raise urllib.error.HTTPError(request.full_url, status, 'no', {}, io.BytesIO(b'{}'))
         if url.path == '/v1.0/me/drive':
             return base.Response(json.dumps({'id': DRIVE, 'owner': {'user': {'email': OWNER}}}).encode())
         if url.path == '/v1.0/me/drive/sharedWithMe':
-            return base.Response(json.dumps({'value': self.shared}).encode())
+            start = int(query.get('$skiptoken', '0'))
+            end = start + self.shared_page_size
+            listed = {'value': self.shared[start:end]}
+            if end < len(self.shared):
+                listed['@odata.nextLink'] = f'https://graph.microsoft.com{url.path}?$skiptoken={end}'
+            return base.Response(json.dumps(listed).encode())
         if url.path == '/v1.0/me/drive/root/delta':
             token = query.get('token')
             if token in self.expired:
@@ -565,9 +575,9 @@ class Word(Base):
             raise urllib.error.HTTPError(request.full_url, 404, 'itemNotFound', {}, io.BytesIO(b'{}'))
         raise AssertionError('unexpected request ' + request.full_url)
 
-    def sync(self, loaded=docs):
+    def sync(self, loaded=docs, account=ACCOUNT):
         self.clock += 1
-        loaded.sync(self.store, self.config, ACCOUNT, helpers_for(f'2026-10-27T{10 + self.clock // 4:02}:{self.clock % 4 * 15:02}:00+00:00'))
+        loaded.sync(self.store, self.config, account, helpers_for(f'2026-10-27T{10 + self.clock // 4:02}:{self.clock % 4 * 15:02}:00+00:00'))
 
     def state(self):
         return self.store.checkpoint(ACCOUNT['id'])
@@ -620,16 +630,118 @@ class Word(Base):
         for kind in ('docs.comment', 'docs.suggestion'):  # its comments and tracked changes said what it held: gone too
             self.assertEqual({(r['deleted'], r['body']) for r in self.rows(kind)}, {(1, '')}, kind)
 
-    def test_a_file_shared_with_the_owner_is_read_for_comments_and_its_text_never_kept(self):
-        self.put('s1', ' net 30', '2026-10-27T10:00:00Z', drive='d9')
-        self.shared = [{'remoteItem': {'id': 's1', 'name': 'S1 plan.docx', 'webUrl': 'https://partner.sharepoint.com/x', 'parentReference': {'driveId': 'd9'},
-                                       'lastModifiedDateTime': '2026-10-27T10:00:00Z',
-                                       'shared': {'sharedDateTime': '2026-10-27T10:00:00Z', 'sharedBy': {'user': {'displayName': 'Sam Sharer', 'email': 'sam@partner.example'}}}}}]
-        for _ in range(3):
-            self.sync()
-        self.assertIn(('DOWNLOAD', 's1'), self.requests)  # read for its comments and edits, as before
-        self.assertEqual(self.rows(), [])  # never kept: nothing would tell when it is unshared
+    def share(self, item_id, words, modified='2026-10-20T09:00:00Z', etag='v1', name=None):
+        remote = self.put(item_id, words, modified, name, drive='d9')
+        remote.update(eTag=etag, shared={'sharedDateTime': '2026-10-27T10:00:00Z', 'sharedBy': {'user': {'email': 'editor@partner.example'}}})
+        self.shared = [i for i in self.shared if i['remoteItem']['id'] != item_id] + [{'id': 'wrapper-' + item_id, 'remoteItem': remote}]
+
+    def parts(self, query):
+        with self.store.connect() as db:
+            return passages.search(db, [ACCOUNT['id']], query)
+
+    def test_a_shared_file_is_kept_once_and_reindexed_on_either_version_change(self):
+        self.share('s1', ' greenhouse')
+        self.sync()
+        (first,) = self.rows()
+        self.assertEqual((first['source_id'], first['metadata']['owned'], self.parts('greenhouse')[0]['event_id']),
+                         ('page:d9!s1', False, first['id']))
         self.assertEqual([r['kind'] for r in self.rows('docs.shared')], ['docs.shared'])
+        self.assertEqual(self.rows('docs.comment'), [])  # the owner's usual shared comment rules
+        self.sync()
+        self.assertEqual(self.requests.count(('DOWNLOAD', 's1')), 1)
+        self.share('s1', ' irrigation', etag='v2')
+        self.sync()
+        self.assertEqual(self.parts('greenhouse'), [])
+        self.assertIn('irrigation', self.parts('irrigation')[0]['text'])
+        self.share('s1', ' reservoir', modified='2026-10-27T10:30:00Z', etag='v2')
+        self.sync()
+        (edited,) = self.rows()
+        self.assertEqual((edited['id'], edited['version'], edited['body']), (first['id'], first['version'] + 2, self.text(' reservoir')))
+        self.assertEqual(self.parts('irrigation'), [])
+        self.assertIn('reservoir', self.parts('reservoir')[0]['text'])
+
+    def test_only_a_complete_shared_list_can_remove_missing_files(self):
+        self.held('i1')
+        self.shared_page_size = 1
+        self.share('s1', ' greenhouse')
+        self.share('s2', ' irrigation')
+        self.sync()
+        self.assertEqual(set(self.kept()), {'page:d1!i1', 'page:d9!s1', 'page:d9!s2'})
+        self.assertIn(('GET', '/v1.0/me/drive/sharedWithMe', '1'), self.requests)
+        self.shared.reverse()  # s1 is now on page two
+        self.refuse['/v1.0/me/drive/sharedWithMe?$skiptoken=1'] = 503
+        self.expired.add(self.state()['delta'])
+        self.sync()  # even a stale own-drive delta cannot remove s1 while the shared list is incomplete
+        self.assertTrue(self.parts('greenhouse'))
+        self.refuse.clear()
+        self.shared.pop()
+        for _ in range(4):  # the one-hour list retry
+            self.sync()
+        self.assertEqual(set(self.kept()), {'page:d1!i1', 'page:d9!s2'})
+        self.assertFalse(self.parts('greenhouse'))
+        self.assertTrue(self.parts('irrigation'))
+
+    def test_shared_markdown_uses_the_same_passages_and_size_cap(self):
+        self.share('s1', '# Garden\n\nThe greenhouse opens in spring.', name='Garden.md')
+        self.sync()
+        self.assertEqual(self.parts('greenhouse')[0]['ref']['section'], 'Garden')
+        self.share('s1', '# Garden\n\nThe greenhouse opens in fall.', etag='v2', name='Garden.md')
+        with patch.object(docs, 'MAX_DOWNLOAD', 899):
+            self.sync()
+            self.sync()
+        self.assertEqual(self.requests.count(('DOWNLOAD', 's1')), 1)
+        self.assertEqual(self.parts('greenhouse'), [])
+
+    def test_a_shared_item_403_or_404_purges_its_text_and_passages(self):
+        for file_id, status, word in (('s1', 403, 'greenhouse'), ('s2', 404, 'reservoir')):
+            self.share(file_id, ' ' + word)
+            self.sync()
+            row = next(r for r in self.rows() if r['source_id'] == 'page:d9!' + file_id)
+            self.vector(row['id'], row['version'])
+            self.assertTrue(self.parts(word))
+            self.share(file_id, ' unseen', etag='v2')
+            self.refuse['/v1.0/drives/d9/items/' + file_id] = status
+            self.sync()
+            self.assertFalse(self.parts(word))
+            self.assertNotIn(row['source_id'], self.kept())
+            self.assertEqual(self.vectors(row['id']), 0)
+
+    def test_shared_downloads_use_the_same_budget_and_retry_the_remainder(self):
+        self.changes = [self.put('i1', ' own', '2026-10-27T09:00:00Z')]
+        with patch.object(docs, 'MAX_FILES', 3), patch.object(doc_pages, 'TEXT_DOCS', 1):
+            self.sync()
+            for i in range(5):
+                self.share(f's{i}', ' shared')
+            self.requests.clear()
+            self.sync()
+            self.assertEqual(len([r for r in self.requests if r[0] == 'DOWNLOAD']), 3)
+            self.assertEqual(len([r for r in self.requests if r[:2] == ('GET', '/v1.0/me/drive/sharedWithMe')]), 1)
+            self.changes = []
+            self.sync()
+        self.assertEqual(len(self.kept()), 6)
+
+    def test_a_synced_shared_file_follows_the_account_area_and_stays_out_of_team_signals(self):
+        import shared_graph
+        self.share('s1', ' greenhouse')
+        account = {**ACCOUNT, 'boundary': 'personal:home'}
+        self.sync(account=account)
+        (row,) = self.rows()
+        app = object.__new__(machine_main.App)
+        app.store = self.store
+        app.config = {'accounts': [account, {'id': 'work', 'service': 'gmail', 'boundary': 'work:Example'}]}
+        personal = app.note_scope({'account_ids': json.dumps([account['id']]), 'area': ''})
+        work = app.note_scope({'account_ids': '["work"]', 'area': ''})
+        self.assertEqual([r['id'] for r in app.note_rows(personal, [row['id']])], [row['id']])
+        self.assertEqual(app.note_rows(work, [row['id']]), [])
+        with self.store.connect() as db:  # even when this connection is in scope, the document does not go to the team
+            shared_graph.ensure(db)
+            scope = shared_graph.Scope(db, [account['id']], {'acme.example'}, {OWNER})
+            payload = json.dumps(shared_graph.collect(db, scope, b'graph-key', b'machine-key'))
+            self.assertNotIn(row['title'], payload)
+            self.assertNotIn('greenhouse', payload)
+        fleet = {**account, 'id': 'fleet-docs', 'shared': True}
+        self.sync(account=fleet)
+        self.assertEqual(self.rows(account='fleet-docs'), [])
 
     def test_a_stale_delta_lists_the_drive_again_with_a_new_file_an_edit_and_a_deletion_before_its_new_token_counts(self):
         """The OneDrive reset: while the token went unread a kept file was edited, another deleted and a new one made.
@@ -814,7 +926,7 @@ class Word(Base):
         source = types.SimpleNamespace(helpers=types.SimpleNamespace(SourceError=sources.SourceError), me=lambda: {'drive': 'b!xY'},
                                        call=lambda method, params: {'value': [word_item('01AB', 'A plan.docx', '2026-10-27T10:00:00Z', drive='b!xY')],
                                                                     '@odata.deltaLink': link + 't1'})
-        found = doc_pages.microsoft_reconcile(docs._parts(), self.store, source, ACCOUNT, {'link': None, 'unseen': [], 'since': '2026-10-01T00:00:00+00:00'}, 0)
+        found = doc_pages.microsoft_reconcile(docs._parts(), self.store, source, ACCOUNT, {'link': None, 'unseen': [], 'since': '2026-10-01T00:00:00+00:00'})
         self.assertEqual(found, ([['b!xY', '01AB', True]], set(), 't1', None))
 
     def test_a_sign_in_brokers_404_or_a_download_links_is_never_a_removal(self):

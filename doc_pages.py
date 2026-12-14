@@ -27,10 +27,10 @@ edit) comes in as its own docs.* event, as before.
   first, HISTORY_DOCS a step, after the first look and between live reads, resting on a 429 like every other source.
   HISTORY_UPPER_DAYS (connectors/docs.py) is 0: history takes what was last changed before its walk began, the live
   sync what changes after.
-- Word files (Microsoft): only those in the owner's own OneDrive, whose delta reports each one deleted or moved away;
-  one shared with the owner is still read for its comments, its text never kept (nothing would tell when it is
-  unshared). Live through the drive delta the sync already reads, from the file it already downloads for comments (its
-  queue holds drive and item ids only). Gone: the delta says deleted, or Graph answers 404 or 410 for the item, or 403
+- OneDrive (Microsoft): the owner's own files come through its delta, and shared files through a complete shared list
+  when Graph provides one. Both use the same text reader. The delta's queue holds drive and item ids only. Shared
+  files use the listed edit time and eTag and are checked against the next complete list for lost shares.
+  Gone: the delta says deleted, the shared list no longer has it, or Graph answers 404 or 410 for the item, or 403
   for it while the owner's drive still answers (word); purged like a Google Doc. A refused or expired download link is
   never a removal: the item is read again for a fresh link (Microsoft.fetch), and one refused twice is passed by this
   run. A stale delta (410) lists the drive again from the start, a few pages a run (microsoft_reconcile): new and
@@ -74,7 +74,7 @@ BACKOFF_MAX_MINUTES = 24 * 60
 
 
 RETIRE_DOCS = 200  # documents' kept text purged a sync once the flag is off
-STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'reconcile')  # this module's checkpoint keys
+STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'reconcile', 'shared_skipped', 'shared_after')
 
 
 def enabled(config):
@@ -113,7 +113,7 @@ def google_people(info):
 
 
 def microsoft_people(item):
-    """Who edited a Word file in the owner's own OneDrive last (the item's lastModifiedBy), when Graph gives an address."""
+    """Who edited a OneDrive file last (the item's lastModifiedBy), when Graph gives an address."""
     by = item.get('lastModifiedBy') if isinstance(item.get('lastModifiedBy'), dict) else {}
     user = by.get('user') if isinstance(by.get('user'), dict) else {}
     return person_list([(user.get('email'), user.get('displayName'), 'editor')])
@@ -377,11 +377,25 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
 SKIPPED = ('docs_file_too_large', 'docs_unexpected_host', 'docs_download')  # this file not readable here now: passed by
 
 
-def held(store, account_id):
-    """{Microsoft file id (<drive>!<item>): when its kept text last changed} of this connection's Word files still held."""
+def microsoft_pages(store, account_id):
+    """The active OneDrive pages on this connection, with metadata opened even under message protection."""
     with store.connect() as db:
-        return {r[0][len('page:'):]: r[1] for r in db.execute('SELECT source_id,occurred_at FROM events WHERE account_id=? AND kind=? AND deleted=0',
-                                                               (account_id, KIND)) if '!' in r[0]}
+        for file, at, raw in db.execute(
+            'SELECT source_id,occurred_at,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0',
+            (account_id, KIND)):
+            if '!' in file:
+                yield file[len('page:'):], at, json.loads(raw or '{}')
+
+
+def held(store, account_id):
+    """The owner's kept OneDrive files and edit times. Its delta cannot reconcile text imported from another drive."""
+    return {file: at for file, at, meta in microsoft_pages(store, account_id) if meta.get('owned') is not False}
+
+
+def held_shared(store, account_id):
+    """The listed versions of shared files whose text is still indexed."""
+    return {file: meta.get('shared_version') for file, _, meta in microsoft_pages(store, account_id)
+            if meta.get('owned') is False}
 
 
 def word(source, drive, item_id):
@@ -399,19 +413,18 @@ def word(source, drive, item_id):
     return None
 
 
-def word_page(docs, account, file_id, item, data, at):
-    """A file in the owner's own drive whose text is kept (is_word), as its event: a Word file with its headings, a
+def word_page(docs, account, file_id, item, data, at, owned=True):
+    """A OneDrive file whose text is kept (is_word), as its event: a Word file with its headings, a
     PDF by its pages, a CSV by its rows. None for a PDF or text file with no text to keep (scanned, too large)."""
     text, blocks, form = docs.kept_text(item.get('name'), data)
     if form and not text.strip():
         return None
     return page(account, 'microsoft', file_id, item.get('name'), item.get('lastModifiedDateTime') or at, text,
-                item.get('webUrl'), True, microsoft_people(item), blocks, form)
+                item.get('webUrl'), owned, microsoft_people(item), blocks, form)
 
 
 def is_word(docs, item):
-    """A file of the owner's drive whose text is kept: a Word file, a PDF, a text, markdown or CSV file (docs.KEPT).
-    OneDrive's delta tells when each of them is deleted or moved away, as for a Word file."""
+    """A OneDrive file whose text is kept: a Word file, a PDF, a text, Markdown or CSV file (docs.KEPT)."""
     return 'deleted' not in item and 'folder' not in item and str(item.get('name') or '').lower().endswith(docs.KEPT)
 
 
@@ -438,11 +451,11 @@ def microsoft_removed(source, items):
     return {item_file(i, drive) for i in items if isinstance(i, dict) and i.get('id') and 'deleted' in i}
 
 
-def microsoft_reconcile(docs, store, source, account, rec, waiting):
+def microsoft_reconcile(docs, store, source, account, rec):
     """One step of listing the owner's drive again after its delta went stale (410): what changed while the old token
     went unread, found without skipping. `rec` holds the listing's next link, the kept files not listed yet (`unseen`,
     ids only) and when the live sync was last caught up (`since`). Up to RECONCILE_PAGES pages a run, fewer once
-    `waiting` and what it queued reach QUEUE_KEEP. Returns (to read: [drive, item, True], removed file ids, the new
+    what it queued reaches QUEUE_KEEP. Returns (to read: [drive, item, True], removed file ids, the new
     token once the listing ends or None, the next `rec` or None when done). A kept Word file is queued when its listed
     edit is newer than the kept text, a new one when it changed since `since` (older ones are history's); a deleted one
     is removed, and so is every kept one the finished listing never showed."""
@@ -450,7 +463,7 @@ def microsoft_reconcile(docs, store, source, account, rec, waiting):
     unseen, link, drive = set(rec.get('unseen') or ()), rec.get('link'), owner_drive(source)
     queue, removed = [], set()
     for _ in range(RECONCILE_PAGES):
-        if waiting + len(queue) >= QUEUE_KEEP:
+        if len(queue) >= QUEUE_KEEP:
             break
         try:
             found = source.call('drive.delta', {'token': link} if link else {})

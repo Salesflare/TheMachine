@@ -12,7 +12,7 @@ site: Sign in with Microsoft
 
 - Comments and replies on your Word files, and comments there that mention you.
 - Tracked changes in your Word files.
-- The text of the Word files in your own OneDrive, kept as knowledge (below).
+- The text of supported OneDrive files, kept as knowledge (below).
 
 The first sync goes back 7 days. Each item links to the people and projects in your [Graph](graph.md). A comment that needs you becomes a to-do.
 
@@ -20,7 +20,7 @@ The first sync goes back 7 days. Each item links to the people and projects in y
 
 Your Machine keeps the text of your docs, so it knows what's in them when it works on a to-do. There's nothing to turn on.
 
-- From Microsoft OneDrive: the Word files, PDFs and text, Markdown and CSV files in your own OneDrive.
+- From Microsoft OneDrive: Word files, PDFs and text, Markdown and CSV files in your own OneDrive or shared directly with you, when Microsoft lists them.
 - From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive. With access to your whole Drive, also your Sheets (the first tab) and Slides.
 
 It keeps them current: an edit comes in once the doc has been still for about 15 minutes. Older docs come in too, a few at a time, after the first sync.
@@ -31,11 +31,13 @@ Your Search finds them. A to-do's work uses only docs from its own area, Work or
 
 When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine.
 
-Files others share with you in OneDrive, files in shared drives, scanned PDFs and other kinds of files aren't kept. Your Machine reads them only when a to-do needs them.
+Files in shared drives that weren't shared directly with you, scanned PDFs and other kinds of files aren't kept.
 
 ## Files others share with you
 
-Microsoft stops listing these in November 2026. Shares, and mentions in someone else's file, then reach your Machine only as Microsoft's own emails. Connect [Outlook](microsoft.md) too, and keep those emails on. A to-do from one opens the email, and its button opens the file. A share or mention without an email isn't seen.
+When Microsoft lists files shared with you, your Machine indexes their text during sync and removes it if you lose access. These files follow the same Work or Personal rules as files you own.
+
+Microsoft retired this list after November 2026. If it returns no files, your Machine can't discover shared files to index. Shares and mentions can still reach your Machine through Microsoft's emails. Connect [Outlook](microsoft.md) and keep those emails on. A to-do from one opens the email, and its button opens the file.
 
 ## What it can do
 
