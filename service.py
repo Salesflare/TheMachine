@@ -90,12 +90,16 @@ def log_path(unit=UNIT_NAME, base=None):
     return Path(base or home()) / 'Library/Logs/TheMachine' / f"{label(unit).removeprefix(LABEL_PREFIX)}.log"
 
 
-def plist_text(program, workdir=None, env=None, unit=UNIT_NAME, base=None, throttle=10):
-    """A launchd agent that starts at login, restarts when it ends and logs to log_path()."""
+def plist_text(program, workdir=None, env=None, unit=UNIT_NAME, base=None, throttle=10, calendar=None):
+    """A launchd agent that starts at login, restarts when it ends and logs to log_path(). With `calendar` (a
+    StartCalendarInterval dict such as {'Hour': 4, 'Minute': 0}) it is a scheduled job instead: it runs at that time
+    only, never at load, and is not restarted. launchd runs a time the Mac slept through once it wakes."""
     log = str(log_path(unit, base))
     agent = {'Label': label(unit), 'ProgramArguments': [str(p) for p in program], 'RunAtLoad': True, 'KeepAlive': True,
              'ThrottleInterval': throttle, 'ProcessType': 'Background', 'Umask': 0o077,
              'StandardOutPath': log, 'StandardErrorPath': log}
+    if calendar:
+        agent.update(RunAtLoad=False, KeepAlive=False, StartCalendarInterval=dict(calendar))
     if workdir:
         agent['WorkingDirectory'] = str(workdir)
     if env:

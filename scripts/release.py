@@ -573,29 +573,88 @@ def busy():
 # (installer.py staged_swap). A bridge that keeps failing becomes one owner to-do, never a failed update unit.
 UNATTENDED = ('--non-interactive', '--unattended')
 
+# How the last update went, in the checkout's git folder, for the service (machine/update_watch.py, which names the
+# same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
+# when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
+# install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
+# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge.
+STATE = 'machine-update'
+
+
+def read_update():
+    """The STATE the last run wrote ({} when there is none or it cannot be read)."""
+    try:
+        state = json.loads((ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()).read_text())
+    except (OSError, ValueError, SystemExit):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def note_update(outcome, step='', pending=None):
+    """Writes how this run went (STATE). `pending`: whether a moved-to release still needs its full install (None keeps
+    what was there; a current run clears it). Never stops an update: a folder it cannot write only goes unnoted."""
+    try:
+        path = ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()
+        before = read_update()
+        stamp = dt.datetime.now().astimezone().isoformat(timespec='seconds')
+        current = stamp if outcome == 'current' else before.get('current_at')
+        pending = False if outcome == 'current' else bool(before.get('install_pending')) if pending is None else pending
+        path.write_text(json.dumps({'tried': stamp, 'outcome': outcome, 'step': step, 'current_at': current,
+                                    'install_pending': pending}) + '\n')
+    except (OSError, SystemExit):
+        pass
+
 
 def update(args):
-    git('fetch', '--quiet', '--tags', 'origin')
-    tag, sha = verify(args.tag)
-    undo_cut_off()
-    if git('merge-base', '--is-ancestor', sha, 'HEAD', check=False).returncode == 0:
-        print(f'Already on {tag} or newer.')
-        if args.install and not busy():
-            # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
-            # was not quiet) is tried again; with none waiting the installer does nothing.
-            code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED, '--if-bridge-waits'], cwd=ROOT).returncode
+    step = 'fetch'
+    try:
+        git('fetch', '--quiet', '--tags', 'origin')
+        step = 'verify'
+        tag, sha = verify(args.tag)
+        undo_cut_off()
+        if git('merge-base', '--is-ancestor', sha, 'HEAD', check=False).returncode == 0:
+            print(f'Already on {tag} or newer.')
+            pending = bool(read_update().get('install_pending'))
+            if args.install and busy():
+                if pending:  # its install has not gone through: not current yet
+                    print(f'{tag} still needs its install, but something is running: trying again next time.')
+                    note_update('busy')
+                    return
+            elif args.install and pending:
+                # git moved here, but ./install.sh failed last time: the whole install again, until it goes through
+                step = 'install'
+                code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
+                if code:
+                    raise SystemExit(f'./install.sh failed again (exit {code}) for {tag}.')
+            elif args.install:
+                # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
+                # was not quiet) is tried again; with none waiting the installer does nothing.
+                step = 'bridge'
+                code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED, '--if-bridge-waits'], cwd=ROOT).returncode
+                if code:
+                    raise SystemExit(f'./install.sh failed (exit {code}): the bridge that was waiting is still not in OpenClaw.')
+            elif pending:
+                print('Its install has not gone through yet: run ./install.sh')
+                return
+            note_update('current')
+            return
+        if args.install and busy():
+            print(f'{tag} is ready, but something is running: trying again next time.')
+            note_update('busy')
+            return
+        step = 'move'
+        note = moved(tag, move_to(sha))
+        note_update('moved', step, pending=True)  # until its install goes through (a manual update: ./install.sh)
+        print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
+        if args.install:
+            step = 'install'
+            code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
             if code:
-                raise SystemExit(f'./install.sh failed (exit {code}): the bridge that was waiting is still not in OpenClaw.')
-        return
-    if args.install and busy():
-        print(f'{tag} is ready, but something is running: trying again next time.')
-        return
-    note = moved(tag, move_to(sha))
-    print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
-    if args.install:
-        code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
-        if code:
-            raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+                raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+            note_update('current')
+    except BaseException:
+        note_update('failed', step)  # the service tells the team (a signature) and the owner (a to-do)
+        raise
 
 
 def main(argv=None):
