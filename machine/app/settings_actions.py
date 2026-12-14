@@ -50,7 +50,8 @@ def hours_settings(config, changes):
 def activity_report(db, timezone=None, current=None):
     """Per local day, the last 7 days: plain counts of what the owner did (to-dos shown and opened, Do it, Send,
     sent, Mark done, Not needed, snoozed, chat messages, visits, active hours), for the hosted health report next to
-    first_cards_report. Counts only, never content (activity.py). With them, `load`: how fast the dashboard opened per
+    first_cards_report, and `owner`: the hours the owner last used it and last handled a to-do. Counts and those two
+    dates only, never content (activity.py). With them, `load`: how fast the dashboard opened per
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `db`: a plain sqlite3 connection to the events database."""
     tz = zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz()

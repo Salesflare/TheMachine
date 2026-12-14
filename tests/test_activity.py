@@ -96,6 +96,38 @@ class Activity(unittest.TestCase):
         finally:
             db.close()
 
+    def test_owner_dates_are_hours_only(self):
+        with self.store.connect() as db:
+            self.assertEqual(activity.report(db, TZ, NOW)['owner'], {'last_used_at': None, 'last_todo_handled_at': None})
+            self.decide(db, 'complete', '2026-10-20T08:40:00+00:00', source='telegram')
+            self.decide(db, 'other', '2026-10-22T09:59:00+00:00')  # a chat message: used, not handled
+            self.decide(db, 'accept', '2026-10-28T10:00:00+00:00', source='handled')  # The Machine's, not the owner's
+            self.decide(db, 'snooze', '2026-10-25T11:30:00+00:00', source='ai:c1')  # their connected AI
+        with self.store.connect() as db:
+            self.assertEqual(activity.report(db, TZ, NOW)['owner'], {'last_used_at': '2026-10-25T11:00:00+00:00',
+                                                                      'last_todo_handled_at': '2026-10-25T11:00:00+00:00'})
+            db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                       "VALUES('e1',?,'r1','r2','email','Private body','secret words','dashboard','2026-10-26T07:15:00+00:00')", ('0' * 16,))
+            db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                       "VALUES('e2',?,'r2','r3','email','Private body','secret words','agent','2026-10-29T14:15:00+00:00')", ('0' * 16,))
+        with self.store.connect() as db:
+            self.assertEqual(activity.report(db, TZ, NOW)['owner']['last_todo_handled_at'], '2026-10-26T07:00:00+00:00')
+        with patch_everywhere(a, 'now', return_value='2026-10-29T14:59:00+00:00'):
+            self.store.note_activity('visit')
+        with patch_everywhere(a, 'now', return_value='2026-10-27T09:00:00+00:00'):
+            self.store.note_activity('visit')  # an earlier time never moves it back
+        with self.store.connect() as db:
+            owner = activity.report(db, TZ, NOW)['owner']
+        self.assertEqual(owner, {'last_used_at': '2026-10-29T14:00:00+00:00', 'last_todo_handled_at': '2026-10-26T07:00:00+00:00'})
+        with self.store.connect() as db:
+            db.execute("INSERT INTO ai_connections(id,name,kind,level,area,expires_at,created_at,used_at) "
+                       "VALUES('c1','Sam Example','oauth','read','work','2027-01-01','2026-10-01','2026-10-29T14:59:59+00:00')")
+            db.execute("UPDATE milestones SET at='2026-10-20T00:00:00+00:00' WHERE name=?", (activity.USED,))
+            self.assertEqual(activity.report(db, TZ, NOW)['owner']['last_used_at'], '2026-10-29T14:00:00+00:00')
+            text = json.dumps(activity.report(db, TZ, NOW)['owner'])
+        for secret in ('Sam', 'secret', 'Private', 'c1', '0000000000000000'):
+            self.assertNotIn(secret, text)
+
     def test_card_chat_counts_an_open_only_from_the_dashboard(self):
         app = object.__new__(a.App); app.store = self.store; app.config = {'accounts': []}
         with patch.object(a.App, 'card_chat', return_value={'items': []}), patch_everywhere(a, 'now', return_value=NOW), patch_everywhere(a, 'local_tz', return_value=TZ):

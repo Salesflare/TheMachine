@@ -377,6 +377,9 @@ class FirstLookStore:
                     activity.note_visit(db, now(), local_tz())
                 elif kind == 'opened' and isinstance(ref, str) and re.fullmatch(r'[a-f0-9]{16}', ref):
                     activity.note_opened(db, ref, now(), local_tz())
+                # the owner's last use, by the hour, only ever moving on (activity.owner_dates)
+                db.execute("INSERT INTO milestones(name,at,detail) VALUES(?,?,'') ON CONFLICT(name) DO UPDATE SET at=excluded.at "
+                           'WHERE excluded.at>milestones.at', (activity.USED, activity.hour(now())))
         except (sqlite3.Error, ValueError) as error:
             LOG.warning('activity not noted kind=%s error=%s', kind, type(error).__name__)
 
