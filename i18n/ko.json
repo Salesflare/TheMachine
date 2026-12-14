@@ -5778,6 +5778,7 @@
  "See the full job": "전체 작업 보기",
  "See the log": "로그 보기",
  "See what I’ve learned": "배운 점 보기",
+ "See what you got done": "완료한 일 보기",
  "See what's shared": "공유된 항목 보기",
  "See when WhatsApp messages are read": "WhatsApp 메시지를 읽은 시점 확인하기",
  "See when your chat messages are read": "채팅 메시지를 언제 읽었는지 확인해요",
@@ -5877,6 +5878,7 @@
  "Sent automatically": "자동 전송",
  "Sent back. Nothing else goes anywhere.": "되돌려 보냈어요. 다른 곳으로는 아무것도 전송되지 않아요.",
  "Sent changes to {}": "변경 사항을 {}에 전송했어요",
+ "Sent or approved as prepared, with no changes": "변경 없이 준비한 그대로 발송하거나 승인됨",
  "Sent to": "받는 사람",
  "Sent to The Machine team": "The Machine 팀에 전송",
  "Sent to a list": "목록으로 전송",
@@ -7514,6 +7516,7 @@
  "To-do: {}": "할 일: {}",
  "To-dos": "할 일",
  "To-dos check your notes": "할 일이 메모를 확인해요",
+ "To-dos now counts what you finished today and this week, and how many went out in one click, as prepared. A busy day may get a small surprise.": "할 일에서 이제 오늘과 이번 주에 완료한 항목 수, 준비한 그대로 한 번의 클릭으로 발송된 항목 수를 확인할 수 있어요. 바쁜 날에는 작은 깜짝 선물이 있을 수도 있어요.",
  "To-dos show up here as they come.": "할 일이 들어오는 대로 여기에 표시돼요.",
  "To-dos show up here as they come. Nothing is sent.": "할 일이 들어오는 대로 여기에 표시돼요. 아무것도 전송되지 않아요.",
  "To-dos you already did": "이미 완료한 할 일",
@@ -9222,6 +9225,7 @@
  "{} does not work yet: {}": "{}이(가) 아직 작동하지 않아요: {}",
  "{} doesn’t show “{}” any more; open the browser to see what it shows": "{}에 더 이상 “{}”이(가) 표시되지 않아요. 브라우저를 열어 표시되는 내용을 확인해 보세요",
  "{} done": "{}개 완료",
+ "{} done today": "오늘 {}개 완료",
  "{} done, {} open": "{}개 완료, {}개 미완료",
  "{} downloads": "{}회 다운로드",
  "{} draft": "{} 초안",
@@ -9334,6 +9338,7 @@
  "{} hasn’t moved on. If it stopped the sign-in, press Try again.": "{}이(가) 더 이상 진행되지 않아요. 로그인이 멈췄다면 다시 시도를 눌러 보세요.",
  "{} in #{}": "#{1}의 {0}",
  "{} in last sync": "{} 마지막 동기화 때",
+ "{} in one click": "한 번의 클릭으로 {}개 발송",
  "{} in {} go to {}.": "{1} 중 {0}은(는) {2}로 이동해요.",
  "{} in “{}” holds these values already": "{}(“{}” 탭)에 다음 값이 이미 있어요.",
  "{} in “{}” holds these values already: leave this change out": "{}(“{}” 탭)에 다음 값이 이미 있어요. 이 변경사항은 생략해 주세요.",
@@ -9774,6 +9779,7 @@
  "{} things wait for you": {
   "other": "기다리는 항목 {}개"
  },
+ "{} this week": "이번 주 {}개 완료",
  "{} this week, no to-dos": "{} 이번 주, 할 일 없음",
  "{} thread reads waiting for retry": {
   "other": "재시도 대기 중인 스레드 읽기 {}개"
