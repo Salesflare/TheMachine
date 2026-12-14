@@ -1,7 +1,7 @@
 /*@lazy*/
 /* The counters on top of To-dos (todos-tally.js): one quiet line under the page's head, a small tick, the numbers in
    ink and the words muted. A number that went up rolls to its new value and glows mint for a moment. */
-.dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:0 0 16px;color:var(--muted);font-size:var(--fs-sm);line-height:20px}
+.dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:var(--sp-4) 0;color:var(--muted);font-size:var(--fs-sm);line-height:20px}
 /* Under the greeting (.dt-tuck) todos-tally.js places it by the head's measures */
 /* With no greeting over it (a narrow screen), the line sits between the notices and the setup card, 16px from each */
 .dt-row:not([hidden]):not(.dt-tuck)~.setup-card{margin-top:0}

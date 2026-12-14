@@ -32,11 +32,11 @@ function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)retur
  if(down){for(const k of TALLY_KEYS)tallyPut(k);tallyKeep()}
  tallyBox.hidden=!d.week&&!tallyShown.week;tallyPlace();
  tallyCheer(d);tallyPrev=d;tallyTry()}
-// Under the greeting, where it shows: a line's gap under it, and the head's own gap to the first card under the row instead
-const TALLY_GAP=10;
+// Under the greeting, where it shows: a step (--sp-3) under it, and the head's own gap under the row instead
 function tallyPlace(){if(!tallyBox||tallyBox.hidden)return;const h=$('#page-head'),tuck=!!h&&!h.hidden&&h.offsetHeight>0;
  tallyBox.classList.toggle('dt-tuck',tuck);if(!tuck){tallyBox.style.margin='';return}
- const mb=parseFloat(getComputedStyle(h).marginBottom)||0;const st=tallyBox.style;st.marginTop=TALLY_GAP-mb+'px';st.marginBottom=mb+'px'}
+ const mb=parseFloat(getComputedStyle(h).marginBottom)||0,gap=parseFloat(getComputedStyle(tallyBox).getPropertyValue('--sp-3'))||0;
+ const st=tallyBox.style;st.marginTop=gap-mb+'px';st.marginBottom=mb+'px'}
 addEventListener('resize',()=>requestAnimationFrame(tallyPlace),{passive:true});
 const tallyPut=k=>{const i=tallyBox?.querySelector(`[data-dt="${k}"]`),b=i?.querySelector('.dt-n');if(!b)return;b.textContent=tallyNum(tallyShown[k]);if(k==='one_click')i.hidden=!tallyShown[k]};
 const tallyWaits=()=>{const d=state?.done_tally;return !!d&&!!tallyShown&&TALLY_KEYS.some(k=>d[k]>tallyShown[k])};
