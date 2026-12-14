@@ -26,6 +26,10 @@ import java.nio.charset.StandardCharsets
 object WearTalkProtocol {
     const val PATH_TALK_AUDIO_PREFIX = "/machine/wear/talk/audio/"
 
+    /** The watch's message during Talk, every [KEEP_EVERY_MS]: renews the phone's shortService (about 3 minutes). */
+    const val PATH_TALK_KEEP = "/machine/wear/talk/keep"
+    const val KEEP_EVERY_MS = 120_000L
+
     const val SAMPLE_RATE_HZ = 16_000
     const val CHANNELS = 1
     const val BITS_PER_SAMPLE = 16

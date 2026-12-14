@@ -74,6 +74,10 @@ newer combination (the latest OpenClaw) and macOS and Windows.
 The Python runtime uses the standard library. Keep extra runtime dependencies small and explain why they are needed.
 The dashboard is plain HTML, CSS and JavaScript.
 
+To preview a daily To-dos celebration, run `python3 sandbox/run.py --state busy --cheer streamers` and mark a
+to-do done in that sandbox. Restart the sandbox and use a fresh browser context to replay it.
+Run `python3 sandbox/run.py --help` for the other variants.
+
 ## Pull requests
 
 What every pull request needs:

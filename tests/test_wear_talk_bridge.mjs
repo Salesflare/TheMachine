@@ -16,6 +16,8 @@ const {chromium} = await import('./browser.mjs');
 // - Jittery packet arrivals play through the playout buffer without gaps or clicks.
 const dashboard = await dashboardPage();
 const bridgeSource = await readFile(new URL('../mobile/android/app/src/main/assets/wear-talk-bridge.js', import.meta.url), 'utf8');
+// Injected ahead of the bridge, and served at the page's own address for its AudioWorklet (WearTalkHost does both)
+const audioSource = await readFile(new URL('../mobile/android/app/src/main/assets/wear-talk-audio.js', import.meta.url), 'utf8');
 const now = new Date().toISOString();
 const A = 'a1a1a1a1a1a1a1a1', B = 'b2b2b2b2b2b2b2b2';
 const DRAFT = {kind: 'email', label: 'Reply', to: ['dana@example.com'], to_name: 'Dana', from: 'me@example.com',
@@ -43,6 +45,10 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://fixture.invalid');
   res.setHeader('Content-Type', 'application/json');
   if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html'); res.end(dashboard); return; }
+  if (url.pathname === '/__machine-wear-talk-audio.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(audioSource); return; }
+  // A synchronous request to this holds the page's main thread, like a busy phone. 1.2 s: headless Chromium's audio
+  // rides out shorter ones (a phone's lost blocks at 200-350 ms)
+  if (url.pathname === '/__stall') { await new Promise(r => setTimeout(r, 1200)); res.end('{}'); return; }
   if (url.pathname === '/api/status') { res.end(JSON.stringify(statusPayload())); return; }
   if (url.pathname === '/api/action') {
     const r = JSON.parse(body);
@@ -158,7 +164,7 @@ try {
   await leaveDraftInView(page);
 
   // Inject wear-talk-bridge.js just as WearTalkHost does
-  await page.evaluate(([src, base]) => { (0, eval)(`(${src})(${JSON.stringify(base)})`); }, [bridgeSource, baseUrl]);
+  await page.evaluate(([audio, src, base]) => { (0, eval)(`${audio}\n;(${src})(${JSON.stringify(base)})`); }, [audioSource, bridgeSource, baseUrl]);
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ready'));
 
   let callSeq = 0;
@@ -235,6 +241,38 @@ try {
   });
   assert.ok(audioRttMs >= 0 && audioRttMs < 500, `expected WebAudio loopback < 500 ms, got ${audioRttMs} ms`);
 
+  // A busy main thread garbles no audio either way: a second of tone from the watch, the page's main thread held while
+  // it plays, and the watch gets that second back, no more, no less, without a hole. (ScriptProcessorNodes on the main
+  // thread lost or replayed a block in each direction for every late callback: here ~250 ms too much came back.)
+  const stalled = await page.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 800)); // the loopback above has played out
+    window.__watchPcmOut.length = 0;
+    const tone = new Int16Array(640);
+    let k = 0;
+    for (let f = 0; f < 25; f++) {
+      for (let i = 0; i < 640; i++, k++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * k) / 16000) * 16000);
+      __fromWatch(tone.buffer.slice(0));
+    }
+    await new Promise(r => setTimeout(r, 150));
+    const x = new XMLHttpRequest();
+    x.open('GET', '/__stall', false);
+    x.send();
+    await new Promise(r => setTimeout(r, 1500));
+    const all = [];
+    for (const p of window.__watchPcmOut) all.push(...new Int16Array(p.bytes.buffer, p.bytes.byteOffset, p.bytes.byteLength / 2));
+    let first = -1, last = -1;
+    for (let i = 0; i < all.length; i++) if (Math.abs(all[i]) > 2000) { if (first < 0) first = i; last = i; }
+    let holes = 0;
+    for (let i = first; first >= 0 && i + 64 <= last; i += 64) {
+      let peak = 0;
+      for (let j = i; j < i + 64; j++) peak = Math.max(peak, Math.abs(all[j]));
+      if (peak < 1000) holes++;
+    }
+    return {voiced: first < 0 ? 0 : last - first + 1, holes};
+  });
+  assert.equal(stalled.holes, 0, `a hole in the tone after a main-thread stall: ${JSON.stringify(stalled)}`);
+  assert.ok(stalled.voiced >= 15500 && stalled.voiced <= 16500, `a second of tone in, ${stalled.voiced} samples back: ${JSON.stringify(stalled)}`);
+
   // Interruption by talking over it emits clear to flush watch AudioTrack
   await page.evaluate(() => __say({type: 'input_audio_buffer.speech_started'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'clear'));
@@ -304,6 +342,8 @@ try {
   assert.equal(summary.p_up_gap95, 61);
   assert.ok(!('w_said' in summary) && !('x_other' in summary) && !('p_nested' in summary), JSON.stringify(summary));
   assert.equal(summary.j_rate, 16000, JSON.stringify(summary));
+  assert.equal(summary.j_wk, 1, `the audio ran in the AudioWorklet: ${JSON.stringify(summary)}`);
+  assert.ok(summary.j_up_lost === 0 && summary.j_dn_lost === 0, JSON.stringify(summary));
   for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
   assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
   assert.ok(summary.j_up_target >= 160 && 'j_dn_gated_hz' in summary && 'j_dn_secs' in summary, JSON.stringify(summary));

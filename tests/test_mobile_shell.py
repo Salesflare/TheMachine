@@ -810,12 +810,13 @@ class IOSNotifications(unittest.TestCase):
         # staying alive the plain way: Android rebinds the listener (on disconnect, each start, each upload run); no
         # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
         # app's own settings page, skipped when the phone already counts the app as unrestricted. The one foreground
-        # services are the watch's Talk while it runs (a connected device) and Record meeting while it records (the
-        # microphone), never the uploads
+        # services are the watch's Talk while it runs (shortService: no Play declaration, renewed by the watch's
+        # /machine/wear/talk/keep) and Record meeting while it records (the microphone), never the uploads
         self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
-        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['connectedDevice', 'microphone'])
+        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['shortService', 'microphone'])
         self.assertEqual(sorted(set(re.findall(r'android\.permission\.(FOREGROUND_SERVICE\w*)', manifest))),
-                         ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'FOREGROUND_SERVICE_MICROPHONE'])
+                         ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE'])
+        self.assertNotIn('CHANGE_NETWORK_STATE', manifest)  # only connectedDevice's prerequisite
         for name in ('NotificationReader', 'PhoneUpload', 'PhoneQueue', 'PhoneLink'):
             self.assertNotIn('startForeground', (app / f'{name}.java').read_text(), name)
         self.assertIn('NotificationReader.reattach(c);', upload)
@@ -889,12 +890,37 @@ class WearOsCompanionTest(unittest.TestCase):
             text = (self.APP_SRC / name).read_text()
             self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', name)
 
+        # The phone's Talk foreground service is a shortService (about 3 minutes on Android 14+): the watch's keep
+        # message renews it from inside WearBridgeService's callback, where Android allows the start; at the timeout
+        # it stops at once
+        fgs = (self.APP_SRC / 'WearTalkForeground.kt').read_text()
+        self.assertIn('FOREGROUND_SERVICE_TYPE_SHORT_SERVICE', fgs)
+        self.assertNotIn('CONNECTED_DEVICE', fgs)
+        self.assertEqual(fgs.count('stopSelf()'), 3)  # refused start, onTimeout(startId), onTimeout(startId, fgsType)
+        keep = '"/machine/wear/talk/keep"'
+        self.assertIn(f'PATH_TALK_KEEP = {keep}', (self.APP_SRC / 'WearTalkProtocol.kt').read_text())
+        self.assertIn(f'PATH_TALK_KEEP = {keep}', (self.WEAR_SRC / 'WatchTalkProtocol.kt').read_text())
+        bridge = (self.APP_SRC / 'WearBridgeService.kt').read_text()
+        on_message = bridge[bridge.index('fun onMessageReceived'):bridge.index('executor.execute')]
+        self.assertIn('WearTalkSessionManager.keepForeground(app)', on_message)
+        self.assertIn('WatchTalkProtocol.PATH_TALK_KEEP', (self.WEAR_SRC / 'WearTalkService.kt').read_text())
+        # Each Talk channel starts (or renews) it on the callback's thread, before the executor waits for streams
+        manager = (self.APP_SRC / 'WearTalkHost.kt').read_text()
+        handle = manager[manager.index('fun handleChannel'):]
+        self.assertLess(handle.index('WearTalkForeground.start(app)'), handle.index('executor.execute'))
+
         # Phone WearTalkHost pins MachineWearTalk to the saved Machine origin, denies phone mic/camera, blocks off-origin navigation
         host = (self.APP_SRC / 'WearTalkHost.kt').read_text()
         self.assertIn('request.deny()', host)
         self.assertIn('"MachineWearTalk"', host)
         self.assertIn('originOf(sourceOrigin.toString()) != origin', host)
         self.assertIn('!isMainFrame', host)
+        # The app answers one address only, on the saved origin: the page's AudioWorklet script, the same as the bridge's
+        self.assertIn('url.path != WORKLET_PATH || originOf(url.toString()) != origin', host)
+        assets = MOBILE / 'android/app/src/main/assets'
+        self.assertIn("const WORKLET_PATH = '/__machine-wear-talk-audio.js';", (assets / 'wear-talk-bridge.js').read_text())
+        self.assertIn('WORKLET_PATH = "/__machine-wear-talk-audio.js"', host)
+        self.assertIn("registerProcessor('wear-talk-down'", (assets / 'wear-talk-audio.js').read_text())
 
         # Watch Talk mic opens strictly while Live and unmuted, and never stores Talk audio on disk
         self.assertIn('state is LiveTalkUiState.Live && !state.muted', (self.WEAR_SRC / 'LiveTalkState.kt').read_text())

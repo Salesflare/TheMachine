@@ -26,6 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(1, str(HERE.parent))
 os.environ['THE_MACHINE_SANDBOX'] = '1'  # before any import: machine.config refuses the real workspace (machine/config.py)
 import guard  # noqa: E402
 import load  # noqa: E402
@@ -492,10 +493,13 @@ def seed_brief(app, fixture):
 
 
 def main():
+    from machine.store.done_tally import VARIANTS
+
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--state', default='busy', help='one or more of ' + ', '.join(load.STATES) + ' (comma separated)')
     parser.add_argument('--port', type=int, default=8870, help='the dashboard port; the Network uses port+1 and the app port+2')
     parser.add_argument('--dir', help='where the sandbox install goes (emptied first)')
+    parser.add_argument('--cheer', choices=[name for name, _ in VARIANTS], help='play this daily celebration when the next to-do is marked done')
     args = parser.parse_args()
     states = load.parse_states(args.state)
     for port in (args.port, args.port + 1, args.port + 2):
@@ -529,6 +533,14 @@ def main():
     proxy(args.port, args.port + 2, config)
     if net and app.fleet:
         seed_network(app, net, fixture)
+    if args.cheer:
+        read_tally = app.store.done_tally
+        at = read_tally()['today'] + 1
+
+        def preview_tally():
+            return {**read_tally(), 'cheer': {'at': at, 'variant': args.cheer}}
+
+        app.store.done_tally = preview_tally
     print(f"sandbox ({','.join(sorted(states))}) on http://127.0.0.1:{args.port}  data: {directory}  sends: {directory / 'sent.jsonl'}", flush=True)
     app.serve()
 

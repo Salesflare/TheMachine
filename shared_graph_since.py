@@ -99,7 +99,8 @@ def collect(box, fleet, request, round_, state, due):
     round (read in full)."""
     import shared_graph as sg
     digest = lambda value: hashlib.sha256(sg.canon(value)).hexdigest()
-    parts = {'scope': [sorted(a) for a in request['scope']], 'keys': digest([*request['keys'], request['secret']]),
+    parts = {'scope': [sorted(a) for a in request['scope'][:4]], 'identities': request['scope'][4:],
+             'keys': digest([*request['keys'], request['secret']]),
              'went': sorted(request['kept']), 'grants': [[[sorted(map(str, g[0])), sorted(map(str, g[1]))], m] for g, m in round_['order']],
              'to': round_['to'], 'kv': round_['kv'], 'learned': digest(round_['learned'])}
     reads = box.meta('graph_reads:' + fleet) or []
