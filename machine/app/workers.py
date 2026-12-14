@@ -37,6 +37,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
+from machine import update_watch
 import message_seal
 from models import background_model, openclaw_model
 import ms_photos
@@ -625,6 +626,30 @@ class WorkersApp:
             LOG.warning('error reports error=%s', type(error).__name__)
             return 0
 
+    def update_watch_step(self, every=3600):
+        """About once an hour: whether the nightly update goes in (machine/update_watch.py). A failed one or a Machine
+        behind brings the owner one to-do, closed once the update is in, and once per stretch a signature for each
+        thing found goes to the error reports (when they are on). Works without the Network and on every platform."""
+        if time.monotonic() < getattr(self, '_update_watch_at', 0):
+            return None
+        self._update_watch_at = time.monotonic() + every
+        try:
+            found = update_watch.check(self.config, next_actions.app_dir(self.config), timeutil.clock())
+            accounts = [a.get('id') for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('id')]
+            gateway = next((a['id'] for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('service') == 'gateway'), None)
+            self.store.update_watch_card(gateway or (accounts or ['machine'])[0], found)
+            if (found or {}).get('status') == 'needs':
+                with self.store.connect() as db:
+                    for kind, message in update_watch.signatures(found):
+                        key = f"{kind}:{found['key']}:{found['tried']}"
+                        if error_feed.on(db) and error_feed.pref(db, 'update_' + kind) != key:
+                            error_feed.record(db, 'service', kind, message, *update_watch.WHERE, None, self.store.code_version)
+                            error_feed.set_pref(db, 'update_' + kind, key)
+            return found
+        except Exception as error:  # noqa: BLE001 - the next hour tries again; never stops the service
+            LOG.info('update watch error=%s', type(error).__name__)
+            return None
+
     def fact_ties_step(self):
         """Start the one-time pass that ties loose facts to who they are about, when it is due and the budget allows; it
         runs in its own thread. True when started."""
@@ -702,6 +727,7 @@ class WorkersApp:
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
         self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
+        self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)

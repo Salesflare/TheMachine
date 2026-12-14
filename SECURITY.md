@@ -8,7 +8,7 @@ Security fixes target the latest `main` revision and ship as signed releases: ta
 with a key listed in `deploy/release-signers`.
 
 - Update with `python3 scripts/release.py update`. It installs only a release whose signature checks out.
-  On Linux, `./install.sh` sets up a daily timer that does this (signed releases only; off with `"auto_update": false`).
+  `./install.sh` sets up a daily job that does this: a systemd timer on Linux and inside WSL2 on Windows, a launchd agent on macOS (signed releases only; off with `"auto_update": false`).
 - Hosted Machines check the same signature before every update.
 - CI checks OpenClaw 2026.11.10 and, weekly, the latest release. Future releases and older snapshots are not
   certified by those tests.

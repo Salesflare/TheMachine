@@ -15,7 +15,8 @@ try caught and showed, posted by the page), its service worker (source sw: its o
 passed on by the page), failed API calls the dashboard saw (source api: the endpoint and an action's name, a 5xx or a
 timeout, never the query or what was sent), failed reviews, preparations and coding-agent jobs (their error codes), syncs that
 fail (the source's service and the error type; an owner's own connector as sync:own:<service> with its error's label,
-own_message) and the AI's check when it fails (ModelCheckFailed, machine/app/first_look.py). Not the owner's own states:
+own_message), the AI's check when it fails (ModelCheckFailed, machine/app/first_look.py) and a self-hosted Machine's
+nightly update that failed or fell behind (UpdateFailed, UpdateBehind: its step or reason only, machine/update_watch.py). Not the owner's own states:
 a usage limit, or a sign-in to the AI that lapsed (preparation_state.SIGNIN_REASONS, claude_signin.said_signed_out). A
 chat app the owner must link again (sources.OWNER_STOPS) is counted once each time it stops, not at every sync.
 
