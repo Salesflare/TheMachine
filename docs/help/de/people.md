@@ -6,7 +6,7 @@ code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
 translated: 0403a1a3dfcbea0b
 ---
-Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Meetings. Newsletter, Belege und andere Rundmails fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“, unterhalb der Liste: Mit „Als Person anzeigen“ fügst du jemanden hinzu. Felder, Tags und Import funktionieren in allen drei Listen gleich, und jede Liste hat eigene Filter: siehe [Der Graph](graph.md).
+Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Meetings. Newsletter, Belege und andere Rundmails fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“, unterhalb der Liste: Mit „Als Person anzeigen“ fügst du jemanden hinzu. Felder, Tags und Import funktionieren in allen drei Listen gleich, und jede Liste hat eigene Filter: siehe [Graph](graph.md).
 
 Ein gemeinsames Postfach (info@, Kundenservice, der eigene Name eines Geschäfts) zählt für die jeweilige Organisation, nicht als Person, auch wenn du dorthin schreibst.
 
@@ -16,7 +16,7 @@ Mit **‹ Posteingang** kehrst du zu der Unterhaltung zurück, von der aus du di
 
 Oben stehen Foto, Name, Titel, Organisation und Ort sowie eine Zeile dazu, wie ihr in Kontakt seid ("Ihr sprecht täglich · letzter Kontakt gestern · nächstes Meeting Di., 27. Okt."). Der letzte Kontakt wird als „gerade eben“, „vor 3 Stunden“, „gestern“ oder „vor 3 Tagen“ angezeigt, bei älteren Kontakten als Datum. Fahre mit der Maus darüber, um das genaue Datum zu sehen. Darunter:
 
-- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine, um anzurufen oder zu schreiben, oder **Kopieren**. Hier steht auch der **Geburtstag**, mit Angabe der Quelle (Google-Kontakte, Google Kalender, Facebook, deine Notizen oder du): siehe [Der Graph](graph.md#birthday).
+- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine, um anzurufen oder zu schreiben, oder **Kopieren**. Hier steht auch der **Geburtstag**, mit Angabe der Quelle (Google-Kontakte, Google Kalender, Facebook, deine Notizen oder du): siehe [Graph](graph.md#birthday).
 - **Mit dir**: welche Rolle die Person für dich spielt, ob sie ein beruflicher oder privater Kontakt ist und ob sie zu deiner Family oder Fleet gehört, mit **In Fleet ansehen**.
 - **Network** (unter **Mit dir**): Wenn keine Machine gefunden wird, kannst du mit **Zu The Machine einladen** einen Einladungsentwurf erstellen. Auf dem Handy steht die Schaltfläche zum Einladen unter dem Status.
 - **Dokumente**: Google Docs- und Word-Dateien, deren Inhaber die Person ist oder die sie zuletzt bearbeitet hat, neueste zuerst. Siehe [Docs](docs.md#on-people-and-projects).
@@ -207,7 +207,7 @@ Unter **Letzte Änderungen**, direkt über dem Verlauf einer Person, Organisatio
 
 Wenn eine Zeile nicht stimmt, kannst du sie über **⋯** direkt korrigieren: **Bearbeiten**, **Entfernen**, **Nicht über diese Person** oder **Rückgängig**, um ein Projekt an seine vorherige Stelle zurückzusetzen. Es werden drei Zeilen angezeigt. Mit **Mehr anzeigen** siehst du den Rest.
 
-Bei Personen, die deine Machine heute aktualisiert hat, erscheint in der Personenliste ein kleiner Punkt. Oben in der Liste werden sie mit **Heute 4 Personen aktualisiert** aufgeführt. Siehe [Der Graph](graph.md).
+Bei Personen, die deine Machine heute aktualisiert hat, erscheint in der Personenliste ein kleiner Punkt. Oben in der Liste werden sie mit **Heute 4 Personen aktualisiert** aufgeführt. Siehe [Graph](graph.md).
 
 ## Aufgabe zu einer Person
 
