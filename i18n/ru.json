@@ -8820,6 +8820,7 @@
  "Your own addresses and numbers. They’re always you, never someone in your Graph.": "Ваши собственные адреса и номера. Это всегда вы, а не кто-то из вашего Graph.",
  "Your own sign-in address is always yours": "Ваш адрес для входа всегда принадлежит вам",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "Ваши страницы, комментарии, упоминания и задачи. Ответы, новые страницы и правки появятся только после вашего подтверждения.",
+ "Your phone is not connected. Open {} on it.": "Ваш телефон не подключен. Откройте на нём {}.",
  "Your phone’s calls": "Звонки вашего телефона",
  "Your plan has no usage limit resets right now.": "Сейчас в вашем тарифе нет сброса лимита использования.",
  "Your plan or workspace has to allow custom MCP servers.": "Ваш тариф или рабочее пространство должны разрешать пользовательские MCP-серверы.",
