@@ -97,13 +97,13 @@ jobs:
           python3 scripts/test_impact.py fetch "$map" || true
           echo ALL > "$picked"
           marker=tested-full
-          # anything that goes wrong here runs every test
+          # anything that goes wrong here runs every test, a choice that takes over 3 minutes too (the job stops at 5)
           if [ "$EVENT" = pull_request ]; then
-            git diff --name-only HEAD^1 HEAD > "$changed" && [ -s "$changed" ] && python3 scripts/test_select.py --impact "$map" --base HEAD^1 "$changed" > "$picked" || echo ALL > "$picked"
+            git diff --name-only HEAD^1 HEAD > "$changed" && [ -s "$changed" ] && timeout 180 python3 scripts/test_select.py --impact "$map" --base HEAD^1 "$changed" > "$picked" || echo ALL > "$picked"
           elif [ "$EVENT" = merge_group ]; then
             # the group's pull requests, one squashed commit each on main: every line any of them changed is in the
             # diff from main, so this picks what each one's own selection would, together (and ALWAYS)
-            git diff --name-only "$QUEUE_BASE" HEAD > "$changed" && [ -s "$changed" ] && python3 scripts/test_select.py --impact "$map" --base "$QUEUE_BASE" "$changed" > "$picked" || echo ALL > "$picked"
+            git diff --name-only "$QUEUE_BASE" HEAD > "$changed" && [ -s "$changed" ] && timeout 180 python3 scripts/test_select.py --impact "$map" --base "$QUEUE_BASE" "$changed" > "$picked" || echo ALL > "$picked"
           elif [ "$EVENT" = push ]; then
             base="$(python3 scripts/ci_runs.py base HEAD)" || base=
             if [ "$base" = "$(git rev-parse HEAD)" ]; then
@@ -111,7 +111,7 @@ jobs:
               : > "$picked"
               marker="tested-since-$base"
             elif [ -n "$base" ] && git diff --name-only "$base" HEAD > "$changed" && [ -s "$changed" ] \
-                && python3 scripts/test_select.py --impact "$map" --wide --base "$base" "$changed" > "$picked"; then
+                && timeout 180 python3 scripts/test_select.py --impact "$map" --wide --base "$base" "$changed" > "$picked"; then
               echo "Since $base, the newest commit under this one whose full run passed:"
               [ "$(head -n1 "$picked")" = ALL ] || marker="tested-since-$base"
             else
