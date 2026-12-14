@@ -38,6 +38,9 @@ from machine.owner_error import OwnerError
 
 # When an open promise is checked without a date: the owner's own after 3 days, someone else's after a week.
 PROMISE_CHECK_DAYS = {'mine': 3, 'theirs': 7}
+# The refusal's way on for a promise stated for the owner where this store can't hold it (a meeting, notes, a recap a
+# teammate sent): the review keeps it as a to-do, never drops it (the batched review does that itself, batch_review.fell_back)
+MEETING_PROMISE = 'a promise stated for the owner in a meeting, notes or a recap goes in as a to-do (suggest) instead'
 
 
 def promise_check_at(direction, due, made_at, digest_at='08:30', current=None):
@@ -493,10 +496,12 @@ class PromisesStore:
                 if refund is None:
                     return {'skipped': why}
             if not event or (event['kind'] not in OWN_KINDS and refund is None):
-                raise ValueError('event_id is the email, Slack, WhatsApp, Telegram, LinkedIn or X message with the promise')
+                raise ValueError('event_id is the email, Slack, WhatsApp, Telegram, LinkedIn or X message with the promise; '
+                                 + MEETING_PROMISE)
             own = own_message(dict(event), self.owner_user_ids)
             if direction == 'mine' and not own:
-                raise ValueError("The owner's promises are in messages they sent (a reply, a yes or a reaction to a request); event_id is that message")
+                raise ValueError("The owner's promises are in messages they sent (a reply, a yes or a reaction to a request); event_id is that message; "
+                                 + MEETING_PROMISE)
             # Only an email closes someone else's promise by itself: chats run on, so a later chat message from
             # them is no sign it was kept; the review closes those, or the check when it's due. A refund closes only
             # on the money back (refunds.arrived), never on any reply.

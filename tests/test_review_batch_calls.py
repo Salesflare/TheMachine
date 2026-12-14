@@ -14,6 +14,7 @@ import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
+from machine.prompts.review import source_notes
 
 spec = importlib.util.spec_from_file_location('review_batch_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
@@ -384,6 +385,28 @@ class BatchedReview(unittest.TestCase):
         self.assertIn('done_check with that url exactly as written', model.prompts[0])
         row = self.rows('SELECT * FROM suggestions')[0]
         self.assertIn('https://blog.example.org/tools', json.dumps(row))
+
+    def test_a_promise_recapped_for_the_owner_in_a_meeting_becomes_a_to_do_when_the_store_refuses_it(self):
+        """A teammate recaps the owner's promise in a call (the eval's mc4): the store only takes the owner's promises from
+        messages they sent, so the answer's promise is refused. Its step becomes a to-do, nothing told back, the
+        transcript reviewed: never reviewed with the promise lost."""
+        recap = {**message('mc4', 'Transcript: media plan check-in',
+                           '[Lena] Recap: Robin sends Tobias the revised media plan by Friday.', sender='lena@example.com'),
+                 'kind': 'meeting.transcript'}
+        ids = self.commit(recap)
+        model = Model({'promises': [{'direction': 'mine', 'event_id': ids['mc4'], 'who': 'Tobias',
+                                     'what': 'Send the revised media plan', 'due': '2026-12-18'}]})
+        self.review(model)
+        self.assertEqual(len(model.prompts), 1)  # settled: no follow-up call about the refusal
+        self.assertEqual(self.rows('SELECT count(*) n FROM promises')[0]['n'], 0)
+        todos = self.rows('SELECT title,body FROM suggestions')
+        self.assertEqual([t['title'] for t in todos], ['Send the revised media plan'])
+        self.assertIn('Tobias', todos[0]['body'])
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+        # the shared rule is in the fixed, cached part, so a recap mailed without a meeting tag gets it too
+        self.assertIn(prompts.MEETING_WORD, prompts.instructions())
+        self.assertNotIn(prompts.MEETING_WORD, prompts.MEETING_RULE)
+        self.assertIn(prompts.MEETING_WORD, source_notes(['calendar']))  # the agent review's copy, kept the same
 
     def test_meeting_notes_get_the_meeting_rule(self):
         notes = {**message('m1', 'Notes: weekly sync', 'Next steps: owner sends the proposal to Sam.'), 'kind': 'meeting.notes'}
