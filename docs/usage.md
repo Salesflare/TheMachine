@@ -409,6 +409,7 @@ The button is named for what its next step writes (`doVerb` in `dashboard/todos-
 
 - A run interrupted by a crash or outage resumes with its history instead of redoing finished steps.
 - A run that fails, ends without a result, is cut off by a restart or doesn't finish within 35 minutes (it is stopped) is tried once more by itself, a minute later. Then the to-do says **Stuck**, with **Try again**.
+- A run that can't start because the AI is down (a restart) waits for it and carries on by itself. After 35 minutes it stops waiting: the to-do says so and the run is tried once more once the AI is back.
 - A run whose start can't go out at all (its message is too long, or its images aren't ones it can read) is **Stuck** right away and isn't tried by itself again. A to-do with a lot of history doesn't get there: what doesn't fit is left out, least needed first, and the run is told where to read it.
 - A to-do stuck because its run failed (not a question, a Stop or a usage limit) gets one fresh try after the Machine updates (a new release or bridge), once per version, at least 15 minutes after it failed, in its same session, one at a time, outside quiet hours and within usage. Only those stuck in the last 7 days, never a confirmed step or a snoozed to-do.
 - A to-do gets at most 2 automatic retries in all. More come only with something new for it: new messages, your words in its chat, **Do it**, or a sign-in or connection it waited on. **Try again** runs it once, without new automatic retries.
