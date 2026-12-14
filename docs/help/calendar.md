@@ -73,7 +73,7 @@ With [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola
 
 Notes can also come in the meeting's own calendar event, added after it started, or by mail from Zoom or Gemini. After the meeting ends, The Machine makes to-dos from them only for clear next steps. The same notes coming two ways make one to-do, with the meeting as its source: "Source: notes from" the meeting.
 
-Notes only show what someone said. When someone else says you agreed to something, or asks you to send things to an address you never used, The Machine suggests checking with the contact you know first.
+Promises made for you in a meeting count, also in notes a teammate forwards. Two things get a check first: someone you never dealt with saying you agreed to free work, a discount or a payment, and a request to send things to an address you never used.
 
 A meeting with a transcript and no notes has **Generate notes**. The Machine writes them from the transcript: a short summary, decisions, and action items with who does them, in the meeting's language.
 
