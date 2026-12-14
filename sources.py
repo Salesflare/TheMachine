@@ -139,6 +139,8 @@ def gog_read(config, account, api, version, method, params, scope):
         try:
             return google_api.call(config, credential, account, method, params, scope)
         except google_api.BrokerError as error:
+            if error.category == 'google_broker_not_connected':
+                raise SourceError(api + NOT_SET_UP) from None
             raise SourceError(error.category, error.status, getattr(error, 'retry_after', None)) from None
     if account['transport'] != 'gog':
         raise SourceError('unsupported_transport')

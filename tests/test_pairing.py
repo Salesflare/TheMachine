@@ -205,6 +205,27 @@ class App(Base):
         self.assertEqual(self.app.ai_reach()['pairing']['state'], 'gone')
         self.assertFalse((self.dir / 'fleet-token').exists())
 
+    def test_pair_again_keeps_the_old_token_until_pickup_and_starts_a_new_loop(self):
+        token = pairing.keep(self.config, self.config_path, 'fd_old_fixture')
+        self.app.fleet = old = fleet.Fleet(self.app.store.connect, self.config, lambda: token.read_text().strip())
+        old.off = old.pair_again = True
+        self.app.fleet_stop = old_stop = threading.Event()
+        next_token = 'fd_' + 'b' * 40
+        with self.account({'/health': {'ok': True, 'pairing_version': 2}, '/pair-request': {'id': RID, 'url': PAGE},
+                           '/pair-pickup': {'state': 'paired', 'sealed': self.sealed(token=next_token)}}), \
+                patch.object(threading, 'Thread', self.thread):
+            self.assertEqual(self.app.action('ai_pair_start', {}, owner_dashboard=True)['state'], 'waiting')
+            pending = self.app.action('ai_pair_state', {'fresh': True}, owner_dashboard=True)
+            self.assertEqual((pending['state'], pending['reach']['paired']), ('waiting', False))
+            self.assertEqual(token.read_text().strip(), 'fd_old_fixture')
+            self.assertFalse(old_stop.is_set())
+            self.app.ai_pair_watch(self.app.ai_pair_lock, wait=lambda s: None)
+        self.assertTrue(old_stop.is_set())
+        self.assertIsNot(self.app.fleet, old)
+        self.assertFalse(self.app.fleet.pair_again)
+        self.assertEqual(token.read_text().strip(), next_token)
+        self.assertEqual(self.started[:3], ['pair-watch', 'fleet', 'bug-queue'])
+
     def test_a_page_nobody_confirmed_ends(self):
         self.app.fleet = None
         with self.account({'/health': {'ok': True}, '/pair-request': {'id': RID, 'url': PAGE}, '/pair-pickup': {'state': 'gone'}}), \

@@ -142,14 +142,15 @@ class AiApp:
             return {'hosted': True, 'paired': True, 'name': label or None,
                     'address': mcp_address(label) if named else None, 'shared': SHARED_ADDRESS if named else None}
         pending = self.ai_pairing_view()
-        if getattr(self, 'fleet', None) is None:
+        current = getattr(self, 'fleet', None)
+        if current is None or getattr(current, 'pair_again', False):
             return {'hosted': False, 'paired': False, 'name': None, 'address': None, 'shared': None, 'pairing': pending}
         kept = self.__dict__.get('ai_reach_kept')
         if kept and not fresh and time.monotonic() - kept[0] < REACH_FRESH:
             found = kept[1]
         else:
             try:
-                answer = self.fleet.relay.call('GET', '/ai-reach', timeout=10) or {}
+                answer = current.relay.call('GET', '/ai-reach', timeout=10) or {}
                 found = {'name': str(answer.get('username') or '').lower() or None, 'other': bool(answer.get('hosted'))}
             except (fleet.Off, fleet.Unavailable, OSError, ValueError):
                 found = {'name': None, 'away': True}
@@ -188,12 +189,13 @@ class AiApp:
         return {k: found[k] for k in ('url', 'code', 'state', 'error') if found.get(k)}
 
     def ai_pair_start(self, args):
-        """Get your address: a self-hosted Machine not paired yet asks its account for a pair page (pairing.py) and the
-        dashboard opens it; one that is paired but whose account has no name yet goes to the Account page for it.
+        """A self-hosted Machine without a working pairing asks its account for a pair page (pairing.py) and the
+        dashboard opens it; one already paired goes to the Account page to get its address.
         Either way the dashboard then follows ai_pair_state."""
         if self.config.get('manage_url'):
             raise OwnerError(i18n.t('This Machine is on your account already'))
-        if getattr(self, 'fleet', None) is not None:
+        current = getattr(self, 'fleet', None)
+        if current is not None and not getattr(current, 'pair_again', False):
             self.ai_reach_kept = None
             return {'url': fleet.account_url(self.config) or fleet.CONTROL + '/account', 'state': 'name'}
         label = str(args.get('label') or '').strip() or socket.gethostname().split('.')[0] or 'My Machine'
@@ -229,6 +231,8 @@ class AiApp:
                     found['error'] = str(error)[:200]
                 if got['state'] == 'paired':
                     pairing.keep(self.config, getattr(self, 'config_path', None), got['token'])
+                    if getattr(self, 'fleet', None) is not None:
+                        self.fleet_drop()  # Wake from the old pairing's backoff by starting a new loop.
                     self.fleet_live()
                     self.ai_reach_kept = None
                     found['state'] = 'paired'

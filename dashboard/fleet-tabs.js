@@ -201,7 +201,7 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
   panes.push({id:'sharing',label:'Sharing',html:h})}
  panes.push({id:'activity',label:'Activity',html:html`${told.length?box('Lately','Who joined, asked for a hosted Machine, had one started, or left.',html`<div class="list">${told.map(noticeCard)}</div>`):''}${actEmbed()}`});
  const current=panes.some(p=>p.id===fleetPane)?fleetPane:panes[0].id;
- let body=f.off?pageNotice('The Network is off for now. Nothing is asked or answered.'):'';
+ let body=f.off?pageNotice('The Network is off for now. Nothing is asked or answered.',f.pair_again?t('Pair again'):null,{'network-pair':''}):'';
  {const todo=fleetCardsOf(f).length;if(todo)body=html`${body}${pageNotice(t(['{} Fleet item waits for you under To-dos.','{} Fleet items wait for you under To-dos.'],todo),'Show',{'tab-go':'inbox'},'fleet-todo')}`}
  body=html`${body}${html`<div class="fleet-tabs" role="tablist" aria-label="Fleet">${panes.map(p=>html`<button type="button" role="tab" data-fleet-pane="${p.id}" aria-selected="${p.id===current}"><span class="ell">${p.label}</span>${p.badge?html` <span class="badge">${p.badge}</span>`:''}</button>`)}</div>`}`;
  // A slot for suggested connections (people already on the Network you may know), filled by its own feature.

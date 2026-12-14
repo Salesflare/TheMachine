@@ -29,7 +29,7 @@ It keeps all of a long doc, in parts, and knows where each part is: its heading,
 
 Your Search finds them. A to-do's work uses only docs from its own area, Work or Personal. A doc never becomes a to-do by itself.
 
-When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine.
+When a doc is deleted, trashed, no longer shared with you or moved out of your OneDrive, its text and comments leave your Machine. A failed Google sign-in check doesn't remove a saved copy.
 
 Files others share with you in OneDrive, files in shared drives, scanned PDFs and other kinds of files aren't kept. Your Machine reads them only when a to-do needs them.
 

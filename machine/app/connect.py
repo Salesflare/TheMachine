@@ -24,7 +24,7 @@ from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
 from machine.sources import browser_history, obsidian, phone_app, phone_calls
-from sources import MICROSOFT_SERVICES
+from sources import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
 PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
@@ -54,7 +54,15 @@ class ConnectApp:
         manage = str(self.config.get('manage_url') or '')
         hosted = manage.startswith('https://')
         if name == 'connect_sources':
-            found = {'sources': onboarding.catalog(self.config), 'manage_url': manage if hosted else None,
+            # A saved Gmail or Calendar connection can still be waiting for its Google grant.
+            google_accounts = {a['id'] for a in self.config.get('accounts', ()) if a.get('transport') == 'broker'
+                               and a.get('service', 'gmail') in ('gmail', 'calendar')} if self.config.get('google_broker') else set()
+            waiting = set()
+            if google_accounts:
+                with self.store.connect() as db:
+                    waiting = google_accounts.intersection(a for (a,) in db.execute(
+                        'SELECT account_id FROM checkpoints WHERE error IN (?,?)', ('gmail' + NOT_SET_UP, 'calendar' + NOT_SET_UP)))
+            found = {'sources': onboarding.catalog(self.config, waiting=waiting), 'manage_url': manage if hosted else None,
                      'saveable': bool(getattr(self, 'config_path', None))}
             if hosted:
                 # Google, Microsoft, Zoom, Stripe, Intercom, Docs, GitHub, WhatsApp and the phone: signed in from + Add

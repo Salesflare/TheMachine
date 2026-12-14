@@ -77,6 +77,7 @@ import discovery
 import meet
 import meet_link
 import network
+from network import Limited, NetworkNotPaired, NetworkUnavailable, Off
 import security_levels
 import shared_connectors
 import shared_graph
@@ -209,25 +210,7 @@ PERSON_RULES = {family_questions.KIND: ('ask', 'always', 'never')}  # what one p
 NO_DETAILS += (family_questions.KIND,)
 
 
-class Off(Exception):
-    """Not in a Fleet (any more), or the Fleet is switched off: the relay said 404."""
-
-
-class NetworkUnavailable(ValueError):
-    """The Network is away for a moment or had its own problem: it said 5xx (a restart cuts every long poll at once) or
-    did not answer. A ValueError like any refusal, so a caller that shows the reason still does; the loop just asks
-    again in a few seconds instead of backing off and logging an error. Typed as outside trouble, so an error report
-    (assistant.fault_origin) blames the Network, not The Machine's own code."""
-    outside_service = 'The Machine Network'
-    code = None
-
-
 Unavailable = NetworkUnavailable  # its name before, for code that still says Unavailable
-
-
-class Limited(ValueError):
-    """The control plane said 429: not now, come back in `retry_after` seconds (its Retry-After, else its body's)."""
-    retry_after = 0
 
 
 def where(error):
@@ -261,6 +244,14 @@ def settings(config):
     if isinstance(found, dict):
         return found if reachable(found.get('url')) else None
     return {'url': NETWORK + '/api/fleet'} if (config.get('credentials') or {}).get('fleet') else None
+
+
+def device_broker_url(config, provider):
+    """The paired device's token broker, under the same Network API the sign-in came from."""
+    if config.get('manage_url') or not (config.get('credentials') or {}).get('fleet'):
+        return None
+    home = settings(config)
+    return home['url'].rstrip('/') + f'/{provider}-token' if home else None
 
 
 CONTROL = 'https://app.themachine.computer'  # the control plane: the Account page, on the same node as NETWORK
@@ -675,6 +666,8 @@ class NetworkClient:
                     found = {}
                 found = found if isinstance(found, dict) else {}
                 message = str(found.get('error') or '')
+                if error.code == 401 and message == 'unknown machine':
+                    raise NetworkNotPaired('Pair this Machine first') from None
                 if error.code == 429:
                     limited = Limited(message or 'Not now; try again later.')
                     for wait in (error.headers.get('Retry-After') if error.headers else None, found.get('retry_after')):
@@ -1647,7 +1640,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.relay = network.wrap(self.relay, self, config)
         self.lock = threading.Lock()
         self.last = {'directory': 0.0, 'claims': 0.0, 'meetings': 0.0}
-        self.off = False
+        self.off = self.pair_again = False
         # Set by the app: notify(rows) tells the owner about waiting questions and returns the Telegram message id
         # (or None); retell(message_id) brings that Telegram message up to date after a decision elsewhere.
         self.notify = self.retell = None
@@ -3093,10 +3086,12 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             try:
                 self.timed('shared', self.shared_round)  # shared connectors (shared_connectors.py): send, ask the owner, drop what stopped
             except (ValueError, OSError, KeyError, TypeError, Off) as error:  # Off: a Network from before, without shared connectors
+                if isinstance(error, NetworkNotPaired): raise
                 LOG.error('shared connectors error=%s', type(error).__name__)
             try:
                 self.timed('graph', self.graph_round)  # the Shared Graph (shared_graph.py): confirm members, keys, take back and take, at most every 5 minutes; publish every 30
             except (ValueError, OSError, KeyError, TypeError, Off) as error:
+                if isinstance(error, NetworkNotPaired): raise
                 LOG.error('shared graph error=%s', type(error).__name__)
         with self.connect() as db:  # a question still to tell the owner about: come back sooner
             if wait and self.untold(db):
@@ -3578,7 +3573,13 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             try:
                 with self.round_reads():
                     self.step()
-                self.off, backoff, away = False, 0, 0
+                self.off, self.pair_again, backoff, away = False, False, 0, 0
+            except NetworkNotPaired as error:
+                self.off, backoff, away = True, 0, 0
+                if (self.config.get('credentials') or {}).get('fleet') and not self.pair_again:
+                    self.pair_again = True
+                    loop_failed(LOG, 'fleet', error, where(error))
+                stop.wait(OFF_WAIT)
             except Off:
                 self.off = True
                 try:
@@ -3596,9 +3597,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 loop_failed(LOG, 'fleet', error, where(error))
                 stop.wait(backoff)
 
-    # -- for the dashboard and preparations
-    # The account's own parts too (counts only: recovery codes, passkeys, phones, friend requests waiting), the username
-    # and Network for Friends
+    # -- for the dashboard and preparations (account security counts only)
     ACCOUNT_KEYS = ('email', 'plan', 'next_invoice', 'server', 'connections', 'fleets', 'actions', 'links', 'security', 'friends', 'username',
                     'network')
     ACCOUNT_SECONDS = 60
@@ -3676,7 +3675,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                         'kind_rules': {k: list(self.kind_rules(ref, k)) for k in RULE_KINDS.get(kind, ())},
                         **({'learnings': self.learnings_view(ref)} if kind == 'work' else {})})
         return {'on': True, 'off': self.off, 'fleets': out, 'friends': self.friends_view(), 'network': self.network_view(), 'meet': self.meet_setting() if self.meet_on else None, 'family': self.family_view(), 'waiting': waiting, 'asked': asked, 'log': log, 'notices': notices,
-                **self.requests_view(), 'ask_meetings': self.meetings_on(), 'kinds': KIND_LABEL, 'free': free, 'briefs': self.briefs(), 'brief': self.brief_settings(),
+                'pair_again': self.pair_again and not self.config.get('manage_url'), **self.requests_view(), 'ask_meetings': self.meetings_on(), 'kinds': KIND_LABEL, 'free': free, 'briefs': self.briefs(), 'brief': self.brief_settings(),
                 'kind_rules': {k: list(KIND_RULES.get(k, RULES)) for k in KIND_LABEL}, 'person_rules': {k: list(v) for k, v in PERSON_RULES.items()}, 'no_details': list(NO_DETAILS),
                 'scoped': list(SCOPED), 'scopes': scopes, 'sealing': self.relay.view() if isinstance(self.relay, network.Sealing) else None}
 

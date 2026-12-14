@@ -305,13 +305,14 @@ def _prompt_key(text):
     return ' '.join(text.lower().split())
 
 
-def catalog(config):
-    """The sources this install can add, with what each asks for and how many are connected already. `broker`:
-    a hosted machine's control plane signs it in (its account page), not this install. `account_page`: the part of
-    that page where a hosted machine connects it (a sign-in there), while it can also be set up here."""
+def catalog(config, *, waiting=()):
+    """Sources to add and connected counts (excluding IDs in `waiting`). `broker` means hosted sign-in only;
+    `account_page` names the account page section where a hosted Machine can also sign it in."""
     have = {}
     for account in config.get('accounts', []):
-        have[account.get('service', 'gmail')] = have.get(account.get('service', 'gmail'), 0) + 1
+        if account.get('id') not in waiting:
+            service = account.get('service', 'gmail')
+            have[service] = have.get(service, 0) + 1
     brokered = {'gmail', 'calendar'} if config.get('google_broker') else set()
     brokered |= {'outlook', 'outlook_calendar'} if config.get('microsoft_broker') else set()
     found = []
@@ -2410,11 +2411,10 @@ def connect_grant(config_path, provider, args, team_domains=()):
             or not isinstance(refresh, str) or not 8 <= len(refresh) <= 4096):
         raise SetupError(f'No {name} sign-in came with it', 'sign in again from Connections, + Add')
     config = load(config_path)
-    home = fleet.settings(config)
+    url, key = fleet.device_broker_url(config, provider), provider + '_broker'
     device_token = (config.get('credentials') or {}).get('fleet')
-    if not home or not device_token or config.get('manage_url'):
+    if not url:
         raise SetupError('Only a paired self-hosted Machine signs in this way', 'pair this Machine first')
-    url, key = home['url'].rstrip('/') + f'/{provider}-token', provider + '_broker'
     if (config.get(key) or {}).get('url') not in (None, url):
         raise SetupError(f'This Machine gets {name} access from another place', f'disconnect those {name} accounts first')
     try:
