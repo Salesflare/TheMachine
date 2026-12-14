@@ -240,5 +240,5 @@ def owner_telegram_chats(config, db, raw, task_chats, source=None):
             item['chat_id'] = chat['id']
         else:
             continue
-        found[chat['id']] = {'account_id': account['id'], 'name': chat['name'], 'switched': True}
+        found[chat['id']] = {'account_id': account['id'], 'name': chat['name'], 'switched': True, 'group': chat.get('kind') != 'dm'}
     return found

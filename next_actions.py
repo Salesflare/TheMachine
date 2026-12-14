@@ -39,7 +39,8 @@ from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
 from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
-from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
+from machine.kinds import SEND, SENDS, TEXT_ONLY, TO_PERSON
+from machine.step_labels import to_shown
 from shared_connectors import received
 
 SEND_SCOPES = {'https://www.googleapis.com/auth/gmail.send',
@@ -295,15 +296,15 @@ def preview(value):
         files = '\n\nAttachments: ' + attachment_list(value) if value.get('attachments') else ''
         return value['preview'] + message + files + ('\n\n' + value['url'] if value.get('url') else '')
     if value['kind'] == 'whatsapp':
-        return ('WhatsApp message to ' + value['to_name'] + (', as a reply' if value.get('quote') else '')
+        return ('WhatsApp message to ' + to_shown(value) + (', as a reply' if value.get('quote') else '')
                 + ('\n\nFile: ' + attachment_list(value) if value.get('attachments') else '')
                 + ('\n\n' + value['body'] if value['body'] else ''))
     if value['kind'] in ('telegram', 'signal'):
-        return value['kind'].title() + ' message to ' + value['to_name'] + (', as a reply' if value.get('quote') else '') + '\n\n' + value['body']
+        return value['kind'].title() + ' message to ' + to_shown(value) + (', as a reply' if value.get('quote') else '') + '\n\n' + value['body']
     if value['kind'] == 'intercom':
         return 'Intercom reply to ' + value['to_name'] + ', as ' + value['as_name'] + '\n\n' + value['body']
     if value['kind'] == 'teams':
-        return 'Teams message to ' + value['to_name'] + '\n\n' + value['body']
+        return 'Teams message to ' + to_shown(value) + '\n\n' + value['body']
     if value['kind'] == 'doc_reply':
         return 'Reply to ' + value['to_name'] + '’s comment on “' + value['doc_title'] + '”\n\n' + value['body']
     if value['kind'] == 'handoff':
@@ -408,7 +409,7 @@ def x_preview(action):
         quoted = ' '.join((action.get('to_text') or '').split())
         quoted = quoted if len(quoted) <= 200 else quoted[:199] + '…'
         return 'Reply on X as @' + action['handle'] + ' to @' + action['to_screen_name'] + (': “' + quoted + '”' if quoted else '') + '\n\n' + action['body']
-    return 'X message as @' + action['handle'] + ' to ' + action['to_name'] + '\n\n' + action['body']
+    return 'X message as @' + action['handle'] + ' to ' + to_shown(action) + '\n\n' + action['body']
 
 
 def delegate_note(action):
@@ -789,6 +790,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise ValueError('A LinkedIn message needs either the conversation_id from this task or a profile slug, not both')
         if conversation:
             result.update(conversation_id=str(value['conversation_id']), to_name=conversation['name'])
+            to_shown(result, conversation)
         else:
             if not isinstance(value['profile'], str) or not linkedin_profile.SLUG.fullmatch(value['profile']):
                 raise ValueError('profile is the slug from linkedin.com/in/<slug>/')
@@ -828,6 +830,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             if not chat or chat.get('account_id') != account['id']:
                 raise OwnerError('Send DMs only in an X conversation from this task’s own messages')
             result.update(conversation_id=str(value['conversation_id']), to_name=chat['name'], max_length=10000)
+            to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or '\x00' in body or text_length(result, body.strip()) > result['max_length']:
             raise OwnerError(f"Provide the concrete X {'reply' if value.get('reply_to') else 'message'}, at most {result['max_length']} characters (links count 23)")
@@ -895,6 +898,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             result['attachments'] = store_attachments(value['attachments'], config)
         limit = WHATSAPP_CAPTION if result.get('attachments') else 4000
         result.update(chat_id=str(value['chat_id']), to_name=chat.get('name') or 'WhatsApp chat', max_length=limit)
+        to_shown(result, chat)
         body = value.get('body', '' if result.get('attachments') else None)
         if (not isinstance(body, str) or (not body.strip() and not result.get('attachments'))
                 or len(body) > limit or '\x00' in body):
@@ -924,6 +928,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise ValueError('Send only in an existing Telegram chat: one from this task’s own messages (its metadata.chat_id), '
                              'or the person’s chat in this account (chat_id, or to_name to look it up)')
         result.update(chat_id=str(value['chat_id']), to_name=chat.get('name') or 'Telegram chat', max_length=4096)
+        to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or len(body) > 4096 or '\x00' in body:
             raise OwnerError('Provide the concrete Telegram message, at most 4096 characters')
@@ -1007,6 +1012,9 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         raise ValueError(off)
     if owed:
         result['still_owed'] = owed
+    if result.get('group'):  # the Send sheet's To: a group says so, as the Inbox's reply head names one (ciKind)
+        result['to_line'] = ' · '.join([i18n.t('{} group', SENDS[result['kind']]['name']), result['to_name'],
+                                        *([i18n.t('{} people', result['group_size'])] if result.get('group_size') else [])])
     result['revision'] = hashlib.sha256(canonical(result).encode()).hexdigest()[:12]
     return result
 

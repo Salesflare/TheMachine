@@ -548,13 +548,14 @@ def card_draft(row):
         head = ['To: ' + ', '.join(a.get('to') or [])] + [key.capitalize() + ': ' + ', '.join(a[key]) for key in ('cc', 'bcc') if a.get(key)]
         head.append('Subject: ' + (a.get('subject') or ''))
     elif a['kind'] == 'x':
-        head = ['Reply on X to @' + a.get('to_screen_name', '') if a.get('reply_to') else 'X message to ' + a.get('to_name', '')]
+        head = ['Reply on X to @' + a.get('to_screen_name', '') if a.get('reply_to') else 'X message to ' + next_actions.to_shown(a)]
     elif a['kind'] == 'intercom':
         head = ['Intercom reply to ' + a.get('to_name', '') + ', as ' + a.get('as_name', '')]
     elif a['kind'] == 'doc_reply':
         head = ['Reply to ' + a.get('to_name', '') + ' on “' + a.get('doc_title', '') + '”']
     else:
-        head = [{'linkedin': 'LinkedIn', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'teams': 'Teams'}[a['kind']] + ' message to ' + a.get('to_name', '')]
+        head = [{'linkedin': 'LinkedIn', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'teams': 'Teams'}[a['kind']] + ' message to ' + next_actions.to_shown(a)
+                + (', in thread in #' + a['thread'].get('channel_name', 'channel') if a.get('thread') and not a['thread'].get('dm') else '')]
     tail = []
     if a.get('signature'): tail.append('+ your signature')
     if a.get('attachments'): tail.append('Attachments: ' + ', '.join(x.get('name', '') for x in a['attachments']))
