@@ -45,6 +45,7 @@ import grant_history
 import graph
 import i18n
 import timeutil
+from machine.owner_error import OwnerError
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
@@ -198,18 +199,18 @@ def create(db, name, preset='existing', area='work', at=None, by='owner', texts=
 def clean_steps(raw, before=()):
     """The steps as the owner sent them, checked for shape: keys kept for steps that had one, new ones made."""
     if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
-        raise ValueError('A sequence has 1 to 10 steps.')
+        raise OwnerError('A sequence has 1 to 10 steps.')
     known, out = {s['key'] for s in before}, []
     for r in raw:
         if not isinstance(r, dict) or r.get('type') not in ('invite', 'message') or r.get('when', 'always') not in ('always', 'connected', 'not-connected') \
                 or r.get('unit', 'minutes') not in UNITS or r.get('from', 'previous') not in ('previous', 'accept'):
-            raise ValueError('Each step needs a type, a condition and a timing.')
+            raise OwnerError('Each step needs a type, a condition and a timing.')
         after = r.get('after', 0)
         if not isinstance(after, int) or isinstance(after, bool) or not 0 <= after <= 999:
-            raise ValueError('A wait is 0 to 999.')
+            raise OwnerError('A wait is 0 to 999.')
         text = str(r.get('text') or '').strip()
         if len(text) > TEXT_MAX:
-            raise ValueError('Keep each message under 2000 characters.')
+            raise OwnerError('Keep each message under 2000 characters.')
         key = r.get('key') if r.get('key') in known else None
         out.append(_step_def(r['type'], text, r.get('when', 'always'), after, r.get('unit', 'minutes'), r.get('from', 'previous'), key))
     return out
@@ -231,7 +232,7 @@ def save(db, sid, changes, at=None, by='owner', check=True):
     when it ran; its name, area, limits and send hours apply as they are."""
     s = get(db, sid)
     if not s:
-        raise ValueError('That sequence is gone.')
+        raise OwnerError('That sequence is gone.')
     new = dict(s)
     if 'steps' in changes:
         new['steps'] = clean_steps(changes['steps'], s['steps'])
@@ -253,9 +254,9 @@ def save(db, sid, changes, at=None, by='owner', check=True):
     if check and ('cap' in changes or 'hourly' in changes):
         top_day, top_hour = allowed(new, lim)
         if new['cap'] > top_day:
-            raise ValueError(i18n.t('The account allows at most {} a day.', top_day))
+            raise OwnerError(i18n.t('The account allows at most {} a day.', top_day))
         if new['hourly'] > top_hour:
-            raise ValueError(i18n.t('The account allows at most {} an hour.', top_hour))
+            raise OwnerError(i18n.t('The account allows at most {} an hour.', top_hour))
     if new == s:
         return s
     if [_strip(x) for x in new['steps']] != [_strip(x) for x in s['steps']] or new['sources'] != s['sources']:
@@ -322,10 +323,10 @@ def approve(db, sid, revision, at=None, by='owner', account=None):
     the one approved before). A hash of what was approved goes with the answer."""
     s = get(db, sid)
     if not s or revision != s['revision']:
-        raise ValueError('These texts changed since you looked. Check them again.')
+        raise OwnerError('These texts changed since you looked. Check them again.')
     why = problem(s)
     if why:
-        raise ValueError(why)
+        raise OwnerError(why)
     s.update(approved=s['revision'], state='on', why=None, account=account or s['account'])
     _put(db, s, at or now_iso(), by)
     return approved_hash(s)
@@ -413,10 +414,10 @@ def save_limits(db, account, values, at=None):
     for k, most in LIMIT_MAX.items():
         v = values.get(k, LIMITS[k])
         if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= most:
-            raise ValueError(i18n.t('Each limit is 1 to {}.', most))
+            raise OwnerError(i18n.t('Each limit is 1 to {}.', most))
         new[k] = v
     if new['invites_hour'] > new['invites_day'] or new['messages_hour'] > new['messages_day']:
-        raise ValueError('An hourly limit can’t be more than the daily one.')
+        raise OwnerError('An hourly limit can’t be more than the daily one.')
     at = at or now_iso()
     db.execute('INSERT OR REPLACE INTO linkedin_limits(account,limits,updated_at) VALUES(?,?,?)', (account, json.dumps(new), at))
     for s in sequences(db):
@@ -1141,7 +1142,7 @@ def detail(db, sid, connections=(), at=None):
     """One sequence for its editor and people list."""
     s = get(db, sid)
     if not s:
-        raise ValueError('That sequence is gone.')
+        raise OwnerError('That sequence is gone.')
     held, nxt = waits(db, s, at)
     plist = []
     for p in people(db, sid):
