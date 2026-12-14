@@ -2155,7 +2155,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     thread_files[tag] = c['files'].get(tag) or []
         only = lambda tag: tag not in threads
         mark = lambda tag: tag if not only(tag) else tag + ':' + hashlib.sha256(canon(recipients[tag])).hexdigest()[:16]
-        thread_hashes = {tag: hashlib.sha256(canon(t)).hexdigest() + mark(tag)[len(tag):] for tag, t in bodies.items()}
+        # Rotating the Fleet key changes Timeline refs, but that alone must not resend the thread.
+        without_refs = lambda t: {**t, 'messages': [{k: v for k, v in m.items() if k != 'ref'} for m in t['messages']]}
+        thread_hashes = {tag: hashlib.sha256(canon(without_refs(t))).hexdigest() + mark(tag)[len(tag):]
+                         for tag, t in bodies.items()}
         # Taken back first, on their own budget: a withdrawal never waits behind new shares, also when those spent theirs
         gone = self._budget(gone=True)
         try:

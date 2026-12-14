@@ -10,6 +10,7 @@ import re
 
 import graph
 import locale_prefs
+from machine import kinds
 
 HEX = re.compile(r'[a-f0-9]{32}')
 
@@ -53,15 +54,17 @@ def event_key(kind, metadata, at, account=None, source_id=None):
     workspace, channel and time stamp; a conversation in a shared tool. Never a mailbox's own thread id."""
     m = metadata or {}
     account = account or {}
+    source = kinds.KINDS.get(kind, {})
+    family, service = source.get('family'), source.get('service')
 
     def parts(*values):
         return '|'.join(map(str, values)) if all(values) else None
 
-    if kind in ('gmail.message', 'outlook.message', 'ms_graph.message', 'salesflare.email'):
+    if family == kinds.MAIL and service in ('gmail', 'outlook', 'salesflare'):
         mid = str(m.get('message-id') or m.get('internetMessageId') or '').strip().strip('<>').strip().lower()
         if mid:
             return 'mail|' + mid
-        return parts('salesflare', account.get('team_id'), source_id) if kind == 'salesflare.email' else None
+        return parts('salesflare', account.get('team_id'), source_id) if service == 'salesflare' else None
     if kind == 'intercom.conversation':
         url = re.fullmatch(r'https://app(?:\.(?:eu|au))?\.intercom\.com/a/inbox/([A-Za-z0-9]+)/inbox/shared/all/conversation/[^/?#]+', str(m.get('source_url') or ''))
         return parts('intercom', account.get('workspace_id') or (url[1] if url else None), m.get('conversation_id'))
@@ -69,17 +72,17 @@ def event_key(kind, metadata, at, account=None, source_id=None):
         return parts('slack', account.get('team_id'), m.get('channel_id'), m.get('message_ts'))
     if kind == 'teams.message':
         return parts('teams', m.get('chat_id'), m.get('message_id'))
-    if kind in ('whatsapp.message', 'telegram.message', 'signal.message'):
+    if family == kinds.CHAT and service in ('whatsapp', 'telegram', 'signal'):
         chat = m.get('chat_id')
-        if kind == 'telegram.message' and m.get('chat_kind') != 'group':
+        if service == 'telegram' and m.get('chat_kind') != 'group':
             return None  # DM message ids are only local to the Telegram account
         return parts(kind, chat, m.get('message_id'))
-    if kind in ('linkedin.message', 'x.dm'):
+    if family == kinds.CHAT and service in ('linkedin', 'x'):
         return parts(kind, m.get('message_id'))
     if kind == 'x.mention':
         return parts(kind, m.get('tweet_id'))
-    if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention'):
-        return parts(kind.partition('.')[0], m.get('file_id'), m.get('comment_id'), m.get('reply_id') or 'root')
+    if service in ('docs', 'notion') and kind.partition('.')[2] in ('comment', 'mention'):
+        return parts(service, m.get('file_id'), m.get('comment_id'), m.get('reply_id') or 'root')
     if kind == 'calendar.event':
         return parts(kind, m.get('ical_uid') or m.get('iCalUID'), at)  # recurring meetings share a UID
     key, exact = graph.thread_key(kind, m)

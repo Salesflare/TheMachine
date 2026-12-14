@@ -43,6 +43,8 @@ choices, and never come back to them as a teammate's. A teammate's thread the ow
 the team's items in a page's Timeline (Mine · Team). Matching source identities count once before the Timeline is
 filtered or paged. The owner's row keeps its actions and shows which teammates shared a copy. The sealed payload
 carries a Fleet-keyed hash, never a raw source ID. Older shared copies without the hash stay separate until republished.
+The hash helps match copies on read; it does not change who owns a copy or trigger a thread resend when the Fleet key
+rotates after someone leaves. Remaining members keep the copies they already had.
 
 **One line per event** (`shared_graph_lines.py`). The same email reaches several teammates, and each Machine writes
 its own line about it, in its owner's language. Each line goes with `k`, the message's own id hashed with the Fleet's
