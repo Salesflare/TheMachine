@@ -534,6 +534,9 @@ class CardActionsApp:
             signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat','group':message_view.in_group('signal.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='signal.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
+            imessage_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'iMessage conversation'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='imessage.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('chat_id')}
             # The task's Intercom conversations, with the customer's address: an email to them is checked against
             # replying in Intercom (next_actions.validate). One a handoff carried that this Machine doesn't read
             # (fleet.intercom) can't be replied to here.
@@ -569,7 +572,7 @@ class CardActionsApp:
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied_to(emails),telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats)
+        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied_to(emails),telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)
         return args,action,spots
 
     def revise_draft_action(self, name, args, owner_dashboard=False):

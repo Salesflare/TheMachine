@@ -126,7 +126,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker')
 # settings that stay as they were come along. A setting changed, a source with a process or store of its own, or a Fleet
 # share that starts or stops resting behind the owner's own connection still restart. The services below keep a
 # process or store of their own that only a start sets up.
-LIVE_SKIP = frozenset({'android', 'gateway', 'telegram', 'signal', 'whatsapp'})
+LIVE_SKIP = frozenset({'android', 'gateway', 'telegram', 'signal', 'whatsapp', 'imessage'})
 # Seconds a live change (a Disconnect, swap_accounts) waits for the reads under way, all of them together, before it
 # restarts instead: one deadline, under the 10 s setup gives the running app to answer (service.took_accounts)
 RETIRE_WAIT = 8

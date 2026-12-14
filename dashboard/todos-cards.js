@@ -52,7 +52,7 @@ const sourceDay=d=>{const m=/^[\p{L}.]+,?\s+(?:([\p{L}]+)\.?\s+(\d{1,2})|(\d{1,2
 // A line's parts: what and who, its day, how many more
 const sourceParts=v=>/^(?:Source:\s*)?(.*?)(?: · ((?:(?! · ).)*?))?(?: \(\+(\d+) more\))?$/is.exec(v||'');
 const sourceText=v=>{const [,head,day,more]=sourceParts(v),rt=/^your routine (.+)$/.exec(head),m=/^(.+?) (from|to) (.+)$/.exec(head),dm=/^Slack DM with (.+)$/.exec(head);
- const up=x=>x?x[0].toUpperCase()+x.slice(1):x;return up(rt?t('From your routine {}',rt[1]):head==='your Fleet'?t('From your Fleet'):dm?t('Slack DM with {} (a source)',dm[1]):m?m[2]==='to'?t('{} to {} (a message)',t(up(m[1])),m[3]):t('{} from {} (a source)',t(up(m[1])),m[3]):t(up(head)))+(day?' · '+sourceDay(day):'')+(more?' '+t('(+{} more) (a source)',more):'')};
+ const up=x=>x&&!/^i[A-Z]/.test(x)?x[0].toUpperCase()+x.slice(1):x;return up(rt?t('From your routine {}',rt[1]):head==='your Fleet'?t('From your Fleet'):dm?t('Slack DM with {} (a source)',dm[1]):m?m[2]==='to'?t('{} to {} (a message)',t(up(m[1])),m[3]):t('{} from {} (a source)',t(up(m[1])),m[3]):t(up(head)))+(day?' · '+sourceDay(day):'')+(more?' '+t('(+{} more) (a source)',more):'')};
 // A routine's to-do (its draft, routines_app.py): "From your routine Check what shipped", the name a link to that routine on
 // the Routines page (#routines/<id>, routines-page.js openRoutineLink) while it is there. Its draft is the to-do's own text,
 // so there is no original to read.
@@ -64,7 +64,7 @@ const sourceHtml=v=>{const t=sourceText(v),i=t.lastIndexOf(' · ');return html`<
 const syncError=v=>v==='android_feed_unavailable'?'Notification bridge unavailable':v==='android_offline'?'Phone disconnected':v==='android_notifications_unavailable'?'Android notifications unavailable':v==='android_gateway_unavailable'?'Connection to The Machine unavailable':/^network/.test(v)?'Connection problem':v==='timeout'?'Connection timed out':/^slack(:HTTP_429|_ratelimited)$/.test(v)?'Slack rate limit':readableError(v);
 // Error codes like linkedin_read_failed, in words: the source's name and what went wrong.
 // Telegram chats stopped for a reason only the owner can fix: said on its card, never a silent gap (telegram_store.ERRORS)
-const TELEGRAM_STOP={telegram_logged_out:'Logged out of Telegram',telegram_app_blocked:'Telegram stopped accepting the app ID',signal_unlinked:'Signal unlinked this Machine',whatsapp_unlinked:'WhatsApp unlinked this Machine',signal_outdated:'Update The Machine for Signal'};
+const TELEGRAM_STOP={telegram_logged_out:'Logged out of Telegram',telegram_app_blocked:'Telegram stopped accepting the app ID',signal_unlinked:'Signal unlinked this Machine',whatsapp_unlinked:'WhatsApp unlinked this Machine',signal_outdated:'Update The Machine for Signal',imessage_no_access:'Needs Full Disk Access on the Mac'};
 function readableError(v){if(!v)return 'Sync error';const m=/^([a-z]+)[_:](.+)$/.exec(v),name=m?service(m[1]):'',what=m?m[2]:v;
 // The service busy (google_meet_http:HTTP_503, docs_drive:HTTP_429): the service by its full name, which can have a _ in it
 const busy=/:HTTP_(5\d\d|429)$/.exec(v);if(busy){const k=Object.keys(SERVICE_NAMES).filter(s=>v.startsWith(s)).sort((a,b)=>b.length-a.length)[0],who=k?SERVICE_NAMES[k]:t('The source');
@@ -151,7 +151,7 @@ function doneWhy(s){try{const h=JSON.parse(s.handled_hint||'null');if(h?.reason)
 const ICONS={x:'<path d="M4 4l16 16M20 4L4 20"/>',plugin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>',gateway:'<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>',gmail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',slack:'<path d="M10 3 8 21M16 3l-2 18M4 9h16M3.5 15h16"/>',salesflare:'<path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-5h6v5M9 11h.01M15 11h.01"/>',android:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18h2"/>',whatsapp:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.2A8 8 0 1 1 20 12z"/>',telegram:'<path d="M21 4L3 11l6 2.5L11 20l3.5-4.5L19 19z"/><path d="M9 13.5L21 4"/>',linkedin:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 10v7M8 7h.01M12 17v-7M12 13a3 3 0 0 1 6 0v4"/>',github:'<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 8.2v7.6M18 10.2c0 4-6 3-10.5 6.3"/>',stripe:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>'};
 ICONS.docs=html`<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>`;ICONS.outlook=ICONS.gmail;ICONS.imap=ICONS.gmail;ICONS.outlook_calendar=ICONS.calendar;for(const k of ['icloud_calendar','caldav','proton_calendar','ics','exchange'])ICONS[k]=ICONS.calendar;ICONS.zoom=html`<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/>`;ICONS.google_meet=ICONS.zoom;ICONS.teams=html`<path d="M4 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M7 9h8M7 12h5"/>`;
 const icon=s=>html`<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">${raw(ICONS[s]||ICONS.plugin)}</svg></span>`;
-const kindService=k=>({'calendar.event':'calendar','meeting.notes':'calendar','slack.message':'slack','android.notification':'android','whatsapp.message':'whatsapp','telegram.message':'telegram','signal.message':'signal','salesflare.email':'salesflare','salesflare.meeting':'salesflare','gateway.alert':'gateway','machine.system_log':'gateway'}[k]||(/^[a-z][a-z0-9_]*\./.test(k)&&k!=='gmail.message'?k.split('.')[0]:'gmail'));
+const kindService=k=>({'meeting.notes':'calendar','gateway.alert':'gateway','machine.system_log':'gateway'}[k]||(/^[a-z][a-z0-9_]*\./.test(k)&&k!=='gmail.message'?k.split('.')[0]:'gmail'));
 // The team brief's to-dos (fleet-brief-todo.js, LAZY 'brief'): loaded when one is on screen
 const briefOwn=s=>!!s.fleet_brief?.own&&!closed(s)&&s.status!=='snoozed',briefIn=s=>!!s.fleet_brief&&(lazyIn('brief')||(lazyRun('brief',render),false));
 // by to-do: each question's answer so far; those Answer found without one
@@ -181,12 +181,11 @@ const explainLabels={short:q=>t('Kept it short: “{}”',q),timing:q=>t('Chose 
 const explanationLine=s=>{const x=s.explanation;if(s.status!=='prepared'||!x||!explainLabels[x.choice])return '';
  return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-held-read="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
 // gap_note.py ELSEWHERE
-const GAP_CONNECT={WhatsApp:'whatsapp',LinkedIn:'linkedin',Telegram:'telegram',Signal:'signal',Slack:'slack',X:'x'};
 const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  if(!g||closed(s)||s.status==='snoozed'||hint||w.delegated||s.follow_up||withTeammate(s))return '';
  const via=g.channel==='email'?t('email'):g.channel,more=g.unsynced?.length?' '+t('They may have replied on {} (not synced).',gapOr(g.unsynced)):'';
- // the first channel not synced here gets its Connect, straight to that source in Connections, + Add (connectOpen)
- const conn=g.unsynced?.length&&GAP_CONNECT[g.unsynced[0]];
+ // the first channel not synced here (gap_note.ELSEWHERE, a send's name) gets its Connect, straight to that source in Connections, + Add (connectOpen)
+ const conn=g.unsynced?.length&&SENDS.find(k=>SOURCE_KINDS.sends[k].name===g.unsynced[0]);
  return html`<p class="note gap-line">${(g.wrote_last?t('Your last message: {} days ago by {}; no reply since.',g.days,via):t('Last contact {} days ago by {}; nothing since.',g.days,via))+more}${conn?html` <button type="button" class="link gap-connect" data-connect-open="${conn}">${t('Connect {}',g.unsynced[0])}</button>`:''}</p>`};
 // A calendar clash: the other events in full (two, then how many more), for the owner only. The to-do itself names only
 // its own side, so a Fleet never sees the personal one (calendar_clashes.py).

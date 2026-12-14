@@ -56,7 +56,7 @@ FIELD_NAMES = {'birthday', 'birthdate', 'birth date', 'date of birth', 'dob', 'v
                'geburtsdatum', 'anniversaire', 'date de naissance', 'cumpleaños', 'fecha de nacimiento', 'compleanno',
                'data di nascita', 'aniversário', 'data de nascimento'}
 # One-to-one conversations the owner writes in, and how a message there is theirs (graph.person_evidence reads it so too)
-CHANNELS = ('whatsapp.message', 'telegram.message', 'signal.message', 'gmail.message', 'slack.message', 'linkedin.message', 'teams.message')
+CHANNELS = ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'gmail.message', 'slack.message', 'linkedin.message', 'teams.message')
 
 
 def fold(text):

@@ -17,7 +17,7 @@ import imap_mail
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
-from machine.sources import browser_history, obsidian, phone_app
+from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
 from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, sync_report_service
 from machine.sources.gateway import sync_gateway
@@ -54,7 +54,7 @@ def error_route(error):
 SALESFLARE_ROUND_SPREAD = 60  # seconds: and a fresh spread each round, so two whose starts landed close drift apart again
 # Sources that push (transport: how often the Machine reads on its own): each upload wakes the read (collector_wake)
 PUSHED = {phone_app.TRANSPORT: phone_app.READ_SECONDS, browser_history.TRANSPORT: browser_history.READ_SECONDS,
-          obsidian.TRANSPORT: 3600}  # the desktop app sends each change itself (obsidian_notes): the read finds nothing
+          obsidian.TRANSPORT: 3600, imessage.DESKTOP: 600}  # the desktop app sends each change itself (obsidian_notes): the read finds nothing
 
 
 SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
@@ -481,6 +481,10 @@ def sync_source(store, config, account):
         return browser_history.sync(store, config, account)
     if service == obsidian.SERVICE:  # The Machine desktop app, from an Obsidian vault
         return obsidian.sync(store, config, account)
+    if account.get('replaced_by') and account['replaced_by'] != account.get('id'):  # an own connector a built-in one took over from (imessage.own_connectors)
+        return {'mode': 'incremental', 'events': 0}
+    if service == imessage.SERVICE and account.get('transport') in imessage.TRANSPORTS:  # Messages on a Mac
+        return imessage.sync(store, config, account)
     plugin = load_connector(service)
     if plugin is None:
         raise SourceError('unsupported_service')

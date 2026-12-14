@@ -53,7 +53,6 @@ SERVICE_LISTS = {
     'machine/store/history.py': 1,
     'machine/store/message_view.py': 1,
     'mail_grants.py': 1,
-    'next_actions.py': 1,
     'onboarding.py': 11,
     'routines_app.py': 1,
     'sandbox/check_fixture.py': 1,
@@ -65,7 +64,7 @@ SERVICE_LISTS = {
     'team_learnings.py': 1,
     'work_or_personal.py': 1,
     'dashboard/connections-cards.js': 2,
-    'dashboard/events-email.js': 2,
+    'dashboard/events-email.js': 1,
     'dashboard/events-message.js': 1,
     'dashboard/graph-record.js': 1,
     'dashboard/setup-card.js': 1,
@@ -130,7 +129,7 @@ BEFORE = {
         'gmail': 'Gmail', 'calendar': 'Google Calendar', 'outlook': 'Outlook', 'outlook_calendar': 'Outlook Calendar', 'imap': 'Other email',
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar', 'exchange': 'Exchange',
         'slack': 'Slack', 'teams': 'Microsoft Teams', 'salesflare': 'Salesflare', 'salesforce': 'Salesforce', 'android': 'Android',
-        'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'linkedin': 'LinkedIn', 'x': 'X', 'intercom': 'Intercom',
+        'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'x': 'X', 'intercom': 'Intercom',
         'zoom': 'Zoom', 'stripe': 'Stripe', 'github': 'GitHub', 'trello': 'Trello', 'shortcut': 'Shortcut', 'linear': 'Linear', 'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks', 'docs': 'Docs',
         'notion': 'Notion', 'granola': 'Granola', 'fireflies': 'Fireflies', 'leaddelta': 'LeadDelta', 'google_meet': 'Google Meet', 'rss': 'RSS', 'web_page': 'Web page', 'gateway': 'Machine health',
         'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop'},
@@ -140,12 +139,12 @@ BEFORE = {
         'telegram_mirror_store': 'telegram', 'signal_mirror': 'signal', 'signal_mirror_store': 'signal', 'himalaya': 'gmail',
         'msgraph': 'outlook', 'msgraph-cli': 'outlook', 'gh': 'github', 'linkedin-inbox': 'linkedin', 'x-inbox': 'x',
         'salesflare-rest': 'salesflare', 'extension': 'browser', 'obsidian-desktop': 'obsidian',
-        'obsidian-folder': 'obsidian', 'obsidian-sync': 'obsidian'},
+        'obsidian-folder': 'obsidian', 'obsidian-sync': 'obsidian', 'imessage-mac': 'imessage', 'imessage-desktop': 'imessage'},
     'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'),
     'groups.GROUP_OF': {
         'gmail': 'mail', 'outlook': 'mail', 'imap': 'mail', 'calendar': 'calendar', 'outlook_calendar': 'calendar',
         'icloud_calendar': 'calendar', 'caldav': 'calendar', 'proton_calendar': 'calendar', 'ics': 'calendar', 'exchange': 'calendar',
-        'slack': 'chat', 'teams': 'chat', 'whatsapp': 'chat', 'telegram': 'chat', 'signal': 'chat', 'linkedin': 'chat', 'x': 'chat',
+        'slack': 'chat', 'teams': 'chat', 'whatsapp': 'chat', 'telegram': 'chat', 'signal': 'chat', 'imessage': 'chat', 'linkedin': 'chat', 'x': 'chat',
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
         'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
@@ -158,7 +157,7 @@ BEFORE = {
         'slack': 'Slack', 'salesflare': 'Salesflare CRM', 'android': 'Android notifications', 'whatsapp': 'WhatsApp',
         'telegram': 'Telegram chats', 'signal': 'Signal chats', 'gateway': 'Machine health', 'icloud_calendar': 'iCloud Calendar',
         'caldav': 'Other calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar link (ICS)', 'exchange': 'Exchange Server',
-        'browser': 'Browser history', 'obsidian': 'Obsidian'},
+        'browser': 'Browser history', 'obsidian': 'Obsidian', 'imessage': 'iMessage (Mac)'},
     'calendar_setup.LABELS': {
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Other calendar', 'proton_calendar': 'Proton Calendar',
         'ics': 'Calendar link (ICS)', 'exchange': 'Exchange Server'},
@@ -189,7 +188,7 @@ BEFORE_PAGE = {
         'gmail': 'Gmail', 'imap': 'Other email', 'calendar': 'Calendar', 'outlook': 'Outlook', 'outlook_calendar': 'Outlook Calendar',
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar',
         'exchange': 'Exchange', 'slack': 'Slack', 'salesflare': 'Salesflare CRM', 'salesforce': 'Salesforce', 'whatsapp': 'WhatsApp',
-        'telegram': 'Telegram chats', 'signal': 'Signal chats', 'linkedin': 'LinkedIn', 'android': 'Android notifications',
+        'telegram': 'Telegram chats', 'signal': 'Signal chats', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'android': 'Android notifications',
         'gateway': 'Machine health', 'github': 'GitHub', 'intercom': 'Intercom', 'zoom': 'Zoom', 'google_meet': 'Google Meet',
         'teams': 'Teams', 'trello': 'Trello', 'stripe': 'Stripe', 'rss': 'Feed', 'web_page': 'Web page', 'docs': 'Microsoft OneDrive',
         'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks', 'granola': 'Granola', 'fireflies': 'Fireflies', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop'},
@@ -198,7 +197,7 @@ BEFORE_PAGE = {
         'gmail': 'Gmail', 'outlook': 'Outlook', 'calendar': 'Google Calendar', 'outlook_calendar': 'Outlook Calendar',
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Other calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar link (ICS)',
         'exchange': 'Exchange Server', 'slack': 'Slack', 'salesflare': 'Salesflare', 'whatsapp': 'WhatsApp', 'intercom': 'Intercom',
-        'linkedin': 'LinkedIn', 'x': 'X', 'telegram': 'Telegram', 'signal': 'Signal chats'},
+        'linkedin': 'LinkedIn', 'x': 'X', 'telegram': 'Telegram', 'signal': 'Signal chats', 'imessage': 'iMessage'},
     # dashboard/connections-cards.js connectorCard's unit (else 'messages')
     'unit': {
         'calendar': 'events', 'outlook_calendar': 'events', 'icloud_calendar': 'events', 'caldav': 'events', 'proton_calendar': 'events',
@@ -236,7 +235,7 @@ class Page(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
         fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'transports', 'video', 'video_links',
-                  'no_scope', 'reads', 'does', 'both', 'history'}
+                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)

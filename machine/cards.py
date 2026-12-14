@@ -554,7 +554,7 @@ def card_draft(row):
     elif a['kind'] == 'doc_reply':
         head = ['Reply to ' + a.get('to_name', '') + ' on “' + a.get('doc_title', '') + '”']
     else:
-        head = [{'linkedin': 'LinkedIn', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'teams': 'Teams'}[a['kind']] + ' message to ' + next_actions.to_shown(a)
+        head = [{'linkedin': 'LinkedIn', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'teams': 'Teams'}[a['kind']] + ' message to ' + next_actions.to_shown(a)
                 + (', in thread in #' + a['thread'].get('channel_name', 'channel') if a.get('thread') and not a['thread'].get('dm') else '')]
     tail = []
     if a.get('signature'): tail.append('+ your signature')

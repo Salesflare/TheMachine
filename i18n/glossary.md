@@ -61,7 +61,7 @@ Product and brand names stay exactly as they are in every language, and the chec
 The Machine, Machine (an owner's own Machine: "your Machine"), The Machine Network, Network, Graph, Fleet, Telegram,
 Gmail, Google, Outlook, Microsoft, Slack, WhatsApp, LinkedIn, Intercom, Zoom, Stripe, GitHub, Salesflare, OpenClaw,
 ClawHub, Claude, Claude Code, Codex, ChatGPT, Trello, Shortcut, Granola, Fireflies, Tailscale, GPT-6.2 Sol, Sheets, Slides,
-Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below).
+Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
 
 ## Terms
 
@@ -178,6 +178,9 @@ Meeting aufnehmen (de), Grabar reunión (es), Registra riunione (it), Gravar reu
 会議を録音 (ja), 회의 녹음 (ko), Записать встречу (ru).
 
 Keep the Shop and Shop Pay brand names in English in every language.
+
+**Full Disk Access** is the macOS setting by its name in that language's macOS: Volledige schijftoegang (nl), Accès complet au disque (fr), Festplattenvollzugriff (de), Acceso total al disco (es), Accesso completo al disco (it), Acesso Total ao Disco (pt-BR), 完全磁盘访问权限 (zh-CN), フルディスクアクセス (ja), 전체 디스크 접근 권한 (ko), Полный доступ к диску (ru). **Privacy & Security** and **System Settings** likewise.
+
 **For you** is the one list of open to-dos that wait on the owner (it replaced Ready for you and To decide). Each one's chip says **Prepared**, **Needs you** or **Preparing…** (there is no Preparing list any more, so a to-do never moves while it prepares), and the help pages use the same words: For you is Voor jou, Pour vous, Für dich, Para ti, Per te, Para você; Prepared is Klaargezet, Préparée, Vorbereitet, Preparada, Preparata, Preparada; Needs you is Wacht op jou, Vous attend, Braucht dich, Te necesita, Serve il tuo intervento, Precisa de você. In zh-CN, ja, ko, ru: For you is 待你处理, 確認待ち, 내 확인, Для вас; Prepared is 已备好, 準備済み, 준비됨, Подготовлено; Needs you is 需要你, 対応が必要, 확인 필요, Ждёт вас; Preparing… is 准备中…, 準備中…, 준비 중…, Готовится….
 
 For the WhatsApp check marks, **Sent**, **Delivered**, and **Read** are past participles. Delivered means the message reached the recipient's device: Bezorgd (nl), Distribué (fr), Zugestellt (de), Entregado (es), Consegnato (it), Entregue (pt-BR), 已送达 (zh-CN), 配信済み (ja), 전달됨 (ko), Доставлено (ru).

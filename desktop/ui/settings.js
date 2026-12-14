@@ -92,6 +92,28 @@
   $('vault-save').addEventListener('click', () => saveVault($('vault-path').hidden ? $('vault').value : $('vault-path').value));
   listen('settings', showVault).then(showVault);
   addEventListener('focus', showVault);
+
+  // iMessage (src/imessage.rs): on a Mac only. Until macOS lets it read Messages, a button opens Full Disk Access
+  $('imessage-name').textContent = t.setImessage;
+  $('imessage-access').textContent = t.setImessageAccess;
+  async function showImessage() {
+    const m = await invoke('imessage_state');
+    $('imessage-box').hidden = !m.there;
+    $('imessage').checked = m.on;
+    $('imessage-more').hidden = m.problem !== 'imessage_no_access';
+    $('imessage-hint').textContent = m.problem ? (t.errors[m.problem] || m.problem) : t.setImessageHint;
+    $('imessage-hint').classList.toggle('warn', !!m.problem);
+  }
+  $('imessage').addEventListener('change', async () => {
+    $('error').textContent = '';
+    $('imessage').disabled = true;
+    try { await invoke('imessage_set', {on: $('imessage').checked}); } catch (e) { $('error').textContent = words(e); }
+    $('imessage').disabled = false;
+    await showImessage();
+  });
+  $('imessage-access').addEventListener('click', () => invoke('imessage_access').catch(() => {}));
+  listen('settings', showImessage).then(showImessage);
+  addEventListener('focus', showImessage); // Full Disk Access may have been given meanwhile
   $('quits').addEventListener('change', () => set('quits', !!$('quits').value));
   $('signout').addEventListener('click', async () => { await invoke('menu_item', {id: 'signout'}); });
   const fit = () => invoke('settings_fit', {height: Math.ceil($('panel').getBoundingClientRect().height)});

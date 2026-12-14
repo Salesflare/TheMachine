@@ -62,6 +62,9 @@ window.MachineText = {
   setVaultSkip: 'Folders to leave out, one per line',
   setVaultSave: 'Save',
   setVaultNotes: '{} notes in your Machine',
+  setImessage: 'iMessage',
+  setImessageHint: 'Your Machine reads Messages here and sends only the replies you approve.',
+  setImessageAccess: 'Open Full Disk Access',
   setUpdateHint: '{} is ready. It installs when you quit or step away.',
   setUpdate: 'Restart to update',
   setUpdated: 'Just updated',
@@ -124,6 +127,7 @@ window.MachineText = {
   noAnswer: 'Nothing found.',
   askOff: 'Asking isn’t available on this Machine.',
   errors: {
+    imessage_no_access: 'Turn on The Machine in Full Disk Access, then come back.',
     address: 'That doesn’t look like an address.',
     notmachine: 'That’s not a Machine. Check the address.',
     notowner: 'This computer isn’t signed in to it.',

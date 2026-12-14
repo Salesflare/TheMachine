@@ -25,7 +25,7 @@ from machine.browser import browser_read_failure, recover_browser
 from machine.config import ROOT
 from machine import names
 from machine.services import SERVICES as SHIPPED_SERVICES
-from machine.sources import obsidian
+from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
 import next_actions
 from shared_connectors import intercom_signin
@@ -38,7 +38,7 @@ ABILITY_CHECK_SECONDS = 3600  # an action-only connection checks what it may do 
 
 
 BUILT_IN_SERVICES = ('gmail', 'outlook', 'calendar', 'outlook_calendar', 'slack', 'whatsapp', 'telegram', 'signal', 'salesflare',
-                     'gateway', 'android', 'browser', 'obsidian')
+                     'gateway', 'android', 'browser', 'obsidian', 'imessage')
 
 
 # Connector plugins: connectors/<service>.py with sync(store, config, account, helpers) and
@@ -576,6 +576,9 @@ def silent_failure(db, account, checkpoint, at=None):
         phone_away = account.get('service') == 'android' and state.get('reconciliation_error') == 'android_offline'
     except (IndexError, KeyError, TypeError, ValueError, AttributeError):
         state, phone_away = {}, False
+    # A Mac asleep or off feeds no iMessage: its card says so calmly, never a failed read (imessage.sync)
+    if (mac := imessage.offline(account, state)):
+        return mac
     # The Machine app's phones check in every hour, but a night in airplane mode or in Doze misses some: missed
     # check-ins count only past the phone's usual rhythm (its longest quiet in the week before), a day while it has none
     if phone_away and state.get('transport') == 'machine_app':
@@ -692,7 +695,7 @@ def slack_prompt(config):
             "in the browser for it.")
 
 
-CHAT_APPS = {'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal'}
+CHAT_APPS = {key: row['name'] for key, row in SHIPPED_SERVICES.items() if row['own_number']}
 
 
 def chats_prompt(config):
@@ -708,7 +711,7 @@ def chats_prompt(config):
     linked = ', '.join(f"{CHAT_APPS[s]} ({', '.join(ids)})" for s, ids in found.items())
     files = ("A file on WhatsApp is a kind:whatsapp next action with attachments:[<path>], one file each, body its caption "
              "or ''. " if 'whatsapp' in found else '')
-    text_only = [CHAT_APPS[s] for s in ('telegram', 'signal') if s in found]
+    text_only = [CHAT_APPS[s] for s in ('telegram', 'signal', 'imessage') if s in found]
     plain = (f"{' and '.join(text_only)} carry text only: for a file there, say so in one line and offer what does work "
              "(WhatsApp or email with it attached). " if text_only else '')
     return (f"\n- Linked here: {linked}. Messages there go out as their own next action, which the owner reviews and "

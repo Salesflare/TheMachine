@@ -32,6 +32,7 @@ mod files;
 mod front;
 mod given;
 mod hangs;
+mod imessage;
 #[cfg(not(target_os = "macos"))]
 mod keys;
 mod link;
@@ -1335,7 +1336,7 @@ fn main() {
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
             record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard,
             robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
-            vault::vault_state, vault::vault_set
+            vault::vault_state, vault::vault_set, imessage::imessage_state, imessage::imessage_set, imessage::imessage_access
         ])
         .on_window_event(|window, event| {
             let app = window.app_handle();
@@ -1471,6 +1472,7 @@ fn main() {
             way_out(app.handle());
             #[cfg(not(feature = "store"))]
             vault::start(app.handle());
+            imessage::start(app.handle());
             let here = app.handle().clone();
             std::thread::spawn(move || here.state::<Shared>().snip.store(snip::there(), Ordering::Relaxed));
             front::watch(app.handle());

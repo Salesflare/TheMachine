@@ -524,7 +524,7 @@ class FleetApp:
         if not channel:
             return {'chat': True, 'why': i18n.t('Nothing connected here can message {}. Check in from the chat.', name)}
         where = {'email': i18n.t('email'), 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'linkedin': 'LinkedIn',
-                 'signal': 'Signal', 'intercom': 'Intercom'}.get(channel, channel)
+                 'signal': 'Signal', 'imessage': 'iMessage', 'intercom': 'Intercom'}.get(channel, channel)
         ask = i18n.t('Check in with {} on {}: a short, specific nudge about this to-do, where it was asked. Draft it for me to read and send.', name, where)
         note = ' '.join(str(note or '').split())[:600]
         if note:

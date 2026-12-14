@@ -1,7 +1,8 @@
 //! Talking to the person's own Machine, as the phone app's notification buttons do: api/session for the token, then
 //! api/action with the Machine's own Origin. The Machine decides who its owner is. Only the actions named here are
 //! ever called: a new to-do and its files, a question, the quick buttons of a to-do's notification (QUICK), which the
-//! Machine only takes for that, and an Obsidian vault's notes (OBSIDIAN, vault.rs). None of them sends or approves anything.
+//! Machine only takes for that, an Obsidian vault's notes (OBSIDIAN, vault.rs) and iMessage on a Mac (IMESSAGE, imessage.rs).
+//! None of them approves anything: iMessage only sends the replies the person approved on the Machine.
 use crate::address;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -51,6 +52,8 @@ const QUICK: [(&str, &str, Option<&str>); 4] =
 
 /// An Obsidian vault's (vault.rs; machine/sources/obsidian.py): connect it, what the Machine has, what changed.
 const OBSIDIAN: [&str; 4] = ["obsidian_connect", "obsidian_known", "obsidian_notes", "obsidian_writes"];
+/// iMessage on this Mac (imessage.rs; machine/sources/imessage.py): turn it on, check in with what is new.
+const IMESSAGE: [&str; 2] = ["imessage_connect", "imessage_rows"];
 
 /// Those that only open the to-do, where the rest is done.
 const OPENS: [&str; 4] = ["open", "draft", "answer", "signin"];
@@ -382,6 +385,14 @@ impl Machine {
     /// One of OBSIDIAN's actions. A batch of notes is at most 64 KB (vault.rs batches), so it gets a minute.
     pub fn obsidian(&self, name: &str, args: Value) -> Result<Value, String> {
         if !OBSIDIAN.contains(&name) {
+            return Err("failed".into());
+        }
+        self.action(name, args, false, 60)
+    }
+
+    /// One of IMESSAGE's actions. A batch is at most 60 KB (imessage.rs batches), so it gets a minute.
+    pub fn imessage(&self, name: &str, args: Value) -> Result<Value, String> {
+        if !IMESSAGE.contains(&name) {
             return Err("failed".into());
         }
         self.action(name, args, false, 60)

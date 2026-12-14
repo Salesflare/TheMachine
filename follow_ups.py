@@ -119,7 +119,7 @@ import activity_log
 import bounces
 import grant_history
 import mail_senders
-from machine import kinds, reactions, todo_states
+from machine import kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 
@@ -1194,7 +1194,7 @@ def unhold(db, job_id):
 # Collected messages only, no model and no live read. The owner's own messages and automated senders don't count, nor a
 # message the owner wrote after. A Send after the hold goes unless something newer came since. The to-do stays open.
 
-REPLY_CHATS = ('whatsapp', 'telegram', 'signal')        # a reply goes into its chat (chat_id)
+REPLY_CHATS = services.of(flag='own_number')  # a reply goes into its chat (chat_id)
 REPLY_THREADS = ('linkedin', 'x', 'intercom')            # a reply goes into its conversation (conversation_id)
 REPLY_WINDOW = dt.timedelta(days=30)  # a conversation's messages this long before the draft are read for it
 

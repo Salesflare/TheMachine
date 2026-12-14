@@ -72,6 +72,10 @@ drawn here as one thin line in its brand blue (AGPL like the rest of The Machine
 under open terms. Its one-color mark (`mono/leaddelta.svg`) is the same line.
 LeadDelta is a trademark of its owner and only names the service.
 
+`imessage.svg`: a speech bubble drawn here for iMessage, white on green in a rounded square (AGPL like the rest of The
+Machine), not Apple's icon. Its one-color mark (`mono/imessage.svg`) is the bubble as one thin line. iMessage is a
+trademark of Apple Inc. and only names the service.
+
 ## Used by the owner's decision
 
 The owner of The Machine decided to show these services' own app icons, although each owner's published terms ask for a

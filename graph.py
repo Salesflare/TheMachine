@@ -754,7 +754,7 @@ def thread_key(kind, m):
         return ('sl:' + str(m['channel_id']) + ':' + str(stamp), True) if stamp else (None, False)
     if kind in ('whatsapp.message',) and m.get('chat_id'):
         return 'wa:' + str(m['chat_id']), False
-    if kind in ('telegram.message', 'signal.message') and m.get('chat_id'):
+    if kind in ('telegram.message', 'signal.message', 'imessage.message') and m.get('chat_id'):
         return ('tg:' if kind == 'telegram.message' else 'sig:') + str(m['chat_id']), False
     if kind in ('linkedin.message', 'x.dm') and m.get('conversation_id'):
         return kind + ':' + str(m['conversation_id']), False
@@ -3786,7 +3786,7 @@ def project_card(db, node_id):
             'outcome_reason': row['outcome_reason'], **__import__('project_success').card(db, row)}
 
 
-MESSAGE_KINDS = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'intercom.conversation', 'x.dm',
+MESSAGE_KINDS = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'intercom.conversation', 'x.dm',
                  'ms_graph.message', 'outlook.message')
 
 

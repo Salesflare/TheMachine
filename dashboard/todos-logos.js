@@ -5,7 +5,7 @@
 // .via-ico. A new connector ships with its mark here: tests/test_source_icons.py fails on one without.
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','fitbit','gateway',
  'gbrain','github','gmail','google_docs','google_doc_page','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
- 'googleplay','googletasks','granola','fireflies','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','netflix',
+ 'googleplay','googletasks','granola','fireflies','hubspot','icloud_calendar','imessage','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','netflix',
  'notion','obsidian','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
  'salesflare','salesforce','shop','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
  'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','word_page','wise','x','youtube','zoom'];

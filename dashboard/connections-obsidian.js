@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'obsidian'): Obsidian's page under + Add, every way in at once.
-// connections-cards.js draws it only once this part is in (lazyIn('obsidian'), else lazyRun).
+// connections-cards.js draws it only once this part is in (lazyIn('obsidianpair'), else lazyRun).
 // Obsidian Sync and a folder start their setup here: obsidian_local.connect, the way answered by connect_form. The
 // desktop app (machine/sources/obsidian.py) is set up in the app, so its steps say where. A folder on the Machine's
 // computer only where there is one: a self-hosted Machine.

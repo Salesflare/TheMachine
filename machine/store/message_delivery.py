@@ -8,7 +8,7 @@ import sqlite3
 import signal_store
 import telegram_store
 from machine.kinds import KINDS, of
-from machine.sources import whatsapp_delivery
+from machine.sources import imessage, whatsapp_delivery
 
 LAYER = 2
 REFRESH_LIMIT = whatsapp_delivery.REFRESH_LIMIT
@@ -57,7 +57,7 @@ def _linkedin(db, rows):
 def for_messages(db, accounts, rows):
     """Only rows with positive evidence get a state. No mirror is opened for a shared account."""
     own = {a['id']: a for a in accounts if not a.get('shared')}
-    mirrors, whats, linkedin = defaultdict(list), [], []
+    mirrors, whats, linkedin, apple = defaultdict(list), [], [], {}
     for row in rows:
         kind, account = row['kind'], row['account_id']
         if kind not in KINDS_WITH_RECEIPTS or account not in own:
@@ -73,11 +73,16 @@ def for_messages(db, accounts, rows):
             whats.append(row)
         elif service == 'linkedin':
             linkedin.append((row, m))
+        elif service == imessage.SERVICE and m.get('message_id'):
+            apple[str(m['message_id'])] = row['id']  # what Messages on the Mac said of it (imessage_receipts)
         elif service in MIRRORS and own[account].get('store'):
             ident = m.get(MIRRORS[service][1])
             if m.get('chat_id') and type(ident) is int:
                 mirrors[account, service].append((row['id'], str(m['chat_id']), ident))
     states = {**whatsapp_delivery.for_messages(db, accounts, whats), **_linkedin(db, linkedin)}
+    if apple:
+        mine = [a for a, v in own.items() if v.get('service') == imessage.SERVICE]
+        states.update({apple[guid]: state for guid, state in imessage.receipts(db, mine, sorted(apple)).items() if state != 'failed'})
     for (account, service), keys in mirrors.items():
         name, _, query = MIRRORS[service]
         try:
