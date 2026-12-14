@@ -79,6 +79,7 @@ For your own Google OAuth client or Entra app, or a Machine you'd rather not pai
 | Salesflare | Asks for an API key (hidden), then finds your user and team. |
 | WhatsApp | Finds the wacli store, offers to link it (QR code), records which account it is and keeps it synced with a user service. |
 | Telegram chats | Unpacks the pinned Telethon, asks for your Telegram app ID when the Machine has none, logs in with a QR code and keeps your chats read with a user service. |
+| iMessage (Mac) | On a Mac: checks that your Machine can read Messages (Full Disk Access) and reads from the newest message on if it takes over from your own iMessage connector. Anywhere else: points you to The Machine desktop app on your Mac. |
 | Signal chats | Unpacks the pinned signal-cli, links it as a device of your phone with a QR code and keeps your chats read with a user service. |
 | Android | Picks your paired Android phone from OpenClaw. For each source you connect that also has a phone app (Gmail, Slack, WhatsApp, …) it asks whether to skip that app's notifications; the default keeps them, since the phone may show other inboxes too. |
 | Gateway log | Finds the Gateway's systemd unit. |

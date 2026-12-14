@@ -23,7 +23,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
-from machine.sources import browser_history, obsidian, phone_app, phone_calls
+from machine.sources import browser_history, imessage, obsidian, phone_app, phone_calls
 from sources import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
@@ -114,6 +114,12 @@ class ConnectApp:
                     source['browser_ext'] = True  # pairs with a code (connections-browser-pair.js)
                 if source['service'] == obsidian.SERVICE:
                     source['browser_ext'] = 'desktop'  # connects from The Machine desktop app, not a browser (connections-obsidian.js: every way in)
+                if source['service'] == imessage.SERVICE:
+                    # from The Machine desktop app on a Mac, or right here on a self-hosted Machine on one
+                    # (connections-imessage.js); it takes over from an own iMessage connector, offered there
+                    source['browser_ext'] = 'desktop'
+                    source['mac'] = not hosted and imessage.on_mac()
+                    source['replaces'] = bool(imessage.own_connectors(self.config))
                 if source['service'] == 'android':
                     source['phone_app'] = True
                     if notes is False:

@@ -41,7 +41,8 @@ A service's row:
 Where names disagree, each is kept as it is today and said here, never picked silently:
 - name and label: 'caldav' and 'ics' are both 'Calendar' on a line, 'Other calendar' and 'Calendar link (ICS)' in + Add; 'exchange' is 'Exchange' and 'Exchange Server';
   'salesflare' is 'Salesflare' and 'Salesflare CRM'; 'android' is 'Android' and 'Android notifications'; 'telegram'
-  and 'signal' are 'Telegram' and 'Signal' on a line, 'Telegram chats' and 'Signal chats' in + Add.
+  and 'signal' are 'Telegram' and 'Signal' on a line, 'Telegram chats' and 'Signal chats' in + Add; 'imessage' is
+  'iMessage' and 'iMessage (Mac)'.
 - short and name: 'calendar' is 'Calendar'
   and 'Google Calendar'; 'teams' is 'Teams' and 'Microsoft Teams'; 'rss' is 'Feed' and 'RSS'; 'docs' is 'Microsoft
   OneDrive' and 'Docs'; 'telegram', 'signal', 'android' and 'salesflare' say their + Add label.
@@ -63,7 +64,10 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        # reads for), Obsidian (Personal until its card says Work), a task app
        'no_scope': False, 'reads': None, 'does': None,
        # Work and Personal alike, each item placed by what it says (a task app: task_sync.py): its card says so
-       'both': False}
+       'both': False,
+       # a chat app on the owner's own number: a reply goes into one of its chats by chat_id, and a name it tells reads as
+       # whose it is (machine/names.py OWNED_CHATS)
+       'own_number': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {
@@ -94,12 +98,15 @@ SERVICES = {
     'salesforce': {**_NO, 'name': 'Salesforce', 'short': 'Salesforce', 'unit': 'updates', 'group': CUSTOMERS, 'signin': 'salesforce'},
     'android': {**_NO, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
                 'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed'), 'no_scope': True},
-    'whatsapp': {**_NO, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT,
+    'whatsapp': {**_NO, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT, 'own_number': True,
                  'transports': ('wacli', 'wacli-local', 'existing_wacli_local_store')},
-    'telegram': {**_NO, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT,
+    'telegram': {**_NO, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT, 'own_number': True,
                  'transports': ('telegram_mirror', 'telegram_mirror_store')},
-    'signal': {**_NO, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT,
+    'signal': {**_NO, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT, 'own_number': True,
                'transports': ('signal_mirror', 'signal_mirror_store')},
+    # Messages on a Mac: read there, or through The Machine desktop app on it (machine/sources/imessage.py)
+    'imessage': {**_NO, 'name': 'iMessage', 'read_now': True, 'label': 'iMessage (Mac)', 'short': 'iMessage', 'sharing': 'iMessage', 'group': CHAT,
+                 'transports': ('imessage-mac', 'imessage-desktop'), 'no_scope': True, 'own_number': True},
     'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',), 'history': True},
     'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',), 'history': True},
     # LeadDelta brings in no messages: its card counts the connections it lists and the people in the Graph they are
@@ -156,6 +163,7 @@ SWITCHES = {
     'proton_calendar': ('Read events', None), 'ics': ('Read events', None), 'exchange': ('Read events', None),
     'slack': ('Read messages', 'Send messages you approve'), 'whatsapp': ('Read messages', 'Send messages you approve'),
     'telegram': ('Read messages', 'Send messages you approve'), 'signal': ('Read messages', 'Send messages you approve'),
+    'imessage': ('Read messages', 'Send messages you approve'),
     'linkedin': ('Read messages', 'Send messages you approve'), 'x': ('Read messages', 'Send messages you approve'),
     'teams': ('Read messages', 'Send messages you approve'), 'intercom': ('Read conversations', 'Send replies you approve'),
     'salesflare': ('Read CRM updates', None), 'salesforce': ('Read CRM updates', None), 'leaddelta': ('Read connections', None),

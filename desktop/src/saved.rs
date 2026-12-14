@@ -42,6 +42,9 @@ pub struct Saved {
     pub vault_at: Option<String>,
     pub vault_id: String,
     pub vault_skip: String,
+    /// Settings, iMessage (imessage.rs): the Machine it was turned on for, and its connection id there.
+    pub imessage_at: Option<String>,
+    pub imessage_id: String,
     /// A random name for this robot, for its Machine to know which computer's it is (speak.rs).
     pub desk: String,
     /// The version that ran last, for "Updated to" after a newer one is put in place (updates.rs).

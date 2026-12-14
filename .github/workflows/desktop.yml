@@ -345,9 +345,17 @@ jobs:
           # As desktop/mac/entitlements.plist, which isn't here, and nothing of what the file itself says it has
           plutil -create xml1 entitlements.plist
           plutil -insert 'com\.apple\.security\.device\.audio-input' -bool true entitlements.plist
+          # Messages sends (desktop/src/imessage.rs): osascript asks for Automation, which Hardened Runtime denies without it
+          plutil -insert 'com\.apple\.security\.automation\.apple-events' -bool true entitlements.plist
           codesign --force --sign "$IDENTITY" --keychain "$keychain" --options runtime --entitlements entitlements.plist --timestamp "app/The Machine.app"
           codesign --verify --strict --verbose=2 "app/The Machine.app"
           codesign --display --verbose=4 --entitlements - "app/The Machine.app"
+          # The signed app has exactly these, and nothing else (tests/test_imessage.py holds the list to desktop/mac/entitlements.plist)
+          codesign --display --entitlements :- "app/The Machine.app" > signed.plist
+          for key in 'com\.apple\.security\.device\.audio-input' 'com\.apple\.security\.automation\.apple-events'; do
+            [ "$(plutil -extract "$key" raw signed.plist)" = true ] || { echo "signed app lacks $key"; exit 1; }
+          done
+          [ "$(plutil -convert json -o - signed.plist | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" = 2 ] || { echo 'signed app has other entitlements'; exit 1; }
       - name: The key is gone
         if: always()
         run: |

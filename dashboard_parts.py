@@ -103,7 +103,8 @@ LAZY = {
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
-    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
+    'obsidianpair': ('connections-obsidian.css', 'connections-obsidian.js'),
+    'imessagepair': ('connections-imessage.css', 'connections-imessage.js'),  # its page under + Add, from the desktop app on a Mac like Obsidian's
     'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card
     'liwform': ('connections-li-welcome.css', 'connections-li-welcome-form.js'),  # its editor opens on Set up
     # LinkedIn sequences on the LinkedIn card, while their flag is on: the list, a sequence's editor and people, the limits
@@ -189,7 +190,8 @@ LAZY_WITH = {
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
-    'obsidian': ('connections',),  # the same
+    'obsidianpair': ('connections',),  # the same
+    'imessagepair': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'liwform': ('liwelcome',),
     'lsq': ('connections',),

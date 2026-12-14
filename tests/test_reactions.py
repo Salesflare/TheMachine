@@ -117,7 +117,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(sorted(k for k in conversation if kinds.KINDS[k]['reactions'] not in reactions.WAYS), [],
                          "give the kind its 'reactions' in machine/kinds.py")
         self.assertEqual({k for k, row in kinds.KINDS.items() if row['reactions'] == 'stored'},
-                         {'whatsapp.message', 'gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message', 'signal.message'})
+                         {'whatsapp.message', 'gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message', 'signal.message', 'imessage.message'})
         self.assertEqual({k for k in conversation if kinds.KINDS[k].get('react') not in reactions.MODES}, set())
         self.assertEqual({k for k in conversation if kinds.KINDS[k]['react'] != 'none'},
                          {'gmail.message', 'linkedin.message', 'slack.message', 'signal.message', 'telegram.message', 'teams.message', 'whatsapp.message'})

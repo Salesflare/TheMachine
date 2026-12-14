@@ -45,7 +45,7 @@ VIEWS =('email', 'chat', 'notification', 'card')
 
 BUILT_IN = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.message': 'email', 'imap.message': 'email',
             'salesflare.email': 'email', 'fleet.email': 'email',
-            'slack.message': 'chat', 'whatsapp.message': 'chat', 'whatsapp.call': 'chat', 'telegram.message': 'chat', 'signal.message': 'chat', 'fleet.message': 'chat',
+            'slack.message': 'chat', 'whatsapp.message': 'chat', 'whatsapp.call': 'chat', 'telegram.message': 'chat', 'signal.message': 'chat', 'imessage.message': 'chat', 'fleet.message': 'chat',
             'fleet.intercom': 'chat',
             'android.notification': 'notification', 'android.call': 'notification', 'gateway.alert': 'notification', 'machine.system_log': 'notification',
             'calendar.event': 'card', 'outlook.event': 'card', 'ms_graph.event': 'card', 'salesflare.meeting': 'card',
@@ -109,7 +109,7 @@ def same(a, b):
 # them for everything else that reads it (the to-do's chat, the model).
 MEDIA = {'image': 'photo', 'photo': 'photo', 'view-once media': 'photo', 'video': 'video', 'gif': 'video', 'video note': 'video',
          'animation': 'video', 'audio': 'audio', 'voice': 'voice', 'ptt': 'voice', 'voice note': 'voice', 'sticker': 'sticker'}
-MEDIA_KINDS = {'whatsapp.message', 'telegram.message', 'signal.message'}
+MEDIA_KINDS = {'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message'}
 
 
 def media_shown(kind, m, body):

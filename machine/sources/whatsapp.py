@@ -132,7 +132,7 @@ def reply_spots(config, db, event_ids):
     doesn't have stays without a place ('service': None), so the draft says what it answers (next_actions.reply_context)."""
     accounts = {a['id']: a for a in config.get('accounts', [])}
     rows = db.execute("SELECT e.id,e.account_id,e.kind,e.body,e.metadata,e.occurred_at FROM events e JOIN json_each(?) ids ON ids.value=e.id "
-                      "WHERE e.kind IN ('slack.message','whatsapp.message','signal.message','fleet.message') AND e.deleted=0 ORDER BY e.occurred_at DESC",
+                      "WHERE e.kind IN ('slack.message','whatsapp.message','signal.message','imessage.message','fleet.message') AND e.deleted=0 ORDER BY e.occurred_at DESC",
                       (event_ids or '[]',)).fetchall()
     spots = []
     for row in rows:
@@ -166,7 +166,7 @@ def reply_spots(config, db, event_ids):
                           'channel_name': str(m.get('channel_name') or ''), 'sender_id': m.get('user_id'),
                           'sender_name': str(m.get('sender_display') or ''), 'own': bool(account.get('user_id')) and m.get('user_id') == account.get('user_id'),
                           'members': members, 'later': later, 'when': row['occurred_at']})
-        elif service in ('whatsapp', 'signal') and m.get('chat_id') and m.get('message_id'):
+        elif service in ('whatsapp', 'signal', 'imessage') and m.get('chat_id') and m.get('message_id'):
             later = db.execute("SELECT 1 FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.chat_id')=? "
                                "AND occurred_at>? AND json_extract(metadata,'$.from_me')=0 LIMIT 1",
                                (row['account_id'], row['kind'], m['chat_id'], row['occurred_at'])).fetchone() is not None

@@ -19,6 +19,7 @@ ACCOUNTS = [{'id': 'mail', 'service': 'gmail', 'email': 'owner@acme.example', 't
             {'id': 'out', 'service': 'outlook', 'email': 'owner@north.example', 'transport': 'graph'},
             {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER01', 'slack_host': 'acme.slack.com'},
             {'id': 'wa', 'service': 'whatsapp'}, {'id': 'tg', 'service': 'telegram'}, {'id': 'sig', 'service': 'signal'},
+            {'id': 'imessage', 'service': 'imessage', 'transport': 'imessage-desktop'},
             {'id': 'tm', 'service': 'teams'}, {'id': 'li', 'service': 'linkedin'}, {'id': 'x', 'service': 'x'},
             {'id': 'ic', 'service': 'intercom', 'reply_admin_id': '77'}, {'id': 'docs', 'service': 'docs'}]
 
@@ -59,6 +60,11 @@ CASES = {
                {'message_id': 'signal:0b5a7c1e-1111-4222-8333-944455556666:1765000100000'}, {},
                event('sig', 's2', 'signal.message', 'Lou', 'Monday works.', chat_id='0b5a7c1e-1111-4222-8333-944455556666', chat_name='Lou',
                      message_id='me:1765000100000', sent_at=1765000100000, from_me=True)),
+    'imessage': (event('imessage', 'i1', 'imessage.message', 'Noa', 'Dinner at 7?', chat_id='iMessage;-;+15555550101', chat_name='Noa',
+                       chat_kind='dm', message_id='5A1B', from_me=False),
+                 {'kind': 'imessage', 'account_id': 'imessage', 'chat_id': 'iMessage;-;+15555550101'}, {'message_id': 'imessage:5A2C'}, {},
+                 event('imessage', 'i2', 'imessage.message', 'Noa', 'Monday works.', chat_id='iMessage;-;+15555550101', chat_name='Noa',
+                       chat_kind='dm', message_id='5A2C', from_me=True)),
     'teams': (event('tm', 'teams:a', 'teams.message', 'Ops: ready?', 'ready?', chat_id='19:abc', chat_kind='oneOnOne', chat_name='Ops', message_id='100', from_me=False),
               {'kind': 'teams', 'account_id': 'tm', 'chat_id': '19:abc'}, {'message_id': 'teams:19:abc:101'}, {},
               event('tm', 'teams:b', 'teams.message', 'Ops: Monday works.', 'Monday works.', chat_id='19:abc', chat_kind='oneOnOne', chat_name='Ops',

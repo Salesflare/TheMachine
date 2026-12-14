@@ -15,6 +15,7 @@
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>To send the iMessage replies you approve through Messages.</string>
   <key>NSMicrophoneUsageDescription</key><string>To talk to your Machine and to dictate.</string>
   <!-- What it saves is marked as from the internet, as a browser's downloads are -->
   <key>LSFileQuarantineEnabled</key><true/>

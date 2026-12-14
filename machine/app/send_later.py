@@ -140,8 +140,9 @@ class SendLaterApp:
             raise Unread(why=type(error).__name__) from None
         finally:
             lock.release()
-        if account.get('service') in MIRRORS:
-            seen = state.get('mirror_last_ok')
+        if account.get('service') in MIRRORS or account.get('transport') == 'imessage-desktop':
+            # a mirror's last reach of its service; a Mac's app pushes, so what is here is as new as its last check-in
+            seen = state.get('mac_last_seen' if account.get('transport') == 'imessage-desktop' else 'mirror_last_ok')
             try:
                 fresh = dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(str(seen)) <= MIRROR_FRESH
             except (TypeError, ValueError):

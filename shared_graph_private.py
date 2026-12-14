@@ -357,7 +357,7 @@ class Kept:
             seen = {}
             for e in self._db.execute(
                     "SELECT id,id IN (SELECT value FROM json_each(?3)) AS tied,json_extract(metadata,'$.from') AS sender,json_extract(metadata,'$.to') AS recipients "
-                    "FROM events WHERE kind IN ('whatsapp.message','telegram.message','signal.message','teams.message') AND json_extract(metadata,'$.chat_id') IN (SELECT value FROM json_each(?2)) "
+                    "FROM events WHERE kind IN ('whatsapp.message','telegram.message','signal.message','imessage.message','teams.message') AND json_extract(metadata,'$.chat_id') IN (SELECT value FROM json_each(?2)) "
                     'AND ' + self._in_accounts(where), (where, both('chat'), linked)):
                 if e['tied'] or self._chat_maybe(e, seen):
                     ids.add(e['id'])

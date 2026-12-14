@@ -36,7 +36,7 @@ for(const [line,shown] of [
 
 // The four kinds of recipient keep their names. A source kind and sender or recipient fill their own slots.
 const TO='{} to {} (a message)',FROM='{} from {} (a source)';
-const up=s=>s[0].toUpperCase()+s.slice(1);
+const up=s=>/^i[A-Z]/.test(s)?s:s[0].toUpperCase()+s.slice(1);  // as sourceText: iMessage stays iMessage
 for(const lang of langs){const cat=await readCatalog(lang);
  for(const who of ['Anna','Acme','#general','Weekend crew']){
   assert.equal(say(lang,cat,`Source: WhatsApp to ${who} · Thu, Nov 12`),up(catalogText(cat,TO,'WhatsApp',who))+` · ${lang} 11/12`);

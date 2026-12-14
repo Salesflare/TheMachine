@@ -82,7 +82,7 @@ Z = 1.96
 EMAIL = frozenset({'gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'fleet.email'})
 MEETING = frozenset({'calendar.event', 'outlook.event', 'ms_graph.event', 'outlook_calendar.event', 'salesflare.meeting', 'zoom.summary',
                      'meeting.notes', 'meeting.transcript'})
-MESSAGE = frozenset({'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm', 'intercom.conversation',
+MESSAGE = frozenset({'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message', 'x.dm', 'intercom.conversation',
                      'android.notification', 'fleet.intercom'})
 # a connected mailbox's own mail (its Sent label says who sent it), not mail another app copied in
 MAILBOX = frozenset(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'] in ('gmail', 'outlook'))

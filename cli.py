@@ -1359,7 +1359,8 @@ def parser():
     c = add('connect', 'Set up a source: sign-in or key, IDs, a test read and the first sync', cmd_connect)
     c.add_argument('source', nargs='?', help='gmail, calendar, outlook, outlook_calendar, imap (other email), icloud_calendar, caldav, '
                    'proton_calendar, ics (a calendar link), exchange, slack, crm, whatsapp, telegram (your Telegram '
-                   'chats), signal, android, browser (from the dashboard), obsidian (desktop app, Obsidian Sync or a folder here), gateway '
+                   'chats), signal, android, browser (from the dashboard), obsidian (desktop app, Obsidian Sync or a folder here), imessage '
+                   '(on a Mac, or from the desktop app there), gateway '
                    'or a connector plugin')
     c.add_argument('--account', help='account id, to redo one of several or add another')
     add('doctor', 'Check the whole setup; every problem comes with its fix', cmd_doctor)

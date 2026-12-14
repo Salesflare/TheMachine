@@ -15,7 +15,7 @@ import contextlib
 import hashlib
 import google_api
 import mail_attachments
-import ms_graph, signal_send, smtp_mail, teams_send
+import imessage_send, ms_graph, signal_send, smtp_mail, teams_send
 from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
 from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
@@ -39,6 +39,7 @@ from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
 from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
+from machine import services
 from machine.kinds import SEND, SENDS, TEXT_ONLY, TO_PERSON
 from machine.step_labels import to_shown
 from shared_connectors import received
@@ -275,7 +276,7 @@ def label(value):
         return doc_writes.label(value)
     if value['kind'] == 'linear':
         return linear_writes.label(value)
-    return value.get('label') or {'email':'Send','email_demo':'Send','linkedin':'Send','slack':'Send','whatsapp':'Send','telegram':'Send','signal':'Send','intercom':'Send reply','teams':'Send','doc_reply':'Post reply','merge':'Merge fix','prepare':'Prepare next step','open':'Open original','handoff':'Hand off'}.get(value['kind'],'Continue')
+    return value.get('label') or {'email':'Send','email_demo':'Send','linkedin':'Send','slack':'Send','whatsapp':'Send','telegram':'Send','signal':'Send','imessage':'Send','intercom':'Send reply','teams':'Send','doc_reply':'Post reply','merge':'Merge fix','prepare':'Prepare next step','open':'Open original','handoff':'Hand off'}.get(value['kind'],'Continue')
 
 
 def preview(value):
@@ -301,6 +302,8 @@ def preview(value):
                 + ('\n\n' + value['body'] if value['body'] else ''))
     if value['kind'] in ('telegram', 'signal'):
         return value['kind'].title() + ' message to ' + to_shown(value) + (', as a reply' if value.get('quote') else '') + '\n\n' + value['body']
+    if value['kind'] == 'imessage':
+        return 'iMessage to ' + to_shown(value) + '\n\n' + value['body']
     if value['kind'] == 'intercom':
         return 'Intercom reply to ' + value['to_name'] + ', as ' + value['as_name'] + '\n\n' + value['body']
     if value['kind'] == 'teams':
@@ -326,7 +329,7 @@ def reply_spot(action, spots):
     for spot in spots or ():
         if spot.get('service') != action['kind'] or spot.get('account_id') != action['account_id']:
             continue
-        if action['kind'] in ('whatsapp', 'signal'):
+        if action['kind'] in ('whatsapp', 'signal', 'imessage'):
             if spot.get('chat_id') == action['chat_id']:
                 return spot, bool(spot.get('later'))  # only newer incoming messages count
             continue
@@ -582,13 +585,13 @@ FOLLOW_UP_VERBS = ('Draft', 'Prepare', 'Investigate', 'Check', 'Compare', 'Resea
 
 def validate(value, config, allowed_accounts, recipient_options=None, linkedin_threads=None, x_threads=None, whatsapp_chats=None,
              intercom_conversations=None, calendar_events=None, doc_comments=None, senders=None, replied=None, telegram_chats=None,
-             doc_write_context=None, reply_spots=None, signal_chats=None, linear_context=None, teams_chats=None):
+             doc_write_context=None, reply_spots=None, signal_chats=None, linear_context=None, teams_chats=None, imessage_chats=None):
     if value is None or value == []:  # none: a briefing or a finished task may have no buttons (PREPARATION.md)
         return None
     if isinstance(value,list):
         if len(value)>3:raise OwnerError('Offer one to three useful next actions, not a menu of everything')
         if any(not isinstance(item,dict) for item in value):raise OwnerError('Each next action must be one concrete choice')
-        choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats) for item in value]
+        choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats,imessage_chats) for item in value]
         if len({item['revision'] for item in choices})!=len(choices) or len({label(item).lower() for item in choices})!=len(choices):
             raise OwnerError('Next actions must be distinct concrete choices')
         return {'kind':'menu','actions':choices}
@@ -910,6 +913,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             result['quote'] = quote
     elif value.get('kind') == 'signal':  # as WhatsApp, through the Signal mirror's outbox (signal_send.py)
         result = signal_send.check(value, config, signal_chats, reply_spots)
+    elif value.get('kind') == 'imessage':  # through Messages on the owner's Mac (imessage_send.py)
+        result = imessage_send.check(value, config, imessage_chats, reply_spots)
     elif value.get('kind') == 'telegram':
         # A Telegram message in an existing private chat or small group the owner's own account reads, sent by the
         # Telegram mirror only after the owner's Send on this exact text. Text only. The chat is one from this task's
@@ -1162,7 +1167,7 @@ def paragraphs(text):
 
 # Drafts that reach the recipient as plain text (WhatsApp, Telegram, LinkedIn, X, a Fleet handoff): links go as words (URL).
 # Email and Slack keep Markdown links: the send turns them into real links (mail_html, slack_text).
-PLAIN_LINKS = ('handoff', 'whatsapp', 'telegram', 'signal', 'linkedin', 'x')
+PLAIN_LINKS = ('handoff', *services.of(flag='own_number'), 'linkedin', 'x')
 LINK = re.compile(r'\[([^\[\]\n]{1,200})\]\((https://[^\s()<>]{1,2000})\)|(https://[^\s<>]*[^\s<>.,;:!?)\]])')
 
 
@@ -2296,14 +2301,14 @@ class DocReplyTransport:
 
 
 class ActionTransport:
-    """Routes an approved send to Gmail, LinkedIn, Slack, X, WhatsApp, Telegram, Signal, Intercom or Teams, a calendar change to Google Calendar,
+    """Routes an approved send to Gmail, LinkedIn, Slack, X, WhatsApp, Telegram, Signal, iMessage, Intercom or Teams, a calendar change to Google Calendar,
     or a fix to The Machine itself, by its kind."""
 
     def __init__(self, email, linkedin, slack=None, x=None, merge=None, whatsapp=None, intercom=None, calendar=None, docs=None, telegram=None,
-                 doc_writes=None, signal=None, linear=None, teams=None):
+                 doc_writes=None, signal=None, linear=None, teams=None, imessage=None):
         self.email, self.linkedin, self.slack, self.x, self.merge, self.whatsapp = email, linkedin, slack, x, merge, whatsapp
         self.intercom, self.calendar, self.docs, self.telegram, self.doc_writes, self.signal = intercom, calendar, docs, telegram, doc_writes, signal
-        self.linear, self.teams = linear, teams
+        self.linear, self.teams, self.imessage = linear, teams, imessage
 
     def pick(self, action):
         if action['kind'] == 'linear':
@@ -2330,9 +2335,9 @@ class ActionTransport:
             if not self.x:
                 raise OwnerError('X sending isn’t set up. Nothing was sent.')
             return self.x
-        if action['kind'] in ('whatsapp', 'telegram', 'signal'):
+        if action['kind'] in services.of(flag='own_number'):
             if not getattr(self, action['kind']):
-                raise OwnerError({'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal'}[action['kind']] + ' sending isn’t set up. Nothing was sent.')
+                raise OwnerError(services.SERVICES[action['kind']]['name'] + ' sending isn’t set up. Nothing was sent.')
             return getattr(self, action['kind'])
         if action['kind'] == 'intercom':
             if not self.intercom:
@@ -2361,7 +2366,7 @@ class ActionTransport:
 
     def send(self, action, job, *, mirror_wait=None):
         transport = self.pick(action)
-        if isinstance(transport, (TelegramTransport, signal_send.SignalTransport)):
+        if isinstance(transport, (TelegramTransport, signal_send.SignalTransport, imessage_send.ImessageTransport)):
             return transport.send(action, job, mirror_wait=mirror_wait)
         return transport.send(action, job)
 

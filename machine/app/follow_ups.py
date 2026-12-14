@@ -43,7 +43,7 @@ PREP_PROJECTS_SQL = ('SELECT DISTINCT p.name,b.name AS board FROM event_projects
                      'LEFT JOIN boards b ON b.id=p.board_id WHERE e.event_id IN (SELECT value FROM json_each(?))')
 OWNER_WHO = 'the owner'  # activity_who: a message the owner wrote
 WINDOW_ROWS = 400  # rows read per conversation when they are filtered (keep) before the limit: a window's narrowed rows, at most
-NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm')
+NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message', 'x.dm')
 
 
 def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=5, after='', moments=None, until='9999', keep=None, narrow=('', ())):

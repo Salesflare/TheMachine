@@ -79,7 +79,7 @@ UNNAMED = {'trello': 'Trello board', 'gateway': 'Machine health'}
 # A config key, not a name: lowercase words joined by - or _ ('personal-signal', 'work_gmail'). Never a card's title.
 SLUG = re.compile(r'[a-z0-9]+(?:[-_][a-z0-9]+)+')
 # Chat apps on the owner's own phone number: a name the app tells reads as whose it is ("Sam’s Signal")
-OWNED_CHATS = ('whatsapp', 'telegram', 'signal')
+OWNED_CHATS = services.of(flag='own_number')
 # A device boundary's name is its kind, not a person or company: personal:signal reads Personal
 DEVICE_SCOPES = ('phone', 'device', 'chats', 'chat')
 # Where a connection keeps the handle, address or workspace that tells it apart, after its email

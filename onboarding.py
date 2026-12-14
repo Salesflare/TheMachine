@@ -40,7 +40,7 @@ from connectors import shop
 from machine import openclaw_cli
 from machine import services as service_registry
 from machine.owner_error import OwnerError
-from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
+from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -53,7 +53,7 @@ CONNECTORS = {'gmail': 'work-gmail', 'calendar': 'work-calendar', 'slack': 'work
 SERVICES = {'gmail': 'gmail', 'calendar': 'calendar', 'outlook': 'outlook', 'outlook_calendar': 'outlook_calendar', 'imap': 'imap',
             'outlook-calendar': 'outlook_calendar', 'slack': 'slack', 'crm': 'salesflare', 'salesflare': 'salesflare',
             'android': 'android', 'whatsapp': 'whatsapp', 'telegram': 'telegram', 'telegram-chats': 'telegram', 'signal': 'signal', 'gateway': 'gateway', 'icloud_calendar': 'icloud_calendar', 'caldav': 'caldav', 'proton_calendar': 'proton_calendar', 'ics': 'ics', 'exchange': 'exchange',
-            'browser': 'browser', 'obsidian': 'obsidian'}
+            'browser': 'browser', 'obsidian': 'obsidian', 'imessage': 'imessage'}
 # The built-in sources' names in + Add (each one's `label` in machine/services.py); a connector's is its SETUP['label']
 LABELS = service_registry.field('label')
 # What each built-in source brings in, in one short line (a connector's own is SETUP['what']). The dashboard's Add tab
@@ -68,7 +68,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
         'browser': 'Pages you visit and your Google searches, from the browser extension.',
-        'obsidian': 'Your Obsidian notes, from the desktop app, Obsidian Sync or a folder.',
+        'obsidian': 'Your Obsidian notes, from the desktop app, Obsidian Sync or a folder.', 'imessage': 'Your iMessage and SMS chats, from Messages on your Mac.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
@@ -132,10 +132,10 @@ HINTS = (
     *((code, 'the browser didn’t answer; it retries by itself') for code in ('x_browser_stalled', 'linkedin_browser_stalled')),
     ('network:', 'a network error; it retries by itself'),
     ('timeout', 'the source was slow to answer; it retries by itself'),
-) + imap_setup.HINTS + calendar_setup.HINTS
+) + imap_setup.HINTS + calendar_setup.HINTS + imessage.HINTS
 # A built-in source's own setup errors, as a connector's SETUP 'errors': code prefix -> (message, fix[, help page])
 ERRORS = {'android': {'android_offline': ('Your phone isn’t connected', 'open the OpenClaw app on it. New phone? Pair it first',
-                                          'android#phone-not-connected')}}
+                                          'android#phone-not-connected')}, 'imessage': imessage.ERRORS}
 FALLBACK = 'try again in a minute; if it keeps failing, use Something\'s wrong?'  # a code with no words of its own: shown everywhere, hosted too
 
 
@@ -343,7 +343,7 @@ WEB_NOTES = {
     'x': 'Next, you sign in to X on your Machine, right here.',
     'whatsapp': 'Next, you link your Machine in WhatsApp, Linked devices, with a code shown here.',
     'telegram': 'Next, you scan a QR code in Telegram.', 'signal': 'Next, you scan a QR code in Signal on your phone. It uses an unofficial Signal client, so it may stop working.', 'imap': 'Many providers need an app password for mail apps. Server settings are filled in for most.',
-    'android': 'Install the OpenClaw app on your phone and pair it with your Machine first: https://themachine.computer/help/android#connect-it', **calendar_setup.NOTES,
+    'android': 'Install the OpenClaw app on your phone and pair it with your Machine first: https://themachine.computer/help/android#connect-it', **calendar_setup.NOTES, 'imessage': imessage.NOTE,
     'shortcut': 'It only reads, never changes anything in Shortcut.',
     'notion': 'Replies, new pages and edits wait for your OK.',
     'linear': 'Comments and changes wait for your OK.',
@@ -2116,8 +2116,8 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         raise SetupError(f'{label(service)} needs its own sign-in', fix)
     config = load(config_path)
     if service == 'shop' and not shop.enabled(config): raise SetupError('Shop sign-in is off on this Machine')  # noqa: E701
-    if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
-        return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
+    if service in ('obsidian', 'imessage'):  # their own ways in (desktop app, a folder here, Obsidian Sync, the Mac); obsidian_local only now (a time zone)
+        return (imessage if service == 'imessage' else importlib.import_module('machine.sources.obsidian_local')).connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
     same = [a for a in siblings(config, service) if not a.get('shared') or isinstance(a['shared'], dict) and a['shared'].get('origin')]  # never one from a Fleet grant (shared_connectors.received): an own key would go out as the shared one

@@ -1,4 +1,4 @@
-/* The dashboard's colors and type (dashboard/base-tokens.css, docs/design.md), as few of them as this needs. */
+/* The dashboard's colors and type (dashboard/base-tokens.css, and the design doc), as few of them as this needs. */
 @font-face{font-family:Inter;src:url(fonts/inter-latin.woff2) format('woff2');font-weight:100 900}
 :root{color-scheme:light dark;
  --surface:#fff;--raised:#f3f1ea;--line:#1d1d1b1a;--text:#1d1d1b;--text-2:#5a5954;--text-3:#6d6b66;

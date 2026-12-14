@@ -33,6 +33,7 @@ from machine.text import encoded
 import next_actions
 import parked_fixes
 import preparation_state
+import imessage_send
 import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
@@ -203,7 +204,7 @@ class ActionRunsApp:
                 job=found;break
             if not job:return 'waiting' if replies and waiting else None
             job=dict(job);action=json.loads(job['payload'])
-        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config))
+        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config),imessage_send.ImessageTransport(self.config))
         if job['status'] in ('sending','uncertain'):
             # Read outside a transaction. Positive Sent-mail identity recovers an
             # interrupted send; no-match/ambiguity never permits resending.
@@ -324,6 +325,8 @@ class ActionRunsApp:
                 recovery_delay=WHATSAPP_SEND_TIMEOUT+30
             elif action['kind']=='signal':
                 recovery_delay=signal_send.SignalTransport.WAIT+30
+            elif action['kind']=='imessage':
+                recovery_delay=imessage_send.ImessageTransport.WAIT+30
             elif action['kind']=='telegram':
                 recovery_delay=next_actions.TelegramTransport.WAIT+30
             db.execute("UPDATE action_jobs SET status='sending',updated_at=?,retry_at=? WHERE id=?",(now(),(dt.datetime.fromisoformat(now())+dt.timedelta(seconds=recovery_delay)).isoformat(),job['id']))
@@ -362,9 +365,11 @@ class ActionRunsApp:
             db.execute('BEGIN IMMEDIATE')
             timing['lock_wait_ms'] += elapsed_ms(lock_wait)
             status='sent' if result.get('message_id') else 'failed' if result.get('rejected') else 'uncertain'
-            what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
+            what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'imessage':('this iMessage','Messages'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
             error={'sent':None,'failed':f"Last attempt failed: {where} refused {what} (error {result.get('rejected')}). Nothing was sent; change it or try again.",
                    'uncertain':f'I couldn’t confirm whether {what} was sent. I won’t resend it.'}[status]
+            if action['kind']=='imessage' and status=='failed':
+                error=imessage_send.said(result.get('rejected'))
             if action['kind']=='doc_write':
                 error={'sent':None,'failed':doc_writes.failed(action,result.get('rejected'),result.get('reason')),'uncertain':doc_writes.unclear(action)}[status]
             if action['kind']=='linear':

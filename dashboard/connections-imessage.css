@@ -1,0 +1,3 @@
+/*@lazy*/
+/* iMessage's page (connections-imessage.js): one section per way, as Obsidian's page and + Add's groups look */
+.im-way{margin-top:var(--sp-6)}.im-way ol{display:grid;gap:8px;margin:8px 0 0;padding-left:22px}.im-way h4{margin:0 0 var(--sp-2);font-size:var(--fs-sm);font-weight:600;line-height:1.3;color:var(--muted)}
