@@ -201,8 +201,9 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    Android's category (`category`, null when unset: the Machine leaves out only the kinds a connection there reads
    itself). When Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
 4. `PhoneUpload`, a job that needs a network (so Doze only delays it), sends them in batches of at most 100 over
-   https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour an
-   empty batch to say the phone is still there, with `"access": "off"` when notification access went off after the
+   https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour (and each time the
+   dashboard loads in the app, so a phone back in reach stops reading not connected at once) an empty batch to say
+   the phone is still there, with `"access": "off"` when notification access went off after the
    yes (Needs you asks), plus `"notes": "declined"` with no yes to them (a phone that only sends its calls, on its
    calls' batches too: off on the card, never asked, still heard from; a Machine from before reads plain off). Every batch
    also says `"call_log": "on"` or `"off"`, whether the phone sends its calls now (`PhoneCalls.said`): the Machine's

@@ -334,6 +334,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('PhoneUpload.moved(getContext(), before, url);', shell)  # a sign-in at a renamed Machine's name
         self.assertIn('PhoneUpload.moved(getContext(), before, saved);', shell)
         self.assertIn('PhoneUpload.opened(getContext());', shell)
+        # opening the dashboard makes a paired phone check in now, not at its hourly call: one back in reach (network or
+        # VPN on again) stops showing "not connected. Open The Machine on it" while the app is open
+        self.assertIn('if (held || pairing(c) != null) now(c);', upload)
         self.assertIn('PhoneUpload.keep(getContext(), token, device, saved, host)', shell)
         self.assertIn('Pairing.keep(link, token, device, machine, host, id, time)', upload)
         # another Machine needs the yes said on the app's own screen just now: only the screens' buttons say it
