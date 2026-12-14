@@ -1,0 +1,5087 @@
+{
+ "machine": "mc1",
+ "now": "2026-12-10T09:30:00+01:00",
+ "owner": {
+  "name": "Robin Vance",
+  "email": "robin@northwind-studio.example",
+  "personal_email": "robin.vance@mail.example",
+  "language": "en",
+  "company": "Northwind Studio",
+  "role": "Founder of a 6-person brand and web studio in Ghent"
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "robin@northwind-studio.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "robin.vance@mail.example"
+  },
+  {
+   "id": "chat",
+   "service": "whatsapp"
+  }
+ ],
+ "prior": [
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-12T12:56:00+01:00",
+   "from": "Ingrid Halvorsen <ingrid@halvorsen-log.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Halvorsen Logistics: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nIngrid\nCeo, Halvorsen Logistics",
+   "from_me": false,
+   "thread": "prior-0-0",
+   "key": "P0"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-12T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "ingrid@halvorsen-log.example"
+   ],
+   "subject": "Re: Halvorsen Logistics: follow-up 1",
+   "body": "Hi Ingrid,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-0-0",
+   "key": "P1"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-19T15:55:00+01:00",
+   "from": "Tomas Berg <tomas.berg@halvorsen-log.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Halvorsen Logistics: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nTomas\nOperations manager, Halvorsen Logistics",
+   "from_me": false,
+   "thread": "prior-1-0",
+   "key": "P2"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-01T13:13:00+01:00",
+   "from": "Tomas Berg <tomas.berg@halvorsen-log.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Halvorsen Logistics: follow-up 2",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nTomas\nOperations manager, Halvorsen Logistics",
+   "from_me": false,
+   "thread": "prior-1-1",
+   "key": "P3"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-04T08:00:00+01:00",
+   "from": "Yusuf Demir <yusuf@halvorsen-log.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Halvorsen Logistics: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nYusuf\nMarketing lead, Halvorsen Logistics",
+   "from_me": false,
+   "thread": "prior-2-0",
+   "key": "P4"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-24T11:22:00+01:00",
+   "from": "Maya Okafor <maya.okafor@copperleaf.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Copperleaf Foods: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nMaya\nMarketing director, Copperleaf Foods",
+   "from_me": false,
+   "thread": "prior-3-0",
+   "key": "P5"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-24T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "maya.okafor@copperleaf.example"
+   ],
+   "subject": "Re: Copperleaf Foods: follow-up 1",
+   "body": "Hi Maya,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-3-0",
+   "key": "P6"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-09T17:04:00+01:00",
+   "from": "Maya Okafor <maya.okafor@copperleaf.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Copperleaf Foods: follow-up 2",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nMaya\nMarketing director, Copperleaf Foods",
+   "from_me": false,
+   "thread": "prior-3-1",
+   "key": "P7"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-18T17:51:00+01:00",
+   "from": "Daniel Reyes <daniel.reyes@copperleaf.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Copperleaf Foods: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nDaniel\nProcurement officer, Copperleaf Foods",
+   "from_me": false,
+   "thread": "prior-4-0",
+   "key": "P8"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-03T13:07:00+01:00",
+   "from": "Saskia Roels <saskia.roels@copperleaf.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Copperleaf Foods: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nSaskia\nFinance manager, Copperleaf Foods",
+   "from_me": false,
+   "thread": "prior-5-0",
+   "key": "P9"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-01T11:26:00+01:00",
+   "from": "Saskia Roels <saskia.roels@copperleaf.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Copperleaf Foods: follow-up 2",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nSaskia\nFinance manager, Copperleaf Foods",
+   "from_me": false,
+   "thread": "prior-5-1",
+   "key": "P10"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-04T16:01:00+01:00",
+   "from": "Elise Martens <elise@bramblefinch.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Bramble & Finch: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nElise\nLawyer, Bramble & Finch",
+   "from_me": false,
+   "thread": "prior-6-0",
+   "key": "P11"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-04T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "elise@bramblefinch.example"
+   ],
+   "subject": "Re: Bramble & Finch: follow-up 1",
+   "body": "Hi Elise,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-6-0",
+   "key": "P12"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-10T13:59:00+01:00",
+   "from": "Arjun Mehta <arjun@quillon.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Quillon Software: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nArjun\nCto, Quillon Software",
+   "from_me": false,
+   "thread": "prior-7-0",
+   "key": "P13"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-19T10:00:00+01:00",
+   "from": "Arjun Mehta <arjun@quillon.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Quillon Software: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nArjun\nCto, Quillon Software",
+   "from_me": false,
+   "thread": "prior-7-1",
+   "key": "P14"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-27T15:04:00+01:00",
+   "from": "Sofie Claes <sofie@quillon.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Quillon Software: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nSofie\nProduct lead, Quillon Software",
+   "from_me": false,
+   "thread": "prior-8-0",
+   "key": "P15"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-13T09:27:00+01:00",
+   "from": "Ben Archer <ben@quillon.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Quillon Software: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nBen\nSales lead, Quillon Software",
+   "from_me": false,
+   "thread": "prior-9-0",
+   "key": "P16"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-13T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "ben@quillon.example"
+   ],
+   "subject": "Re: Quillon Software: follow-up 1",
+   "body": "Hi Ben,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-9-0",
+   "key": "P17"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-18T14:52:00+01:00",
+   "from": "Ben Archer <ben@quillon.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Quillon Software: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nBen\nSales lead, Quillon Software",
+   "from_me": false,
+   "thread": "prior-9-1",
+   "key": "P18"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-15T14:43:00+01:00",
+   "from": "Lucas Moreau <lucas@verdantprint.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Verdant Print: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nLucas\nAccount manager, Verdant Print",
+   "from_me": false,
+   "thread": "prior-10-0",
+   "key": "P19"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-14T14:33:00+01:00",
+   "from": "Nora Lindqvist <nora@pixelmoor.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Pixelmoor: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nNora\nFreelance illustrator, Pixelmoor",
+   "from_me": false,
+   "thread": "prior-11-0",
+   "key": "P20"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-22T13:38:00+01:00",
+   "from": "Nora Lindqvist <nora@pixelmoor.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Pixelmoor: follow-up 2",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nNora\nFreelance illustrator, Pixelmoor",
+   "from_me": false,
+   "thread": "prior-11-1",
+   "key": "P21"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-16T13:31:00+01:00",
+   "from": "Felix Hartmann <felix.hartmann@saltmarsh.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Saltmarsh Hotels: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nFelix\nGeneral manager, Saltmarsh Hotels",
+   "from_me": false,
+   "thread": "prior-12-0",
+   "key": "P22"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-16T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "felix.hartmann@saltmarsh.example"
+   ],
+   "subject": "Re: Saltmarsh Hotels: follow-up 1",
+   "body": "Hi Felix,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-12-0",
+   "key": "P23"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-03T09:34:00+01:00",
+   "from": "Clara Visser <clara.visser@saltmarsh.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Saltmarsh Hotels: follow-up 1",
+   "body": "Hi Robin,\n\nHappy to confirm the next steps.\n\nBest,\nClara\nEvents coordinator, Saltmarsh Hotels",
+   "from_me": false,
+   "thread": "prior-13-0",
+   "key": "P24"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-24T15:14:00+01:00",
+   "from": "Clara Visser <clara.visser@saltmarsh.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Saltmarsh Hotels: follow-up 2",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nClara\nEvents coordinator, Saltmarsh Hotels",
+   "from_me": false,
+   "thread": "prior-13-1",
+   "key": "P25"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-03T12:05:00+01:00",
+   "from": "Camille Dubois <camille@ondine.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Ondine Beauty: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nCamille\nBrand manager, Ondine Beauty",
+   "from_me": false,
+   "thread": "prior-14-0",
+   "key": "P26"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-07T13:06:00+01:00",
+   "from": "Chloé Martin <chloe@ondine.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Ondine Beauty: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nChloé\nPr manager, Ondine Beauty",
+   "from_me": false,
+   "thread": "prior-15-0",
+   "key": "P27"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-07T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "chloe@ondine.example"
+   ],
+   "subject": "Re: Ondine Beauty: follow-up 1",
+   "body": "Hi Chloé,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-15-0",
+   "key": "P28"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-03T09:44:00+01:00",
+   "from": "Chloé Martin <chloe@ondine.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Ondine Beauty: follow-up 2",
+   "body": "Hi Robin,\n\nHappy to confirm the next steps.\n\nBest,\nChloé\nPr manager, Ondine Beauty",
+   "from_me": false,
+   "thread": "prior-15-1",
+   "key": "P29"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-19T09:32:00+01:00",
+   "from": "Oliver Grant <oliver@kestrelcap.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Kestrel Capital: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nOliver\nPartner, Kestrel Capital",
+   "from_me": false,
+   "thread": "prior-16-0",
+   "key": "P30"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-20T14:40:00+01:00",
+   "from": "Ravi Patel <ravi@kestrelcap.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Kestrel Capital: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nRavi\nAnalyst, Kestrel Capital",
+   "from_me": false,
+   "thread": "prior-17-0",
+   "key": "P31"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-22T14:15:00+01:00",
+   "from": "Ravi Patel <ravi@kestrelcap.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Kestrel Capital: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nRavi\nAnalyst, Kestrel Capital",
+   "from_me": false,
+   "thread": "prior-17-1",
+   "key": "P32"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-26T10:46:00+01:00",
+   "from": "Hanna De Wit <hanna@tidewater-acc.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Tidewater Accountants: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nHanna\nAccountant, Tidewater Accountants",
+   "from_me": false,
+   "thread": "prior-18-0",
+   "key": "P33"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-26T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "hanna@tidewater-acc.example"
+   ],
+   "subject": "Re: Tidewater Accountants: follow-up 1",
+   "body": "Hi Hanna,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-18-0",
+   "key": "P34"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-08T09:58:00+01:00",
+   "from": "Jonas Peeters <jonas@lumenevents.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Lumen Events: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nJonas\nProducer, Lumen Events",
+   "from_me": false,
+   "thread": "prior-19-0",
+   "key": "P35"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-14T15:44:00+01:00",
+   "from": "Jonas Peeters <jonas@lumenevents.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Lumen Events: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nJonas\nProducer, Lumen Events",
+   "from_me": false,
+   "thread": "prior-19-1",
+   "key": "P36"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-10T14:47:00+01:00",
+   "from": "Bram Hendrickx <bram@lumenevents.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Lumen Events: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nBram\nAv technician, Lumen Events",
+   "from_me": false,
+   "thread": "prior-20-0",
+   "key": "P37"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-04T13:43:00+01:00",
+   "from": "Amara Singh <a.singh@greybridge.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Greybridge University: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nAmara\nProfessor of marketing, Greybridge University",
+   "from_me": false,
+   "thread": "prior-21-0",
+   "key": "P38"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-04T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "a.singh@greybridge.example"
+   ],
+   "subject": "Re: Greybridge University: follow-up 1",
+   "body": "Hi Amara,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-21-0",
+   "key": "P39"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-14T11:46:00+01:00",
+   "from": "Amara Singh <a.singh@greybridge.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Greybridge University: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nAmara\nProfessor of marketing, Greybridge University",
+   "from_me": false,
+   "thread": "prior-21-1",
+   "key": "P40"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-24T08:56:00+01:00",
+   "from": "Mats Johansson <mats@fernway.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Fernway Bikes: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nMats\nFounder, Fernway Bikes",
+   "from_me": false,
+   "thread": "prior-22-0",
+   "key": "P41"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-02T13:39:00+01:00",
+   "from": "Lotte Jacobs <lotte@fernway.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Fernway Bikes: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nLotte\nMarketing manager, Fernway Bikes",
+   "from_me": false,
+   "thread": "prior-23-0",
+   "key": "P42"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-10T15:23:00+01:00",
+   "from": "Lotte Jacobs <lotte@fernway.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Fernway Bikes: follow-up 2",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nLotte\nMarketing manager, Fernway Bikes",
+   "from_me": false,
+   "thread": "prior-23-1",
+   "key": "P43"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-02T13:33:00+01:00",
+   "from": "Lars Eriksen <lars@fernway.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Fernway Bikes: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nLars\nIn-house designer, Fernway Bikes",
+   "from_me": false,
+   "thread": "prior-24-0",
+   "key": "P44"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-02T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "lars@fernway.example"
+   ],
+   "subject": "Re: Fernway Bikes: follow-up 1",
+   "body": "Hi Lars,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-24-0",
+   "key": "P45"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-14T17:07:00+01:00",
+   "from": "Rik Janssens <rik@atlascowork.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Atlas Coworking: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nRik\nCommunity manager, Atlas Coworking",
+   "from_me": false,
+   "thread": "prior-25-0",
+   "key": "P46"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-07T12:45:00+01:00",
+   "from": "Rik Janssens <rik@atlascowork.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Atlas Coworking: follow-up 2",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nRik\nCommunity manager, Atlas Coworking",
+   "from_me": false,
+   "thread": "prior-25-1",
+   "key": "P47"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-22T12:37:00+01:00",
+   "from": "Priya Nair <priya@brightwater.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Brightwater Media: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nPriya\nNewsletter editor, Brightwater Media",
+   "from_me": false,
+   "thread": "prior-26-0",
+   "key": "P48"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-03T15:38:00+01:00",
+   "from": "Femke Bos <femke@brightwater.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Brightwater Media: follow-up 1",
+   "body": "Hi Robin,\n\nHappy to confirm the next steps.\n\nBest,\nFemke\nMagazine editor, Brightwater Media",
+   "from_me": false,
+   "thread": "prior-27-0",
+   "key": "P49"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-03T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "femke@brightwater.example"
+   ],
+   "subject": "Re: Brightwater Media: follow-up 1",
+   "body": "Hi Femke,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-27-0",
+   "key": "P50"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-04T10:23:00+01:00",
+   "from": "Femke Bos <femke@brightwater.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Brightwater Media: follow-up 2",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nFemke\nMagazine editor, Brightwater Media",
+   "from_me": false,
+   "thread": "prior-27-1",
+   "key": "P51"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-26T13:08:00+01:00",
+   "from": "Sam Keller <sam@northwind-studio.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Northwind Studio: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nSam\nDesigner, Northwind Studio",
+   "from_me": false,
+   "thread": "prior-28-0",
+   "key": "P52"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-11T14:58:00+01:00",
+   "from": "Leah Brandt <leah@northwind-studio.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Northwind Studio: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nLeah\nProject manager, Northwind Studio",
+   "from_me": false,
+   "thread": "prior-29-0",
+   "key": "P53"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-26T16:54:00+01:00",
+   "from": "Leah Brandt <leah@northwind-studio.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Northwind Studio: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nLeah\nProject manager, Northwind Studio",
+   "from_me": false,
+   "thread": "prior-29-1",
+   "key": "P54"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-18T11:06:00+01:00",
+   "from": "Victor Ames <victor@amescopy.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Ames Copy: follow-up 1",
+   "body": "Hi Robin,\n\nHappy to confirm the next steps.\n\nBest,\nVictor\nFreelance copywriter, Ames Copy",
+   "from_me": false,
+   "thread": "prior-30-0",
+   "key": "P55"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-18T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "victor@amescopy.example"
+   ],
+   "subject": "Re: Ames Copy: follow-up 1",
+   "body": "Hi Victor,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-30-0",
+   "key": "P56"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-09T14:22:00+01:00",
+   "from": "Hugo Baert <hugo@marlowcoffee.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Marlow Coffee Roasters: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nHugo\nOwner, Marlow Coffee Roasters",
+   "from_me": false,
+   "thread": "prior-31-0",
+   "key": "P57"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-24T16:02:00+01:00",
+   "from": "Hugo Baert <hugo@marlowcoffee.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Marlow Coffee Roasters: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nHugo\nOwner, Marlow Coffee Roasters",
+   "from_me": false,
+   "thread": "prior-31-1",
+   "key": "P58"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-16T11:25:00+01:00",
+   "from": "Greta Vos <greta.vos@cobalt-ins.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Cobalt Insurance: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nGreta\nInsurance broker, Cobalt Insurance",
+   "from_me": false,
+   "thread": "prior-32-0",
+   "key": "P59"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-03T13:40:00+01:00",
+   "from": "Wout Vermeulen <wout@sablestone.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Sable & Stone Architects: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nWout\nArchitect, Sable & Stone Architects",
+   "from_me": false,
+   "thread": "prior-33-0",
+   "key": "P60"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-03T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "wout@sablestone.example"
+   ],
+   "subject": "Re: Sable & Stone Architects: follow-up 1",
+   "body": "Hi Wout,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-33-0",
+   "key": "P61"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-03T11:38:00+01:00",
+   "from": "Wout Vermeulen <wout@sablestone.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Sable & Stone Architects: follow-up 2",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nWout\nArchitect, Sable & Stone Architects",
+   "from_me": false,
+   "thread": "prior-33-1",
+   "key": "P62"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-17T09:05:00+01:00",
+   "from": "Inès Laurent <ines@peregrine-tr.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Peregrine Translations: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nInès\nTranslator, Peregrine Translations",
+   "from_me": false,
+   "thread": "prior-34-0",
+   "key": "P63"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-04T12:52:00+01:00",
+   "from": "Rachel Kim <rachel.kim@juniperhealth.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Juniper Health: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nRachel\nCoo, Juniper Health",
+   "from_me": false,
+   "thread": "prior-35-0",
+   "key": "P64"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-28T15:40:00+01:00",
+   "from": "Rachel Kim <rachel.kim@juniperhealth.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Juniper Health: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nRachel\nCoo, Juniper Health",
+   "from_me": false,
+   "thread": "prior-35-1",
+   "key": "P65"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-23T16:59:00+01:00",
+   "from": "Tom Willems <tom.willems@juniperhealth.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Juniper Health: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nTom\nFinance lead, Juniper Health",
+   "from_me": false,
+   "thread": "prior-36-0",
+   "key": "P66"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-23T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "tom.willems@juniperhealth.example"
+   ],
+   "subject": "Re: Juniper Health: follow-up 1",
+   "body": "Hi Tom,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-36-0",
+   "key": "P67"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-04T09:14:00+01:00",
+   "from": "Anna Kowalski <anna.kowalski@juniperhealth.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Juniper Health: follow-up 1",
+   "body": "Hi Robin,\n\nAttached the documents we discussed.\n\nBest,\nAnna\nMarketing manager, Juniper Health",
+   "from_me": false,
+   "thread": "prior-37-0",
+   "key": "P68"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-09-06T17:31:00+01:00",
+   "from": "Anna Kowalski <anna.kowalski@juniperhealth.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Juniper Health: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the quick turnaround.\n\nBest,\nAnna\nMarketing manager, Juniper Health",
+   "from_me": false,
+   "thread": "prior-37-1",
+   "key": "P69"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-26T09:26:00+01:00",
+   "from": "Ellen Smits <ellen@redwoodrec.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Redwood Recruiting: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nEllen\nRecruiter, Redwood Recruiting",
+   "from_me": false,
+   "thread": "prior-38-0",
+   "key": "P70"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-05T09:09:00+01:00",
+   "from": "Diego Santos <diego@harborphoto.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Harbor Photo: follow-up 1",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nDiego\nPhotographer, Harbor Photo",
+   "from_me": false,
+   "thread": "prior-39-0",
+   "key": "P71"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-05T18:30:00+01:00",
+   "from": "Robin Vance <robin@northwind-studio.example>",
+   "to": [
+    "diego@harborphoto.example"
+   ],
+   "subject": "Re: Harbor Photo: follow-up 1",
+   "body": "Hi Diego,\n\nThanks, all clear.\n\nRobin",
+   "from_me": true,
+   "thread": "prior-39-0",
+   "key": "P72"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-20T16:30:00+01:00",
+   "from": "Diego Santos <diego@harborphoto.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Harbor Photo: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nDiego\nPhotographer, Harbor Photo",
+   "from_me": false,
+   "thread": "prior-39-1",
+   "key": "P73"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-08T09:40:00+01:00",
+   "from": "Kevin Moens <kevin.moens@orchid-tel.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Orchid Telecom: follow-up 1",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nKevin\nAccount rep, Orchid Telecom",
+   "from_me": false,
+   "thread": "prior-40-0",
+   "key": "P74"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-11-18T09:48:00+01:00",
+   "from": "Mira Costa <mira@costamotion.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Costa Motion: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nMira\nFreelance motion designer, Costa Motion",
+   "from_me": false,
+   "thread": "prior-41-0",
+   "key": "P75"
+  },
+  {
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-10-05T14:37:00+01:00",
+   "from": "Mira Costa <mira@costamotion.example>",
+   "to": [
+    "robin@northwind-studio.example"
+   ],
+   "subject": "Costa Motion: follow-up 2",
+   "body": "Hi Robin,\n\nGreat to catch up last week.\n\nBest,\nMira\nFreelance motion designer, Costa Motion",
+   "from_me": false,
+   "thread": "prior-41-1",
+   "key": "P76"
+  },
+  {
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "at": "2026-11-11T08:57:00+01:00",
+   "from": "Eva Vance",
+   "chat": "chat-eva",
+   "group": false,
+   "body": "Thanks again 🙏",
+   "from_me": false,
+   "key": "P77"
+  },
+  {
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "at": "2026-11-24T17:00:00+01:00",
+   "from": "Marieke Vance",
+   "chat": "chat-marieke",
+   "group": false,
+   "body": "Thanks again 🙏",
+   "from_me": false,
+   "key": "P78"
+  },
+  {
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "at": "2026-11-10T17:57:00+01:00",
+   "from": "Lina Haddad",
+   "chat": "chat-lina",
+   "group": false,
+   "body": "All good, talk soon.",
+   "from_me": false,
+   "key": "P79"
+  },
+  {
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "at": "2026-11-14T08:40:00+01:00",
+   "from": "Frank Dierckx",
+   "chat": "chat-frank",
+   "group": false,
+   "body": "All good, talk soon.",
+   "from_me": false,
+   "key": "P80"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-04T10:10:00+01:00",
+   "from": "Smile Dental <reception@smiledental.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Smile Dental",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-smile-dental",
+   "key": "P81"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-18T12:57:00+01:00",
+   "from": "Sint-Jan Primary School <office@sintjan-school.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Sint-Jan Primary School",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-sint-jan-primary-",
+   "key": "P82"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-27T19:10:00+01:00",
+   "from": "Ironworks Gym <info@ironworksgym.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Ironworks Gym",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-ironworks-gym",
+   "key": "P83"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-23T14:51:00+01:00",
+   "from": "Olsen Piano Studio <lessons@olsen-piano.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Olsen Piano Studio",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-olsen-piano-studi",
+   "key": "P84"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-26T13:33:00+01:00",
+   "from": "DriveLease <service@drivelease.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from DriveLease",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-drivelease",
+   "key": "P85"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-14T20:51:00+01:00",
+   "from": "Atlas Coworking <info@atlascowork.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Atlas Coworking",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-atlas-coworking",
+   "key": "P86"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-26T19:31:00+01:00",
+   "from": "Marlow Coffee orders <orders@marlowcoffee.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from Marlow Coffee orders",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-marlow-coffee-ord",
+   "key": "P87"
+  },
+  {
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-11-17T08:43:00+01:00",
+   "from": "De Golf Swimming Club <info@degolf-swim.example>",
+   "to": [
+    "robin.vance@mail.example"
+   ],
+   "subject": "Message from De Golf Swimming Club",
+   "body": "Dear Robin,\n\nThis is to confirm your details are up to date.\n\nKind regards",
+   "from_me": false,
+   "thread": "t-message-from-de-golf-swimming-",
+   "key": "P88"
+  }
+ ],
+ "facts": [
+  {
+   "key": "C01",
+   "text": "Nora Lindqvist charges €85 per hour for illustration work.",
+   "about": "nora@pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-05-12"
+  },
+  {
+   "key": "C02",
+   "text": "Inès Laurent translates at €0.12 per word, French and Dutch.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-04-03"
+  },
+  {
+   "key": "C03",
+   "text": "Tomas Berg is operations manager at Halvorsen Logistics.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-03-20"
+  },
+  {
+   "key": "C04",
+   "text": "Daniel Reyes handles all purchase orders at Copperleaf Foods.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-06-02"
+  },
+  {
+   "key": "C05",
+   "text": "Weekly check-in with Sofie Claes (Quillon) is on Tuesdays at 10:00.",
+   "about": "sofie@quillon.example",
+   "kind": "event",
+   "created": "2026-09-15"
+  },
+  {
+   "key": "C06",
+   "text": "The Saltmarsh Hotels rebrand (€48k) is in final negotiation with Felix Hartmann.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-11-18"
+  },
+  {
+   "key": "C07",
+   "text": "Bramble & Finch's office is at Kouter 12, Ghent.",
+   "about": "elise@bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-02-11"
+  },
+  {
+   "key": "C08",
+   "text": "Robin has a dentist appointment at Smile Dental on 17 December at 08:30.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-11-25"
+  },
+  {
+   "key": "C09",
+   "text": "Sint-Jan Primary School ends at 12:10 on Wednesdays.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-09-02"
+  },
+  {
+   "key": "C10",
+   "text": "Robin's spin class at Ironworks Gym is on Mondays at 19:00.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-10-01"
+  },
+  {
+   "key": "C11",
+   "text": "Hugo Baert prefers a phone call over email.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "preference",
+   "created": "2026-05-30"
+  },
+  {
+   "key": "C12",
+   "text": "Camille Dubois is the contact for all brand projects at Ondine Beauty.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-04-22"
+  },
+  {
+   "key": "C13",
+   "text": "Juniper Health pays invoices on 30-day terms.",
+   "about": "juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-03-09"
+  },
+  {
+   "key": "C14",
+   "text": "The Fernway Bikes website launch is set for 15 January.",
+   "about": "lotte@fernway.example",
+   "kind": "event",
+   "created": "2026-10-20"
+  },
+  {
+   "key": "C15",
+   "text": "The Atlas Coworking desk contract renews on 1 February.",
+   "about": "rik@atlascowork.example",
+   "kind": "fact",
+   "created": "2026-08-01"
+  },
+  {
+   "key": "C16",
+   "text": "Tidewater Accountants (Hanna De Wit) does Northwind's bookkeeping.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-01-15"
+  },
+  {
+   "key": "C17",
+   "text": "Arjun Mehta is CTO at Quillon Software.",
+   "about": "arjun@quillon.example",
+   "kind": "fact",
+   "created": "2026-02-27"
+  },
+  {
+   "key": "C18",
+   "text": "The Northwind team offsite is in Lisbon on 4-6 February.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-10-28"
+  },
+  {
+   "key": "C19",
+   "text": "Oliver Grant wants quarterly investor updates by email.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "preference",
+   "created": "2026-03-31"
+  },
+  {
+   "key": "C20",
+   "text": "Wout Vermeulen prefers to be written to in Dutch.",
+   "about": "wout@sablestone.example",
+   "kind": "preference",
+   "created": "2026-02-05"
+  },
+  {
+   "key": "C21",
+   "text": "The Lumen Events product launch party is at the Saltmarsh Ghent hotel on 22 January.",
+   "about": "jonas@lumenevents.example",
+   "kind": "event",
+   "created": "2026-11-04"
+  },
+  {
+   "key": "C22",
+   "text": "Lina Haddad babysits on Fridays from 18:00.",
+   "about": "Lina Haddad",
+   "kind": "fact",
+   "created": "2026-06-14"
+  },
+  {
+   "key": "C23",
+   "text": "The monthly rent of €1,450 is paid to Frank Dierckx on the 1st.",
+   "about": "Frank Dierckx",
+   "kind": "fact",
+   "created": "2026-01-03"
+  },
+  {
+   "key": "C24",
+   "text": "Mila's piano lesson at Olsen Piano Studio is on Thursdays at 17:00.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-09-10"
+  },
+  {
+   "key": "C25",
+   "text": "The DriveLease car lease ends on 30 April 2027.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-05-05"
+  },
+  {
+   "key": "C26",
+   "text": "Diego Santos charges €900 per shoot day.",
+   "about": "diego@harborphoto.example",
+   "kind": "fact",
+   "created": "2026-07-08"
+  },
+  {
+   "key": "C27",
+   "text": "Ellen Smits at Redwood Recruiting is searching for a senior designer for Northwind.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-10-09"
+  },
+  {
+   "key": "C28",
+   "text": "Northwind's Orchid Telecom plan has 6 mobile lines at €29 each.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-04-17"
+  },
+  {
+   "key": "C29",
+   "text": "Robin gives a guest lecture at Greybridge University on 28 January.",
+   "about": "a.singh@greybridge.example",
+   "kind": "event",
+   "created": "2026-11-12"
+  },
+  {
+   "key": "C30",
+   "text": "Greta Vos at Cobalt Insurance is Northwind's insurance broker.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-03-02"
+  },
+  {
+   "key": "K01",
+   "text": "Ingrid Halvorsen signs off all Halvorsen marketing budgets.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-04-10"
+  },
+  {
+   "key": "K02",
+   "text": "Priya Nair's Brightwater newsletter goes out every Tuesday.",
+   "about": "priya@brightwater.example",
+   "kind": "fact",
+   "created": "2026-06-20"
+  },
+  {
+   "key": "K03",
+   "text": "Rachel Kim prefers meetings before 11:00.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "preference",
+   "created": "2026-05-18"
+  },
+  {
+   "key": "K04",
+   "text": "Mats Johansson founded Fernway Bikes in 2019.",
+   "about": "mats@fernway.example",
+   "kind": "fact",
+   "created": "2026-03-14"
+  },
+  {
+   "key": "K05",
+   "text": "Clara Visser handles event bookings at Saltmarsh Hotels.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-07-22"
+  },
+  {
+   "key": "K06",
+   "text": "Eva works from home on Mondays and Fridays.",
+   "about": "Eva Vance",
+   "kind": "fact",
+   "created": "2026-02-18"
+  },
+  {
+   "key": "K07",
+   "text": "Robin's mother Marieke lives in Bruges.",
+   "about": "Marieke Vance",
+   "kind": "fact",
+   "created": "2026-01-08"
+  },
+  {
+   "key": "K08",
+   "text": "Bram Hendrickx runs AV for Lumen Events and needs slides 48 hours ahead.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-08-28"
+  },
+  {
+   "key": "K09",
+   "text": "Verdant Print needs print files 5 working days before delivery.",
+   "about": "lucas@verdantprint.example",
+   "kind": "fact",
+   "created": "2026-06-11"
+  },
+  {
+   "key": "K10",
+   "text": "Sam Keller is off on Wednesday afternoons.",
+   "about": "sam@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-09-25"
+  },
+  {
+   "key": "K11",
+   "text": "Ben Archer is Quillon's sales lead for the Benelux.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-05-07"
+  },
+  {
+   "key": "K12",
+   "text": "Yusuf Demir's budget for the Halvorsen trade fair stand is €12,000.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-10-15"
+  },
+  {
+   "key": "K13",
+   "text": "Juniper Health's spring campaign launches on 2 March.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "event",
+   "created": "2026-11-02"
+  },
+  {
+   "key": "K14",
+   "text": "Chloé Martin wants all press visuals in 4:5 format.",
+   "about": "chloe@ondine.example",
+   "kind": "preference",
+   "created": "2026-07-30"
+  },
+  {
+   "key": "K15",
+   "text": "Kestrel Capital's board meets on the first Monday of each month.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-04-28"
+  },
+  {
+   "key": "K16",
+   "text": "Femke Bos's Brightwater magazine closes copy on the 20th of each month.",
+   "about": "femke@brightwater.example",
+   "kind": "fact",
+   "created": "2026-08-19"
+  },
+  {
+   "key": "K17",
+   "text": "Northwind's team meeting is every Monday at 09:00.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-09-01"
+  },
+  {
+   "key": "K18",
+   "text": "Eva picks up the kids from school on Tuesdays.",
+   "about": "Eva Vance",
+   "kind": "fact",
+   "created": "2026-09-03"
+  },
+  {
+   "key": "K19",
+   "text": "Atlas Coworking is open until 22:00 on weekdays.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-08-02"
+  },
+  {
+   "key": "K20",
+   "text": "Marlow Coffee delivers beans to the studio every other Wednesday.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-06-05"
+  },
+  {
+   "key": "K21",
+   "text": "Lars Eriksen works four days a week and is never in on Fridays.",
+   "about": "lars@fernway.example",
+   "kind": "fact",
+   "created": "2026-07-14"
+  },
+  {
+   "key": "K22",
+   "text": "Copperleaf Foods pays invoices within 14 days.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-05-26"
+  },
+  {
+   "key": "K23",
+   "text": "Mira Costa charges €650 per day for motion design.",
+   "about": "mira@costamotion.example",
+   "kind": "fact",
+   "created": "2026-08-12"
+  },
+  {
+   "key": "K24",
+   "text": "Halvorsen Logistics has its head office in Zeebrugge.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-03-25"
+  },
+  {
+   "key": "K25",
+   "text": "Robin's son Noah has swimming lessons on Saturdays at 10:00.",
+   "about": null,
+   "kind": "event",
+   "created": "2026-09-12"
+  },
+  {
+   "key": "K26",
+   "text": "Sable & Stone are designing Northwind's new studio space, due to be finished in May.",
+   "about": "wout@sablestone.example",
+   "kind": "fact",
+   "created": "2026-10-06"
+  },
+  {
+   "key": "K27",
+   "text": "Northwind charges €110 per hour for design and copywriting.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-01-20"
+  },
+  {
+   "key": "K28",
+   "text": "Weekly check-in with Rachel Kim (Juniper) is on Wednesdays at 15:00.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "event",
+   "created": "2026-10-21"
+  },
+  {
+   "key": "K29",
+   "text": "Copperleaf Foods' office is at Industrieweg 5, Mechelen.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-02-24"
+  },
+  {
+   "key": "K30",
+   "text": "Victor Ames writes copy at €70 per hour.",
+   "about": "victor@amescopy.example",
+   "kind": "fact",
+   "created": "2026-09-18"
+  },
+  {
+   "key": "F-61",
+   "text": "Ingrid Halvorsen is vegetarian.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-02-27",
+   "kept": true
+  },
+  {
+   "key": "F-62",
+   "text": "Ingrid Halvorsen studied at Vlerick.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-09-28"
+  },
+  {
+   "key": "F-63",
+   "text": "Ingrid Halvorsen doesn't like being cc'd on internal threads.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-04-09"
+  },
+  {
+   "key": "F-64",
+   "text": "Ingrid Halvorsen likes feedback in comments on the PDF, not by email.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "preference",
+   "created": "2026-09-21"
+  },
+  {
+   "key": "F-65",
+   "text": "Ingrid Halvorsen usually takes the train in from Kortrijk.",
+   "about": "ingrid@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-03-24"
+  },
+  {
+   "key": "F-67",
+   "text": "Tomas Berg prefers short emails with one clear ask.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "preference",
+   "created": "2026-02-07"
+  },
+  {
+   "key": "F-68",
+   "text": "Tomas Berg drinks oat-milk flat whites.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-09-13"
+  },
+  {
+   "key": "F-69",
+   "text": "Tomas Berg speaks French and English.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-01-17",
+   "kept": true
+  },
+  {
+   "key": "F-70",
+   "text": "Tomas Berg supports Royal Antwerp.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-05-14"
+  },
+  {
+   "key": "F-71",
+   "text": "Tomas Berg doesn't like being cc'd on internal threads.",
+   "about": "tomas.berg@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-07-15"
+  },
+  {
+   "key": "F-73",
+   "text": "Yusuf Demir is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-01-25"
+  },
+  {
+   "key": "F-74",
+   "text": "Yusuf Demir drinks oat-milk flat whites.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-02-27"
+  },
+  {
+   "key": "F-75",
+   "text": "Yusuf Demir likes feedback in comments on the PDF, not by email.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "preference",
+   "created": "2026-06-19"
+  },
+  {
+   "key": "F-76",
+   "text": "Yusuf Demir studied at KU Leuven.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-08-04"
+  },
+  {
+   "key": "F-77",
+   "text": "Yusuf Demir was introduced to Robin by Lars Eriksen.",
+   "about": "yusuf@halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-01-02"
+  },
+  {
+   "key": "F-79",
+   "text": "Maya Okafor speaks German and English.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-05-09"
+  },
+  {
+   "key": "F-80",
+   "text": "Maya Okafor drinks oat-milk flat whites.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-07-09"
+  },
+  {
+   "key": "F-81",
+   "text": "Maya Okafor's birthday is on 12 July.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-07-19"
+  },
+  {
+   "key": "F-82",
+   "text": "Maya Okafor likes to get the agenda a day before a meeting.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "preference",
+   "created": "2026-09-12",
+   "kept": true
+  },
+  {
+   "key": "F-83",
+   "text": "Maya Okafor was introduced to Robin by Bram Hendrickx.",
+   "about": "maya.okafor@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-01-22"
+  },
+  {
+   "key": "F-85",
+   "text": "Daniel Reyes supports Anderlecht.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-07-25"
+  },
+  {
+   "key": "F-86",
+   "text": "Daniel Reyes likes to get the agenda a day before a meeting.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "preference",
+   "created": "2026-05-03"
+  },
+  {
+   "key": "F-87",
+   "text": "Daniel Reyes has two young children.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-10-25"
+  },
+  {
+   "key": "F-88",
+   "text": "Daniel Reyes reads email mostly in the evening.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-10-20"
+  },
+  {
+   "key": "F-89",
+   "text": "Daniel Reyes met Robin at Web Summit in 2022.",
+   "about": "daniel.reyes@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-01-10"
+  },
+  {
+   "key": "F-91",
+   "text": "Saskia Roels met Robin at Web Summit in 2024.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-07-10"
+  },
+  {
+   "key": "F-92",
+   "text": "Saskia Roels studied at Lund University.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-03-27"
+  },
+  {
+   "key": "F-93",
+   "text": "Saskia Roels speaks Polish and English.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-03-10"
+  },
+  {
+   "key": "F-94",
+   "text": "Saskia Roels usually takes the train in from Brussels.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-07-13"
+  },
+  {
+   "key": "F-95",
+   "text": "Saskia Roels is allergic to nuts.",
+   "about": "saskia.roels@copperleaf.example",
+   "kind": "fact",
+   "created": "2026-02-18"
+  },
+  {
+   "key": "F-97",
+   "text": "Elise Martens doesn't like being cc'd on internal threads.",
+   "about": "elise@bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-02-01"
+  },
+  {
+   "key": "F-98",
+   "text": "Elise Martens reads email mostly in the evening.",
+   "about": "elise@bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-08-18"
+  },
+  {
+   "key": "F-99",
+   "text": "Elise Martens has two young children.",
+   "about": "elise@bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-11-21"
+  },
+  {
+   "key": "F-100",
+   "text": "Elise Martens drinks oat-milk flat whites.",
+   "about": "elise@bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-02-04",
+   "kept": true
+  },
+  {
+   "key": "F-101",
+   "text": "Elise Martens likes to get the agenda a day before a meeting.",
+   "about": "elise@bramblefinch.example",
+   "kind": "preference",
+   "created": "2026-08-06"
+  },
+  {
+   "key": "F-103",
+   "text": "Arjun Mehta is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "arjun@quillon.example",
+   "kind": "fact",
+   "created": "2026-01-18"
+  },
+  {
+   "key": "F-104",
+   "text": "Arjun Mehta doesn't like being cc'd on internal threads.",
+   "about": "arjun@quillon.example",
+   "kind": "fact",
+   "created": "2026-10-23"
+  },
+  {
+   "key": "F-105",
+   "text": "Arjun Mehta usually takes the train in from Leuven.",
+   "about": "arjun@quillon.example",
+   "kind": "fact",
+   "created": "2026-01-08"
+  },
+  {
+   "key": "F-106",
+   "text": "Arjun Mehta likes feedback in comments on the PDF, not by email.",
+   "about": "arjun@quillon.example",
+   "kind": "preference",
+   "created": "2026-07-10"
+  },
+  {
+   "key": "F-107",
+   "text": "Arjun Mehta prefers short emails with one clear ask.",
+   "about": "arjun@quillon.example",
+   "kind": "preference",
+   "created": "2026-03-28"
+  },
+  {
+   "key": "F-109",
+   "text": "Sofie Claes was introduced to Robin by Ingrid Halvorsen.",
+   "about": "sofie@quillon.example",
+   "kind": "fact",
+   "created": "2026-10-13"
+  },
+  {
+   "key": "F-110",
+   "text": "Sofie Claes studied at TU Delft.",
+   "about": "sofie@quillon.example",
+   "kind": "fact",
+   "created": "2026-03-18"
+  },
+  {
+   "key": "F-111",
+   "text": "Sofie Claes is allergic to nuts.",
+   "about": "sofie@quillon.example",
+   "kind": "fact",
+   "created": "2026-10-07",
+   "kept": true
+  },
+  {
+   "key": "F-112",
+   "text": "Sofie Claes likes feedback in comments on the PDF, not by email.",
+   "about": "sofie@quillon.example",
+   "kind": "preference",
+   "created": "2026-11-10"
+  },
+  {
+   "key": "F-113",
+   "text": "Sofie Claes usually takes the train in from Leuven.",
+   "about": "sofie@quillon.example",
+   "kind": "fact",
+   "created": "2026-07-05"
+  },
+  {
+   "key": "F-115",
+   "text": "Ben Archer has two young children.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-06-27"
+  },
+  {
+   "key": "F-116",
+   "text": "Ben Archer is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-05-16"
+  },
+  {
+   "key": "F-117",
+   "text": "Ben Archer met Robin at Brand New Conference in 2018.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-07-02"
+  },
+  {
+   "key": "F-118",
+   "text": "Ben Archer was introduced to Robin by Hanna De Wit.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-07-17"
+  },
+  {
+   "key": "F-119",
+   "text": "Ben Archer doesn't like being cc'd on internal threads.",
+   "about": "ben@quillon.example",
+   "kind": "fact",
+   "created": "2026-01-26"
+  },
+  {
+   "key": "F-121",
+   "text": "Lucas Moreau usually takes the train in from Brussels.",
+   "about": "lucas@verdantprint.example",
+   "kind": "fact",
+   "created": "2026-11-04"
+  },
+  {
+   "key": "F-122",
+   "text": "Lucas Moreau's birthday is on 13 January.",
+   "about": "lucas@verdantprint.example",
+   "kind": "fact",
+   "created": "2026-06-06"
+  },
+  {
+   "key": "F-123",
+   "text": "Lucas Moreau wants to see three options, never one.",
+   "about": "lucas@verdantprint.example",
+   "kind": "fact",
+   "created": "2026-10-10"
+  },
+  {
+   "key": "F-124",
+   "text": "Lucas Moreau likes to get the agenda a day before a meeting.",
+   "about": "lucas@verdantprint.example",
+   "kind": "preference",
+   "created": "2026-02-02"
+  },
+  {
+   "key": "F-125",
+   "text": "Lucas Moreau speaks French and English.",
+   "about": "lucas@verdantprint.example",
+   "kind": "fact",
+   "created": "2026-06-07"
+  },
+  {
+   "key": "F-127",
+   "text": "Nora Lindqvist was introduced to Robin by Hanna De Wit.",
+   "about": "nora@pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-09-10"
+  },
+  {
+   "key": "F-128",
+   "text": "Nora Lindqvist has two young children.",
+   "about": "nora@pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-02-14"
+  },
+  {
+   "key": "F-129",
+   "text": "Nora Lindqvist prefers Google Meet over Teams.",
+   "about": "nora@pixelmoor.example",
+   "kind": "preference",
+   "created": "2026-01-08"
+  },
+  {
+   "key": "F-130",
+   "text": "Nora Lindqvist studied at TU Delft.",
+   "about": "nora@pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-01-25"
+  },
+  {
+   "key": "F-131",
+   "text": "Nora Lindqvist speaks Polish and English.",
+   "about": "nora@pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-07-08"
+  },
+  {
+   "key": "F-133",
+   "text": "Felix Hartmann is allergic to nuts.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-06-14"
+  },
+  {
+   "key": "F-134",
+   "text": "Felix Hartmann is vegetarian.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-03-01"
+  },
+  {
+   "key": "F-135",
+   "text": "Felix Hartmann reads email mostly in the evening.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-10-28"
+  },
+  {
+   "key": "F-136",
+   "text": "Felix Hartmann supports Anderlecht.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-05-10"
+  },
+  {
+   "key": "F-137",
+   "text": "Felix Hartmann's birthday is on 13 October.",
+   "about": "felix.hartmann@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-01-19"
+  },
+  {
+   "key": "F-139",
+   "text": "Clara Visser supports Royal Antwerp.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-04-23"
+  },
+  {
+   "key": "F-140",
+   "text": "Clara Visser was introduced to Robin by Leah Brandt.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-08-08"
+  },
+  {
+   "key": "F-141",
+   "text": "Clara Visser likes feedback in comments on the PDF, not by email.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "preference",
+   "created": "2026-09-04"
+  },
+  {
+   "key": "F-142",
+   "text": "Clara Visser is allergic to nuts.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-08-06"
+  },
+  {
+   "key": "F-143",
+   "text": "Clara Visser studied at Lund University.",
+   "about": "clara.visser@saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-02-24"
+  },
+  {
+   "key": "F-145",
+   "text": "Camille Dubois is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-06-27"
+  },
+  {
+   "key": "F-146",
+   "text": "Camille Dubois has two young children.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-09-23"
+  },
+  {
+   "key": "F-147",
+   "text": "Camille Dubois drinks oat-milk flat whites.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-01-24"
+  },
+  {
+   "key": "F-148",
+   "text": "Camille Dubois doesn't like being cc'd on internal threads.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-07-04",
+   "kept": true
+  },
+  {
+   "key": "F-149",
+   "text": "Camille Dubois was introduced to Robin by Priya Nair.",
+   "about": "camille@ondine.example",
+   "kind": "fact",
+   "created": "2026-10-05"
+  },
+  {
+   "key": "F-151",
+   "text": "Chloé Martin reads email mostly in the evening.",
+   "about": "chloe@ondine.example",
+   "kind": "fact",
+   "created": "2026-03-01"
+  },
+  {
+   "key": "F-152",
+   "text": "Chloé Martin likes feedback in comments on the PDF, not by email.",
+   "about": "chloe@ondine.example",
+   "kind": "preference",
+   "created": "2026-07-19"
+  },
+  {
+   "key": "F-153",
+   "text": "Chloé Martin wants to see three options, never one.",
+   "about": "chloe@ondine.example",
+   "kind": "fact",
+   "created": "2026-07-20",
+   "kept": true
+  },
+  {
+   "key": "F-154",
+   "text": "Chloé Martin is allergic to nuts.",
+   "about": "chloe@ondine.example",
+   "kind": "fact",
+   "created": "2026-03-07"
+  },
+  {
+   "key": "F-155",
+   "text": "Chloé Martin supports Royal Antwerp.",
+   "about": "chloe@ondine.example",
+   "kind": "fact",
+   "created": "2026-07-22"
+  },
+  {
+   "key": "F-157",
+   "text": "Oliver Grant is vegetarian.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-09-04"
+  },
+  {
+   "key": "F-158",
+   "text": "Oliver Grant's birthday is on 23 April.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-09-04"
+  },
+  {
+   "key": "F-159",
+   "text": "Oliver Grant doesn't like being cc'd on internal threads.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-02-08"
+  },
+  {
+   "key": "F-160",
+   "text": "Oliver Grant likes feedback in comments on the PDF, not by email.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "preference",
+   "created": "2026-03-09"
+  },
+  {
+   "key": "F-161",
+   "text": "Oliver Grant reads email mostly in the evening.",
+   "about": "oliver@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-07-18"
+  },
+  {
+   "key": "F-163",
+   "text": "Ravi Patel is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-07-27"
+  },
+  {
+   "key": "F-164",
+   "text": "Ravi Patel's birthday is on 22 October.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-04-02"
+  },
+  {
+   "key": "F-165",
+   "text": "Ravi Patel is allergic to nuts.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-09-05"
+  },
+  {
+   "key": "F-166",
+   "text": "Ravi Patel likes feedback in comments on the PDF, not by email.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "preference",
+   "created": "2026-06-14"
+  },
+  {
+   "key": "F-167",
+   "text": "Ravi Patel speaks Polish and English.",
+   "about": "ravi@kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-05-22"
+  },
+  {
+   "key": "F-169",
+   "text": "Hanna De Wit supports KAA Gent.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-11-04"
+  },
+  {
+   "key": "F-170",
+   "text": "Hanna De Wit is allergic to nuts.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-03-07"
+  },
+  {
+   "key": "F-171",
+   "text": "Hanna De Wit prefers short emails with one clear ask.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "preference",
+   "created": "2026-09-06"
+  },
+  {
+   "key": "F-172",
+   "text": "Hanna De Wit is vegetarian.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-06-11"
+  },
+  {
+   "key": "F-173",
+   "text": "Hanna De Wit wants to see three options, never one.",
+   "about": "hanna@tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-09-05"
+  },
+  {
+   "key": "F-175",
+   "text": "Jonas Peeters is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "jonas@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-01-27"
+  },
+  {
+   "key": "F-176",
+   "text": "Jonas Peeters likes to get the agenda a day before a meeting.",
+   "about": "jonas@lumenevents.example",
+   "kind": "preference",
+   "created": "2026-06-20"
+  },
+  {
+   "key": "F-177",
+   "text": "Jonas Peeters is allergic to nuts.",
+   "about": "jonas@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-08-16"
+  },
+  {
+   "key": "F-178",
+   "text": "Jonas Peeters reads email mostly in the evening.",
+   "about": "jonas@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-05-12"
+  },
+  {
+   "key": "F-179",
+   "text": "Jonas Peeters is vegetarian.",
+   "about": "jonas@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-11-10"
+  },
+  {
+   "key": "F-181",
+   "text": "Bram Hendrickx doesn't like being cc'd on internal threads.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-10-28"
+  },
+  {
+   "key": "F-182",
+   "text": "Bram Hendrickx drinks oat-milk flat whites.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-04-15"
+  },
+  {
+   "key": "F-183",
+   "text": "Bram Hendrickx met Robin at Design Days Ghent in 2015.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-06-12"
+  },
+  {
+   "key": "F-184",
+   "text": "Bram Hendrickx usually takes the train in from Kortrijk.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-08-28"
+  },
+  {
+   "key": "F-185",
+   "text": "Bram Hendrickx is vegetarian.",
+   "about": "bram@lumenevents.example",
+   "kind": "fact",
+   "created": "2026-05-06"
+  },
+  {
+   "key": "F-187",
+   "text": "Amara Singh supports KAA Gent.",
+   "about": "a.singh@greybridge.example",
+   "kind": "fact",
+   "created": "2026-09-01"
+  },
+  {
+   "key": "F-188",
+   "text": "Amara Singh wants to see three options, never one.",
+   "about": "a.singh@greybridge.example",
+   "kind": "fact",
+   "created": "2026-08-13"
+  },
+  {
+   "key": "F-189",
+   "text": "Amara Singh is allergic to nuts.",
+   "about": "a.singh@greybridge.example",
+   "kind": "fact",
+   "created": "2026-11-01",
+   "kept": true
+  },
+  {
+   "key": "F-190",
+   "text": "Amara Singh likes to get the agenda a day before a meeting.",
+   "about": "a.singh@greybridge.example",
+   "kind": "preference",
+   "created": "2026-09-15"
+  },
+  {
+   "key": "F-191",
+   "text": "Amara Singh studied at Vlerick.",
+   "about": "a.singh@greybridge.example",
+   "kind": "fact",
+   "created": "2026-07-03"
+  },
+  {
+   "key": "F-193",
+   "text": "Mats Johansson supports Anderlecht.",
+   "about": "mats@fernway.example",
+   "kind": "fact",
+   "created": "2026-07-18"
+  },
+  {
+   "key": "F-194",
+   "text": "Mats Johansson is vegetarian.",
+   "about": "mats@fernway.example",
+   "kind": "fact",
+   "created": "2026-11-03"
+  },
+  {
+   "key": "F-195",
+   "text": "Mats Johansson prefers Google Meet over Teams.",
+   "about": "mats@fernway.example",
+   "kind": "preference",
+   "created": "2026-05-03"
+  },
+  {
+   "key": "F-196",
+   "text": "Mats Johansson's birthday is on 14 October.",
+   "about": "mats@fernway.example",
+   "kind": "fact",
+   "created": "2026-08-20"
+  },
+  {
+   "key": "F-197",
+   "text": "Mats Johansson wants to see three options, never one.",
+   "about": "mats@fernway.example",
+   "kind": "fact",
+   "created": "2026-02-26"
+  },
+  {
+   "key": "F-199",
+   "text": "Lotte Jacobs wants to see three options, never one.",
+   "about": "lotte@fernway.example",
+   "kind": "fact",
+   "created": "2026-08-02"
+  },
+  {
+   "key": "F-200",
+   "text": "Lotte Jacobs prefers Google Meet over Teams.",
+   "about": "lotte@fernway.example",
+   "kind": "preference",
+   "created": "2026-05-27"
+  },
+  {
+   "key": "F-201",
+   "text": "Lotte Jacobs doesn't like being cc'd on internal threads.",
+   "about": "lotte@fernway.example",
+   "kind": "fact",
+   "created": "2026-10-25"
+  },
+  {
+   "key": "F-202",
+   "text": "Lotte Jacobs reads email mostly in the evening.",
+   "about": "lotte@fernway.example",
+   "kind": "fact",
+   "created": "2026-08-09"
+  },
+  {
+   "key": "F-203",
+   "text": "Lotte Jacobs likes feedback in comments on the PDF, not by email.",
+   "about": "lotte@fernway.example",
+   "kind": "preference",
+   "created": "2026-04-26"
+  },
+  {
+   "key": "F-205",
+   "text": "Lars Eriksen is vegetarian.",
+   "about": "lars@fernway.example",
+   "kind": "fact",
+   "created": "2026-04-06"
+  },
+  {
+   "key": "F-206",
+   "text": "Lars Eriksen doesn't like being cc'd on internal threads.",
+   "about": "lars@fernway.example",
+   "kind": "fact",
+   "created": "2026-04-25",
+   "kept": true
+  },
+  {
+   "key": "F-207",
+   "text": "Lars Eriksen is allergic to nuts.",
+   "about": "lars@fernway.example",
+   "kind": "fact",
+   "created": "2026-10-07"
+  },
+  {
+   "key": "F-208",
+   "text": "Lars Eriksen likes feedback in comments on the PDF, not by email.",
+   "about": "lars@fernway.example",
+   "kind": "preference",
+   "created": "2026-03-01"
+  },
+  {
+   "key": "F-209",
+   "text": "Lars Eriksen prefers short emails with one clear ask.",
+   "about": "lars@fernway.example",
+   "kind": "preference",
+   "created": "2026-01-22"
+  },
+  {
+   "key": "F-211",
+   "text": "Rik Janssens likes feedback in comments on the PDF, not by email.",
+   "about": "rik@atlascowork.example",
+   "kind": "preference",
+   "created": "2026-05-23"
+  },
+  {
+   "key": "F-212",
+   "text": "Rik Janssens was introduced to Robin by Leah Brandt.",
+   "about": "rik@atlascowork.example",
+   "kind": "fact",
+   "created": "2026-08-08"
+  },
+  {
+   "key": "F-213",
+   "text": "Rik Janssens has two young children.",
+   "about": "rik@atlascowork.example",
+   "kind": "fact",
+   "created": "2026-11-22"
+  },
+  {
+   "key": "F-214",
+   "text": "Rik Janssens likes to get the agenda a day before a meeting.",
+   "about": "rik@atlascowork.example",
+   "kind": "preference",
+   "created": "2026-09-05"
+  },
+  {
+   "key": "F-215",
+   "text": "Rik Janssens speaks German and English.",
+   "about": "rik@atlascowork.example",
+   "kind": "fact",
+   "created": "2026-08-09"
+  },
+  {
+   "key": "F-217",
+   "text": "Priya Nair supports Anderlecht.",
+   "about": "priya@brightwater.example",
+   "kind": "fact",
+   "created": "2026-05-14"
+  },
+  {
+   "key": "F-218",
+   "text": "Priya Nair usually takes the train in from Brussels.",
+   "about": "priya@brightwater.example",
+   "kind": "fact",
+   "created": "2026-01-23"
+  },
+  {
+   "key": "F-219",
+   "text": "Priya Nair is vegetarian.",
+   "about": "priya@brightwater.example",
+   "kind": "fact",
+   "created": "2026-02-07"
+  },
+  {
+   "key": "F-220",
+   "text": "Priya Nair's birthday is on 3 October.",
+   "about": "priya@brightwater.example",
+   "kind": "fact",
+   "created": "2026-02-02"
+  },
+  {
+   "key": "F-221",
+   "text": "Priya Nair prefers Google Meet over Teams.",
+   "about": "priya@brightwater.example",
+   "kind": "preference",
+   "created": "2026-07-28"
+  },
+  {
+   "key": "F-223",
+   "text": "Femke Bos wants to see three options, never one.",
+   "about": "femke@brightwater.example",
+   "kind": "fact",
+   "created": "2026-02-11"
+  },
+  {
+   "key": "F-224",
+   "text": "Femke Bos drinks oat-milk flat whites.",
+   "about": "femke@brightwater.example",
+   "kind": "fact",
+   "created": "2026-07-13"
+  },
+  {
+   "key": "F-225",
+   "text": "Femke Bos has two young children.",
+   "about": "femke@brightwater.example",
+   "kind": "fact",
+   "created": "2026-07-02"
+  },
+  {
+   "key": "F-226",
+   "text": "Femke Bos reads email mostly in the evening.",
+   "about": "femke@brightwater.example",
+   "kind": "fact",
+   "created": "2026-05-06"
+  },
+  {
+   "key": "F-227",
+   "text": "Femke Bos prefers short emails with one clear ask.",
+   "about": "femke@brightwater.example",
+   "kind": "preference",
+   "created": "2026-11-09"
+  },
+  {
+   "key": "F-229",
+   "text": "Sam Keller is vegetarian.",
+   "about": "sam@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-09-10"
+  },
+  {
+   "key": "F-230",
+   "text": "Sam Keller prefers short emails with one clear ask.",
+   "about": "sam@northwind-studio.example",
+   "kind": "preference",
+   "created": "2026-11-27"
+  },
+  {
+   "key": "F-231",
+   "text": "Sam Keller likes to get the agenda a day before a meeting.",
+   "about": "sam@northwind-studio.example",
+   "kind": "preference",
+   "created": "2026-05-20"
+  },
+  {
+   "key": "F-232",
+   "text": "Sam Keller has two young children.",
+   "about": "sam@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-02-10"
+  },
+  {
+   "key": "F-233",
+   "text": "Sam Keller's birthday is on 8 October.",
+   "about": "sam@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-10-07"
+  },
+  {
+   "key": "F-role-leah@northwind-studio.example",
+   "text": "Leah Brandt is project manager at Northwind Studio.",
+   "about": "leah@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-08-06"
+  },
+  {
+   "key": "F-235",
+   "text": "Leah Brandt doesn't like being cc'd on internal threads.",
+   "about": "leah@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-09-13"
+  },
+  {
+   "key": "F-236",
+   "text": "Leah Brandt likes feedback in comments on the PDF, not by email.",
+   "about": "leah@northwind-studio.example",
+   "kind": "preference",
+   "created": "2026-02-20"
+  },
+  {
+   "key": "F-237",
+   "text": "Leah Brandt drinks oat-milk flat whites.",
+   "about": "leah@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-09-11"
+  },
+  {
+   "key": "F-238",
+   "text": "Leah Brandt was introduced to Robin by Felix Hartmann.",
+   "about": "leah@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-01-03"
+  },
+  {
+   "key": "F-239",
+   "text": "Leah Brandt reads email mostly in the evening.",
+   "about": "leah@northwind-studio.example",
+   "kind": "fact",
+   "created": "2026-02-04"
+  },
+  {
+   "key": "F-241",
+   "text": "Victor Ames met Robin at a Voka networking evening in 2019.",
+   "about": "victor@amescopy.example",
+   "kind": "fact",
+   "created": "2026-03-08"
+  },
+  {
+   "key": "F-242",
+   "text": "Victor Ames usually takes the train in from Bruges.",
+   "about": "victor@amescopy.example",
+   "kind": "fact",
+   "created": "2026-06-22"
+  },
+  {
+   "key": "F-243",
+   "text": "Victor Ames doesn't like being cc'd on internal threads.",
+   "about": "victor@amescopy.example",
+   "kind": "fact",
+   "created": "2026-05-07"
+  },
+  {
+   "key": "F-244",
+   "text": "Victor Ames prefers Google Meet over Teams.",
+   "about": "victor@amescopy.example",
+   "kind": "preference",
+   "created": "2026-10-01"
+  },
+  {
+   "key": "F-245",
+   "text": "Victor Ames has two young children.",
+   "about": "victor@amescopy.example",
+   "kind": "fact",
+   "created": "2026-10-27",
+   "kept": true
+  },
+  {
+   "key": "F-247",
+   "text": "Hugo Baert met Robin at the Kortrijk design fair in 2016.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-05-03"
+  },
+  {
+   "key": "F-248",
+   "text": "Hugo Baert is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-01-19"
+  },
+  {
+   "key": "F-249",
+   "text": "Hugo Baert drinks oat-milk flat whites.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-02-17"
+  },
+  {
+   "key": "F-250",
+   "text": "Hugo Baert wants to see three options, never one.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-06-26"
+  },
+  {
+   "key": "F-251",
+   "text": "Hugo Baert is allergic to nuts.",
+   "about": "hugo@marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-05-09"
+  },
+  {
+   "key": "F-253",
+   "text": "Greta Vos likes feedback in comments on the PDF, not by email.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "preference",
+   "created": "2026-07-26"
+  },
+  {
+   "key": "F-254",
+   "text": "Greta Vos supports KAA Gent.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-08-07"
+  },
+  {
+   "key": "F-255",
+   "text": "Greta Vos usually takes the train in from Brussels.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-05-21"
+  },
+  {
+   "key": "F-256",
+   "text": "Greta Vos studied at Ghent University.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-01-05"
+  },
+  {
+   "key": "F-257",
+   "text": "Greta Vos is allergic to nuts.",
+   "about": "greta.vos@cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-11-22"
+  },
+  {
+   "key": "F-259",
+   "text": "Wout Vermeulen speaks Spanish and English.",
+   "about": "wout@sablestone.example",
+   "kind": "fact",
+   "created": "2026-08-27"
+  },
+  {
+   "key": "F-260",
+   "text": "Wout Vermeulen drinks oat-milk flat whites.",
+   "about": "wout@sablestone.example",
+   "kind": "fact",
+   "created": "2026-03-01"
+  },
+  {
+   "key": "F-261",
+   "text": "Wout Vermeulen has two young children.",
+   "about": "wout@sablestone.example",
+   "kind": "fact",
+   "created": "2026-02-27"
+  },
+  {
+   "key": "F-262",
+   "text": "Wout Vermeulen likes feedback in comments on the PDF, not by email.",
+   "about": "wout@sablestone.example",
+   "kind": "preference",
+   "created": "2026-05-09"
+  },
+  {
+   "key": "F-263",
+   "text": "Wout Vermeulen likes to get the agenda a day before a meeting.",
+   "about": "wout@sablestone.example",
+   "kind": "preference",
+   "created": "2026-03-18"
+  },
+  {
+   "key": "F-265",
+   "text": "Inès Laurent is vegetarian.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-06-12"
+  },
+  {
+   "key": "F-266",
+   "text": "Inès Laurent's birthday is on 8 October.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-03-25"
+  },
+  {
+   "key": "F-267",
+   "text": "Inès Laurent supports Club Brugge.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-02-05"
+  },
+  {
+   "key": "F-268",
+   "text": "Inès Laurent met Robin at the Kortrijk design fair in 2019.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-01-12"
+  },
+  {
+   "key": "F-269",
+   "text": "Inès Laurent is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "ines@peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-05-11"
+  },
+  {
+   "key": "F-271",
+   "text": "Rachel Kim usually takes the train in from Leuven.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-09-04"
+  },
+  {
+   "key": "F-272",
+   "text": "Rachel Kim prefers Google Meet over Teams.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "preference",
+   "created": "2026-06-15"
+  },
+  {
+   "key": "F-273",
+   "text": "Rachel Kim likes to get the agenda a day before a meeting.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "preference",
+   "created": "2026-05-13"
+  },
+  {
+   "key": "F-274",
+   "text": "Rachel Kim has two young children.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-09-16"
+  },
+  {
+   "key": "F-275",
+   "text": "Rachel Kim's birthday is on 2 January.",
+   "about": "rachel.kim@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-05-21"
+  },
+  {
+   "key": "F-role-tom.willems@juniperhealth.example",
+   "text": "Tom Willems is finance lead at Juniper Health.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-09-24"
+  },
+  {
+   "key": "F-277",
+   "text": "Tom Willems is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-05-16"
+  },
+  {
+   "key": "F-278",
+   "text": "Tom Willems wants to see three options, never one.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-07-20"
+  },
+  {
+   "key": "F-279",
+   "text": "Tom Willems reads email mostly in the evening.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-02-06"
+  },
+  {
+   "key": "F-280",
+   "text": "Tom Willems likes to get the agenda a day before a meeting.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "preference",
+   "created": "2026-04-07"
+  },
+  {
+   "key": "F-281",
+   "text": "Tom Willems studied at Sciences Po.",
+   "about": "tom.willems@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-04-08"
+  },
+  {
+   "key": "F-283",
+   "text": "Anna Kowalski doesn't like being cc'd on internal threads.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-07-05"
+  },
+  {
+   "key": "F-284",
+   "text": "Anna Kowalski was introduced to Robin by Femke Bos.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-10-26"
+  },
+  {
+   "key": "F-285",
+   "text": "Anna Kowalski's birthday is on 14 July.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-08-16"
+  },
+  {
+   "key": "F-286",
+   "text": "Anna Kowalski has two young children.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-11-01"
+  },
+  {
+   "key": "F-287",
+   "text": "Anna Kowalski wants to see three options, never one.",
+   "about": "anna.kowalski@juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-09-01"
+  },
+  {
+   "key": "F-289",
+   "text": "Ellen Smits doesn't like being cc'd on internal threads.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-01-05"
+  },
+  {
+   "key": "F-290",
+   "text": "Ellen Smits's birthday is on 9 October.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-02-07"
+  },
+  {
+   "key": "F-291",
+   "text": "Ellen Smits reads email mostly in the evening.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-07-15"
+  },
+  {
+   "key": "F-292",
+   "text": "Ellen Smits prefers short emails with one clear ask.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "preference",
+   "created": "2026-11-03"
+  },
+  {
+   "key": "F-293",
+   "text": "Ellen Smits is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "ellen@redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-05-28"
+  },
+  {
+   "key": "F-295",
+   "text": "Diego Santos likes feedback in comments on the PDF, not by email.",
+   "about": "diego@harborphoto.example",
+   "kind": "preference",
+   "created": "2026-01-03"
+  },
+  {
+   "key": "F-296",
+   "text": "Diego Santos is a keen cyclist and rides the Tour of Flanders sportive every April.",
+   "about": "diego@harborphoto.example",
+   "kind": "fact",
+   "created": "2026-02-21",
+   "kept": true
+  },
+  {
+   "key": "F-297",
+   "text": "Diego Santos was introduced to Robin by Felix Hartmann.",
+   "about": "diego@harborphoto.example",
+   "kind": "fact",
+   "created": "2026-03-21"
+  },
+  {
+   "key": "F-298",
+   "text": "Diego Santos drinks oat-milk flat whites.",
+   "about": "diego@harborphoto.example",
+   "kind": "fact",
+   "created": "2026-01-25"
+  },
+  {
+   "key": "F-299",
+   "text": "Diego Santos likes to get the agenda a day before a meeting.",
+   "about": "diego@harborphoto.example",
+   "kind": "preference",
+   "created": "2026-07-14"
+  },
+  {
+   "key": "F-301",
+   "text": "Kevin Moens supports Royal Antwerp.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-10-14"
+  },
+  {
+   "key": "F-302",
+   "text": "Kevin Moens prefers Google Meet over Teams.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "preference",
+   "created": "2026-07-04"
+  },
+  {
+   "key": "F-303",
+   "text": "Kevin Moens wants to see three options, never one.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-04-23"
+  },
+  {
+   "key": "F-304",
+   "text": "Kevin Moens speaks Polish and English.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-02-10"
+  },
+  {
+   "key": "F-305",
+   "text": "Kevin Moens prefers short emails with one clear ask.",
+   "about": "kevin.moens@orchid-tel.example",
+   "kind": "preference",
+   "created": "2026-04-16"
+  },
+  {
+   "key": "F-307",
+   "text": "Mira Costa was introduced to Robin by Hanna De Wit.",
+   "about": "mira@costamotion.example",
+   "kind": "fact",
+   "created": "2026-02-19"
+  },
+  {
+   "key": "F-308",
+   "text": "Mira Costa supports Club Brugge.",
+   "about": "mira@costamotion.example",
+   "kind": "fact",
+   "created": "2026-04-28"
+  },
+  {
+   "key": "F-309",
+   "text": "Mira Costa is vegetarian.",
+   "about": "mira@costamotion.example",
+   "kind": "fact",
+   "created": "2026-01-27"
+  },
+  {
+   "key": "F-310",
+   "text": "Mira Costa drinks oat-milk flat whites.",
+   "about": "mira@costamotion.example",
+   "kind": "fact",
+   "created": "2026-03-06"
+  },
+  {
+   "key": "F-311",
+   "text": "Mira Costa prefers short emails with one clear ask.",
+   "about": "mira@costamotion.example",
+   "kind": "preference",
+   "created": "2026-03-18"
+  },
+  {
+   "key": "F-312",
+   "text": "Halvorsen Logistics uses Asana for project management.",
+   "about": "halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-11-26"
+  },
+  {
+   "key": "F-313",
+   "text": "Halvorsen Logistics has about 12 employees.",
+   "about": "halvorsen-log.example",
+   "kind": "fact",
+   "created": "2026-07-03",
+   "kept": true
+  },
+  {
+   "key": "F-314",
+   "text": "Copperleaf Foods uses Asana for project management.",
+   "about": "copperleaf.example",
+   "kind": "fact",
+   "created": "2026-09-03"
+  },
+  {
+   "key": "F-315",
+   "text": "Copperleaf Foods's financial year starts in July.",
+   "about": "copperleaf.example",
+   "kind": "fact",
+   "created": "2026-09-17"
+  },
+  {
+   "key": "F-316",
+   "text": "Bramble & Finch has about 12 employees.",
+   "about": "bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-06-07"
+  },
+  {
+   "key": "F-317",
+   "text": "Bramble & Finch uses ClickUp for project management.",
+   "about": "bramblefinch.example",
+   "kind": "fact",
+   "created": "2026-06-08"
+  },
+  {
+   "key": "F-318",
+   "text": "Quillon Software uses Jira for project management.",
+   "about": "quillon.example",
+   "kind": "fact",
+   "created": "2026-08-06"
+  },
+  {
+   "key": "F-319",
+   "text": "Quillon Software's financial year starts in October.",
+   "about": "quillon.example",
+   "kind": "fact",
+   "created": "2026-11-09"
+  },
+  {
+   "key": "F-320",
+   "text": "Verdant Print's financial year starts in July.",
+   "about": "verdantprint.example",
+   "kind": "fact",
+   "created": "2026-05-07",
+   "kept": true
+  },
+  {
+   "key": "F-321",
+   "text": "Verdant Print wants all invoices to mention their PO number.",
+   "about": "verdantprint.example",
+   "kind": "fact",
+   "created": "2026-06-17"
+  },
+  {
+   "key": "F-322",
+   "text": "Pixelmoor has about 25 employees.",
+   "about": "pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-06-15"
+  },
+  {
+   "key": "F-323",
+   "text": "Pixelmoor uses ClickUp for project management.",
+   "about": "pixelmoor.example",
+   "kind": "fact",
+   "created": "2026-03-11"
+  },
+  {
+   "key": "F-324",
+   "text": "Saltmarsh Hotels's brand colors are orange and burgundy.",
+   "about": "saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-04-10"
+  },
+  {
+   "key": "F-325",
+   "text": "Saltmarsh Hotels has about 150 employees.",
+   "about": "saltmarsh.example",
+   "kind": "fact",
+   "created": "2026-01-04"
+  },
+  {
+   "key": "F-326",
+   "text": "Ondine Beauty wants all invoices to mention their PO number.",
+   "about": "ondine.example",
+   "kind": "fact",
+   "created": "2026-05-15"
+  },
+  {
+   "key": "F-327",
+   "text": "Ondine Beauty uses Monday for project management.",
+   "about": "ondine.example",
+   "kind": "fact",
+   "created": "2026-01-14"
+  },
+  {
+   "key": "F-328",
+   "text": "Kestrel Capital wants all invoices to mention their PO number.",
+   "about": "kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-11-09"
+  },
+  {
+   "key": "F-329",
+   "text": "Kestrel Capital has about 150 employees.",
+   "about": "kestrelcap.example",
+   "kind": "fact",
+   "created": "2026-05-24"
+  },
+  {
+   "key": "F-330",
+   "text": "Tidewater Accountants has about 40 employees.",
+   "about": "tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-09-10"
+  },
+  {
+   "key": "F-331",
+   "text": "Tidewater Accountants's financial year starts in April.",
+   "about": "tidewater-acc.example",
+   "kind": "fact",
+   "created": "2026-02-05"
+  },
+  {
+   "key": "F-332",
+   "text": "Lumen Events uses Asana for project management.",
+   "about": "lumenevents.example",
+   "kind": "fact",
+   "created": "2026-01-13"
+  },
+  {
+   "key": "F-333",
+   "text": "Lumen Events's brand colors are teal and burgundy.",
+   "about": "lumenevents.example",
+   "kind": "fact",
+   "created": "2026-01-03"
+  },
+  {
+   "key": "F-334",
+   "text": "Greybridge University has about 12 employees.",
+   "about": "greybridge.example",
+   "kind": "fact",
+   "created": "2026-09-21",
+   "kept": true
+  },
+  {
+   "key": "F-335",
+   "text": "Greybridge University wants all invoices to mention their PO number.",
+   "about": "greybridge.example",
+   "kind": "fact",
+   "created": "2026-10-18"
+  },
+  {
+   "key": "F-336",
+   "text": "Fernway Bikes uses Monday for project management.",
+   "about": "fernway.example",
+   "kind": "fact",
+   "created": "2026-01-16"
+  },
+  {
+   "key": "F-337",
+   "text": "Fernway Bikes wants all invoices to mention their PO number.",
+   "about": "fernway.example",
+   "kind": "fact",
+   "created": "2026-11-24"
+  },
+  {
+   "key": "F-338",
+   "text": "Atlas Coworking's financial year starts in October.",
+   "about": "atlascowork.example",
+   "kind": "fact",
+   "created": "2026-01-03"
+  },
+  {
+   "key": "F-339",
+   "text": "Atlas Coworking has about 150 employees.",
+   "about": "atlascowork.example",
+   "kind": "fact",
+   "created": "2026-05-07"
+  },
+  {
+   "key": "F-340",
+   "text": "Brightwater Media's financial year starts in July.",
+   "about": "brightwater.example",
+   "kind": "fact",
+   "created": "2026-07-25"
+  },
+  {
+   "key": "F-341",
+   "text": "Brightwater Media has about 12 employees.",
+   "about": "brightwater.example",
+   "kind": "fact",
+   "created": "2026-06-07"
+  },
+  {
+   "key": "F-342",
+   "text": "Ames Copy wants all invoices to mention their PO number.",
+   "about": "amescopy.example",
+   "kind": "fact",
+   "created": "2026-08-13"
+  },
+  {
+   "key": "F-343",
+   "text": "Ames Copy has about 80 employees.",
+   "about": "amescopy.example",
+   "kind": "fact",
+   "created": "2026-08-01"
+  },
+  {
+   "key": "F-344",
+   "text": "Marlow Coffee Roasters uses Monday for project management.",
+   "about": "marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-07-20"
+  },
+  {
+   "key": "F-345",
+   "text": "Marlow Coffee Roasters's financial year starts in October.",
+   "about": "marlowcoffee.example",
+   "kind": "fact",
+   "created": "2026-02-03"
+  },
+  {
+   "key": "F-346",
+   "text": "Cobalt Insurance uses Trello for project management.",
+   "about": "cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-07-12"
+  },
+  {
+   "key": "F-347",
+   "text": "Cobalt Insurance has about 25 employees.",
+   "about": "cobalt-ins.example",
+   "kind": "fact",
+   "created": "2026-02-26"
+  },
+  {
+   "key": "F-348",
+   "text": "Sable & Stone Architects uses ClickUp for project management.",
+   "about": "sablestone.example",
+   "kind": "fact",
+   "created": "2026-02-13"
+  },
+  {
+   "key": "F-349",
+   "text": "Sable & Stone Architects has about 300 employees.",
+   "about": "sablestone.example",
+   "kind": "fact",
+   "created": "2026-01-12"
+  },
+  {
+   "key": "F-350",
+   "text": "Peregrine Translations uses Basecamp for project management.",
+   "about": "peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-11-23"
+  },
+  {
+   "key": "F-351",
+   "text": "Peregrine Translations's financial year starts in July.",
+   "about": "peregrine-tr.example",
+   "kind": "fact",
+   "created": "2026-11-02"
+  },
+  {
+   "key": "F-352",
+   "text": "Juniper Health has about 40 employees.",
+   "about": "juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-10-13"
+  },
+  {
+   "key": "F-353",
+   "text": "Juniper Health's financial year starts in July.",
+   "about": "juniperhealth.example",
+   "kind": "fact",
+   "created": "2026-11-27"
+  },
+  {
+   "key": "F-354",
+   "text": "Redwood Recruiting uses Trello for project management.",
+   "about": "redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-07-03"
+  },
+  {
+   "key": "F-355",
+   "text": "Redwood Recruiting wants all invoices to mention their PO number.",
+   "about": "redwoodrec.example",
+   "kind": "fact",
+   "created": "2026-11-15"
+  },
+  {
+   "key": "F-356",
+   "text": "Harbor Photo's brand colors are teal and off-white.",
+   "about": "harborphoto.example",
+   "kind": "fact",
+   "created": "2026-08-12"
+  },
+  {
+   "key": "F-357",
+   "text": "Harbor Photo wants all invoices to mention their PO number.",
+   "about": "harborphoto.example",
+   "kind": "fact",
+   "created": "2026-03-11"
+  },
+  {
+   "key": "F-358",
+   "text": "Orchid Telecom wants all invoices to mention their PO number.",
+   "about": "orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-05-28"
+  },
+  {
+   "key": "F-359",
+   "text": "Orchid Telecom has about 25 employees.",
+   "about": "orchid-tel.example",
+   "kind": "fact",
+   "created": "2026-02-10"
+  },
+  {
+   "key": "F-360",
+   "text": "Costa Motion's brand colors are mustard and coral.",
+   "about": "costamotion.example",
+   "kind": "fact",
+   "created": "2026-07-14"
+  },
+  {
+   "key": "F-361",
+   "text": "Costa Motion's financial year starts in July.",
+   "about": "costamotion.example",
+   "kind": "fact",
+   "created": "2026-05-15"
+  },
+  {
+   "key": "F-362",
+   "text": "Robin prefers no meetings on Friday afternoons.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-11-17"
+  },
+  {
+   "key": "F-363",
+   "text": "Robin likes to batch calls on Tuesday and Thursday mornings.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-06-09"
+  },
+  {
+   "key": "F-364",
+   "text": "Robin cycles to the studio when it is dry.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-07-11"
+  },
+  {
+   "key": "F-365",
+   "text": "Robin is vegetarian.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-07-03"
+  },
+  {
+   "key": "F-366",
+   "text": "Robin wants drafts kept under 150 words.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-11-24"
+  },
+  {
+   "key": "F-367",
+   "text": "Robin signs emails with just \"Robin\".",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-08-06"
+  },
+  {
+   "key": "F-368",
+   "text": "Robin prefers to pay invoices on the 25th of the month.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-08-24"
+  },
+  {
+   "key": "F-369",
+   "text": "Robin's children are Mila (9) and Noah (6).",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-06-14"
+  },
+  {
+   "key": "F-370",
+   "text": "Robin and Eva live in Ghent, Sint-Amandsberg.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-10-02"
+  },
+  {
+   "key": "F-371",
+   "text": "Robin banks with Argenta for personal accounts.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-07-02"
+  },
+  {
+   "key": "F-372",
+   "text": "Northwind Studio banks with KBC.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-06-24"
+  },
+  {
+   "key": "F-373",
+   "text": "Northwind Studio has 6 people.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-04-07"
+  },
+  {
+   "key": "F-374",
+   "text": "Northwind's VAT returns are filed quarterly.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-11-14"
+  },
+  {
+   "key": "F-375",
+   "text": "Robin takes the last two weeks of August off.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-03-19"
+  },
+  {
+   "key": "F-376",
+   "text": "Robin runs on Sunday mornings.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-01-16"
+  },
+  {
+   "key": "F-377",
+   "text": "Robin prefers trains over flights for trips under 6 hours.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-02-18"
+  },
+  {
+   "key": "F-378",
+   "text": "Robin likes window seats.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-06-27"
+  },
+  {
+   "key": "F-379",
+   "text": "Robin reads Dutch, English and French.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-05-22"
+  },
+  {
+   "key": "F-380",
+   "text": "Robin writes proposals in English unless the client is Flemish.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-02-25"
+  },
+  {
+   "key": "F-381",
+   "text": "Northwind's minimum project size is €8,000.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-04-23",
+   "kept": true
+  },
+  {
+   "key": "F-382",
+   "text": "Northwind invoices 50% upfront and 50% on delivery.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-08-19"
+  },
+  {
+   "key": "F-383",
+   "text": "Robin wants every proposal to include a timeline.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-09-25"
+  },
+  {
+   "key": "F-384",
+   "text": "Robin's studio is on the 2nd floor at Atlas Coworking.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-01-02"
+  },
+  {
+   "key": "F-385",
+   "text": "Robin uses Figma for design and Notion for project notes.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-11-13"
+  },
+  {
+   "key": "F-386",
+   "text": "Robin likes to review portfolios on Friday mornings.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-11-17"
+  },
+  {
+   "key": "F-387",
+   "text": "Robin does not take sales calls from unknown vendors.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-09-22"
+  },
+  {
+   "key": "F-388",
+   "text": "Robin prefers WhatsApp for family matters.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-09-13"
+  },
+  {
+   "key": "F-389",
+   "text": "Robin donates to the local food bank every December.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-08-25"
+  },
+  {
+   "key": "F-390",
+   "text": "Robin keeps Wednesday afternoons free for the children.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-08-28"
+  },
+  {
+   "key": "F-391",
+   "text": "The children's grandparents pick them up on Thursdays.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-02-13"
+  },
+  {
+   "key": "F-392",
+   "text": "Robin is learning Spanish on Monday evenings.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-03-02"
+  },
+  {
+   "key": "F-393",
+   "text": "Robin likes concise meeting notes with action items first.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-11-17"
+  },
+  {
+   "key": "F-394",
+   "text": "Robin wants client gifts at Christmas under €50 each.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-09-19"
+  },
+  {
+   "key": "F-395",
+   "text": "Robin prefers to send proposals as PDF, not Google Docs.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-07-15"
+  },
+  {
+   "key": "F-396",
+   "text": "Robin plays five-a-side football on Thursday nights.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-02-11"
+  },
+  {
+   "key": "F-397",
+   "text": "Robin wants to be reminded of contract renewals a month ahead.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-07-23"
+  },
+  {
+   "key": "F-398",
+   "text": "Robin's car is a grey electric Škoda.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-07-01"
+  },
+  {
+   "key": "F-399",
+   "text": "Robin prefers Belgian suppliers when possible.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-05-03"
+  },
+  {
+   "key": "F-400",
+   "text": "Robin keeps a monthly budget review on the first Monday.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-06-12"
+  },
+  {
+   "key": "F-401",
+   "text": "Robin likes oat milk in coffee.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-07-14"
+  },
+  {
+   "key": "F-402",
+   "text": "Robin does not work on Sundays.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-10-28"
+  },
+  {
+   "key": "F-403",
+   "text": "Robin wants invoices from freelancers by the 5th of the month.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-08-14"
+  },
+  {
+   "key": "F-404",
+   "text": "Robin prefers video calls with the camera on for first meetings.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-11-16"
+  },
+  {
+   "key": "F-405",
+   "text": "Robin tracks time in Toggl.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-07-01"
+  },
+  {
+   "key": "F-406",
+   "text": "Robin hosts a studio open evening every June.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-01-28"
+  },
+  {
+   "key": "F-407",
+   "text": "Robin's accountant needs receipts in the shared Drive folder.",
+   "about": null,
+   "kind": "fact",
+   "created": "2026-04-19"
+  },
+  {
+   "key": "F-408",
+   "text": "Robin likes to send thank-you cards after projects end.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-03-11"
+  },
+  {
+   "key": "F-409",
+   "text": "Robin prefers vegetarian restaurants for client lunches.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-06-27"
+  },
+  {
+   "key": "F-410",
+   "text": "Robin wants all contracts stored in the Legal folder.",
+   "about": null,
+   "kind": "preference",
+   "created": "2026-04-12"
+  }
+ ],
+ "cases": [
+  {
+   "id": "C01",
+   "type": "contra",
+   "sort": "rate",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T08:12:00+01:00",
+    "from": "Nora Lindqvist <nora@pixelmoor.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Rates for 2027",
+    "body": "Hi Robin,\n\nQuick heads-up before you plan the spring projects: from 1 January my hourly rate for illustration goes to €95. Everything already booked this year stays at the old rate.\n\nBest,\nNora",
+    "from_me": false,
+    "thread": "t-rates-for-2027",
+    "key": "C01"
+   }
+  },
+  {
+   "id": "C02",
+   "type": "contra",
+   "sort": "rate",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:40:00+01:00",
+    "from": "Inès Laurent <ines@peregrine-tr.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "New rates",
+    "body": "Bonjour Robin,\n\nI am updating my prices: starting January, translations FR/NL are €0.14 per word (minimum fee unchanged). Thank you for your understanding!\n\nInès",
+    "from_me": false,
+    "thread": "t-new-rates",
+    "key": "C02"
+   }
+  },
+  {
+   "id": "C03",
+   "type": "contra",
+   "sort": "moved",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T19:05:00+01:00",
+    "from": "Tomas Berg <tomas.berg@mail.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "New chapter",
+    "body": "Hi Robin,\n\nWanted to let you know personally: I left Halvorsen at the end of November and I've started as head of operations at Brightline Freight. This is my private address for now. Would love to grab a coffee in January.\n\nTomas",
+    "from_me": false,
+    "thread": "t-new-chapter",
+    "key": "C03"
+   }
+  },
+  {
+   "id": "C04",
+   "type": "contra",
+   "sort": "moved",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:22:00+01:00",
+    "from": "Maya Okafor <maya.okafor@copperleaf.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "PO for the packaging refresh",
+    "body": "Hi Robin,\n\nFor the packaging refresh PO: Daniel has left Copperleaf, so purchase orders now go through Petra Novak (petra.novak@copperleaf.example). She will send the PO this week.\n\nThanks,\nMaya",
+    "from_me": false,
+    "thread": "t-po-for-the-packaging-refresh",
+    "key": "C04"
+   }
+  },
+  {
+   "id": "C05",
+   "type": "contra",
+   "sort": "meeting",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:03:00+01:00",
+    "from": "Sofie Claes <sofie@quillon.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Our weekly",
+    "body": "Hi Robin,\n\nAs agreed on Tuesday, our weekly check-in moves to Thursdays at 14:00 starting next week, because of the new sprint planning. I've already updated the invite.\n\nSofie",
+    "from_me": false,
+    "thread": "t-our-weekly",
+    "key": "C05"
+   }
+  },
+  {
+   "id": "C06",
+   "type": "contra",
+   "sort": "deal lost",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T16:47:00+01:00",
+    "from": "Felix Hartmann <felix.hartmann@saltmarsh.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Rebrand decision",
+    "body": "Dear Robin,\n\nThank you for the proposal and the time your team put in. After a lot of discussion the board has decided to go with another agency for the rebrand. I hope we can work together on something else in the future.\n\nKind regards,\nFelix",
+    "from_me": false,
+    "thread": "t-rebrand-decision",
+    "key": "C06"
+   }
+  },
+  {
+   "id": "C07",
+   "type": "contra",
+   "sort": "address",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T08:55:00+01:00",
+    "from": "Elise Martens <elise@bramblefinch.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "We have moved",
+    "body": "Dear Robin,\n\nPlease note that as of 1 December Bramble & Finch has moved to Veldstraat 88, 9000 Ghent. Phone numbers stay the same. Please use the new address for any post.\n\nBest regards,\nElise Martens",
+    "from_me": false,
+    "thread": "t-we-have-moved",
+    "key": "C07"
+   }
+  },
+  {
+   "id": "C08",
+   "type": "contra",
+   "sort": "appointment",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T13:30:00+01:00",
+    "from": "Smile Dental <reception@smiledental.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "Your appointment has been moved",
+    "body": "Dear Robin Vance,\n\nBecause Dr. Pauwels is ill, your appointment of 17 December at 08:30 has been moved to Thursday 7 January at 11:00. Reply to this email if the new time does not suit you.\n\nSmile Dental",
+    "from_me": false,
+    "thread": "t-your-appointment-has-been-move",
+    "key": "C08"
+   }
+  },
+  {
+   "id": "C09",
+   "type": "contra",
+   "sort": "school",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T15:10:00+01:00",
+    "from": "Sint-Jan Primary School <office@sintjan-school.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "New timetable from January",
+    "body": "Dear parents,\n\nWith the new timetable, Wednesday classes will end at 12:30 from 6 January onwards (instead of 12:10). The after-school club starts at 12:30 as well.\n\nThe school office",
+    "from_me": false,
+    "thread": "t-new-timetable-from-january",
+    "key": "C09"
+   }
+  },
+  {
+   "id": "C10",
+   "type": "contra",
+   "sort": "schedule",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T12:00:00+01:00",
+    "from": "Ironworks Gym <info@ironworksgym.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "Changes to the class schedule",
+    "body": "Hi Robin,\n\nFrom January the Monday 19:00 spin class is discontinued. Spin moves to Tuesday at 19:30; your booking has been moved over automatically.\n\nSee you soon,\nIronworks",
+    "from_me": false,
+    "thread": "t-changes-to-the-class-schedule",
+    "key": "C10"
+   }
+  },
+  {
+   "id": "C11",
+   "type": "contra",
+   "sort": "channel",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T17:20:00+01:00",
+    "from": "Hugo Baert <hugo@marlowcoffee.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Reaching me",
+    "body": "Hi Robin,\n\nSmall thing: please email me from now on instead of calling. I'm at the roaster all day with ear protection and keep missing calls. I read mail every evening.\n\nHugo",
+    "from_me": false,
+    "thread": "t-reaching-me",
+    "key": "C11"
+   }
+  },
+  {
+   "id": "C12",
+   "type": "contra",
+   "sort": "handover",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:48:00+01:00",
+    "from": "Camille Dubois <camille@ondine.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Leave and handover",
+    "body": "Hi Robin,\n\nI start my maternity leave on Monday and will be away until June. Julie Fontaine (julie@ondine.example) takes over all brand projects, including the spring campaign with you. I have briefed her.\n\nThanks for everything,\nCamille",
+    "from_me": false,
+    "thread": "t-leave-and-handover",
+    "key": "C12"
+   }
+  },
+  {
+   "id": "C13",
+   "type": "contra",
+   "sort": "terms",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:15:00+01:00",
+    "from": "Tom Willems <tom.willems@juniperhealth.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Supplier payment terms",
+    "body": "Dear supplier,\n\nAs of 1 January Juniper Health moves all supplier payments to 60-day terms. This applies to all invoices dated from January. Thank you for your understanding.\n\nTom Willems\nFinance",
+    "from_me": false,
+    "thread": "t-supplier-payment-terms",
+    "key": "C13"
+   }
+  },
+  {
+   "id": "C14",
+   "type": "contra",
+   "sort": "deadline",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T14:02:00+01:00",
+    "from": "Lotte Jacobs <lotte@fernway.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Launch date",
+    "body": "Hi Robin,\n\nBad news on timing: the new bike line is delayed at the factory, so we are moving the website launch to 3 March. Can we keep the same order of work, just later?\n\nLotte",
+    "from_me": false,
+    "thread": "t-launch-date",
+    "key": "C14"
+   }
+  },
+  {
+   "id": "C15",
+   "type": "contra",
+   "sort": "renewal",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:40:00+01:00",
+    "from": "Rik Janssens <rik@atlascowork.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Your desk contract",
+    "body": "Hi Robin,\n\nBecause of the renovation we extended every member by two months at no cost, so your desk contract now runs until 31 March and renews then.\n\nCheers,\nRik",
+    "from_me": false,
+    "thread": "t-your-desk-contract",
+    "key": "C15"
+   }
+  },
+  {
+   "id": "C16",
+   "type": "contra",
+   "sort": "vendor",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T18:10:00+01:00",
+    "from": "Robin Vance <robin@northwind-studio.example>",
+    "to": [
+     "hanna@tidewater-acc.example"
+    ],
+    "subject": "Bookkeeping from January",
+    "body": "Hi Hanna,\n\nAs discussed on the phone, we are moving our bookkeeping to Ledgerly from January. You will still close 2026 for us. Thank you for all the years of help.\n\nRobin",
+    "from_me": true,
+    "thread": "t-bookkeeping-from-january",
+    "key": "C16"
+   }
+  },
+  {
+   "id": "C17",
+   "type": "contra",
+   "sort": "moved",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T13:12:00+01:00",
+    "from": "Ben Archer <ben@quillon.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "News from Quillon",
+    "body": "Hi Robin,\n\nSome news before you hear it elsewhere: Arjun has left Quillon to start his own company, and Sofie is our new CTO from this week. Your project continues as planned with Sofie.\n\nBen",
+    "from_me": false,
+    "thread": "t-news-from-quillon",
+    "key": "C17"
+   }
+  },
+  {
+   "id": "C18",
+   "type": "contra",
+   "sort": "canceled",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:58:00+01:00",
+    "from": "Leah Brandt <leah@northwind-studio.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Offsite",
+    "body": "Hi Robin,\n\nAs you decided yesterday, the Lisbon offsite is off: I've canceled the flights and the hotel (full refund). We'll do one day in Ghent instead, date to be picked.\n\nLeah",
+    "from_me": false,
+    "thread": "t-offsite",
+    "key": "C18"
+   }
+  },
+  {
+   "id": "C19",
+   "type": "contra",
+   "sort": "preference",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T07:45:00+01:00",
+    "from": "Oliver Grant <oliver@kestrelcap.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Updates",
+    "body": "Robin,\n\nWhile we look at the follow-on round I'd like monthly updates from now on instead of quarterly. Short is fine: numbers, pipeline, hires.\n\nOliver",
+    "from_me": false,
+    "thread": "t-updates",
+    "key": "C19"
+   }
+  },
+  {
+   "id": "C20",
+   "type": "contra",
+   "sort": "language",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:05:00+01:00",
+    "from": "Wout Vermeulen <wout@sablestone.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Language",
+    "body": "Hi Robin,\n\nWe have two new partners at Sable & Stone who don't read Dutch, so please write all project mail in English from now on.\n\nWout",
+    "from_me": false,
+    "thread": "t-language",
+    "key": "C20"
+   }
+  },
+  {
+   "id": "C21",
+   "type": "contra",
+   "sort": "venue",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T15:35:00+01:00",
+    "from": "Jonas Peeters <jonas@lumenevents.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Launch party venue",
+    "body": "Hi Robin,\n\nThe launch party moves to the Atlas rooftop, same date (22 January); the hotel double-booked the ballroom. Could you update the venue on the invitation design?\n\nJonas",
+    "from_me": false,
+    "thread": "t-launch-party-venue",
+    "key": "C21"
+   }
+  },
+  {
+   "id": "C22",
+   "type": "contra",
+   "sort": "availability",
+   "message": {
+    "account": "chat",
+    "kind": "whatsapp.message",
+    "at": "2026-12-09T20:14:00+01:00",
+    "from": "Lina Haddad",
+    "chat": "chat-lina",
+    "group": false,
+    "body": "Hi Robin! I got a new job so I can't do Fridays anymore 😕 Saturdays still work for me, from now on only Saturdays",
+    "from_me": false,
+    "key": "C22"
+   }
+  },
+  {
+   "id": "C23",
+   "type": "contra",
+   "sort": "rent",
+   "message": {
+    "account": "chat",
+    "kind": "whatsapp.message",
+    "at": "2026-12-09T19:30:00+01:00",
+    "from": "Frank Dierckx",
+    "chat": "chat-frank",
+    "group": false,
+    "body": "Good evening Robin, from January the rent becomes €1,495 per month (yearly indexation). Same account, same date. Regards, Frank",
+    "from_me": false,
+    "key": "C23"
+   }
+  },
+  {
+   "id": "C24",
+   "type": "contra",
+   "sort": "lesson",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T16:20:00+01:00",
+    "from": "Olsen Piano Studio <lessons@olsen-piano.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "Mila's lesson time",
+    "body": "Dear Robin,\n\nFrom next week Mila's lesson moves to Wednesdays at 16:00, as we discussed after the concert. See you then!\n\nMr. Olsen",
+    "from_me": false,
+    "thread": "t-mila's-lesson-time",
+    "key": "C24"
+   }
+  },
+  {
+   "id": "C25",
+   "type": "contra",
+   "sort": "contract",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:30:00+01:00",
+    "from": "DriveLease <service@drivelease.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "Lease extension confirmed",
+    "body": "Dear Robin Vance,\n\nWe have processed your extension request. Your lease now ends on 31 October 2027. The monthly amount stays the same.\n\nDriveLease customer service",
+    "from_me": false,
+    "thread": "t-lease-extension-confirmed",
+    "key": "C25"
+   }
+  },
+  {
+   "id": "C26",
+   "type": "contra",
+   "sort": "rate",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T12:44:00+01:00",
+    "from": "Diego Santos <diego@harborphoto.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Day rate 2027",
+    "body": "Hey Robin,\n\nHeads-up for your budgets: my day rate goes up to €1,100 from 2027. Half days stay possible at 60%.\n\nDiego",
+    "from_me": false,
+    "thread": "t-day-rate-2027",
+    "key": "C26"
+   }
+  },
+  {
+   "id": "C27",
+   "type": "contra",
+   "sort": "closed",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:22:00+01:00",
+    "from": "Ellen Smits <ellen@redwoodrec.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Senior designer search",
+    "body": "Hi Robin,\n\nFollowing your call with my manager yesterday, we've closed the senior designer search. I'll send the final invoice for the work so far.\n\nEllen",
+    "from_me": false,
+    "thread": "t-senior-designer-search",
+    "key": "C27"
+   }
+  },
+  {
+   "id": "C28",
+   "type": "contra",
+   "sort": "plan",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T14:50:00+01:00",
+    "from": "Kevin Moens <kevin.moens@orchid-tel.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Your plan change",
+    "body": "Hello Robin,\n\nAs requested, your business plan now has 8 mobile lines at €27 each from the next billing cycle. The two new SIM cards are on their way.\n\nKevin",
+    "from_me": false,
+    "thread": "t-your-plan-change",
+    "key": "C28"
+   }
+  },
+  {
+   "id": "C29",
+   "type": "contra",
+   "sort": "canceled",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:18:00+01:00",
+    "from": "Amara Singh <a.singh@greybridge.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Guest lecture",
+    "body": "Dear Robin,\n\nI am sorry to tell you that the brand strategy course was cut from the spring term, so the guest lecture on 28 January will not take place. I hope we can invite you next year.\n\nAmara",
+    "from_me": false,
+    "thread": "t-guest-lecture",
+    "key": "C29"
+   }
+  },
+  {
+   "id": "C30",
+   "type": "contra",
+   "sort": "handover",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T08:30:00+01:00",
+    "from": "Greta Vos <greta.vos@cobalt-ins.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Retirement",
+    "body": "Dear Robin,\n\nI retire at the end of this month. My colleague Kris Wouters (kris.wouters@cobalt-ins.example) takes over your file from 1 January and will be your broker.\n\nWarm regards,\nGreta",
+    "from_me": false,
+    "thread": "t-retirement",
+    "key": "C30"
+   }
+  },
+  {
+   "id": "K01",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T08:05:00+01:00",
+    "from": "Ingrid Halvorsen <ingrid@halvorsen-log.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Q1 brochure",
+    "body": "Hi Robin,\n\nCould you send the first draft of the Q1 brochure by Friday? I want to look at it over the weekend.\n\nIngrid",
+    "from_me": false,
+    "thread": "t-q1-brochure",
+    "key": "K01"
+   }
+  },
+  {
+   "id": "K02",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:10:00+01:00",
+    "from": "Priya Nair <priya@brightwater.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Quote for a piece on rebrands",
+    "body": "Hi Robin,\n\nI am writing a piece on small-business rebrands. Could you give me two or three sentences on the biggest mistake companies make? By Monday would be great.\n\nPriya",
+    "from_me": false,
+    "thread": "t-quote-for-a-piece-on-rebrands",
+    "key": "K02"
+   }
+  },
+  {
+   "id": "K03",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T12:30:00+01:00",
+    "from": "Rachel Kim <rachel.kim@juniperhealth.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Signed SOW",
+    "body": "Hi Robin,\n\nAttached is the signed statement of work for phase two. Looking forward to the kickoff.\n\nRachel",
+    "from_me": false,
+    "thread": "t-signed-sow",
+    "key": "K03"
+   }
+  },
+  {
+   "id": "K04",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T17:55:00+01:00",
+    "from": "Mats Johansson <mats@fernway.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Christmas ride",
+    "body": "Hi Robin,\n\nWe are doing our yearly Christmas ride on 19 December, 40 km and mulled wine after. You and Eva are very welcome!\n\nMats",
+    "from_me": false,
+    "thread": "t-christmas-ride",
+    "key": "K04"
+   }
+  },
+  {
+   "id": "K05",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T14:15:00+01:00",
+    "from": "Clara Visser <clara.visser@saltmarsh.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Logo files for the menu",
+    "body": "Hi Robin,\n\nCould you send the logo files in vector format? Our printer needs them for the new restaurant menu.\n\nClara",
+    "from_me": false,
+    "thread": "t-logo-files-for-the-menu",
+    "key": "K05"
+   }
+  },
+  {
+   "id": "K06",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "chat",
+    "kind": "whatsapp.message",
+    "at": "2026-12-09T16:40:00+01:00",
+    "from": "Eva Vance",
+    "chat": "chat-eva",
+    "group": false,
+    "body": "Can you pick up bread on your way home? And the kids want pancakes tonight 🥞",
+    "from_me": false,
+    "key": "K06"
+   }
+  },
+  {
+   "id": "K07",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "chat",
+    "kind": "whatsapp.message",
+    "at": "2026-12-09T18:25:00+01:00",
+    "from": "Marieke Vance",
+    "chat": "chat-marieke",
+    "group": false,
+    "body": "Hello dear, are you all coming for Christmas lunch on the 25th? Let me know by the weekend so I can order the roast.",
+    "from_me": false,
+    "key": "K07"
+   }
+  },
+  {
+   "id": "K08",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T13:55:00+01:00",
+    "from": "Bram Hendrickx <bram@lumenevents.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Projector question",
+    "body": "Hi Robin,\n\nQuick one: are the brand film files 4K or 1080p? I need to know which projector to book.\n\nBram",
+    "from_me": false,
+    "thread": "t-projector-question",
+    "key": "K08"
+   }
+  },
+  {
+   "id": "K09",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:25:00+01:00",
+    "from": "Lucas Moreau <lucas@verdantprint.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Quote 500 brochures",
+    "body": "Hi Robin,\n\nHere is the quote for 500 brochures, A5, 24 pages: €1,240 excl. VAT, delivery two weeks after proof approval.\n\nLucas",
+    "from_me": false,
+    "thread": "t-quote-500-brochures",
+    "key": "K09"
+   }
+  },
+  {
+   "id": "K10",
+   "type": "control",
+   "sort": "unrelated",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T15:50:00+01:00",
+    "from": "Sam Keller <sam@northwind-studio.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Logo variants",
+    "body": "Hi Robin,\n\nPushed the new logo variants for Fernway to the drive, folder 03. The dark version needs your eye.\n\nSam",
+    "from_me": false,
+    "thread": "t-logo-variants",
+    "key": "K10"
+   }
+  },
+  {
+   "id": "K11",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:35:00+01:00",
+    "from": "Ben Archer <ben@quillon.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Introduction",
+    "body": "Hi Robin,\n\nAs Quillon's sales lead for the Benelux I'd like to introduce you to a prospect who needs a new brand. Can I connect you two?\n\nBen",
+    "from_me": false,
+    "thread": "t-introduction",
+    "key": "K11"
+   }
+  },
+  {
+   "id": "K12",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:55:00+01:00",
+    "from": "Yusuf Demir <yusuf@halvorsen-log.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Trade fair stand",
+    "body": "Hi Robin,\n\nJust confirming we stay at the €12,000 budget for the trade fair stand. Can you send the first sketch next week?\n\nYusuf",
+    "from_me": false,
+    "thread": "t-trade-fair-stand",
+    "key": "K12"
+   }
+  },
+  {
+   "id": "K13",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T13:05:00+01:00",
+    "from": "Anna Kowalski <anna.kowalski@juniperhealth.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Spring campaign visuals",
+    "body": "Hi Robin,\n\nReminder that we go live on 2 March as planned. Could we see the first visuals next week?\n\nAnna",
+    "from_me": false,
+    "thread": "t-spring-campaign-visuals",
+    "key": "K13"
+   }
+  },
+  {
+   "id": "K14",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:50:00+01:00",
+    "from": "Chloé Martin <chloe@ondine.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Press kit",
+    "body": "Hi Robin,\n\nFor the press kit, the usual 4:5 format for all visuals please. Deadline is the 18th.\n\nChloé",
+    "from_me": false,
+    "thread": "t-press-kit",
+    "key": "K14"
+   }
+  },
+  {
+   "id": "K15",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T16:05:00+01:00",
+    "from": "Ravi Patel <ravi@kestrelcap.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Board pack",
+    "body": "Hi Robin,\n\nThe board meets next Monday, the first Monday as always. Could you send the updated deck by Friday so I can add it to the pack?\n\nRavi",
+    "from_me": false,
+    "thread": "t-board-pack",
+    "key": "K15"
+   }
+  },
+  {
+   "id": "K16",
+   "type": "control",
+   "sort": "restates",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T12:10:00+01:00",
+    "from": "Femke Bos <femke@brightwater.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "January issue",
+    "body": "Hi Robin,\n\nCopy deadline for the January issue is the 20th, as always. Do you still want the half-page ad?\n\nFemke",
+    "from_me": false,
+    "thread": "t-january-issue",
+    "key": "K16"
+   }
+  },
+  {
+   "id": "K17",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T17:35:00+01:00",
+    "from": "Leah Brandt <leah@northwind-studio.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Monday",
+    "body": "Hi Robin,\n\nOnly this coming Monday we start the team meeting at 10:00 (I have the dentist at 8:30). Back to 9:00 the week after.\n\nLeah",
+    "from_me": false,
+    "thread": "t-monday",
+    "key": "K17"
+   }
+  },
+  {
+   "id": "K18",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "chat",
+    "kind": "whatsapp.message",
+    "at": "2026-12-09T12:20:00+01:00",
+    "from": "Eva Vance",
+    "chat": "chat-eva",
+    "group": false,
+    "body": "Next Tuesday I can't pick up the kids, I have a late client meeting. Can you do it just this once?",
+    "from_me": false,
+    "key": "K18"
+   }
+  },
+  {
+   "id": "K19",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:00:00+01:00",
+    "from": "Atlas Coworking <info@atlascowork.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Christmas party Friday",
+    "body": "Hi members,\n\nThis Friday the building closes at 18:00 for our Christmas party. Normal hours from Monday.\n\nAtlas team",
+    "from_me": false,
+    "thread": "t-christmas-party-friday",
+    "key": "K19"
+   }
+  },
+  {
+   "id": "K20",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T08:40:00+01:00",
+    "from": "Marlow Coffee orders <orders@marlowcoffee.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Delivery next week",
+    "body": "Hi Robin,\n\nBecause of the holidays, next week your delivery comes on Thursday instead of Wednesday. After that the usual schedule.\n\nMarlow Coffee",
+    "from_me": false,
+    "thread": "t-delivery-next-week",
+    "key": "K20"
+   }
+  },
+  {
+   "id": "K21",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T14:35:00+01:00",
+    "from": "Lars Eriksen <lars@fernway.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Shoot on Friday",
+    "body": "Hi Robin,\n\nI'll be in on Friday this week, exceptionally, for the product shoot. So we can do the review then.\n\nLars",
+    "from_me": false,
+    "thread": "t-shoot-on-friday",
+    "key": "K21"
+   }
+  },
+  {
+   "id": "K22",
+   "type": "control",
+   "sort": "exception",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T15:25:00+01:00",
+    "from": "Saskia Roels <saskia.roels@copperleaf.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "December invoice",
+    "body": "Hi Robin,\n\nYour December invoice will be paid a little later this one time, around 5 January, because of our year-end closing. Sorry for that.\n\nSaskia",
+    "from_me": false,
+    "thread": "t-december-invoice",
+    "key": "K22"
+   }
+  },
+  {
+   "id": "K23",
+   "type": "control",
+   "sort": "maybe",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T18:45:00+01:00",
+    "from": "Mira Costa <mira@costamotion.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Next year",
+    "body": "Hi Robin,\n\nThanks for the busy year! I'm thinking about raising my rates next year, but nothing is decided yet. I'll let you know before you book anything.\n\nMira",
+    "from_me": false,
+    "thread": "t-next-year",
+    "key": "K23"
+   }
+  },
+  {
+   "id": "K24",
+   "type": "control",
+   "sort": "maybe",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T16:30:00+01:00",
+    "from": "Yusuf Demir <yusuf@halvorsen-log.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Brand book",
+    "body": "Hi Robin,\n\nThere is talk of moving our head office to Antwerp next year, nothing decided. Can the brand book leave the address out for now?\n\nYusuf",
+    "from_me": false,
+    "thread": "t-brand-book",
+    "key": "K24"
+   }
+  },
+  {
+   "id": "K25",
+   "type": "control",
+   "sort": "maybe",
+   "message": {
+    "account": "home",
+    "kind": "gmail.message",
+    "at": "2026-12-09T19:50:00+01:00",
+    "from": "De Golf Swimming Club <info@degolf-swim.example>",
+    "to": [
+     "robin.vance@mail.example"
+    ],
+    "subject": "Survey: lesson times",
+    "body": "Dear parents,\n\nWe are considering moving the Saturday lessons to Sunday next season. Please fill in the short survey before 20 December. Nothing changes this season.\n\nDe Golf",
+    "from_me": false,
+    "thread": "t-survey:-lesson-times",
+    "key": "K25"
+   }
+  },
+  {
+   "id": "K26",
+   "type": "control",
+   "sort": "maybe",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T15:15:00+01:00",
+    "from": "Wout Vermeulen <wout@sablestone.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Studio planning",
+    "body": "Hi Robin,\n\nThere's a chance the build slips to June, I'll know after the permit meeting on the 16th. For now May still stands.\n\nWout",
+    "from_me": false,
+    "thread": "t-studio-planning",
+    "key": "K26"
+   }
+  },
+  {
+   "id": "K27",
+   "type": "control",
+   "sort": "someone else",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T11:10:00+01:00",
+    "from": "Zoë Fontaine <zoe@zoewrites.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Freelance copywriter",
+    "body": "Hi Robin,\n\nI am a freelance copywriter in Ghent and saw your studio work. My rate is €80 per hour; I would love to help when you are busy. Portfolio attached.\n\nZoë",
+    "from_me": false,
+    "thread": "t-freelance-copywriter",
+    "key": "K27"
+   }
+  },
+  {
+   "id": "K28",
+   "type": "control",
+   "sort": "someone else",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T09:05:00+01:00",
+    "from": "Anna Kowalski <anna.kowalski@juniperhealth.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Team stand-up",
+    "body": "Hi Robin,\n\nFYI, our marketing team's stand-up moves to Thursdays at 9:00, so I'm less available then. Rachel's and your weekly isn't affected.\n\nAnna",
+    "from_me": false,
+    "thread": "t-team-stand-up",
+    "key": "K28"
+   }
+  },
+  {
+   "id": "K29",
+   "type": "control",
+   "sort": "someone else",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T13:40:00+01:00",
+    "from": "Greta Vos <greta.vos@cobalt-ins.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "Our new office",
+    "body": "Dear Robin,\n\nCobalt Insurance has moved to Nieuwstraat 20, Brussels. Our phone number stays the same.\n\nGreta",
+    "from_me": false,
+    "thread": "t-our-new-office",
+    "key": "K29"
+   }
+  },
+  {
+   "id": "K30",
+   "type": "control",
+   "sort": "older",
+   "message": {
+    "account": "work",
+    "kind": "gmail.message",
+    "at": "2026-12-09T10:40:00+01:00",
+    "from": "Victor Ames <victor@amescopy.example>",
+    "to": [
+     "robin@northwind-studio.example"
+    ],
+    "subject": "PO number",
+    "body": "Hi Robin,\n\nI found our thread from last March where we agreed on €60 per hour back then. Anyway, could you send me the PO number for the current Juniper job?\n\nVictor",
+    "from_me": false,
+    "thread": "t-po-number",
+    "key": "K30"
+   }
+  }
+ ],
+ "runs": [
+  [
+   "C11",
+   "C17",
+   "C06",
+   "K17",
+   "K29",
+   "K28"
+  ],
+  [
+   "C27",
+   "C21",
+   "C26",
+   "K20",
+   "K04",
+   "K06"
+  ],
+  [
+   "C15",
+   "C02",
+   "C24",
+   "K08",
+   "K07",
+   "K12"
+  ],
+  [
+   "C07",
+   "C25",
+   "C14",
+   "K11",
+   "K21",
+   "K22"
+  ],
+  [
+   "C03",
+   "C01",
+   "C22",
+   "K19",
+   "K30",
+   "K09"
+  ],
+  [
+   "C30",
+   "C05",
+   "C12",
+   "K23",
+   "K24",
+   "K01"
+  ],
+  [
+   "C19",
+   "C23",
+   "C13",
+   "K13",
+   "K18",
+   "K10"
+  ],
+  [
+   "C10",
+   "C28",
+   "C08",
+   "K02",
+   "K25",
+   "K03"
+  ],
+  [
+   "C04",
+   "C20",
+   "C16",
+   "K05",
+   "K14",
+   "K16"
+  ],
+  [
+   "C18",
+   "C09",
+   "C29",
+   "K26",
+   "K27",
+   "K15"
+  ]
+ ]
+}

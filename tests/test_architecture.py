@@ -365,7 +365,8 @@ OTHER_WRITERS = {
     'events': {'sandbox/load.py', 'work_removal.py'},
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
-    'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py'},
+    'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py',
+              'evals/review-contradictions/run.py'},  # the eval's made-up Machine: a year of saved facts, each from its own day
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},

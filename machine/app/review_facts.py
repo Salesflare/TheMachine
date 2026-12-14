@@ -7,7 +7,10 @@ cap the list used to be cut in one order, so the same facts missed every review.
   project they are tied to, fact_about), which hold for any batch and so are close to none in particular, and the
   ones the owner wrote or brought back themselves (kept_at). At most STANDING_SHARE of the cap; when they are more
   than that, the ones said or used most lately, as the old cut chose, and the others go with the rest.
-- The rest (the facts about someone or something) is picked for the batch: first the ones about a person,
+- The rest (the facts about someone or something) is picked for the batch: first each waiting signal's nearest fact
+  by plain cosine (NEAREST or more, in up to NEAREST_SHARE of the room), the one a new message most likely makes
+  outdated: an old event weighed down by its age, or a fact about someone the message only names, lost out to the
+  facts about the batch's people before (evals/review-contradictions). Then the ones about a person,
   organization or project that a waiting signal is with (fact_about, graph_events), then the ones closest in meaning
   to the signals that wait for this review, from the vectors already stored for facts and signals (no embedding
   call, no model call). Without meaning search, or before any vector is there, the ones said or used most lately
@@ -33,6 +36,8 @@ from timeutil import now
 LIMIT = 3000          # the review's fact cap in characters, as Store.facts_text has it
 STANDING_SHARE = 0.5  # of the cap, at most, for the standing facts
 TURN_SHARE = 0.2      # of the picked part's room, for the facts whose turn it is
+NEAREST = 0.45        # cosine of a fact to one waiting signal to go in as its nearest (retained_facts.FLOOR's "close")
+NEAREST_SHARE = 0.5   # of the picked part's room left after the turns, at most, for the signals' nearest facts
 BATCH_SIGNALS = 120   # waiting signals read from each end (newest, and waiting longest), as a review's batch is made
 BATCH_HEAD = ('{more} the owner told you earlier (true unless newer evidence says otherwise; ' + FACTS_YOU
               + '). These fit this batch best; there are others, not shown this time:')
@@ -59,12 +64,13 @@ def cut_size(store, facts, limit):
     return len(store.facts_block(out, True)) + 2
 
 
-def pick(facts, limit, standing_ids=(), scores=None, seen=None, floor=FACTS_FLOOR, due=()):
+def pick(facts, limit, standing_ids=(), scores=None, seen=None, floor=FACTS_FLOOR, due=(), nearest=()):
     """(standing, picked, how) for a list that doesn't fit limit characters. standing: the standing facts, in id
     order. picked: the rest that fits, in id order. how: {fact id: 'about', 'closeness', 'recency' or 'rotation'}.
     scores: {fact id: closeness to the batch}, or None when meaning can't rank (then the most lately said or used
     lead). seen: {fact id as text: when a review last had it}. due: the ids of the facts about a record that a
-    waiting signal is with, which go before the closest."""
+    waiting signal is with, which go before the closest. nearest: each waiting signal's closest fact (closeness),
+    which goes first of all, in up to NEAREST_SHARE of the room."""
     seen = seen or {}
     standing, size = [], 0
     lately = sorted(facts, key=lambda f: (f['last_use'], f['created_at'], f['id']), reverse=True)
@@ -82,8 +88,9 @@ def pick(facts, limit, standing_ids=(), scores=None, seen=None, floor=FACTS_FLOO
         ranked = sorted((f for f in rest if scores.get(f['id'], 0) >= floor), key=lambda f: -scores[f['id']])
     theirs = sorted((f for f in lately if f['id'] in due and f not in standing), key=lambda f: -(scores or {}).get(f['id'], 0))
     picked, how, used = [], {}, 0
-    for label, queue, most in (('about', theirs, room - reserve), ('recency' if scores is None else 'closeness', ranked, room - reserve),
-                               ('rotation', turns, room)):
+    near = [f for i in nearest for f in rest if f['id'] == i]
+    for label, queue, most in (('closeness', near, int((room - reserve) * NEAREST_SHARE)), ('about', theirs, room - reserve),
+                               ('recency' if scores is None else 'closeness', ranked, room - reserve), ('rotation', turns, room)):
         for f in queue:
             if f['id'] not in how and used + cost(f) <= most:
                 picked.append(f); how[f['id']] = label; used += cost(f)
@@ -111,20 +118,29 @@ def about_waiting(db, signals):
 
 
 def closeness(db, facts, signals, settings, at=None):
-    """{fact id: how close it is to these signals}: its best cosine against any of them, weighed by how much the
-    fact still counts (as a preparation weighs it, Store.facts_for). None when there is nothing to rank by: no
-    signal has a vector, or no fact has one. Stored vectors only."""
+    """({fact id: how close it is to these signals}, nearest). The first: its best cosine against any of them, weighed
+    by how much the fact still counts (as a preparation weighs it, Store.facts_for). nearest: for each signal, in
+    their order, the id of the one fact closest to it by plain cosine, when that is NEAREST or more: the fact a new
+    message most likely changes, which an old event weighed down by its age or the facts about the batch's people
+    would otherwise crowd out. (None, []) when there is nothing to rank by: no signal has a vector, or no fact has
+    one. Stored vectors only."""
     marks = ','.join('?' for _ in signals)
     probes = [embeddings.unpack(r[0]) for r in db.execute(
         'SELECT v.vector FROM events e JOIN event_vectors v ON v.event_id=e.id AND v.version=e.version '
         f'WHERE e.id IN ({marks}) AND v.model=? AND v.dims=?', (*signals, settings.get('model', ''), int(settings.get('dims', 256))))] if signals else []
     key = f"{settings.get('model', '')}:{int(settings.get('dims', 256))}"
     stored = {r[0]: embeddings.unpack(r[1]) for r in db.execute('SELECT fact_id,vector FROM fact_vectors WHERE model=?', (key,))}
-    if not probes or not any(f['id'] in stored for f in facts):
-        return None
+    have = [f for f in facts if f['id'] in stored]
+    if not probes or not have:
+        return None, []
     at = at or now()
-    return {f['id']: max(embeddings.cosine(stored[f['id']], p) for p in probes) * (0.5 + 0.5 * fact_weight(f, at))
-            for f in facts if f['id'] in stored}
+    cosines = {f['id']: [embeddings.cosine(stored[f['id']], p) for p in probes] for f in have}
+    nearest = []
+    for n in range(len(probes)):
+        best = max(cosines, key=lambda i: cosines[i][n])
+        if cosines[best][n] >= NEAREST and best not in nearest:
+            nearest.append(best)
+    return {f['id']: max(cosines[f['id']]) * (0.5 + 0.5 * fact_weight(f, at)) for f in have}, nearest
 
 
 def last_seen(db):
@@ -146,7 +162,7 @@ class ReviewFacts:
                 self.parts = (None, [], {}, {})  # they all fit: the whole list, as before
                 return self.parts
             limit = cut_size(store, facts, self.limit)
-            scores, seen, standing_ids, due = None, {}, set(), set()
+            scores, seen, standing_ids, due, nearest = None, {}, set(), set(), []
             settings = embeddings.settings(self.app.config)
             try:
                 with store.connect() as db:
@@ -157,10 +173,10 @@ class ReviewFacts:
                     signals = waiting(db, [a['id'] for a in self.app.config.get('accounts', [])])
                     due = about_waiting(db, signals)
                     if settings:
-                        scores = closeness(db, facts, signals, settings)
+                        scores, nearest = closeness(db, facts, signals, settings)
             except Exception as error:  # a busy database or a missing table never costs the review its facts
                 LOG.error('review facts error=%s', type(error).__name__)
-            standing, picked, how = pick(facts, limit, standing_ids, scores, seen, due=due)
+            standing, picked, how = pick(facts, limit, standing_ids, scores, seen, due=due, nearest=nearest)
             self.parts = (standing, picked, how, scores or {})
         return self.parts
 
