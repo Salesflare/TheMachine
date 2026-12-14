@@ -22,7 +22,7 @@ Un niveau sert de point de départ. Si vous modifiez ensuite un réglage, le niv
 - **Proposer d’enregistrer les identifiants** désactivé. Les sites où vous êtes connectée restent enregistrés jusqu’à ce que vous appuyiez sur **Oublier tous les identifiants enregistrés**.
 - **Rechercher les contacts pro**, **Proposer de partager des apprentissages** et **Partager ce qu’on demande à l’aide** désactivés.
 - **Vérifier lesquels de mes contacts ont une Machine** et **Laisser les personnes qui ont mon e-mail me trouver** désactivés.
-- **Ce que d’autres Machines peuvent demander à la mienne** réglé sur **Désactivé** : aucun rendez-vous ne peut être planifié avec d’autres Machines. Consultez [Les amis et le Network](friends.md#scheduling-with-other-machines).
+- **Ce que d’autres Machines peuvent demander à la mienne** réglé sur **Désactivé** : aucun rendez-vous ne peut être planifié avec d’autres Machines. Consultez [Amis et Network](friends.md#scheduling-with-other-machines).
 - Dans une Fleet Famille, les disponibilités vous sont soumises avant d’être communiquées. Avec des amis, le contexte des réunions n’est pas communiqué.
 
 Le niveau Prudent conserve votre historique comme le niveau Standard : les informations sur la façon dont votre Machine a effectué son travail restent enregistrées jusqu’à ce que vous supprimiez les éléments concernés, avec la même protection sur le disque.

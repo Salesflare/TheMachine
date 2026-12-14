@@ -97,7 +97,7 @@ Les collègues qui se connectent avec le domaine de leur entreprise voient **Dem
 
 Supprimer une personne de la Fleet la déconnecte de tous les appareils.
 
-Pour rejoindre une Fleet, en créer une ou associer une Machine sur votre propre ordinateur, consultez [Forfaits et facturation](plans-and-billing.md) et [Les amis et le Network](friends.md).
+Pour rejoindre une Fleet, en créer une ou associer une Machine sur votre propre ordinateur, consultez [Forfaits et facturation](plans-and-billing.md) et [Amis et Network](friends.md).
 
 ## Pour les propriétaires et les admins
 
