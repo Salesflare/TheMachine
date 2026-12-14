@@ -26,7 +26,7 @@ Funziona con le app per le attività che hai collegato: [Todoist](todoist.md), [
 
 L'estensione invia solo gli ID delle attività alla tua Machine. Riconosce il link e il vecchio contrassegno nelle note mostrate sulla pagina per nasconderli localmente. Non invia le note né i titoli delle attività di quei siti e conserva solo il collegamento alla tua Machine.
 
-È un'estensione separata da [Cronologia del browser](browser.md) e non richiede l'accesso alla cronologia.
+È un'estensione separata da [Cronologia di navigazione](browser.md) e non richiede l'accesso alla cronologia.
 
 ## Collegala
 

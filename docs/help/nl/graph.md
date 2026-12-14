@@ -9,7 +9,7 @@ translated: 00ee684c14d5ed2f
 ---
 Je Machine maakt op basis van je berichten, meetings en beslissingen een overzicht van met wie je contact hebt en wat er speelt. Je hoeft niets in te stellen en alles blijft op je Machine.
 
-- [Personen](people.md): iedereen met wie je contact hebt, met een samenvatting en tijdlijn per persoon.
+- [Mensen](people.md): iedereen met wie je contact hebt, met een samenvatting en tijdlijn per persoon.
 - [Organisaties](organizations.md): de bedrijven waar ze werken, met hun mensen en projecten.
 - [Projecten](projects.md): wat er speelt, op borden met fases, zoals deals in een CRM.
 
