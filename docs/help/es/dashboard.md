@@ -62,7 +62,7 @@ Cuando se publica una función o mejora importante, una pequeña nota de **Noved
 
 Abre la búsqueda con `⌘K` en un Mac o `Ctrl K` en Windows y Linux, o con el icono de búsqueda en el móvil. Escribe dos letras o más: **Mensajes** muestra los mejores resultados de todo lo que ha leído tu Machine, por significado o por palabras. En el [historial](history.md), los resultados se basan en las palabras.
 
-También puedes hacer una pregunta ahí, como la que aparece cuando la búsqueda está vacía, para obtener una respuesta breve basada en tus mensajes ([Teclado y paleta de comandos](keyboard.md)).
+También puedes hacer una pregunta ahí, como la que aparece cuando la búsqueda está vacía, para obtener una respuesta breve basada en tus mensajes ([El teclado y la paleta de comandos](keyboard.md)).
 
 **Ver todos los resultados** abre la lista completa, de todas las cuentas o de una sola. Cada resultado se abre en un lector, con un enlace a su origen y la opción **Responder** para contestar desde ahí (consulta [Responder desde la cronología](people.md#reply-from-the-timeline)). Si la búsqueda está vacía, aparecen los mensajes más recientes.
 
