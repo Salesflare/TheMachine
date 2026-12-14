@@ -50,12 +50,16 @@ try{
  assert.doesNotMatch(needs,/(^|\n)phone is not connected/,'never the account id');
 
  // 1. A status read that never answers is in flight when the device drops and comes back: the banner goes by itself
- hangStatus=true;await tab.evaluate(()=>refreshWhenReady());await until(tab,()=>refreshes>0,null,'a read in flight');
+ hangStatus=true;await tab.evaluate(()=>{refreshWhenReady();window.hungAt=Date.now()});await until(tab,()=>refreshes>0,null,'a read in flight');
+ // stuck: waiting past NET_SLOW (one just started is left alone, so resume events share one status read)
+ await until(tab,()=>Date.now()-hungAt>NET_SLOW+200,null,'the read is stuck');
  await blip(context,tab);hangStatus=false;
  await until(tab,clear,null,'back online clears Offline though a read was left hanging',20000);
 
  // 2. The same with Try now
- hangStatus=true;await tab.evaluate(()=>refreshWhenReady());await until(tab,()=>refreshes>0,null,'a read in flight');
+ hangStatus=true;await tab.evaluate(()=>{refreshWhenReady();window.hungAt=Date.now()});await until(tab,()=>refreshes>0,null,'a read in flight');
+ // stuck: waiting past NET_SLOW (one just started is left alone, so resume events share one status read)
+ await until(tab,()=>Date.now()-hungAt>NET_SLOW+200,null,'the read is stuck');
  hangStatus=false;await tab.evaluate(()=>{netSet(true);netSet(true);netFailAt=Date.now()-5000;netOutCheck();netPaint()});
  assert.match(await banner(tab),/Offline/,'offline with the read still hanging');
  await tab.evaluate(()=>document.querySelector('#offline-bar [data-net-retry]').click());
@@ -74,6 +78,7 @@ try{
  await context.setOffline(true);await until(tab,()=>netOut,null,'offline shows');
  const w=await tab.evaluate(id=>decideOrWait(id,[{choice:'snooze',until:'2099-01-01T08:00:00Z'}],'snooze'),B);assert.equal(w.waiting,true,'kept on the device while offline');
  await context.setOffline(false);await until(tab,()=>outbox.items[0]?.sending,null,'its send went and hangs');
+ await tab.evaluate(()=>{window.hungAt=Date.now()});await until(tab,()=>Date.now()-hungAt>NET_SLOW+200,null,'the send is stuck');
  hangAction=false;await tab.evaluate(()=>dispatchEvent(new Event('online')));
  await until(tab,()=>!outbox.items.length,null,'the waiting change is sent',20000);
  assert.equal(new Set(decided.slice(before)).size,1,'one decision, its id the same each time it went (saved once)');
