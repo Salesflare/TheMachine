@@ -25,10 +25,10 @@ dashboard's.
 With them, `owner` (owner_dates): two UTC times rounded down to the hour, nothing else.
 - last_used_at: the owner's latest use: the dashboard on screen (in a browser, the phone or desktop app; the page asks
   for its list only while it is visible), a to-do opened, a press or chat message on any surface (Telegram, voice,
-  notification buttons), a draft edited, or a call from one of their connected AIs.
+  notification buttons), a message in their own chat (Telegram or the web chat), a draft edited, or a call from one of their connected AIs.
 - last_todo_handled_at: the latest Do it, Send, Mark done, Not needed or snooze by the owner (or their connected AI),
-  or a draft they edited.
-The dashboard's moment is kept as one milestones row (USED); the rest is read from what the app keeps anyway."""
+  or a draft they edited themselves on the dashboard.
+The dashboard's moment and a message in their own chat are kept as one milestones row (USED, Store.note_used); the rest is read from what the app keeps anyway."""
 from __future__ import annotations
 
 import datetime as dt
@@ -103,7 +103,8 @@ def owner_dates(db, tables):
         handled += latest(f"SELECT max(created_at) FROM decisions WHERE {BY_OWNER} AND choice IN ({','.join('?' * len(HANDLED))})", *HANDLED)
         used += latest(f'SELECT max(created_at) FROM decisions WHERE {BY_OWNER}')
     if 'draft_edits' in tables:
-        handled += latest("SELECT max(created_at) FROM draft_edits WHERE source!='agent'")
+        # their own edit on the dashboard only: not a generated alternative picked, an agent's, or a reply found elsewhere
+        handled += latest("SELECT max(created_at) FROM draft_edits WHERE source='dashboard'")
     if 'milestones' in tables:
         used += latest('SELECT at FROM milestones WHERE name=?', USED)
     if 'ai_connections' in tables:

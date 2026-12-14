@@ -110,6 +110,9 @@ class Activity(unittest.TestCase):
                        "VALUES('e1',?,'r1','r2','email','Private body','secret words','dashboard','2026-10-26T07:15:00+00:00')", ('0' * 16,))
             db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
                        "VALUES('e2',?,'r2','r3','email','Private body','secret words','agent','2026-10-29T14:15:00+00:00')", ('0' * 16,))
+            for n, source in enumerate(('alternative', 'elsewhere', 'fleet-review')):  # not the owner's own edit
+                db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                           "VALUES(?,?,'r3','r4','email','Private body','secret words',?,'2026-10-29T14:20:00+00:00')", (f'x{n}', '0' * 16, source))
         with self.store.connect() as db:
             self.assertEqual(activity.report(db, TZ, NOW)['owner']['last_todo_handled_at'], '2026-10-26T07:00:00+00:00')
         with patch_everywhere(a, 'now', return_value='2026-10-29T14:59:00+00:00'):
@@ -127,6 +130,13 @@ class Activity(unittest.TestCase):
             text = json.dumps(activity.report(db, TZ, NOW)['owner'])
         for secret in ('Sam', 'secret', 'Private', 'c1', '0000000000000000'):
             self.assertNotIn(secret, text)
+
+    def test_a_message_in_their_own_chat_is_a_use(self):
+        app = object.__new__(a.App); app.store = self.store; app.config = {'accounts': []}
+        with patch_everywhere(a, 'now', return_value='2026-10-29T13:45:00+00:00'):
+            app.action('web_chat_said', {'message_id': 'm1', 'text': 'hello'})
+        with self.store.connect() as db:
+            self.assertEqual(activity.report(db, TZ, NOW)['owner'], {'last_used_at': '2026-10-29T13:00:00+00:00', 'last_todo_handled_at': None})
 
     def test_card_chat_counts_an_open_only_from_the_dashboard(self):
         app = object.__new__(a.App); app.store = self.store; app.config = {'accounts': []}
