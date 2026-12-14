@@ -34,8 +34,8 @@ const CHEERS={__proto__:null,
   cheerBit(l,o,'cb-balloon',c[i%c.length],x,-y,(i-3)*6,i*18,1450)}},
  fireworks(l,o,s,c){cheerOrbit(l,o,'cb-spark',[c[0],c[3]],18,s*.22,-24,-s*.15);
   cheerOrbit(l,o,'cb-spark',[c[2],c[4]],18,s*.23,38,s*.18,155)}};
-function cheerPlay(name,last){$('.cheer-layer')?.remove();const l=make('div',{class:'cheer-layer','aria-hidden':'true'}),o=cheerFrom(last);document.body.append(l);
- const draw=CHEERS[name]||CHEERS.confetti,still=tallyStill();
+function cheerPlay(name,last,still){$('.cheer-layer')?.remove();const l=make('div',{class:'cheer-layer','aria-hidden':'true'}),o=cheerFrom(last);document.body.append(l);
+ const draw=CHEERS[name]||CHEERS.confetti;
  l.classList.toggle('cb-still',still);
  if(still&&(draw===CHEERS.confetti||name==='mascot'))cheerCheck(l,o);
  else draw(l,o,Math.min(innerWidth,innerHeight),CHEER_BITS[document.documentElement.dataset.theme]||CHEER_BITS.light);
