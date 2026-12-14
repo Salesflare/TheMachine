@@ -10,10 +10,12 @@ process.env.TZ='Europe/Brussels';  // the browser's zone too: its picker shows t
 // read yet, and the reason when it was taken back or asked for being late. Snooze's own picker is as before afterwards.
 // SHOTS=<folder> writes a screenshot of each. No network beyond this fake server; nothing is sent.
 const dashboard=await dashboardPage(),shots=process.env.SHOTS;
-const now=new Date().toISOString(),MAIL='a1'.repeat(8),LATER='b2'.repeat(8),BACK='c3'.repeat(8),LATE='d4'.repeat(8),UNREAD='e5'.repeat(8),LINK='f6'.repeat(8),TWO='a7'.repeat(8);
+// One moment for the page and this script, a Wednesday morning: a run near midnight once had the to-dos made on one
+// day and the times they are checked against on the next
+const T0=new Date('2026-12-09T10:00:00.000Z'),now=T0.toISOString(),MAIL='a1'.repeat(8),LATER='b2'.repeat(8),BACK='c3'.repeat(8),LATE='d4'.repeat(8),UNREAD='e5'.repeat(8),LINK='f6'.repeat(8),TWO='a7'.repeat(8);
 const email=(revision,to_name,subject,body,extra={})=>({kind:'email',revision,to:[to_name.toLowerCase()+'@north.example'],to_name,from:'owner@example.org',subject,body,label:'Email '+to_name,...extra});
 const draft=email('r'+'1'.repeat(11),'Robin','Re: Garden plan','Hi Robin,\n\nThe garden plan is ready. Can you confirm the dates?\n\nBest,\nAlex');
-const day=(n,h)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,30,0,0);return d.toISOString()};
+const day=(n,h)=>{const d=new Date(T0);d.setDate(d.getDate()+n);d.setHours(h,30,0,0);return d.toISOString()};
 const cards={};
 const reset=()=>{for(const k of Object.keys(cards))delete cards[k];
  const card=(id,title,action,x={})=>cards[id]={id,title,body:'A made-up to-do.',status:'prepared',scope:'work',created_at:now,event_ids:[1],next_action:action,next_actions:[action],...x};
@@ -35,7 +37,7 @@ const status=()=>({suggestions:Object.values(cards),promises:[],connectors:[{id:
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/chat'){res.end(JSON.stringify({items:[{kind:'reply',id:1,at:Date.now()-6e4,text:'Here is the email.',drafts:[{kind:'email',to:['casey@north.example'],subject:'Paint colors',body:cards[LATER].next_action.body}]}],active:null}));return}
+ if(url.pathname==='/api/chat'){res.end(JSON.stringify({items:[{kind:'reply',id:1,at:T0.getTime()-6e4,text:'Here is the email.',drafts:[{kind:'email',to:['casey@north.example'],subject:'Paint colors',body:cards[LATER].next_action.body}]}],active:null}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body),a=r.args,s=cards[a.suggestion_id];
   if(!/^(confirm_action|send_later_|revise_draft|decide|compose_)/.test(r.action)){res.end('{}');return}
   calls.push([r.action,a]);
@@ -59,6 +61,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:'light',locale:'en-US',timezoneId:'Europe/Brussels'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
+  await page.clock.install({time:T0});await page.clock.resume();  // the page's clock runs on from T0
   const shot=async(name,el)=>{if(shots)await (el||page).screenshot({path:`${shots}/${name}-${width}.png`,animations:'disabled'})};
   const opened=async id=>{await page.evaluate(id=>{location.hash='#card='+id},id);await page.waitForFunction(id=>{const r=document.querySelector('#task-'+id)?.getBoundingClientRect(),was=window.atTop;window.atTop=r?.top;return r?.height&&r.top>=0&&r.top<innerHeight/2&&was===r.top},id,{polling:200})};
   const send=async(id,revision)=>{await page.evaluate(([id,r])=>openSend(id,r),[id,revision]);await page.locator('#send-dialog').waitFor()};
