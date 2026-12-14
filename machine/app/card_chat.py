@@ -465,7 +465,8 @@ class CardChatApp:
                 name = task_sync.DISPLAY_NAMES[r['source']]
                 if r['choice'] == 'snooze' or r['id'].startswith('task-back:'):  # moved to a later day there, or to today
                     owner.append({'kind': 'event', 'text': i18n.t('Snoozed in {}', name) if r['choice'] == 'snooze' else i18n.t('Brought back in {}', name),
-                                  'choice': 'snooze' if r['choice'] == 'snooze' else 'unsnooze', 'at': at})
+                                  'choice': 'snooze' if r['choice'] == 'snooze' else 'unsnooze', 'at': at,
+                                  **({'task_snooze': True} if r['choice'] == 'snooze' else {})})
                 elif r['choice'] in ('complete', 'reopen'):
                     said = (i18n.t('Reopened in {}', name) if r['choice'] == 'reopen' else i18n.t('Deleted in {}', name) if r['id'].startswith('task-deleted:')
                             else i18n.t('Done in {}', name))

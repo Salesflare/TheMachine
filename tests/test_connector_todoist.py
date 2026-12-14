@@ -1147,8 +1147,8 @@ class TodoistTests(unittest.TestCase):
         card = self.card(sid)
         self.assertEqual((card['status'], card['due']), ('pending', '2026-12-05'))
         with self.store.connect() as db:
-            self.assertEqual([t['text'] for t in self.app.card_chat_service(db, sid)[0] if t['kind'] == 'event'],
-                             ['Snoozed in Todoist', 'Brought back in Todoist'])
+            self.assertEqual([(t['text'], t.get('task_snooze', False)) for t in self.app.card_chat_service(db, sid)[0] if t['kind'] == 'event'],
+                             [('Snoozed in Todoist', True), ('Brought back in Todoist', False)])
         self.sync()
         self.assertEqual(self.updates()[1], {'id': tid, 'due': {'date': '2026-12-05'}, 'labels': ['machine'], 'description': ''})
         self.sync()
