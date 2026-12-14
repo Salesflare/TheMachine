@@ -3,6 +3,7 @@ import re
 from urllib.parse import unquote
 
 import i18n
+from machine.step_labels import to_shown
 
 LAYER = 0  # a LinkedIn recipient's label and address (a leaf)
 
@@ -20,7 +21,7 @@ def draft_link(action):
 
 
 def preview(action):
-    to = action['to_name']
+    to = to_shown(action)
     if link := draft_link(action):
         to += ' (' + (link['handle'] or i18n.t('LinkedIn profile')) + ')'
     return 'LinkedIn message to ' + to + '\n\n' + action['body']

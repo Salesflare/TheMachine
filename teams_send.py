@@ -5,6 +5,7 @@ never a browser. A connection from before ChatMessage.Send says it needs a Recon
 import datetime
 
 from machine.owner_error import OwnerError
+from machine.step_labels import to_shown
 
 FIELDS = {'kind', 'label', 'account_id', 'chat_id', 'body'}
 MAX_LENGTH = 8000  # well under what Teams takes in one message
@@ -28,6 +29,7 @@ def check(value, config, teams_chats):
                          'next_actions empty and set needs: Reconnect Microsoft Teams to send it')
     result = {'kind': 'teams', 'account_id': account['id'], 'chat_id': str(value['chat_id']),
               'to_name': chat.get('name') or 'Teams chat', 'max_length': MAX_LENGTH}
+    to_shown(result, chat)
     if value.get('label'):
         if value['label'] != 'Send' and not value['label'].startswith('Send '):
             raise OwnerError('Teams button labels must say Send, such as Send reply')

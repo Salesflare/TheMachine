@@ -4,6 +4,7 @@ check() validates a draft (next_actions.validate); SignalTransport hands an appr
 import contextlib
 import time
 from machine.owner_error import OwnerError
+from machine.step_labels import to_shown
 
 FIELDS = {'kind', 'label', 'account_id', 'chat_id', 'to_name', 'body'}
 MAX_LENGTH = 4000
@@ -29,6 +30,7 @@ def check(value, config, signal_chats, reply_spots=None):
         raise ValueError('Send only in an existing Signal chat: one from this task’s own messages (its metadata.chat_id), '
                          'or the person’s chat in this account (chat_id, or to_name to look it up)')
     result.update(chat_id=str(value['chat_id']), to_name=chat.get('name') or 'Signal chat', max_length=MAX_LENGTH)
+    to_shown(result, chat)
     body = value.get('body')
     if not isinstance(body, str) or not body.strip() or len(body) > MAX_LENGTH or '\x00' in body:
         raise OwnerError(f'Provide the concrete Signal message, at most {MAX_LENGTH} characters')

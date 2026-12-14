@@ -8,6 +8,7 @@ import uuid
 
 import bounces
 import chat_files
+import chat_groups
 import crm_fixes
 import crm_import
 import doc_writes
@@ -50,6 +51,19 @@ from machine.kinds import SEND_NOW
 # A final step that goes to someone (a message, an invite, sharing) is a send: the owner sees and approves it on the
 # card. Every other step of these kinds can run on the owner's own word (do_now).
 SENDING_FINISH = ('Send', 'Reply', 'Post', 'Invite', 'Share')
+
+
+def group_sizes(config, db, targets):
+    """The chats a draft may go to, a group marked as one ('group': True, and 'group_size' with the owner when its
+    members are kept, chat_groups.members), so its Send sheet tells a group from a person of the same name."""
+    owner = None
+    for chats in targets:
+        for chat_id, chat in chats.items():
+            if not chat.pop('group', False) and not str(chat_id).endswith('@g.us'):
+                continue
+            owner = owner or chat_groups.owner_check(config, db)
+            listed = chat_groups.members(db, chat['account_id'], str(chat_id), owner=owner)
+            chat.update(group=True, **({'group_size': len(listed) + 1} if listed else {}))
 
 
 NEEDS_MAX = 200  # needs is the to-do's status line, not its list
@@ -500,7 +514,7 @@ class CardActionsApp:
         with self.store.connect() as db:
             senders=own_addresses.senders(db,self.config)
         with self.store.connect() as db:
-            threads={m['conversation_id']:{'account_id':r[0],'name':m.get('chat_name') or 'LinkedIn conversation'} for r in db.execute(
+            threads={m['conversation_id']:{'account_id':r[0],'name':m.get('chat_name') or 'LinkedIn conversation','group':message_view.in_group('linkedin.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='linkedin.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('conversation_id')}
             x_threads={'mentions':{},'dms':{}}
@@ -510,14 +524,14 @@ class CardActionsApp:
                     x_threads['mentions'][m['tweet_id']]={'account_id':account_id,'screen_name':m['screen_name'],'name':str(m.get('from') or '').rsplit(' (@',1)[0],
                                                          'text':re.split(r'\n\n\[(?:Quoting|In reply to)',body or '')[0][:280]}
                 elif kind=='x.dm' and m.get('conversation_id'):
-                    x_threads['dms'][m['conversation_id']]={'account_id':account_id,'name':m.get('chat_name') or 'X conversation'}
-            whatsapp_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'WhatsApp chat'} for r in db.execute(
+                    x_threads['dms'][m['conversation_id']]={'account_id':account_id,'name':m.get('chat_name') or 'X conversation','group':message_view.in_group(kind,m)}
+            whatsapp_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'WhatsApp chat','group':message_view.in_group('whatsapp.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='whatsapp.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
-            telegram_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Telegram chat'} for r in db.execute(
+            telegram_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Telegram chat','group':message_view.in_group('telegram.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='telegram.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
-            signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat'} for r in db.execute(
+            signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat','group':message_view.in_group('signal.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='signal.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
             # The task's Intercom conversations, with the customer's address: an email to them is checked against
@@ -530,7 +544,7 @@ class CardActionsApp:
                 for m in (json.loads(r[1]),) if m.get('conversation_id')}
             # The task's Teams chats (1:1, group, meeting; never a channel thread), and whether each connection can send
             # yet: one from before ChatMessage.Send says replies need a Reconnect (connectors/teams.py missing_by_scope)
-            teams_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Teams chat',
+            teams_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Teams chat','group':message_view.in_group('teams.message',m),
                                        'can_send':((core_checkpoint(db,r[0]) or {}).get('missing') or {}).get('replies')!='reconnect'} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='teams.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id') and m.get('chat_kind')!='channel'}
@@ -539,6 +553,7 @@ class CardActionsApp:
             whatsapp_chats.update(owner_whatsapp_chats(self.config,db,args.get('next_actions',args.get('next_action')),whatsapp_chats))
             telegram_chats.update(owner_telegram_chats(self.config,db,args.get('next_actions',args.get('next_action')),telegram_chats))
             signal_chats.update(owner_signal_chats(self.config,db,args.get('next_actions',args.get('next_action')),signal_chats))
+            group_sizes(self.config,db,[threads,x_threads['dms'],whatsapp_chats,telegram_chats,signal_chats,teams_chats])
             calendar_events=calendar_write_events(db,calendar_write_ids(args.get('next_actions',args.get('next_action'))),self.owner_emails())
             spots=reply_spots(self.config,db,row['event_ids']) if use_reply_spots else []
             linear_issues=linear_writes.issues_of(db,row['event_ids'])

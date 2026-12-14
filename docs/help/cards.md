@@ -118,6 +118,8 @@ It counts only mail to you. Your own replies are read for context and promises, 
 
 A to-do shows its next step, like **Do it**, **Write reply** or **Review and send**, with **Snooze** beside it. See [Do it](do-it.md) and [Snooze](snooze.md).
 
+In **Review and send**, the **To** line shows where a chat message goes. A group says so first, with its name and size, like "WhatsApp group · Team · 5 people". A Slack thread in a channel shows the channel under **Where**. A private chat shows the person.
+
 When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also snoozes the conversation. Marking the last open to-do done marks the conversation done. Reopening or unsnoozing the to-do brings the conversation back.
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.

@@ -21,6 +21,15 @@ def handoff_label(to_name):
     return name if to_name and len(name) <= MAX and re.fullmatch(WORDS, name) else 'Hand off'
 
 
+def to_shown(action, chat=None):
+    """Who a chat draft goes to, a group named as one ("the group X (5 people)"), never just a name a person may share.
+    With chat (the target the service checked, card_actions.group_sizes): marks the draft's group on it first."""
+    if chat:
+        action.update({k: chat[k] for k in ('group', 'group_size') if chat.get(k)})
+    size = f" ({action['group_size']} people)" if action.get('group_size') else ''
+    return 'the group ' + action.get('to_name', '') + size if action.get('group') else action.get('to_name', '')
+
+
 def usable(label):
     """A specific label in words, not a generic or owner-status button. Its length is checked apart (MAX)."""
     return isinstance(label, str) and bool(re.fullmatch(WORDS, label)) and label.lower() not in GENERIC
