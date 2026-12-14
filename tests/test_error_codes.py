@@ -30,7 +30,7 @@ BROWSER = [s + c for s in ('x', 'linkedin') for c in ('_query_unavailable', '_qu
 OPEN = {
     ('connectors/x.py', 'code'): BROWSER,  # machine/browser.py browser_read_failure
     ('connectors/linkedin.py', 'code'): BROWSER,
-    ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['google_api.py'] - {'google_scope_not_granted'}],
+    ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
     ('connectors/rss.py', 'READ_ERRORS.get(error.category, error.category)'): ('rss_address', 'rss_redirects', 'network:read:rss_read'),
     ('google_api.py', "method.split('.')[0]"): API,
     ('sources.py', 'api'): ('gmail', 'calendar'),  # what gog_read is asked for as a source

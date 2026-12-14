@@ -24,7 +24,7 @@ from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
 from machine.sources import browser_history, obsidian, phone_app, phone_calls
-from sources import MICROSOFT_SERVICES
+from sources import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
 PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
@@ -56,6 +56,16 @@ class ConnectApp:
         if name == 'connect_sources':
             found = {'sources': onboarding.catalog(self.config), 'manage_url': manage if hosted else None,
                      'saveable': bool(getattr(self, 'config_path', None))}
+            if self.config.get('google_broker'):
+                # A saved Gmail or Calendar connection can still be waiting for its Google grant.
+                with self.store.connect() as db:
+                    waiting = {a for (a,) in db.execute('SELECT account_id FROM checkpoints WHERE error IN (?,?)',
+                                                        ('gmail' + NOT_SET_UP, 'calendar' + NOT_SET_UP))}
+                for source in found['sources']:
+                    service = source['service']
+                    if waiting and service in ('gmail', 'calendar'):
+                        source['connected'] -= sum(a.get('service') == service and a.get('transport') == 'broker' and a['id'] in waiting
+                                                   for a in self.config.get('accounts', []))
             if hosted:
                 # Google, Microsoft, Zoom, Stripe, Intercom, Docs, GitHub, WhatsApp and the phone: signed in from + Add
                 # itself, by the control plane, which comes back to this form

@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 import {settled} from './page-calls.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections: an expired Google sign-in names the problem with a Reconnect button that runs the sign-in from here,
@@ -11,8 +12,9 @@ const {chromium}=await import('./browser.mjs');
 // Each card's Details can reconnect or disconnect it; a hosted machine sends Google and Microsoft to its account page,
 // and never shows a terminal command. All mocked.
 const dashboard=await dashboardPage();
+const en=await readCatalog('en');
 const command='GOG_KEYRING_BACKEND=file GOG_KEYRING_PASSWORD="$(cat /home/owner/private/keyring-password)" gog auth add owner@example.com --client existing';
-let statusCalls=0,manage=null;const actions=[];
+let statusCalls=0,manage=null,paired=false;const actions=[];
 const connectors=[{id:'work-gmail',service:'gmail',group:'mail',email:'owner@example.com',boundary:'work:Example',boundary_by:'guess',display_name:'owner@example.com',
  scope_options:[['work:Example','Work · Example'],['personal:me','Personal']],scope_current:'work:Example',
  error:'gmail:google_signin_expired_run_gog_auth_add',retry_at:new Date(Date.now()+3600e3).toISOString(),failures:2,sign_in_command:command,connect_name:'gmail',
@@ -24,7 +26,7 @@ const server=createServer((req,res)=>{
  if(url.pathname==='/api/action'){let body='';req.on('data',d=>body+=d);req.on('end',()=>{const {action,args}=JSON.parse(body);actions.push([action,args]);
   if(action==='connect_start'){res.end(JSON.stringify({session:'s1',state:'running',label:'Gmail',source:args.name,reconnect:args.account,lines:['Checking what this Google sign-in may do now, to ask for the same again...'],question:null}));return}
   if(action==='connect_poll'){res.end(JSON.stringify({session:'s1',state:'running',label:'Gmail',source:'gmail',reconnect:'work-gmail',lines:['Open this address'],question:{id:1,kind:'ask',prompt:'The address Google sent you to',default:''}}));return}
-  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,sources:[{name:'gmail',label:'Gmail',service:'gmail',group:'mail',what:'Your email.',connected:1}]}));return}
+  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,paired,sources:[{name:'gmail',label:'Gmail',service:'gmail',group:'mail',what:'Your email.',connected:1,...paired?{signin:'google'}:{}}]}));return}
   if(action==='connect_remove'){res.end(JSON.stringify({removed:args.account,restarting:true}));return}
   res.end('{}')});return}
  res.statusCode=404;res.end('{}');
@@ -98,6 +100,18 @@ try{
  assert.equal(await page.locator('#connectors [data-disconnect]').count(),0);
  assert.match(await page.locator('#connectors').textContent(),/Reconnect or disconnect ↗/);
  assert.doesNotMatch(await page.locator('main').innerText(),/terminal/i);
+ // A paired Machine that has no Gmail grant takes the owner into the cloud's Google sign-in directly.
+ manage=null;paired=true;
+ Object.assign(connection,{error:'gmail:not_set_up',failures:0,connect_name:'gmail',signin:'google'});
+ delete connection.account_page;
+ await page.evaluate(()=>refresh());
+ const connectGmail=catalogText(en,'Connect {}',en.Gmail),connect=page.locator('#connectors .alert').getByRole('button',{name:connectGmail});
+ await connect.waitFor();
+ assert.equal(await page.locator('#connectors .connection-status').textContent(),en['Not set up yet']);
+ assert.equal(await page.locator('#needs-you').getByRole('button',{name:connectGmail}).count(),1);
+ await connect.click();
+ await page.locator('#connect-add').getByRole('button',{name:catalogText(en,'Sign in with {}',en.Google)}).waitFor();
+ assert.equal(actions.filter(([action])=>action==='connect_start').length,1,'only the own-app flow opens the local setup');
  assert.deepEqual(errors,[]);
  console.log('signin command dashboard ok');
 }finally{await browser?.close();server.close()}

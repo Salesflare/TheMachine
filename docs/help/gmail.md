@@ -56,6 +56,8 @@ On your own computer, once it's [paired with your account](friends.md#a-machine-
 1. In the dashboard, open **Connections**, then **Email**, and pick Gmail.
 2. Press **Sign in with Google** and sign in in the tab that opens. Gmail and Google Calendar connect together.
 
+Pairing links the Machine to your account. Gmail still needs its own Google sign-in. If a Gmail connection says **Not set up yet**, press **Connect Gmail** on it to give access. Until then, it waits and doesn't count as a failed sync.
+
 Not paired, or with your own Google OAuth client: open **Use your own app** there, or run `assistant connect gmail`. Press **Open Google**, sign in, then paste the address Google sends you to. Google Calendar for the same address comes along.
 
 A Google Workspace admin may have to allow the app first, in the Admin console.

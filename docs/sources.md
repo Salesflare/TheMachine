@@ -70,10 +70,10 @@ Instead of `gog`, a Gmail or Calendar account can use `"transport": "broker"`. A
 
 - **Setup:** set `google_broker.url` and put this machine's token in the `google-broker` credential.
 - **Each call:** `google_api.py` asks the broker for a short-lived access token for that one account and scope, sending the refresh token along, then calls Google's REST API directly.
-- **The protocol:** the broker answers `POST {"email", "scope", "refresh_token"}` with `{"access_token", "expires_in", "scopes"}` and keeps neither token (an account connected before this asks without `refresh_token` until its sign-in is moved here). It answers `POST {"email"}` with the granted `scopes`, and 403 for a scope the owner didn't grant.
+- **The protocol:** the broker answers `POST {"email", "scope", "refresh_token"}` with `{"access_token", "expires_in", "scopes"}` and keeps neither token (an account connected before this asks without `refresh_token` until its sign-in is moved here). It answers `POST {"email"}` with the granted `scopes`, and 403 for a scope the owner didn't grant. A 404 with `{"error": "not connected"}` means the grant is missing: Gmail and Calendar wait for sign-in without recording a failed sync. A missing route still counts as a failure.
 - **Allowlist:** only a fixed list of Gmail and Calendar methods can be called; anything else is refused before a token is asked for.
 - **Sending and snoozing** work only when the owner granted `gmail.send` or `gmail.modify` at the broker, as with `gog`. The hosted control-plane broker currently grants read-only plus optional send, not `gmail.modify`, so thread snoozing needs another already-granted route.
-- **Paired self-hosted Machines** get the same from the dashboard's **Sign in with Google** (and Microsoft and Zoom). The broker is then the control plane's `/api/fleet/<provider>-token`, and the credential its own device token ([the Fleet](fleet.md)).
+- **Paired self-hosted Machines** get the same from the dashboard's **Sign in with Google**. The broker is the Network's `/api/fleet/google-token`, using the device token and its own Google grant. Pairing alone doesn't create that grant. Hosted Machines use `/api/google/token` with their app token.
 
 ### Gmail
 

@@ -2410,11 +2410,10 @@ def connect_grant(config_path, provider, args, team_domains=()):
             or not isinstance(refresh, str) or not 8 <= len(refresh) <= 4096):
         raise SetupError(f'No {name} sign-in came with it', 'sign in again from Connections, + Add')
     config = load(config_path)
-    home = fleet.settings(config)
+    url, key = fleet.device_broker_url(config, provider), provider + '_broker'
     device_token = (config.get('credentials') or {}).get('fleet')
-    if not home or not device_token or config.get('manage_url'):
+    if not url:
         raise SetupError('Only a paired self-hosted Machine signs in this way', 'pair this Machine first')
-    url, key = home['url'].rstrip('/') + f'/{provider}-token', provider + '_broker'
     if (config.get(key) or {}).get('url') not in (None, url):
         raise SetupError(f'This Machine gets {name} access from another place', f'disconnect those {name} accounts first')
     try:

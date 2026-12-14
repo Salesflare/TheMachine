@@ -151,6 +151,16 @@ class Google(Base):
         self.sync(LATEST)
         self.assertEqual(self.rows()[0]['deleted'], 1)
 
+    def test_a_404_from_the_token_broker_does_not_say_the_document_is_gone(self):
+        source = docs.Google(self.config, ACCOUNT, helpers_for(LATER))
+        for body, category in ((b'{"error":"not connected"}', 'docs_not_connected'), (b'Not found', 'docs_google_broker')):
+            error = urllib.error.HTTPError(self.config['google_broker']['url'], 404, 'Not found', {}, io.BytesIO(body))
+            with self.subTest(category=category), patch('urllib.request.urlopen', side_effect=error):
+                with self.assertRaises(sources.SourceError) as caught:
+                    source.call('docs.documents.get', {'documentId': 'doc2'}, scope=docs.READ_SCOPE)
+                self.assertEqual(caught.exception.category, category)
+                self.assertFalse(doc_pages.refused(caught.exception))
+
     def test_the_connector_works_loaded_as_production_loads_it(self):
         """machine/sources/connectors.py load_connector runs connectors/docs.py as a module of its own, never in
         sys.modules: the live sync and history work that way too."""

@@ -25,9 +25,8 @@ if(c.service==='slack'&&(c.conversation_errors||c.deferred_threads))return {tone
 if(syncFlaky(c))return {tone:'amber',text:/HTTP_(429|5\d\d)|network|timeout/i.test(c.last_failure.error||'')?t('Connected · {} is slow at times',service(c.service)):t('Connected · some syncs fail')};
 return {tone:'mint',text:'Connected'}
 }
-function connectorTone(c){return connectorHealth(c).tone}
-// A card that opens by itself: it needs help, or it shares its owner's own Intercom sign-in (share_warning)
-const connAttn=c=>connectorTone(c)==='orange'||!!c.share_warning;
+const connectorTone=c=>connectorHealth(c).tone;
+const connectLabel=c=>(c.signin||c.hosted_signin)==='google'&&/:not_set_up$/.test(c.error)?t('Connect {}',service(c.service)):'';
 // Keeps failing, though retries get through: no longer a blip that recovered
 const syncFlaky=c=>c.failures_24h>=6&&!!c.last_failure&&Date.now()-Date.parse(c.last_failure.at)<3*3600e3;
 let healthPane=(localStorage.getItem('health-pane')||'').replace(/^phone$/,'other'),healthPicked=false,savedLoginCount=0;
