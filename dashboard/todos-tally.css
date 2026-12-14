@@ -3,7 +3,7 @@
    ink and the words muted. A number that went up rolls to its new value and glows mint for a moment. */
 .dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:var(--sp-4) 0 0;color:var(--muted);font-size:var(--head-meta);line-height:20px}
 /* Under the greeting (.dt-tuck) todos-tally.js places it */
-body:has(#banners>:not([hidden])) .dt-row:not(.dt-tuck){margin-top:var(--sp-2)}
+#banners:has(>:not([hidden]))~#inbox>.dt-row:not(.dt-tuck){margin-top:var(--sp-2)}
 /* the offline bar between: its own gap */
 .offline-bar:not([hidden])+#inbox>.dt-tuck{margin-top:var(--sp-4)!important}
 .dt-row:not([hidden])~:is(.setup-card,.first-look){margin-top:var(--sp-4)}
