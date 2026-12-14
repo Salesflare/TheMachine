@@ -6141,7 +6141,7 @@
    "kind": "slack.message",
    "minutes_ago": 90,
    "title": "#sales: Priya Okonedo",
-   "body": "For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats.",
+   "body": "For Northwind: €29 a seat on annual is fine, and onboarding is included from 10 seats. I’m tied up through Wednesday, but I can join the walkthrough Thursday or Friday.",
    "metadata": {
     "channel_name": "sales",
     "channel_id": "C0SALES",
@@ -7716,6 +7716,11 @@
    "urgent": true,
    "snooze_hours": null,
    "based_on": "story:pricing:input",
+   "explanation": {
+    "choice": "timing",
+    "message": "story:pricing:input",
+    "quote": "I’m tied up through Wednesday, but I can join the walkthrough Thursday or Friday."
+   },
    "asks": [
     "Ask Mila which other tools they compare",
     "Offer a call before the end of the month"

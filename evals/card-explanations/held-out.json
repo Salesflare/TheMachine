@@ -1,0 +1,22 @@
+[
+ ["volunteer-shift", "Recommend either the morning or evening volunteer shift. Both have space.", "The morning shift is outdoors. Our volunteers' protective gear arrives midafternoon.", "evening", "timing"],
+ ["training-notes", "Recommend a clip or a printed handout for the training orientation.", "Personal devices can't go into the training room, and the screen is out of service.", "printed", "format"],
+ ["meter-reading", "Pick a way to contact the building supervisor for the latest meter reading.", "My headset broke. I can read messages, but I can't use the phone until next week.", "text", "channel"],
+ ["display-setup", "Order the steps to put a display into service, including battery installation and calibration.", "The calibration readings are useless as soon as you remove the temporary power supply.", "battery", "order"],
+ ["repair-report", "Prepare a short notice saying the lift repair is finished. Include what is useful to visitors.", "The contractor estimate was given in confidence for committee members only.", "estimate", "omit"],
+ ["lesson-equipment", "Recommend who to ask for loaner keyboards, the events lead or the training lead.", "The keyboards are the training lead's stock; the events lead only checks out stands.", "training lead", "recipient"],
+ ["banner", "Extract the banner width: 120 cm wide by 75 cm tall.", "", "", ""],
+ ["shipping-label", "Write the shipping label line as given: Receiving, Door 3.", "", "", ""],
+ ["launch-count", "Report the number of launch signups this note lists: 48.", "", "", ""],
+ ["table", "Format two room names as bullets: North Hall and Maple Room.", "", "", ""],
+ ["lockup", "Write a one-line reminder to lock the patio door after the event.", "", "", ""],
+ ["visit", "Confirm a tour at the requested 2 p.m. Friday in a short note.", "", "", ""],
+ ["tag", "Copy the equipment asset tag into the result: AV-3205.", "", "", ""],
+ ["attachment", "State which press release to include. The request names the approved final version.", "The first draft was sent to the review group last month.", "", ""],
+ ["field", "Format the confirmed date November 26, 2026 in ISO format.", "", "", ""],
+ ["cancelled", "Draft one acknowledgment that the class was canceled.", "The school canceled the class due to low attendance.", "", ""],
+ ["rotation", "Present the cleaning rota in the order requested: lobby, hall, lobby.", "", "", ""],
+ ["address", "Confirm delivery to the loading dock as the delivery instructions say.", "The freight elevator was serviced this week.", "", ""],
+ ["wording", "Replace small with compact: A small charger is available.", "", "", ""],
+ ["reorder", "Note which size should be reordered. Size M is at zero and all others are in stock.", "The supplier restocks on Mondays.", "", ""]
+]

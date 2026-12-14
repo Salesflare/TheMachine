@@ -70,7 +70,7 @@ import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
-from machine.store import browsing_refs
+from machine.store import browsing_refs, card_explanations
 from machine.dashboard_link import dashboard_link
 
 
@@ -654,8 +654,8 @@ class PreparationApp:
                 if job['status']=='queued':
                     db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),attempts=attempts+1 WHERE job_id=?",(now(),now(),job['job_id']))
                     # Why it starts, kept from its first moment (also for a run that never makes a tool call)
-                    db.execute("INSERT OR IGNORE INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,basis) VALUES(?,?,?,'starting',?,?)",
-                               (job['job_id'],job['suggestion_id'],job.get('session_job_id') or job['job_id'],now(),preparation_state.run_basis(db,job)))
+                    preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
+                                                now(), preparation_state.run_basis(db,job))
                     if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
                         db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
                 jobs.append(job)
@@ -761,7 +761,7 @@ class PreparationApp:
             current=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(job['suggestion_id'],)).fetchone()
             status=result.get('status','unavailable')
             if status in preparation_state.TERMINAL:
-                db.execute('UPDATE preparation_runs SET status=?,finished_at=? WHERE job_id=?',(status,now(),job['job_id']))
+                preparation_state.end_run(db, job['job_id'], status, now())
             elif status=='admitted':
                 db.execute("UPDATE preparation_runs SET status='running' WHERE job_id=?",(job['job_id'],))
             if not current or current['job_id']!=job['job_id'] or current['status'] not in ('starting','running'):return
@@ -886,7 +886,8 @@ class PreparationApp:
                'rules':rules,'style':style,'gaps':gaps,'edits':'' if style else self.store.draft_edits_text()}
         start.mark('facts')
         briefing=self.briefing_rule(job)
-        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model)+briefing
+        explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
+        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)

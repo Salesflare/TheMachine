@@ -1218,6 +1218,13 @@ names you needs a to-do"). It costs no turn of its own.
 
 ## What a prompt reads
 
+When a preparation makes a choice that isn't obvious from the request, the same `prepare` call can optionally give
+one reason and its evidence. The service checks an earlier message against the preparation's input reads, or matches
+the excerpt to one learned rule or fact read for the job (`memory_use`). The preparation keeps the citation, the
+excerpt range, and fingerprints of the source and saved result. The owner dashboard reads those words from the
+original and checks area and sharing again. When the evidence is hidden, gone or changed, or the result is replaced,
+the note disappears. It isn't part of the draft, notification or a Fleet reply.
+
 Memory comes in kinds, each with its own table and its own picker:
 
 | kind | what it is | picked by |
