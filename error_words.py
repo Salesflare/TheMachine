@@ -92,6 +92,8 @@ notifications notification offline snapshot query unreachable stopped collector 
 response timestamp media payment redirect required answered stalled unlinked outdated logged'''.split())
 # The phase a failed review names (review.REVIEW_FAILURE_PHASES): "model" arrived as "<word>" (2026-11-22)
 SAFE_WORDS |= set('''model bridge queue provider tool draining'''.split())
+# The nightly update's step or why it is behind (machine/update_watch.py): "update failed: install", "update behind: missed"
+SAFE_WORDS |= set('''update behind install missed'''.split())
 SAFE_TYPES = set('''Error Exception Warning BaseException RuntimeError ValueError TypeError KeyError IndexError AttributeError NameError ImportError ModuleNotFoundError SyntaxError ReferenceError RangeError AbortError TimeoutError ConnectionError ConnectionResetError ConnectionRefusedError BrokenPipeError FileNotFoundError PermissionError OSError IOError EOFError UnicodeError UnicodeDecodeError UnicodeEncodeError RecursionError OverflowError MemoryError ZeroDivisionError AssertionError LookupError StopIteration SystemExit KeyboardInterrupt NotImplementedError OperationalError DatabaseError IntegrityError HttpError SourceError BrokerError'''.split())
 SAFE_TYPES |= set('''NetworkError QuotaExceededError NotAllowedError NotFoundError InvalidStateError SecurityError DataError
 DataCloneError TransactionInactiveError VersionError ConstraintError NotSupportedError DOMException UnknownError

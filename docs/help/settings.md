@@ -36,7 +36,7 @@ A tab with nothing to show is hidden.
 
 The release your Machine runs. Updates install by themselves. When a newer version is ready on a hosted Machine, **Update now** installs it at once. It takes a few minutes, and your data stays.
 
-On your own computer, a daily timer installs each new signed release on Linux. See [Run it on your own computer](self-hosted-setup.md).
+On your own computer, a nightly job installs each new signed release on Linux, Windows and macOS, and a to-do says so when an update fails or falls a week behind. See [Run it on your own computer](self-hosted-setup.md).
 
 ## Search by meaning
 

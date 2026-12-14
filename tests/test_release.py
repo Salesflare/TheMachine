@@ -109,6 +109,74 @@ class Releases(unittest.TestCase):
         release.main(['update', '--tag', 'release-20261021-1200'])
         self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), good)
 
+    def test_each_update_notes_how_it_went_for_the_service(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        self.commit('two')
+        self.tag('release-20261021-1200')
+        self.commit('three, unsigned')
+        self.tag('release-20261021-1300', signed=False)
+        with self.assertRaises(SystemExit):
+            release.main(['update'])
+        self.assertEqual((state()['outcome'], state()['step'], state()['current_at']), ('failed', 'verify', None))
+        release.main(['update', '--tag', 'release-20261021-1200'])
+        self.assertEqual((state()['outcome'], state()['install_pending'], state()['current_at']), ('moved', True, None))
+        self.installer('exit 0')
+        with mock.patch.object(release, 'busy', return_value=False):
+            release.main(['update', '--install', '--tag', 'release-20261021-1200'])  # moved, never installed: in full
+        self.assertEqual(self.installs(), [''])
+        self.assertEqual((state()['outcome'], state()['install_pending']), ('current', False))
+        current = state()['current_at']
+        self.assertTrue(current)
+        with mock.patch.object(release, 'busy', return_value=True):
+            self.commit('four')
+            self.tag('release-20261021-1400')
+            release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['current_at']), ('busy', current))  # waits: still current as of then
+        self.installer('exit 3')
+        with mock.patch.object(release, 'busy', return_value=False):
+            with self.assertRaisesRegex(SystemExit, 'exit 3'):
+                release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['step'], state()['current_at']), ('failed', 'install', current))
+        self.assertTrue(state()['install_pending'])
+        run('git', 'remote', 'set-url', 'origin', str(self.tmp / 'gone'), cwd=self.app)
+        with self.assertRaises(SystemExit):
+            release.main(['update'])
+        self.assertEqual(state()['step'], 'fetch')
+
+    def installer(self, end):
+        """An ./install.sh in the checkout that logs its arguments, then ends with `end`."""
+        log = self.app / '.git' / 'installs.log'
+        log.unlink(missing_ok=True)
+        (self.app / 'install.sh').write_text(f'#!/bin/sh\necho "$3" >> "{log}"\n{end}\n')
+        (self.app / 'install.sh').chmod(0o755)
+
+    def installs(self):
+        log = self.app / '.git' / 'installs.log'
+        return log.read_text().splitlines() if log.exists() else []
+
+    def test_a_release_whose_install_failed_is_installed_in_full_until_it_goes_through(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        self.commit('two')
+        self.tag('release-20261021-1200')
+        self.installer('exit 3')
+        with mock.patch.object(release, 'busy', return_value=False):
+            with self.assertRaises(SystemExit):
+                release.main(['update', '--install'])  # git moved, the install failed
+            self.assertEqual((state()['outcome'], state()['step'], state()['install_pending']), ('failed', 'install', True))
+            with self.assertRaises(SystemExit):
+                release.main(['update', '--install'])  # already on it: the whole install again, not only a waiting bridge
+            self.assertEqual(self.installs(), ['', ''])
+            self.assertEqual((state()['outcome'], state()['current_at']), ('failed', None))
+            with mock.patch.object(release, 'busy', return_value=True):
+                release.main(['update', '--install'])  # work running: still not current
+            self.assertEqual((state()['outcome'], state()['install_pending'], state()['current_at']), ('busy', True, None))
+            self.installer('exit 0')
+            release.main(['update', '--install'])
+            self.assertEqual(self.installs(), [''])
+            self.assertEqual((state()['outcome'], state()['install_pending']), ('current', False))
+            release.main(['update', '--install'])  # installed: from now on only a waiting bridge
+            self.assertEqual(self.installs(), ['', '--if-bridge-waits'])
+
     def test_a_first_install_starts_from_the_newest_signed_release_not_main(self):
         good = self.commit('two')
         self.tag('release-20261021-1200')
