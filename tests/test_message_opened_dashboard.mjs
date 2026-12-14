@@ -93,7 +93,8 @@ try{
   const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();
   assert.deepEqual(asked,[],'nothing is read before a tap');
   await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
-  const tap=async k=>{asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
+  // settled: the viewer's content and, on a phone, the viewer's own slide in (lines measured mid-slide moved apart)
+  const tap=async k=>{asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-dialog').getAnimations({subtree:true}).length)};
   const closed=()=>page.waitForFunction(()=>!document.querySelector('#email-dialog').open);
   // WhatsApp, two new messages: the chat before them, the owner's own between, both new ones marked under one line
   await tap('two');await shot('check-whatsapp');
@@ -128,7 +129,7 @@ try{
   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
   // The Graph: a run of a chat, one Slack message, an email
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/wa%3A3247000001`);await page.locator('.graph-events .graph-event').first().waitFor();
-  const graph=async(sel)=>{asked=[];await page.locator(`.graph-events .graph-event${sel}`).first().click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
+  const graph=async(sel)=>{asked=[];await page.locator(`.graph-events .graph-event${sel}`).first().click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-dialog').getAnimations({subtree:true}).length)};
   await graph('[data-events]');await shot('graph-run');
   assert.deepEqual(asked,[data.run.query]);
   assert.equal((await says()).length,5,'the run with what was said before it');assert.equal(await box.locator('.convo-main').count(),0,'a conversation marks none');
