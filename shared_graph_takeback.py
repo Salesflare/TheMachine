@@ -14,7 +14,7 @@ SOURCED = ('why', 'next', 'org')            # what a record says from one source
 def _same(item):
     """A timeline line as what it says, without the event hash and language a newer Machine adds (shared_graph_lines):
     a line that went before them is still on the record."""
-    return {k: v for k, v in item.items() if k not in ('k', 'lang')} if isinstance(item, dict) else item
+    return {k: v for k, v in item.items() if k not in ('k', 'lang', 'source')} if isinstance(item, dict) else item
 
 
 def shrunk(sent, had, current):

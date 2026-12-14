@@ -68,3 +68,5 @@ In a Work Fleet, each person, organization and project has an owner: **Owner** u
 **Team**, next to Mine, shows what your teammates share, with the same tabs and order menu. **Filter** narrows it by who shared it, an organization (People) or state (Projects). What you add there is yours.
 
 Client work is shared with your teammates' Machines, with its owner, fields and tags, and theirs shows in yours. Each thread shows **Team** or **Only you**. See [Team Graph](team-graph.md).
+
+On a record's **Timeline**, **Team** adds shared messages to your own. When several Machines have the same message, the timeline and its filters count it once. Hover or tap a shortened **via** list to see everyone who shared it.

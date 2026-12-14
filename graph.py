@@ -1724,7 +1724,7 @@ def _timeline_people(db, row):
     return [row['id']]
 
 
-def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False, most=100):
+def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False, most=100, combine=None):
     """One page of a person's, organization's or project's timeline: {'items', 'next', 'sources'}. An item is a signal
     ({'type': 'event', 'id': event id}), a card, a promise or a project's move, each with 'at' and its 'source' group
     (email, meetings, intercom, chats, cards, projects, other). source narrows it to one group; sources counts them all."""
@@ -1823,24 +1823,8 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
                                           f"WHERE m.project_id IN ({','.join('?' * len(nums))})", nums)]
     except sqlite3.OperationalError:
         pass  # an older database without these tables yet
-    counts = collections.Counter(i['source'] for i in items)
-    if source and source != 'all':  # one group, or several (messages: email, chats and intercom)
-        wanted = {source} if isinstance(source, str) else set(source)
-        items = [i for i in items if i['source'] in wanted]
-    # What is still to come is apart, soonest first; the timeline itself goes strictly back in time from now.
-    current = parse_time(now) if now else timeutil.clock()
-
-    def when(i):
-        try:
-            return parse_time(i['at'])
-        except (TypeError, ValueError):
-            return current
-    upcoming = sorted((i for i in items if when(i) > current), key=lambda i: (when(i), str(i['id'])))
-    items = sorted((i for i in items if when(i) <= current), key=lambda i: (when(i), str(i['id'])), reverse=True)
-    offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit or 40), most))  # most: a page's cap, 100 but for message_ids
-    return {'items': items[offset:offset + limit], 'next': str(offset + limit) if len(items) > offset + limit else None,
-            'upcoming': upcoming[:50] if not offset else [],
-            'sources': {g: counts[g] for g in TIMELINE_GROUPS if counts[g]}, 'total': sum(counts.values())}
+    from shared_graph_copies import page
+    return page(combine(items) if combine else items, source, cursor, limit, now, most)
 
 
 def message_ids(db, node_id, most=2000, now=None):

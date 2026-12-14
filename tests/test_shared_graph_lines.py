@@ -37,10 +37,10 @@ class Merge(unittest.TestCase):
         got = sgl.merge([line('Mara', 2, A, 'Dana asked for the quote', KA), line('Teo', 1, A, 'Dana sent the signed order', KB)], 'en', TEAM)
         self.assertEqual(len(got), 2)
 
-    def test_without_a_message_hash_teammates_lines_within_minutes_are_one_event(self):
+    def test_without_a_message_hash_nearby_lines_stay_separate(self):
         later = '2026-11-12T14:40:30+01:00'
         got = sgl.merge([line('Mara', 2, A, 'Dana asked for the quote'), line('Teo', 1, later, 'Quote request came in')], 'en', TEAM)
-        self.assertEqual([(x['line'], x['via']) for x in got], [('Dana asked for the quote', ['Mara', 'Teo'])])
+        self.assertEqual([(x['line'], x['via']) for x in got], [('Quote request came in', ['Teo']), ('Dana asked for the quote', ['Mara'])])
         # an hour apart: two events; one teammate's own two lines are two facts, however close
         hour = '2026-11-12T15:38:00+01:00'
         self.assertEqual(len(sgl.merge([line('Mara', 2, A, 'Dana asked for the quote'), line('Teo', 1, hour, 'Dana paid')], 'en', TEAM)), 2)
@@ -51,8 +51,8 @@ class Merge(unittest.TestCase):
                  line('Ilse', 1, A, 'Dana vroeg om een nieuwe offerte voor 12 plaatsen, met korting voor het hele team', KA, 'nl')]
         self.assertEqual(sgl.merge(lines, 'en', TEAM)[0]['line'], 'Dana asked for a new quote for 12 seats')
         self.assertEqual(sgl.merge(lines, 'nl', TEAM)[0]['line'], 'Dana vroeg om een nieuwe offerte voor 12 plaatsen, met korting voor het hele team')
-        # a line that doesn't say its language (a Machine from before) comes before one in another language
-        old = [line('Mara', 2, A, 'Dana asked for a new quote'), line('Ilse', 1, A, 'Dana vroeg om een nieuwe offerte', KA, 'nl')]
+        # a line that doesn't say its language comes before one in another language, with the same identity
+        old = [line('Mara', 2, A, 'Dana asked for a new quote', KA), line('Ilse', 1, A, 'Dana vroeg om een nieuwe offerte', KA, 'nl')]
         self.assertEqual(sgl.merge(old, 'en', TEAM)[0]['line'], 'Dana asked for a new quote')
 
     def test_the_line_that_says_who_did_what_wins_over_a_vague_one(self):
@@ -70,9 +70,9 @@ class Merge(unittest.TestCase):
         # what this Machine sends: a review's line and a project's move alike
         self.assertEqual(sg._line('Moved to Won: Dana signed the order form.'), 'Moved to Won: Dana signed the order form')
 
-    def test_the_same_words_on_two_events_show_once(self):
+    def test_the_same_words_on_two_events_do_not_merge(self):
         got = sgl.merge([line('Mara', 2, A, 'Dana and Mara agreed to reschedule', KA), line('Teo', 1, B, 'Dana and Mara agreed to reschedule', KB)], 'en', TEAM)
-        self.assertEqual([(x['at'], x['via']) for x in got], [(A, ['Mara', 'Teo'])])
+        self.assertEqual([(x['at'], x['via']) for x in got], [(A, ['Mara']), (B, ['Teo'])])
 
 
 class EventKey(unittest.TestCase):
@@ -81,8 +81,13 @@ class EventKey(unittest.TestCase):
         other = sgl.event_key('ms_graph.message', {'message-id': ' <abc@mail.example> ', 'thread_id': 'AAQk'}, B)
         self.assertEqual(one, other)
         self.assertIsNone(sgl.event_key('gmail.message', {'thread_id': 't-1'}, A))  # a mailbox's own thread id: never
-        self.assertEqual(sgl.event_key('slack.message', {'channel_id': 'C1', 'message_ts': '1.2', 'thread_ts': '1.0'}, A), 'slack|C1|1.2')
-        self.assertEqual(sgl.event_key('intercom.conversation', {'conversation_id': '77'}, A), 'ic:77|' + A)
+        slack = {'channel_id': 'C1', 'message_ts': '1.2', 'thread_ts': '1.0'}
+        self.assertIsNone(sgl.event_key('slack.message', slack, A))
+        self.assertEqual(sgl.event_key('slack.message', slack, A, {'team_id': 'T1'}), 'slack|T1|C1|1.2')
+        intercom = {'conversation_id': '77', 'source_url': 'https://app.eu.intercom.com/a/inbox/workspace/inbox/shared/all/conversation/77'}
+        self.assertEqual(sgl.event_key('intercom.conversation', intercom, A), 'intercom|workspace|77')
+        self.assertEqual(sgl.event_key('intercom.conversation', {'conversation_id': '77'}, B, {'workspace_id': 'workspace'}),
+                         sgl.event_key('intercom.conversation', intercom, A))
 
     def test_a_teammates_record_keeps_only_a_hash_and_a_known_language(self):
         rec = sg._clean_record({'r': 'x' * 32, 't': 'person', 'timeline': [
