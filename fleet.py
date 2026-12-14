@@ -3515,13 +3515,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return done
 
     # -- a bug the owner reported, fixed: the control plane tells them once this Machine runs the fix (its
-    # cloud/support_fixes.py). Asking says the release this Machine runs, its language, whether its nightly update is on
-    # and its platform (so the email that a release with the fix is out says if it comes by itself, and gives only this
-    # computer's update steps); the dashboard shows the lines.
+    # cloud/support_fixes.py). Asking says its release, language and update facts (device); the dashboard shows the lines.
     FIXED_EVERY = 3600
-    release = language = None  # set by the app: () -> the release this code is (assistant.running_release), the UI language
-    auto_update = None  # set by the app: () -> whether this Machine updates itself at night (machine/update_watch.py wanted)
-    platform = None  # set by the app: () -> 'linux', 'mac' or 'windows-wsl', nothing more (update_watch.platform)
+    release = language = device = None  # set by the app: () -> the release this code is, the UI language, {auto_update, os}
     fixed_now = ()  # the last answer, for the dashboard's state (no call of its own)
 
     def fixed(self, seen=None, answer=None):
@@ -3532,11 +3528,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.fixed_now = [f for f in self.fixed_now if f['id'] != (seen or answer.get('report'))]
             found = self.relay.call('POST', '/fixed', answer or {'seen': str(seen)[:40]}, timeout=40 if answer else 20) or {}
         else:
-            ask = {'release': (self.release and self.release()) or '', 'lang': (self.language and self.language()) or ''}
-            if self.auto_update:
-                ask['auto_update'] = 'on' if self.auto_update() else 'off'
-            if self.platform:
-                ask['os'] = self.platform() or ''
+            ask = {'release': (self.release and self.release()) or '', 'lang': (self.language and self.language()) or '',
+                   **((self.device and self.device()) or {})}
             found = self.relay.call('GET', '/fixed?' + urllib.parse.urlencode(ask), timeout=20) or {}
             self.last['fixed'] = time.monotonic()
         self.fixed_now = [{'id': i['id'][:40], 'text': str(i.get('text') or '')[:300], 'at': str(i.get('at') or '')[:40]}

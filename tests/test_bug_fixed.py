@@ -46,20 +46,13 @@ class Fixed(unittest.TestCase):
         self.assertTrue(all(len(item['text']) <= 300 for item in got))
         self.assertEqual(f.fixed_now, got)  # what the dashboard's state shows, without a call of its own
 
-    def test_it_says_whether_its_nightly_update_is_on(self):
-        for on, said in ((True, 'on'), (False, 'off')):
-            f = paired({'fixed': []})
-            f.auto_update = lambda on=on: on
-            f.fixed()
-            self.assertEqual(f.relay.calls[0][1], f'/fixed?release=release-20261028-1442&lang=nl&auto_update={said}')
-
-    def test_it_says_its_platform_and_nothing_more(self):
+    def test_it_says_whether_its_nightly_update_is_on_and_its_platform_and_nothing_more(self):
         from unittest.mock import patch
         from machine import update_watch
         f = paired({'fixed': []})
-        f.platform = lambda: 'mac'
+        f.device = lambda: {'auto_update': 'off', 'os': 'mac'}
         f.fixed()
-        self.assertTrue(f.relay.calls[0][1].endswith('&os=mac'))
+        self.assertEqual(f.relay.calls[0][1], '/fixed?release=release-20261028-1442&lang=nl&auto_update=off&os=mac')
         with patch('sys.platform', 'darwin'):
             self.assertEqual(update_watch.platform(), 'mac')
         with patch('sys.platform', 'linux'), patch.object(update_watch.Path, 'read_text', return_value='6.6.87.2-microsoft-standard-WSL2'):
