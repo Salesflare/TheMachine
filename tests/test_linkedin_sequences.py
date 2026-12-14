@@ -1,0 +1,355 @@
+"""LinkedIn sequences (linkedin_sequences.py): the welcome moved in as the first sequence; two messages in order; connect
+or message and thank on accept; a reply or an earlier invite stops it; the sequence's daily and hourly limits and the
+account-wide ones across sequences, with the wait each person shows; sends spread evenly in the send hours and carried
+over to the next day; a send retried after a restart keeps its send id; with the flag off nothing shows. A fake reader
+stands in for LinkedIn (test_linkedin_welcome.FakeReader): nothing here reaches it."""
+import datetime as dt
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import ai_access
+import follow_ups
+import linkedin_sequences as seq
+import linkedin_welcome as lw
+import machine.main as machine_main
+import timeutil
+from machine.owner_error import OwnerError
+from test_ai_access import Base
+from test_linkedin_welcome import ACCOUNT, TEXTS, TUESDAY, FakeReader
+
+CONFIG = {'accounts': [ACCOUNT], 'linkedin_sequences': True}
+NINE_TO_FIVE = {'days': [1, 2, 3, 4, 5], 'start': '09:00', 'end': '17:00'}
+
+
+def person(slug, name, relationship=None):
+    first = name.split()[0]
+    return {'slug': slug, 'member': 'urn:li:fsd_profile:' + first.upper(), 'first': first, 'name': name, 'relationship': relationship}
+
+
+def local(iso):
+    return dt.datetime.fromisoformat(iso).astimezone(timeutil.local_tz()).strftime('%a %H:%M')
+
+
+class Engine(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.store = machine_main.Store(Path(tmp.name) / 'a.sqlite')
+        timeutil.set_timezone('Europe/Brussels')
+        for p in (patch.object(follow_ups, 'careful', return_value=False), patch.dict('os.environ', {'HOME': tmp.name})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.reader = FakeReader()
+
+    def make(self, preset, texts, cap=20, hourly=5, hours=None, added=TUESDAY, **people):
+        """A sequence from a preset with these texts in its steps, approved on the account, and these people in it
+        (slug: (name, relationship))."""
+        with self.store.connect() as db:
+            s = seq.create(db, preset.title(), preset, account='li', at=TUESDAY.isoformat())
+            steps = [{**x, 'text': t} for x, t in zip(s['steps'], texts)]
+            seq.save(db, s['id'], {'steps': steps, 'cap': cap, 'hourly': hourly, 'hours': hours}, TUESDAY.isoformat())
+            seq.approve(db, s['id'], seq.get(db, s['id'])['revision'], TUESDAY.isoformat(), account='li')
+            for slug, (name, relationship) in people.items():
+                self.reader.profiles[slug] = person(slug, name, relationship)
+                self.assertEqual(seq.add(db, s['id'], name, slug, 'owner', added.isoformat()), 'added')
+        return s['id']
+
+    def many(self, n, cap, hours):
+        """One message to n connections, with room in the account for all of it."""
+        with self.store.connect() as db:
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 150, 'messages_hour': 30})
+        people = {f'p{i}-example': (f'P{i} Example', 'connected') for i in range(n)}
+        return self.make('existing', ['Hi {first_name}'], cap=cap, hourly=30, hours=hours, added=TUESDAY.replace(hour=6), **people)
+
+    def step(self, at, config=CONFIG, reader=None):
+        return seq.step(self.store.connect, config, reader or self.reader, at.isoformat())
+
+    def sends(self):
+        return [c for c in self.reader.writes() if c[0] in ('send', 'invite')]
+
+    def people(self, sid, at=None):
+        with self.store.connect() as db:
+            return {p['slug']: p for p in seq.detail(db, sid, (), at.isoformat() if at else None)['people']}
+
+    def key(self, sid, i):
+        with self.store.connect() as db:
+            return seq.get(db, sid)['steps'][i]['key']
+
+    def run_minutes(self, start, minutes, every=1):
+        """A step every `every` minutes, as the worker would: the times a write went out."""
+        out = []
+        for m in range(0, minutes, every):
+            at = start + dt.timedelta(minutes=m)
+            before = len(self.sends())
+            self.step(at)
+            out += [at] * (len(self.sends()) - before)
+        return out
+
+    # ---- the welcome, moved in
+
+    def test_the_welcome_moves_in_with_its_people_steps_and_approval(self):
+        path = Path(self.tmp) / 'old.sqlite'
+        raw = sqlite3.connect(path)
+        raw.executescript('''
+CREATE TABLE linkedin_welcome(id INTEGER PRIMARY KEY CHECK(id=1),texts TEXT NOT NULL,cap INTEGER NOT NULL,source TEXT,account TEXT,
+  revision INTEGER NOT NULL,approved INTEGER,state TEXT NOT NULL,why TEXT,updated_at TEXT NOT NULL);
+CREATE TABLE linkedin_welcome_people(id INTEGER PRIMARY KEY,slug TEXT NOT NULL UNIQUE,name TEXT NOT NULL,first_name TEXT,
+  source TEXT,step TEXT NOT NULL,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,invited_at TEXT,accepted_at TEXT,
+  conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL);
+CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
+  outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT);''')
+        raw.execute("INSERT INTO linkedin_welcome VALUES(1,?,30,'ai:zap','li',3,3,'on',NULL,'2026-12-01T09:00:00+00:00')", (json.dumps(TEXTS),))
+        raw.execute("INSERT INTO linkedin_welcome_people(id,slug,name,first_name,source,step,state,due_at,started_at,invited_at,token,updated_at) "
+                    "VALUES(1,'ada-example','Ada Example','Ada','ai:zap','accept','waiting','2026-12-08T09:00:00+00:00',"
+                    "'2026-12-01T09:00:00+00:00','2026-12-01T10:00:00+00:00','t0k3n','2026-12-01T10:00:00+00:00')")
+        raw.execute("INSERT INTO linkedin_welcome_steps(person_id,step,at,outcome,text,revision,send_id) "
+                    "VALUES(1,'invite','2026-12-01T10:00:00+00:00','sent','Hi Ada',3,'welcome:t0k3n:invite:0')")
+        raw.commit()
+        raw.close()
+        with machine_main.Store(path).connect() as db:
+            s = seq.get(db, 1)
+            self.assertFalse(seq._has(db, 'linkedin_welcome'))
+            self.assertEqual((s['name'], s['preset'], s['cap'], s['sources'], s['account']), ('LinkedIn welcome', 'welcome', 30, ['ai:zap'], 'li'))
+            self.assertEqual((s['revision'], s['approved'], s['state']), (3, 3, 'on'))  # the approval holds: it keeps running
+            self.assertEqual([(x['key'], x['type'], x['from'], x['after'], x['unit']) for x in s['steps']],
+                             [('invite', 'invite', 'previous', 0, 'minutes'), ('dm1', 'message', 'accept', 2, 'hours'),
+                              ('dm2', 'message', 'previous', 3, 'days')])
+            self.assertEqual(lw.settings(db)['texts'], TEXTS)
+            self.assertEqual(seq.limits(db, 'li')['invites_day'], 30)  # its cap stays allowed
+            p = db.execute('SELECT sequence,slug,step,state,token FROM linkedin_welcome_people').fetchone()
+            self.assertEqual(tuple(p), (1, 'ada-example', 'accept', 'waiting', 't0k3n'))
+            self.assertEqual(db.execute('SELECT kind FROM linkedin_welcome_steps').fetchone()[0], 'invite')
+
+    # ---- A: two messages to existing connections
+
+    def test_a_two_messages_in_order(self):
+        sid = self.make('existing', ['Hi {first_name}, one.', 'And two, {first_name}.'], **{'ada-example': ('Ada Example', 'connected')})
+        self.assertIn('sent', self.step(TUESDAY))
+        self.assertEqual(self.step(TUESDAY), {})  # not in the same breath: spaced like a person
+        self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=25)))
+        self.assertEqual([c[c.index('--text') + 1] for c in self.sends()], ['Hi Ada, one.', 'And two, Ada.'])
+        self.assertEqual(self.sends()[1][1:3], ('--conversation', 'urn:li:msg_conversation:C1'))  # into the conversation of the first
+        self.assertEqual(self.people(sid)['ada-example']['state'], 'done')
+
+    def test_a_first_message_not_confirmed_never_gets_the_second(self):
+        sid = self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
+        self.reader.answers['send'] = (4, {'sent': 'uncertain'}, '')
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(hours=1))
+        self.assertEqual(len(self.sends()), 1)
+        ada = self.people(sid)['ada-example']
+        self.assertEqual((ada['state'], ada['why']), ('stopped', 'Unclear whether it went out'))
+
+    # ---- B: connect or message, thank on accept
+
+    def test_b_connected_gets_a_message_not_connected_an_invite_then_thanks_within_the_hour(self):
+        sid = self.make('connect', ['Hi {first_name}, good to be in touch.', 'Hi {first_name}, would like to connect.', 'Thanks, {first_name}!'],
+                        **{'cy-example': ('Cy Example', 'connected'), 'di-example': ('Di Example', None)})
+        di = self.people(sid)['di-example']['id']
+        self.assertEqual(self.step(TUESDAY)['step'], self.key(sid, 0))
+        self.assertEqual(self.sends()[0][:5], ('send', '--profile', 'cy-example', '--text', 'Hi Cy, good to be in touch.'))
+        self.assertEqual(self.people(sid)['cy-example']['state'], 'done')  # a connection never gets the invite or the thanks
+        later = TUESDAY + dt.timedelta(hours=1)
+        self.assertEqual(self.step(later).get('skipped'), di)  # Di isn't connected: no message, on to the invite
+        self.assertEqual(self.step(later)['invited'], di)
+        self.assertEqual(self.sends()[1][:5], ('invite', '--profile', 'di-example', '--note', 'Hi Di, would like to connect.'))
+        accepted = TUESDAY + dt.timedelta(hours=1, minutes=40)
+        self.reader.connected['di-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
+        thanked = self.run_minutes(later + dt.timedelta(minutes=2), 180, every=2)
+        self.assertEqual(len(thanked), 1)
+        self.assertLess(thanked[0] - accepted, dt.timedelta(hours=1))
+        self.assertEqual(self.sends()[2][4], 'Thanks, Di!')
+        self.assertEqual(self.people(sid)['di-example']['state'], 'done')
+
+    def test_already_invited_stops_it(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Connect?', 'Thanks!'], **{'ed-example': ('Ed Example', 'invited')})
+        self.assertEqual(self.step(TUESDAY)['why'], 'already-invited')
+        self.assertEqual(self.sends(), [])
+        self.assertEqual(self.people(sid)['ed-example']['why'], 'Already invited')
+
+    def test_a_reply_stops_the_next_message(self):
+        sid = self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
+        self.step(TUESDAY)
+        self.reader.messages = [{'conversation': 'urn:li:msg_conversation:C1', 'fromMe': False, 'from': 'Ada Example',
+                                 'at': int((TUESDAY + dt.timedelta(minutes=5)).timestamp() * 1000)}]
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=30))['why'], 'replied')
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual(self.people(sid)['ada-example']['why'], 'They wrote back')
+
+    def test_a_missing_value_skips_the_person_with_a_reason(self):
+        sid = self.make('existing', ['Hi {first_name} at {company}.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
+        self.step(TUESDAY)
+        self.assertEqual(self.sends(), [])
+        self.assertEqual(self.people(sid)['ada-example']['why'], 'No company known')
+
+    # ---- limits and the waits they show
+
+    def test_the_daily_limit_waits_for_tomorrow(self):
+        sid = self.make('existing', ['One.', 'Two.'], cap=1, **{'ada-example': ('Ada Example', 'connected'), 'bo-example': ('Bo Example', 'connected')})
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(hours=1))  # Ada's second: a follow-up, not a new person
+        self.assertEqual([c[2] for c in self.sends()], ['ada-example', 'urn:li:msg_conversation:C1'])
+        bo = self.people(sid, TUESDAY + dt.timedelta(hours=2))['bo-example']
+        self.assertEqual((bo['wait'], local(bo['wait_at'])), ('day', 'Wed 08:00'))
+        self.run_minutes(TUESDAY + dt.timedelta(days=1), 5)
+        self.assertEqual(self.sends()[-1][2], 'bo-example')
+
+    def test_the_hourly_limit_waits_for_the_hour(self):
+        sid = self.make('existing', ['One.'], hourly=1, **{'ada-example': ('Ada Example', 'connected'), 'bo-example': ('Bo Example', 'connected')})
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=55))
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual(self.people(sid, TUESDAY + dt.timedelta(minutes=55))['bo-example']['wait'], 'hour')
+        self.step(TUESDAY + dt.timedelta(minutes=62))
+        self.assertEqual(len(self.sends()), 2)
+
+    def test_the_account_wide_limit_holds_across_two_sequences_and_counts_inbox_sends(self):
+        with self.store.connect() as db:
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 3, 'messages_hour': 3})
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+                       "VALUES('j1','s1','1',?,'sent',?,?,'a','dashboard','')", (json.dumps({'kind': 'linkedin'}), TUESDAY.isoformat(), TUESDAY.isoformat()))
+        first = self.make('existing', ['One.', 'Two.'], cap=3, hourly=3, **{'ada-example': ('Ada Example', 'connected')})
+        other = self.make('existing', ['One.', 'Two.'], cap=3, hourly=3, **{'bo-example': ('Bo Example', 'connected')})
+        self.run_minutes(TUESDAY, 12 * 60, every=5)
+        self.assertEqual(len(self.sends()), 2)  # 3 a day on the account, the reply sent from Inbox one of them
+        evening = TUESDAY + dt.timedelta(hours=12)
+        waiting = [p for p in [*self.people(first, evening).values(), *self.people(other, evening).values()] if p['state'] == 'waiting']
+        self.assertEqual([(p['slug'], p['wait']) for p in waiting], [('bo-example', 'day')])
+        with self.store.connect() as db:
+            with self.assertRaises(ValueError):
+                seq.save(db, first, {'cap': 4})  # never above the account's
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 2, 'messages_hour': 2})
+            self.assertEqual(seq.get(db, first)['cap'], 2)  # a lower account limit brings it down
+
+    def test_outside_its_send_hours_it_waits_for_them(self):
+        sid = self.make('existing', ['One.', 'Two.'], hours=NINE_TO_FIVE, **{'ada-example': ('Ada Example', 'connected')})
+        evening = TUESDAY + dt.timedelta(hours=8)  # 18:00 in Brussels
+        self.assertEqual(self.step(evening), {'wait': 'hours'})
+        ada = self.people(sid, evening)['ada-example']
+        self.assertEqual((ada['wait'], local(ada['wait_at'])), ('hours', 'Wed 09:00'))
+        with self.store.connect() as db:
+            self.assertEqual(local(seq.overview(db, (), 'li', evening.isoformat())['sequences'][0]['next_at']), 'Wed 09:00')
+
+    # ---- spreading
+
+    def test_sends_spread_evenly_over_the_send_hours(self):
+        self.many(6, cap=30, hours=NINE_TO_FIVE)
+        times = self.run_minutes(TUESDAY.replace(hour=8), 150)  # from 09:00 in Brussels
+        gaps = [(b - a).total_seconds() / 60 for a, b in zip(times, times[1:])]
+        self.assertEqual(len(times), 6)
+        self.assertTrue(all(12 <= g <= 21 for g in gaps), gaps)  # 30 a day over 8 hours: one every 16 minutes, give or take
+
+    def test_nothing_goes_outside_the_send_hours_and_the_rest_carries_over(self):
+        self.many(10, cap=4, hours={'days': [1, 2, 3, 4, 5], 'start': '09:00', 'end': '10:00'})
+        times = []
+        for day in range(3):
+            times += self.run_minutes(TUESDAY.replace(hour=7, minute=50) + dt.timedelta(days=day), 80)  # 08:50 to 10:10 in Brussels
+        here = [t.astimezone(timeutil.local_tz()) for t in times]
+        self.assertTrue(all(t.hour == 9 for t in here), here)
+        self.assertEqual([sum(t.day == d for t in here) for d in (8, 9, 10)], [4, 4, 2])
+
+    # ---- a restart mid-send
+
+    def test_a_send_retried_after_a_restart_keeps_its_send_id(self):
+        self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
+        fake = self.reader
+
+        def crash(*args):
+            got = fake(*args)
+            if '--yes' in args:
+                raise RuntimeError('the service stopped mid-send')
+            return got
+        with self.assertRaises(RuntimeError):
+            self.step(TUESDAY, reader=crash)
+        self.step(TUESDAY + dt.timedelta(minutes=2))
+        ids = [c[c.index('--send-id') + 1] for c in self.sends()]
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(ids[0], ids[1])  # the reader's log confirms the first instead of sending again
+
+    # ---- flag off
+
+    def test_with_the_flag_off_nothing_runs(self):
+        self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
+        self.assertEqual(self.step(TUESDAY, {'accounts': [ACCOUNT]}), {'wait': 'flag'})
+        self.assertEqual(self.reader.calls, [])
+
+
+class Dashboard(Base):
+    """The owner's actions and a connected AI's tools, behind the flag."""
+    def setUp(self):
+        super().setUp()
+        self.app.config['accounts'] = [*(self.app.config.get('accounts') or []), {'id': 'li', 'service': 'linkedin'}]
+        _, tokens = self.signed_in('draft')
+        self.bearer = tokens['access_token']
+        with self.db() as db:
+            self.cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
+
+    def act(self, action, **args):
+        return self.app.linkedin_sequences_action(action, args, owner_dashboard=True)
+
+    def tool(self, tool, **args):
+        status, _, reply = self.call(self.bearer, params={'name': tool, 'arguments': args})
+        self.assertEqual(status, 200, reply)
+        result = reply['result']
+        return result['isError'], (json.loads(result['content'][0]['text']) if not result['isError'] else result['content'][0]['text'])
+
+    def test_flag_off_changes_nothing(self):
+        with self.assertRaises(OwnerError):
+            self.act('linkedin_sequences_view')
+        self.assertNotIn('add_to_linkedin_sequence', ai_access.flags_on(self.app.config))
+        self.app.config['linkedin_welcome'] = True
+        self.assertNotIn('sequences', self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True))
+        self.app.config['linkedin_sequences'] = True
+        self.assertEqual(self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True), {'sequences': True})
+
+    def test_create_edit_approve_add_people_and_stop_one(self):
+        self.app.config['linkedin_sequences'] = True
+        self.assertEqual(self.act('linkedin_sequences_view')['limits'], seq.LIMITS)
+        s = self.act('linkedin_sequence_create', name='Partners', preset='connect')
+        self.assertEqual([x['type'] for x in s['steps']], ['message', 'invite', 'message'])
+        steps = [{**x, 'text': t} for x, t in zip(s['steps'], ['Hi {first_name}.', 'Connect, {first_name}?', 'Thanks!'])]
+        s = self.act('linkedin_sequence_save', id=s['id'], steps=steps, sources=[self.cid])
+        with self.assertRaises(OwnerError):
+            self.act('linkedin_sequence_save', id=s['id'], cap=21)  # above the account's 20 invites a day
+        with self.assertRaises(OwnerError):
+            self.act('linkedin_sequence_save', id=s['id'], sources=['not-a-connection'])
+        s = self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        self.assertEqual(s['state'], 'on')
+        got = self.act('linkedin_sequence_people', id=s['id'], text='url,name,company\nhttps://www.linkedin.com/in/sam-rivera-123/,Sam Rivera,Acme\n'
+                                                                    'https://www.linkedin.com/in/kim-lee/;Kim Lee\nnot a link')
+        self.assertEqual((got['added'], got['given']), (2, 2))
+        sam = next(p for p in got['people'] if p['slug'] == 'sam-rivera-123')
+        self.assertEqual((sam['name'], sam['company']), ('Sam Rivera', 'Acme'))
+        got = self.act('linkedin_sequence_person', id=s['id'], person=sam['id'], do='stop')
+        self.assertEqual(next(p for p in got['people'] if p['id'] == sam['id'])['why'], 'Stopped by you')
+        edited = [{**x, 'text': x['text'] + ' Changed.'} for x in got['steps']]
+        self.assertEqual(self.act('linkedin_sequence_save', id=s['id'], steps=edited)['state'], 'paused')  # a text change needs a new approval
+        with self.assertRaises(OwnerError):
+            self.app.linkedin_sequences_action('linkedin_sequences_view', {}, owner_dashboard=False)
+
+    def test_a_connected_ai_lists_and_adds_by_name_only_where_allowed(self):
+        self.app.config['linkedin_sequences'] = True
+        self.assertIn('add_to_linkedin_sequence', ai_access.flags_on(self.app.config))
+        s = self.act('linkedin_sequence_create', name='Partners', preset='existing')
+        s = self.act('linkedin_sequence_save', id=s['id'], steps=[{**x, 'text': 'Hello.'} for x in s['steps']])
+        self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        error, said = self.tool('add_to_linkedin_sequence', sequence='partners', linkedin_url='https://www.linkedin.com/in/kim-lee/')
+        self.assertTrue(error)
+        self.assertIn('did not let this connection', said)
+        s = self.act('linkedin_sequence_save', id=s['id'], sources=[self.cid])
+        self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        error, said = self.tool('add_to_linkedin_sequence', sequence='Partners', linkedin_url='https://www.linkedin.com/in/kim-lee/', name='Kim Lee')
+        self.assertFalse(error, said)
+        self.assertTrue(said['added'])
+        error, said = self.tool('list_linkedin_sequences')
+        self.assertEqual(said['sequences'], [{'name': 'Partners', 'on': True, 'people': {'waiting': 1, 'done': 0, 'stopped': 0}, 'you_may_add': True}])
+        self.assertIn('kim-lee', [p['slug'] for p in self.act('linkedin_sequence_get', id=s['id'])['people']])
+
+
+if __name__ == '__main__':
+    unittest.main()

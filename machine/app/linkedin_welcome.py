@@ -28,6 +28,8 @@ class LinkedInWelcomeApp:
     def linkedin_welcome_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner sets the LinkedIn welcome, on the dashboard')
+        if name == 'linkedin_welcome_view' and self.config.get('linkedin_sequences'):
+            return {'sequences': True}  # the card shows LinkedIn sequences instead, the welcome among them
         if not self.config.get('linkedin_welcome'):
             raise OwnerError('The LinkedIn welcome isn’t on for this Machine')
         with self.store.connect() as db:

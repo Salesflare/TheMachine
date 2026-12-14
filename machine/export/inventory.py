@@ -72,7 +72,7 @@ _BY_PART = {
         runs run_attempts run_inputs run_turns run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
-        follow_up_sends merge_effects edits_offered linkedin_welcome linkedin_welcome_people linkedin_welcome_steps'''),
+        follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
     'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
@@ -404,7 +404,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     agent_result_receipts: a hashed ticket and two counters
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_codes: hashed sign-in codes
-    linkedin_welcome: the LinkedIn welcome's own texts, with a first-name placeholder, its cap and its state
+    linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
+    linkedin_limits: the account-wide LinkedIn limits, numbers only
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key
     ai_event_seen: ids of to-do events an AI subscription has seen
     ai_event_subs: an AI's subscription: its address and hashed secrets

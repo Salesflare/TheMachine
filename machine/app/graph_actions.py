@@ -31,7 +31,7 @@ import graph_board_reviews
 import graph_show
 import graph_updates
 import learned_skills
-import linkedin_welcome
+import linkedin_sequences
 import mail_senders
 import note_history
 import person_summary
@@ -150,10 +150,10 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
     name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
     with store.connect() as db:
-        welcomed = linkedin_welcome.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
+        sequenced = linkedin_sequences.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         known = person_identifiers(db, node_id)  # their chat ids, for every mirror, also one that never saw them write
         done = graph.delete_person(db, node_id, config, now())
-        welcome_sends = linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
+        sequence_sends = linkedin_sequences.forget(db, sequenced, done['needles'])  # nor the LinkedIn sequences' rows, steps and texts for them
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         result_files.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept Do it result file
@@ -162,8 +162,8 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         gone = graph.forgotten(db)
         chat_groups.forget(db, gone)  # nor a chat group's member list from its source
         # the reader's send log goes by their own keys only; owed, as salted hashes, when the reader can't run
-        sends = linkedin_welcome.send_keys(welcome_sends, welcomed['slugs'], () if welcomed['slugs'] or welcomed['conversations'] else done['needles'])
-        owed_sends = linkedin_welcome.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()
+        sends = linkedin_sequences.send_keys(sequence_sends, sequenced['slugs'], () if sequenced['slugs'] or sequenced['conversations'] else done['needles'])
+        owed_sends = linkedin_sequences.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
     removed, missed = forget_in_chats(config, gone, linkedin=sends, ids=known)
     if LINKEDIN_SENDS in missed:
@@ -225,8 +225,8 @@ def retry_chats(store, config):
 
 # The chat mirrors' own stores (one per account), the prefix of their people's identifiers in the Graph
 CHAT_STORES = {'telegram': (telegram_store, 'tg:'), 'signal': (signal_store, 'sig:')}
-LINKEDIN_SENDS = linkedin_welcome.SENDS_OWED  # owed like a chat store's account when the LinkedIn reader can't be run,
-# with the person's own keys as salted hashes next to it (linkedin_welcome.owed_keys)
+LINKEDIN_SENDS = linkedin_sequences.SENDS_OWED  # owed like a chat store's account when the LinkedIn reader can't be run,
+# with the person's own keys as salted hashes next to it (linkedin_sequences.owed_keys)
 
 
 def _has_salt(db):
@@ -236,8 +236,8 @@ def _has_salt(db):
 def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_welcome.forget_sends; linkedin: the
-    person's own keys, linkedin_welcome.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
+    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
+    person's own keys, linkedin_sequences.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
     is logged and owed (retry_chats). ids: the identifiers of the person deleted now, kept out of every mirror's store
     too, also one where they never wrote (a silent group member). Returns (how many messages went, the account ids of
     the stores it could not open)."""
@@ -259,7 +259,7 @@ def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
             missed.append(account.get('id'))
     sends = [o for o in only or () if str(o) == LINKEDIN_SENDS or str(o).startswith(LINKEDIN_SENDS + ':')]
     if only is None or sends:  # the LinkedIn reader's own send log: who each send went to, and its text
-        if linkedin_welcome.forget_sends(config, gone, linkedin, salt, sends) is None:
+        if linkedin_sequences.forget_sends(config, gone, linkedin, salt, sends) is None:
             LOG.warning('Delete permanently could not reach the LinkedIn send log yet')
             missed += sends if only is not None else [LINKEDIN_SENDS]
     return removed, missed

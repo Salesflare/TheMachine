@@ -163,7 +163,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'bring_in_items': ('text',),
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
            'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),
-           'linkedin_welcome_steps': ('text',),  # an invite note or message as sent to someone, their first name in it (linkedin_welcome.py)
+           'linkedin_welcome_steps': ('text',),  # an invite note or message as sent to someone, their name in it (linkedin_sequences.py)
            'decision_asks': ('questions',),  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
            # a document's or note's parts and where each is (passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),

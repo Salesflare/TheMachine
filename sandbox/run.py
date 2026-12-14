@@ -80,7 +80,7 @@ def quiet_workers(app, sent):
     import assistant
     for name in ('collector', 'ability_checker', 'delivery_worker', 'preparation_worker', 'review_worker', 'graph_worker', 'model_usage_worker',
                  'embedding_worker', 'enrichment_worker', 'whatsapp_photo_worker', 'linkedin_connections_worker',
-                 'linkedin_welcome_worker'):
+                 'linkedin_sequences_worker'):
         setattr(app, name, lambda *a, **k: None)
     transport = FakeTransport(sent)
     original = app.action_step

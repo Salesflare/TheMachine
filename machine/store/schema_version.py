@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 32
+SCHEMA_VERSION = 33
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -52,10 +52,12 @@ MIGRATIONS = {
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (passages.py), new tables, filled a little at a time',
     31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
     32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
+    33: "linkedin_sequences and linkedin_limits: LinkedIn sequences and the account-wide limits (linkedin_sequences.py); the LinkedIn welcome's "
+        'linkedin_welcome moved in as the first sequence and dropped, its people tagged with it',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '989a0b72d8456a9c0906500296cade9307626cf8d410739239f71216f075f4fa'
+TABLES_DIGEST = 'd0939858212546e51626359555c311fb25a3ba3e5dd7e78c2134e569f287cedf'
 
 
 def tables_digest(names):

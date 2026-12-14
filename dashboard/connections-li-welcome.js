@@ -1,6 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'liwelcome'): the LinkedIn welcome on the LinkedIn card (linkedin_welcome.py,
 // machine/app/linkedin_welcome.py), there while the config flag linkedin_welcome is on. connections-cards.js draws it
-// only once this part is in (lazyIn('liwelcome'), else lazyRun).
+// only once this part is in (lazyIn('liwelcome'), else lazyRun). With the flag linkedin_sequences on, the view says so
+// and the card shows LinkedIn sequences instead (the 'lsq' part, connections-li-seq.js).
 // The card says whether it runs and why not, with Pause, Resume and Stop, and lists who is in it. Its texts, daily cap
 // and the connection that adds people are set in a dialog of its own (a card redraws whole): Save keeps them, Approve
 // and turn on saves them and approves exactly that revision. Any change pauses it until approved again.
@@ -9,7 +10,7 @@ const LIW_STEP={invite:'Invite next',accept:'Invited, waits for an accept',dm1:'
 const LIW_END={done:'Done',stopped:'Stopped',expired:'Expired'};
 const liwSet=v=>{liw=v;connCardsDraw()};
 async function liwPost(action,args={}){try{liwSet(await connectPost(action,args));return true}catch(e){errCaught(e);toast(e.message,true);return false}}
-function liwBox(){if(!liw){if(liw===null){liw=false;connectPost('linkedin_welcome_view').then(liwSet,e=>{liw=null;errCaught(e)})}return html`<p class="muted">${t('Loading the LinkedIn welcome…')}</p>`}
+function liwBox(){if(liw?.sequences)return lazyIn('lsq')?lsqBox():phoneWait('lsq');if(!liw){if(liw===null){liw=false;connectPost('linkedin_welcome_view').then(liwSet,e=>{liw=null;errCaught(e)})}return html`<p class="muted">${t('Loading the LinkedIn welcome…')}</p>`}
  const v=liw,on=v.state==='on',btn=(act,label)=>html`<button type="button" class="head-link" data-liw="${act}">${t(label)}</button>`;
  const line=on?t('LinkedIn welcome: on. Up to {} invites a day, in your work hours.',v.cap):v.state==='paused'?[t('LinkedIn welcome: paused.'),v.why||'',v.approved?'':t('Approve the texts again to turn it back on.')].filter(Boolean).join(' '):t('LinkedIn welcome: off.');
  const row=p=>html`<li><b>${p.name}</b> <span class="muted">${p.state==='waiting'?t(LIW_STEP[p.step]||''):[t(LIW_END[p.state]||''),p.why].filter(Boolean).join(': ')}</span></li>`;

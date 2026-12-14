@@ -300,15 +300,19 @@ def _read_follow_ups(db, config):
     return out
 
 
-def _read_linkedin_welcome(db, config):
-    """The LinkedIn welcome's standing approval (linkedin_welcome.py): on, and the hash of the texts it approved."""
-    if not _has(db, 'linkedin_welcome'):
+def _read_linkedin_sequences(db, config):
+    """Each LinkedIn sequence's standing approval (linkedin_sequences.py): on, and the hash of the steps it approved.
+    The welcome kept its own target from before sequences, so its history goes on where it was."""
+    if not _has(db, 'linkedin_sequences'):
         return None
-    import linkedin_welcome  # noqa: PLC0415
-    s = linkedin_welcome.settings(db)
-    on = s['state'] == 'on' and s['approved'] == s['revision']
-    return [_item('standing', 'machine', 'linkedin_welcome', 'linkedin_welcome', on),
-            _item('standing', 'machine', 'linkedin_welcome', 'linkedin_welcome_texts', linkedin_welcome.approved_hash(s))]
+    import linkedin_sequences  # noqa: PLC0415
+    out = []
+    for s in linkedin_sequences.sequences(db):
+        on = s['state'] == 'on' and s['approved'] == s['revision']
+        kind, ref, setting = ('machine', 'linkedin_welcome', 'linkedin_welcome') if s['id'] == 1 and s['preset'] == 'welcome' else \
+            ('linkedin_sequence', str(s['id']), 'linkedin_sequence')
+        out += [_item('standing', kind, ref, setting, on), _item('standing', kind, ref, setting + '_texts', linkedin_sequences.approved_hash(s))]
+    return out
 
 
 # source -> (reader, the (target_kind, target_id or None for any) pairs it owns, sources to look at with it)
@@ -319,12 +323,12 @@ SOURCES = {
     'fleet': (_read_fleet, (('fleet', None), ('machine', 'network')), ('security',)),  # the level counts Family and Friends rules
     'ai': (_read_ai, (('ai_connection', None),), ()),
     'follow_ups': (_read_follow_ups, (('board', None), ('project', None)), ()),
-    'linkedin_welcome': (_read_linkedin_welcome, (('machine', 'linkedin_welcome'),), ()),
+    'linkedin_sequences': (_read_linkedin_sequences, (('machine', 'linkedin_welcome'), ('linkedin_sequence', None)), ()),
 }
 DB_SOURCES = tuple(s for s in SOURCES if s != 'config')
 # The tables behind the readers: a function that writes one calls note() (tests/test_grant_history.py)
 TABLES = {'ai_connections': 'ai', 'fleet_rules': 'fleet', 'fleet_scopes': 'fleet', 'follow_up_rules': 'follow_ups',
-          'security_prefs': 'security', 'team_learning_prefs': 'learnings', 'enrich_prefs': 'security', 'linkedin_welcome': 'linkedin_welcome'}
+          'security_prefs': 'security', 'team_learning_prefs': 'learnings', 'enrich_prefs': 'security', 'linkedin_sequences': 'linkedin_sequences'}
 
 
 # ------------------------------------------------------------------ writing
