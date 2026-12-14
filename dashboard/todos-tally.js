@@ -20,7 +20,7 @@ function tallySeen(d){let s={};try{s=JSON.parse(localStorage.getItem(TALLY_SEEN)
 function tallyKeep(){const d=state?.done_tally;if(!d||!tallyShown)return;try{localStorage.setItem(TALLY_SEEN,JSON.stringify({day:d.day,week_of:d.week_of,...tallyShown}))}catch{}}
 // One click shows from this week's first: a 0 there reads like a miss next to the others
 const tallyItem=(k,line,tip)=>html`<span class="dt-i" data-dt="${k}"${k==='one_click'&&!tallyShown[k]?' hidden':''}${tip?html` title="${tip}"`:''}>${htmlT(line,html`<b class="dt-n">${tallyNum(tallyShown[k])}</b>`)}</span>`;
-function tallyDraw(){setHTML(tallyBox,html`<svg class="dt-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>${tallyItem('today','{} done today')}${tallyItem('week','{} this week')}${tallyItem('one_click','{} in one click',t('Sent or approved as prepared, with no changes'))}`)}
+function tallyDraw(){setHTML(tallyBox,html`<svg class="dt-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8.5l3 3 6-7"/></svg>${tallyItem('today','{} done today')}${tallyItem('week','{} this week')}${tallyItem('one_click','{} in one click',t('Sent or approved as prepared, with no changes'))}`)}
 function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)return;
  if(!tallyBox){tallyBox=make('div',{id:'done-tally',class:'dt-row',role:'group','aria-label':t('Done')});inbox.prepend(tallyBox);
   new IntersectionObserver(([e])=>{tallyIn=e.isIntersecting&&e.intersectionRatio>.9;tallyTry()},{threshold:[0,.9,1]}).observe(tallyBox)}
