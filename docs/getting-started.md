@@ -10,7 +10,7 @@ The short way: install it (step 1), open the dashboard, pair the Machine with yo
 - [ ] **Node.js** 24.22.1+ (24.x) or 26.12.1+, and **Python 3.12+**.
 - [ ] **Tailscale** on this machine and your phone, logged in (`sudo tailscale up`), for the dashboard.
 - [ ] Your own user account, not root. Linux: a systemd user session (a normal login; over SSH that works too). macOS: you are signed in to the desktop. Windows: see [Windows](#windows-beta).
-- [ ] Gmail, Google Calendar and Outlook need nothing extra: once the Machine is paired with your account, **Sign in with Google** or **Sign in with Microsoft** in the dashboard connects them ([step 2](#2-connect-your-sources)). Other sources, any time later: `wacli` for WhatsApp, the OpenClaw Android app paired as a node for phone notifications ([how](#pairing-your-android-phone)), a [Maton](https://maton.ai) Slack connection, a Salesflare API key, `gh` for GitHub. Only the terminal way for Gmail needs `gog` with your own OAuth client.
+- [ ] Gmail, Google Calendar and Outlook need nothing extra: once the Machine is paired with your account, **Sign in with Google** or **Sign in with Microsoft** in the dashboard connects them ([step 2](#2-connect-your-sources)). Other sources, any time later: `wacli` for WhatsApp, the OpenClaw Android app paired as a node for phone notifications ([how](#pairing-your-android-phone)), [Sign in with Slack](help/slack.md) and [Sign in with Zoom](help/zoom.md), a Salesflare API key, `gh` for GitHub. Only the terminal way for Gmail needs `gog` with your own OAuth client.
 
 ## 1. Install
 
@@ -75,7 +75,7 @@ For your own Google OAuth client or Entra app, or a Machine you'd rather not pai
 |---|---|
 | Outlook, Outlook Calendar | Asks the client ID of your own Entra app registration (Microsoft Entra admin center, App registrations, New registration; allow public client flows), then signs you in with a device code: **read-only** mail and calendar, plus sending if you say yes. Calendar reuses the same sign-in. |
 | Gmail, Calendar | Picks your gog OAuth client (or helps you add one), stores a keyring password (typed or generated, mode 600) and signs you in with **read-only** Gmail and Calendar access. Calendar reuses the same sign-in. |
-| Slack | Asks for your Maton API key (hidden), then finds the Slack connection in Maton (asks which one if you have several), your team, user and email itself. |
+| Slack and Zoom | In **Connections**, pick the source and sign in with Slack or Zoom. |
 | Salesflare | Asks for an API key (hidden), then finds your user and team. |
 | WhatsApp | Finds the wacli store, offers to link it (QR code), records which account it is and keeps it synced with a user service. |
 | Telegram chats | Unpacks the pinned Telethon, asks for your Telegram app ID when the Machine has none, logs in with a QR code and keeps your chats read with a user service. |
@@ -86,7 +86,7 @@ For your own Google OAuth client or Entra app, or a Machine you'd rather not pai
 
 Setup checks a real read before it calls the account connected. A busy or rate-limited browser source can be saved for its first sync, marked unverified: a saved setting is not proof a read worked. Afterwards you see the first sync per source: how many signals came in and from how far back.
 
-Skipped one? `assistant connect gmail` (or `slack`, `crm`, `whatsapp`, `telegram`, `android`, `github`, …) does the same any time, and so does the dashboard: Connections, then the source's kind. `assistant connect` on its own lists what is still missing.
+Skipped one? `assistant connect gmail` (or `crm`, `whatsapp`, `telegram`, `android`, `github`, …) does the same any time, and so does the dashboard: Connections, then the source's kind. `assistant connect` on its own lists what is still missing.
 
 ### Pairing your Android phone
 

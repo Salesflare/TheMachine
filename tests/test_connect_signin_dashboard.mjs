@@ -136,8 +136,8 @@ try{
   await page.locator('#connect-add [data-connect-signin="zoom"]').click();
   await page.getByRole('button',{name:'Sign in with Zoom'}).waitFor();
   assert.match(await page.locator('#connect-add').innerText(),/Reads only\./);
-  await page.locator('#connect-add details.connect-other summary').click();
-  await shot(page,`add-zoom-own-app-${tag}`);
+  assert.equal(await page.locator('#connect-add details.connect-other').count(),0,'Zoom connects only with Sign in with Zoom');
+  await shot(page,`add-zoom-${tag}`);
   // Microsoft OneDrive on a Microsoft address, Outlook or not: its own consent, signed in with Microsoft through The Machine's app; no own app to fold away
   await page.goto('about:blank');await page.goto(base+'/#connections=other');
   await page.locator('#connect-add [data-connect-signin="docs"]').click();

@@ -11,7 +11,7 @@ refresh token, keeping neither. Reads and owner-approved messages then go straig
 
 The broker answers POST {"email": "<team id>:<user id>", "refresh_token"} with {"access_token", "expires_in", "scopes",
 "refresh_token"}. Sign in with Slack is how + Add connects Slack. A Slack account connected through Maton ("transport":
-"maton") keeps reading through Maton, unchanged; an owner who signs in with Slack anyway (+ Add) switches that same
+"maton") keeps reading through Maton, unchanged; signing in with Slack from its connection switches that same
 account over, history and all. Until the Slack app is in the Slack Marketplace, Slack allows it 1 history call a minute:
 the reader paces itself (sources/slack.py SLACK_LIMITS, the one place to change once it is approved).
 

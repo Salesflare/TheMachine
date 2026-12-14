@@ -74,6 +74,30 @@ class ConnectGrant(unittest.TestCase):
         self.assertEqual((config['microsoft_broker']['url'], config['zoom_broker']['url']),
                          (fleet.NETWORK + '/api/fleet/microsoft-token', fleet.NETWORK + '/api/fleet/zoom-token'))
 
+    def test_zoom_switches_the_same_legacy_account_only_after_a_good_read(self):
+        config = self.config()
+        legacy = {'id': 'meeting-notes', 'service': 'zoom', 'transport': 'maton',
+                  'boundary': 'work:Example', 'boundary_by': 'owner', 'bootstrap_days': 14,
+                  'connection_id': 'legacy-zoom', 'credential': 'maton-env', 'credential_variable': 'MATON_ZOOM_KEY'}
+        config['accounts'] = [legacy]
+        self.save(config)
+        zoom = a.load_connector('zoom')
+        store = assistant.Store(Path(config['database']))
+        cursor = {'mode': 'incremental', 'seen': '2026-12-01T10:00:00Z'}
+        store.commit_page(legacy['id'], cursor, [])
+        with patch.object(zoom.Source, 'me', return_value={'id': 'owner', 'email': 'Dee@Acme.example'}):
+            self.answer = 'zoom_http:HTTP_403'
+            with self.assertRaises(onboarding.SetupError):
+                onboarding.connect_delivered(self.path, self.args('zoom'))
+            self.assertEqual(self.config()['accounts'], [legacy])
+            self.answer = None
+            onboarding.connect_delivered(self.path, self.args('zoom'))
+        self.assertEqual(self.config()['accounts'], [
+            {'id': 'meeting-notes', 'service': 'zoom', 'transport': 'broker', 'email': 'dee@acme.example',
+             'boundary': 'work:Example', 'boundary_by': 'owner', 'bootstrap_days': 14}])
+        self.assertEqual(mail_grants.get(self.config(), 'zoom', 'dee@acme.example'), REFRESH)
+        self.assertEqual(store.checkpoint(legacy['id']), cursor)
+
     def test_work_or_personal_follows_a_teammates_domain_or_the_consumer_tenant_never_the_domain_alone(self):
         onboarding.connect_delivered(self.path, self.args(), {'acme.example'})  # a Work Fleet teammate's domain: Work
         onboarding.connect_delivered(self.path, self.args('microsoft', email='kai@kai-home.dev', tid=onboarding.CONSUMER_TENANT.upper()))

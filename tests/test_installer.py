@@ -1325,6 +1325,11 @@ class InstallerTest(unittest.TestCase):
         result = self.install('--no-start', ASSISTANT_CONNECTORS='gmail,fax')
         self.assertIn('Unknown sources: fax', result.stdout + result.stderr)
 
+    def test_the_installer_does_not_set_up_slack_before_sign_in(self):
+        result = self.install('--no-start', ASSISTANT_CONNECTORS='slack')
+        self.assertIn('Unknown sources: slack', result.stdout + result.stderr)
+        self.assertFalse(self.config.exists())
+
     def test_upgrades_never_take_the_examples_identity(self):
         self.assertEqual(self.install('--no-start').returncode, 0)
         config = json.loads(self.config.read_text())
@@ -1901,7 +1906,8 @@ class WizardTest(unittest.TestCase):
 
     def test_example_config_covers_every_connector(self):
         example = json.loads((ROOT / 'config.example.json').read_text())
-        self.assertEqual(sorted(a['id'] for a in example['accounts']), sorted(installer.CONNECTORS.values()))
+        # every source, also Slack, which the installer leaves to its sign-in in Connections
+        self.assertEqual(sorted(a['id'] for a in example['accounts']), sorted(installer.onboarding.CONNECTORS.values()))
 
 
 class StagedSwapTest(unittest.TestCase):

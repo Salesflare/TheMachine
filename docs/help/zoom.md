@@ -36,6 +36,8 @@ Or in the dashboard: **Connections**, **Meetings**, pick Zoom and press **Sign i
 
 On your own computer, once it's [paired with your account](friends.md#a-machine-on-your-own-computer): open **Connections**, then **Meetings**, pick Zoom and press **Sign in with Zoom**.
 
+An existing Maton connection keeps working. Open that connection and press **Sign in with Zoom**. Use the same Zoom account to keep your history and settings.
+
 ## Remove it
 
 - In the dashboard: **Connections**, open Zoom, **Details**, then **Disconnect**. It stops reading. What it already brought in stays.
