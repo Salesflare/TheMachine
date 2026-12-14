@@ -54,7 +54,7 @@ $('#settings-notify').addEventListener('click',async e=>{const rs=e.target.close
  if(sw){const on=sw.getAttribute('aria-checked')!=='true';sw.disabled=true;
   try{state.notify=await notifyPost('notify_set',{kind:sw.dataset.notifyKind,channel:sw.dataset.notifyChannel,on});renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{sw.disabled=false}return}
  const test=e.target.closest('[data-app-test]');if(test){test.disabled=true;
-  try{await notifyPost('push_test',{app_device:test.dataset.appTest});toast('Test sent. It shows up in a moment.')}catch(err){errCaught(err);toast(err.message,true)}finally{test.disabled=false}return}
+  try{await notifyPost('push_test',{app_device:test.dataset.appTest});toast('Test sent. It shows up in a moment.')}catch(err){errCaught(err);toast(err.message,true);if(err.status===400)await refresh()}finally{test.disabled=false}return}
  if(e.target.closest('[data-app-settings]')){window.machinePhone?.settings().catch(()=>{});return}
  const ask=e.target.closest('[data-app-on]');if(ask){ask.disabled=true;try{await appPushOn()}finally{ask.disabled=false}return}  // the phone's question, once (settings-device.js)
  const rm=e.target.closest('[data-app-remove]');if(rm){rm.disabled=true;
