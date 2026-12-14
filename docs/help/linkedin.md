@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
 ---
 ## What it reads
@@ -46,6 +46,45 @@ From then on it sends these by itself, in your work hours. It skips people you'r
 Changing a text pauses it until you approve again. Careful pauses it too, and so does LinkedIn signing your Machine out or asking for a security check: the card says why. **Pause** and **Stop** are on the card.
 
 The key starts it for someone with the tool `start_linkedin_welcome`, giving their `name` and `linkedin_url`.
+
+## LinkedIn sequences
+
+Not on every Machine yet. Where it's on, the LinkedIn welcome above becomes one of your sequences, with its texts, people and approval as they were. A sequence sends the steps you approved to each person you add, by itself, within its limits.
+
+On the LinkedIn card in **Connections**, under **LinkedIn sequences**, press **New sequence**. Start from one of three:
+
+- **Message existing connections (2 messages)**: a message, then a second one later.
+- **Connect or message, thank on accept**: a message if you're connected; otherwise a connection request with a note, and a thank-you within the hour after they accept.
+- **Welcome new sign-ups**: the LinkedIn welcome.
+
+Each step is an invite, a connection request with an optional note, or a message. Each goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps. Put `first_name`, `name` or `company` in curly braces to fill them in. Someone with no known value for one is skipped, with the reason in the list.
+
+Press **Approve and turn on**. Changing a text or a step pauses it until you approve again.
+
+Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
+
+A person stops when they write to you, when they're already invited, when the profile isn't found, or when you press **Stop**.
+
+### Limits and send hours
+
+**Limits** on the Sequences list hold for your whole LinkedIn account, across all sequences, and Inbox replies count toward them:
+
+- Connection requests: 20 a day, 5 an hour
+- Messages: 50 a day, 10 an hour
+
+Each sequence also has its own daily and hourly limit for new people, never above the account's.
+
+A sequence sends in its send hours, your work hours unless you pick others, spread evenly over them so it never sends in bursts. A step set to go right away waits for them too: outside them a person shows "Sends at 09:00". Over a limit, a person shows "Waits for the hourly limit" or "Waits for tomorrow's limit". Nothing is dropped. Each sequence shows its next planned send.
+
+### Add people with your API key
+
+Zapier, Make or your own script can add people with a Read & edit key. Create one in **Settings**, **Apps**, tick it under **Add people with your API key** in the sequence, and approve again. Then send one request per person:
+
+- `POST` to your Machine's `/mcp` address, with the header `Authorization: Bearer` and your key, and `Content-Type: application/json`.
+- The body: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company"}}}`
+- `name` and `company` are optional. Adding someone twice changes nothing.
+
+`list_linkedin_sequences` gives the names of your sequences. A connected AI in Ask can use the same two tools.
 
 ## Connect it
 

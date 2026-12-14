@@ -88,7 +88,7 @@ class Card(Base):
                 ai_access.log(db, self.cid, 'start_linkedin_welcome', 'ok', f'Started for person {n}')
         error, said = self.start(self.bearer, 'Sam Rivera', URL)
         self.assertTrue(error)
-        self.assertIn('LinkedIn welcomes in the last day', said)
+        self.assertIn('in the last day', said)
 
     def test_approve_is_for_what_the_owner_saw_and_each_change_is_a_grant(self):
         view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid)
@@ -194,12 +194,13 @@ class Card(Base):
             lw.add(db, 'Sam Rivera', 'sam-rivera-123', self.cid)
             lw.add(db, 'Kim Lee', 'kim-lee', self.cid)
             ids = dict(db.execute('SELECT slug,id FROM linkedin_welcome_people').fetchall())
-            lw._log(db, ids['sam-rivera-123'], 'invite', 'sent', '2026-12-08T10:00:00+00:00')
-            lw._log(db, ids['sam-rivera-123'], 'dm1', 'failed', '2026-12-08T11:00:00+00:00')
-            lw._log(db, ids['kim-lee'], 'invite', 'sent', '2026-12-08T10:00:00+00:00')
+            import linkedin_sequences
+            linkedin_sequences._log(db, ids['sam-rivera-123'], 'invite', 'sent', '2026-12-08T10:00:00+00:00', kind='invite')
+            linkedin_sequences._log(db, ids['sam-rivera-123'], 'dm1', 'failed', '2026-12-08T11:00:00+00:00', kind='message')
+            linkedin_sequences._log(db, ids['kim-lee'], 'invite', 'sent', '2026-12-08T10:00:00+00:00', kind='invite')
             lines = [(r[0], r[1], json.loads(r[2])) for r in db.execute('SELECT node_id,field,new FROM record_changes')]
         self.assertEqual(lines, [('person:sam', 'linkedin_welcome', {'step': 'invite'})])
 
     def test_the_grant_reader_owns_its_target(self):
-        self.assertEqual(grant_history.SOURCES['linkedin_welcome'][1], (('machine', 'linkedin_welcome'),))
-        self.assertEqual(grant_history.TABLES['linkedin_welcome'], 'linkedin_welcome')
+        self.assertEqual(grant_history.SOURCES['linkedin_sequences'][1], (('machine', 'linkedin_welcome'), ('linkedin_sequence', None)))
+        self.assertEqual(grant_history.TABLES['linkedin_sequences'], 'linkedin_sequences')

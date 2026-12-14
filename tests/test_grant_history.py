@@ -385,6 +385,8 @@ NO_GRANT = {
     ('enrichment.py', 'people_due'): 'a progress note (people_backfill)',
     ('enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',
     ('enrichment.py', 'facts_from_signals'): 'a progress note',
+    ('linkedin_sequences.py', '_move_welcome'): "a one-time migration (the LinkedIn welcome became the first sequence): "
+                                                'its approval as it was, still read at the same target',
 }
 # config.json's writers that do not go through onboarding.save or save_hours: (file, function) -> why it is still recorded
 CONFIG_WRITERS = {

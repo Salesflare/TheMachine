@@ -1,4 +1,4 @@
-"""The LinkedIn welcome sequence (linkedin_welcome.py): approve once, then invite, accept, two messages, each step
+"""The LinkedIn welcome sequence (linkedin_welcome.py, a sequence of linkedin_sequences.py): approve once, then invite, accept, two messages, each step
 logged; and every way it stops or pauses. A fake reader stands in for LinkedIn: nothing here reaches it."""
 import datetime as dt
 import importlib.util
@@ -11,6 +11,7 @@ from unittest.mock import patch
 import activity_log
 import follow_ups
 import graph
+import linkedin_sequences
 import linkedin_welcome as lw
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -82,7 +83,7 @@ class Welcome(unittest.TestCase):
         self.assertEqual(self.step(TUESDAY)['invited'], 1)
         self.assertEqual(self.reader.writes()[0], ('invite', '--profile', 'ada-example', '--note', 'Hi Ada, saw you tried our app. Happy to connect!',
                                                     '--send-id', self.sid(0), '--yes', '--json'))
-        self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=30)), {})  # the accept check waits an hour
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=20)), {})  # the accept check waits half an hour
         self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=1))['accepted'], 0)
         accepted = TUESDAY + dt.timedelta(hours=1, minutes=30)
         self.reader.connected['ada-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
@@ -247,7 +248,7 @@ class Welcome(unittest.TestCase):
             lw.approve(db, lw.settings(db)['revision'])
             lw.add(db, 'Bo Sample', 'bo-sample', 'ai:zap', (early - dt.timedelta(hours=1)).isoformat())  # due then; Ada only later
         self.reader.profiles['bo-sample'] = {'slug': 'bo-sample', 'member': 'urn:li:fsd_profile:BO', 'first': 'Bo', 'name': 'Bo Sample', 'relationship': None}
-        with patch.object(lw, 'in_hours', return_value=True):
+        with patch.object(linkedin_sequences, 'in_hours', return_value=True):
             self.assertEqual(self.step(early)['invited'], 2)  # Bo
         self.assertNotIn('invited', self.step(TUESDAY))  # the same Brussels day: the cap of one is used
         self.assertEqual(len(self.reader.writes()), 1)
@@ -308,7 +309,7 @@ class Welcome(unittest.TestCase):
         self.assertEqual(self.reader.writes()[before:], [])  # Ada's message due by then is gone with her
 
     def test_known_connection_in_the_graph_is_skipped_before_linkedin(self):
-        with patch.object(lw, 'connected_in_graph', return_value=True):
+        with patch.object(linkedin_sequences, 'connected_in_graph', return_value=True):
             self.assertEqual(self.step(TUESDAY)['stopped'], 1)
         self.assertEqual(self.reader.calls, [])
 

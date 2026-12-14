@@ -327,6 +327,17 @@ TOOLS = {
         'type': 'object', 'properties': {'name': {'type': 'string', 'description': "The person's full name, as on their LinkedIn profile"},
                                          'linkedin_url': {'type': 'string', 'description': 'Their profile link, linkedin.com/in/...'}},
         'required': ['name', 'linkedin_url']}),
+    'list_linkedin_sequences': ('read', "The owner's LinkedIn sequences: each one's name, whether it runs, how many people are in "
+                                        'it, waiting, done or stopped, and whether this connection may add people. Read-only.',
+                                {'type': 'object', 'properties': {}}),
+    'add_to_linkedin_sequence': ('draft', "Add one person to one of the owner's LinkedIn sequences, by its name: it then sends "
+                                          'the steps the owner approved, within its limits and send hours. Only to a sequence '
+                                          'that lets this connection add people, and only while it is on. Once per person.', {
+        'type': 'object', 'properties': {'sequence': {'type': 'string', 'description': 'The sequence name, as list_linkedin_sequences gives it'},
+                                         'linkedin_url': {'type': 'string', 'description': 'Their profile link, linkedin.com/in/...'},
+                                         'name': {'type': 'string', 'description': "The person's full name, as on their LinkedIn profile"},
+                                         'company': {'type': 'string', 'description': 'Where they work, for {company} in the texts'}},
+        'required': ['sequence', 'linkedin_url']}),
 }
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
 # Each tool's title, as the AI's app shows it (MCP tool title and annotations.title)
@@ -341,7 +352,8 @@ TITLES = {'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises
           'dismiss_todo': 'Mark a to-do not needed', 'rename_todo': 'Rename a to-do', 'move_todo': 'Move a to-do between Work and Personal',
           'close_promise': 'Close a promise', 'move_promise_due': 'Move a promise’s date', 'list_routines': 'List routines',
           'pause_routine': 'Pause a routine', 'resume_routine': 'Resume a routine',
-          'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome'}
+          'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome',
+          'list_linkedin_sequences': 'List LinkedIn sequences', 'add_to_linkedin_sequence': 'Add someone to a LinkedIn sequence'}
 ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon after is a retry (added_before)
 # Graph and Learning changes: each has Undo in Activity (ai_writes), and they share the daily limit
 WRITES = ('save_fact', 'update_record', 'add_summary_line', 'save_learning')
@@ -351,7 +363,7 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # The to-do changes (TODO_CHANGES) are no Graph change: each applies at once, Messages on or off (docs/ai-connections.md),
 # through the app's own decide or rename path, with its own daily limit (DONES_PER_DAY each). snooze_todo isn't
 # idempotent: 2h or tomorrow again is a later time.
-IDEMPOTENT = ('mark_done', 'start_linkedin_welcome', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
+IDEMPOTENT = ('mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
               'pause_routine', 'resume_routine')
 TODO_CHANGES = ('mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
@@ -386,6 +398,12 @@ FLAGGED['start_linkedin_welcome'] = 'linkedin_welcome'
 FLAGGED_WORDS['start_linkedin_welcome'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
                                            'Nothing you add is sent or acted on until the owner does it in The Machine, '
                                            'except the LinkedIn welcome the owner approved once.')
+# LinkedIn sequences (linkedin_sequences.py), the welcome among them: the same, for each sequence that lets the
+# connection add people. Sorted before start_linkedin_welcome, so its words go in first and cover the welcome too.
+FLAGGED['list_linkedin_sequences'] = FLAGGED['add_to_linkedin_sequence'] = 'linkedin_sequences'
+FLAGGED_WORDS['add_to_linkedin_sequence'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
+                                             'Nothing you add is sent or acted on until the owner does it in The Machine, '
+                                             'except LinkedIn sequences the owner approved once.')
 _MARKER = re.compile(r'<(\s*/?\s*untrusted)', re.I)
 
 
@@ -902,7 +920,7 @@ EXPIRY_WORDS = {'1d': '1 day', '7d': '7 days', '30d': '30 days', '1y': '1 year'}
 REFUSED = {'off': 'Refused: this connection is off', 'expired': 'Refused: this connection has expired',
            'level': 'Refused: this connection can only read', 'rate': 'Refused: too many calls in a minute',
            'creates': 'Refused: too many new to-dos today', 'writes': 'Refused: too many Graph changes today',
-           'dones': 'Refused: too many to-dos marked done today', 'todo_changes': 'Refused: too many changes like this today', 'welcomes': 'Refused: too many LinkedIn welcomes today',
+           'dones': 'Refused: too many to-dos marked done today', 'todo_changes': 'Refused: too many changes like this today', 'welcomes': 'Refused: too many people added to LinkedIn today',
            'messages': 'Refused: Messages is off for this connection'}
 
 
@@ -1076,7 +1094,8 @@ TOOL_WORDS = {'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list
               'dismiss_todo': 'Marked a to-do not needed', 'rename_todo': 'Renamed a to-do', 'move_todo': 'Moved a to-do',
               'close_promise': 'Closed a promise', 'move_promise_due': 'Moved a promise’s date', 'list_routines': 'Read the routines',
               'pause_routine': 'Paused a routine', 'resume_routine': 'Resumed a routine',
-              'start_linkedin_welcome': 'Started the LinkedIn welcome',
+              'start_linkedin_welcome': 'Started the LinkedIn welcome', 'list_linkedin_sequences': 'Read the LinkedIn sequences',
+              'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence',
               'settings': 'Access changed', 'sign-in': 'Sign-in',
               'subscribe': 'Asked to watch', 'unsubscribe': 'Stopped watching', 'event': 'Sent an event'}
 OUTCOMES = {'ok': 'done', 'again': 'done', 'refused': 'refused', 'error': 'failed'}
@@ -1493,7 +1512,7 @@ def refusal(why, level=None):
     if why == 'messages':
         return 'This connection cannot read messages: Messages is off. ' + where
     if why == 'welcomes':
-        return f'This connection started {CREATES_PER_DAY} LinkedIn welcomes in the last day, the most it can. Try again tomorrow.'
+        return f'This connection added {CREATES_PER_DAY} people to LinkedIn welcomes or sequences in the last day, the most it can. Try again tomorrow.'
     return where
 
 
@@ -1744,8 +1763,8 @@ def _call(db_open, ident, connection, name, args, answer):
             elif name in OWNER_CHANGES:  # each its own count, so a day of snoozes leaves Mark done as it was
                 over = created_today(db, connection['id'], (name,)) >= DONES_PER_DAY
                 refused = ('dones' if name == 'mark_done' else 'todo_changes') if over else None
-            elif name == 'start_linkedin_welcome':  # the people it starts, at most as many as new to-dos
-                refused = 'welcomes' if created_today(db, connection['id'], (name,)) >= CREATES_PER_DAY else None
+            elif name in ('start_linkedin_welcome', 'add_to_linkedin_sequence'):  # the people it starts, at most as many as new to-dos
+                refused = 'welcomes' if created_today(db, connection['id'], ('start_linkedin_welcome', 'add_to_linkedin_sequence')) >= CREATES_PER_DAY else None
             elif not again and created_today(db, connection['id']) >= CREATES_PER_DAY:
                 refused = 'creates'
     if refused:

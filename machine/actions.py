@@ -326,6 +326,20 @@ LINKEDIN_WELCOME_ACTIONS = {
     'linkedin_welcome_view',
 }
 OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
+# LinkedIn sequences (machine/app/linkedin_sequences.py): the list, each one's steps, limits and people, Approve and
+# turn on, Pause, Resume, Stop and Delete, and the account-wide limits. Standing approvals: the owner's own, too.
+LINKEDIN_SEQUENCE_ACTIONS = {
+    'linkedin_limits_save',
+    'linkedin_sequence_approve',
+    'linkedin_sequence_create',
+    'linkedin_sequence_get',
+    'linkedin_sequence_people',
+    'linkedin_sequence_person',
+    'linkedin_sequence_save',
+    'linkedin_sequence_state',
+    'linkedin_sequences_view',
+}
+OWNER_ACTIONS |= LINKEDIN_SEQUENCE_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -554,6 +568,7 @@ DASHBOARD_ACTIONS = frozenset({
     *GBRAIN_ACTIONS,
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
+    *LINKEDIN_SEQUENCE_ACTIONS,
     *LINKEDIN_WELCOME_ACTIONS,
     *MEET_ACTIONS,
     *REPLY_ACTIONS,

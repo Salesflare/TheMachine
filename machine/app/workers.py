@@ -21,7 +21,7 @@ import model_service
 import help_topics
 import imap_mail
 import linkedin_connections
-import linkedin_welcome
+import linkedin_sequences
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
@@ -567,18 +567,19 @@ class WorkersApp:
                     LOG.info('linkedin connections account=%s %s', account['id'], json.dumps(found, sort_keys=True))
                 # a changed title or company shows with the graph worker's next timed rebuild (GRAPH_EVERY_SECONDS)
 
-    def linkedin_welcome_worker(self):
-        """The LinkedIn welcome sequence (linkedin_welcome.py): one step every ten minutes, while its flag is on."""
-        while not self.stop.wait(600):
-            if not self.config.get('linkedin_welcome'):
+    def linkedin_sequences_worker(self):
+        """LinkedIn sequences, the welcome among them (linkedin_sequences.py): one step every two minutes, while a flag
+        is on. Each pass writes at most once; the limits and send hours space the writes out."""
+        while not self.stop.wait(120):
+            if not (self.config.get('linkedin_sequences') or self.config.get('linkedin_welcome')):
                 continue
             try:
-                did = linkedin_welcome.step(self.store.connect, self.config)
+                did = linkedin_sequences.step(self.store.connect, self.config)
             except Exception as error:  # noqa: BLE001 - the next step tries again; never stops the service
-                LOG.error('linkedin welcome error=%s', type(error).__name__)
+                LOG.error('linkedin sequences error=%s', type(error).__name__)
                 continue
-            if not did.get('wait'):
-                LOG.info('linkedin welcome %s', json.dumps(did, sort_keys=True))
+            if did and not did.get('wait'):
+                LOG.info('linkedin sequences %s', json.dumps(did, sort_keys=True))
 
     def background_spaced(self):
         """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS. While one of The Machine's own

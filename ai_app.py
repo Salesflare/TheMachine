@@ -992,6 +992,42 @@ class AiApp:
         return {'started': True, 'note': 'Started. The connection request goes out within the daily limit, in work hours.'}, \
             i18n.t('Started for {}', name[:80])
 
+    def ai_tool_list_linkedin_sequences(self, connection, args):
+        """The owner's LinkedIn sequences (linkedin_sequences.py), counts only: no names of the people in them."""
+        import linkedin_sequences as seq  # noqa: PLC0415
+        with self.store.connect() as db:
+            seq.ensure(db)
+            out = [{'name': s['name'], 'on': s['state'] == 'on' and s['approved'] == s['revision'], 'people': seq.counts(db, s['id']),
+                    'you_may_add': connection['id'] in s['sources']} for s in seq.sequences(db)]
+        return {'sequences': out}, i18n.t('{} sequences', len(out))
+
+    def ai_tool_add_to_linkedin_sequence(self, connection, args):
+        """One person into one LinkedIn sequence by its name: only one that lists this connection among the ones that
+        may add people, and while it runs as approved. Once per profile in that sequence."""
+        import linkedin_sequences as seq  # noqa: PLC0415
+        want = ' '.join(str(args.get('sequence') or '').split()).casefold()
+        name = ' '.join(str(args.get('name') or '').split())[:200]
+        company = ' '.join(str(args.get('company') or '').split())[:200] or None
+        slug = seq.slug_of(args.get('linkedin_url'))
+        if not want or not slug:
+            raise ValueError('Give the sequence name and their LinkedIn profile link (linkedin.com/in/...)')
+        with self.store.connect() as db:
+            seq.ensure(db)
+            s = next((s for s in seq.sequences(db) if s['name'].casefold() == want), None)
+            if not s:
+                raise ValueError('No LinkedIn sequence by that name. list_linkedin_sequences gives their names.')
+            if connection['id'] not in s['sources']:
+                raise ValueError('The owner did not let this connection add people to that sequence. They can in The Machine.')
+            if s['state'] != 'on' or s['approved'] != s['revision']:
+                raise ValueError('That sequence is not on. The owner turns it on in The Machine.')
+            added = seq.add(db, s['id'], name or None, slug, connection['id'], company=company)
+        who = name or slug
+        if added == 'exists':
+            return {'added': False, 'note': 'This person is or was in that sequence already. Nothing more goes to them.'}, \
+                i18n.t('{}: already in it', who[:80])
+        return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'}, \
+            i18n.t('Added {} to {}', who[:80], s['name'][:80])
+
     def ai_tool_mark_done(self, connection, args):
         """The owner's own Mark done (App.decide_action, choice complete), asked through a connected AI: the to-do goes to
         Done as from the dashboard, its row the AI's (source ai:<connection>), its chat saying "Marked done from <AI>".

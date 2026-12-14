@@ -106,6 +106,8 @@ LAZY = {
     'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
     'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card
     'liwform': ('connections-li-welcome.css', 'connections-li-welcome-form.js'),  # its editor opens on Set up
+    # LinkedIn sequences on the LinkedIn card, while their flag is on: the list, a sequence's editor and people, the limits
+    'lsq': ('connections-li-seq.css', 'connections-li-seq.js', 'connections-li-seq-form.js', 'connections-li-seq-people.js'),
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetshare': ('fleet-intercom.js',),
@@ -190,6 +192,7 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'liwform': ('liwelcome',),
+    'lsq': ('connections',),
     'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview

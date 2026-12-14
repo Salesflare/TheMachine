@@ -77,7 +77,8 @@ entity_returns.basis entity_returns.valid_from entity_returns.digest entity_retu
 r2_audit.event r2_audit.route r2_calls.host r2_calls.part r2_calls.route r2_digest.tbl r2_judge.label r2_judge.pair r2_meta.value
 r2_pages.route r2_passes.route r2_people.plant r2_rows.tbl
 r2b_units.ukey r2b_units.plant r2b_regen.route r2b_grade.order_
-linkedin_welcome.why linkedin_welcome_people.step linkedin_welcome_people.conversation linkedin_welcome_people.why
+linkedin_sequences.why linkedin_sequences.area linkedin_sequences.preset linkedin_sequences.hours linkedin_sequences.sources
+linkedin_limits.limits linkedin_welcome_people.step linkedin_welcome_people.invited_step linkedin_welcome_people.conversation linkedin_welcome_people.why
 linkedin_welcome_steps.step linkedin_welcome_steps.outcome
 r2b_calls.route r2b_safety.route r2b_safety.check_ r2b_counts.name r2b_digest.tbl
 '''
@@ -130,14 +131,14 @@ WORDS = {
         suggestions.handoff_to suggestions.awaiting promises.watch suggestions.project team_sources.name telegram_photo_asks.identifier
         voice_prefs.value whatsapp_photo_asks.identifier meeting_prep_web.query meeting_prep_web.results ai_folded.saved
         board_fit_undo.steps project_splits.steps recurring_series.project projects.stage projects.about_basis project_moves.stage crm_tags.tag
-        facts.scope facts.scope_inferred linkedin_welcome_people.slug linkedin_welcome_people.name linkedin_welcome_people.first_name''',
+        facts.scope facts.scope_inferred linkedin_welcome_people.slug linkedin_welcome_people.name linkedin_welcome_people.first_name linkedin_welcome_people.company''',
     "the owner's own setup: boards, fields, searches and settings": '''
         boards.name boards.stages boards.about board_suggestions.name board_suggestions.stages crm_fields.name crm_fields.choices
         bring_in_state.value enrich_prefs.value error_feed_prefs.value fleet_meta.value gbrain_meta.value handoff_mail_prefs.value
         meet_prefs.value memory_seed_pages.page memory_seed_state.value milestones.detail notify_prefs.value pacing_prefs.value
         secondhand_searches.url secondhand_searches.filters security_prefs.value share_meta.value team_learning_prefs.value routines.why
         fleet_briefs.view fleet_notices.view merge_effects.receipt note_page_lines.item section_topics.section topic_aliases.target
-        topic_routes.under topic_state.name routine_runs.used linkedin_welcome.texts''',
+        topic_routes.under topic_state.name routine_runs.used linkedin_sequences.name linkedin_sequences.steps''',
     'a key SQL matches: what kind of to-do, item, subscription or search it is': '''
         suggestions.dedupe_key suggestion_keys.dedupe_key purchases.store purchases.store_name purchases.item reorder_mail.store
         reorder_todos.store reorder_todos.item subs_items.key subs_kept.key section_topics.key topic_aliases.key

@@ -1,0 +1,71 @@
+// In the lazy part 'lsq' (dashboard_parts.LAZY): the dialog of LinkedIn sequences (connections-li-seq.js): New
+// sequence (a name and a preset), a sequence's editor and the account-wide limits. The editor holds the steps (type,
+// condition, timing, text: add, remove, reorder), the daily and hourly limits, the send hours and the keys that add
+// people; Save keeps them, Approve and turn on saves and approves exactly that revision. A change to the steps or keys
+// pauses a running sequence until approved again (linkedin_sequences.save). Its people: connections-li-seq-people.js.
+let lsqCur=null;
+const LSQ_TYPES=[['message','Message'],['invite','Invite']];
+const LSQ_WHEN=[['always','Anyone'],['connected','If connected'],['not-connected','If not connected']];
+const LSQ_FROM=[['previous','after the previous step'],['accept','after they accept']];
+const LSQ_UNITS=[['minutes','minutes'],['hours','hours'],['days','days']];
+const LSQ_LONG={first_name:'Maximiliana',name:'Maximiliana Oppenheimer-Llewellyn',company:'Northwind Consolidated'};  // long values, for the note's length
+const lsqIcon=d=>html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const lsqOpts=(list,v)=>list.map(([k,l])=>html`<option value="${k}"${k===v?html` selected`:''}>${t(l)}</option>`);
+const lsqField=(label,control)=>html`<label class="lsq-field"><span>${t(label)}</span>${control}</label>`;
+function lsqDialog(){let d=$('#lsq-dialog');if(d)return d;d=document.createElement('dialog');d.id='lsq-dialog';d.setAttribute('aria-labelledby','lsq-title');document.body.append(d);
+ d.addEventListener('click',lsqClick);d.addEventListener('input',lsqCount);return d}
+function lsqShell(title,body){const d=lsqDialog();setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="lsq-title">${title}</h2><button aria-label="${t('Close')}">${lsqIcon('m4 4 8 8m0-8-8 8')}</button></div></form>${body}`);if(!d.open)d.showModal();lsqCount();return d}
+function lsqNew(){lsqShell(t('New sequence'),html`<form id="lsq-new" class="lsq-form">${lsqField('Name',html`<input name="name" maxlength="80" required>`)}
+${lsqField('Start from',html`<select name="preset">${lsq.presets.map(p=>html`<option value="${p.id}">${p.name}</option>`)}</select>`)}
+<div class="actions"><button type="button" class="primary" data-lsqf="create">${t('Create')}</button></div></form>`);$('#lsq-new').name.focus()}
+function lsqLimits(){const L=lsq.limits,M=lsq.limit_max,box=(k,label)=>lsqField(label,html`<input type="number" name="${k}" min="1" max="${M[k]}" value="${L[k]}">`);
+ lsqShell(t('Account limits'),html`<form id="lsq-limits" class="lsq-form"><p class="muted">${t('For every sequence on this LinkedIn account, and for replies sent from Inbox.')}</p>
+<div class="lsq-pair">${box('invites_day','Invites a day')}${box('invites_hour','Invites an hour')}${box('messages_day','Messages a day')}${box('messages_hour','Messages an hour')}</div>
+<div class="actions"><button type="button" class="primary" data-lsqf="limits">${t('Save')}</button></div></form>`)}
+async function lsqEdit(id){const v=await lsqPost('linkedin_sequence_get',{id});if(v){lsqCur=v;lsqDraw()}}
+function lsqStep(x,i,n){const tool=(act,label,d,off)=>html`<button type="button" class="lsq-tool" data-lsqf="${act}" aria-label="${t(label)}"${off?html` disabled`:''}>${lsqIcon(d)}</button>`;
+ return html`<fieldset class="lsq-step" data-key="${x.key}"><div class="lsq-step-head"><b>${t('Step {}',i+1)}</b><span>${tool('up','Move up','m4 10 4-4 4 4',!i)}${tool('down','Move down','m4 6 4 4 4-4',i===n-1)}${tool('drop','Remove step','m4 4 8 8m0-8-8 8')}</span></div>
+<div class="lsq-pair"><select name="type" aria-label="${t('Type')}">${lsqOpts(LSQ_TYPES,x.type)}</select><select name="when" aria-label="${t('Condition')}">${lsqOpts(LSQ_WHEN,x.when)}</select></div>
+<div class="lsq-timing"><span>${t('Wait')}</span><input type="number" name="after" min="0" max="999" value="${x.after}" aria-label="${t('How long')}"><select name="unit" aria-label="${t('Unit')}">${lsqOpts(LSQ_UNITS,x.unit)}</select><select name="from" aria-label="${t('From')}">${lsqOpts(LSQ_FROM,x.from)}</select></div>
+<textarea name="text" rows="3" maxlength="2000" placeholder="${t(x.type==='invite'?'Note, optional':'Message')}">${x.text}</textarea>${x.type==='invite'?html`<small class="muted" data-count></small>`:''}</fieldset>`}
+function lsqDraw(){const s=lsqCur,h=s.hours||s.work_hours,[dayMax,hourMax]=s.allowed,btn=(act,label)=>html`<button type="button" class="head-link" data-lsqf="${act}">${t(label)}</button>`;
+ const state=s.state==='on'?t('On. It sends by itself within its limits and send hours.'):s.state==='paused'?[t('Paused.'),s.why||'',s.approved?'':t('Approve again to turn it back on.')].filter(Boolean).join(' '):t('Off.');
+ const day=i=>html`<label class="lsq-day"><input type="checkbox" name="day" value="${i+1}"${h.days.includes(i+1)?html` checked`:''}><span>${localeDate(new Date(2026,0,5+i),DL,{weekday:'short'})}</span></label>`;
+ lsqShell(s.name,html`<form id="lsq-form" class="lsq-form"><p class="note">${state}</p>
+<div class="lsq-pair">${lsqField('Name',html`<input name="name" maxlength="80" value="${s.name}">`)}${lsqField('Area',html`<select name="area">${lsqOpts([['work','Work'],['personal','Personal']],s.area)}</select>`)}</div>
+<h3>${t('Steps')}</h3><small class="muted">${t('Use {} in the texts. Wait 0 sends right away.','{first_name}, {name}, {company}')}</small>
+<div id="lsq-steps">${s.steps.map((x,i)=>lsqStep(x,i,s.steps.length))}</div><div>${btn('add','Add a step')}</div>
+<h3>${t('Limits')}</h3><div class="lsq-pair">${lsqField('People a day',html`<input type="number" name="cap" min="1" max="${dayMax}" value="${s.cap}">`)}${lsqField('People an hour',html`<input type="number" name="hourly" min="1" max="${hourMax}" value="${s.hourly}">`)}</div>
+<small class="muted">${t('At most {} a day and {} an hour, by the account limits.',dayMax,hourMax)}</small>
+<h3>${t('Send hours')}</h3><div class="lsq-days">${[0,1,2,3,4,5,6].map(day)}</div>
+<div class="lsq-pair">${lsqField('From',html`<input type="time" name="start" value="${h.start}">`)}${lsqField('Until',html`<input type="time" name="end" value="${h.end}">`)}</div>
+<small class="muted">${t('Sends spread evenly over these hours.')}</small>
+<h3>${t('Add people with your API key (Zapier, Make or your own script)')}</h3>
+${s.connections.length?html`<div class="lsq-keys">${s.connections.map(c=>html`<label class="lsq-check"><input type="checkbox" name="source" value="${c.id}"${s.sources.includes(c.id)?html` checked`:''}><span>${c.name}</span></label>`)}</div>`:html`<small class="muted">${t('No key with Read & edit yet. Add one in Settings, Apps.')}</small>`}
+<small><a href="https://themachine.computer/help/linkedin#add-people-with-your-api-key" target="_blank" rel="noopener">${t('See the request')}</a></small>
+${s.state==='on'?html`<p class="fine">${t('Changing the steps or keys pauses it until you approve again.')}</p>`:''}
+<div class="actions"><button type="button" class="primary" data-lsqf="approve">${t('Approve and turn on')}</button><button type="button" data-lsqf="save">${t('Save')}</button></div>
+<div class="sf-actions">${s.state==='on'?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`)}
+const lsqSteps=()=>[...document.querySelectorAll('#lsq-steps .lsq-step')].map(f=>{const v=n=>f.querySelector(`[name=${n}]`).value;
+ return {key:f.dataset.key,type:v('type'),when:v('when'),after:+v('after')||0,unit:v('unit'),from:v('from'),text:v('text')}});
+function lsqForm(){const f=$('#lsq-form'),checked=n=>[...f.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);
+ return {id:lsqCur.id,name:f.name.value,area:f.area.value,steps:lsqSteps(),cap:+f.cap.value,hourly:+f.hourly.value,
+  hours:{days:checked('day').map(Number),start:f.start.value,end:f.end.value},sources:checked('source')}}
+function lsqCount(){for(const f of document.querySelectorAll('#lsq-steps .lsq-step')){const c=f.querySelector('[data-count]');if(!c)continue;
+ const text=f.querySelector('textarea').value.replace(/\{(\w+)\}/g,(m,k)=>LSQ_LONG[k]??m).split(/\s+/).join(' ').trim();c.textContent=t('{} / {}',text.length,lsqCur.note_max)}}
+async function lsqClick(e){const b=e.target.closest('[data-lsqf]');if(!b)return;const act=b.dataset.lsqf;
+ if(['up','down','drop','add'].includes(act)){const steps=lsqSteps(),i=[...document.querySelectorAll('#lsq-steps .lsq-step')].indexOf(b.closest('.lsq-step'));
+  if(act==='add')steps.push({key:'',type:'message',when:'always',after:1,unit:'days',from:'previous',text:''});
+  else if(act==='drop')steps.splice(i,1);else{const j=act==='up'?i-1:i+1;[steps[i],steps[j]]=[steps[j],steps[i]]}
+  lsqCur={...lsqCur,...lsqForm(),steps};lsqDraw();return}
+ if(act==='stop'&&!confirm(t('Stop this sequence? Nobody in it gets anything more.')))return;
+ if(act==='delete'&&!confirm(t('Delete this sequence? Nobody in it gets anything more.')))return;
+ if(act==='approve'&&!confirm(t('Send these steps by themselves to each person added?')))return;
+ b.disabled=true;try{let v;
+  if(act==='create'){const f=$('#lsq-new');if(!f.name.value.trim())return f.name.focus();v=await lsqPost('linkedin_sequence_create',{name:f.name.value,preset:f.preset.value});if(v){lsqCur=v;lsqDraw();lsqRefresh()}return}
+  if(act==='limits'){const f=$('#lsq-limits'),limits=Object.fromEntries(Object.keys(lsq.limits).map(k=>[k,+f[k].value]));if(await lsqPost('linkedin_limits_save',{limits})){lsqDialog().close();toast(t('Saved.'))}return}
+  if(act==='save'||act==='approve'){v=await lsqPost('linkedin_sequence_save',lsqForm());if(!v)return;lsqCur=v;
+   if(act==='approve'){v=await lsqPost('linkedin_sequence_approve',{id:v.id,revision:v.revision});if(!v)return lsqDraw();lsqCur=v}
+   lsqDialog().close();lsqRefresh();toast(act==='approve'?t('On. It starts with the next send window.'):t('Saved.'));return}
+  v=await lsqPost('linkedin_sequence_state',{id:lsqCur.id,do:act});if(!v)return;if(act==='delete'){lsqDialog().close();return}lsqCur=v;lsqDraw();lsqRefresh()}finally{b.disabled=false}}
+const lsqRefresh=()=>lsqPost('linkedin_sequences_view');
