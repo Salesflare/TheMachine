@@ -71,6 +71,8 @@ KINDS = {
     'teams.transcript': {**_NO, 'service': 'teams', 'name': 'Teams transcript', 'view': 'card', 'family': MEETING, 'mark': 'teams'},
     'granola.notes': {**_NO, 'service': 'granola', 'name': 'Granola notes', 'view': 'card', 'family': MEETING, 'mark': 'granola', 'markdown': True},
     'granola.transcript': {**_NO, 'service': 'granola', 'name': 'Granola transcript', 'view': 'card', 'family': MEETING, 'mark': 'granola'},
+    'fireflies.notes': {**_NO, 'service': 'fireflies', 'name': 'Fireflies notes', 'view': 'card', 'family': MEETING, 'mark': 'fireflies', 'markdown': True},
+    'fireflies.transcript': {**_NO, 'service': 'fireflies', 'name': 'Fireflies transcript', 'view': 'card', 'family': MEETING, 'mark': 'fireflies'},
     'notion.notes': {**_NO, 'service': 'notion', 'name': 'Notion meeting notes', 'view': 'card', 'family': MEETING, 'mark': 'notion', 'markdown': True},
     'notion.transcript': {**_NO, 'service': 'notion', 'name': 'Notion transcript', 'view': 'card', 'family': MEETING, 'mark': 'notion', 'markdown': True},
     # notifications

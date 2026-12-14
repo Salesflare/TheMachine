@@ -58,6 +58,11 @@ without the word mark. Salesflare is a trademark of Salesflare BV.
 
 ## Drawn for The Machine
 
+`fireflies.svg`: Fireflies' mark (four tiles making an F, two of them with one round corner), traced from its icon at
+fireflies.ai and drawn here as thin lines in its brand pink (AGPL like the rest of The Machine), since Fireflies
+publishes no mark under open terms. Its one-color mark (`mono/fireflies.svg`) is the same lines.
+Fireflies and Fireflies.ai are trademarks of their owner and only name the service.
+
 `granola.svg`: Granola's spiral, drawn here as one thin line in one color (AGPL like the rest of The Machine), since
 Granola publishes no mark under open terms. The same file is its one-color mark (`mono/granola.svg`). Granola is a
 trademark of its owner and only names the service.

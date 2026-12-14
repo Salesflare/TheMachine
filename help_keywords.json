@@ -20,6 +20,7 @@
  "error-reports": "crash reports, bug reports, diagnostics, telemetry, error logging, exception tracking, automatic reporting, diagnostic sharing, data collection, opt out, redaction",
  "exchange": "on-premises, on-prem exchange, self-hosted exchange, corporate calendar, outlook server, exchange login, exchange credentials, exchange unavailable, domain login, server hostname, mailbox migration",
  "family": "group scheduling, availability overlap, chore assignments, shared tasks, household coordination, rsvp, automatic replies, pending replies, duplicate tasks, task handoff, invitation prompts",
+ "fireflies": "fireflies.ai, fred, meeting summaries, call notes, action items, ai notetaker, api key, invalid key, missing notes, rate limit, unlink integration",
  "fleet": "workspace, household, collaboration, admin console, member roster, join approval, domain login, ownership transfer, audit trail, access revocation, team digest, team insights",
  "follow-ups": "nudges, check-ins, email chasing, automatic nudges, reply reminders, unanswered messages, no response, ghosted, outreach cadence, bulk nudges, stop nagging",
  "friends": "contact discovery, discoverability, handle lookup, unfriend, hide profile, stop recommendations, invitation pending, availability sharing, schedule coordination, device linking, host locally, connection limit",

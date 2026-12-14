@@ -156,6 +156,8 @@ SAMPLES = {
     'teams.transcript': ev('teams', 'tt1', 'teams.transcript', 'Planning', 'Kit: Hello', **{}),
     'granola.notes': ev('granola', 'gn1', 'granola.notes', 'Quarterly review', '## Action items\n\n- Send the pricing by Friday', **{}),
     'granola.transcript': ev('granola', 'gt1', 'granola.transcript', 'Quarterly review', "Kit: I'll send the pricing by Friday.", **{}),
+    'fireflies.notes': ev('fireflies', 'fn1', 'fireflies.notes', 'Quarterly review', '## Overview\n\nPricing is still open.\n\n## Action items\n\n**Kit**\nSend the pricing by Friday (01:00)', **{}),
+    'fireflies.transcript': ev('fireflies', 'ft1', 'fireflies.transcript', 'Quarterly review', "Kit: I'll send the pricing by Friday.", **{}),
     'notion.notes': ev('notion', 'nn1', 'notion.notes', 'Quarterly review', '# Quarterly review\n  - Send the pricing by Friday',
                        provider='notion', file_id='1' * 32, doc_title='Quarterly review'),
     'notion.transcript': ev('notion', 'nt1', 'notion.transcript', 'Quarterly review',

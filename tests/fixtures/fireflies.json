@@ -1,0 +1,36 @@
+{
+  "_about": "Fireflies GraphQL answers in the shape its API gives them (docs.fireflies.ai schema, and the auth_failed body as the API answers a refused key with HTTP 500). Made-up meeting, people and text.",
+  "me": {"data": {"user": {"email": "owner@example.com", "name": "Owner Example"}}},
+  "list": {"data": {"transcripts": [{"id": "01KFIXTUREMEETING01", "date": 1794733200000}]}},
+  "one": {"data": {"transcript": {
+    "id": "01KFIXTUREMEETING01",
+    "title": "Quarterly review",
+    "date": 1794733200000,
+    "duration": 44.6,
+    "organizer_email": "owner@example.com",
+    "participants": ["owner@example.com", "dana@client.example,lee@client.example"],
+    "meeting_attendees": [
+      {"displayName": "Owner Example", "email": "owner@example.com", "name": null},
+      {"displayName": null, "email": "Dana@Client.example", "name": "Dana Client"}
+    ],
+    "meeting_link": "https://meet.google.com/abc-defg-hij",
+    "calendar_id": "fixtureseries01",
+    "cal_id": "fixtureseries01_20261115T090000Z",
+    "transcript_url": "https://app.fireflies.ai/view/Quarterly-review::01KFIXTUREMEETING01",
+    "summary": {
+      "overview": "The team reviewed the quarter. Pricing for next year is still open.",
+      "action_items": "**Owner Example**\nSend the pricing by Friday (01:00)\n\n**Dana Client**\nSend the deck (01:08)",
+      "keywords": ["pricing", "quarterly review", "deck"]
+    },
+    "sentences": [
+      {"speaker_name": "Owner Example", "text": "I'll send the pricing by Friday."},
+      {"speaker_name": "Dana Client", "text": "Great."},
+      {"speaker_name": "Dana Client", "text": "And the deck from us. The password: hunter2 is for the room."},
+      {"speaker_name": "", "text": "Thanks all."}
+    ],
+    "meeting_info": {"summary_status": "processed"}
+  }}},
+  "auth_failed": {"errors": [{"friendly": true, "code": "auth_failed", "message": "An error occurred while authenticating your request. Please recheck your API key and try again. If this persists, please contact Fireflies support.", "extensions": {"code": "auth_failed"}}]},
+  "too_many_requests": {"errors": [{"code": "too_many_requests", "message": "Too many requests. Please retry after 2:00:00 AM (UTC)", "extensions": {"code": "too_many_requests", "status": 429, "metadata": {"retryAfter": 1794834000000}}}]},
+  "object_not_found": {"errors": [{"code": "object_not_found", "message": "Transcript not found", "extensions": {"code": "object_not_found", "status": 404}}]}
+}

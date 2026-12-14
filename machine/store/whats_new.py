@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'fireflies-connector', 'date': '2026-12-14', 'weight': 1, 'title': 'Fireflies meeting notes',
+     'text': 'Connect Fireflies and its summaries and transcripts show on the right meeting in your Calendar, for to-dos and follow-ups.',
+     'action': {'label': 'Connect Fireflies', 'run': 'go-connections'}, 'art': 'meeting'},
     {'id': 'fewer-needless-todos', 'date': '2026-12-14', 'weight': 2, 'title': 'Fewer needless to-dos',
      'text': 'Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list; reply to-dos close when your answer comes in.',
      'art': 'lessnoise'},

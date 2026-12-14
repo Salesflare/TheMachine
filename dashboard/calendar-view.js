@@ -367,7 +367,7 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
  calNotesOpen(m);if(!$('#cal-view').open)$('#cal-view').showModal();calNotesFit()}
 // A meeting's two records (meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
 // Transcript (what was said), folded until opened. Each is the one added to the meeting, by the owner here (pasted, or a
-// file) or by a Do it run, and the meeting app's that matches it, marked From Zoom, From Google Meet, From Teams or From Granola: both show when both are there, and neither
+// file) or by a Do it run, and the meeting app's that matches it, marked From Zoom, From Google Meet, From Teams, From Granola or From Fireflies: both show when both are there, and neither
 // replaces the other. Reading is a GET; Save and Remove change only that field, never the other, and reviews use them
 // for the meeting's follow-ups. Remove asks twice.
 let calNote=null;

@@ -103,7 +103,7 @@ if(/^(HTTP_5|(internal_error|fatal_error|service_unavailable)(:|$))/.test(what))
 // Any other code (ms_todo_http:HTTP_400): its service and the kind of trouble, never the code itself
 const k=Object.keys(SERVICE_NAMES).filter(s=>v==s||v.startsWith(s+'_')||v.startsWith(s+':')).sort((a,b)=>b.length-a.length)[0],who=SERVICE_NAMES[k];
 if(!who)return 'Sync error';
-if(/signin_expired|not_granted|not_connected|identity_mismatch|password_missing|auth_failed/.test(v))return t('Connect {} again',who);
+if(/signin_expired|not_granted|not_connected|identity_mismatch|password_missing|auth_failed|key_rejected/.test(v))return t('Connect {} again',who);
 if(/unreachable|network/.test(v))return t('Couldn’t reach {}',who);
 return /HTTP_4\d\d$/.test(v)?t('{} turned down a request',who):t('Couldn’t read {}',who)}
 // The tools underneath (gog, wacli, msgraph-cli, the OpenClaw feed) are never a name on screen: one of their keys from

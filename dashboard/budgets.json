@@ -1,5 +1,5 @@
 {
-  "first_load": 297700,
+  "first_load": 297800,
   "lazy": {
     "areadigest": 3200,
     "ask": 1200,
@@ -14,7 +14,7 @@
     "clearlive": 1400,
     "compact": 2800,
     "compose": 9600,
-    "connections": 32300,
+    "connections": 32320,
     "digest": 3000,
     "docwrite": 650,
     "filewrite": 1200,
