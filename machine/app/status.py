@@ -60,10 +60,6 @@ CLOSED = todo_states.CLOSED
 STATUS_RECENT = 180  # seconds a kept status may be a page's first read (StatusApp.status_recent)
 
 
-def status_config(config):
-    return hashlib.blake2b(json.dumps(config, sort_keys=True, default=str).encode(), digest_size=16).digest()
-
-
 def compact_card(s):
     """One to-do in the agent's status. An open one with its first 400 characters; a done or dismissed one only as
     much as tells it is the same matter (title, dedupe_key, when it closed): its body was most of a review's status
@@ -319,6 +315,10 @@ class StatusApp:
             result['_kept'] = recent[1]
         return result
 
+    def status_config(self):
+        """A fingerprint of the config, part of what keeps a built status (status_mark)."""
+        return hashlib.blake2b(json.dumps(self.config, sort_keys=True, default=str).encode(), digest_size=16).digest()
+
     def status_recent(self, done, *, early=True):
         """(kept status, age in seconds) for a warm poll. A separate pass checks the database and rebuilds if needed.
         The builder publishes a whole entry at once: a poll need not take its condition or read the SQLite watch,
@@ -331,7 +331,7 @@ class StatusApp:
         if not 0 <= age < STATUS_RECENT:
             return None
         if not early and (last['checked'] <= self.__dict__.get('_status_written', float('-inf')) or
-                          last['mark'][0][2] != status_config(self.config)):
+                          last['mark'][0][2] != self.status_config()):
             return None
         aside(lambda: self.status_kept(done), 'status')
         return last['result'], int(age)
@@ -359,7 +359,7 @@ class StatusApp:
             return None
         if seen != kept['seen']:
             kept['seen'], kept['commits'] = seen, kept['commits'] + 1
-        config = status_config(self.config)
+        config = self.status_config()
         mark = (done, str(path), config, now()[:16], self.status_inputs())
         if counted is None:
             return (*mark, kept['commits']), (*mark, kept['commits'])

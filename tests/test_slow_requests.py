@@ -87,12 +87,12 @@ class SlowRequests(unittest.TestCase):
         port = self.serve()
         headers = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'}
 
-        def poll():
-            with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=3)) as conn:
+        def poll(timeout=3):
+            with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)) as conn:
                 conn.request('GET', '/api/status', headers=headers)
                 return json.load(conn.getresponse())
 
-        before = poll()
+        before = poll(timeout=30)  # the first, cold one builds the status in full: only the warm ones below are timed
         self.assertTrue(timing.aside_settled())
         seen, release = threading.Event(), threading.Event()
         mark = self.app.status_mark
