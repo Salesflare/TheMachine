@@ -251,6 +251,36 @@ class ReviewFactsTests(unittest.TestCase):
         self.assertIn('Open promises', shared)  # everything that changes slowly is still one cached prefix
         self.assertIn('More facts the owner told you earlier', shared)
 
+    def test_a_batched_call_packed_to_its_room_with_the_nearest_facts_and_a_meeting_stays_within_the_limit(self):
+        # 2026-12: a call whose messages filled the room to the last character, one of them a meeting's summary, passed
+        # the runner's limit by the meeting rule and the list's commas, and the batched review failed as TooLong
+        from machine.app import batch_review
+        from machine.prompts import batch_review as prompts
+        nearest = self.learn(1, about='org:other.example')[0]
+        theirs = self.learn(60, 1)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_events(node_id,event_id,at) VALUES('org:client.example',?,?)", (self.signal, NOW.isoformat()))
+        self.vectors({nearest: NEAR, **{i: FAR for i in theirs}})
+        first, batch, memory = self.read('packed')
+        self.assertIn(nearest, self.listed(batch))  # the nearest fact is in this call's context
+        self.assertIn('closeness', [i.how for i in memory.items() if int(i.row_id) == nearest])
+        context = dict(facts=first, batch_facts=batch, owner='Leave newsletters alone. ' * 2000,  # USER.md past its cap
+                       promises='- [p1] Send the pilot plan to the client by Friday.\n' * 1500, first_look=False)
+        status, claim = {'open': 12, 'waiting': 3}, {'projects': ['Pilot'], 'team': ['ann@client.example']}
+        room = batch_review.message_room(['work'], status, claim, context)
+        self.assertLess(room, batch_review.BATCH_CHARS)  # near the limit: the room, not the call's cap, decides the split
+        views = [{'id': 1, 'kind': 'zoom.summary', 'title': 'Pilot call', 'body': 's' * 4000}]
+        views += [{'id': n, 'kind': 'gmail.message', 'title': f'Note {n}', 'body': 'b' * 3000} for n in range(2, 12)]
+        used = sum(len(batch_review.encoded(v)) + 1 for v in views)
+        views[-1]['body'] += 'b' * (room - used)  # every character of the room taken
+        parts = batch_review.chunks(views, chars=min(batch_review.BATCH_CHARS, room))
+        self.assertEqual([len(p) for p in parts], [len(views)])
+        prompt = prompts.batch_prompt(['work'], parts[0], status, claim, **context)
+        self.assertIn(prompts.MEETING_RULE, prompt)
+        self.assertLessEqual(len(prompt), batch_review.PROMPT_CHARS)
+        views[-1]['body'] += 'b'  # one character more goes to a call of its own
+        self.assertEqual(len(batch_review.chunks(views, chars=min(batch_review.BATCH_CHARS, room))), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
