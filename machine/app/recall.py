@@ -10,6 +10,7 @@ its log line the same way as the rest."""
 import attachment_passages
 import embeddings
 import memory_use
+import result_search
 import search_ask
 from machine.app import ask_memory
 from machine.app import retained_facts
@@ -41,10 +42,12 @@ def recall(app, purpose, about=None, budget=0):
     - preparation: rules and facts (for this to-do), retained (history that bears on it), records (the people and projects on it), skills(rules, room),
       team (the Work Fleet's lines, team learnings among them), related (signals close in meaning), notes (the owner's
       Obsidian notes in the to-do's area that bear on it, untrusted: ObsidianApp.note_lines), files (parts of email
-      files in its accounts that bear on it, untrusted: attachment_passages.prep_lines).
+      files in its accounts that bear on it, untrusted: attachment_passages.prep_lines), results(room): earlier Do
+      it results of to-dos in its area that bear on it, marked as AI conclusions, in what the notes left of their room
+      (result_search.prep_lines, prep_room).
     - ask: sources (search_ask.ask with its own arguments: the messages that fit the prompt), and what matches the
-      question of promises, facts, records (a person's summary, a named project or organization) and meetings
-      (machine/app/ask_memory.py, each with (what it goes on, room)).
+      question of promises, facts, records (a person's summary, a named project or organization), meetings, documents
+      and earlier results (machine/app/ask_memory.py, each with (what it goes on, room)).
     - routine: facts and rules (what was learned and the draft rules its work needs: all while they fit, else by
       closeness in meaning to its name and words, or without embeddings the ones that share its words, then those
       that count most; Store.facts_picked, as a preparation, with the same scopes: no area's own rules, a channel's
@@ -52,7 +55,9 @@ def recall(app, purpose, about=None, budget=0):
       run and the draft it may leave follow them; voice(channels):
       the owner's voice for the channels a draft of the run may go out on (Store.voice_text, up to ROUTINE_VOICE
       characters), read for a routine that left a draft before (routines_app.routine_draft_channels) or when a run
-      hands its first one in (routines_app.routine_draft_voice).
+      hands its first one in (routines_app.routine_draft_voice); results(room): earlier Do it results that share its
+      name and words, of the companies it works in when a message started it, else of Work, in what its facts left of
+      ROUTINE_FACTS (result_search.routine_lines).
     - talk: facts(words) for its recall tool: the owner's own facts and rules that share the words in their plain
       form, then those close in meaning by their stored vectors when embeddings are on (ask_memory.learned), next to
       OpenClaw's memory search.
@@ -85,6 +90,7 @@ def recall(app, purpose, about=None, budget=0):
         memory.add('related', lambda: app.related_lines(todo))
         memory.add('notes', lambda: app.note_lines(todo))
         memory.add('files', lambda: attachment_passages.prep_lines(app, todo))
+        memory.add('results', lambda room: result_search.prep_lines(app, todo, room))
     elif purpose == 'todo_chat':
         memory.add('new', lambda: retained_facts.since_session(app, todo, about.get('session')))
         memory.add('retained', lambda: retained_facts.for_todo(app, todo, retained_facts.CHAT_CHARS))
@@ -99,6 +105,8 @@ def recall(app, purpose, about=None, budget=0):
         memory.add('facts', lambda: store.facts_picked(asked, 'fact', known, ROUTINE_FACTS, ROUTINE_FACTS))
         memory.add('rules', lambda: store.facts_picked(asked, 'draft', known, ROUTINE_RULES, ROUTINE_RULES))
         memory.add('voice', lambda channels: store.voice_text(channels, ROUTINE_VOICE))
+        # results: its companies' when a message started it (the accounts it works in, about['scope']), else Work's
+        memory.add('results', lambda room: result_search.routine_lines(app, {**asked, 'scope': about.get('scope') if about.get('area') else None}, room))
     elif purpose == 'chat':
         memory.add('learned', lambda question: ask_memory.for_chat(app, question, budget or ask_memory.CHAT_CHARS))
     elif purpose == 'talk':

@@ -144,6 +144,30 @@ class ObsidianApp:
         return {**note_view(r, size), 'kind': kinds.KINDS[r['kind']]['name'], 'area': r['area']}
 
     def ai_tool_search_notes(self, connection, args):
+        """The notes and documents that answer the words (notes_found), and with Messages on the parts of earlier
+        results of The Machine's own work that do (`results`, result_search.ai_parts), apart from them and said to be
+        an AI's conclusions."""
+        import result_search
+        out, line = self.notes_found(connection, args)
+        query = ' '.join(str(args.get('query') or '').split())[:120]
+        found = result_search.ai_parts(self, connection, args.get('area'), query) if query else []
+        return ({**out, 'results': found, 'results_note': result_search.AI_NOTE} if found else out), line
+
+    def ai_tool_get_note(self, connection, args):
+        import i18n
+        if args.get('result') is not None:  # an earlier result search_notes gave (result_search.py)
+            import result_search
+            return {'result': result_search.ai_whole(self, connection, args.get('result'), NOTE_CHARS), 'about': result_search.AI_NOTE}, i18n.t('{} notes read', 1)
+        try:
+            event = int(args.get('id'))
+        except (TypeError, ValueError):
+            raise ValueError('id is a note id from search_notes') from None
+        rows = self.ai_notes(connection, event_ids=[event])
+        if not rows:
+            raise ValueError('No such note here')
+        return {'note': self.ai_note(rows[0], NOTE_CHARS), 'about': NOTES_UNTRUSTED}, i18n.t('{} notes read', 1)
+
+    def notes_found(self, connection, args):
         """With words: the parts of the notes and documents this call may read that answer them best (passages.py),
         each with where it is (a page, a section, a sheet's cells), at most two a document. Without: the notes changed
         last."""
@@ -176,17 +200,6 @@ class ObsidianApp:
             where = passages.where(p['ref'])
             out.append({**view, **({'where': ai_access.untrusted(where, NOTE_KINDS.get(p['kind'], 'obsidian'))} if where else {})})
         return {'notes': out, 'note': NOTES_UNTRUSTED}, i18n.t('{} notes read', len({p['event_id'] for p in found}))
-
-    def ai_tool_get_note(self, connection, args):
-        import i18n
-        try:
-            event = int(args.get('id'))
-        except (TypeError, ValueError):
-            raise ValueError('id is a note id from search_notes') from None
-        rows = self.ai_notes(connection, event_ids=[event])
-        if not rows:
-            raise ValueError('No such note here')
-        return {'note': self.ai_note(rows[0], NOTE_CHARS), 'about': NOTES_UNTRUSTED}, i18n.t('{} notes read', 1)
 
 
     # ---------------------------------------------------------------- notes as knowledge for a to-do (recall.py, cli.py)

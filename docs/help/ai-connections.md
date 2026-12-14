@@ -91,7 +91,9 @@ Teammates' Team Graph records never go to an outside AI.
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
 
-For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. Your Obsidian notes it can read with Messages off too. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
+For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. It also finds earlier AI results, marked as such.
+
+Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
 The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
 

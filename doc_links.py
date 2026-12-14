@@ -195,23 +195,34 @@ def for_record(db, node, config, limit=DOCS_SHOWN):
     return out
 
 
+def event_ids(value):
+    """A to-do's event ids from its column, as ints ([] when unreadable)."""
+    try:
+        return [int(i) for i in json.loads(value or '[]')]
+    except (TypeError, ValueError):
+        return []
+
+
+def todo_records(db, row):
+    """The people and project a to-do is on (row: its event_ids and project): its signals' records, then its named
+    project. Graph node ids, in order, once each."""
+    nodes = [r[0] for r in db.execute("SELECT DISTINCT n.id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                                      "WHERE g.event_id IN (SELECT value FROM json_each(?)) AND g.probable=0 AND n.kind IN ('person','project')",
+                                      (json.dumps(event_ids(row['event_ids'])),))]
+    if row['project']:
+        named = db.execute('SELECT id FROM projects WHERE name=? COLLATE NOCASE', (row['project'],)).fetchone()
+        nodes += ['project:' + str(named[0])] if named else []
+    return list(dict.fromkeys(nodes))
+
+
 def todo_docs(db, suggestion_id, limit=TODO_DOCS):
     """The documents on a to-do's people and its project (its signals' records, its named project), newest edit first:
     event ids for its preparation, whose area check (ObsidianApp.note_rows) decides which it may read."""
     row = db.execute('SELECT event_ids,project FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row:
         return []
-    try:
-        own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
-    except (TypeError, ValueError):
-        own = []
-    nodes = [r[0] for r in db.execute("SELECT DISTINCT n.id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                                      "WHERE g.event_id IN (SELECT value FROM json_each(?)) AND g.probable=0 AND n.kind IN ('person','project')",
-                                      (json.dumps(own),))]
-    if row['project']:
-        named = db.execute('SELECT id FROM projects WHERE name=? COLLATE NOCASE', (row['project'],)).fetchone()
-        nodes += ['project:' + str(named[0])] if named else []
-    ids = {i for n in dict.fromkeys(nodes) for i in _ids(db, n)} - set(own)
+    own = event_ids(row['event_ids'])
+    ids = {i for n in todo_records(db, row) for i in _ids(db, n)} - set(own)
     if not ids:
         return []
     return [r[0] for r in db.execute("SELECT id FROM events WHERE kind=? AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "

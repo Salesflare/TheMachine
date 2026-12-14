@@ -31,8 +31,11 @@ Deletion reaches it: the rows go with their to-do (inventory LINKS todo:suggesti
 removal and every path that deletes a to-do take them; Delete permanently takes every line naming the person out of
 every kept version (forget_mentions), as it does from the files themselves, and a row whose path names them goes;
 text that names someone deleted before is never kept (run_import.names_gone). Account deletion deletes the database.
-It stays on the Machine: in the owner's full export, not in the knowledge export, search, sharing, support reports or
-a connected AI's reads. The dashboard reads it only to open a linked file the workspace no longer has (`kept`)."""
+It stays on the Machine: in the owner's full export, not in the knowledge export, sharing or support reports. The
+dashboard reads it to open a linked file the workspace no longer has (`kept`). The newest version a run produced
+(its saved result links it) that is a report, research or plan is found by later work (result_search.py: a later
+preparation, a routine, Ask and, with Messages on, a connected AI), marked as an AI's conclusion; its parts go with
+the version."""
 from __future__ import annotations
 
 import hashlib
@@ -223,10 +226,12 @@ def _used(db):
     return db.execute('SELECT COALESCE(SUM(size),0) FROM result_files WHERE text IS NOT NULL').fetchone()[0]
 
 
-def record(db, suggestion_id, job_id, path, found, at, how, names=None):
+def record(db, suggestion_id, job_id, path, found, at, how, names=None, own=False):
     """Keeps one version of a to-do's file when it differs from the last one kept, then trims older ones to the budgets
     (_trim). found: read(). Its text passes journal_scrub (secrets become [redacted:secret]). names: a check for
-    someone deleted permanently (run_import.names_gone); their lines are never kept. Returns whether a row was written."""
+    someone deleted permanently (run_import.names_gone); their lines are never kept. own: the version this run
+    produced (its saved result links it, read as it saves): only such a version is found by later work
+    (result_search.index). Returns whether a row was written."""
     if not found or found.get('same') or how not in HOW or not db.execute('SELECT 1 FROM suggestions WHERE id=?', (suggestion_id,)).fetchone():
         return False
     if names is not None and names(path):
@@ -245,8 +250,13 @@ def record(db, suggestion_id, job_id, path, found, at, how, names=None):
         if found['mtime'] and last['mtime'] != found['mtime']:  # the same, now with a time to trust: not read next time
             db.execute('UPDATE result_files SET mtime=?,size=? WHERE id=?', (found['mtime'], found['size'], last['id']))
         return False
-    db.execute('INSERT INTO result_files(suggestion_id,job_id,path,sha,size,mtime,seen_at,how,text,gap) VALUES(?,?,?,?,?,?,?,?,?,?)',
-               (suggestion_id, job_id or None, path, sha, found['size'], found['mtime'], at, how, text, gap))
+    row_id = db.execute('INSERT INTO result_files(suggestion_id,job_id,path,sha,size,mtime,seen_at,how,text,gap) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                        (suggestion_id, job_id or None, path, sha, found['size'], found['mtime'], at, how, text, gap)).lastrowid
+    import result_search  # noqa: PLC0415 - the version its run produced is what later work finds (result_search.py)
+    if own:
+        result_search.index(db, row_id, own=True)
+    else:
+        result_search.seen(db, row_id)
     _trim(db, suggestion_id)
     return True
 
@@ -260,9 +270,12 @@ def linked(db, suggestion_id):
 
 def keep(connect, workspace, suggestion_id, job_id, at, how, config, texts=()):
     """Keeps the files a to-do links (and those `texts` link) as they are now. The files are read with no write lock
-    held. Never raises into the run it is called for. Returns how many versions were kept."""
+    held. Never raises into the run it is called for. Returns how many versions were kept. A file `texts` link, as a
+    run (job_id) saves its result (`saved`), is that run's own (record's `own`); the to-do's other links, read again,
+    may hold what another run wrote under the same name since."""
     if not on(config) or not suggestion_id or not workspace:
         return 0
+    mine = set(links(texts)) if how == 'saved' and job_id else set()
     try:
         with connect() as db:
             paths = links(list(texts) + linked(db, suggestion_id))
@@ -275,7 +288,7 @@ def keep(connect, workspace, suggestion_id, job_id, at, how, config, texts=()):
             db.execute('BEGIN IMMEDIATE')
             ensure(db)
             names = run_import.names_gone(db)
-            return sum(record(db, suggestion_id, job_id, p, f, at, how, names) for p, f in found.items())
+            return sum(record(db, suggestion_id, job_id, p, f, at, how, names, p in mine) for p, f in found.items())
     except (OSError, sqlite3.Error, ValueError) as error:
         LOG.error('result files error=%s', type(error).__name__)
         return 0
@@ -352,6 +365,9 @@ def _forget_rows(db, rows, about):
             continue
         if rest.strip():  # its hash is the text's now, as the scrubbed file's in the workspace: not kept again
             db.execute('UPDATE result_files SET text=?,sha=? WHERE id=?', (rest, _sha(rest.encode()), row_id))
+            import result_search  # noqa: PLC0415 - what later work finds of it: what is left (result_search.py)
+            if result_search.found_in(db, row_id):
+                result_search.index(db, row_id)
         else:
             db.execute("UPDATE result_files SET text=NULL,sha=?,gap='redacted' WHERE id=?", (_sha(rest.encode()), row_id))
         changed += 1

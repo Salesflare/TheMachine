@@ -36,7 +36,7 @@ import i18n
 import locale_prefs
 import model_service
 from machine.app import start_message
-from machine.app.recall import recall
+from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
 from machine.config import WORKSPACE
 from machine.faults import loop_failed
@@ -629,9 +629,17 @@ class RoutinesApp:
         if area:  # a run a message started: the voice of where its messages came from only
             own = {self.routine_voice_service(a) for a in self.routine_run_accounts(run)}
             channels = [c for c in channels if c in own]
+        mine = self.config.get('accounts', [])
+        scope = {todo_areas.current([a['id']], mine) for a in self.routine_run_accounts(run) if a.get('id')} - {None} if area else None
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
-                                          **({'area': area, 'accounts': self.config.get('accounts', [])} if area else {})})
+                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
+        try:  # earlier Do it results that share its words, in what its facts left of their room (result_search.py)
+            results = memory.text('results', ROUTINE_FACTS - len(facts))
+        except Exception as error:  # a run without them beats no run
+            LOG.error('routine results error=%s', type(error).__name__)
+            memory.drop('results')
+            results = ''
         try:  # how the owner writes where it goes out (a first one: routine_draft_voice)
             voice = memory.text('voice', channels) if channels else ''
         except Exception as error:  # a run without the owner's voice beats no run
@@ -641,7 +649,7 @@ class RoutinesApp:
         run['_memory'] = memory.rows()
         return '\n'.join(x for x in (
             facts and 'What you learned about the owner and their world (it counts for this run):\n' + facts,
-            rules and 'How the owner wants things done (draft rules; follow them in a draft):\n' + rules, voice) if x)
+            rules and 'How the owner wants things done (draft rules; follow them in a draft):\n' + rules, voice, results) if x)
 
     def routine_voice_service(self, account):
         """The voice channel of an account's service (VOICE_SERVICES), or None."""

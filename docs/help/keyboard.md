@@ -30,7 +30,9 @@ With Browser history connected, ask about your own browsing, like “what did I 
 
 An address you haven't connected, it says so: add it in Connections. A mailbox that is Personal isn't in view with Work picked, and the other way around.
 
-It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, and meeting notes. Each one the answer used shows under it, named as what it is (like Promise, Learned, Summary or Meeting notes), and opens where it lives. Only what matches is read, from the area you're viewing.
+It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, meeting notes, docs and earlier AI results.
+
+Each one the answer used shows under it, named as what it is (like Promise, Learned, Summary or AI result), and opens where it lives. Only what matches is read, from the area you're viewing.
 
 Ask how something was, like “what did we pay Initech in June?” or “before the renewal”, and it also reads what it learned that no longer holds, with the day it learned it and the day that changed. Changed several times? The versions it knew in that time come first. Those are the days the Machine noticed, not surely when it became or stopped being true. What you removed never comes back.
 

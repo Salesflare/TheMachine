@@ -429,6 +429,11 @@ class WorkersApp:
                 passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
+            try:  # Do it results kept before they were found by later work (result_search.py): a batch each ten minutes
+                import result_search
+                result_search.backfill(self.store)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('result passages backfill error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
                 self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model())
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes

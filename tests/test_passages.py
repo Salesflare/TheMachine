@@ -71,6 +71,17 @@ class Split(unittest.TestCase):
         self.assertTrue(cut.startswith('…') and cut.endswith('…'))
         self.assertEqual(passages.excerpt('Short text.', 'anything', 200), 'Short text.')
 
+    def test_rewording_runs_the_written_out_statements_of_the_index_it_is_given(self):
+        import result_search
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE result_passages(id INTEGER PRIMARY KEY, head TEXT, text TEXT, hwords TEXT, words TEXT)')
+        db.execute("CREATE VIRTUAL TABLE result_passage_search USING fts5(hwords,words,content='result_passages',content_rowid='id')")
+        db.execute("INSERT INTO result_passages(head,text) VALUES('Renewal plan','The renewal plan for the lease')")
+        passages.reword(db, None, result_search.REWORD)
+        self.assertEqual(db.execute('SELECT words FROM result_passages').fetchone()[0], passages.index_words('The renewal plan for the lease'))
+        self.assertTrue(all('result_passage' in sql for sql in result_search.REWORD))
+        self.assertTrue(all('passage_search' in sql or 'doc_passages' in sql for sql in passages.REWORD))
+
 
 class Readers(unittest.TestCase):
     """Each kept format hands its own structure: Word and Google Docs headings, a PDF's pages, a CSV's or Sheet's rows."""

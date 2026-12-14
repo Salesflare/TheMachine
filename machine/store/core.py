@@ -56,6 +56,7 @@ import run_record
 import run_stamp
 import note_history
 import result_files
+import result_search
 import message_seal
 import note_pages
 import passages
@@ -98,6 +99,7 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
     if removed and taken_out:  # which were private, before their thread's marks go with them (the knowledge export)
         import knowledge
         knowledge.mark_private_gone(db, removed, now())
+        result_search.events_gone(db, removed)  # what a result rested on: no longer found, before the to-do's link goes
     for event_id in removed:
         db.execute('DELETE FROM events WHERE id=?', (event_id,))
     if removed:
@@ -686,6 +688,7 @@ class StoreCore:
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
             result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
+            result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
             linkedin_welcome.ensure(db)  # the LinkedIn welcome (linkedin_welcome.py): new tables, its sent texts sealed
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
