@@ -326,15 +326,15 @@ def write(db, event_id, title, blocks, sealer=None):
     return len(rows)
 
 
-def reword(db, sealer=None):
+def reword(db, sealer=None, table='doc_passages', search='passage_search'):
     """The index's words made anew from the passages' text (message protection turned on or off): hashed with the key,
-    or plain."""
-    for row in db.execute('SELECT id,head,text FROM doc_passages').fetchall():  # opened by the connection's rows (attach)
+    or plain. table and search: another index of the same shape (result_search.py's), named in code, never input."""
+    for row in db.execute(f'SELECT id,head,text FROM {table}').fetchall():  # opened by the connection's rows (attach)
         head, text = row[1], row[2]
         if type(head) is bytes or type(text) is bytes:
             raise message_seal.SealError(message_seal.STAYED_SEALED)
-        db.execute('UPDATE doc_passages SET hwords=?,words=? WHERE id=?', (index_words(head, sealer), index_words(text, sealer), row[0]))
-    db.execute("INSERT INTO passage_search(passage_search) VALUES('rebuild')")
+        db.execute(f'UPDATE {table} SET hwords=?,words=? WHERE id=?', (index_words(head, sealer), index_words(text, sealer), row[0]))
+    db.execute(f"INSERT INTO {search}({search}) VALUES('rebuild')")
 
 
 def backfill(store, batch=BATCH):

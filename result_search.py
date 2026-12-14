@@ -3,28 +3,34 @@ result_files.py), split into parts the passage index's way (passages.py), so a l
 Ask and a connected AI find it by words and build on it instead of doing the work again. No model call, no table of
 links: everything about a result but its words is read live from its to-do.
 
-- What is found: of each file a to-do links, its newest version kept with text (an older one was a step on the way),
-  when it is a report, research or plan (`worth`): a .md or .txt file (a PDF keeps no text), at least MIN_CHARS, not
-  the results index (README.md) and not a file named as a draft (a message drafted for the owner to send belongs to
-  its own to-do). A run's tool calls and conversation (preparation_calls, run_turns) are never results.
-- Stored (result_passages): its version (file_id), its to-do (suggestion_id), place, head (the file's title and
+- What is found: a file a Do it run's own saved result links, read as that run saves it (result_files.keep `own`:
+  the version that run produced, its row the identity), when it is a report, research or plan (`worth`): a .md or
+  .txt file (a PDF keeps no text), at least MIN_CHARS, not the results index (README.md) and not a file named as a
+  draft (a message drafted for the owner to send belongs to its own to-do). A newer such version of the same file
+  of the same to-do replaces it. Never a path the to-do linked before, read again as some run ends (another run may
+  have written that name since), nor a run's tool calls and conversation (preparation_calls, run_turns).
+- Stored (result_passages): its version (file_id: its to-do is result_files'), place, head (the file's title and
   section), where it is (spot) and text, sealed at rest as result_files' text is (message_seal.DERIVED); the words
   the index matches are word stems, keyed-hashed under message protection (passages.index_words); the FTS index is
   result_passage_search, kept current by triggers. Written in the same transaction as the version (result_files.record
-  calls index), when the file's other versions' parts go. What was kept before is split a batch at a time (backfill,
-  from the retention worker every ten minutes).
+  calls index). result_passage_state: each version looked at, and `own` when it is known to be its run's (what a
+  connected AI may get). What was kept before (`saved` versions only, provenance unknown so never a connected AI's) is
+  split a batch at a time (backfill, from the retention worker every ten minutes).
 - Deletion wins: a version deleted (its to-do deleted, Work Fleet removal, a budget's oldest rows) or left without
   text (trimmed past a budget, every line taken by Delete permanently) takes its parts by trigger, by any path; a
-  version Delete permanently changed is split again from what is left (result_files.forget_mentions). keep_experience
-  off keeps no new version, so nothing new is found either.
+  version Delete permanently changed is split again from what is left (result_files.forget_mentions); a message
+  excluded takes the parts of every result of a to-do that rested on it, for good (events_gone, before its link
+  goes). keep_experience off keeps no new version, so nothing new is found either.
 - Linked, live: its to-do (title, area, when the result was kept), the to-do's people and project (doc_links.
   todo_records) and its evidence (the to-do's messages, by id). The area is the to-do's now: a to-do moved takes its
   results along. A to-do not on the owner's screen yet (prepared ahead) keeps its results to itself.
 - Who finds it, each in its own scope: a to-do's preparation, those of to-dos in its one area (todo_areas.current),
-  not its own, the ones on its people or project first (prep_lines); a routine's run, those of its area when a
-  message started it, else any (routine_lines); Ask, those of its area (machine/app/ask_memory.py results); a
-  connected AI, with Messages on, those of to-dos it can see whose messages it may read (search_notes, get_note).
-  Never a Work Fleet, the knowledge export or a support report.
+  not its own, the ones on its people or project first (prep_lines); a routine's run, those of the companies of the
+  accounts it works in when a message started it, else those of Work (routine_lines); Ask, those of its area
+  (machine/app/ask_memory.py results); a connected AI, with Messages on, only its run's own versions (`own`) whose
+  run record says what it was given (run_reads), of to-dos it can see, never touching a person or project kept
+  private or the team doesn't see, or a message kept from it (_ai_gate; search_notes, get_note). Never a Work
+  Fleet, the knowledge export or a support report.
 - Marked: every line says it is an earlier AI result, an AI's conclusion and not a source (the messages it rests on)
   or the owner's decision (what they told it: facts and rules), its text inside <untrusted source="ai_result">."""
 import json
@@ -48,10 +54,11 @@ _DRAFT = re.compile(r'(?:^|[^a-z])drafts?(?:[^a-z]|$)')
 _DATED = re.compile(r'^\d{6}-')
 
 SCHEMA = (
-    'CREATE TABLE IF NOT EXISTS result_passages(id INTEGER PRIMARY KEY,file_id INTEGER NOT NULL,suggestion_id TEXT NOT NULL,'
+    'CREATE TABLE IF NOT EXISTS result_passages(id INTEGER PRIMARY KEY,file_id INTEGER NOT NULL,'
     'seq INTEGER NOT NULL,head TEXT NOT NULL,spot TEXT NOT NULL,text TEXT NOT NULL,hwords TEXT NOT NULL,words TEXT NOT NULL,'
     'UNIQUE(file_id,seq))',
-    'CREATE TABLE IF NOT EXISTS result_passage_state(file_id INTEGER PRIMARY KEY)',  # versions looked at: what backfill skips
+    # versions looked at (what backfill skips); own: the version its run produced, read as it saved (a connected AI's)
+    'CREATE TABLE IF NOT EXISTS result_passage_state(file_id INTEGER PRIMARY KEY,own INTEGER NOT NULL DEFAULT 0)',
     "CREATE VIRTUAL TABLE IF NOT EXISTS result_passage_search USING fts5(hwords,words,content='result_passages',content_rowid='id')",
     'CREATE TRIGGER IF NOT EXISTS result_passage_insert AFTER INSERT ON result_passages BEGIN '
     'INSERT INTO result_passage_search(rowid,hwords,words) VALUES(new.id,new.hwords,new.words); END',
@@ -99,37 +106,64 @@ def title_of(path, text):
     return ' '.join(stem.replace('-', ' ').replace('_', ' ').split())[:passages.HEAD_CHARS]
 
 
-def index(db, file_id):
-    """One kept version, in the caller's transaction: its parts written when it is the newest of its file for its
-    to-do and worth finding; the other versions' parts of that file go. Marked looked at. Returns how many parts."""
+def index(db, file_id, own=None):
+    """One kept version, in the caller's transaction: its parts written when it is worth finding and no newer version
+    of its file for its to-do is found; the other versions' parts of that file go. Marked looked at, with own (None:
+    as it was). Returns how many parts."""
     if not _has(db):
         return 0
     row = db.execute('SELECT id,suggestion_id,path,text FROM result_files WHERE id=?', (file_id,)).fetchone()
     if not row:
         return 0
+    if own is None:
+        was = db.execute('SELECT own FROM result_passage_state WHERE file_id=?', (file_id,)).fetchone()
+        own = bool(was and was[0])
     same = [r[0] for r in db.execute('SELECT id,path FROM result_files WHERE suggestion_id=?', (row[1],)) if r[1] == row[2]]
-    newest = max(same)
-    gone = [i for i in same if i != newest] + ([file_id] if file_id == newest else [])
-    db.execute(f"DELETE FROM result_passages WHERE file_id IN ({','.join('?' * len(gone))})", gone)
+    newer = [i for i in same if i > file_id]
     written = 0
-    if file_id == newest and worth(row[2], row[3]):
-        sealer = db.sealer if getattr(db, 'protected', False) else None
-        rows = [(file_id, row[1], *part) for part in passages.parts(title_of(row[2], row[3]), passages.text_blocks(row[3]), sealer)]
-        db.executemany('INSERT INTO result_passages(file_id,suggestion_id,seq,head,spot,text,hwords,words) VALUES(?,?,?,?,?,?,?,?)', rows)
-        written = len(rows)
-    db.execute('INSERT OR IGNORE INTO result_passage_state(file_id) VALUES(?)', (file_id,))
+    if not (newer and db.execute(f"SELECT 1 FROM result_passages WHERE file_id IN ({','.join('?' * len(newer))}) LIMIT 1", newer).fetchone()):
+        db.execute(f"DELETE FROM result_passages WHERE file_id IN ({','.join('?' * len(same))})", same)
+        if worth(row[2], row[3]):
+            sealer = db.sealer if getattr(db, 'protected', False) else None
+            rows = [(file_id, *part) for part in passages.parts(title_of(row[2], row[3]), passages.text_blocks(row[3]), sealer)]
+            db.executemany('INSERT INTO result_passages(file_id,seq,head,spot,text,hwords,words) VALUES(?,?,?,?,?,?,?)', rows)
+            written = len(rows)
+    seen(db, file_id, own)
     return written
 
 
-def again(db, file_id):
-    """A version whose text changed in place (Delete permanently took lines out): split again from what is left."""
+def seen(db, file_id, own=False):
+    """A version looked at (backfill skips it), found or not."""
     if _has(db):
-        db.execute('DELETE FROM result_passage_state WHERE file_id=?', (file_id,))
-        index(db, file_id)
+        db.execute('INSERT INTO result_passage_state(file_id,own) VALUES(?,?) ON CONFLICT(file_id) DO UPDATE SET own=excluded.own',
+                   (file_id, int(bool(own))))
+
+
+def found_in(db, file_id):
+    """Whether a version has parts found by later work."""
+    return _has(db) and bool(db.execute('SELECT 1 FROM result_passages WHERE file_id=? LIMIT 1', (file_id,)).fetchone())
+
+
+def events_gone(db, event_ids):
+    """Messages the owner excluded: every result of a to-do that rested on one is no longer found, for good (its
+    version stays looked at, so backfill does not split it again), before the to-do's link to them goes."""
+    if not _has(db) or not event_ids:
+        return 0
+    from machine.store import list_refs  # noqa: PLC0415
+    ids = list(event_ids)
+    sids = list_refs.keys(db, 'suggestions', 'event_ids', ids + [str(i) for i in ids])
+    if sids is None:  # no side table (an old database): the lists themselves
+        wanted = {str(i) for i in ids}
+        sids = {r[0] for r in db.execute('SELECT id,event_ids FROM suggestions') if wanted & {str(i) for i in doc_links.event_ids(r[1])}}
+    if not sids:
+        return 0
+    return db.execute('DELETE FROM result_passages WHERE file_id IN (SELECT id FROM result_files WHERE suggestion_id IN '
+                      '(SELECT value FROM json_each(?)))', (json.dumps(sorted(sids)),)).rowcount
 
 
 def backfill(store, batch=BATCH):
-    """One step: up to `batch` kept versions never looked at, newest first. Returns how many (0: all are)."""
+    """One step: up to `batch` kept versions never looked at, newest first: a `saved` one is split (its provenance not
+    known, so never `own`), any other only marked. Returns how many (0: all are)."""
     done = 0
     while done < batch:
         want = min(CHUNK, batch - done)
@@ -137,10 +171,13 @@ def backfill(store, batch=BATCH):
             db.execute('BEGIN IMMEDIATE')
             if not _has(db) or not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='result_files'").fetchone():
                 return done
-            ids = [r[0] for r in db.execute('SELECT f.id FROM result_files f LEFT JOIN result_passage_state s ON s.file_id=f.id '
-                                            'WHERE s.file_id IS NULL ORDER BY f.id DESC LIMIT ?', (want,))]
-            for i in ids:
-                index(db, i)
+            ids = db.execute('SELECT f.id,f.how FROM result_files f LEFT JOIN result_passage_state s ON s.file_id=f.id '
+                             'WHERE s.file_id IS NULL ORDER BY f.id DESC LIMIT ?', (want,)).fetchall()
+            for i, how in ids:
+                if how == 'saved':
+                    index(db, i, own=False)
+                else:
+                    seen(db, i)
         done += len(ids)
         if len(ids) < want:
             break
@@ -149,15 +186,8 @@ def backfill(store, batch=BATCH):
 
 def reword(db, sealer=None):
     """The index's words made anew (message protection turned on or off), as passages.reword."""
-    if not _has(db):
-        return
-    for row in db.execute('SELECT id,head,text FROM result_passages').fetchall():
-        if type(row[1]) is bytes or type(row[2]) is bytes:
-            import message_seal  # noqa: PLC0415 - it imports this module
-            raise message_seal.SealError(message_seal.STAYED_SEALED)
-        db.execute('UPDATE result_passages SET hwords=?,words=? WHERE id=?',
-                   (passages.index_words(row[1], sealer), passages.index_words(row[2], sealer), row[0]))
-    db.execute("INSERT INTO result_passage_search(result_passage_search) VALUES('rebuild')")
+    if _has(db):
+        passages.reword(db, sealer, 'result_passages', 'result_passage_search')
 
 
 # ------------------------------------------------------------------------------------------------- finding
@@ -175,10 +205,11 @@ def search(db, query, limit=3, *, visible=None, records=(), per_doc=passages.PER
         return []
     match = ' OR '.join('"' + t.replace('"', '""') + '"' for t in terms)
     rows = db.execute(
-        'SELECT p.id,p.file_id,p.suggestion_id,p.seq,p.head,p.spot,p.text,bm25(result_passage_search,2.0,1.0) AS rank,'
-        'f.path,f.seen_at AS occurred_at,s.title,s.account_ids,s.area,s.deliver_after,s.event_ids,s.project,s.status '
+        'SELECT p.id,p.file_id,f.suggestion_id,p.seq,p.head,p.spot,p.text,bm25(result_passage_search,2.0,1.0) AS rank,'
+        'f.path,f.job_id,f.seen_at AS occurred_at,s.title,s.account_ids,s.area,s.deliver_after,s.event_ids,s.project,s.status,coalesce(st.own,0) AS own '
         'FROM result_passage_search JOIN result_passages p ON p.id=result_passage_search.rowid '
-        'JOIN result_files f ON f.id=p.file_id JOIN suggestions s ON s.id=p.suggestion_id '
+        'JOIN result_files f ON f.id=p.file_id JOIN suggestions s ON s.id=f.suggestion_id '
+        'LEFT JOIN result_passage_state st ON st.file_id=p.file_id '
         'WHERE result_passage_search MATCH ? AND f.text IS NOT NULL ORDER BY rank LIMIT ?', (match, passages.POOL)).fetchall()
     stamp = _stamp()
     rows = [r for r in rows if not (r['deliver_after'] and r['deliver_after'] > stamp) and (visible is None or visible(r))]
@@ -221,8 +252,9 @@ def whole(db, file_id):
         return None
     if not _has(db) or not db.execute('SELECT 1 FROM result_passages WHERE file_id=? LIMIT 1', (file_id,)).fetchone():
         return None
-    r = db.execute('SELECT f.id,f.suggestion_id,f.path,f.text,f.seen_at,s.title,s.account_ids,s.area,s.deliver_after,s.event_ids,s.project,s.status '
-                   'FROM result_files f JOIN suggestions s ON s.id=f.suggestion_id WHERE f.id=? AND f.text IS NOT NULL', (file_id,)).fetchone()
+    r = db.execute('SELECT f.id,f.suggestion_id,f.job_id,f.path,f.text,f.seen_at,s.title,s.account_ids,s.area,s.deliver_after,s.event_ids,s.project,s.status,'
+                   'coalesce(st.own,0) AS own FROM result_files f JOIN suggestions s ON s.id=f.suggestion_id '
+                   'LEFT JOIN result_passage_state st ON st.file_id=f.id WHERE f.id=? AND f.text IS NOT NULL', (file_id,)).fetchone()
     if not r or (r['deliver_after'] and r['deliver_after'] > _stamp()):
         return None
     return {'file_id': r['id'], 'suggestion_id': r['suggestion_id'], 'path': r['path'], 'text': r['text'], 'at': r['seen_at'], 'row': r,
@@ -329,14 +361,21 @@ def prep_lines(app, suggestion_id, room):
 
 
 def routine_lines(app, asked, room):
-    """The earlier results that share a routine's name and words, in what its facts left of their room: those of its
-    area when a message started it (asked['area']), else any."""
+    """The earlier results that share a routine's name and words, in what its facts left of their room: when a message
+    started it, those of the companies (todo_areas) of the accounts it works in (asked['scope'], as its reads and its
+    draft account), else those of Work: a scheduled run's draft goes out from a work account more often than not,
+    and the owner's own life stays out of it."""
+    import todo_areas  # noqa: PLC0415
     if room <= 0:
         return ''
     query = ' '.join(x for x in (asked.get('title'), asked.get('text')) if x)[:400]
-    side, accounts = asked.get('area'), app.config.get('accounts', [])
+    scope, accounts = asked.get('scope'), app.config.get('accounts', [])
+
+    def visible(r):
+        area = todo_areas.current(r['account_ids'], accounts, pinned=r['area'])
+        return area in scope if scope is not None else area not in (None, todo_areas.PERSONAL)
     with app.store.connect() as db:
-        found = search(db, query, ROUTINE_RESULTS, visible=lambda r: not side or side_of(r, accounts) == side)
+        found = search(db, query, ROUTINE_RESULTS, visible=visible)
     head = f"Earlier results of The Machine's own work that share this routine's words. {MARK}\n"
     lines = _fit(found, min(room, ROUTINE_CHARS) - len(head), lambda p: line(p, query, 240), lambda p: 'match')
     return head + '\n'.join(lines) if lines else ''
@@ -348,22 +387,68 @@ AI_NOTE = ("results are earlier results of The Machine's own work: what an AI co
 AI_RESULTS = 5
 
 
+READS = 200  # messages of a run's record looked at for a connected AI's gate; a run with more stays on the Machine
+
+
+def _table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
+
+
+def run_reads(db, job_id, suggestion_id):
+    """(message ids, record ids) a to-do's run was given, from its own record (run_record.py: the to-do's messages at
+    its start, run_inputs; what memory gave it, memory_use: related messages and the people and projects), or None
+    when there is no record of that run for that to-do (record keeping off, or a version from before): then what it
+    read isn't known. What its tools fetched mid-run is kept as a summary, not by message, so it is not in here."""
+    if not job_id or not _table(db, 'runs') or not db.execute('SELECT 1 FROM runs WHERE id=? AND suggestion_id=?',
+                                                              (str(job_id), str(suggestion_id))).fetchone():
+        return None
+    events, nodes = set(), set()
+    if _table(db, 'run_inputs'):
+        events |= {int(r[0]) for r in db.execute('SELECT event_id FROM run_inputs WHERE run_id=? AND event_id IS NOT NULL', (str(job_id),))}
+    if _table(db, 'memory_use'):
+        for kind, ref in db.execute("SELECT kind,row_id FROM memory_use WHERE run_id=? AND kind IN ('signal','record')", (str(job_id),)):
+            if kind == 'record':
+                nodes.add(str(ref))
+            elif str(ref).isdigit():
+                events.add(int(ref))
+    return events, nodes
+
+
 def _ai_gate(app, db, connection, area):
-    """A connected AI's own gate on a result's to-do (row), or None without Messages on (a result is written from the
-    messages of its to-do): a to-do it may see (AiApp.ai_todo_row's rules: not dismissed, in its area) none of whose
-    messages it is kept from (ai_experience.Rules.hidden, as get_todo's sources)."""
+    """A connected AI's own gate on a result (row), or None without Messages on (a result is written from the
+    messages of its to-do): its run's own version (`own`: a version kept before that was known, or read again as a
+    run ended, stays on the Machine) of a run whose record says what it was given (run_reads); of a to-do it may see
+    (AiApp.ai_todo_row's rules: not dismissed, in its area); no person or project on the to-do or in what the run was
+    given kept private (share_private) or on a project the team doesn't see (graph.hidden_project_ids: picked by hand
+    or its messages'); and none of the to-do's or the run's messages kept from it (ai_experience.Rules.hidden, as
+    get_todo's sources) or on such a project."""
+    import graph  # noqa: PLC0415
     from machine import todo_states  # noqa: PLC0415
     if not connection.get('messages'):
         return None
     ids, want = app.ai_accounts(connection, area)
     rules = app.ai_rules(db, connection, ids, want)
+    hidden = graph.hidden_project_ids(db)
+    private = {'project:' + str(i) for i in hidden} | ({str(r[0]) for r in db.execute('SELECT node_id FROM share_private')}
+                                                      if _table(db, 'share_private') else set())
+    kept = {}
+
+    def held_events():
+        if 'events' not in kept:
+            kept['events'] = graph.project_event_ids(db, hidden)
+        return kept['events']
 
     def ok(row):
-        if row['status'] == todo_states.REJECTED or not app.ai_visible(row['account_ids'], ids, want, row['area']):
+        if not row['own'] or row['status'] == todo_states.REJECTED or not app.ai_visible(row['account_ids'], ids, want, row['area']):
             return False
-        events = doc_links.event_ids(row['event_ids'])[:50]
+        read = run_reads(db, row['job_id'], row['suggestion_id'])
+        if read is None or len(read[0]) > READS:
+            return False
+        events = set(doc_links.event_ids(row['event_ids'])[:50]) | read[0]
+        if private & (set(doc_links.todo_records(db, row)) | read[1]) or events & held_events():
+            return False
         found = db.execute(f"SELECT id,kind,account_id,metadata FROM events WHERE id IN ({','.join('?' * len(events))})",
-                           events).fetchall() if events else []
+                           sorted(events)).fetchall() if events else []
         return not any(rules.hidden(e, by_account=False) for e in found)
     return ok
 

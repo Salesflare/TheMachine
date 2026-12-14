@@ -99,6 +99,7 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
     if removed and taken_out:  # which were private, before their thread's marks go with them (the knowledge export)
         import knowledge
         knowledge.mark_private_gone(db, removed, now())
+        result_search.events_gone(db, removed)  # what a result rested on: no longer found, before the to-do's link goes
     for event_id in removed:
         db.execute('DELETE FROM events WHERE id=?', (event_id,))
     if removed:

@@ -330,7 +330,6 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     reorder_mail message:event_id
     reorder_todos todo:suggestion_id
     result_files todo:suggestion_id job:job_id
-    result_passages todo:suggestion_id
     review_misses message:event_id todo:suggestion_id
     review_save_failures message:event_id
     role_corrections person:identifier

@@ -629,8 +629,10 @@ class RoutinesApp:
         if area:  # a run a message started: the voice of where its messages came from only
             own = {self.routine_voice_service(a) for a in self.routine_run_accounts(run)}
             channels = [c for c in channels if c in own]
+        mine = self.config.get('accounts', [])
+        scope = {todo_areas.current([a['id']], mine) for a in self.routine_run_accounts(run) if a.get('id')} - {None} if area else None
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
-                                          **({'area': area, 'accounts': self.config.get('accounts', [])} if area else {})})
+                                          **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
         try:  # earlier Do it results that share its words, in what its facts left of their room (result_search.py)
             results = memory.text('results', ROUTINE_FACTS - len(facts))

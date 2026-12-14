@@ -115,9 +115,11 @@ def seed(folder):
         name = f'26120{n % 10}-result-{n}.md'
         (space / 'memory/assistant' / name).write_text(report(earlier, finding), encoding='utf-8')
         (space / 'memory/assistant' / f'draft-{n}.md').write_text(f'Hi, a draft reply about {earlier}. ' * 8, encoding='utf-8')
-        store.suggest(f'old{n}', earlier, f'[r](memory/assistant/{name}) [d](memory/assistant/draft-{n}.md)', [ids[f'e{n}']], suggestion_id=f'old{n}')
+        saved = f'[r](memory/assistant/{name}) [d](memory/assistant/draft-{n}.md)'
+        store.suggest(f'old{n}', earlier, saved, [ids[f'e{n}']], suggestion_id=f'old{n}')
         store.suggest(f'new{n}', later, 'I can do this.', [ids[f'l{n}']], suggestion_id=f'new{n}')
-        store.keep_result_files(f'old{n}', f'job{n}', 'saved', {'accounts': ACCOUNTS}, workspace=space)
+        # as the run saves its result (prepare_action): the files its saved body links are its own
+        store.keep_result_files(f'old{n}', f'job{n}', 'saved', {'accounts': ACCOUNTS}, (saved,), workspace=space)
     for n, (area, later) in enumerate(UNRELATED):
         store.suggest(f'un{n}', later, 'I can do this.', [ids[f'u{n}']], suggestion_id=f'un{n}')
     app = object.__new__(machine_main.App)

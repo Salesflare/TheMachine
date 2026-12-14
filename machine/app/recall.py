@@ -56,7 +56,8 @@ def recall(app, purpose, about=None, budget=0):
       the owner's voice for the channels a draft of the run may go out on (Store.voice_text, up to ROUTINE_VOICE
       characters), read for a routine that left a draft before (routines_app.routine_draft_channels) or when a run
       hands its first one in (routines_app.routine_draft_voice); results(room): earlier Do it results that share its
-      name and words, in what its facts left of ROUTINE_FACTS (result_search.routine_lines).
+      name and words, of the companies it works in when a message started it, else of Work, in what its facts left of
+      ROUTINE_FACTS (result_search.routine_lines).
     - talk: facts(words) for its recall tool: the owner's own facts and rules that share the words in their plain
       form, then those close in meaning by their stored vectors when embeddings are on (ask_memory.learned), next to
       OpenClaw's memory search.
@@ -104,7 +105,8 @@ def recall(app, purpose, about=None, budget=0):
         memory.add('facts', lambda: store.facts_picked(asked, 'fact', known, ROUTINE_FACTS, ROUTINE_FACTS))
         memory.add('rules', lambda: store.facts_picked(asked, 'draft', known, ROUTINE_RULES, ROUTINE_RULES))
         memory.add('voice', lambda channels: store.voice_text(channels, ROUTINE_VOICE))
-        memory.add('results', lambda room: result_search.routine_lines(app, asked, room))
+        # results: its companies' when a message started it (the accounts it works in, about['scope']), else Work's
+        memory.add('results', lambda room: result_search.routine_lines(app, {**asked, 'scope': about.get('scope') if about.get('area') else None}, room))
     elif purpose == 'chat':
         memory.add('learned', lambda question: ask_memory.for_chat(app, question, budget or ask_memory.CHAT_CHARS))
     elif purpose == 'talk':
