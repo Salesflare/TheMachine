@@ -33,7 +33,7 @@ const MS_WORDMARK=['M20 40v-7h7v-7h7v7h7v7M49 40v-7h7v-7h7v7h7v7M37 52v6h14v-6',
  [236,'M0 40V0L14 21L28 0V40'],[279,'M0 40L14 0L28 40M6 24H22'],[322,'M28 3Q0 -8 0 20Q0 48 28 37'],[365,'M0 0V40M28 0V40M0 20H28'],[408,'M4 0H24M14 0V40M4 40H24'],
  [451,'M0 40V0L28 40V0'],[494,'M28 0H0V40H28M0 20H23']];
 const MS_THEME={dark:{bg:['#40366a','#1f1b33'],glow:'#c7b5e259',num:'#ffd76b',ink:'#f5e5bf',soft:'#e6deefcc',chip:'#ffffff14',bits:['#ffd76b','#bccba8','#c7b5e2','#eca45b','#f5e5bf']},
- light:{bg:['#ffe07f','#ffcf4d'],glow:'#ffffff80',num:'#1d1d1b',ink:'#1d1d1b',soft:'#1d1d1bb3',chip:'#1d1d1b12',bits:['#4e6b34','#5e4f86','#b0561a','#ffffff','#1d1d1b']}};
+ light:{bg:['#ffe07f','#ffcf4d'],glow:'#ffffff80',num:'#1d1d1b',ink:'#1d1d1b',soft:'#1d1d1bb3',chip:'#1d1d1b12',bits:['#2d922f','#8c57e6','#f05251','#e84fa1','#1187db']}};
 let msArt=null;
 const msBot=()=>msArt??=new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=()=>{msArt=null;no(new Error(t('Couldn’t make the image. Try again in a moment.')))};im.src='brand/party-512.webp'});
 const msFont=(w,px,fam)=>`${w} ${px}px ${fam==='serif'?'"Source Serif 4",Georgia,serif':'Inter,system-ui,sans-serif'}`;

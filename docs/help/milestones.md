@@ -16,7 +16,7 @@ When a number went up since you last looked, it counts up once you see it. Each 
 
 ## A small surprise
 
-On a busy day, after a few to-dos done by hand, a short celebration may play. Confetti bursts from the counters line or the to-do you just finished. It's never more than once a day, rarer the day after one, and you can keep going while it plays. With reduced motion on, a still check briefly appears instead.
+On a busy day, after a few to-dos done by hand, a short celebration may play. Colorful confetti bursts from the counters line or the to-do you just finished. It's never more than once a day, rarer the day after one, and you can keep going while it plays. With reduced motion on, a still check briefly appears instead.
 
 ## When a milestone shows
 
