@@ -123,11 +123,13 @@ class NotificationsApp:
             device = str(args.get('app_device') or '')
             with self.store.connect() as db:
                 known = notify.APP_ID.fullmatch(device) and any(d['id'] == device for d in notify.app_devices(db))
-            if not known:
-                raise OwnerError('Notifications are off on this device. Turn them on first.')
-            if not app_wake(self.store, self.config, 'test', 'push-test', device):
-                raise OwnerError('The test didn’t go through. Turn notifications off and on again.')
-            return {'sent': True}
+            if known:
+                if app_wake(self.store, self.config, 'test', 'push-test', device):
+                    return {'sent': True}
+                with self.store.connect() as db:  # app_wake forgets a registration the relay says is gone
+                    if any(d['id'] == device for d in notify.app_devices(db)):
+                        raise OwnerError('Couldn’t send a test notification. Try again.')
+            raise OwnerError('Phone notifications are off. Turn them on in Settings, Notifications.')
         with self.store.connect() as db:
             row = db.execute('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE endpoint=?', (str(args.get('endpoint') or ''),)).fetchone()
         if not row:

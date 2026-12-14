@@ -687,8 +687,24 @@ class AppPush(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app.action('push_test', {'app_device': 'dev_1'})
         self.cloud.answers['wake'] = {'sent': 0, 'removed': 0}
-        with self.assertRaisesRegex(ValueError, 'didn’t go through'):
+        with self.assertRaisesRegex(ValueError, 'Couldn’t send a test notification. Try again.'):
             self.app.action('push_test', {'app_device': 'dev_1'}, owner_dashboard=True)
+        self.assertEqual([d['id'] for d in self.app.notify_view()['app_devices']], ['dev_1'])
+
+    def test_a_paired_machine_can_set_up_a_phone_again_after_the_relay_loses_it(self):
+        del self.config['fleet']  # pairing writes the credential, not a hosted fleet URL
+        self.register()
+        self.cloud.answers.update(register={'id': 'dev_2'})
+        self.register()
+        self.cloud.answers['wake'] = {'sent': 0, 'removed': ['dev_1']}
+        with self.assertRaisesRegex(ValueError, 'Phone notifications are off. Turn them on in Settings, Notifications.'):
+            self.app.action('push_test', {'app_device': 'dev_1'}, owner_dashboard=True)
+        self.assertEqual(self.wakes()[-1], {'url': fleet.NETWORK + '/api/fleet/app-push', 'auth': 'Bearer tok',
+                                          'action': 'wake', 'kind': 'test', 'tag': 'push-test', 'id': 'dev_1'})
+        self.assertEqual([d['id'] for d in self.app.notify_view()['app_devices']], ['dev_2'])
+        self.cloud.answers.update(register={'id': 'dev_3'}, wake={'sent': 1, 'removed': []})
+        self.assertEqual(self.register()['id'], 'dev_3')
+        self.assertEqual(self.app.action('push_test', {'app_device': 'dev_3'}, owner_dashboard=True), {'sent': True})
 
 
 class PhoneApp(unittest.TestCase):

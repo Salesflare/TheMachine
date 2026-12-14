@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, Notifications (notify.py): a switch per kind and channel (Telegram only when it's set up, Email for every
@@ -14,7 +15,11 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const row=(tg)=>({phone:true,desktop:true,telegram:tg,email:true});
 const prefs={todo:row(true),result:row(true),reminder:row(true),digest:row(false),evening:row(false)};
-let telegram=true,kinds={phone:0,desktop:1},phones=[];const posts=[],beats=[];
+const en=await readCatalog('en');
+const missingPhone=catalogText(en,'Phone notifications are off. Turn them on in Settings, Notifications.');
+const failedTest=catalogText(en,'Couldn’t send a test notification. Try again.');
+let telegram=true,kinds={phone:0,desktop:1},phones=[],appTest;
+const posts=[],beats=[];
 const view=()=>({prefs,telegram,email:true,push_devices:kinds.phone+kinds.desktop,device_kinds:kinds,app_devices:phones,app_push_ready:true,push_ready:true,digest_at:'08:30',weekly_recap:{on:true,weekday:5,at:'16:00',saveable:true}});
 const ANDROID='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 const server=createServer(async(req,res)=>{
@@ -25,6 +30,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push(action);beats.push(action==='notify_active'?args:null);
   if(action==='notify_set'){prefs[args.kind][args.channel]=args.on;res.end(JSON.stringify(view()));return}
   if(action==='notify_preview'){res.end(JSON.stringify({empty:false,text:'Today\n• 09:30 Planning with the agency'}));return}
+  if(action==='push_test'){appTest(args,res);return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -116,6 +122,29 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'fits '+width);
   await context.close();
  }
+ // The actual in-app test button: a temporary failure keeps the phone. If the relay has lost its registration,
+ // the dashboard refreshes This device and offers Turn on without leaving Settings or changing phone permissions.
+ const app=await browser.newContext({viewport:{width:390,height:844},userAgent:ANDROID+' TheMachineApp/1',isMobile:true,hasTouch:true});
+ await app.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await app.addInitScript(()=>{localStorage.setItem('machine-app-push',JSON.stringify({id:'ap_0000000000000001'}));
+  window.machinePhone={state:async()=> 'granted'}});
+ phones=[{id:'ap_0000000000000001',platform:'fcm',label:'Android'}];kinds={phone:1,desktop:1};
+ const phonePage=await app.newPage(),tested=[];
+ phonePage.on('pageerror',e=>errors.push(e.message));
+ await phonePage.goto(base+'/#settings/notify');
+ const own=phonePage.locator('#notify-more>div').first(),test=own.locator('[data-app-test]');
+ appTest=(args,res)=>{tested.push(args);res.statusCode=400;res.end(JSON.stringify({error:failedTest}))};
+ await test.click();
+ await phonePage.locator('#toast.show',{hasText:failedTest}).waitFor();
+ assert.equal(await test.isVisible(),true);
+ appTest=(args,res)=>{tested.push(args);phones=[];kinds.phone=0;res.statusCode=400;res.end(JSON.stringify({error:missingPhone}))};
+ await test.click();
+ await phonePage.locator('#toast.show',{hasText:missingPhone}).waitFor();
+ await own.getByRole('button',{name:catalogText(en,'Turn on'),exact:true}).waitFor();
+ assert.equal(await test.count(),0);
+ assert.deepEqual(tested,[{app_device:'ap_0000000000000001'},{app_device:'ap_0000000000000001'}]);
+ await app.close();
+
  // Presence, like Slack: in use (visible, focused, touched by a person) says active; the window losing focus says away
  // at once; ten minutes without input says away too, with how long it was idle; touching it again says active.
  // Only a person's own input counts (the night pause lets go for it, night_pause.py): never the page loading or
