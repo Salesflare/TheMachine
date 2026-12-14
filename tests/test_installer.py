@@ -1910,10 +1910,12 @@ class StagedSwapTest(unittest.TestCase):
     failed and its owner got a to-do about it."""
     DRAIN = 'Plugin operation failed during drain: plugin personal-assistant-bridge admitted work did not settle within 60s'
 
-    def staged(self, hour=4, busy=(), fail=None, models=True, unit='openclaw-gateway.service', restart=True, index=None, loads=True, earlier=0):
+    def staged(self, hour=4, busy=(), fail=None, models=True, unit='openclaw-gateway.service', restart=True, index=None, loads=True, earlier=0,
+               manager='systemd'):
         """install_plugin(unattended=True) over a stamp from an older bridge, at `hour` local time. `busy`: what
         `assistant busy` says in turn (then idle); `fail`: {'plugins install': error, ...}; `models`: whether the
-        Gateway runs models after a start. Returns (result, calls, said, stamped, the waiting state)."""
+        Gateway runs models after a start; `manager`: the computer's service manager (launchd: a Mac, whatever runs
+        the test). Returns (result, calls, said, stamped, the waiting state)."""
         calls, said, looks = [], [], iter(busy)
         self.commands = []
         def run(command, **kwargs):
@@ -1940,6 +1942,7 @@ class StagedSwapTest(unittest.TestCase):
                 mock.patch.object(installer, 'local_rebuild', return_value=False), mock.patch.object(installer.time, 'sleep'), \
                 mock.patch.object(installer, 'gateway_started', return_value=None), \
                 mock.patch.object(installer.onboarding, 'gateway_units', return_value=[unit] if unit else []), \
+                mock.patch.object(installer.service, 'manager', return_value=manager), \
                 mock.patch.dict(os.environ, {'ASSISTANT_GATEWAY_WAIT': '0', 'ASSISTANT_SWAP_WAIT': '0'}):
             os.environ.pop('ASSISTANT_QUIET_HOURS', None)
             result = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp, restart=restart,
@@ -1960,8 +1963,7 @@ class StagedSwapTest(unittest.TestCase):
         self.assertIn('config set', calls)  # its conversation hooks are allowed while the Gateway is down too
 
     def test_on_a_mac_openclaw_stops_and_starts_its_own_gateway_around_the_bridge(self):
-        with mock.patch.object(installer.service, 'manager', return_value='launchd'):
-            result, calls, said, stamped, state = self.staged(unit=None)
+        result, calls, said, stamped, state = self.staged(unit=None, manager='launchd')
         self.assertIs(result, True, said)
         self.assertTrue(stamped)
         steps = [c for c in calls if c.startswith(('gateway stop', 'gateway start', 'plugins'))]
@@ -1970,6 +1972,15 @@ class StagedSwapTest(unittest.TestCase):
         # OpenClaw refuses a stop from a non-interactive caller (the nightly job) without --force
         self.assertIn(['openclaw', 'gateway', 'stop', '--force'], self.commands)
         self.assertIn(['openclaw', 'gateway', 'start'], self.commands)
+
+    def test_on_a_mac_a_gateway_that_does_not_start_points_at_openclaw_not_systemd(self):
+        result, _, said, _, _ = self.staged(unit=None, manager='launchd', fail={'gateway start': 'launchctl bootstrap failed'})
+        self.assertIsNot(result, True)
+        hint = next((line for line in said.splitlines() if 'Check:' in line), '')
+        self.assertTrue(hint, said)
+        self.assertIn('openclaw gateway status', hint)
+        self.assertNotIn('systemctl', hint)
+        self.assertNotIn('journalctl', hint)
 
     def test_outside_the_quiet_hours_or_with_work_running_it_only_waits(self):
         for case in ({'hour': 14}, {'busy': [True]}, {'busy': [False, True]}):  # the last: work started during the index wait

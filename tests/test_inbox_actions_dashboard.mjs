@@ -127,9 +127,12 @@ if(preview){
    // the touch-action and the click a release makes are the browser's own
    const cdp=await context.newCDPSession(page),t0=Date.now()/1e3;let at=0;
    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}],timestamp:t0+(at+=.016)});
-   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go
-   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;await touch('touchStart',x,y);
-    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}if(!hold)await touch('touchEnd')};
+   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go.
+   // A fling's touches go out at once, not each after the last one's answer: Chrome on macOS stamps them when they
+   // arrive rather than with the time given, and a round trip each on a busy computer made the fling a slow drag
+   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;const sent=[touch('touchStart',x,y)];if(!ms)await sent[0];
+    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;const move=touch('touchMove',x+dx*i/steps,y+dy*i/steps);if(ms)sent.push(move);else await move}
+    if(!hold)sent.push(touch('touchEnd'));await Promise.all(sent)};
    const mid=async id=>{const b=await item(id).boundingBox();return [b.x+b.width/2,b.y+30,b.width]};
    const swiping=()=>page.locator('.ib-swiping').count(),opened=()=>page.locator('#email-dialog[open],#send-dialog[open]').count();
    // the icon in the middle of the uncovered color's height, 24 px in from the row's edge (the grown icon measured unscaled)
@@ -164,7 +167,11 @@ if(preview){
     await page.locator('#snooze-dialog[open]').waitFor();await page.locator('#snooze-dialog [aria-label="Close picker"]').click();
     await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));assert.equal(await opened(),0)}
    // a fast fling commits short of the commit point too
-   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.2,0,{steps:4,ms:40})}
+   // (the release runs the swipe's end at once: the row is on its way out, or the moves the page saw say why not)
+   {const [x,y,w]=await mid(1);
+    await page.evaluate(()=>{self.seen=[];for(const type of ['pointerdown','pointermove','pointerup'])addEventListener(type,e=>self.seen.push([type,Math.round(e.timeStamp),Math.round(e.clientX)]),{capture:true})});
+    await drag(x+80,y,-w*.2,0,{steps:4,ms:40});
+    assert.ok(await item(1).evaluate(el=>el.classList.contains('ib-swipe-out')),'the fling did not commit: '+JSON.stringify(await page.evaluate(()=>self.seen)))}
    const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
    await preset.waitFor();await preset.click();
    await item(1).waitFor({state:'detached'});
@@ -205,8 +212,10 @@ if(preview){
   await email.waitFor({state:'hidden'});await item(2).waitFor({state:'detached'});
   await done.waitFor();await shot('open-email-mark-done-toast');
   await item(3).locator('.ib-row').click();
+  // the row leaves before the server has the request: wait for its answer
+  const third=page.waitForResponse(r=>r.url().includes('/api/action')&&JSON.parse(r.request().postData()||'{}').args?.event===3);
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
-  await item(3).waitFor({state:'detached'});
+  await item(3).waitFor({state:'detached'});await third;
   assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
   assert.deepEqual(errors,[]);
   await context.close();

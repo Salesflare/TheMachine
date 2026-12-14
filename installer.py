@@ -1718,7 +1718,8 @@ def staged_swap(facts, stamp, restart, fingerprint):
         started = run(gateway('start' if not start else 'restart'), timeout=300)
         if started.returncode != 0:
             say(f'  Could not start the OpenClaw Gateway ({unit}): ' + (started.stderr or started.stdout).strip()[:300]
-                + f'\n  Check: systemctl --user status {unit}; journalctl --user -u {unit} -n 50; openclaw doctor')
+                + ('\n  Check: openclaw gateway status; openclaw doctor' if by_openclaw else
+                   f'\n  Check: systemctl --user status {unit}; journalctl --user -u {unit} -n 50; openclaw doctor'))
             return failed(why or f'{unit} did not start again')
         _, loaded, error = bridge_loaded(openclaw)
         if service.model_runtime(openclaw, run) is not False:

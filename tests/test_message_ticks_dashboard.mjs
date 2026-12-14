@@ -81,6 +81,12 @@ try{
    await ctx.locator('.convo-turn.me').last().screenshot({path:`${shots}/outgoing-3x-${key}.png`,animations:'disabled'});
   }
   const checkInk=async(channel,marks)=>{for(const mark of await marks.all()){
+   // Text is drawn snapped to whole pixels and the check is not, so where a row happens to land (a fraction of a pixel
+   // down the list) moves the digits up to a pixel against the check, differently on each system. Each row is
+   // measured landed on a whole pixel (nudged by that fraction, put back after), so the check is what is measured.
+   const turn=mark.locator('xpath=ancestor::*[contains(concat(" ",@class," ")," convo-turn ")][1]');
+   await turn.evaluate((el,time)=>{el.style.position='relative';el.style.top='0px';const y=time.getBoundingClientRect().y;el.style.top=(Math.round(y)-y)+'px'},
+    await mark.locator('xpath=preceding-sibling::time').elementHandle());
    const name=await mark.getAttribute('data-delivery')||'unknown',time=await mark.locator('xpath=preceding-sibling::time').boundingBox(),box=await mark.boundingBox();
    const x=Math.floor(time.x)-2,y=Math.floor(time.y)-2,w=Math.ceil(box.x+box.width)-x+2,h=Math.ceil(time.y+time.height)-y+2;
    const save=shots?`${shots}/ink-${channel}-${name}-${key}.png`:undefined;
@@ -102,6 +108,7 @@ try{
     const t=bounds(2,split),s=bounds(split,b.width-1);
     return s.bot<0?{inkWidth:0}:{bottomDelta:(s.bot-t.bot)/3,centerDelta:(s.bot+s.top-t.bot-t.top)/6,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
    },{data:png.toString('base64'),split:Math.round(((time.x+time.width+box.x)/2-x)*3)});
+   await turn.evaluate(el=>{el.style.position='';el.style.top=''});
    results.push({key,channel,name,...ink});
    if(name==='unknown'){assert.equal(ink.inkWidth,0,`${key}: no painted check mark`);continue}
    const offset=channel==='signal'?ink.centerDelta:ink.bottomDelta;
