@@ -111,7 +111,7 @@ HINTS = (
     ('slack_invalid_auth', 'Maton rejected the API key'),
     ('slack_token_revoked', 'the Slack sign-in in Maton was revoked; reconnect Slack in Maton'),
     ('slack_credential_unavailable', 'the Maton credential file needs exactly one MATON_API_KEY=… line'),
-    ('slack', 'Slack through Maton failed; check the key and connection in Maton'),
+    ('slack', 'Slack did not answer; check the connection in the dashboard'),
     ('missing_salesflare_credential', 'the Salesflare credential file needs a SALESFLARE_API_KEY=… line'),
     ('salesflare:HTTP_401', 'Salesflare rejected the API key'), ('salesflare:HTTP_403', 'Salesflare refused that key; use the key of a user who can see the accounts'), ('salesflare:HTTP_5', 'Salesflare had a problem on its side; try again in a minute'),
     ('whatsapp_source_unavailable', 'WhatsApp could not be read; is this Machine still linked in WhatsApp, Linked devices?'),
@@ -337,8 +337,6 @@ def catalog(config, *, waiting=()):
 # a key is said for the built-in sources here, and a connector's own note otherwise; a note that tells to run something
 # in a terminal is left out, since the dashboard does that step itself (a sign-in in the Machine's browser, a code).
 WEB_NOTES = {
-    'slack': 'Slack is read through Maton, which holds the Slack sign-in. Sign in at https://www.maton.ai, connect Slack there, '
-             'then paste your Maton API key from Home.',
     'github': 'Reads with GitHub’s own gh tool on your Machine, GET requests only. Not signed in there yet? '
               'You get a code to sign in with next.',
     'linkedin': 'Next, you sign in to LinkedIn on your Machine, right here.',
@@ -351,7 +349,7 @@ WEB_NOTES = {
     'linear': 'Comments and changes wait for your OK.',
     'todoist': 'Shared projects stay out. Your to-dos go to Todoist too, and Done syncs both ways.'}  # Get your token (SETUP token_url) opens the page
 WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}
-WEB_SECRETS = {'slack': 'Maton API key', 'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
+WEB_SECRETS = {'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
 TERMINAL_NOTE = re.compile(r'\b(?:openclaw|gh auth|assistant connect|wacli)\b|config\.json')  # setup-file notes stay in the terminal
 NO_SCOPE, BOTH = service_registry.of(flag='no_scope'), service_registry.of(flag='both')  # no Work or Personal question; task apps (machine/services.py)
@@ -1358,78 +1356,10 @@ def pick_calendar(config, account, ui):
         account.setdefault('display_name', next(text for value, text in options if value == chosen))
 
 
-def maton_connections(config, account, app):
-    """The active connections for this app in the owner's Maton, newest first; None when Maton cannot list them."""
-    try:
-        secret = assistant().credential(config, account['credential'])
-        found = re.findall(r'^' + re.escape(account['credential_variable']) + r'=(.*)$', secret, re.M)
-        request = urllib.request.Request('https://ctrl.maton.ai/connections?' + urllib.parse.urlencode({'app': app, 'status': 'ACTIVE'}),
-                                         headers={'Authorization': 'Bearer ' + found[0].strip().strip('"\''), 'Accept': 'application/json'})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            items = json.load(response).get('connections')
-    except urllib.error.HTTPError as error:
-        if error.code in (401, 403):
-            raise SetupError('Maton rejected the API key', 'copy the API key again from maton.ai') from None
-        return None
-    except (OSError, KeyError, IndexError, ValueError, AttributeError):
-        return None
-    if not isinstance(items, list):
-        return None
-    items = [c for c in items if isinstance(c, dict) and isinstance(c.get('connection_id'), str) and c.get('status', 'ACTIVE') == 'ACTIVE']
-    return [c['connection_id'] for c in sorted(items, key=lambda c: str(c.get('creation_time') or ''), reverse=True)]
-
-
-def maton_connection(config, account, ui, app, label, describe=None):
-    """The Maton connection to read: found with the key. With several, the owner picks one (by what it is, when
-    `describe` can tell); only when Maton cannot list them is the ID asked."""
-    found = maton_connections(config, account, app)
-    if found is None:
-        connection = ui.ask(f'Maton {label.split()[0]} connection ID', account.get('connection_id', ''))
-        if not connection:
-            raise SetupError('No Maton connection ID given', f'copy it from Maton, then rerun: assistant connect {account["service"]}')
-        return connection
-    if not found:
-        raise SetupError(f'Maton has no {label.split()[0]} connection yet',
-                         f'connect {label.split()[0]} at maton.ai, then rerun: assistant connect {account["service"]}')
-    if len(found) == 1:
-        return found[0]
-    taken = {a.get('connection_id') for a in config.get('accounts', []) if a.get('id') != account['id']}
-    found.sort(key=lambda c: (c != account.get('connection_id'), c in taken))
-    return ui.choose(f'Which {label} in Maton', [(c, (describe(c) if describe else c) + (' (already connected)' if c in taken else ''))
-                                                for c in found])
-
-
 def explain(ui, text):
     """How to get a key or sign in: for a terminal. A web form (ui.explains False) already said it next to its fields."""
     if getattr(ui, 'explains', True):
         ui.say(text)
-
-
-def step_slack(config, account, ui):
-    explain(ui, 'Slack is read through Maton (maton.ai), which holds the Slack sign-in.\n'
-           'In Maton: connect Slack, then copy your API key; the Slack connection is found with it.')
-    account.setdefault('credential_variable', 'MATON_API_KEY')
-    store_secret(config, account, ui, 'Maton API key', 'MATON_')
-    if account.get('connection_id') == PLACEHOLDERS['connection_id']:
-        account.pop('connection_id')
-
-    def workspace(connection):
-        try:
-            me = assistant().Slack(config, {**account, 'connection_id': connection}).get('auth.test')
-        except assistant().SourceError:
-            return connection
-        return ' as '.join(x for x in ((urllib.parse.urlparse(me.get('url') or '').netloc or me.get('team')), me.get('user')) if x) or connection
-    account['connection_id'] = maton_connection(config, account, ui, 'slack', 'Slack workspace', workspace)
-    slack = assistant().Slack(config, account)
-    try:
-        me = slack.get('auth.test')
-        user = slack.get('users.info', {'user': me['user_id']}).get('user') or {}
-    except assistant().SourceError as error:
-        raise SetupError('Slack did not answer', hint(error) or FALLBACK, code=error) from None
-    account.update(team_id=me['team_id'], user_id=me['user_id'], email=(user.get('profile') or {}).get('email') or account.get('email', ''))
-    if me.get('url'):
-        account['slack_host'] = urllib.parse.urlparse(me['url']).netloc or account.get('slack_host')
-    ui.say(f'  Slack: {account["email"] or me["user_id"]} in {account.get("slack_host") or me["team_id"]}')
 
 
 SALESFLARE_API = 'https://api.salesflare.com'
@@ -2037,7 +1967,7 @@ def step_plugin(config, account, ui):
         gh_signin(config, ui)  # instead of gh auth login in a terminal
     elif account.get('service') == 'github':
         settle(config, 'gh')
-    if setup.get('note') and not setup.get('maton'):
+    if setup.get('note'):
         explain(ui, setup['note'])
     for key, prompt, *rest in setup.get('ask', []):
         command = (setup.get('detect') or {}).get(key)
@@ -2047,20 +1977,7 @@ def step_plugin(config, account, ui):
         account[key] = ui.ask(prompt, default)
         if not account[key]:
             raise SetupError(f'No {key} given', f'rerun: assistant connect {account.get("service", "gmail")}')
-    own_key = account.get('transport') != 'maton' and Path(config.get('credentials', {}).get(account.get('credential', ''), '/nonexistent')).expanduser().exists()
-    if setup.get('maton') and (not setup.get('secret') or (account.get('transport') == 'maton' or saved_keys(config, 'MATON_')) and ui.choose(
-            f'How should it read {setup.get("label", account["service"])}', sorted(
-                [('maton', 'through Maton, which you already use'), ('api', 'with its own key')],
-                key=lambda o: o[0] != ('api' if own_key else 'maton'))) == 'maton'):
-        account['transport'] = 'maton'
-        account.setdefault('credential', 'maton')
-        account.setdefault('credential_variable', 'MATON_API_KEY')
-        store_secret(config, account, ui, 'Maton API key', 'MATON_')
-        account['connection_id'] = maton_connection(config, account, ui, setup.get('maton_app') or account['service'],
-                                                    setup.get('label', account['service']) + ' account')
-    elif setup.get('secret'):
-        if setup.get('note') and setup.get('maton'):
-            explain(ui, setup['note'])
+    if setup.get('secret'):
         if account.get('transport') == 'maton':
             account.update(transport=(setup.get('account') or {}).get('transport', 'api'))
             account.pop('connection_id', None)
@@ -2122,7 +2039,7 @@ def step_microsoft(config, account, ui):
     ui.say('  signed in' if getattr(ui, 'web', False) else '  signed in; the sign-in is saved to ' + str(path))
 
 
-STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
+STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
          'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step}
@@ -2187,11 +2104,17 @@ def wait_signed_in(config, account, name, ui, error):
     return error
 
 
+def signin_only(service):
+    return f'open Connections and choose Sign in with {label(service)}' if service in ('slack', 'zoom') else ''
+
+
 def connect(config_path, name, ui, account_id=None, restart=True):
     """Set up one source: ask, write config and credentials, find IDs, read it once; then restart
     the service and show the first sync. Returns the account. Raises SetupError with a fix."""
-    config = load(config_path)
     service = SERVICES.get(name, name)
+    if fix := signin_only(service):
+        raise SetupError(f'{label(service)} needs its own sign-in', fix)
+    config = load(config_path)
     if service == 'shop' and not shop.enabled(config): raise SetupError('Shop sign-in is off on this Machine')  # noqa: E701
     if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
         return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
@@ -2440,7 +2363,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     checked = []
     try:
         for service in GRANT_SERVICES[provider]:
-            account = google_api.signed_in(config.get('accounts'), service, email)  # by its sign-in: an adopted Gmail address stays
+            account = zoom_existing(config, email) if service == 'zoom' else google_api.signed_in(config.get('accounts'), service, email)
             if account is None:
                 account = new_account(config, service, ui=AnswersUI({'part of your life': boundary, 'company': boundary, 'sign-in': email,
                                                                      'address': email}))
@@ -2451,6 +2374,8 @@ def connect_grant(config_path, provider, args, team_domains=()):
             account = {**account, 'email': account.get('email') if account.get('signin') else email, 'transport': 'broker'}
             for kept in ('client', 'credential', 'credential_variable'):
                 account.pop(kept, None)  # gog's client, or a token pasted before: the sign-in reads it now
+            if service == 'zoom':
+                account.pop('connection_id', None)
             if service in ('calendar', 'outlook_calendar'):
                 account.setdefault('calendar_id', 'primary')
             if tid:
@@ -2472,6 +2397,25 @@ def connect_grant(config_path, provider, args, team_domains=()):
             mail_grants.forget(config, provider, email, revoke=False)
         raise
     return {'ok': True, 'name': email}
+
+
+def zoom_existing(config, email):
+    """Find the owner's Zoom by sign-in. An older Maton account can omit email: ask Zoom whose account it reads."""
+    accounts = [a for a in config.get('accounts', []) if a.get('service') == 'zoom' and not a.get('shared')]
+    found = google_api.signed_in(accounts, 'zoom', email)
+    if found:
+        return found
+    for account in accounts:
+        if account.get('transport') != 'maton' or account.get('email') or account.get('signin'):
+            continue
+        a = assistant()
+        try:
+            me = a.load_connector('zoom').Source(config, account, a.CONNECTOR_HELPERS).me()
+        except a.SourceError:
+            continue  # if its identity can't be verified, leave the existing connection alone
+        if str(me.get('email') or '').strip().lower() == email:
+            return account
+    return None
 
 
 def _connect_stripe_grant(config_path, config, key, refresh, previous):

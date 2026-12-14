@@ -173,7 +173,7 @@ How each kind signs in:
 - **Outlook:** a device code.
 - **WhatsApp** and other steps that need a terminal (a QR code) say which command to run.
 - **Hosted Machine:** Google and Microsoft link to your account page, which signs them in. The dashboard never shows terminal commands.
-- **Self-hosted Machine paired with an account:** **Sign in with Intercom**, **Sign in with Trello**, **Sign in with Google** (Gmail and Google Calendar), **Sign in with Microsoft** (Outlook) and **Sign in with Zoom**. It opens the sign-in in a new tab, and the row follows it until "Connected to <workspace or address>" ([the Fleet](fleet.md)). Not paired, it links to pairing first. Your own app stays under **Use your own app**. Intercom and Trello sign in only.
+- **Self-hosted Machine paired with an account:** **Sign in with Intercom**, **Sign in with Trello**, **Sign in with Google** (Gmail and Google Calendar), **Sign in with Microsoft** (Outlook), **Sign in with Slack** and **Sign in with Zoom**. It opens the sign-in in a new tab, and the row follows it until "Connected to <workspace or address>" ([the Fleet](fleet.md)). Not paired, it links to pairing first. Your own app stays under **Use your own app**. Slack, Zoom, Intercom and Trello sign in only.
 
 One source at a time; **Stop** ends it.
 
@@ -568,12 +568,12 @@ Each of these goes through the same approval path as email: the owner reviews an
 
 ### Slack messages and hand-offs
 
-A Do it result can carry a Slack direct message from your own Slack account (the Maton Slack connection, as your user) to one person, named by Slack `user_id` or work email, with their name.
+A Do it result can carry a Slack direct message from your own Slack account (as you) to one person, named by Slack `user_id` or work email, with their name.
 
 - `SlackTransport` in `next_actions.py` is separate from the read-only Slack source. It can only look the person up (`users.info`, `users.lookupByEmail`), open the DM, post one message and read that DM back.
 - Before sending, it checks that it's an active person, not a bot, and that it's the same person: the Slack user ID the to-do targets, the direct message with that ID, and a name that is theirs (their Slack name, display name or handle, a first-name handle too, or a name your people graph knows them by). A different user ID or someone else's name blocks it.
 - An unclear outcome stays uncertain and is checked by finding exactly one message from you with that text in the DM. It's never resent.
-- Sending needs a Maton Slack connection that is allowed to post as you.
+- Sending needs a Slack connection that can post as you.
 
 **Hand-offs:** `delegate:true` (on Slack, or an email to one address) hands the task over. After the send, the to-do is snoozed for `wait_days` (default 3; a weekday at the snooze time, 08:00 by default; sooner for a deadline still ahead) with a watch on that person. When they reply (in that DM, or in that email thread or to that email, from any address of theirs; never an out-of-office or someone else in the thread), the to-do closes itself and their reply is reviewed as an answer to the to-do. Without a reply it comes back saying so.
 

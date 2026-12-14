@@ -16,7 +16,7 @@ teammates' Machines, which read it as a plain "api" account and never refresh it
 Or, with a restricted read-only key (Events, Customers, Account: Read) in a credential file:
     {"id": "billing", "service": "stripe", "transport": "api", "boundary": "work:Acme",
      "credential": "stripe", "stripe_account": "acct_...", "poll_seconds": 900}
-or through a Maton Stripe connection:
+Existing accounts connected through Maton still read:
     {"id": "billing", "service": "stripe", "transport": "maton", "boundary": "work:Acme",
      "credential": "maton", "credential_variable": "MATON_API_KEY", "connection_id": "...",
      "stripe_account": "acct_...", "poll_seconds": 900}
@@ -52,7 +52,6 @@ SETUP = {'label': 'Stripe', 'what': 'Failed payments, disputes, churn and big ne
          'note': 'Create a restricted key in Stripe with read access to Events, Customers and Account only.',
          'ask': [('stripe_account', 'Stripe account ID (acct_…)')],
          'secret': 'Restricted Stripe key (rk_…)',
-         'maton': 'Maton Stripe connection ID',
          'hints': {'stripe_signin_expired': 'Stripe asks you to sign in again',
                    'stripe:HTTP_401': 'Stripe turned the key down; sign in with Stripe again, or paste a new restricted key'}}
 TYPES = ('invoice.payment_failed', 'customer.subscription.deleted', 'customer.subscription.updated',

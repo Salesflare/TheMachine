@@ -558,7 +558,7 @@ class StatusApp:
                 connector['signin'] = fleet.SIGNIN_OF[connector['service']]  # Reconnect starts its own Microsoft consent
             if connector.get('service') in SIGNIN_ONLY and not manage and 'connect_name' in connector:
                 connector['signin'] = connector['service']  # self-hosted: Reconnect is Sign in with it, through the control plane
-            if manage:
+            if manage or connector.get('switch_signin'):
                 continue  # a hosted machine: no terminal there, its account page signs in again
             if 'google_signin_expired' in (connector.get('error') or '') and connector['id'] in by_id:
                 connector['sign_in_command'] = gog_signin_command(self.config, by_id[connector['id']])

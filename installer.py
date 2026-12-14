@@ -51,9 +51,10 @@ import openclaw_pin
 import service
 from machine import bridge_wait, services, update_watch
 from machine.dashboard_link import dashboard_link
-from onboarding import CONNECTORS, expand, write_private
+from onboarding import expand, write_private
 
 ROOT = Path(__file__).resolve().parent
+CONNECTORS = {k: v for k, v in onboarding.CONNECTORS.items() if k != 'slack'}  # Slack signs in from Connections
 PLUGIN_ID = 'personal-assistant-bridge'
 UNIT_NAME = service.UNIT_NAME
 MIN_PYTHON = (3, 12)
@@ -85,7 +86,7 @@ ENV = {
     'dashboard_host': 'ASSISTANT_DASHBOARD_HOST',
     'timezone': 'ASSISTANT_TIMEZONE',
     'locale': 'ASSISTANT_LOCALE',               # language-region for dates and times, e.g. en-GB (hosted: from signup)
-    'connectors': 'ASSISTANT_CONNECTORS',       # comma list: gmail,calendar,gateway,android,whatsapp,telegram,slack,crm (or none)
+    'connectors': 'ASSISTANT_CONNECTORS',       # comma list: gmail,calendar,gateway,android,whatsapp,telegram,crm (or none)
     'email': 'ASSISTANT_EMAIL',                 # Google account for gmail/calendar
     'gog_client': 'ASSISTANT_GOG_CLIENT',
     'boundary': 'ASSISTANT_BOUNDARY',           # e.g. work:Acme
@@ -479,7 +480,7 @@ def answers(interactive, facts):
                                          values['connectors'], lambda a: not unknown(a),
                                          lambda a: 'unknown: ' + ', '.join(unknown(a)) + '; other sources (github, x, ...) come later with assistant connect')
         chosen = set(split(values['connectors']))
-        if chosen & {'gmail', 'calendar', 'slack', 'crm'}:
+        if chosen & {'gmail', 'calendar', 'crm'}:
             values['email'] = ask_until('Your email address for these sources', values['email'], lambda a: '@' in a,
                                         lambda a: 'an email address, like you@company.com')
             guess = values['boundary'] or onboarding.company_of(values['email']) or ('personal' if values['email'] else '')
@@ -2086,7 +2087,7 @@ def guided(paths, since, ui=None):
     dashboard and USER.md, then a preview and, after it, turning reviews on. Every step can be skipped."""
     ui = ui or onboarding.UI()
     config = json.loads(paths.config.read_text())
-    todo = [a for a in config.get('accounts', []) if onboarding.missing(config, a)]
+    todo = [a for a in config.get('accounts', []) if not onboarding.signin_only(a.get('service')) and onboarding.missing(config, a)]
     connected = []
     if todo:
         say('\nConnect your sources now (a minute each; skip any and run `assistant connect <name>` later).')
@@ -2142,7 +2143,9 @@ def next_steps(config, healthy, started, paths=None, not_restarted=()):
         lines.append(f'  - Health: {unit} did not restart and may run the previous release; check {service.hint("status", unit)}')
     for account in config.get('accounts', []):
         if onboarding.missing(config, account):
-            lines.append(f'  - Connect {onboarding.label(account.get("service", "gmail"))}: assistant connect {onboarding.connect_name(account, config)}')
+            name = onboarding.label(account.get('service', 'gmail'))
+            fix = onboarding.signin_only(account.get('service')) or f'assistant connect {onboarding.connect_name(account, config)}'
+            lines.append(f'  - Connect {name}: {fix}')
     served = onboarding.dashboard_url(config)
     if served:
         lines.append(f'  - Dashboard: {served}')

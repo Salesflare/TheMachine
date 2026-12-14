@@ -35,7 +35,7 @@ When a message arrives, Slack tells the hosting service which conversation has n
 1. **Connections**, **Chat**, **Slack**, then **Sign in with Slack**, and allow it in Slack. On your own computer, pair it with your account on themachine.computer first.
 2. New messages and direct messages come in first: a conversation with a new message is read next, usually within a few minutes. Slack lets apps read about one conversation a minute, so older messages fill in over a few hours.
 
-Or use a Maton API key: sign in at maton.ai, connect Slack there and copy your Maton API key from Home. Then open **Or use a Maton API key** under Slack and paste it, or run `assistant connect slack` on your own computer. A Slack connected through Maton keeps working as it is.
+An existing Maton connection keeps working. Open it in **Connections**, then **Chat**, and press **Sign in with Slack**. Sign in as the same Slack user in the same workspace to keep your history and settings.
 
 ## Remove it
 

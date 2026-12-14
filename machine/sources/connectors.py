@@ -436,7 +436,7 @@ def load_connector(service):
 # GitHub, WhatsApp, the phone and Codex have no provider page: the control plane starts them there and the dashboard's
 # form shows their code (GitHub's device code, WhatsApp's QR or pairing code, the phone app's setup code, Codex's code
 # from OpenAI).
-# Slack too: Sign in with Slack is the way to connect it, a Maton API key the other way (the account page's tile). Until
+# Slack too: Sign in with Slack is the way to connect it. Until
 # The Machine's Slack app is in the Slack Marketplace, Slack allows it 1 history read a minute: the reader paces itself
 # (sources/slack.py SLACK_LIMITS), new messages and DMs first, older ones gradually.
 HOSTED_SIGNINS = {'google', 'microsoft', 'zoom', 'stripe', 'intercom', 'trello', 'shortcut', 'notion', 'linear', 'todoist', 'github', 'whatsapp', 'android', 'microsoft_docs',
@@ -475,10 +475,9 @@ def reconnect_help(account, manage, docs_consent=False):
         provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce') else 'google'
         return {'account_page': urllib.parse.urljoin(manage, '#' + provider if provider in ('google', 'microsoft') else '#source-' + service),
                 'hosted_signin': provider}
-    if service == 'slack' and account.get('transport') != 'maton':
-        # Sign in with Slack (slack_api.py) through the control plane's own Slack app: on a hosted Machine from + Add, on
-        # a self-hosted one once paired. One read through Maton stays on Maton, unchanged (its Reconnect is Maton's).
-        return {'connect_name': 'slack', **({'hosted_signin': 'slack'} if manage else {'signin': 'slack'})}
+    if service in ('slack', 'zoom'):
+        return {'connect_name': service, 'hosted_signin' if manage else 'signin': service,
+                **({'switch_signin': i18n.t('Sign in with Slack') if service == 'slack' else i18n.t('Sign in with Zoom')} if account.get('transport') == 'maton' else {})}
     if manage and service in SIGNIN_ONLY:  # Intercom, Trello: Sign in with it again under + Add; Disconnect here
         return {'connect_name': service, 'hosted_signin': service}
     if manage and service in ON_DASHBOARD:  # GitHub, WhatsApp, the phone: their code on the dashboard; Disconnect here
