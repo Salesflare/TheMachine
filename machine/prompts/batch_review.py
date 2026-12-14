@@ -11,7 +11,7 @@ import json
 import i18n
 from machine import kinds
 from machine.prompts.profile import ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
-from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, ONLY_OWNER,
+from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, MEETING_WORD, ONLY_OWNER,
                                     OWED_NOW, OWNER_WROTE, PRIORITY_RULE, TOOLS_DO, WHOSE_WORK)
 from machine.text import encoded
 
@@ -24,7 +24,7 @@ MEETING_RULE = ('Meeting notes and transcripts (kinds ' + ', '.join(MEETING_RECO
                 'follow-ups, next steps and who took them on. A next step that names no one is the owner\'s when they were the only '
                 'participant; with others there, judge from the record who took it on. A message with meeting is of that meeting '
                 '(its record and the to-dos already made from it): each next step is one to-do with the meeting first in its event_ids, '
-                'and the same step from another message goes on that to-do (card_id), never a second one.')
+                'and the same step from another message goes on that to-do (card_id), never a second one. ' + MEETING_WORD)
 
 ANSWER = '''{
  "todos": [{"event_ids": [ids, the main message first], "card_id": "an existing to-do's suggestion_id, when it is the same matter",
