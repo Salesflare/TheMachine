@@ -84,6 +84,7 @@ async () => {
     const me = await get('/voyager/api/me');
     const meUrn = String(me.data && me.data['*miniProfile'] || '').replace('fs_miniProfile', 'fsd_profile');
     if (!meUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out'};
+    if (P.expectedOwner && meUrn !== P.expectedOwner) return {error: 'wrong-mailbox'};
     const byUrn = {}, receipts = new Map();
     const absorb = j => {
       const included = j.included || [];
@@ -149,6 +150,72 @@ async () => {
       if (cursor === at.cursor) throw odd('message cursor did not advance');
       return {messages, next: {walk: true, cursor}};
     };
+    if (P.mode === 'initial-context') {
+      // Owner-requested reads only: no conversation is opened or marked read. A bounded or failed scan never
+      // claims that no thread exists. Scan every mailbox category before declaring a profile uncontacted.
+      const pj = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
+      const p = (pj.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && x.publicIdentifier === P.profile);
+      if (!p) return {error: 'no-match'};
+      let relationship = null;
+      for (const r of (pj.included || []).filter(x => /MemberRelationship$/.test(x.$type || ''))) {
+        const u = r.memberRelationshipUnion || r.memberRelationship || {};
+        if (u.connection) relationship = 'connected';
+        else if (u.noConnection?.invitationUnion?.invitation) relationship = relationship || 'invited';
+      }
+      const profile = {slug:p.publicIdentifier, member:p.entityUrn, name:[txt(p.firstName),txt(p.lastName)].filter(Boolean).join(' '),
+        first:txt(p.firstName), headline:txt(p.headline), relationship};
+      const start = Date.now(), cursors = new Set(), matches = new Map();
+      const budget = () => { if (Date.now() - start > 60000) throw odd('initial history scan incomplete'); };
+      const hasMember = u => typeof u === 'string' && u.endsWith(p.entityUrn);
+      for (const category of ['INBOX', 'ARCHIVE', 'MESSAGE_REQUEST', 'SPAM']) {
+        let cursor = null, done = false;
+        for (let n=0; n<100; n++) {
+          budget();
+          const cp = await gql(P.ids.conversation_pages, '(mailboxUrn:' + enc(meUrn) + ',category:' + category + ',count:20' +
+            (cursor ? ',nextCursor:' + enc(cursor) : '') + ')');
+          const metadata = root(cp).messengerConversationsByCategory?.metadata;
+          if (!metadata) throw odd('missing conversation paging metadata');
+          absorb(cp);
+          for (const c of (cp.included || []).filter(x => /messenger\.Conversation$/.test(x.$type))) {
+            const members = c['*conversationParticipants'];
+            if (!Array.isArray(members)) throw odd('missing conversation participants');
+            if (members.some(hasMember)) {
+              if (c.groupChat || members.length !== 2 || !members.some(u => u.endsWith(meUrn)))
+                throw odd('recipient is in a group conversation');
+              matches.set(c.entityUrn, c);
+            }
+          }
+          if (!metadata.nextCursor) { done = true; break; }
+          const key = category + ':' + metadata.nextCursor;
+          if (cursors.has(key)) throw odd('conversation cursor did not advance');
+          cursors.add(key); cursor = metadata.nextCursor;
+        }
+        if (!done) throw odd('initial history scan incomplete');
+      }
+      if (matches.size > 1) throw odd('several one-to-one conversations match');
+      const conversation = [...matches.keys()][0] || null, messages = new Map();
+      if (conversation) {
+        let cursor = null, done = false;
+        const walked = new Set();
+        for (let n=0; n<100; n++) {
+          budget();
+          const page = await gql(P.ids.message_pages, '(conversationUrn:' + enc(conversation) + ',count:20' +
+            (cursor ? ',nextCursor:' + enc(cursor) : '') + ')');
+          const metadata = root(page).messengerMessagesByConversation?.metadata;
+          if (!metadata) throw odd('missing message paging metadata');
+          absorb(page);
+          for (const m of (page.included || []).filter(x => /messenger\.Message$/.test(x.$type))) messages.set(m.entityUrn, msg(m));
+          if (!metadata.nextCursor) { done = true; break; }
+          if (walked.has(metadata.nextCursor)) throw odd('message cursor did not advance');
+          walked.add(metadata.nextCursor); cursor = metadata.nextCursor;
+        }
+        if (!done) throw odd('initial history scan incomplete');
+        // Include the current tail too: message pages walk forward and a reply may arrive during that walk.
+        const tail = await gql(P.ids.messages, '(conversationUrn:' + enc(conversation) + ')'); absorb(tail);
+        for (const m of (tail.included || []).filter(x => /messenger\.Message$/.test(x.$type))) messages.set(m.entityUrn, msg(m));
+      }
+      return {owner:meUrn, profile, conversation, messages:[...messages.values()].sort((a,b)=>a.at-b.at), complete:true};
+    }
     if (P.mode === 'history') {
       // Older messages, one small request per run (besides /me): a page of conversations active since P.since, or one
       // step through the first queued conversation's messages (step above). Only messages from P.since to P.until return.
@@ -252,6 +319,7 @@ async () => {
         state:{cursor:pending?(P.state?.cursor||null):(more?cursor:null),progress:pending?progress:{},coverage_complete:!more}};
     }
     if (P.mode === 'verify') {
+      if (P.expectedOwner && !P.which.startsWith('urn:li:msg_conversation:(' + meUrn + ',')) return {error:'wrong-mailbox'};
       const mj = await gql(P.ids.messages, '(conversationUrn:' + enc(P.which) + ')'); absorb(mj);
       const hit = (mj.included || []).filter(x => /messenger\.Message$/.test(x.$type)).map(msg)
         .filter(m => m.fromMe && m.originToken === P.token && (m.text || '').trim() === P.text.trim());
@@ -297,6 +365,7 @@ async () => {
     const me = await get('/voyager/api/me');
     mailboxUrn = String(me.data && me.data['*miniProfile'] || '').replace('fs_miniProfile', 'fsd_profile');
     if (!mailboxUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out', timings};
+    if (P.expectedOwner && mailboxUrn !== P.expectedOwner) return {error: 'wrong-mailbox'};
     if (P.reply) {
       // The owner already approved this exact conversation from collected evidence. The composite URN binds it to
       // the signed-in mailbox. The URN from the saved thread needs no lookup, but only a fresh /me proves identity.
@@ -314,6 +383,10 @@ async () => {
       const name = (pUrn) => { const p = byUrn[pUrn]; const m = p && p.participantType && (p.participantType.member || p.participantType.organization || p.participantType.custom);
         return m ? ([txt(m.firstName), txt(m.lastName)].filter(Boolean).join(' ') || txt(m.name)) : ''; };
       const conv = byUrn[P.conversation];
+      if (P.expectedRecipient && (!conv || conv.groupChat || !Array.isArray(conv['*conversationParticipants']) ||
+          conv['*conversationParticipants'].length !== 2 ||
+          !conv['*conversationParticipants'].some(u => u.endsWith(mailboxUrn)) ||
+          !conv['*conversationParticipants'].some(u => u.endsWith(P.expectedRecipient)))) return {error:'wrong-recipient'};
       const people = conv ? (conv.title ? [conv.title] : (conv['*conversationParticipants'] || []).filter(u => !u.endsWith(mailboxUrn)).map(name))
         : (j.included || []).filter(x => /messenger\.Message$/.test(x.$type) && x['*sender'] && !x['*sender'].endsWith(mailboxUrn)).map(m => name(m['*sender']));
       target = {conversationUrn: P.conversation, name: [...new Set(people.filter(Boolean))].join(', ') || 'this conversation'};
@@ -342,6 +415,9 @@ async () => {
     }
   } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200), timings}; }
   finally { timed('identity_ms', lookup); }
+  if (P.expectedRecipient && target.recipientUrn && target.recipientUrn !== P.expectedRecipient) return {error:'wrong-recipient'};
+  if (P.expectedOwner) target.owner = mailboxUrn;
+  if (P.expectedRecipient) target.member = P.expectedRecipient;
   if (!P.send) return {preview: target};
   const tracking = String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)));
   const message = {body: {attributes: [], text: P.text}, renderContentUnions: [], originToken: P.token};
@@ -425,6 +501,8 @@ async () => {
   try {
     const me = await get('/voyager/api/me');
     if (!String(me.data && me.data['*miniProfile'] || '').startsWith('urn:li:fs_miniProfile:')) return {error: 'signed-out'};
+    const owner = String(me.data['*miniProfile']).replace('fs_miniProfile', 'fsd_profile');
+    if (P.expectedOwner && owner !== P.expectedOwner) return {error:'wrong-mailbox'};
     const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
     const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
     if (!p) return {error: 'no-match'};
@@ -437,7 +515,8 @@ async () => {
       else if (u.noConnection && u.noConnection.invitationUnion && u.noConnection.invitationUnion.invitation) relationship = relationship || 'invited';
     });
     target = {slug: p.publicIdentifier, member: p.entityUrn, first: txt(p.firstName), name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
-              headline: txt(p.headline) || null, relationship};
+              headline: txt(p.headline) || null, relationship, ...(P.expectedOwner ? {owner} : {})};
+    if (P.expectedRecipient && target.member !== P.expectedRecipient) return {error:'wrong-recipient'};
   } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200)}; }
   if (!P.send) return {preview: target};
   if (target.relationship) return {sent: 'skipped', reason: 'already-' + target.relationship, target};
@@ -1160,12 +1239,15 @@ def send_locked(a):
             raise Fail('this send (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "'
                        + prev['result'] + '"; not sending again')
     params = {'which': a.to or '', 'profile': a.profile or '', 'conversation': a.conversation or '', 'text': text, 'token': token,
-              'send': False, 'ids': load_ids()}
+              'send': False, 'ids': load_ids(), 'expectedOwner': getattr(a, 'expected_owner', None),
+              'expectedRecipient': getattr(a, 'expected_recipient', None)}
 
     def go(label):
         res = evaluate_when_ready(label, SEND_JS.replace('__PARAMS__', json.dumps(params)))
         if not a.yes or res.get('error'):
             return res
+        if not initial_check(label, a):
+            return {'sent': 'not-sent', 'error': 'initial-history-changed'}
         if dry_run():
             log_send({'token': token, 'result': 'dry-run', 'to': res['preview'], 'text': text})
             return {'sent': 'dry-run', 'target': res['preview']}
@@ -1176,7 +1258,7 @@ def send_locked(a):
         except Exception as e:
             out = {'sent': 'uncertain', 'detail': str(e)[:200]}
         log_send({'token': token, 'result': out.get('sent') or out.get('error') or 'uncertain',
-                  'to': out.get('target') or res['preview'], 'status': out.get('status'),
+                  'to': out.get('target') or res['preview'], 'status': out.get('status'), 'text': text,
                   'message': out.get('messageUrn'), 'conversation': out.get('conversationUrn'),
                   'detail': out.get('detail')})
         return out
@@ -1263,12 +1345,15 @@ def invite_locked(a):
         if prev:
             raise Fail('this invite (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "'
                        + prev['result'] + '"; not sending again')
-    params = {'profile': a.profile.strip(), 'note': note, 'send': False, 'url': INVITE_URL}
+    params = {'profile': a.profile.strip(), 'note': note, 'send': False, 'url': INVITE_URL,
+              'expectedOwner': getattr(a, 'expected_owner', None), 'expectedRecipient': getattr(a, 'expected_recipient', None)}
 
     def go(label):
         res = evaluate_when_ready(label, INVITE_JS.replace('__PARAMS__', json.dumps(params)))
         if not a.yes or res.get('error'):
             return res
+        if not initial_check(label, a):
+            return {'sent': 'not-sent', 'error': 'initial-history-changed'}
         if dry_run():
             log_send({'token': token, 'kind': 'invite', 'result': 'dry-run', 'to': res['preview'], 'text': note})
             return {'sent': 'dry-run', 'target': res['preview']}
@@ -1279,7 +1364,7 @@ def invite_locked(a):
             out = {'sent': 'uncertain', 'detail': str(e)[:200]}
         log_send({'token': token, 'kind': 'invite', 'result': out.get('sent') or out.get('error') or 'uncertain',
                   'reason': out.get('reason') or out.get('error'), 'to': out.get('target') or res['preview'],
-                  'status': out.get('status'), 'invitation': out.get('invitation'), 'detail': out.get('detail')})
+                  'status': out.get('status'), 'invitation': out.get('invitation'), 'detail': out.get('detail'), 'text': note})
         return out
 
     res = with_tab(NEUTRAL_URL, go)
@@ -1330,6 +1415,54 @@ def connected(slugs):
 
 def cmd_relationship(a):
     print(json.dumps(connected([s.strip() for s in a.profile]), ensure_ascii=False))
+
+
+def cmd_initial_context(a):
+    """A complete owner-bound profile and thread read for a standalone initial operation; never changes unread."""
+    res = run('initial-context', profile=a.profile, expectedOwner=a.expected_owner)
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def initial_check(label, args):
+    """Standalone initials recheck the whole history in the same lease, immediately before their durable intent."""
+    expected = getattr(args, 'expected_history', None)
+    if not expected:
+        return True  # existing approved Inbox replies and welcome sequence keep their own checks
+    import linkedin_initial
+    params = {'mode': 'initial-context', 'profile': getattr(args, 'initial_profile', None) or args.profile,
+              'expectedOwner': args.expected_owner, 'ids': load_ids()}
+    found = evaluate_when_ready(label, JS.replace('__PARAMS__', json.dumps(params)))
+    return found.get('complete') is True and found.get('owner') == args.expected_owner and linkedin_initial.context_hash(found) == expected
+
+
+def cmd_initial_status(a):
+    """Reconcile only the exact existing native attempt. Connected or skipped never proves an invitation was sent."""
+    entries, damaged = send_entries()
+    mine = entries_of(entries, a.token)
+    intent = next((e for e in mine if e.get('result') == 'intent'), None)
+    if not intent:
+        print(json.dumps({'state': 'uncertain', 'token': a.token, 'history_damaged': damaged}))
+        return
+    target = intent.get('to') or {}
+    proof = {'token': a.token, 'owner': target.get('owner'), 'member': target.get('member'), 'body': intent.get('text'),
+             'profile': target.get('slug'), 'conversation': target.get('conversationUrn'), 'attempted_at': intent.get('at')}
+    if not proof['owner'] or not proof['member']:
+        print(json.dumps({'state': 'uncertain', **proof}))
+        return
+    done = next((e for e in reversed(mine) if e.get('result') == 'sent' and e.get('text') == proof['body'] and
+                 (e.get('to') or {}).get('owner') == proof['owner'] and (e.get('to') or {}).get('member') == proof['member'] and
+                 isinstance(e.get('status'), int) and 200 <= e['status'] < 300), None)
+    if done and (intent.get('kind') == 'invite' or done.get('message')):
+        print(json.dumps({'state': 'sent', **proof, 'status': done['status'], 'invitation': done.get('invitation'),
+                          'message': done.get('message'), 'conversation': done.get('conversation') or proof['conversation']}))
+        return
+    if intent.get('kind') != 'invite' and proof['conversation']:
+        out = run('verify', which=proof['conversation'], token=a.token, text=proof['body'], expectedOwner=proof['owner'])
+        found = out.get('found') or []
+        if isinstance(found, list) and len(found) == 1 and isinstance(found[0], str):
+            print(json.dumps({'state': 'sent', **proof, 'message': found[0], 'via': 'origin-token'}))
+            return
+    print(json.dumps({'state': 'uncertain', **proof}))
 
 
 def cmd_verify_invite(a):
@@ -1391,6 +1524,10 @@ def main():
     g.add_argument('--conversation', help='exact conversation URN (as given by `sync`)')
     g.add_argument('--profile', help='LinkedIn profile slug, e.g. ada-lovelace from /in/ada-lovelace/')
     p.add_argument('--text', required=True)
+    p.add_argument('--expected-owner', help='bind the signed-in profile URN for an owner API operation')
+    p.add_argument('--expected-recipient', help='bind the exact recipient profile URN')
+    p.add_argument('--initial-profile', help='exact profile for a standalone initial history check')
+    p.add_argument('--expected-history', help='hash of the approved complete initial history')
     p.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
     p.add_argument('--json', action='store_true')
@@ -1428,6 +1565,10 @@ def main():
     p = sub.add_parser('invite', help='send a connection request (preview unless --yes)')
     p.add_argument('--profile', required=True, help='LinkedIn profile slug, e.g. ada-lovelace from /in/ada-lovelace/')
     p.add_argument('--note', help='the note with the request (at most %d characters)' % NOTE_MAX)
+    p.add_argument('--expected-owner', help='bind the signed-in profile URN for an owner API operation')
+    p.add_argument('--expected-recipient', help='bind the exact recipient profile URN')
+    p.add_argument('--initial-profile', help='exact profile for a standalone initial history check')
+    p.add_argument('--expected-history', help='hash of the approved complete initial history')
     p.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
     p.add_argument('--json', action='store_true')
@@ -1435,6 +1576,13 @@ def main():
     p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections page)')
     p.add_argument('--profile', required=True, action='append', help='profile slug; repeat for several')
     p.set_defaults(fn=cmd_relationship)
+    p = sub.add_parser('initial-context', help='JSON: complete owner-bound profile and initial conversation history, without marking read')
+    p.add_argument('--profile', required=True)
+    p.add_argument('--expected-owner', required=True)
+    p.set_defaults(fn=cmd_initial_context)
+    p = sub.add_parser('initial-status', help='JSON: exact receipt of an existing standalone initial attempt; never sends')
+    p.add_argument('--send-id', dest='token', required=True)
+    p.set_defaults(fn=cmd_initial_status)
     p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
     p.set_defaults(fn=cmd_verify_invite)

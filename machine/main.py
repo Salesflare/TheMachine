@@ -49,6 +49,7 @@ from machine.app.inbox import InboxApp
 from machine.app.message_reply import MessageReplyApp
 from machine.app.knowledge_export import KnowledgeExportApp
 from machine.app.linkedin_welcome import LinkedInWelcomeApp
+from machine.app.linkedin_initial import LinkedInInitialApp
 from machine.app.mail import MailApp
 from machine.app.meeting_writes import MeetingWritesApp
 from machine.app.model_pacing import ModelPacingApp
@@ -192,6 +193,7 @@ APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
 APP_MIXINS += (LinkedInWelcomeApp,)
+APP_MIXINS += (LinkedInInitialApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

@@ -326,6 +326,13 @@ LINKEDIN_WELCOME_ACTIONS = {
     'linkedin_welcome_view',
 }
 OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
+LINKEDIN_INITIAL_ACTIONS = {
+    'linkedin_initial_confirm',
+    'linkedin_initial_context',
+    'linkedin_initial_prepare',
+    'linkedin_initial_status',
+}
+OWNER_ACTIONS |= LINKEDIN_INITIAL_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -554,6 +561,7 @@ DASHBOARD_ACTIONS = frozenset({
     *GBRAIN_ACTIONS,
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
+    *LINKEDIN_INITIAL_ACTIONS,
     *LINKEDIN_WELCOME_ACTIONS,
     *MEET_ACTIONS,
     *REPLY_ACTIONS,

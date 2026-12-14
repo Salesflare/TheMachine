@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py, linkedin_initial.py, machine/app/linkedin_initial.py
 site: Connect, More sources, Remove
 ---
 ## What it reads
@@ -27,6 +27,14 @@ A reply in [Inbox](inbox.md) when you press **Send**, or a message you approve o
 When a draft is addressed to a profile, its send preview links to the recipient's public handle or shows **LinkedIn profile** if the handle is unknown.
 
 The LinkedIn welcome below follows its own schedule after you approve its texts.
+
+An owner-authenticated dashboard API can also prepare and confirm a standalone initial message or connection
+invitation. It checks the exact signed-in owner, recipient profile and complete existing history without marking
+messages read. Connected recipients need an existing one-to-one conversation. Pending invitations are skipped.
+
+The saved text and recipient cannot change after preparation, and a confirmation is attempted only once. If its
+result is unclear, the status operation checks that same native send ID; it does not send a replacement.
+These operations are separate from the welcome sequence and are unavailable to connected AIs.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
