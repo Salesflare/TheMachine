@@ -64,7 +64,25 @@ function pageHead(){const h=$('#page-head'),tab=[...document.querySelectorAll('m
 let headShaped=false;
 {const o=new MutationObserver(()=>graphSubSync());document.querySelectorAll('main>section').forEach(x=>o.observe(x,{attributes:true,attributeFilter:['hidden']}));o.observe($('#tagline'),{childList:true,characterData:true,subtree:true})}
 $('#suggestions').oninput=e=>{if(e.target.tagName==='TEXTAREA')e.target.classList.toggle('filled',!!e.target.value)};
-// Mark done, Not needed and Snooze answer at once: the to-do leaves the list in this frame, its message (with Undo)
+// A to-do leaving the list (Mark done, Not needed, Snooze; or sent, once the Machine says so) goes smoothly: it fades
+// where it was (a mint tick pops on it first when done), then the ones under it slide up into its place, in about half a
+// second all told, so nothing jumps. leaveFlip(go, done): the list's places are read before go() changes it and after; what
+// moved slides from where it was, and a to-do that went is drawn once more where it was (a copy just before the list:
+// its redraws leave it alone, and the to-dos sliding up pass over it), as it fades.
+// With reduced motion, or the page out of sight, go() just runs. listDraw: render's drawing of the list, which does
+// this while a send is on its way (sentWatch, todos-list.js).
+function leaveFlip(go,done){const box=$('#suggestions');if(!box||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return go();
+ const vh=innerHeight,before=new Map();
+ for(const n of box.querySelectorAll('article[id],.section-head[id],summary[id]')){const r=n.getBoundingClientRect();if(r.height&&r.bottom>-vh&&r.top<2*vh)before.set(n.id,{n,r})}
+ go();if(!before.size)return;const ease='cubic-bezier(.2,.8,.2,1)',wait=done?230:90;let ghosts=0;
+ for(const[id,{n,r}]of before){const now=document.getElementById(id),shown=now&&box.contains(now)&&now.getClientRects().length;
+  if(shown){const dy=r.top-now.getBoundingClientRect().top;if(Math.abs(dy)>1)now.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:280,delay:wait,easing:ease,fill:'backwards'});continue}
+  if(n.tagName!=='ARTICLE'||ghosts++>2||r.bottom<0||r.top>vh)continue;
+  const g=n.cloneNode(true);for(const x of[g,...g.querySelectorAll('[id]')])x.removeAttribute('id');g.inert=true;g.classList.add('leave-ghost');if(done)g.append(make('i',{class:'leave-tick'}));
+  Object.assign(g.style,{display:'',position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',pointerEvents:'none'});
+  box.before(g);g.animate([{opacity:1},{opacity:1,offset:done?.6:.1},{opacity:0,transform:'translateY(-6px)',scale:.97}],{duration:done?340:180,easing:'ease-out'}).finished.catch(()=>{}).then(()=>g.remove())}}
+const listDraw=(box,h,again)=>sentWatch.size?leaveFlip(()=>drawKept(box,h,again),true):drawKept(box,h,again);
+// Mark done, Not needed and Snooze answer at once: the to-do leaves the list in this frame (leaveFlip), its message (with Undo)
 // shows, and the save goes behind it. A refusal puts the to-do back as it was, with the error. Undo tapped before the
 // save landed waits for it, then undoes. Only while the Machine is reachable: a change that has to wait offline shows
 // on the to-do instead (decideOrWait). said: the message at once, or, called with the answer, once it landed (Snooze
@@ -77,7 +95,7 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
  atOnceSaving.set(id,new Promise(r=>end=r));
  Object.assign(s,step.choice==='snooze'?{status:'snoozed',snoozed_until:step.snoozed_until||s.snoozed_until||null}:{status:step.choice==='reject'?'rejected':'completed',closed_at:new Date().toISOString()});
- localEdits++;for(const n of cards())n.style.display='none';if(typeof said==='string')toast(said,false,id);
+ localEdits++;leaveFlip(()=>{for(const n of cards())n.style.display='none'},step.choice==='complete');if(typeof said==='string')toast(said,false,id);
  const going=decideOrWait(id,[{...step,decision_id:crypto.randomUUID()}],step.choice);requestAnimationFrame(()=>setTimeout(()=>focusKept(render)));
  try{saved=await going;landed=!saved?.waiting;if(!landed){if(typeof said==='string')$('#toast').classList.remove('show');back();return saved}}
  catch(err){back();refresh().catch(()=>{});throw err}

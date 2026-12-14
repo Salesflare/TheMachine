@@ -129,6 +129,8 @@ LAZY = {
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
+    'tally': ('todos-tally.css', 'todos-tally.js'),  # the counters on top of To-dos
+    'cheer': ('todos-cheer.css', 'todos-cheer.js'),  # a busy day's celebration, loaded as it starts
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
     'rtmore': ('routines-more.js',),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
@@ -166,7 +168,7 @@ LAZY = {
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
 # to-dos, so coming in after the first to-dos they pushed them down. A first drawing that needs one still on its way
 # waits for it (render in shell-render.js)
-LAZY_EARLY = ('mailcheck', 'milestone')
+LAZY_EARLY = ('mailcheck', 'milestone', 'tally')
 # {group: the groups whose names its scripts use without asking for them in the code (lazyRun, lazyPart, lazyIn)}, ''
 # for the main script: they are in whenever that code runs, for the reason beside it. tests/test_lazy_names.mjs holds
 # every script to the main script's names, its own and these.

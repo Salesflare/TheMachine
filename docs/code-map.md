@@ -400,7 +400,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   person saw; its dialog is
   `dashboard/shell-whats-new.js`), `machine/store/done_milestones.py` (the `DoneMilestonesStore` mixin and
   `LEVELS`: the milestone on done to-dos due on To-dos, shown once; its card and share image are
-  `dashboard/todos-milestone.js`), `machine/store/machine_cards.py` (the `MachineCardsStore` mixin: The
+  `dashboard/todos-milestone.js`), `machine/store/done_tally.py` (the `DoneTallyStore` mixin: the owner's done
+  today, this week and in one click, and the day's celebration plan from a seed, `day_plan`; its line is
+  `dashboard/todos-tally.js`, its animations `dashboard/todos-cheer.js`), `machine/store/machine_cards.py` (the `MachineCardsStore` mixin: The
   Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
@@ -486,7 +488,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   stylesheet part is whole rules and the parts follow each other in the page's order, so the cascade is the one of the
   whole sheet: a rule that overrides another comes after it, in the same part or a later one. A markup part is whole
   elements. `tests/test_dashboard_parts.py` checks both, and that each include line is in its place. The markup is in
-  parts by area (`shell-head.html` the icons and manifest links, `shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
+  parts by area (`shell-head.html` the icons and manifest links, `shell-update.html` the Update ready button, `shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.

@@ -1,12 +1,24 @@
 ---
 title: Milestones
 area: cards
-summary: Every so many done to-dos, a small celebration on To-dos, with an image to share if you like.
+summary: What you got done today and this week on top of To-dos, a rare surprise on a busy day, and every so many done to-dos a milestone to share if you like.
 covers: milestones
-code: machine/store/done_milestones.py, dashboard/todos-milestone.js
+code: machine/store/done_milestones.py, machine/store/done_tally.py, dashboard/todos-milestone.js, dashboard/todos-tally.js, dashboard/todos-cheer.js
 order: 11
 ---
-## When it shows
+## Done today and this week
+
+A quiet line on top of **To-dos** counts the to-dos you finished: **done today**, **this week** (from Monday), and **in one click**. A to-do counts when you mark it done, or when you send or approve what it prepared. Ones the Machine closed by itself, or that you marked **Not needed**, don't count.
+
+One click means you sent or approved it as prepared: no **Ask for changes** and no edits first. It shows from the week's first one.
+
+When a number went up since you last looked, it counts up once you see it. Each device remembers what it last showed you. The line hides in a week with nothing done yet.
+
+## A small surprise
+
+On a busy day, after a few to-dos done by hand, a short celebration may play: confetti, the mascot, a few others, some rarer than others. It's never more than once a day, rarer the day after one, and it doesn't stop you: keep going while it plays. With reduced motion on, it's a still picture that fades.
+
+## When a milestone shows
 
 When your **Done** count passes 10, 50, 100, 250, 500, 1,000, 2,500, 5,000 or 10,000, a small note shows on top of **To-dos**, with the number. It shows once: close it with × and it's gone on every device. If you're already past several, only the latest one shows.
 
