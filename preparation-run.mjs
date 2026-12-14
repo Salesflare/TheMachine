@@ -269,7 +269,7 @@ try {
     } catch {}  // keep the same key/custody when the status check is unavailable
   }
   // offline: the Gateway itself can't be reached (down after a reboot, mid-restart), the same test as chat-history-run.mjs.
-  // A start that gets this waits for it to come back without a deadline (assistant.py preparation_run_step).
+  // A start that gets this waits for it to come back, up to a whole run's deadline (preparation.py preparation_run_step).
   return ended?{run_id:request.job_id,status:'lost',error:'runtime_lost',error_phase:'runtime'}:
     error?.archived?{run_id:request.job_id,status:'error',error:'session_archived',error_phase:'session'}:
     error?.refused?{run_id:request.job_id,status:'error',error:error.refused,error_phase:error.refused==='bridge_missing'?'bridge':'runtime'}:

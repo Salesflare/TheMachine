@@ -600,8 +600,9 @@ class Preparation(unittest.TestCase):
             view=dict(db.execute('SELECT * FROM suggestions WHERE id=?',(self.sid,)).fetchone());self.store.card_views(db,[view])
         self.assertEqual((view['preparation_status'],view['preparation_error']),('starting','openclaw_unavailable'))  # the dashboard's waiting note
         self.assertIn(machine_cards.PREPARATION_WAITING,machine_cards.card(view))
-        # An hour later, still down: no deadline while nothing started, retry not used up
-        with self.store.connect() as db:db.execute("UPDATE preparations SET started_at='2000-01-01T00:00:00+00:00',retry_at=NULL")
+        # Still down a few minutes later (a restart): it keeps waiting, retry not used up
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET started_at=?,retry_at=NULL",((dt.datetime.fromisoformat(timeutil.now())-dt.timedelta(minutes=10)).isoformat(),))
         self.app.preparation_step(offline)
         self.assertEqual((self.job()['status'],self.job()['error']),('starting','openclaw_unavailable'))
         # The Gateway is back: the same run starts without the owner doing anything, with its full time from now
@@ -613,6 +614,45 @@ class Preparation(unittest.TestCase):
         self.assertGreater(job['started_at'],'2026-01-01')
         self.app.preparation_step(lambda r:{'status':'pending'})
         self.assertEqual(self.job()['status'],'running')  # not past a deadline counted from before the outage
+
+    def test_a_gateway_down_longer_than_a_run_stops_the_wait_at_the_deadline_and_retries_once_back(self):
+        # 2026-12: a hosted Machine's Gateway failed for hours. Three to-dos waited for it about 6.5 hours each, and were
+        # only marked as not finished when one call got another answer. Now the wait ends at a whole run's deadline: the
+        # to-do says so, one error report (in the connection phase), and its one retry once the Gateway is back.
+        self.accept();first=self.job()['job_id']
+        offline=lambda r:{'status':'unavailable','reason':'offline'}
+        self.app.preparation_step(offline)
+        late=(dt.datetime.fromisoformat(timeutil.now())-dt.timedelta(seconds=machine_app_preparation.PREPARATION_DEADLINE_SECONDS+60)).isoformat()
+        with self.store.connect() as db:db.execute("UPDATE preparations SET started_at=?,retry_at=NULL",(late,))
+        calls=[];self.app.preparation_step(lambda r:calls.append(r) or offline(r))
+        job=self.job()
+        self.assertEqual((job['status'],job['error'],job['job_id']),('blocked','completion_unconfirmed',first))
+        self.assertIn('try once more',job['reason'])
+        self.assertNotIn('start',[c['action'] for c in calls])  # swept before another start
+        with self.store.connect() as db:
+            feed=[tuple(r) for r in db.execute("SELECT kind,message,count FROM error_feed WHERE source='job'")]
+        self.assertEqual(feed,[('completion_unconfirmed','connection retry',1)])
+        # Still down: its old run can't be confirmed ended, so nothing starts again and nothing more is reported
+        with self.store.connect() as db:db.execute('UPDATE preparation_runs SET retry_at=NULL')
+        self.app.preparation_step(offline)
+        self.assertEqual((self.job()['status'],self.job()['job_id']),('blocked',first))
+        # Back: the old run is confirmed ended, then its one automatic retry starts
+        with self.store.connect() as db:db.execute('UPDATE preparation_runs SET retry_at=NULL')
+        self.app.preparation_step(lambda r:{'status':'lost'} if r['action'] in ('stop','status') else {'status':'admitted'})
+        job=self.job()
+        self.assertEqual((job['status'],job['auto_retries']),('queued',1))
+        self.assertNotEqual(job['job_id'],first)
+        with self.store.connect() as db:db.execute('UPDATE preparations SET retry_at=NULL')
+        self.app.preparation_step(lambda r:{'status':'admitted'})
+        self.assertEqual(self.job()['status'],'running')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT sum(count) FROM error_feed WHERE source='job'").fetchone()[0],1)
+        # The retry hits the same outage: past the deadline again, it stops for good with Try again
+        with self.store.connect() as db:db.execute("UPDATE preparations SET status='starting',error='openclaw_unavailable',started_at=?,retry_at=NULL",(late,))
+        self.app.preparation_step(offline)
+        job=self.job()
+        self.assertEqual((job['status'],job['error']),('blocked','completion_unconfirmed'))
+        self.assertIn('Try again',job['reason'])
 
     def test_a_start_that_fails_otherwise_keeps_its_deadline(self):
         # Unavailable without offline (a timeout, a refusal by the Gateway): not proof the Gateway is down, so the deadline holds
@@ -634,13 +674,16 @@ class Preparation(unittest.TestCase):
         self.assertIn('try once more',job['reason'])
         self.app.preparation_step(lambda r:calls.append(r) or {'status':'unavailable'})
         self.assertEqual([c['action'] for c in calls],['stop'])  # its run is stopped and confirmed ended before the one retry
-        # One waiting for the Gateway is left to wait
+        # One waiting for the Gateway is left to wait within the deadline, and swept past it
         self.store.decide(self.sid,'other','Shorter','again','telegram')
         with self.store.connect() as db:db.execute("UPDATE preparation_runs SET finished_at=?",(timeutil.now(),))
         self.app.preparation_step(lambda r:{'status':'unavailable','reason':'offline'})
-        with self.store.connect() as db:db.execute("UPDATE preparations SET started_at='2000-01-01T00:00:00+00:00'")
         self.app.preparation_step(lambda r:{'status':'unavailable','reason':'offline'})
         self.assertEqual((self.job()['status'],self.job()['error']),('starting','openclaw_unavailable'))
+        with self.store.connect() as db:db.execute("UPDATE preparations SET started_at='2000-01-01T00:00:00+00:00'")
+        calls=[];self.app.preparation_step(lambda r:calls.append(r) or {'status':'unavailable','reason':'offline'})
+        self.assertEqual((self.job()['status'],self.job()['error']),('blocked','completion_unconfirmed'))
+        self.assertNotIn('start',[c['action'] for c in calls])
 
     def test_new_feedback_cancels_old_result_and_only_current_result_notifies(self):
         self.accept();old=self.job()['job_id'];self.app.preparation_step(lambda req:{'status':'admitted'})
