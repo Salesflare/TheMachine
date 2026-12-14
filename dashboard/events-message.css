@@ -50,3 +50,7 @@
 .page-changes>.pc-was{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
 .page-changes>.pc-now{background:color-mix(in srgb,var(--mint) 24%,transparent)}
 .page-changes>.pc-gap{height:12px;padding:0}
+.msg-state{flex:none;padding:1px 8px;border-radius:999px;border:1px solid var(--border-strong);font-size:.75rem;color:var(--muted)}.msg-state.msg-open{color:var(--mint);border-color:var(--mint)}.msg-state.msg-merged{color:var(--lavender);border-color:var(--lavender)}
+.msg-note-title{font-weight:var(--fw-medium);margin-top:6px}
+.msg-md{line-height:1.6;overflow-wrap:anywhere}.msg-md p,.msg-md ul,.msg-md ol{margin:0 0 .85em}.msg-md>:last-child{margin-bottom:0}.msg-md ul,.msg-md ol{padding-left:1.4em}
+.msg-context{margin-top:14px;font-size:.92rem;color:var(--muted)}.msg-context>summary{cursor:pointer}.msg-context .msg-md{margin-top:8px}

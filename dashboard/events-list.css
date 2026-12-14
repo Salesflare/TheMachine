@@ -1,0 +1,6 @@
+/*@lazy*/
+/* A message list's rows (events-list.js), with it */
+.ev-src{display:block;max-width:100%;margin:4px 0 0;padding:0;border:0;background:none;color:var(--c-text-2);font:400 var(--fs-sm)/1.4 var(--sans);text-align:left;text-decoration:underline;text-underline-offset:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.event-head{display:flex;align-items:flex-start;gap:12px}
+.event-head>div{min-width:0;flex:1}
+.event-head small{display:block;margin-top:2px}.event-head small>span{white-space:nowrap}

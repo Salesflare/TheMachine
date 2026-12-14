@@ -32,11 +32,12 @@ function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)retur
  if(down){for(const k of TALLY_KEYS)tallyPut(k);tallyKeep()}
  tallyBox.hidden=!d.week&&!tallyShown.week;tallyPlace();
  tallyCheer(d);tallyPrev=d;tallyTry()}
-// Under the greeting, where it shows: a step (--sp-3) under it, and the head's own gap under the row instead
-function tallyPlace(){if(!tallyBox||tallyBox.hidden)return;const h=$('#page-head'),tuck=!!h&&!h.hidden&&h.offsetHeight>0;
- tallyBox.classList.toggle('dt-tuck',tuck);if(!tuck){tallyBox.style.margin='';return}
- const mb=parseFloat(getComputedStyle(h).marginBottom)||0,gap=parseFloat(getComputedStyle(tallyBox).getPropertyValue('--sp-3'))||0;
- const st=tallyBox.style;st.marginTop=gap-mb+'px';st.marginBottom=mb+'px'}
+// Under the greeting, where it shows: a step (--sp-3) under it, or the head's --tally-gap (a phone's status line: the
+// 8px between status lines); what comes under the row keeps its own gap
+function tallyPlace(){if(!tallyBox||tallyBox.hidden)return;const h=$('#page-head'),tuck=h?.offsetHeight>0;
+ tallyBox.classList.toggle('dt-tuck',tuck);if(!tuck){tallyBox.style.marginTop='';return}
+ const cs=getComputedStyle(h),mb=parseFloat(cs.marginBottom)||0,gap=parseFloat(cs.getPropertyValue('--tally-gap')||cs.getPropertyValue('--sp-3'))||0;
+ tallyBox.style.marginTop=gap-mb+'px'}
 addEventListener('resize',()=>requestAnimationFrame(tallyPlace),{passive:true});
 const tallyPut=k=>{const i=tallyBox?.querySelector(`[data-dt="${k}"]`),b=i?.querySelector('.dt-n');if(!b)return;b.textContent=tallyNum(tallyShown[k]);if(k==='one_click')i.hidden=!tallyShown[k]};
 const tallyWaits=()=>{const d=state?.done_tally;return !!d&&!!tallyShown&&TALLY_KEYS.some(k=>d[k]>tallyShown[k])};

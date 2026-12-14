@@ -1,16 +1,18 @@
 /*@lazy*/
 /* The counters on top of To-dos (todos-tally.js): one quiet line under the page's head, a small tick, the numbers in
    ink and the words muted. A number that went up rolls to its new value and glows mint for a moment. */
-.dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:var(--sp-4) 0;color:var(--muted);font-size:var(--fs-sm);line-height:20px}
-/* Under the greeting (.dt-tuck) todos-tally.js places it by the head's measures */
-/* With no greeting over it (a narrow screen), the line sits between the notices and the setup card, 16px from each */
-.dt-row:not([hidden]):not(.dt-tuck)~.setup-card{margin-top:0}
+.dt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:var(--sp-4) 0 0;color:var(--muted);font-size:var(--head-meta);line-height:20px}
+/* Under the greeting (.dt-tuck) todos-tally.js places it */
+body:has(#banners>:not([hidden])) .dt-row:not(.dt-tuck){margin-top:var(--sp-2)}
+/* the offline bar between: its own gap */
+.offline-bar:not([hidden])+#inbox>.dt-tuck{margin-top:var(--sp-4)!important}
+.dt-row:not([hidden])~:is(.setup-card,.first-look){margin-top:var(--sp-4)}
 .dt-row[hidden],body.m-chat .dt-row{display:none}
-.dt-tick{flex:none;width:14px;height:14px;margin-right:6px;fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dt-tick{flex:none;width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph));fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dt-i{white-space:nowrap}
 .dt-i+.dt-i::before{content:'·';display:inline-block;width:20px;text-align:center;color:var(--faint)}
-.dt-n{display:inline-block;min-width:.6em;color:var(--text);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums;text-align:center;transition:color .9s ease}
+.dt-n{display:inline-block;min-width:.6em;color:var(--text);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums;text-align:center;transition:color .9s ease}
 .dt-i[title]{cursor:default}
 .dt-up .dt-n{animation:dt-glow 1.4s ease-out}
 @keyframes dt-glow{0%,35%{color:var(--mint)}100%{color:var(--text)}}
-@media (max-width:560px){.dt-row{font-size:var(--fs-xs)}.dt-i+.dt-i::before{width:16px}}
+@media (max-width:560px){.dt-i+.dt-i::before{width:16px}}

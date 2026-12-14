@@ -1,0 +1,9 @@
+/*@lazy*/
+/* Help's panes (help-panel.js), with it; the panel itself is in shell-palette-help.css */
+.help-intro{color:var(--muted);margin:0}.help-intro.help-topics{font-size:.8rem;margin-top:6px}
+#help-read-pane:not([hidden]){display:flex;flex-direction:column;gap:10px;min-height:0}
+.help-read-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.85rem}.help-read-head a{color:var(--muted)}
+.help-read{max-height:min(60dvh,520px);overflow:auto;line-height:1.55;padding:0 4px 6px;overflow-wrap:anywhere}.help-read:focus{outline:none}
+.help-read h3{margin:0 0 4px;font-size:1.15rem}.help-read h4{margin:16px 0 4px;font-size:1rem}.help-read h5{margin:12px 0 4px;font-size:.92rem}
+.help-read p,.help-read ul,.help-read ol{margin:0 0 10px}.help-read ul,.help-read ol{padding-left:22px}.help-read .help-sum{color:var(--muted)}
+.help-read pre{white-space:pre-wrap;background:var(--surface-2,var(--surface));padding:8px 10px;border-radius:8px;font-size:.85rem}
