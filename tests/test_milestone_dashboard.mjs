@@ -16,7 +16,7 @@ const ROOT=new URL('..',import.meta.url);
 const pageCsp=()=>{const m=readFileSync(new URL('machine/web/handler.py',ROOT),'utf8').match(/^PAGE_CSP = \(((?:\s*"[^"]*")+)\)/m);
  if(!m)throw new Error('machine/web/handler.py: no PAGE_CSP');return [...m[1].matchAll(/"([^"]*)"/g)].map(x=>x[1]).join('')};
 const dashboard=await dashboardPage(),CSP=pageCsp();
-const BRAND={'party.webp':'brand/party.webp','party-512.webp':'brand/party-512.webp','serif.woff2':'brand/fonts/source-serif-4-latin.woff2','sans.woff2':'brand/fonts/inter-latin.woff2'};
+const BRAND={'party.webp':'brand/party.webp','party-512.webp':'brand/party-512.webp','wave.webp':'brand/wave.webp','laugh.webp':'brand/laugh.webp','serif.woff2':'brand/fonts/source-serif-4-latin.woff2','sans.woff2':'brand/fonts/inter-latin.woff2'};
 const now=new Date().toISOString();
 const ID='00000000000000a1',SECRET='Reply to Sam Keller about the Acme renewal';
 let milestone=null,tally=null,seen=[],slowArt=0;
@@ -238,6 +238,32 @@ try{
    assert.equal(await layer.locator('svg path').evaluate(i=>getComputedStyle(i).animationName),'none');
   }
   await layer.waitFor({state:'detached'});
+  // With the counters offscreen, every surprise starts at the finished to-do. Reduced motion keeps distinct
+  // pictures, without starting any CSS animations (including ones on an SVG or pseudo-element).
+  const variants=['streamers','sparkles','check','balloons','wave','fireworks','laugh','gold'];
+  const details=await page.evaluate(async({variants,id})=>{
+   document.querySelector('#done-tally').style.translate='0 -200vh';
+   const last=[document.querySelector('#task-'+id).getBoundingClientRect(),performance.now()];
+   const [r]=last,x=r.left+r.width/2,y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
+   const out=[];
+   for(const name of variants){
+    cheerPlay(name,last);
+    const l=document.querySelector('.cheer-layer'),shapes=[...l.children];
+    const times=l.getAnimations({subtree:true}).map(a=>{const {duration,delay}=a.effect.getTiming();return duration+delay});
+    await Promise.all([...l.querySelectorAll('img')].map(i=>i.decode()));
+    out.push({anchored:r.bottom>0&&r.top<innerHeight&&shapes.length>0&&shapes.every(i=>
+     Math.abs(parseFloat(i.style.left)-x)<1&&Math.abs(parseFloat(i.style.top)-y)<1),
+     shapes:[...new Set(shapes.map(i=>i.className))].join(' '),times,
+     visible:shapes.every(i=>i.getBoundingClientRect().width>0&&getComputedStyle(i).opacity==='1')});
+   }
+   return out;
+  },{variants,id:ID});
+  assert.equal(new Set(details.map(d=>d.shapes)).size,variants.length);
+  for(const d of details){
+   assert.ok(d.anchored,JSON.stringify(d));
+   if(motion==='reduce'){assert.deepEqual(d.times,[]);assert.ok(d.visible);}
+   else assert.ok(d.times.length&&Math.max(...d.times)<=1580,JSON.stringify(d));
+  }
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
