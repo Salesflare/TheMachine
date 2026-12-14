@@ -1061,6 +1061,32 @@ class WhoIsWho(unittest.TestCase):
 
 class RelayRestart(unittest.TestCase):
     """The control plane restarting for an update: its proxy answers the long poll 502. That is not a Fleet error."""
+    def test_an_unknown_machine_waits_for_pairing_without_a_service_fault_or_dropping_shares(self):
+        import io
+        import threading
+        import urllib.error
+        from unittest.mock import Mock, patch
+
+        def opener(request, timeout=None):
+            raise urllib.error.HTTPError(request.full_url, 401, 'Unauthorized', {}, io.BytesIO(b'{"error":"unknown machine"}'))
+
+        def wait(seconds):
+            self.assertEqual(seconds, fleet.OFF_WAIT)
+            stop.set()
+
+        relay = fleet.NetworkClient('https://relay.example/api/fleet', lambda: 'fixture-device')
+        with tempfile.TemporaryDirectory() as tmp:
+            store = machine_main.Store(str(Path(tmp) / 'events.sqlite'))
+            stop = threading.Event()
+            stop.wait = Mock(side_effect=wait)
+            box = fleet.Fleet(store.connect, CONFIG, lambda: 'fixture-device', relay=relay)
+            box.drop_received = Mock()
+            with patch.object(fleet.urllib.request, 'urlopen', opener), self.assertNoLogs('personal-assistant', 'ERROR'):
+                box.run(stop)
+            stop.wait.assert_called_once()
+            box.drop_received.assert_not_called()
+            self.assertTrue(box.off)
+
     def test_a_502_is_the_relay_away_not_an_error(self):
         import io
         import threading

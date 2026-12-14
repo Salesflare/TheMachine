@@ -92,8 +92,7 @@ class Source:
             category, status = error.category, error.status
             if category == 'google_scope_not_granted':
                 raise helpers.SourceError('google_meet_not_connected', status) from None
-            if category in ('google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable') or \
-                    (category == 'google_broker' and status == 404):
+            if category in ('google_broker_not_connected', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable'):
                 raise helpers.SourceError('google_meet_not_connected') from None
             if status == 401:
                 raise helpers.SourceError('google_meet_signin_expired', 401) from None
@@ -336,7 +335,7 @@ def check(config, account, helpers):
     try:
         granted = source.api.scopes(config, helpers.credential, source.signin, provider=PROVIDER)
     except source.api.BrokerError as error:
-        not_here = error.status == 404 or error.category in ('google_broker_not_configured', 'google_broker_not_https')
+        not_here = error.category in ('google_broker_not_connected', 'google_broker_not_configured', 'google_broker_not_https')
         raise helpers.SourceError('google_meet_not_connected' if not_here else 'google_meet_network', error.status) from None
     if not set(SCOPES) <= granted:
         raise helpers.SourceError('google_meet_not_connected', 403)

@@ -72,7 +72,7 @@ PUSH_MAX = 50
 STATUSES = {'close': {'status': 'completed'}, 'reopen': {'status': 'needsAction', 'completed': None}}
 ID = re.compile(r'[A-Za-z0-9_-]{1,256}')
 GMAIL_THREAD = re.compile(r'[0-9a-f]{8,32}')
-NOT_CONNECTED = ('google_scope_not_granted', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable')
+NOT_CONNECTED = ('google_scope_not_granted', 'google_broker_not_connected', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable')
 
 
 def identifier(value):
@@ -102,7 +102,7 @@ class Source:
             status = error.status
             if error.category == 'tasks' and status != 401:
                 code = 'google_tasks_http'  # Google's own answer (refused() reads it)
-            elif error.category in NOT_CONNECTED or (error.category == 'google_broker' and status == 404):
+            elif error.category in NOT_CONNECTED:
                 code = 'google_tasks_not_connected'
             elif status == 401:
                 code = 'google_tasks_signin_expired'

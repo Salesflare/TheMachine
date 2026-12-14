@@ -198,6 +198,8 @@ class Google:
                                  write=write, raw=raw, limit=limit, provider=self.signin.get('provider') or 'google',
                                  **({'content_type': content_type} if content_type else {}))
         except self.api.BrokerError as error:
+            if error.category == 'google_broker_not_connected':
+                raise self.helpers.SourceError('docs_not_connected') from None
             if error.category == 'google_scope_not_granted':
                 raise self.helpers.SourceError('docs_not_connected', error.status) from None
             if error.status == 401:

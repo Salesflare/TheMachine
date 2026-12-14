@@ -19,8 +19,8 @@ const aiFreeText=()=>t(self.NO_BUY?'Your AI key keeps hitting its limits, as fre
 const aiFreeItem=()=>state.model_pause?.free_tier&&!setupStep()?{home:'health',stay:1,text:aiFreeText(),...state.manage_url?{url:state.manage_url+'#model',action:'Pick your AI'}:{tab:'model',action:'Show'}}:null;
 const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.action}:state.manage_url?{url:state.manage_url+'#turn-on',action:'Turn on checks'}:{action:'Run: ./install.sh --activate'}};
 // Whose sign-in a source's sign-in problem is: Google (Gmail, Calendar) or Microsoft (Outlook and its calendar), else ''
-const accountOf=c=>c.error==='docs_not_connected'?'':/google_signin_expired/.test(c.error||'')||['gmail','calendar'].includes(c.service)?'Google'
- :/microsoft_signin_expired/.test(c.error||'')||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';
+const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].includes(c.service)?'Google'
+ :/microsoft_signin_expired/.test(c.error)||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';
 function renderNeedsYou(){const items=[...(state.needs_you||[])],manage=state.manage_url;
 if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
 for(const c of state.connectors||[])if(c.signed_out)items.push({home:'health',conn:1,text:t('Signed out of {} ({}).',service(c.service),c.display_name||c.id),url:c.sign_in_url||null,action:c.sign_in_url?'Sign in again':'Show',tab:c.sign_in_url?null:'health',blank:true});
@@ -29,8 +29,9 @@ else if(c.error==='android_offline')items.push({home:'health',conn:1,text:c.disp
 else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setup-'+c.id)){
  // One line per account, not per service: a Google or Microsoft sign-in covers all of its services (Gmail and Calendar
  // share one sign-in), so one Reconnect restores them all
- const who=accountOf(c),key=who&&who+'|'+(c.email||c.display_name||c.id),same=key&&items.find(i=>i.key===key);if(same)continue;
- items.push({home:'health',conn:1,key,text:/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,c.email||c.display_name||c.id):c.error==='docs_not_connected'?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?(c.error==='docs_not_connected'?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
+ const who=accountOf(c),name=c.email||c.display_name||c.id,key=who&&who+'|'+name;if(key&&items.some(i=>i.key===key))continue;
+ const connect=connectLabel(c),docs=c.error==='docs_not_connected';
+ items.push({home:'health',conn:1,key,text:connect?name:/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?connect||(docs?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
 const free=aiFreeItem();if(free)items.unshift(free);
 if(state.skills?.waiting)items.push({home:'settings:skills',text:state.skills.waiting===1?'A skill waits for you to read it.':`${state.skills.waiting} skills wait for you to read them.`,tab:'skills',action:'Show'});
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a
