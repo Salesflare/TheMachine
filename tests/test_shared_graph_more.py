@@ -1203,7 +1203,7 @@ class SharedGraphMore(base.SharedGraph):
                              for m, n in (('own1', 'Olive'), ('adm2', 'Ada'))]}
         with self.mem.store.connect() as db:
             section = self.mem.team_section(db, entry)
-        self.assertEqual(len(section['timeline']), 1)  # the same fact from two teammates, once
+        self.assertEqual(len(section['timeline']), 4)  # legacy lines without source IDs stay visible
 
     def test_one_email_two_teammates_had_is_one_line_in_the_viewers_language_via_both(self):
         # Lee wrote Olive and Ada in one email; each Machine wrote its own line about it, Ada's in Dutch
@@ -1246,10 +1246,10 @@ class SharedGraphMore(base.SharedGraph):
             section = self.mem.team_section(db, entry)
             self.assertEqual(section['timeline'], [])  # the thread shows; its line doesn't, too
             self.assertEqual((section['threads'][0]['from'], section['threads'][0]['preview']), ('Lee Park', 'November 25 works.'))
-            # A line from a Machine from before (no thread on it) about a thread shown: its subject still tells
+            # A line from a Machine from before (no thread on it): a subject alone does not tell if it is the same.
             old = {**entry, 'sources': [{**src, 'record': {**src['record'], 'timeline': [{'at': ago(2), 'line': 'Email: Re: Rescheduling'},
                                                                                             {'at': ago(1), 'line': 'Lee signed.'}]}} for src in entry['sources']]}
-            self.assertEqual([x['line'] for x in self.mem.team_section(db, old)['timeline']], ['Lee signed'])
+            self.assertEqual([x['line'] for x in self.mem.team_section(db, old)['timeline']], ['Lee signed', 'Email: Re: Rescheduling'])
 
     # -- team learnings from team conversations (fleet_learnings.py), and asks answered from what the Team Graph shares
     def test_team_learnings_read_only_shared_client_threads_keep_only_general_ones_and_reach_teammates(self):

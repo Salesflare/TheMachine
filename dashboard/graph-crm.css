@@ -175,6 +175,7 @@
 .ge-head .ge-meta{flex:none;font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}.ge-head>.ge-meta:last-child{margin-left:auto}
 /* a team line from several teammates: the line keeps its width, the time and who it came from go under it when narrow */
 .ge-team .ge-head{flex-wrap:wrap;row-gap:0}.ge-team .ge-head h4{flex:1 1 14em}.ge-team .ge-head .ge-meta{flex:0 1 auto;min-width:0;line-height:1.4}
+.ge-via{background:none;border:0;box-shadow:none;padding:0;min-height:24px;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .ge-lines{margin:2px 0 0;padding:0;list-style:none;font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
 .ge-lines li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ge-lines b{font-weight:var(--fw-medium)}
 /*@eager*/
@@ -227,7 +228,7 @@ button.convo-earlier{align-self:center;margin:0 0 var(--sp-1);padding:6px 8px;mi
 .stat.zero b{color:var(--faint);opacity:.8}.stat.zero span{color:var(--faint)}
 button.stat{font:inherit;color:inherit;min-width:0;cursor:pointer;position:relative;transform:none}button.stat:hover{color:inherit}button.stat:disabled{opacity:1;cursor:default}button.stat:disabled:hover{background:none}
 button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;background:var(--mint)}button.stat.t-amber[aria-expanded="true"]::after{background:var(--amber)}button.stat.t-lavender[aria-expanded="true"]::after{background:var(--lavender)}
-.section-head[data-fold]{cursor:pointer;user-select:none}.section-head[data-fold]::before{content:"";align-self:center;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translate(-2px,-1px);transition:transform .15s;margin-right:2px}.section-head[data-fold][aria-expanded="false"]::before{transform:rotate(-45deg)}
+.section-head[data-fold]{cursor:pointer;user-select:none}.section-head[data-fold]::before{content:"";align-self:center;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translate(-1px,-2px);transition:transform .15s;margin-right:2px}.section-head[data-fold][aria-expanded="false"]::before{transform:rotate(-45deg) translate(-2px,-2px)}
 .all-clear{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:34px 16px 18px}
 .all-clear img.sleepy,.all-clear img.sticker{width:76px;height:76px;opacity:1}
 /* The mascot while it works (first look, setting up): now and then a small hop, a glance aside or a wave (data-look, data-hand). */

@@ -167,7 +167,15 @@ def _broker(config, credential, payload, timeout=20, provider='google'):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read(200_000))
     except urllib.error.HTTPError as error:
-        error.close()
+        with error:
+            if error.code == 404:
+                try:
+                    reply = json.loads(error.read(4096))
+                except (ValueError, OSError, http.client.HTTPException):
+                    reply = None
+                # The broker's answer for an absent grant. A route or proxy's 404 is still a sync failure.
+                if isinstance(reply, dict) and reply.get('error') == 'not connected':
+                    raise BrokerError('google_broker_not_connected', 404) from None
         raise BrokerError('google_scope_not_granted' if error.code == 403 else 'google_broker', error.code) from None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException):
         raise BrokerError('google_broker_unreachable') from None
@@ -377,6 +385,8 @@ def send(method, verb, url, access, data=None, kind=None, timeout=60, raw=False,
         except Exception:  # noqa: BLE001 - only a label is wanted; without one the status still says it
             said = ''
         error.close()
+        if error.code in (404, 410):
+            google_url(error.geturl())  # a redirect target's refusal is not Google's answer for the file
         raise BrokerError(method.split('.')[0], error.code, retry_after(error), error_reason(said)) from None
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
         raise BrokerError('timeout') from None

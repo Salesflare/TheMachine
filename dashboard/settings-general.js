@@ -397,8 +397,8 @@ $('#signatures').addEventListener('submit',async e=>{e.preventDefault();const f=
 function settingsAccountPlace(s){const blk=$('#settings-account-block'),head=$('#settings-acct'),ver=$('#settings-version');if(!blk||!head||!ver)return;
  const acct=['settings-acct','settings-addresses','settings-domains','settings-acct-end'].some(id=>!$('#'+id).hidden);SETTINGS_OF['settings-account-block']=acct?'account':'general';
  const after=acct?head:ver;if(!blk.hidden&&blk.previousElementSibling!==after)s.insertBefore(blk,after.nextElementSibling)}
-$('#settings-cloud').addEventListener('click',e=>{if(!e.currentTarget.hasAttribute('data-network-pair')||typeof aiPairGo!=='function')return;
- e.preventDefault();aiPairGo(()=>{notice(t('Paired with your account'));refresh()})});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-network-pair]')||typeof aiPairGo!=='function')return;
+ e.preventDefault();aiPairGo(()=>{notice(t('Paired with your account'));if(!$('#fleet').hidden)fleetView();refresh()})});
 // Settings, General, Setup to-do: while the to-do is closed, or shows nothing but has closed rows, one row brings it all
 // back. Shown or hidden as the to-do draws (setupSet, setup-card.js), from when this part loads.
 function setupSettings(on){let sec=$('#settings-setup');

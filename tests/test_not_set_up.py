@@ -1,15 +1,20 @@
 """A source nobody signed in to yet, or whose program isn't on this computer, says so on its card and never as a raw
 FileNotFoundError. A new install starts the service before its first sign-in, so it read Gmail with no keyring password
 saved yet: "FileNotFoundError" on Connections, twice in the error reports, five minutes apart."""
+import io
+import json
 import os
 import tempfile
 import threading
 import types
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
 import assistant
+import fleet
+import google_api
 import installer
 import onboarding
 import sources
@@ -71,6 +76,80 @@ class NewInstall(Base):
             self.assertEqual(row, {'error': account['service'] + ':not_set_up', 'failures': 0, 'retry_at': None})
             self.assertEqual(waits, [30, 30])  # read soon after the sign-in, not a whole poll later
             self.assertEqual((reported, failed), ([], 0))
+
+    def test_paired_google_waits_for_consent_then_gmail_syncs_through_the_device_broker(self):
+        config = self.new_install()
+        credential = self.home / 'device'
+        credential.write_text('fixture-device')
+        config['credentials'].update({'fleet': str(credential), 'google-broker': str(credential)})
+        broker = fleet.NETWORK + '/api/fleet/google-token'
+        config['google_broker'] = {'url': broker}
+        for account in config['accounts']:
+            account['transport'] = 'broker'
+        gmail, calendar = config['accounts']
+        path = self.home / 'config.json'
+        onboarding.save(path, config)
+        refresh = 'fixture-refresh-token'
+        granted = False
+        calls = []
+        google_api.forget_tokens('google', gmail['email'])
+        self.addCleanup(google_api.forget_tokens, 'google', gmail['email'])
+
+        def reply(request, timeout=None):
+            if request.full_url == broker:
+                self.assertEqual(request.get_header('Authorization'), 'Bearer fixture-device')
+                body = json.loads(request.data)
+                self.assertEqual(body['email'], gmail['email'])
+                if not granted:
+                    raise urllib.error.HTTPError(broker, 404, 'Not Found', {}, io.BytesIO(b'{"error":"not connected"}'))
+                self.assertEqual(body['refresh_token'], refresh)
+                data = {'access_token': 'fixture-access', 'expires_in': 3600}
+            else:
+                self.assertEqual(request.get_header('Authorization'), 'Bearer fixture-access')
+                endpoint = request.full_url.partition('?')[0]
+                data = {'https://gmail.googleapis.com/gmail/v1/users/me/profile': {'emailAddress': gmail['email'], 'historyId': '3'},
+                        'https://gmail.googleapis.com/gmail/v1/users/me/messages': {'messages': []},
+                        'https://www.googleapis.com/calendar/v3/calendars/primary': {'id': calendar['email']}}[endpoint]
+                calls.append(endpoint)
+            return io.BytesIO(json.dumps(data).encode())
+
+        with patch('urllib.request.urlopen', side_effect=reply):
+            for account in (gmail, calendar):
+                row, waits, reports, failed = self.read(config, account, rounds=2)
+                self.assertEqual((row['error'], row['failures'], waits, reports, failed),
+                                 (account['service'] + ':not_set_up', 0, [30, 30], [], 0))
+            app = object.__new__(assistant.App)
+            app.config, app.store = config, assistant.Store(config['database'])
+            card = next(c for c in app.status_connectors() if c['id'] == gmail['id'])
+            self.assertEqual((card['error'], card['signin']), ('gmail:not_set_up', 'google'))
+            self.assertNotIn('sign_in_command', card)
+            catalog = app.connect_action('connect_sources', {})['sources']
+            self.assertEqual({x['service']: x['connected'] for x in catalog if x['service'] in ('gmail', 'calendar')},
+                             {'gmail': 0, 'calendar': 0})
+            granted = True
+            result = onboarding.connect_delivered(path, {'source': 'google', 'grant': {
+                'provider': 'google', 'email': gmail['email'], 'refresh_token': refresh}})
+            self.assertTrue(result['ok'])
+            saved = onboarding.load(path)
+            self.assertEqual(saved['google_broker']['url'], broker)
+            google_api.forget_tokens('google', gmail['email'])  # a collector after a restart refreshes with the stored grant
+            row, _, reports, failed = self.read(saved, next(a for a in saved['accounts'] if a['id'] == gmail['id']))
+        self.assertIn('https://gmail.googleapis.com/gmail/v1/users/me/messages', calls)
+        self.assertEqual((row['error'], reports, failed), (None, [], 0))
+
+    def test_a_missing_broker_route_still_counts_as_a_failed_sync(self):
+        config = self.new_install()
+        credential = self.home / 'broker'
+        credential.write_text('fixture-token')
+        config['credentials']['google-broker'] = str(credential)
+        config['google_broker'] = {'url': 'https://broker.example/api/wrong'}
+        gmail = config['accounts'][0]
+        gmail.update(transport='broker', email='fixture-route@example.test')
+        reply = urllib.error.HTTPError(config['google_broker']['url'], 404, 'Not Found', {}, io.BytesIO(b'Not found'))
+        with patch('urllib.request.urlopen', side_effect=reply):
+            row, _, reports, failed = self.read(config, gmail)
+        self.assertEqual((row['error'], row['failures'], reports, failed),
+                         ('google_broker:HTTP_404', 1, ['google_broker: HTTP not found'], 1))
 
     def test_signed_in_but_the_program_is_gone(self):
         config = self.new_install()

@@ -633,6 +633,9 @@ A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing
    fleet-pair` does, which keeps working), and starts the Fleet at once (`App.fleet_live`), no restart.
    `GET /api/fleet/ai-reach` then gives the name for the address.
 
+If the Network no longer recognizes a saved self-hosted pairing, **Pair again** in **Fleet** starts the same flow.
+The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
+
 The same button pairs from Connections, where a sign-in needs a paired Machine. **Unpair this Machine** in Settings, Account removes the
 credential and its file, stops the Fleet and the dial-back, and drops the certificate. The account keeps the device
 until it is disconnected there.

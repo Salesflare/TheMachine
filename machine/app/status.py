@@ -528,6 +528,8 @@ class StatusApp:
         from work_or_personal import work_labels
         labels = work_labels(self.config)
         from connectors import shop
+        paired_url = fleet.device_broker_url(self.config, 'google')
+        paired_google = paired_url and (self.config.get('google_broker') or {}).get('url') == paired_url
         connectors = [c for c in connectors if not docs_unset(c) and (c.get('service') != 'shop' or shop.enabled(self.config))]
         for connector in connectors:
             connector.update(sign_in_help(connector.get('service', ''), connector.get('error'), manage))
@@ -560,6 +562,8 @@ class StatusApp:
                 continue  # a hosted machine: no terminal there, its account page signs in again
             if 'google_signin_expired' in (connector.get('error') or '') and connector['id'] in by_id:
                 connector['sign_in_command'] = gog_signin_command(self.config, by_id[connector['id']])
+            elif paired_google and account and account.get('transport') == 'broker' and connector.get('service') in ('gmail', 'calendar'):
+                connector['signin'] = 'google'
             elif (connector.get('error') or '').endswith((NOT_SET_UP, NOT_INSTALLED)) and connector['id'] in by_id:
                 import onboarding
                 connector['sign_in_command'] = onboarding.fix_command(self.config, by_id[connector['id']], connector['error'])

@@ -20,7 +20,7 @@ function tallySeen(d){let s={};try{s=JSON.parse(localStorage.getItem(TALLY_SEEN)
 function tallyKeep(){const d=state?.done_tally;if(!d||!tallyShown)return;try{localStorage.setItem(TALLY_SEEN,JSON.stringify({day:d.day,week_of:d.week_of,...tallyShown}))}catch{}}
 // One click shows from this week's first: a 0 there reads like a miss next to the others
 const tallyItem=(k,line,tip)=>html`<span class="dt-i" data-dt="${k}"${k==='one_click'&&!tallyShown[k]?' hidden':''}${tip?html` title="${tip}"`:''}>${htmlT(line,html`<b class="dt-n">${tallyNum(tallyShown[k])}</b>`)}</span>`;
-function tallyDraw(){setHTML(tallyBox,html`<svg class="dt-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>${tallyItem('today','{} done today')}${tallyItem('week','{} this week')}${tallyItem('one_click','{} in one click',t('Sent or approved as prepared, with no changes'))}`)}
+function tallyDraw(){setHTML(tallyBox,html`<svg class="dt-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8.5l3 3 6-7"/></svg>${tallyItem('today','{} done today')}${tallyItem('week','{} this week')}${tallyItem('one_click','{} in one click',t('Sent or approved as prepared, with no changes'))}`)}
 function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)return;
  if(!tallyBox){tallyBox=make('div',{id:'done-tally',class:'dt-row',role:'group','aria-label':t('Done')});inbox.prepend(tallyBox);
   new IntersectionObserver(([e])=>{tallyIn=e.isIntersecting&&e.intersectionRatio>.9;tallyTry()},{threshold:[0,.9,1]}).observe(tallyBox)}
@@ -32,11 +32,11 @@ function tallySync(){const d=state?.done_tally,inbox=$('#inbox');if(!inbox)retur
  if(down){for(const k of TALLY_KEYS)tallyPut(k);tallyKeep()}
  tallyBox.hidden=!d.week&&!tallyShown.week;tallyPlace();
  tallyCheer(d);tallyPrev=d;tallyTry()}
-// Under the greeting, where it shows: a line's gap under it, and the head's own gap to the first card under the row instead
-const TALLY_GAP=10;
+// Under the greeting, where it shows: a step (--sp-3) under it, and the head's own gap under the row instead
 function tallyPlace(){if(!tallyBox||tallyBox.hidden)return;const h=$('#page-head'),tuck=!!h&&!h.hidden&&h.offsetHeight>0;
  tallyBox.classList.toggle('dt-tuck',tuck);if(!tuck){tallyBox.style.margin='';return}
- const mb=parseFloat(getComputedStyle(h).marginBottom)||0;const st=tallyBox.style;st.marginTop=TALLY_GAP-mb+'px';st.marginBottom=mb+'px'}
+ const mb=parseFloat(getComputedStyle(h).marginBottom)||0,gap=parseFloat(getComputedStyle(tallyBox).getPropertyValue('--sp-3'))||0;
+ const st=tallyBox.style;st.marginTop=gap-mb+'px';st.marginBottom=mb+'px'}
 addEventListener('resize',()=>requestAnimationFrame(tallyPlace),{passive:true});
 const tallyPut=k=>{const i=tallyBox?.querySelector(`[data-dt="${k}"]`),b=i?.querySelector('.dt-n');if(!b)return;b.textContent=tallyNum(tallyShown[k]);if(k==='one_click')i.hidden=!tallyShown[k]};
 const tallyWaits=()=>{const d=state?.done_tally;return !!d&&!!tallyShown&&TALLY_KEYS.some(k=>d[k]>tallyShown[k])};
@@ -77,4 +77,4 @@ function tallyCount(b,from,to){return new Promise(ok=>{const ms=700;let start;co
 function tallyCheer(d){const c=d.cheer,p=tallyPrev;if(!c||!p||p.day!==d.day||!(p.today<c.at&&d.today>=c.at))return;
  try{if(localStorage.getItem(TALLY_CHEERED)===d.day)return;localStorage.setItem(TALLY_CHEERED,d.day)}catch{return}
  const last=tallyLast;tallyLast=null;
- setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant,last)),450)}  // after the to-do's own leave
+ setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant,last,tallyStill())),450)}  // after the to-do's own leave

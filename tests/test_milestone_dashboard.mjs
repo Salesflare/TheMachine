@@ -241,13 +241,13 @@ try{
   // With the counters offscreen, every surprise starts at the finished to-do. Reduced motion keeps distinct
   // pictures, without starting any CSS animations (including ones on an SVG or pseudo-element).
   const variants=['streamers','sparkles','check','balloons','wave','fireworks','laugh','gold'];
-  const details=await page.evaluate(async({variants,id})=>{
+  const details=await page.evaluate(async({variants,id,still})=>{
    document.querySelector('#done-tally').style.translate='0 -200vh';
    const last=[document.querySelector('#task-'+id).getBoundingClientRect(),performance.now()];
    const [r]=last,x=r.left+r.width/2,y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
    const out=[];
    for(const name of variants){
-    cheerPlay(name,last);
+    cheerPlay(name,last,still);
     const l=document.querySelector('.cheer-layer'),shapes=[...l.children];
     const times=l.getAnimations({subtree:true}).map(a=>{const {duration,delay}=a.effect.getTiming();return duration+delay});
     await Promise.all([...l.querySelectorAll('img')].map(i=>i.decode()));
@@ -257,7 +257,7 @@ try{
      visible:shapes.every(i=>i.getBoundingClientRect().width>0&&getComputedStyle(i).opacity==='1')});
    }
    return out;
-  },{variants,id:ID});
+  },{variants,id:ID,still:motion==='reduce'});
   assert.equal(new Set(details.map(d=>d.shapes)).size,variants.length);
   for(const d of details){
    assert.ok(d.anchored,JSON.stringify(d));

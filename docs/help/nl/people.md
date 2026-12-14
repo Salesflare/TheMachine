@@ -6,7 +6,7 @@ code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
 translated: 0403a1a3dfcbea0b
 ---
-Iedereen met wie je contact hebt, op volgorde van hoe nauw jullie contact is, uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe zolang je niet terugschrijft. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en import werken in alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [De Graph](graph.md).
+Iedereen met wie je contact hebt, op volgorde van hoe nauw jullie contact is, uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe zolang je niet terugschrijft. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en import werken in alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [The Graph](graph.md).
 
 Een gedeelde inbox (info@, klantenservice, de naam van een winkel) telt mee voor de organisatie, niet als persoon, ook niet nadat je ernaar hebt geschreven.
 
@@ -16,7 +16,7 @@ Gebruik **‹ Inbox** om terug te gaan naar het gesprek van waaruit je de pagina
 
 Bovenaan staan hun foto, naam, functie, organisatie en plaats, en één regel over jullie contact ("Dagelijks contact · laatste contact gisteren · volgende meeting di 27 okt"). Recent contact wordt weergegeven als "zojuist", "3 uur geleden", "gisteren" of "3 dagen geleden". Ouder contact staat als datum vermeld. Beweeg de aanwijzer erover voor de exacte datum. Daaronder vind je:
 
-- **Contact**: hun telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of schrijven, of om het te **Kopiëren**. Hun **Verjaardag** staat hier ook, met de bron erbij (Google Contacten, Google Calendar, Facebook, je notities of jij): zie [De Graph](graph.md#birthday).
+- **Contact**: hun telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of schrijven, of om het te **Kopiëren**. Hun **Verjaardag** staat hier ook, met de bron erbij (Google Contacten, Google Calendar, Facebook, je notities of jij): zie [The Graph](graph.md#birthday).
 - **Met jou**: wat ze voor je zijn, een werk- of privécontact, en je familie of Fleet, met **Bekijk in Fleet**.
 - **Network** (onder **Met jou**): als er geen Machine wordt gevonden, kun je met **Uitnodigen voor The Machine** een uitnodiging opstellen. Op een telefoon staat de uitnodigingsknop onder de status.
 - **Documenten**: de Google Docs- en Word-bestanden die ze bezitten of het laatst hebben bewerkt, met de nieuwste bovenaan. Zie [Documenten](docs.md#on-people-and-projects).
@@ -207,7 +207,7 @@ Onder **Recente wijzigingen**, ingeklapt net boven de tijdlijn van een persoon, 
 
 Klopt een regel niet? Met **⋯** kun je die meteen aanpassen: **Bewerken**, **Verwijderen**, **Niet over** die persoon of **Ongedaan maken** om een project terug te zetten. Je ziet drie regels. Met **Meer tonen** zie je de rest.
 
-Bij iemand die je Machine vandaag heeft bijgewerkt, staat een kleine stip in de lijst Personen. Bovenaan de lijst staat ook **Vandaag 4 personen bijgewerkt**, met hun namen erbij. Zie [De Graph](graph.md).
+Bij iemand die je Machine vandaag heeft bijgewerkt, staat een kleine stip in de lijst Personen. Bovenaan de lijst staat ook **Vandaag 4 personen bijgewerkt**, met hun namen erbij. Zie [The Graph](graph.md).
 
 ## Een to-do over iemand
 
