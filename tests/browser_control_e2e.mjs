@@ -1,7 +1,7 @@
 // tests/test_browser_control.py EndToEnd: Playwright's connectOverCDP (as OpenClaw's browser tool) through the
 // Machine's switch (SWITCH_URL), with a stand-in for The Machine for Chrome connected to the Machine (CONTROL_URL) that
 // runs each command in a real headless Chromium the way chrome.debugger does: only in tabs it opened itself. The page
-// is the test's own on 127.0.0.1 (PAGE_URL). Prints one JSON line; exit 77 when Playwright or Chromium is missing.
+// is the test's own .example name mapped to loopback (PAGE_URL). Prints one JSON line; exit 77 if the browser is missing.
 import {mkdtempSync, readFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -15,7 +15,8 @@ const dir = mkdtempSync(join(tmpdir(), 'control-e2e-'));
 let real;
 try {
   real = await chromium.launchPersistentContext(dir, {executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true,
-                                                      args: ['--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0']});
+                                                      args: ['--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0',
+                                                        '--host-resolver-rules=MAP form.example 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 } catch (error) {
   rmSync(dir, {recursive: true, force: true});
   console.log('no Chromium: ' + error.message.split('\n')[0]);
@@ -82,7 +83,7 @@ try {
       control.send(JSON.stringify({type: 'reply', id: message.id, error: String(error.message || error)}));
     }
   };
-  control.send(JSON.stringify({type: 'hello', prefer: 'computer', stopped: false, private: true, product: version.product, ua: version.userAgent,
+  control.send(JSON.stringify({type: 'hello', prefer: 'computer', stopped: false, product: version.product, ua: version.userAgent,
                                label: 'Test', version: '0.2.0', tabs: []}));
   await new Promise((r) => setTimeout(r, 300));
 

@@ -1,7 +1,7 @@
 // tests/test_browser_extension.py Browsing: The Machine for Chrome, unpacked in a throwaway profile of a fenced headless
 // Chromium, paired with a fake Machine on 127.0.0.1 (https and its control WebSocket, a certificate made here). The
 // fake Machine opens a tab, runs commands in it, is refused the person's own tab and cookies, and Stop ends it. Nothing
-// leaves 127.0.0.1 (host-resolver-rules). Prints one JSON line; exit 77 when Playwright or Chromium is missing.
+// leaves the loopback interface (host-resolver-rules). Prints one JSON line; exit 77 when Playwright or Chromium is missing.
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
@@ -29,7 +29,7 @@ const wait = async (check, what, ms = 15000) => {
 // A page the Machine opens
 const popupHits = [];
 const cachedHits = [];  // the intranet page asked of the network (not of its site's own service worker)
-const site = createHttp((req, res) => {
+const servePage = (req, res) => {
   if (req.url.startsWith('/popup-hit')) popupHits.push(req.url);
   // An intranet page its site's service worker keeps (a name of the person's own network that Chrome's rules can't name)
   if (req.url === '/sw.js') {
@@ -68,7 +68,8 @@ const site = createHttp((req, res) => {
   res.end('<title>Form</title><input id=name><a id=opener href="/popup-hit/opener" target=_blank>a</a>' +
     '<a id=noopener href="/popup-hit/noopener" target=_blank rel=noopener>b</a>' +
     '<a id=window href="/popup-hit/window" onclick="window.open(this.href, \'w\', \'popup,width=300,height=300\'); return false">c</a>');
-}).listen(0, '127.0.0.1');
+};
+const site = createHttp(servePage).listen(0, '127.0.0.1');
 const socketHits = [];  // WebSockets that reached a site of the person's own network from a Machine's tab
 site.on('upgrade', (req, sock) => { socketHits.push(req.url); sock.destroy(); });
 
@@ -77,16 +78,21 @@ site.on('upgrade', (req, sock) => { socketHits.push(req.url); sock.destroy(); })
 // the addresses aren't there
 const PUBLIC = ['203.0.113.10', '203.0.113.11'];
 const frameHits = [];
-const serve = (address, page) => new Promise(resolve => {
-  const server = createHttp((req, res) => {
-    res.writeHead(200, {'Content-Type': 'text/html'});
-    res.end(page());
-  });
+const serve = (address, handler) => new Promise(resolve => {
+  const server = createHttp(handler);
   server.once('error', () => resolve(null));
   server.listen(0, address, () => resolve(server));
 });
-const publicFrame = await serve(PUBLIC[1], () => `<p>FRAME</p><img src="http://lan-image.example:${site.address().port}/lan-image.svg">`);
-const publicSite = publicFrame && await serve(PUBLIC[0], () => `<title>Public</title><p>PUBLIC-PAGE</p><iframe src="http://public-frame.example:${publicFrame.address().port}/"></iframe>`);
+const publicFrame = await serve(PUBLIC[1], (req, res) => {
+  res.writeHead(200, {'Content-Type': 'text/html'});
+  res.end(`<p>FRAME</p><img src="http://lan-image.example:${site.address().port}/lan-image.svg">`);
+});
+const publicSite = publicFrame && await serve(PUBLIC[0], (req, res) => {
+  if (req.url !== '/') return servePage(req, res);
+  res.writeHead(200, {'Content-Type': 'text/html'});
+  res.end(`<title>Public</title><p>PUBLIC-PAGE</p><iframe src="http://public-frame.example:${publicFrame.address().port}/"></iframe>`);
+});
+const publicOrigin = publicSite && `http://public.example:${publicSite.address().port}`;
 
 // The fake Machine: its upload address answers, its control address takes the extension's WebSocket
 execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=127.0.0.1',
@@ -137,87 +143,19 @@ const call = async (op, args) => {
   return wait(() => frames.find(f => f.type === 'reply' && f.id === id), op + ' ' + ((args && args.method) || '') + ' ' + JSON.stringify(((args || {}).params || {}).expression || ''));
 };
 
-let context;
-try {
-  context = await chromium.launchPersistentContext(join(dir, 'profile'), {
-    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--no-sandbox', '--disable-dev-shm-usage', `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`,
-      // (Chrome's own block of a public page's requests into a private network off: the case where it lets one go)
-      '--site-per-process', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessForNavigations,PrivateNetworkAccessForIframes,LocalNetworkAccessChecks',
-      '--ignore-certificate-errors', `--host-resolver-rules=MAP machine.example 127.0.0.1, MAP intranet.example 127.0.0.1, MAP probe.example 127.0.0.1, MAP lan-image.example 127.0.0.1, MAP public.example ${PUBLIC[0]}, MAP public-frame.example ${PUBLIC[1]}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
-      `--unsafely-treat-insecure-origin-as-secure=http://intranet.example:${site.address().port},http://probe.example:${site.address().port}`],
-  });
-} catch (error) {
-  rmSync(dir, {recursive: true, force: true});
-  console.log('no Chromium: ' + error.message.split('\n')[0]);
-  process.exit(77);
-}
-const done = async code => {
-  try { await context.close(); } catch {}
-  site.close();
-  for (const server of [publicSite, publicFrame]) if (server) server.close();
-  machine.close();
-  rmSync(dir, {recursive: true, force: true});
-  process.exit(code);
-};
-setTimeout(() => { console.error('timed out'); done(1); }, 90000).unref();
-
-try {
-  const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
-  const id = new URL(worker.url()).host;
-  const sw = (f, arg) => worker.evaluate(f, arg);
-  const granted = await sw(() => chrome.permissions.getAll());
-  const optional = await sw(() => chrome.runtime.getManifest().optional_permissions);
-  const consentOpened = await wait(() => context.pages().some(p => p.url().endsWith('/consent.html')), 'the disclosure page');
-
-  // Agreed and paired with the fake Machine (its upload address is the control address's host)
-  // A Machine of the person's own on 8443 (address.js takes no other port), the name mapped to 127.0.0.1
-  // first as someone who agreed before to history only (consent version 1): no browsing until they turn it on
-  await sw(link => chrome.storage.local.set({consent: {at: Date.now(), version: 1}, link}),
-    {machine: 'https://machine.example:8443/', upload: 'https://machine.example:8443/', device: 'br_0123456789abcdef', token: TOKEN, label: 'Test'});
-  const person = await context.newPage();  // the person's own tab
-  await person.goto(`http://127.0.0.1:${site.address().port}/mine`);
-  const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${id}/options.html`);
-  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
-  await new Promise(resolve => setTimeout(resolve, 3000));
-  const beforeAgreeing = frames.filter(f => f.type === 'hello').length;
-  const offered = await settings.evaluate(() => !document.getElementById('agree-browse').hidden);
-  await sw(() => chrome.storage.local.set({consent: {at: Date.now(), version: 2}}));
-  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
-  // agreed, but paired for history only: its token never browses, a new code gives browsing its own key first
-  await new Promise(resolve => setTimeout(resolve, 3000));
-  const beforeKey = frames.filter(f => f.type === 'hello').length;
-  const keyAsked = await settings.evaluate(() => !document.getElementById('browse-form').hidden);
-  await sw(control => chrome.storage.local.get(['link']).then(({link}) => chrome.storage.local.set({link: {...link, control}})), KEY);
-  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
-  const hello = await wait(() => frames.find(f => f.type === 'hello'), 'hello');
-
-  // Chrome takes the rule that keeps private addresses out of the Machine's tabs (RE2 has its own limits)
-  const fenceRule = await sw(() => {
-    const ids = Control.PRIVATE_FILTERS.map((_, i) => 90 + i);
-    const condition = {tabIds: [123456], resourceTypes: ['main_frame']};
-    return chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [...ids, 99], addRules: [
-      ...Control.PRIVATE_FILTERS.map((regexFilter, i) => ({id: ids[i], priority: 1, action: {type: 'block'}, condition: {...condition, regexFilter, isUrlFilterCaseSensitive: true}})),
-      {id: 99, priority: 1, action: {type: 'block'}, condition: {...condition, requestDomains: Control.PRIVATE_NAMES}}]})
-      .then(() => chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [...ids, 99]})).then(() => 'ok', e => e.message);
-  });
-  // The test pages are on this computer: refused until Private sites is on in the settings
-  const privateRefused = (await call('open', {url: `http://127.0.0.1:${site.address().port}/form`})).error || null;
-  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'private', args: {allow: true}}));
-  const opened = await call('open', {url: `http://127.0.0.1:${site.address().port}/form`});
-  const tab = opened.result.tab;
-  const typed = await call('cdp', {tab, method: 'Runtime.evaluate',
+async function checkPublicTab(context, sw, tab) {
+  const typedReply = await call('cdp', {tab, method: 'Runtime.evaluate',
     params: {expression: "document.querySelector('#name').value = 'typed'; document.title + ':' + document.querySelector('#name').value", returnByValue: true}});
+  const typed = typedReply.result ? typedReply.result.result.value : 'error: ' + JSON.stringify(typedReply.error);
   // The clipboard (this headless Chrome's own, a made-up marker in it): a task's key events never paste it, by a
   // shortcut or an editor command; sent straight to the tab, without the filter, the same paste reads it
   const direct = (method, params) => sw(([id, method, params]) => chrome.debugger.sendCommand({tabId: id}, method, params), [tab, method, params]);
   const field = (value = '') => direct('Runtime.evaluate', {expression: `(() => { const f = document.querySelector('#name'); f.value = ${JSON.stringify(value)}; f.focus(); return document.activeElement === f; })()`, returnByValue: true});
   const fieldValue = async () => (await direct('Runtime.evaluate', {expression: "document.querySelector('#name').value", returnByValue: true})).result.value;
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: `http://127.0.0.1:${site.address().port}`});
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: publicOrigin});
   // (written in the person's own tab of the site: the Machine's has no clipboard)
   const own = await context.newPage();
-  await own.goto(`http://127.0.0.1:${site.address().port}/mine`);
+  await own.goto(publicOrigin + '/mine');
   await own.bringToFront();
   const marked = await own.evaluate(() => navigator.clipboard.writeText('CLIPBOARD-MARKER').then(() => 'ok', e => String(e)));
   const pastes = {
@@ -242,9 +180,9 @@ try {
   await own.bringToFront();
   clipboard.personsTab = await own.evaluate(readIt);
   await own.close();
-  // ...also where the site's own service worker keeps the page (Private sites on, the site allowed the clipboard):
+  // ...also where the public site's own service worker keeps the page and the person allowed the clipboard:
   // the Machine's tab asks the network, where the policy reaches the page, and its script reads nothing
-  const cachedPage = `http://127.0.0.1:${site.address().port}/cached`;
+  const cachedPage = publicOrigin + '/cached';
   const keeper = await context.newPage();
   await keeper.goto(cachedPage);
   const keptByWorker = await keeper.evaluate(async () => {
@@ -276,7 +214,7 @@ try {
     read: workerRead.error || (workerRead.result && workerRead.result.result && workerRead.result.result.value)};
   await keeper.close();
   // ...also on a site whose own policy is in the older syntax: the extension's takes its place, and Chrome holds to it
-  const oldPolicy = `http://127.0.0.1:${site.address().port}/old-policy`;
+  const oldPolicy = publicOrigin + '/old-policy';
   const oldOpen = await call('open', {url: oldPolicy});
   const oldTab = oldOpen.result && oldOpen.result.tab;
   if (oldTab) await sw(id => chrome.tabs.update(id, {active: true}), oldTab);
@@ -305,19 +243,7 @@ try {
   const unconfirmed = workerTab ? await settled({tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
   clipboard.withoutTheRule = {read: unconfirmed.error || 'read', tabLeft: workerTab ? await sw(id => chrome.tabs.get(id).then(() => true, () => false), workerTab) : 'never opened'};
   await field('typed');
-  const groups = await sw(() => chrome.tabGroups.query({}).then(gs => gs.map(g => g.title)));
-  const badge = await sw(() => chrome.action.getBadgeText({}));
-  const personTab = await sw(url => chrome.tabs.query({url}).then(ts => ts[0].id), `http://127.0.0.1:${site.address().port}/mine`);
-  const refused = {
-    cookies: (await call('cdp', {tab, method: 'Network.getAllCookies'})).error,
-    files: (await call('cdp', {tab, method: 'DOM.setFileInputFiles', params: {files: ['/etc/hostname'], nodeId: 1}})).error,
-    persons_tab: (await call('cdp', {tab: personTab, method: 'Runtime.evaluate', params: {expression: '1'}})).error,
-    close_persons_tab: (await call('close', {tab: personTab})).error,
-    file_page: (await call('open', {url: 'file:///etc/hostname'})).error,
-  };
-  const personsTabStill = await sw(id => chrome.tabs.get(id).then(() => true, () => false), personTab);
-
-  // A new tab its page opens (with or without an opener) loads nothing and is closed, Private sites on or not
+  // A new tab its page opens (with or without an opener) loads nothing and is closed
   const tabsBefore = await sw(() => chrome.tabs.query({}).then(ts => ts.length));
   await sw(() => { self.made = []; chrome.tabs.onCreated.addListener(t => self.made.push(t.windowId)); });
   // (and a popup window of its own, outside the Machine's window, and a tab someone else puts in that window)
@@ -333,7 +259,7 @@ try {
   const jar = async () => JSON.stringify((await context.cookies()).map(c => [c.name, c.value, c.domain]).sort());
   const jarBefore = await jar();
   const fetchEnabled = (await call('cdp', {tab, method: 'Fetch.enable', params: {patterns: [{urlPattern: '*/again*'}]}})).error || null;
-  const going = call('cdp', {tab, method: 'Page.navigate', params: {url: `http://127.0.0.1:${site.address().port}/again`}});
+  const going = call('cdp', {tab, method: 'Page.navigate', params: {url: publicOrigin + '/again'}});
   const paused = await wait(() => frames.find(f => f.type === 'event' && f.method === 'Fetch.requestPaused'), 'a paused request');
   const fulfill = (await call('cdp', {tab, method: 'Fetch.fulfillRequest', params: {requestId: paused.params.requestId, responseCode: 200,
     responseHeaders: [{name: 'Set-Cookie', value: 'session=machine; Path=/'}, {name: 'Content-Type', value: 'text/html'}], body: ''}})).error;
@@ -344,6 +270,96 @@ try {
   await call('cdp', {tab, method: 'Fetch.disable'});
   const jarAfter = await jar();
   const cookieJar = {fetchEnabled, fulfill, continueResponse, continued, unchanged: jarBefore === jarAfter, person: jarBefore.includes('person')};
+  return {typed, clipboard, popups, cookieJar};
+}
+
+let context;
+try {
+  context = await chromium.launchPersistentContext(join(dir, 'profile'), {
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'],
+    args: ['--no-sandbox', '--disable-dev-shm-usage', `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`,
+      // (Chrome's own block of a public page's requests into a private network off: the case where it lets one go)
+      '--site-per-process', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessForNavigations,PrivateNetworkAccessForIframes,LocalNetworkAccessChecks',
+      '--ignore-certificate-errors', `--host-resolver-rules=MAP machine.example 127.0.0.1, MAP intranet.example 127.0.0.1, MAP probe.example 127.0.0.1, MAP lan-image.example 127.0.0.1, MAP public.example ${PUBLIC[0]}, MAP public-frame.example ${PUBLIC[1]}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
+      '--unsafely-treat-insecure-origin-as-secure=' + [`http://intranet.example:${site.address().port}`, `http://probe.example:${site.address().port}`, publicOrigin].filter(Boolean).join(',')],
+  });
+} catch (error) {
+  rmSync(dir, {recursive: true, force: true});
+  console.log('no Chromium: ' + error.message.split('\n')[0]);
+  process.exit(77);
+}
+const done = async code => {
+  try { await context.close(); } catch {}
+  site.close();
+  for (const server of [publicSite, publicFrame]) if (server) server.close();
+  machine.close();
+  rmSync(dir, {recursive: true, force: true});
+  process.exit(code);
+};
+setTimeout(() => { console.error('timed out'); done(1); }, 90000).unref();
+
+try {
+  const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  const id = new URL(worker.url()).host;
+  const sw = (f, arg) => worker.evaluate(f, arg);
+  const granted = await sw(() => chrome.permissions.getAll());
+  const optional = await sw(() => chrome.runtime.getManifest().optional_permissions);
+  const consentOpened = await wait(() => context.pages().some(p => p.url().endsWith('/consent.html')), 'the disclosure page');
+
+  // Agreed and paired with the fake Machine (its upload address is the control address's host)
+  // A Machine of the person's own on 8443 (address.js takes no other port), the name mapped to 127.0.0.1
+  // first as someone who agreed before to history only (consent version 1): no browsing until they turn it on
+  await sw(link => chrome.storage.local.set({consent: {at: Date.now(), version: 1}, link, controlPrivate: true}),
+    {machine: 'https://machine.example:8443/', upload: 'https://machine.example:8443/', device: 'br_0123456789abcdef', token: TOKEN, label: 'Test'});
+  const person = await context.newPage();  // the person's own tab
+  await person.goto(`http://127.0.0.1:${site.address().port}/mine`);
+  const settings = await context.newPage();
+  await settings.goto(`chrome-extension://${id}/options.html`);
+  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  const beforeAgreeing = frames.filter(f => f.type === 'hello').length;
+  const offered = await settings.evaluate(() => !document.getElementById('agree-browse').hidden);
+  await sw(() => chrome.storage.local.set({consent: {at: Date.now(), version: 2}}));
+  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
+  // agreed, but paired for history only: its token never browses, a new code gives browsing its own key first
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  const beforeKey = frames.filter(f => f.type === 'hello').length;
+  const keyAsked = await settings.evaluate(() => !document.getElementById('browse-form').hidden);
+  await sw(control => chrome.storage.local.get(['link']).then(({link}) => chrome.storage.local.set({link: {...link, control}})), KEY);
+  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'sync-now'}));
+  const hello = await wait(() => frames.find(f => f.type === 'hello'), 'hello');
+
+  // Chrome takes the rule that keeps private addresses out of the Machine's tabs (RE2 has its own limits)
+  const fenceRule = await sw(() => {
+    const ids = Control.PRIVATE_FILTERS.map((_, i) => 90 + i);
+    const condition = {tabIds: [123456], resourceTypes: ['main_frame']};
+    return chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [...ids, 99], addRules: [
+      ...Control.PRIVATE_FILTERS.map((regexFilter, i) => ({id: ids[i], priority: 1, action: {type: 'block'}, condition: {...condition, regexFilter, isUrlFilterCaseSensitive: true}})),
+      {id: 99, priority: 1, action: {type: 'block'}, condition: {...condition, requestDomains: Control.PRIVATE_NAMES}}]})
+      .then(() => chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [...ids, 99]})).then(() => 'ok', e => e.message);
+  });
+  // The old stored opt-in is ignored, and the old options message can no longer turn it on.
+  const retired = await settings.evaluate(async () => ({
+    present: !!document.querySelector('#private-box, #private-note, #private'),
+    savedOn: (await chrome.storage.local.get('controlPrivate')).controlPrivate === true,
+    accepted: !!await chrome.runtime.sendMessage({op: 'private', args: {allow: true}}).catch(() => null),
+  }));
+  const privateRefused = (await call('open', {url: `http://127.0.0.1:${site.address().port}/form`})).error || null;
+  const opened = await call('open', {url: publicOrigin ? publicOrigin + '/form' : 'about:blank'});
+  const tab = opened.result.tab;
+  const groups = await sw(() => chrome.tabGroups.query({}).then(gs => gs.map(g => g.title)));
+  const badge = await sw(() => chrome.action.getBadgeText({}));
+  const personTab = await sw(url => chrome.tabs.query({url}).then(ts => ts[0].id), person.url());
+  const refused = {
+    cookies: (await call('cdp', {tab, method: 'Network.getAllCookies'})).error,
+    files: (await call('cdp', {tab, method: 'DOM.setFileInputFiles', params: {files: ['/etc/hostname'], nodeId: 1}})).error,
+    persons_tab: (await call('cdp', {tab: personTab, method: 'Runtime.evaluate', params: {expression: '1'}})).error,
+    close_persons_tab: (await call('close', {tab: personTab})).error,
+    file_page: (await call('open', {url: 'file:///etc/hostname'})).error,
+  };
+  const personsTabStill = await sw(id => chrome.tabs.get(id).then(() => true, () => false), personTab);
+
+  const publicChecks = publicOrigin ? await checkPublicTab(context, sw, tab) : {};
 
   // Stop, from the extension's button
   // (opened in the person's window: Playwright's own new page would go to the last window, the Machine's)
@@ -358,12 +374,11 @@ try {
   const afterStop = (await call('open', {url: 'about:blank'})).error;
   const tabAfterStop = await sw(id => chrome.tabs.get(id).then(() => true, () => false), tab);
 
-  // Private sites off, and a page of the person's own network that its site's service worker already keeps: the
+  // A page of the person's own network that its site's service worker already keeps: the
   // Machine's tab asks the network (where its address shows), and nothing of the page reaches the Machine
   const hellosBefore = frames.filter(f => f.type === 'hello').length;
   await settings.evaluate(() => chrome.runtime.sendMessage({op: 'resume'}));
   await wait(() => frames.filter(f => f.type === 'hello').length > hellosBefore, 'a new connection after Resume');
-  await settings.evaluate(() => chrome.runtime.sendMessage({op: 'private', args: {allow: false}}));
   const intranet = `http://intranet.example:${site.address().port}/cached`;
   await person.goto(intranet);
   const cachedByWorker = await person.evaluate(async () => {
@@ -385,13 +400,13 @@ try {
     askedTheNetwork: cachedHits.length > personFromWorker,
     tabLeft: machineTab ? await sw(id => chrome.tabs.get(id).then(() => true, () => false), machineTab) : false};
 
-  // Private sites off, a public page with a frame of another site (a process of its own) whose address is on the
+  // A public page with a frame of another site (a process of its own) whose address is on the
   // person's own network: the frame's own session (auto-attach) sees it, and the tab closes before anything of it,
   // a screenshot included, reaches the Machine
   let lanFrame = 'no public address';
   if (publicSite) {
     const framesBefore2 = frames.length;
-    const framedOpen = await call('open', {url: `http://public.example:${publicSite.address().port}/`});
+    const framedOpen = await call('open', {url: publicOrigin + '/'});
     const framedTab = framedOpen.result && framedOpen.result.tab;
     await new Promise(resolve => setTimeout(resolve, 2000));
     const shot = framedTab ? await call('cdp', {tab: framedTab, method: 'Page.captureScreenshot', params: {}}) : framedOpen;
@@ -400,13 +415,13 @@ try {
       tabLeft: framedTab ? await sw(id => chrome.tabs.get(id).then(() => true, () => false), framedTab) : false};
   }
 
-  // Private sites off: the rule that keeps every WebSocket out of the Machine's tabs (Control.socketsRule, the one
+  // The rule that keeps every WebSocket out of the Machine's tabs (Control.socketsRule, the one
   // the extension sets), as Chrome holds to it in a loaded page; without it the same socket goes
   // (a host of its own: intranet.example's service worker above would answer its pages, as never in the Machine's tabs)
   const page = await context.newPage();
   await page.goto(`http://probe.example:${site.address().port}/form`);
   const pageTab = await sw(url => chrome.tabs.query({}).then(tabs => tabs.find(t => t.url === url).id), page.url());
-  // the rules the extension sets for its tabs with Private sites off (Control.socketsRule, workersRule), on this tab;
+  // the rules the extension sets for its tabs (Control.socketsRule, workersRule), on this tab;
   // the page loaded again under them (a page's policy comes with it)
   const rule = async on => {
     await sw(([tab, on]) => chrome.declarativeNetRequest.updateSessionRules({removeRuleIds: [Control.socketsRule([]).id, Control.workersRule([]).id],
@@ -485,8 +500,8 @@ try {
   console.log(JSON.stringify({
     permissions: granted.permissions.sort(), optional, consentOpened, beforeAgreeing, offered, protocol: upgrade.protocol, origin: upgrade.origin,
     hello: {prefer: hello.prefer, stopped: hello.stopped, version: hello.version, label: hello.label},
-    typed: typed.result ? typed.result.result.value : 'error: ' + JSON.stringify(typed.error), groups, badge, refused, personsTabStill, stopped: stopped.stopped, attachedAfter,
-    badgeAfter, afterStop, tabAfterStop, cookieJar, privateRefused, fenceRule, beforeKey, keyAsked, popups, cachedIntranet, lanFrame, sockets, access, clipboard,
+    ...publicChecks, groups, badge, refused, personsTabStill, stopped: stopped.stopped, attachedAfter,
+    badgeAfter, afterStop, tabAfterStop, privateRefused, retired, fenceRule, beforeKey, keyAsked, cachedIntranet, lanFrame, sockets, access,
   }));
   await done(0);
 } catch (error) {

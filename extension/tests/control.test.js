@@ -157,7 +157,7 @@ test('it connects to the Machine’s own address with its pairing, says hello an
   const {socket, intervals} = await connected();
   assert.equal(socket.url, 'wss://m-4f2a9c.app.themachine.computer/api/browser/control');
   assert.deepEqual(socket.protocols, ['tm-browser-control.1', KEY]);
-  assert.deepEqual(socket.of('hello'), [{type: 'hello', prefer: 'computer', stopped: false, private: false, version: '0.2.0', product: 'Chrome/146.0.1.2',
+  assert.deepEqual(socket.of('hello'), [{type: 'hello', prefer: 'computer', stopped: false, version: '0.2.0', product: 'Chrome/146.0.1.2',
     ua: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/146.0.1.2 Safari/537.36', label: 'Chrome on Linux', tabs: []}]);
   assert.equal(intervals[0].ms, 20000);
   intervals[0].f();
@@ -215,7 +215,7 @@ test('Stop ends it at once, and the debugging bar closed does too', async () => 
   assert.ok(!attached.has(10));
   assert.ok(did.some(d => d[0] === 'removed' && d[1] === 10), 'its tab closed: nothing of its page keeps running');
   assert.ok(did.some(d => d[0] === 'badge' && d[1] === ''));
-  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'computer', stopped: true, private: false});
+  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'computer', stopped: true});
   assert.ok((await call(socket, 'open', {url: 'https://shop.example/'})).error, 'nothing until the person lets it');
   assert.ok((await call(socket, 'cdp', {tab: 10, method: 'Runtime.evaluate'})).error);
   socket = await resumed(control, sockets);
@@ -225,7 +225,7 @@ test('Stop ends it at once, and the debugging bar closed does too', async () => 
   await settle();
   assert.equal(store.controlStopped, true);
   assert.ok(did.some(d => d[0] === 'removed' && d[1] === 11), 'the debugging bar closed: its tab closed too');
-  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'computer', stopped: true, private: false});
+  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'computer', stopped: true});
 });
 
 test('Resume while Stop still closes tabs: a new connection with no borrow, the Machine told of Stop before any wait', async () => {
@@ -237,7 +237,7 @@ test('Resume while Stop still closes tabs: a new connection with no borrow, the 
   const detach = ext.debugger.detach;
   ext.debugger.detach = args => new Promise(resolve => { letGo = () => resolve(detach(args)); });
   const stopping = control.stop();
-  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'machine', stopped: true, private: false}, 'before any wait');
+  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'machine', stopped: true}, 'before any wait');
   const resuming = resumed(control, sockets);
   await settle();
   letGo();
@@ -415,7 +415,7 @@ test('Disconnect while it connects opens nothing', async () => {
 test('Browse with: set here or from the Machine’s card, and the Machine is told', async () => {
   const {socket, control, store} = await connected();
   await control.setPrefer('machine');
-  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'machine', stopped: false, private: false});
+  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'machine', stopped: false});
   socket.receive({type: 'prefer', prefer: 'computer'});
   await settle();
   assert.equal(store.controlPrefer, 'computer');
@@ -525,8 +525,8 @@ test('after Chrome stopped the worker, its still-attached tabs are closed: a tas
   assert.ok(again.did.some(d => d[0] === 'window'), 'a new window of its own');
 });
 
-test('the person’s own computer and network stay out, unless they allow private sites', async () => {
-  const {socket, ext, control, store, tabs} = await connected();
+test('the person’s own computer and network stay out', async () => {
+  const {socket, ext, tabs} = await connected();
   const rules = [];
   const chrome = ext.declarativeNetRequest;
   ext.declarativeNetRequest = {...chrome, updateSessionRules: async change => { rules.push(change); await chrome.updateSessionRules(change); }};
@@ -540,7 +540,6 @@ test('the person’s own computer and network stay out, unless they allow privat
   const added = rules.pop().addRules;
   assert.ok(added.every(r => r.condition.tabIds.join() === '10'));
   // never the clipboard, whatever the site was allowed: a policy for each page and frame, in place of the site's own
-  // (Private sites on too, below)
   assert.deepEqual(added.shift().action.responseHeaders, [{header: 'Permissions-Policy', operation: 'set', value: 'clipboard-read=(), clipboard-write=()'}]);
   // no worker in its pages (a shared or service worker's requests have no tab): one more policy for each
   assert.deepEqual(added.pop().action.responseHeaders, [{header: 'Content-Security-Policy', operation: 'append', value: "worker-src 'none'"}]);
@@ -581,16 +580,7 @@ test('the person’s own computer and network stay out, unless they allow privat
     response: {url: 'https://shop.example/a.png', status: 200, fromDiskCache: true}});
   await settle();
   assert.ok(tabs.has(image));
-  // Allowed in the settings: the Machine is told, and nothing is blocked
-  await control.setPrivate(true);
-  assert.equal(store.controlPrivate, true);
-  assert.deepEqual(socket.of('state').pop(), {type: 'state', prefer: 'computer', stopped: false, private: true});
-  const allowed = (await call(socket, 'open', {url: 'http://192.168.1.1/'})).result.tab;
-  assert.deepEqual(rules.pop().addRules.map(r => r.id), [Control.clipboardRule([]).id]);  // the clipboard's only
-  ext.debugger.onEvent.fire({tabId: allowed}, 'Network.responseReceived', {requestId: '2', response: {remoteIPAddress: '10.0.0.1', status: 200}});
-  await settle();
-  assert.ok(tabs.has(allowed));
-  // ...but a page whose clipboard policy can't be confirmed closes its tab, Private sites on too (fails closed): one
+  // A page whose clipboard policy can't be confirmed closes its tab (fails closed): one
   // its site's service worker or the cache gave, or one without the policy as Chrome got it
   const POLICY = {'Permissions-Policy': 'camera=()\nclipboard-read=(), clipboard-write=()'};
   for (const response of [{fromServiceWorker: true, remoteIPAddress: '93.184.216.34', headers: POLICY}, {fromDiskCache: true, headers: POLICY},
@@ -653,7 +643,7 @@ test('another site’s frame in a process of its own gets the same checks before
   ext.debugger.onEvent.fire({tabId: next}, 'Target.attachedToTarget', {sessionId: 'S2', targetInfo: {type: 'iframe'}});
   await settle();
   assert.ok(!tabs.has(next));
-  // where Chrome gives no frame sessions: other sites' frames are blocked in that tab (Private sites off)
+  // where Chrome gives no frame sessions: other sites' frames are blocked in that tab
   ext.debugger.sendCommand = async (target, method, params) => { if (method === 'Target.setAutoAttach') throw new Error('no'); return send(target, method, params); };
   const bare = (await call(socket, 'open', {url: 'https://shop.example/'})).result.tab;
   const set = await ext.declarativeNetRequest.getSessionRules();
@@ -749,7 +739,7 @@ test('a command reaches a page only once Chrome applies the clipboard policy the
 });
 
 test('a tab loads nothing before Chrome confirmed the fence and the address check is on', async () => {
-  const {socket, did, ext, tabs, control} = await connected();
+  const {socket, did, ext, tabs} = await connected();
   await call(socket, 'open', {url: 'https://shop.example/'});
   const at = kind => did.findIndex(d => kind(d));
   const made = did.find(d => d[0] === 'window');
@@ -762,16 +752,7 @@ test('a tab loads nothing before Chrome confirmed the fence and the address chec
   const bypass = at(d => d[0] === 'cdp' && d[2] === 'Network.setBypassServiceWorker' && d[3].bypass === true);
   const uncached = at(d => d[0] === 'cdp' && d[2] === 'Network.setCacheDisabled' && d[3].cacheDisabled === true);
   assert.ok(bypass > watching && uncached > watching && loaded > bypass && loaded > uncached, JSON.stringify(did));
-  // ...and Private sites on too: the clipboard policy comes with the network's answer, never a worker's
-  await control.setPrivate(true);
-  did.length = 0;
-  await call(socket, 'open', {url: 'https://shop.example/on'});
-  const onLoaded = at(d => d[0] === 'update' && d[2].url === 'https://shop.example/on');
-  const onBypass = at(d => d[0] === 'cdp' && d[2] === 'Network.setBypassServiceWorker' && d[3].bypass === true);
-  const onUncached = at(d => d[0] === 'cdp' && d[2] === 'Network.setCacheDisabled' && d[3].cacheDisabled === true);
-  assert.ok(onBypass >= 0 && onUncached >= 0 && onLoaded > onBypass && onLoaded > onUncached, JSON.stringify(did));
-  await control.setPrivate(false);
-  // Chrome refused the rules, or has none: no tab, unless the person allowed private sites
+  // Chrome refused the rules, or has none: no tab
   ext.declarativeNetRequest.getSessionRules = async () => [];
   assert.equal((await call(socket, 'open', {url: 'https://shop.example/2'})).error, 'Not here');
   delete ext.declarativeNetRequest;
@@ -855,7 +836,7 @@ test('every browser call that changes something goes through act or undo', () =>
 });
 
 test('its window holds only tabs it made: any other is closed, and one its pages open elsewhere too', async () => {
-  const {socket, ext, did, store} = await connected();
+  const {socket, ext, did} = await connected();
   const opened = await call(socket, 'open', {url: 'https://shop.example/'});
   assert.ok(opened.result, 'its own tab, made by it, stays');
   assert.ok(!did.some(d => d[0] === 'removed' && d[1] === 10));
@@ -882,11 +863,6 @@ test('its window holds only tabs it made: any other is closed, and one its pages
   const rules = await ext.declarativeNetRequest.getSessionRules();
   assert.ok(rules.some(r => r.condition.tabIds.includes(77) && !r.condition.regexFilter && !r.condition.requestDomains), 'every request of it blocked');
   assert.ok(!rules.some(r => r.condition.tabIds.includes(78)));
-  // with Private sites on too
-  store.controlPrivate = true;
-  ext.tabs.onCreated.fire({id: 79, openerTabId: 10, url: 'http://10.0.0.1/', windowId: 50});
-  await settle();
-  assert.ok(did.some(d => d[0] === 'removed' && d[1] === 79));
 });
 
 test('a tab the person moves out while it is being made is theirs for good: never attached, navigated or used', async () => {
@@ -966,25 +942,20 @@ test('a pairing ended at Disconnect’s click never connects, nor does its socke
   assert.equal(g.sockets.length, 0);
 });
 
-test('Private sites turned off closes its tabs, and nothing of a quarantined tab goes out, its title neither', async () => {
-  const {socket, control, ext, did, tabs} = await connected({controlPrivate: true});
-  await call(socket, 'open', {url: 'https://intranet.example/'});
-  await control.setPrivate(false);
-  await settle();
-  assert.ok(did.some(d => d[0] === 'removed' && d[1] === 10), 'a page already loaded can be read without a request: closed');
-  assert.ok((await call(socket, 'cdp', {tab: 10, method: 'Runtime.evaluate', params: {expression: 'document.title'}})).error);
-  // turning it off again, with nothing on, closes nothing
-  const opened = await call(socket, 'open', {url: 'https://shop.example/'});
-  await control.setPrivate(false);
-  assert.ok(!did.some(d => d[0] === 'removed' && d[1] === opened.result.tab));
-  // a quarantined tab's title change never goes out
-  const tab = opened.result.tab;
+test('a saved private-sites opt-in is ignored and nothing of a quarantined tab goes out', async () => {
+  const {socket, ext, tabs} = await connected({controlPrivate: true});
+  assert.equal((await call(socket, 'open', {url: 'http://localhost/'})).error, 'Not here');
+  const {tab} = (await call(socket, 'open', {url: 'https://shop.example/'})).result;
+  assert.ok((await ext.declarativeNetRequest.getSessionRules()).some(rule =>
+    rule.action.type === 'block' && rule.condition.tabIds.includes(tab) && rule.condition.requestDomains?.includes('localhost')));
+  assert.equal((await call(socket, 'cdp', {tab, method: 'Page.navigate', params: {url: 'http://nas.local/'}})).error, 'Not here');
   await call(socket, 'cdp', {tab, method: 'Network.enable'});
   const before = socket.of('tab').length;
   ext.debugger.onEvent.fire({tabId: tab}, 'Network.responseReceived', {requestId: '1', response: {url: 'https://shop.example/', remoteIPAddress: '10.0.0.5', status: 200, headers: {}}});
   tabs.get(tab).title = 'Router admin';
   ext.tabs.onUpdated.fire(tab, {title: 'Router admin'});
   await settle();
+  assert.ok(!tabs.has(tab));
   assert.equal(socket.of('tab').length, before);
   // and one moved out as Chrome has it now: its title neither
   const third = (await call(socket, 'open', {url: 'https://shop.example/3'})).result.tab;

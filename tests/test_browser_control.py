@@ -80,7 +80,7 @@ class Socket:
 class Extension(Socket):
     """The extension's side: answers calls as chrome.debugger would, for tabs it opened."""
 
-    def __init__(self, prefer='computer', stopped=False, still=None, tabs=(), keep=None):
+    def __init__(self, prefer='computer', stopped=False, still=None, tabs=(), keep=None, hello_fields=None):
         mine, theirs = socket.socketpair()
         super().__init__(mine)
         self.calls, self.next, self.alive, self.reply_with = [], 100, True, None
@@ -93,7 +93,7 @@ class Extension(Socket):
         self.thread.start()
         self.send({'type': 'hello', 'prefer': prefer, 'stopped': stopped, 'product': 'Chrome/146.0.0.0', 'ua': 'Mozilla/5.0 Test',
                    'label': 'Chrome on Linux', 'tabs': [{'tab': t, 'info': {'targetId': f'T{t}', 'url': 'https://a.example/', 'title': 'A'}}
-                                                        for t in tabs]})
+                                                        for t in tabs], **(hello_fields or {})})
         self.answers = threading.Thread(target=self.answer, daemon=True)
         self.answers.start()
         for _ in range(100):
@@ -239,13 +239,12 @@ class Rules(unittest.TestCase):
         for url, ok in (('https://a.example/', True), ('http://a.example/x', True), ('about:blank', True), ('file:///etc/passwd', False),
                         ('chrome://settings', False), ('javascript:alert(1)', False), ('data:text/html,x', False), ('', False)):
             self.assertEqual(bc.web_address(url), ok, url)
-        # Never the owner's own computer or network, however it is spelled, unless they allowed private sites
+        # Never the owner's own computer or network, however it is spelled
         for url in ('http://localhost:8080/', 'http://127.0.0.1/', 'http://127.1/', 'http://0x7f.0.0.1/', 'http://2130706433/',
                     'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://10.1.2.3/', 'http://192.168.1.1/', 'http://169.254.169.254/',
                     'http://100.101.102.103/', 'http://[fe80::1]/', 'http://printer/', 'http://nas.local/', 'http://app.localhost/',
                     'http://0.0.0.0/', 'http://router.home.arpa/'):
             self.assertFalse(bc.web_address(url), url)
-            self.assertTrue(bc.web_address(url, private=True), url)
         for url in ('https://8.8.8.8/', 'https://example.com/', 'https://[2606:4700::1111]/'):
             self.assertTrue(bc.web_address(url), url)
 
@@ -336,6 +335,18 @@ class Switch(Base):
         ext.send({'type': 'gone', 'tab': 7})
         self.assertEqual(client.recv(), {'method': 'Target.detachedFromTarget', 'params': {'sessionId': session, 'targetId': 'T7'}})
         self.assertEqual(self.call(client, 'Runtime.evaluate', {}, session)[0]['error']['message'], 'No session with given id')
+
+    def test_an_old_extensions_private_opt_in_does_not_allow_private_pages(self):
+        ext = self.extension(tabs=(7,), hello_fields={'private': True})
+        client = self.socket()
+        reply, _ = self.call(client, 'Target.attachToTarget', {'targetId': 'T7', 'flatten': True})
+        session = reply['result']['sessionId']
+        url = 'http://localhost:8080/'
+        self.assertEqual(self.http('/json/new?' + url, 'PUT')[0], 403)
+        self.assertEqual(self.call(client, 'Target.createTarget', {'url': url})[0]['error']['message'], bc.NOT_HERE)
+        self.assertEqual(self.call(client, 'Page.navigate', {'url': url}, session)[0]['error']['message'], bc.NOT_HERE)
+        self.assertEqual(ext.ops('open'), [])
+        self.assertEqual(ext.ops('cdp'), [])
 
     def test_a_second_browser_session_for_playwrights_cdp_sessions(self):
         self.extension(tabs=(7,))
@@ -1162,7 +1173,7 @@ class Steps(unittest.TestCase):
 @unittest.skipUnless(shutil.which('node') and os.name == 'posix', 'needs Node and Chromium')
 class EndToEnd(Base):
     """Playwright's connectOverCDP (as OpenClaw's browser tool) through the switch, a stand-in extension that runs each
-    command in a real headless Chromium as chrome.debugger does, a page on 127.0.0.1."""
+    command in a real headless Chromium as chrome.debugger does, on a .example name mapped to 127.0.0.1."""
 
     def test_playwright_drives_the_extensions_tab(self):
         import http.server
@@ -1200,7 +1211,7 @@ class EndToEnd(Base):
                 conn.close()
         threading.Thread(target=accept, daemon=True).start()
         env = {**os.environ, 'CONTROL_URL': f'ws://127.0.0.1:{control.getsockname()[1]}/api/browser/control',
-               'SWITCH_URL': f'http://127.0.0.1:{self.port}', 'PAGE_URL': f'http://127.0.0.1:{site.server_address[1]}/'}
+               'SWITCH_URL': f'http://127.0.0.1:{self.port}', 'PAGE_URL': f'http://form.example:{site.server_address[1]}/'}
         done = subprocess.run(['node', str(ROOT / 'tests/browser_control_e2e.mjs')], env=env, capture_output=True, text=True, timeout=120)
         if done.returncode == 77:
             self.skipTest(done.stdout.strip() or 'no Playwright or Chromium')

@@ -27,8 +27,7 @@
   const GROUP = 'Your Machine is using Chrome';
   const PREFER = ['computer', 'machine'];
   // The person's own computer and network (machine/browser_control.py private_host, the same rules): loopback, private,
-  // link-local and carrier-grade (a tailnet's 100.64/10) addresses, one-label and .local names. Never, unless the
-  // person allowed private sites in the extension's settings.
+  // link-local and carrier-grade (a tailnet's 100.64/10) addresses, one-label and .local names.
   const PRIVATE_NAMES = ['localhost', 'local', 'internal', 'lan', 'home.arpa', 'intranet', 'corp'];
   // The rules that keep those addresses out of the Machine's tabs (fence): Chrome matches its own spelling of an address
   // (lower case, IPv4 as four numbers, punycode), and takes small regexes only (2 KB compiled each), so one per kind
@@ -44,7 +43,7 @@
   const PRIVATE_RULES = PRIVATE_FILTERS.map((_, i) => i + 1);  // and one more: the names under PRIVATE_NAMES
   const NAMES_RULE = PRIVATE_FILTERS.length + 1;
   const POPUP_RULE = NAMES_RULE + 1;
-  // WebSockets and WebTransport from its tabs, with Private sites off: a public page's socket may lead into the
+  // WebSockets and WebTransport from its tabs: a public page's socket may lead into the
   // person's network, and no answer of it comes with an address to check (watch): none goes
   const SOCKETS_RULE = POPUP_RULE + 1;
   const socketsRule = tabIds => ({id: SOCKETS_RULE, priority: 1, action: {type: 'block'}, condition: {tabIds, resourceTypes: ['websocket', 'webtransport']}});
@@ -54,7 +53,7 @@
   const WORKERS_RULE = SOCKETS_RULE + 1;
   const workersRule = tabIds => ({id: WORKERS_RULE, priority: 1, condition: {tabIds, resourceTypes: ['main_frame', 'sub_frame']},
     action: {type: 'modifyHeaders', responseHeaders: [{header: 'Content-Security-Policy', operation: 'append', value: "worker-src 'none'"}]}});
-  // ...and never the person's clipboard, Private sites on or off: a site they allowed to read it could, from a script
+  // ...and never the person's clipboard: a site they allowed to read it could, from a script
   // the Machine runs there. Each page and frame of its tabs gets a policy that turns the clipboard API off, in place of
   // the site's own (set, not appended: a site's header in an older syntax would make both invalid, and Chrome would
   // hold to neither); Chrome holds to it whatever the site was allowed. What Chrome made of it is checked in the page
@@ -64,7 +63,7 @@
     action: {type: 'modifyHeaders', responseHeaders: [{header: 'Permissions-Policy', operation: 'set', value: 'clipboard-read=(), clipboard-write=()'}]}});
   // A frame's own policy as Chrome applies it, read in a world of the extension's (the page's script can't change what
   // it sees): false only when both clipboard features are off
-  // Where Chrome can't hand the extension a frame's own session (auto-attach): with Private sites off, no frame of
+  // Where Chrome can't hand the extension a frame's own session (auto-attach): no frame of
   // another site in those tabs (one in a process of its own, whose requests the tab's session doesn't see)
   const FRAMES_RULE = CLIPBOARD_RULE + 1;
   const framesRule = tabIds => ({id: FRAMES_RULE, priority: 1, action: {type: 'block'},
@@ -277,13 +276,12 @@
   const result = (method, value) => shaped(Schema.commands[method], plain(value) ? value : {}) || {};
   const eventParams = (method, value) => has(Schema.events, method) ? shaped(Schema.events[method], plain(value) ? value : {}) || {} : null;
 
-  // Pages the Machine may open: http and https, and a blank tab; on the person's own computer or network only when
-  // they allowed private sites (privateOk)
-  function webAddress(url, privateOk = false) {
+  // Pages the Machine may open: public http and https, and a blank tab
+  function webAddress(url) {
     if (url === 'about:blank') return true;
     try {
       const parsed = new URL(url);
-      return ['http:', 'https:'].includes(parsed.protocol) && (privateOk || !privateHost(parsed.hostname));
+      return ['http:', 'https:'].includes(parsed.protocol) && !privateHost(parsed.hostname);
     } catch (e) { return false; }
   }
 
@@ -318,12 +316,11 @@
     // (connect closes what was left). Every tab in that window is one it made itself (expected) or closed at once.
     const home = {window: null, group: null};
     const expected = new Set();  // the address a tab it is making starts at (a one-time about:blank#…): how it knows its own
-    let allowPrivate = false;
     // Prefer my Machine: it acts here only while the Machine says a borrow is active (grant: the owner pressed Try it in
     // my Chrome for one run), and closes its tabs when that ends. The click itself happens on the Machine: the extension
     // can't see it, so a paired Machine that lies could still claim one (STORE.md says so).
     let granted = false;
-    let preferNow = 'computer';  // Private sites, as last read (settings): looked at without a wait (quarantine)
+    let preferNow = 'computer';
     let epoch = 0;  // one more at each Stop: an open still on its way when it came ends there
     let lease = 0;  // one more each time a borrow ends: a call or open of that borrow ends there
     let halted = false;  // Stop pressed, before storage says so
@@ -333,12 +330,10 @@
 
     // Each its own key, so one change never writes back a stale copy of another
     const settings = async () => {
-      const got = await env.storage.get(['controlPrefer', 'controlStopped', 'controlPlace', 'controlPrivate']);
+      const got = await env.storage.get(['controlPrefer', 'controlStopped', 'controlPlace']);
       const place = got.controlPlace || {};
-      allowPrivate = got.controlPrivate === true;
       preferNow = PREFER.includes(got.controlPrefer) ? got.controlPrefer : 'computer';
-      return {prefer: PREFER.includes(got.controlPrefer) ? got.controlPrefer : 'computer', stopped: got.controlStopped === true,
-        window: place.window || null, group: place.group || null, private: got.controlPrivate === true};
+      return {prefer: preferNow, stopped: got.controlStopped === true, window: place.window || null, group: place.group || null};
     };
     const send = message => { if (socket && socket.readyState === 1) socket.send(JSON.stringify(message)); };
 
@@ -425,8 +420,10 @@
         throw new Error('No such tab');
       }
     }
-    // Giving back, whatever happened: detaching, ungrouping, closing a tab the Machine never got
-    const undo = call => Promise.resolve().then(call).catch(() => undefined);
+    // Start cleanup at once, so detaching begins before the tab's network rules are removed.
+    async function undo(call) {
+      try { return await call(); } catch (error) { return undefined; }
+    }
 
     // Attached and fenced before the tab loads anything: it stays at about:blank until Chrome confirmed the rules that
     // keep private addresses out (fence) and the address check is on (Network.enable). Stop at any point before that
@@ -443,7 +440,7 @@
         if (released.has(tabId) || !pending.has(tabId)) throw new Error('No such tab');  // the person took it meanwhile
         await fence(true);
         await act(began, tabId, () => ext.debugger.sendCommand({tabId}, 'Network.enable', {}));
-        // Every page comes from the network, Private sites on or off: there its address is checked (watch) and the
+        // Every page comes from the network: there its address is checked (watch) and the
         // clipboard rule reaches it, never from a site's own service worker or Chrome's cache, which would hand over a
         // page with no address to check and none of the extension's headers. Before its first load; neither is a
         // command the Machine may send (cdp-schema.js).
@@ -451,7 +448,7 @@
         await act(began, tabId, () => ext.debugger.sendCommand({tabId}, 'Network.setCacheDisabled', {cacheDisabled: true}));
         // Its frames in processes of their own (another site's) and its workers: each one's own session, paused at its
         // start until the same checks are on there too (cover). Where Chrome can't, other sites' frames are blocked
-        // in it with Private sites off (FRAMES_RULE)
+        // in it (FRAMES_RULE)
         covering.set(tabId, new Set());
         try {
           await act(began, tabId, () => ext.debugger.sendCommand({tabId}, 'Target.setAutoAttach', {autoAttach: true, waitForDebuggerOnStart: true, flatten: true}));
@@ -485,7 +482,6 @@
     // fails without them.
     async function fence(strict = false) {
       const dnr = ext.declarativeNetRequest;
-      const allow = (await settings()).private;
       if (!dnr) {
         if (strict) throw new Error('Not here');
         return;
@@ -496,13 +492,14 @@
       const rule = (id, condition) => ({id, priority: 1, action: {type: 'block'}, condition: {...condition, tabIds, resourceTypes: types}});  // (and the two below)
       const ids = [...PRIVATE_RULES, NAMES_RULE, SOCKETS_RULE, WORKERS_RULE, CLIPBOARD_RULE, FRAMES_RULE];
       const bare = tabIds.filter(t => unframed.has(t));
-      const rules = !tabIds.length ? [] : [clipboardRule(tabIds), ...allow ? [] : [
+      const rules = !tabIds.length ? [] : [
+        clipboardRule(tabIds),
         ...PRIVATE_FILTERS.map((regexFilter, i) => rule(PRIVATE_RULES[i], {regexFilter, isUrlFilterCaseSensitive: true})),
         rule(NAMES_RULE, {requestDomains: PRIVATE_NAMES}),
         socketsRule(tabIds),
         workersRule(tabIds),
         ...bare.length ? [framesRule(bare)] : [],
-      ]];
+      ];
       try {
         await dnr.updateSessionRules({removeRuleIds: ids, addRules: rules});
         if (!strict) return;
@@ -517,28 +514,19 @@
     // An event of one of its tabs: what of it may leave (the table), or null. A response from an address on the
     // person's own network closes that tab before anything of it reaches the Machine.
     // Synchronous up to the quarantine: from the event that showed the private address on, nothing of the tab leaves
-    // (events, answers), before any wait; then it is closed, unless Private sites turned out to be on after all.
+    // (events, answers), before any wait; then it is closed.
     // A web page whose answer has no address to check (a service worker's, Chrome's cache's or prefetch's) counts as
-    // the person's own network too: with Private sites off nothing should come that way (attach), so it never leaves.
+    // the person's own network too: nothing should come that way (attach), so it never leaves.
     function watch(tabId, method, params) {
       const response = method === 'Network.responseReceived' ? params.response : method === 'Network.requestWillBeSent' ? params.redirectResponse : null;
       const page = method === 'Network.responseReceived' ? params.type === 'Document' : method === 'Network.requestWillBeSent' && params.type === 'Document';
       const web = response && page && /^https?:/i.test(String(response.url || ''));
       const unchecked = web && (!response.remoteIPAddress || response.fromServiceWorker || response.fromDiskCache || response.fromPrefetchCache);
-      // Fails closed, Private sites on or off: a web page whose clipboard policy (CLIPBOARD_RULE) can't be confirmed in
-      // the answer as Chrome got it (one not from the network, or without it) closes its tab before anything of it leaves
-      if (web && method === 'Network.responseReceived' && (unchecked || !clipboardOff(response.headers))) {
+      // A page with an unconfirmed clipboard policy in its network answer also closes its tab.
+      if (response && (unchecked || (response.remoteIPAddress && privateHost(response.remoteIPAddress))
+        || (web && method === 'Network.responseReceived' && !clipboardOff(response.headers)))) {
         quarantined.add(tabId);
         letGo(tabId).then(() => undo(() => ext.tabs.remove(tabId)), () => undefined);
-        return null;
-      }
-      if (response && (unchecked || response.remoteIPAddress && privateHost(response.remoteIPAddress)) && !allowPrivate) {
-        quarantined.add(tabId);
-        settings().then(async state => {
-          if (state.private) { quarantined.delete(tabId); return; }
-          await letGo(tabId);
-          await undo(() => ext.tabs.remove(tabId));
-        }, () => undefined);
         return null;
       }
       if (quarantined.has(tabId)) return null;
@@ -549,7 +537,7 @@
     const OPS = {
       // Opened at about:blank, fenced and watched (attach), and only then sent to its address
       open: async ({url}, began) => {
-        if (!webAddress(url, (await settings()).private)) throw new Error('Not here');
+        if (!webAddress(url)) throw new Error('Not here');
         if (stopped(began)) throw new Error('Stopped');
         const tab = await place('about:blank', began);
         try {
@@ -579,7 +567,7 @@
         await mine(tab);
         const sent = sentParams(method, params);
         if (!sent) throw new Error('Not here');
-        if (method === 'Page.navigate' && !webAddress(sent.url, (await settings()).private)) throw new Error('Not here');
+        if (method === 'Page.navigate' && !webAddress(sent.url)) throw new Error('Not here');
         // The Network domain stays on here (attach); the Machine's on and off only say whether its events go out
         if (method === 'Network.disable') { network.delete(tab); return {}; }
         if (method === 'Network.enable') network.add(tab);
@@ -683,9 +671,8 @@
     async function mine(tab) {
       if (!own.has(tab)) throw new Error('No such tab');
       await held(tab);
-      const state = await settings();
       const found = await ext.tabs.get(tab).catch(() => null);
-      if (!found || !webAddress(found.url || found.pendingUrl || 'about:blank', state.private)) throw new Error('Not here');
+      if (!found || !webAddress(found.url || found.pendingUrl || 'about:blank')) throw new Error('Not here');
     }
 
     // `taken`: the person took it (moved it out): theirs for good, never the Machine's again. Its page is the one the
@@ -715,7 +702,7 @@
       const tab = await ext.tabs.get(tabId).catch(() => null);
       if (!tab) return;
       const url = tab.url || tab.pendingUrl || '';
-      const address = webAddress(url, (await settings()).private) ? {url} : {};
+      const address = webAddress(url) ? {url} : {};
       if (tab.windowId !== home.window) await undo(() => ext.tabs.create({windowId: tab.windowId, index: tab.index + 1, active: tab.active === true, ...address}));
       else await undo(() => ext.windows.create({focused: true, ...address}));
       await undo(() => ext.tabs.remove(tabId));
@@ -754,7 +741,7 @@
       }
       const agent = String(env.userAgent || '');
       const version = (agent.match(/Chrome\/[\d.]+/) || ['Chrome'])[0];
-      send({type: 'hello', prefer: state.prefer, stopped: state.stopped, private: state.private, version: env.version, product: version,
+      send({type: 'hello', prefer: state.prefer, stopped: state.stopped, version: env.version, product: version,
         ua: agent, label, tabs});
     }
 
@@ -867,7 +854,7 @@
       epoch += 1;
       halted = true;
       setGrant(false);
-      send({type: 'state', prefer: preferNow, stopped: true, private: allowPrivate});
+      send({type: 'state', prefer: preferNow, stopped: true});
       const releasing = release();
       await env.storage.set({controlStopped: true});
       await releasing;
@@ -906,27 +893,9 @@
     }
     const borrowedNow = () => preferNow !== 'machine' || granted;
 
-    // Private sites (the settings): the Machine may open the person's own computer and network here too
-    // Turned off: every tab of the Machine's closes, since a page already loaded from the person's own network could
-    // still be read without a new request (nothing to check an address against).
-    async function setPrivate(allow) {
-      const was = (await settings()).private;
-      await env.storage.set({controlPrivate: allow === true});
-      allowPrivate = allow === true;
-      if (was && !allowPrivate) {
-        await Promise.all([...own.keys(), ...pending].map(async tabId => {
-          quarantined.add(tabId);  // nothing of it leaves from now on
-          await letGo(tabId);
-          await undo(() => ext.tabs.remove(tabId));
-        }));
-      }
-      await fence();
-      send({type: 'state', ...await state()});
-    }
-
     async function state() {
       const got = await settings();
-      return {prefer: got.prefer, stopped: got.stopped, private: got.private};
+      return {prefer: got.prefer, stopped: got.stopped};
     }
 
     // A tab that isn't the Machine's to have: its requests blocked by one rule (the only place that writes it), and closed
@@ -1041,7 +1010,7 @@
 
     const status = async () => ({...await state(), connected: !!(socket && socket.readyState === 1), using: own.size > 0});
 
-    return {connect, close, end, stop, resume, setPrefer, setPrivate, state, status, listen, allowed, webAddress};
+    return {connect, close, end, stop, resume, setPrefer, state, status, listen, allowed, webAddress};
   }
 
   // What browsing needs from Chrome (manifest.json's permissions: the update from the history-only version asks the

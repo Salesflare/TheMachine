@@ -288,6 +288,7 @@ ext.runtime.onInstalled.addListener(details => {
   // An update from a version without browsing: its disclosure once, for the person to read. History goes on as it
   // was, and browsing waits for their yes there (consent version 2); nothing is asked again
   if (details.reason === 'update') serial(async () => {
+    await ext.storage.local.remove('controlPrivate');  // retired; ignored even before this cleanup
     const got = await api.storage.get(['consent', 'updateNotice']);
     if (!got.consent || got.consent.version >= CONTROL_CONSENT || got.updateNotice) return;
     await api.storage.set({updateNotice: Date.now()});
@@ -369,7 +370,6 @@ const NOW = {
   stop: () => control && control.stop(),
   resume: () => control && control.resume(),
   prefer: args => control && control.setPrefer(args.prefer),
-  private: args => control && control.setPrivate(args.allow === true),
   'control-status': async () => {
     if (!control) return null;
     const state = await Sync.load(api);
