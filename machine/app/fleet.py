@@ -21,6 +21,7 @@ import handoff_mail
 import i18n
 import locale_prefs
 import mail_wake
+import next_actions
 from machine.actions import CONTACT_ACTIONS
 from machine.cards import card_task, plain
 from machine.config import LOG
@@ -41,7 +42,7 @@ import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 import work_removal
 import kept_lessons
-from machine import todo_states
+from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
@@ -118,6 +119,7 @@ class FleetApp:
             self.fleet.notify_notice = self.fleet_notify_notice
             self.fleet.release = running_release  # said when it asks whether a bug the owner reported is fixed here
             self.fleet.language = lambda: locale_prefs.language_of(self.config)
+            self.fleet.auto_update = lambda: update_watch.wanted(self.config, next_actions.app_dir(self.config))
             self.fleet.make_card, self.fleet.tell = self.fleet_card, self.fleet_tell  # Fleet requests (fleet_requests.py)
             # Ask to review (fleet_reviews.py): what a review of a to-do shows, accepted changes into the owner's own draft
             # (a new revision: Send stays theirs), and a review to-do closed once its reviewer answered

@@ -46,6 +46,13 @@ class Fixed(unittest.TestCase):
         self.assertTrue(all(len(item['text']) <= 300 for item in got))
         self.assertEqual(f.fixed_now, got)  # what the dashboard's state shows, without a call of its own
 
+    def test_it_says_whether_its_nightly_update_is_on(self):
+        for on, said in ((True, 'on'), (False, 'off')):
+            f = paired({'fixed': []})
+            f.auto_update = lambda on=on: on
+            f.fixed()
+            self.assertEqual(f.relay.calls[0][1], f'/fixed?release=release-20261028-1442&lang=nl&auto_update={said}')
+
     def test_seen_closes_one(self):
         f = paired({'fixed': []})
         f.fixed_now = [{'id': 's_045cc20be4f1c3e6', 'text': 'Fixed: x.', 'at': ''}]
