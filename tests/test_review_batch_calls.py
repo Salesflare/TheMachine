@@ -14,6 +14,7 @@ import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
+from machine.prompts.review import source_notes
 
 spec = importlib.util.spec_from_file_location('review_batch_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
@@ -405,6 +406,7 @@ class BatchedReview(unittest.TestCase):
         # the shared rule is in the fixed, cached part, so a recap mailed without a meeting tag gets it too
         self.assertIn(prompts.MEETING_WORD, prompts.instructions())
         self.assertNotIn(prompts.MEETING_WORD, prompts.MEETING_RULE)
+        self.assertIn(prompts.MEETING_WORD, source_notes(['calendar']))  # the agent review's copy, kept the same
 
     def test_meeting_notes_get_the_meeting_rule(self):
         notes = {**message('m1', 'Notes: weekly sync', 'Next steps: owner sends the proposal to Sam.'), 'kind': 'meeting.notes'}
