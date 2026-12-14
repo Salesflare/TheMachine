@@ -50,7 +50,7 @@ from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
 from machine.web import status_delta
 from machine.web import serving
 from machine.web.serving import (
@@ -251,9 +251,10 @@ def make_handler(app):
             if total < SLOW_REQUEST_SECONDS:
                 return
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
-            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs db_wait=%.1fs db_held=%.1fs db_connections=%d',
+            phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
+            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'], timing['db_wait'], timing['db_held'],
-                        timing['db_connections'])
+                        phases, timing['db_connections'])
 
         def answer_one_request(self):
             try:
@@ -334,8 +335,9 @@ def make_handler(app):
         def owner(self):
             # Tailscale Serve (:8443) and a hosted Machine's gate send the login; your own Caddy (:443) sends the peer
             # address instead (caddy_peer)
-            peer = self.caddy_peer()
-            login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
+            with phase('owner_check'):
+                peer = self.caddy_peer()
+                login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
             # An empty tailscale_owner names nobody: a request without a login (Funnel, a tagged node, a failed whois,
             # another program on this computer) must not match it. Every real login was already refused then.
             owner = app.config.get('tailscale_owner') or ''
@@ -610,12 +612,16 @@ def make_handler(app):
             first = lambda name: (args.get(name) or [''])[0]
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
             shown = dashboard_status(app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent}))  # its own copies of the cards
-            app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
-            priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
-            self.output(200, said | status_delta.changes({**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(), 'meaning': {'on': bool(embeddings.settings(app.config))}, 'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
-                              'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
-                              # the desktop app for the system this browser runs on, for Settings, Apps and the setup to-do
-                              'desktop_app': desk.app(self.headers.get('User-Agent'))}, since))
+            with phase('status_view'):
+                app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
+                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
+                view = {**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(),
+                        'meaning': {'on': bool(embeddings.settings(app.config))},
+                        'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
+                        'browser_embed': browser_embed(app.config, self.headers.get('Host', '')),
+                        'desktop_app': desk.app(self.headers.get('User-Agent'))}
+            with phase('status_response'):
+                self.output(200, said | status_delta.changes(view, since))
             # after the answer and off the request: on its thread the next request of this connection would wait
             # (look=1: the desktop robot looking for its dot, the owner opened nothing)
             if args.get('look') != ['1']:
@@ -1513,7 +1519,8 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                if dashboard:  # the owner's own action: the status asked after it shows it (status_written), as it starts and ends
+                marks_status = dashboard and request['action'] != 'notify_active'  # a periodic presence ping is not an owner action
+                if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:
                     # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
@@ -1521,7 +1528,7 @@ def make_handler(app):
                             run_stamp.bound(None if dashboard else request.get('args')):
                         result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
                 finally:
-                    if dashboard:
+                    if marks_status:
                         app.status_written()
                 # what a review, preparation or other agent reads names Slack members, never their ids
                 self.output(200, result if dashboard else app.store.slack_named_out(result))

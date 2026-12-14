@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
+import embeddings
 import machine.app.action_runs as machine_app_action_runs
 import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
@@ -28,6 +29,23 @@ class Preparation(unittest.TestCase):
 
     def job(self):
         with self.store.connect() as db:return dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(self.sid,)).fetchone())
+
+    def test_a_slow_embedding_uses_related_words_in_the_start_message(self):
+        self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Example'}],
+                           'embeddings': {'url': 'http://127.0.0.1:9', 'model': 'test'}}
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'two', 'kind': 'gmail.message',
+            'occurred_at': timeutil.now(), 'title': 'Evidence for the useful draft', 'body': 'Follow-up evidence',
+            'metadata': {'from': 'ann@example.com'}, 'deleted': False}])
+        self.accept()
+        requests = []
+        with patch.object(embeddings, '_PREPARATION_FAILURE', (None, 0.0)), patch.object(
+                embeddings, 'request', side_effect=embeddings.EmbeddingError('timeout')) as embed:
+            self.app.preparation_step(lambda request: requests.append(request) or {'status': 'admitted'})
+        self.assertEqual(embed.call_count, 1)
+        self.assertLessEqual(embed.call_args.args[2], 3.0)
+        message = next(request['message'] for request in requests if request.get('message'))
+        self.assertIn('Possibly related (found by words', message)
+        self.assertIn('Evidence for the useful draft', message)
 
     def accept(self):self.store.decide(self.sid,'accept','','click','telegram')
 

@@ -16,6 +16,7 @@ import browser_login
 import chat_files
 import chat_model
 import corrections
+import embeddings
 import error_feed
 import follow_ups
 import github_route
@@ -864,6 +865,7 @@ class PreparationApp:
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         return memory
 
+    @embeddings.preparing()
     def full_start(self, job, request, start, changing):
         """A preparation's full context in `start` (the instructions, then its blocks by rank); returns what it read of
         what was learned."""

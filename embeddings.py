@@ -93,6 +93,11 @@ SPECIAL_TOKENS = 16  # room for BOS/EOS and the like the server adds
 # The server restarting (unreachable), busy (timeout), or the service's own queue full (busy): a wait, not a fault.
 WAITS = frozenset({'unreachable', 'timeout', 'busy'})
 TURN_WAIT = 600  # seconds background work waits for its turn in the queue before it gives up (busy)
+PREPARATION_WAIT = 3.0  # shared by all embedding batches in one preparation start, including time in the queue
+PREPARATION_COOLDOWN = 30.0
+PREPARATION_SKIPS = frozenset({'preparation_budget', 'preparation_cooldown'})
+PREPARATION_RETRY_LATER = WAITS | {'http_429', 'http_502', 'http_503', 'http_504'}
+_PREPARATION_FAILURE = (None, 0.0)  # (configured endpoint and model, retry time); one endpoint per service
 
 
 def settings(config):
@@ -352,6 +357,52 @@ LANE = threading.local()
 
 
 @contextlib.contextmanager
+def preparing():
+    """Give a start one shared embedding budget, without changing explicit searches or background indexing."""
+    before = getattr(LANE, 'preparation', None)
+    LANE.preparation = PREPARATION_WAIT
+    try:
+        yield
+    finally:
+        LANE.preparation = before
+
+
+def preparation_vectors(settings, texts, timeout, foreground):
+    global _PREPARATION_FAILURE
+    key = (settings['url'], settings.get('model', ''))
+    start = time.monotonic()
+    deadline = start + min(timeout, LANE.preparation)
+
+    def available():
+        failed, retry = _PREPARATION_FAILURE
+        if key == failed and time.monotonic() < retry:
+            raise EmbeddingError('preparation_cooldown')
+
+    available()
+    raw = []
+    try:
+        for group in batches(texts, settings):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise EmbeddingError('preparation_budget')
+            with TURNS.turn(foreground, left) as room:
+                available()  # another prep may have failed while this one waited in the queue
+                try:
+                    raw += request(settings, group, room)
+                except EmbeddingError as error:
+                    if str(error) in PREPARATION_RETRY_LATER:
+                        _PREPARATION_FAILURE = (key, time.monotonic() + PREPARATION_COOLDOWN)
+                    raise
+        return raw
+    except EmbeddingError as error:
+        if str(error) == 'busy':  # even the queue took the remaining budget; give it time to drain
+            _PREPARATION_FAILURE = (key, time.monotonic() + PREPARATION_COOLDOWN)
+        raise
+    finally:
+        LANE.preparation -= time.monotonic() - start
+
+
+@contextlib.contextmanager
 def background():
     """Embedding in this thread is background work (the service's embedding worker): it takes its turn after any
     search someone waits on (TURNS). Every other caller is a search, a chat or a preparation and goes first."""
@@ -368,9 +419,12 @@ def embed(settings, texts, timeout=120):
     dims = int(settings.get('dims', 256))
     raw = []
     foreground = not getattr(LANE, 'background', False)
-    for group in batches(texts, settings):
-        with TURNS.turn(foreground, timeout) as left:
-            raw += request(settings, group, left)
+    if foreground and getattr(LANE, 'preparation', None) is not None:
+        raw = preparation_vectors(settings, texts, timeout, foreground)
+    else:
+        for group in batches(texts, settings):
+            with TURNS.turn(foreground, timeout) as left:
+                raw += request(settings, group, left)
     result = []
     for vector in raw:
         if len(vector) < dims:

@@ -1,5 +1,6 @@
 """A request's timing, shared by the dashboard's request handler (which starts it and logs a slow request) and
 Store.connect (which adds the time spent getting and holding a database connection). Moved out of assistant.py as is."""
+import contextlib
 import queue
 import threading
 import time
@@ -15,6 +16,21 @@ SLOW_REQUEST_SECONDS = 5.0
 
 
 _REQUEST_TIMING = threading.local()  # this thread's request, while one is answered (Store.connect adds to it)
+
+
+@contextlib.contextmanager
+def phase(name):
+    """Wall time of a named part of a request, including any database time in that part."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is None:
+        yield
+        return
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        parts = timing.setdefault('phases', {})
+        parts[name] = parts.get(name, 0) + time.monotonic() - start
 
 
 def waited(seconds):

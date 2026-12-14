@@ -893,10 +893,13 @@ differently, the same topic in another source, an answer that already came in.
 - **When the server is down**, restarting or busy (`unreachable`, `timeout`), the service logs `embeddings waits` and
   tries again after 30 seconds, twice as long each time up to 30 minutes. Only an outage that lasts an hour is logged
   as an error (`embeddings error=<class>`), once. Other failures are errors and wait five minutes. Queries still get
-  keyword matches, and nothing else is affected.
+  keyword matches. A preparation start shares a 3-second embedding budget across its lookups and batches, including
+  time waiting for the server's turn. If the server is unavailable or the queue is too busy, new preparation starts
+  skip fresh embedding requests for 30 seconds. They can still use stored vectors and word matches. Explicit searches
+  and background indexing keep their usual timeouts.
 - **What was learned, per task.** The facts and draft rules you taught it get a vector each too (`fact_vectors`). Once
   there are more than a few, a Do it run gets the ones learned on its to-do plus up to 8 closest in meaning (cosine 0.3
-  or more), not the whole list. Without embeddings it gets the newest that fit.
+  or more), not the whole list. Without embeddings it picks by words and then by how much each fact still matters.
 
 ### Costs
 

@@ -28,7 +28,7 @@ from machine import claude_signin, stamps
 from machine.credentials import health as credentials_health
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
-from machine.timing import aside, answering
+from machine.timing import aside, answering, phase
 from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
@@ -305,23 +305,34 @@ class StatusApp:
         # done: how many done to-dos (the dashboard: its Done list's first page, it loads the rest itself); else the last 100
         done = args.get('done')
         done = max(0, min(int(done), 100)) if isinstance(done, int) else None
-        if args.get('recent') and (recent := self.status_recent(done)):
-            return {**self.status_fresh(recent[0]), '_kept': recent[1]}
-        return self.status_fresh(self.status_kept(done))
+        early = args.get('recent')
+        with phase('status_cache'):
+            recent = self.status_recent(done, early=early) if early or answering() else None
+            built = recent[0] if recent else self.status_kept(done)
+        with phase('status_live'):
+            result = self.status_fresh(built)
+        if recent and early:
+            result['_kept'] = recent[1]
+        return result
 
-    def status_recent(self, done):
-        """(the status kept last, its age in seconds) when it was built (status_kept) less than STATUS_RECENT ago, for a
-        page's first read (api/status with X-Status-Kept): shown at once while the page asks again for the current one, which is
-        built from here on the side. In memory only, so a Machine that restarted (an update too) has none from before.
-        None otherwise: the page waits for the current one as before."""
-        kept = self.__dict__.get('_status_kept')
-        if not kept:
+    def status_config(self):
+        """A fingerprint of the config, part of what keeps a built status (status_mark)."""
+        return hashlib.blake2b(json.dumps(self.config, sort_keys=True, default=str).encode(), digest_size=16).digest()
+
+    def status_recent(self, done, *, early=True):
+        """(kept status, age in seconds) for a warm poll. A separate pass checks the database and rebuilds if needed.
+        The builder publishes a whole entry at once: a poll need not take its condition or read the SQLite watch,
+        which could put several polls behind one slow read. A changed config or owner action needs a fresh check,
+        except for the page's explicit X-Status-Kept first paint."""
+        last = (self.__dict__.get('_status_kept') or {}).get('last')
+        if not last or last['done'] != done:
             return None
-        with kept['lock']:
-            last = kept['last']
-            age = time.monotonic() - last['started'] if last else None
-            if age is None or last['done'] != done or not 0 <= age < STATUS_RECENT:
-                return None
+        age = time.monotonic() - last['started']
+        if not 0 <= age < STATUS_RECENT:
+            return None
+        if not early and (last['checked'] <= self.__dict__.get('_status_written', float('-inf')) or
+                          last['mark'][0][2] != self.status_config()):
+            return None
         aside(lambda: self.status_kept(done), 'status')
         return last['result'], int(age)
 
@@ -348,7 +359,7 @@ class StatusApp:
             return None
         if seen != kept['seen']:
             kept['seen'], kept['commits'] = seen, kept['commits'] + 1
-        config = hashlib.blake2b(json.dumps(self.config, sort_keys=True, default=str).encode(), digest_size=16).digest()
+        config = self.status_config()
         mark = (done, str(path), config, now()[:16], self.status_inputs())
         if counted is None:
             return (*mark, kept['commits']), (*mark, kept['commits'])
@@ -416,40 +427,42 @@ class StatusApp:
         makes the next request build again. While a build runs, a request takes the kept one at once when the owner did
         nothing since it began (status_written) and it is under STATUS_RECENT old: on a busy Machine the Network, syncs
         and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
-        and then its own (up to 45 s, past the desktop robot's 20 s). A request (a poll) with no build running takes the
-        kept one the same way and starts the build on the side (timing.aside), for its next ask: a build's thousand
-        reads each wait their turn behind the service's busy threads (a review getting its messages ready), so a poll
-        that built took up to 15 s on a busy Machine. Shared by threads; handed out as is, so status_fresh copies what
-        it changes."""
+        and then its own (up to 45 s, past the desktop robot's 20 s). Warm web polls take the kept one before entering
+        here (status_recent). Shared by threads; handed out as is, so status_fresh copies what it changes."""
         kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
             while True:
-                mark, last = self.status_mark(done, kept), kept['last']
-                if last and last['done'] == done and mark is not None and (last['mark'] == mark or last['started'] >= came):
-                    return last['result']
+                with phase('status_mark'):
+                    checked = time.monotonic()
+                    mark, last = self.status_mark(done, kept), kept['last']
+                if last and last['done'] == done and mark is not None:
+                    if last['mark'] == mark:
+                        if last['checked'] <= written:
+                            kept['last'] = {**last, 'checked': checked}  # this action left the snapshot unchanged
+                        return last['result']
+                    if last['started'] >= came:
+                        return last['result']
                 recent = last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT)
-                # only for a change in the database (a worker's commit): a changed config (a setting) is built for this ask
-                if recent and not (kept['busy'] or waited) and answering() and mark is not None and last['mark'][0][2] == mark[0][2]:
-                    aside(lambda: self.status_kept(done), 'status')  # the next ask takes it
-                    return last['result']
                 if (kept['busy'] or waited) and recent:
                     return last['result']  # the build that runs (or just ran) is for the next ask
                 if not kept['busy']:
                     break
-                kept['lock'].wait(30)
+                with phase('status_wait'):
+                    kept['lock'].wait(30)
                 waited = True
             kept['busy'], started = True, time.monotonic()
         result = None
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
             rest = last['rest'] if last and last['done'] == done and mark is not None and last['mark'][0] == mark[0] else None
-            result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
+            with phase('status_build'):
+                result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'result': result, 'rest': result}
+                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'rest': result}
                 kept['lock'].notify_all()
         return result
 

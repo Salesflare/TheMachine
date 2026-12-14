@@ -58,6 +58,44 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             return {r['event_id']: dict(r) for r in db.execute('SELECT * FROM event_vectors')}
 
+    def test_preparation_shares_the_budget_across_batches_and_lookups(self):
+        clock, timeouts = [0.0], []
+
+        def request(settings, texts, timeout):
+            timeouts.append(timeout)
+            clock[0] += min(1.0, timeout)
+            return fake_request(settings, texts)
+
+        settings = {**SETTINGS, 'max_batch_inputs': 1}
+        with patch.object(emb.time, 'monotonic', side_effect=lambda: clock[0]), \
+                patch.object(emb, 'request', side_effect=request), emb.preparing():
+            emb.embed(settings, ['one', 'two'], timeout=15)
+            emb.embed(settings, ['three'], timeout=30)
+            with self.assertRaisesRegex(emb.EmbeddingError, '^preparation_budget$'):
+                emb.embed(settings, ['four'], timeout=10)
+        self.assertEqual(timeouts, [3.0, 2.0, 1.0])
+
+    def test_preparation_cooldown_expires_and_does_not_bar_explicit_search(self):
+        clock, calls = [0.0], []
+
+        def request(settings, texts, timeout):
+            calls.append(timeout)
+            if len(calls) == 1:
+                raise emb.EmbeddingError('timeout')
+            return fake_request(settings, texts)
+
+        with patch.object(emb.time, 'monotonic', side_effect=lambda: clock[0]), \
+                patch.object(emb, '_PREPARATION_FAILURE', (None, 0.0)), patch.object(emb, 'request', side_effect=request):
+            with emb.preparing(), self.assertRaisesRegex(emb.EmbeddingError, '^timeout$'):
+                emb.embed(SETTINGS, ['first'], timeout=15)
+            with emb.preparing(), self.assertRaisesRegex(emb.EmbeddingError, '^preparation_cooldown$'):
+                emb.embed(SETTINGS, ['next'], timeout=15)
+            emb.embed(SETTINGS, ['explicit'], timeout=15)
+            clock[0] += emb.PREPARATION_COOLDOWN
+            with emb.preparing():
+                emb.embed(SETTINGS, ['recovered'], timeout=15)
+        self.assertEqual(calls, [3.0, 15, 3.0])
+
     def embed_all(self):
         while emb.embed_pending(self.store.connect, SETTINGS, 2):
             pass

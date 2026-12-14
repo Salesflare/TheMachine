@@ -201,6 +201,14 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(len(self.polled()['suggestions']), len(before['suggestions']) + 1, 'with what the owner just did')
         self.assertEqual(len(self.builds), 1)
 
+    def test_an_action_without_a_snapshot_change_checks_once(self):
+        self.status()
+        self.app.status_written()
+        before = self.app._status_kept['last']
+        self.polled()
+        self.assertIs(self.app._status_kept['last']['result'], before['result'])
+        self.assertGreater(self.app._status_kept['last']['checked'], self.app._status_written)
+
     def test_settings_only_parts_come_from_settings_views(self):
         status = self.status()
         for key in SETTINGS_ONLY:
@@ -269,19 +277,22 @@ class OwnerActionMarks(unittest.TestCase):
         marking = patch.object(a.App, 'status_written', lambda app: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
-    def post(self, headers):
+    def post(self, headers, action='whats_new_seen'):
         import http.client
         import json
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
-        conn.request('POST', '/api/action', json.dumps({'action': 'whats_new_seen', 'args': {}}), {'Content-Type': 'application/json', **headers})
+        conn.request('POST', '/api/action', json.dumps({'action': action, 'args': {}}), {'Content-Type': 'application/json', **headers})
         response = conn.getresponse(); response.read(); conn.close()
         return response.status
 
     def test_a_dashboard_action_marks_and_an_agent_s_does_not(self):
         from machine.web.serving import dashboard_csrf
-        self.assertEqual(self.post({'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
-                                    'Origin': 'https://machine.example:8443', 'X-CSRF-Token': dashboard_csrf('test-token', 'owner@example.com')}), 200)
+        headers = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
+                   'Origin': 'https://machine.example:8443', 'X-CSRF-Token': dashboard_csrf('test-token', 'owner@example.com')}
+        self.assertEqual(self.post(headers), 200)
         self.assertEqual(len(self.marks), 2, 'as it starts and as it ends')
+        self.assertEqual(self.post(headers, 'notify_active'), 200)
+        self.assertEqual(len(self.marks), 2, 'a page presence ping is not a decision')
         self.post({'Authorization': 'Bearer test-token'})
         self.assertEqual(len(self.marks), 2)
 

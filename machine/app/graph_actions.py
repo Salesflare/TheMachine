@@ -1080,7 +1080,8 @@ class GraphActionsApp:
                                       signals_only=signals_only),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
-            if settings:(LOG.info if embeddings.waiting(error) else LOG.error)('related error=%s',error)
+            if settings and str(error) not in embeddings.PREPARATION_SKIPS:
+                (LOG.info if embeddings.waiting(error) else LOG.error)('related error=%s',error)
             if not query.strip():return [],False
             skip={*map(int,event_ids),*map(int,exclude)}
             with self.store.connect() as db:
