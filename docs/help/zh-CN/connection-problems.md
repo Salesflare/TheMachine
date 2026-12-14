@@ -35,4 +35,4 @@ translated: c5792be7ad320c1c
 
 在你自己的电脑上，`assistant doctor`会检查每个数据源，并说明如何修复每个问题。
 
-还是无法解决？请参阅[联系支持](get-support.md)。
+还是无法解决？请参阅[联系支持团队](get-support.md)。
