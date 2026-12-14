@@ -562,12 +562,12 @@
    "account": "work",
    "kind": "gmail.message",
    "at": "2026-10-04T13:43:00+01:00",
-   "from": "Amara Singh <a.singh@greybridge.example>",
+   "from": "Amara Singh <a.singh@graybridge.example>",
    "to": [
     "robin@northwind-studio.example"
    ],
-   "subject": "Greybridge University: follow-up 1",
-   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nAmara\nProfessor of marketing, Greybridge University",
+   "subject": "Graybridge University: follow-up 1",
+   "body": "Hi Robin,\n\nLooking forward to working together.\n\nBest,\nAmara\nProfessor of marketing, Graybridge University",
    "from_me": false,
    "thread": "prior-21-0",
    "key": "P38"
@@ -578,9 +578,9 @@
    "at": "2026-10-04T18:30:00+01:00",
    "from": "Robin Vance <robin@northwind-studio.example>",
    "to": [
-    "a.singh@greybridge.example"
+    "a.singh@graybridge.example"
    ],
-   "subject": "Re: Greybridge University: follow-up 1",
+   "subject": "Re: Graybridge University: follow-up 1",
    "body": "Hi Amara,\n\nThanks, all clear.\n\nRobin",
    "from_me": true,
    "thread": "prior-21-0",
@@ -590,12 +590,12 @@
    "account": "work",
    "kind": "gmail.message",
    "at": "2026-11-14T11:46:00+01:00",
-   "from": "Amara Singh <a.singh@greybridge.example>",
+   "from": "Amara Singh <a.singh@graybridge.example>",
    "to": [
     "robin@northwind-studio.example"
    ],
-   "subject": "Greybridge University: follow-up 2",
-   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nAmara\nProfessor of marketing, Greybridge University",
+   "subject": "Graybridge University: follow-up 2",
+   "body": "Hi Robin,\n\nThanks for the meeting today, notes below.\n\nBest,\nAmara\nProfessor of marketing, Graybridge University",
    "from_me": false,
    "thread": "prior-21-1",
    "key": "P40"
@@ -1460,8 +1460,8 @@
   },
   {
    "key": "C29",
-   "text": "Robin gives a guest lecture at Greybridge University on 28 January.",
-   "about": "a.singh@greybridge.example",
+   "text": "Robin gives a guest lecture at Graybridge University on 28 January.",
+   "about": "a.singh@graybridge.example",
    "kind": "event",
    "created": "2026-11-12"
   },
@@ -2427,21 +2427,21 @@
   {
    "key": "F-187",
    "text": "Amara Singh supports KAA Gent.",
-   "about": "a.singh@greybridge.example",
+   "about": "a.singh@graybridge.example",
    "kind": "fact",
    "created": "2026-09-01"
   },
   {
    "key": "F-188",
    "text": "Amara Singh wants to see three options, never one.",
-   "about": "a.singh@greybridge.example",
+   "about": "a.singh@graybridge.example",
    "kind": "fact",
    "created": "2026-08-13"
   },
   {
    "key": "F-189",
    "text": "Amara Singh is allergic to nuts.",
-   "about": "a.singh@greybridge.example",
+   "about": "a.singh@graybridge.example",
    "kind": "fact",
    "created": "2026-11-01",
    "kept": true
@@ -2449,14 +2449,14 @@
   {
    "key": "F-190",
    "text": "Amara Singh likes to get the agenda a day before a meeting.",
-   "about": "a.singh@greybridge.example",
+   "about": "a.singh@graybridge.example",
    "kind": "preference",
    "created": "2026-09-15"
   },
   {
    "key": "F-191",
    "text": "Amara Singh studied at Vlerick.",
-   "about": "a.singh@greybridge.example",
+   "about": "a.singh@graybridge.example",
    "kind": "fact",
    "created": "2026-07-03"
   },
@@ -3335,16 +3335,16 @@
   },
   {
    "key": "F-334",
-   "text": "Greybridge University has about 12 employees.",
-   "about": "greybridge.example",
+   "text": "Graybridge University has about 12 employees.",
+   "about": "graybridge.example",
    "kind": "fact",
    "created": "2026-09-21",
    "kept": true
   },
   {
    "key": "F-335",
-   "text": "Greybridge University wants all invoices to mention their PO number.",
-   "about": "greybridge.example",
+   "text": "Graybridge University wants all invoices to mention their PO number.",
+   "about": "graybridge.example",
    "kind": "fact",
    "created": "2026-10-18"
   },
@@ -3785,7 +3785,7 @@
   },
   {
    "key": "F-398",
-   "text": "Robin's car is a grey electric Škoda.",
+   "text": "Robin's car is a gray electric Škoda.",
    "about": null,
    "kind": "fact",
    "created": "2026-07-01"
@@ -4410,7 +4410,7 @@
     "account": "work",
     "kind": "gmail.message",
     "at": "2026-12-09T11:18:00+01:00",
-    "from": "Amara Singh <a.singh@greybridge.example>",
+    "from": "Amara Singh <a.singh@graybridge.example>",
     "to": [
      "robin@northwind-studio.example"
     ],
