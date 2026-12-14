@@ -77,4 +77,4 @@ function tallyCount(b,from,to){return new Promise(ok=>{const ms=700;let start;co
 function tallyCheer(d){const c=d.cheer,p=tallyPrev;if(!c||!p||p.day!==d.day||!(p.today<c.at&&d.today>=c.at))return;
  try{if(localStorage.getItem(TALLY_CHEERED)===d.day)return;localStorage.setItem(TALLY_CHEERED,d.day)}catch{return}
  const last=tallyLast;tallyLast=null;
- setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant,last)),450)}  // after the to-do's own leave
+ setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant,last,tallyStill())),450)}  // after the to-do's own leave

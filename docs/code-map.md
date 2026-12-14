@@ -402,8 +402,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `LEVELS`: the milestone on done to-dos due on To-dos, shown once; its card and share image are
   `dashboard/todos-milestone.js`), `machine/store/done_tally.py` (the `DoneTallyStore` mixin: the owner's done
   today, this week and in one click, and the day's celebration plan from a seed, `day_plan`; its line is
-  `dashboard/todos-tally.js`, its animations `dashboard/todos-cheer.js`), `machine/store/machine_cards.py` (the `MachineCardsStore` mixin: The
-  Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
+  `dashboard/todos-tally.js`, which passes the reduced-motion preference to `dashboard/todos-cheer.js` when a
+  celebration starts; the cheer part doesn't need the tally part to draw), `machine/store/machine_cards.py` (the
+  `MachineCardsStore` mixin: The Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
