@@ -12,6 +12,7 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,6 +23,7 @@ import androidx.webkit.WebViewFeature
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ArrayBlockingQueue
@@ -150,14 +152,25 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     close()
                     return
                 }
-                val source = loadBridgeScript()
-                if (source.isEmpty()) {
+                val source = loadAsset(BRIDGE_ASSET)
+                val audio = loadAsset(AUDIO_ASSET)
+                if (source.isEmpty() || audio.isEmpty()) {
                     callbacks?.onError("Talk live couldn't start on this phone.")
                     close()
                     return
                 }
                 val quotedBase = JSONObject.quote(machineUrl)
-                view.evaluateJavascript("($source)($quotedBase);", null)
+                view.evaluateJavascript("$audio\n;($source)($quotedBase);", null)
+            }
+
+            // The page's AudioWorklet loads the shared audio script from the Machine's own origin (its page policy
+            // loads scripts from there only): this one address is answered from the app, never the network
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url ?: return null
+                if (request.method != "GET" || url.path != WORKLET_PATH || originOf(url.toString()) != origin) return null
+                val audio = loadAsset(AUDIO_ASSET)
+                if (audio.isEmpty()) return null
+                return WebResourceResponse("text/javascript", "utf-8", ByteArrayInputStream(audio.toByteArray(StandardCharsets.UTF_8)))
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -343,8 +356,8 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         }
     }
 
-    private fun loadBridgeScript(): String = runCatching {
-        app.assets.open("wear-talk-bridge.js").use { input ->
+    private fun loadAsset(name: String): String = runCatching {
+        app.assets.open(name).use { input ->
             val out = ByteArrayOutputStream()
             val buf = ByteArray(8192)
             while (true) {
@@ -360,6 +373,11 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val RELEASE_WAIT_MS = 3_000L
         private const val AUDIO_QUEUE = 50
+        private const val BRIDGE_ASSET = "wear-talk-bridge.js"
+        private const val AUDIO_ASSET = "wear-talk-audio.js"
+
+        /** Where the page's AudioWorklet loads [AUDIO_ASSET] (wear-talk-bridge.js WORKLET_PATH). */
+        internal const val WORKLET_PATH = "/__machine-wear-talk-audio.js"
 
         internal fun originOf(url: String?): String? {
             if (url.isNullOrBlank()) return null
@@ -385,13 +403,12 @@ internal object WearTalkSessionManager {
     @Volatile
     private var sessions: WearTalkSessions? = null
 
+    /** Talk channels from their WearBridgeService callback until handled: the foreground service stays while any is. */
+    private val channelsOpen = AtomicInteger(0)
+
     private fun sessions(app: Context): WearTalkSessions = sessions ?: synchronized(this) {
         sessions ?: WearTalkSessions(
             create = {
-                // While Talk runs, the phone app is a foreground service: in the background Android slowed its audio
-                // (the crackle) and froze it after a while (the lost connection). Started while Play services still
-                // delivers the watch's channel, so Android lets it start.
-                WearTalkForeground.start(app)
                 WearTalkSessionLogic(
                     signedIn = { MachinePushService.machine(app) != null },
                     host = WearTalkHost(app),
@@ -399,7 +416,7 @@ internal object WearTalkSessionManager {
                     encodeJson = encode,
                     clockMs = { SystemClock.elapsedRealtime() },
                     onFinished = {
-                        if (sessions?.busy() != true) WearTalkForeground.stop(app)
+                        if (channelsOpen.get() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
                         WearSync.logic(app).refreshTodos(force = true)
                     },
                 )
@@ -411,6 +428,12 @@ internal object WearTalkSessionManager {
 
     fun handleChannel(context: Context, channel: ChannelClient.Channel, sessionId: String) {
         val app = context.applicationContext
+        // While Talk runs, the phone app is a foreground service: in the background Android slowed its audio (the
+        // crackle) and froze it after a while (the lost connection). Started here, on the callback's thread while Play
+        // services still delivers the channel: Android may refuse it once the streams and first frame have arrived.
+        // On a resume this renews its time (shortService).
+        channelsOpen.incrementAndGet()
+        WearTalkForeground.start(app)
         executor.execute {
             val client = Wearable.getChannelClient(app)
             val wakeLock = acquireWakeLock(app)
@@ -423,12 +446,23 @@ internal object WearTalkSessionManager {
             } finally {
                 runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
                 releaseWakeLock(wakeLock)
+                // No Talk came of it (or it ended): stop, unless another channel is still being set up
+                if (channelsOpen.decrementAndGet() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
             }
         }
     }
 
     fun closeActive() {
         sessions?.closeActive()
+    }
+
+    /**
+     * Renews the foreground service's time while a Talk runs (WearTalkForeground: Android 14+ gives a shortService
+     * about 3 minutes). Call it only from a WearBridgeService callback: while Play services delivers the watch's
+     * message or channel, Android lets the app start a foreground service again.
+     */
+    fun keepForeground(context: Context) {
+        if (sessions?.busy() == true) WearTalkForeground.renew(context.applicationContext)
     }
 
     private fun acquireWakeLock(app: Context): PowerManager.WakeLock? = runCatching {

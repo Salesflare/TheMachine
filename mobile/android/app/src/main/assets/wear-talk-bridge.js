@@ -18,84 +18,15 @@
   // Silent frames still sent after the reply goes quiet (a second): a pause inside a reply arrives as the pause it is,
   // so the watch's buffer only runs dry when the link is late, and then grows
   const SILENCE_TAIL_FRAMES = 25;
-  // The watch's audio arrives in bursts over Bluetooth: measured, 40 ms packets ~45 ms apart typically, ~100 ms at
-  // p95 and up to ~600 ms apart now and then. 80 ms of buffer (and skipping past 300) ran dry and spliced every few
-  // seconds. It plays out of a buffer that starts once its target is queued, and again after running dry:
-  // - running dry mid-speech (the voice back within MID_DRY_MS) raises the target by STEP_UP_MS up to MAX_MS;
-  //   CALM_SECONDS without one lowers it by STEP_DOWN_MS to MIN_MS;
-  // - a gap fades out and the next stretch fades in from the last sample played (FADE, 10 ms): no click;
-  // - only a backlog past MAX_MS + SKIP_OVER_MS (a stuck link) skips back to the target, spliced the same way.
-  const MIN_MS = 160;
-  const START_MS = 200;
-  const MAX_MS = 500;
-  const STEP_UP_MS = 100;
-  const STEP_DOWN_MS = 20;
-  const MID_DRY_MS = 800;
-  const SKIP_OVER_MS = 800;
-  const CALM_SECONDS = 20;
+  // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
+  // page's AudioWorklet); FADE matches its 10 ms fades.
+  const playoutBuffer = window.__wearTalkPlayout;
+  const msHist = window.__wearTalkHist;
+  if (!playoutBuffer || !msHist) return;
   const FADE = 160;
-
-  // The playout buffer for the watch's microphone: push() as packets arrive, pull() fills each audio callback.
-  // Exported to the page for its test (tests/test_wear_talk_bridge.mjs); it holds no speech after stop.
-  function playoutBuffer(rate, block) {
-    const samples = ms => Math.ceil((rate * ms) / 1000);
-    const cap = samples(MAX_MS + SKIP_OVER_MS) + block + rate; // room for a burst of a second past the skip line
-    const ring = new Float32Array(cap);
-    let head = 0, len = 0, playing = false, last = 0, underruns = 0, mid = 0, skips = 0, drops = 0;
-    let target = START_MS, calm = 0, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
-    function push(sample) {
-      if (len >= cap) { head = (head + 1) % cap; len--; drops++; }
-      ring[(head + len) % cap] = sample;
-      len++;
-    }
-    function pull(out) {
-      let i = 0, splice = false;
-      if (!playing && len >= samples(target) + block) {
-        if (dry < samples(MID_DRY_MS)) { mid++; target = Math.min(MAX_MS, target + STEP_UP_MS); calm = 0; }
-        playing = splice = true;
-        dry = Infinity;
-      }
-      if (playing) {
-        if (len > samples(MAX_MS + SKIP_OVER_MS) + block) { // a stuck link: back to the target, spliced
-          const drop = len - samples(target) - block;
-          head = (head + drop) % cap;
-          len -= drop;
-          splice = true;
-          skips++;
-        }
-        const take = Math.min(out.length, len);
-        const jump = splice && take ? last - ring[head] : 0; // a new stretch starts from the last sample played
-        for (; i < take; i++) {
-          const s = ring[head];
-          head = (head + 1) % cap;
-          out[i] = i < FADE ? s + jump * (1 - i / FADE) : s;
-        }
-        len -= take;
-        if (take) last = out[take - 1];
-        if (take < out.length) {
-          playing = false;
-          underruns++;
-          dry = 0;
-        } else if ((calm += take) >= rate * CALM_SECONDS && target > MIN_MS) {
-          target = Math.max(MIN_MS, target - STEP_DOWN_MS);
-          calm = 0;
-        }
-      }
-      // dry: fade from the last sample to silence, then silence until the target is queued again
-      let k = 0;
-      for (; i < out.length; i++, k++) out[i] = k < FADE ? last * (1 - k / FADE) : 0;
-      if (!playing && dry !== Infinity) dry += k;
-      last = out[out.length - 1];
-    }
-    // barge-in or mute: not a late link, so the target stays
-    function clear() { head = len = 0; playing = false; dry = Infinity; }
-    return {
-      push, pull, clear,
-      get queued() { return len; }, get target() { return target; }, get underruns() { return underruns; },
-      get midUnderruns() { return mid; }, get skips() { return skips; }, get drops() { return drops; },
-    };
-  }
-  window.__wearTalkPlayout = playoutBuffer;
+  // Where the page's AudioWorklet loads wear-talk-audio.js: WearTalkHost answers this one address on the Machine's
+  // origin from the app (the page's policy loads scripts from its own origin only)
+  const WORKLET_PATH = '/__machine-wear-talk-audio.js';
 
   // Watch (16 kHz) -> the page's rate: linear, and it runs on across packets (the first output point of a packet sits
   // between the previous packet's last sample and this one's first), so a packet edge is no step in the wave.
@@ -176,27 +107,6 @@
   window.__wearTalkResample = {upsampler, downsampler};
 
   // Audio diagnostics for the summary the Machine logs at the end (numbers only: no audio, no words).
-  // Milliseconds 0-1000 (a longer one counts as 1000), for p50/p95 without keeping every value.
-  function msHist() {
-    const c = new Uint32Array(1001);
-    let n = 0, max = 0;
-    return {
-      add(ms) {
-        const v = Math.max(0, Math.min(1000, Math.round(ms)));
-        c[v]++;
-        n++;
-        if (v > max) max = v;
-      },
-      p(q) {
-        if (!n) return 0;
-        const k = Math.ceil(q * n);
-        for (let i = 0, s = 0; i < c.length; i++) if ((s += c[i]) >= k) return i;
-        return 1000;
-      },
-      get n() { return n; },
-      get max() { return max; },
-    };
-  }
   // A ScriptProcessorNode's callbacks: their spacing, and blocks it skipped (its playbackTime jumped by more than one
   // block: the main thread came too late and that block's audio was lost, a click)
   function blockClock(rate, block) {
@@ -254,7 +164,9 @@
     return out.buffer;
   }
 
-  function createAudioBridge() {
+  // The page's two audio paths run in an AudioWorklet (wear-talk-audio.js), on the audio thread. A WebView where it
+  // doesn't load falls back to ScriptProcessorNodes on the main thread, where each late callback loses a block.
+  async function createAudioBridge() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) throw new Error('Audio is not available on this phone.');
     let ac;
@@ -266,18 +178,26 @@
     if (ac.state === 'suspended') ac.resume().catch(() => {});
 
     const rate = ac.sampleRate || TARGET_RATE;
-    // ScriptProcessorNode runs on the page's main thread: at 256 samples (16 ms) a busy phone missed callbacks and
-    // both directions crackled. About 64 ms per callback at any rate; the jitter buffer sits on top of it.
-    // (An AudioWorklet would need a script the Machine's page policy loads; this page's policy stays as it is.)
-    const procSize = rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
-    const up = playoutBuffer(rate, procSize);
+    let worklet = false;
+    try {
+      if (ac.audioWorklet && window.AudioWorkletNode) {
+        await ac.audioWorklet.addModule(new URL(WORKLET_PATH, location.origin).href);
+        worklet = true;
+      }
+    } catch (e) {
+      // the fallback below
+    }
+    // Fallback: about 64 ms per ScriptProcessorNode callback at any rate (at 16 ms a busy phone missed most of them)
+    const procSize = worklet ? 128 : rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
+    const up = worklet ? null : playoutBuffer(rate, procSize);
     const upsample = upsampler(rate);
     const t0 = performance.now();
     // Diagnostics (numbers only): what arrives from the watch, how full the buffer runs, what the callbacks do
     const upGaps = msHist(), upFill = msHist(), upClock = blockClock(rate, procSize), downClock = blockClock(rate, procSize);
     let upPackets = 0, upIn = 0, upOut = 0, upLastAt = -1, odd = 0;
     let downIn = 0, downOut = 0, downPackets = 0, downGated = 0, downPeak = 0, downClips = 0, clears = 0, downAt = -1;
-    const pushUp = s => { upOut++; up.push(s); };
+    let upNums = {}; // the worklet's buffer numbers, posted about once a second
+    let upPort = null, sentMuted = false;
 
     function pushUplinkPcm16(buffer) {
       if (!buffer || buffer.byteLength < 2) return;
@@ -288,7 +208,14 @@
       upPackets++;
       const pcm = new Int16Array(buffer, 0, Math.floor(buffer.byteLength / 2));
       upIn += pcm.length;
-      upsample(pcm, pushUp);
+      const samples = [];
+      upsample(pcm, s => samples.push(s));
+      upOut += samples.length;
+      if (upPort) {
+        upPort.postMessage(Float32Array.from(samples));
+      } else {
+        for (let i = 0; i < samples.length; i++) up.push(samples[i]);
+      }
     }
 
     const dest = ac.createMediaStreamDestination();
@@ -296,20 +223,34 @@
     zero.gain.value = 0;
     zero.connect(ac.destination);
 
-    const upNode = ac.createScriptProcessor(procSize, 1, 1);
-    upNode.onaudioprocess = ev => {
-      upClock.tick(ev.playbackTime);
-      const out = ev.outputBuffer.getChannelData(0);
-      if (!active || active.muted) {
-        up.clear();
-        up.pull(out); // fades from the last sample to silence: a mute mid-word is no click
-        return;
-      }
-      upFill.add((up.queued * 1000) / rate);
-      up.pull(out);
-    };
+    let upNode;
+    if (worklet) {
+      upNode = new AudioWorkletNode(ac, 'wear-talk-up', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1]});
+      upNode.port.onmessage = e => { if (e.data && typeof e.data === 'object') upNums = e.data; };
+      upPort = upNode.port;
+    } else {
+      upNode = ac.createScriptProcessor(procSize, 1, 1);
+      upNode.onaudioprocess = ev => {
+        upClock.tick(ev.playbackTime);
+        const out = ev.outputBuffer.getChannelData(0);
+        if (!active || active.muted) {
+          up.clear();
+          up.pull(out); // fades from the last sample to silence: a mute mid-word is no click
+          return;
+        }
+        upFill.add((up.queued * 1000) / rate);
+        up.pull(out);
+      };
+    }
     upNode.connect(dest);
     upNode.connect(zero);
+
+    // Mute on the watch or the Machine: the worklet's buffer clears and fades out (the fallback reads active.muted)
+    function mute(muted) {
+      if (!upPort || muted === sentMuted) return;
+      sentMuted = muted;
+      upPort.postMessage({muted});
+    }
 
     let downSource = null;
     let downNode = null;
@@ -340,48 +281,72 @@
       silentFrames = SILENCE_TAIL_FRAMES;
     }
 
-    function attachOutput(remoteStream) {
-      if (!remoteStream) return;
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
+    function fromReply(inp) {
+      if (!active || active.closed) return;
+      downIn += inp.length;
+      down.push(inp);
+    }
+
+    function detachOutput() {
       if (downNode) {
+        if (downNode.port) downNode.port.onmessage = null;
         try { downNode.disconnect(); } catch (e) {}
       }
       if (downSource) {
         try { downSource.disconnect(); } catch (e) {}
       }
+    }
+
+    function attachOutput(remoteStream) {
+      if (!remoteStream) return;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      detachOutput();
       resetDownlink();
       downSource = ac.createMediaStreamSource(remoteStream);
-      downNode = ac.createScriptProcessor(procSize, 1, 1);
       if (downAt < 0) downAt = performance.now();
-      downNode.onaudioprocess = ev => {
-        const lost = downClock.tick(ev.playbackTime);
-        if (!active || active.closed) return;
-        const inp = ev.inputBuffer.getChannelData(0);
-        if (lost) down.splice(inp[0]);
-        downIn += inp.length;
-        down.push(inp);
-      };
+      if (worklet) {
+        downNode = new AudioWorkletNode(ac, 'wear-talk-down', {
+          numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+          channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers',
+        });
+        downNode.port.onmessage = e => { if (e.data instanceof Float32Array) fromReply(e.data); };
+      } else {
+        downNode = ac.createScriptProcessor(procSize, 1, 1);
+        downNode.onaudioprocess = ev => {
+          const lost = downClock.tick(ev.playbackTime);
+          if (!active || active.closed) return;
+          const inp = ev.inputBuffer.getChannelData(0);
+          if (lost) down.splice(inp[0]);
+          fromReply(inp);
+        };
+      }
       downSource.connect(downNode);
       downNode.connect(zero);
     }
 
     function stop() {
-      up.clear();
+      if (up) up.clear();
+      if (upPort) upPort.onmessage = null;
       resetDownlink();
       try { upNode.disconnect(); } catch (e) {}
-      try { if (downNode) downNode.disconnect(); } catch (e) {}
-      try { if (downSource) downSource.disconnect(); } catch (e) {}
+      detachOutput();
       try { zero.disconnect(); } catch (e) {}
       try { dest.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
       try { ac.close(); } catch (e) {}
     }
 
-    // The page's part of the summary (j_): per second figures over the Talk's length
+    // The page's part of the summary (j_): per second figures over the Talk's length. j_wk first: the Machine keeps
+    // the summary's first 80 numbers.
     function stats() {
       const secs = Math.max(0.001, (performance.now() - t0) / 1000);
       const ms = s => Math.round(s * 1000);
       const dnSecs = downAt < 0 ? secs : Math.max(0.001, (performance.now() - downAt) / 1000);
+      const n = x => (Number.isFinite(x) ? x : 0);
+      const u = up
+        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
+        : upNums;
       return {
+        j_wk: worklet ? 1 : 0,
         j_secs: Math.round(secs),
         j_rate: rate,
         j_block: procSize,
@@ -391,9 +356,10 @@
         j_up_pps: Math.round((upPackets / secs) * 10) / 10,
         j_up_gap50: upGaps.p(0.5), j_up_gap95: upGaps.p(0.95), j_up_gapmax: upGaps.max,
         j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
-        j_up_fill50: upFill.p(0.5), j_up_fill95: upFill.p(0.95),
-        j_up_under: up.underruns, j_up_mid: up.midUnderruns, j_up_target: up.target,
-        j_up_skip: up.skips, j_up_drop: up.drops, j_odd: odd,
+        j_up_fill50: n(u.fill50), j_up_fill95: n(u.fill95),
+        j_up_under: n(u.under), j_up_mid: n(u.mid), j_up_target: n(u.target),
+        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_odd: odd,
+        // the fallback's callbacks only (the worklet loses none)
         j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
         j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
         // since the reply's audio was attached: in_hz near 16000 there means the feed keeps real time; gated is the
@@ -411,10 +377,11 @@
       pushUplinkPcm16,
       attachOutput,
       resetDownlink,
+      mute,
       cleared() { clears++; },
       stats,
       stop,
-      up,
+      worklet,
       sampleRate: rate,
     };
   }
@@ -575,7 +542,7 @@
 
     let audio;
     try {
-      audio = createAudioBridge();
+      audio = await createAudioBridge();
     } catch (e) {
       postJson({type: 'error', message: e && e.message ? String(e.message) : 'Audio isn’t available on this phone.'});
       return;
@@ -608,6 +575,7 @@
         if (active !== session) return;
         if (v.id) session.talkId = v.id;
         session.muted = !!v.muted;
+        audio.mute(session.muted);
         sendState(v, kind, wait);
       },
       close: v => {
@@ -691,6 +659,7 @@
       case 'mute':
         if (active && !active.closed) {
           active.muted = !!msg.muted;
+          active.audio.mute(active.muted);
           if (typeof talk !== 'undefined' && talk && typeof talkMute === 'function') {
             talkMute(talk, !!msg.muted);
           }

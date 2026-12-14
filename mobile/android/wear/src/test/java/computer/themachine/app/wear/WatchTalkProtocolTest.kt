@@ -12,6 +12,13 @@ import org.junit.Test
 
 class WatchTalkProtocolTest {
     @Test
+    fun keepMessageMatchesThePhone() {
+        // Same path and pace as the phone's WearTalkProtocol: it renews the phone's shortService (about 3 minutes)
+        assertEquals("/machine/wear/talk/keep", WatchTalkProtocol.PATH_TALK_KEEP)
+        assertEquals(120_000L, WatchTalkProtocol.KEEP_EVERY_MS)
+    }
+
+    @Test
     fun channelPathValidationMatchesPhone() {
         assertEquals("/machine/wear/talk/audio/talk_12345678", WatchTalkProtocol.talkChannelPath("talk_12345678"))
         try {
