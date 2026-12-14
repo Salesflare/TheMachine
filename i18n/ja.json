@@ -8529,6 +8529,7 @@
  "Your own addresses and numbers. They’re always you, never someone in your Graph.": "自分のアドレスと電話番号です。常に本人のもので、Graph内の別の人のものではありません。",
  "Your own sign-in address is always yours": "自分のログイン用アドレスは、常に自分のものです",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "ページ、コメント、メンション、タスク。返信、新しいページ、編集には承認が必要です。",
+ "Your phone is not connected. Open {} on it.": "スマートフォンが接続されていません。スマートフォンで{}を開いてください。",
  "Your phone’s calls": "スマートフォンの通話",
  "Your plan has no usage limit resets right now.": "現在、プランの利用上限がリセットされる予定はありません。",
  "Your plan or workspace has to allow custom MCP servers.": "プランまたはワークスペースで、カスタムMCPサーバーが許可されている必要があります。",

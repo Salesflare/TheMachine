@@ -8529,6 +8529,7 @@
  "Your own addresses and numbers. They’re always you, never someone in your Graph.": "你自己的地址和号码。它们始终属于你，不会属于Graph中的其他人。",
  "Your own sign-in address is always yours": "你自己的登录地址始终属于你",
  "Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.": "你的页面、评论、提及和任务。回复、新页面和编辑都需要你确认。",
+ "Your phone is not connected. Open {} on it.": "你的手机尚未连接。请在手机上打开{}。",
  "Your phone’s calls": "你手机的通话",
  "Your plan has no usage limit resets right now.": "你的套餐目前没有用量限制重置。",
  "Your plan or workspace has to allow custom MCP servers.": "你的套餐或工作区必须允许使用自定义MCP服务器。",
