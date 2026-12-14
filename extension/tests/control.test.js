@@ -660,6 +660,37 @@ test('another site’s frame in a process of its own gets the same checks before
   assert.deepEqual(set.find(r => r.id === Control.framesRule([]).id).condition, {tabIds: [bare], resourceTypes: ['sub_frame'], domainType: 'thirdParty'});
 });
 
+test('opening a tab waits for a worker Chrome attaches during navigation', async () => {
+  const {socket, ext} = await connected();
+  let resume, started = false;
+  const held = new Promise(resolve => { resume = resolve; });
+  const send = ext.debugger.sendCommand, update = ext.tabs.update;
+  ext.debugger.sendCommand = async (target, method, params) => {
+    if (target.sessionId && method === 'Runtime.runIfWaitingForDebugger') {
+      started = true;
+      await held;
+    }
+    return send(target, method, params);
+  };
+  ext.tabs.update = async (tabId, change) => {
+    await update(tabId, change);
+    if (change.url) ext.debugger.onEvent.fire({tabId}, 'Target.attachedToTarget',
+      {sessionId: 'worker', targetInfo: {type: 'service_worker'}, waitingForDebugger: true});
+  };
+  const url = 'https://shop.example/';
+  try {
+    const early = await call(socket, 'open', {url});
+    assert.ok(started);
+    assert.equal(early, undefined, 'no Busy error or tab data while the worker is still being set up');
+  } finally {
+    resume();
+  }
+  const reply = () => socket.of('reply').find(r => r.id === socket.next);
+  for (let i = 0; i < 50 && !reply(); i++) await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(reply()?.result?.info?.url, url);
+  assert.equal((await call(socket, 'cdp', {tab: reply().result.tab, method: 'Runtime.evaluate', params: {expression: '1'}})).error, undefined);
+});
+
 test('while a frame is set up nothing of its tab goes: no screencast frame (dropped, not kept), answer or tab update', async () => {
   const {socket, ext, tabs} = await connected();
   const tab = (await call(socket, 'open', {url: 'https://shop.example/'})).result.tab;

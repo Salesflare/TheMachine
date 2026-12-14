@@ -69,6 +69,8 @@ class Browsing(unittest.TestCase):
     """The extension unpacked in a fenced headless Chromium (tests/browser_extension_e2e.mjs), paired with a fake Machine
     on 127.0.0.1: what it asks Chrome for, the WebSocket it opens, the tabs the Machine may use, Stop."""
 
+    maxDiff = None
+
     def test_the_machine_browses_only_in_its_own_tabs_until_stop(self):
         # In a network namespace of its own where the system allows one (two public test addresses: the frame probe)
         script = ['node', str(ROOT / 'tests/browser_extension_e2e.mjs')]

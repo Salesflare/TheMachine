@@ -53,7 +53,8 @@ dashboard's page is read assembled, through `dashboardPage()` (`tests/dashboard-
 `playwright-core` directly: it runs the browser cut off from the desktop, so a clicked `mailto:` or other external
 link never opens an app on your computer (`tests/test_browser_guard.mjs` checks both). The LinkedIn reply test uses
 the same browser fence but drives tabs only through DevTools. It needs OpenSSL to make a temporary certificate for
-its loopback HTTPS fixture, which keeps the real origin and cookie checks without contacting LinkedIn.
+its loopback HTTPS fixture, which keeps the real origin and cookie checks without contacting LinkedIn. Its direct
+Chromium launch uses a mock keychain so opening the fixture doesn't ask to unlock the macOS login keychain.
 
 A browser test waits for what it expects, never a fixed time: the call the page makes
 (`waitForAction`, `callAfter` in `tests/page-calls.mjs`) or
