@@ -57,8 +57,8 @@
       </select>
     </label>
     <p id="prefer-note" class="note"></p>
-    <label id="private-box" class="check"><input id="private" type="checkbox"> Private sites</label>
-    <p id="private-note" class="note">Off: your Machine can’t open pages on this computer or your own network, like your router. It may still reach devices on your network through public names, and a site’s own saved data and background workers in your Chrome can still be read or used.</p>
+    <label id="private-box" class="check"><input id="private" type="checkbox" aria-describedby="private-note"> Let it open sites on this computer or my network</label>
+    <p id="private-note" class="note">Off: Blocks local addresses. Public web addresses may still reach your network. <a href="https://themachine.computer/help/browser#browsing-for-your-machine" target="_blank" rel="noopener">More</a></p>
     <p id="control-state" class="note" role="status"></p>
     <button id="stop" hidden>Stop</button>
     <button id="resume" hidden>Let it browse here again</button>

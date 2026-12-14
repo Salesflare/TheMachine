@@ -3,7 +3,7 @@ title: Browser history
 area: connections
 summary: The Machine for Chrome lets your Machine browse in your Chrome, and can share the pages you visit as context.
 covers: connector:browser
-code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
+code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js, extension/options.html, extension/consent.html
 site: Remove
 keywords: chrome, edge, firefox, extension, history, searches, browsing, debugging, stop
 ---
@@ -80,7 +80,6 @@ When your Machine needs a website for a task, it can use your Chrome, signed in 
 - Pages it opens aren't shared as your history. While history sharing is on, they're also taken out of your Chrome history, unless you visited them yourself too.
 - What it sees in its tabs, like a page's text, titles, messages and screenshots, goes to your Machine for the task and from there to the AI provider set up for that task, also when history sharing is off. Web addresses in browser data are shortened. That can be anything your accounts show there, like messages, health or financial details.
 - In its tabs, sites keep what you already allowed them in Chrome, like files a site may open, your camera or your location. It can't use Chrome's cookie store, pick files on your computer itself or change Chrome's settings. Its approval rules are the same as in its own browser.
-- It can't open pages on this computer or your own network, like your router or a printer. Turn on **Private sites** in the extension's settings to allow that. It may still reach devices on your network through public names, and a site's own saved data and background workers in your Chrome can still be read or used. With Private sites off, its tabs open no WebSockets.
 - It needs the extension's site access set to **On all sites** in Chrome. Limit it, and browsing turns off at once and its tabs close until you set it back.
 - It can't read or change your clipboard, also on a site you allowed to.
 - While it uses a tab, Chrome shows a bar saying The Machine for Chrome started debugging this browser. That is expected. Closing the bar stops your Machine.
@@ -90,6 +89,14 @@ When your Machine needs a website for a task, it can use your Chrome, signed in 
 - A task's steps say when it moved from one browser to the other.
 
 It works in Chrome, Edge, Brave and Arc, not in Firefox.
+
+### Sites on this computer or your network
+
+To let your Machine open pages like your router or printer settings, turn on **Let it open sites on this computer or my network** in the extension's settings.
+
+When it's off, the extension blocks local addresses. Public web addresses can still reach a device on your network. If the extension sees a reply from a local address, it closes the tab before your Machine can see the reply.
+
+Your Machine can still read data a site saved in Chrome or use code the site already set up to run in the background. With the setting off, its tabs can't open two kinds of live connections: WebSockets and WebTransport.
 
 ## Remove a browser
 
