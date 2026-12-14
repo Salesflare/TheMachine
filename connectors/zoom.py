@@ -14,7 +14,7 @@ refresh: the broker passes the new one back and it is kept here.
 
 The broker answers POST {"email", "refresh_token"} with {"access_token", "expires_in", "scopes", "refresh_token"}.
 
-Or through a Maton Zoom connection (as Stripe and Slack can), with the Maton key in a credential file:
+An existing Maton Zoom connection keeps reading with its saved credential:
     {"id": "zoom", "service": "zoom", "transport": "maton", "boundary": "work:Acme",
      "credential": "maton-zoom", "credential_variable": "MATON_ZOOM_KEY", "poll_seconds": 900}
 Maton does not grant the summaries list or past-meeting instances, so past meetings are listed and each one's latest

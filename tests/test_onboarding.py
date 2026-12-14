@@ -293,68 +293,13 @@ if args[:2] == ["pairing", "list"]:
 
     # ------------------------------------------------------------ connect
 
-    def test_slack_finds_its_ids_and_the_key_never_shows(self):
-        self.config(EXAMPLE['work-slack'])
-        answers = {'auth.test': {'ok': True, 'team_id': 'T123', 'user_id': 'U456', 'url': 'https://acme.slack.com/'},
-                   'users.info': {'ok': True, 'user': {'profile': {'email': 'alex@acme.test'}}}}
-        ui = FakeUI(secrets=['MATON_API_KEY=mk_SECRET'])
-        with mock.patch.object(onboarding.assistant().Slack, 'get', lambda self, method, params=None: answers[method]), \
-                mock.patch.object(onboarding, 'maton_connections', return_value=['conn-1']) as listed:
-            onboarding.connect(self.path, 'slack', ui, restart=False)
-        self.assertEqual(listed.call_args.args[2], 'slack')
-        self.assertNotIn('connection ID', ui.text())  # found in Maton, not asked
-        account = self.saved()['accounts'][0]
-        self.assertEqual((account['team_id'], account['user_id'], account['email'], account['slack_host'], account['connection_id']),
-                         ('T123', 'U456', 'alex@acme.test', 'acme.slack.com', 'conn-1'))
-        secret = self.data / 'maton-slack.env'
-        self.assertEqual(secret.read_text(), 'MATON_API_KEY=mk_SECRET\n')
-        self.assertEqual((self.mode(secret), self.mode(self.path)), (0o600, 0o600))
-        self.assertNotIn('mk_SECRET', ui.text())
-        self.assertTrue((self.data / 'config.json.bak').exists())
-        self.assertEqual(onboarding.missing(self.saved(), account), '')
-
-    def test_slack_with_several_workspaces_in_maton_asks_which_by_name(self):
-        self.config(EXAMPLE['work-slack'])
-        teams = {'conn-a': 'https://acme.slack.com/', 'conn-b': 'https://home.slack.com/'}
-
-        def get(slack, method, params=None):
-            if method == 'auth.test':
-                return {'ok': True, 'team_id': 'T' + slack.account['connection_id'][-1], 'user_id': 'U1', 'user': 'alex',
-                        'url': teams[slack.account['connection_id']]}
-            return {'ok': True, 'user': {'profile': {'email': 'alex@home.test'}}}
-        ui = FakeUI(answers=['2'], secrets=['mk'])
-        with mock.patch.object(onboarding.assistant().Slack, 'get', get), \
-                mock.patch.object(onboarding, 'maton_connections', return_value=['conn-a', 'conn-b']):
-            onboarding.connect(self.path, 'slack', ui, restart=False)
-        self.assertIn('acme.slack.com as alex', ui.text())
-        self.assertIn('Which Slack workspace in Maton', ui.text())
-        self.assertEqual(self.saved()['accounts'][0]['slack_host'], 'home.slack.com')
-
-    def test_maton_lists_active_connections_newest_first_and_says_when_it_cannot(self):
-        account = dict(EXAMPLE['work-slack'], credential='maton-slack', credential_variable='MATON_API_KEY')
-        onboarding.write_private(self.data / 'maton-slack.env', 'MATON_API_KEY=mk\n')
-        config = {'credentials': {'maton-slack': str(self.data / 'maton-slack.env')}}
-        body = {'connections': [{'connection_id': 'old', 'status': 'ACTIVE', 'creation_time': '2026-01-01'},
-                                {'connection_id': 'new', 'status': 'ACTIVE', 'creation_time': '2026-06-01'}, {'status': 'ACTIVE'}]}
-        seen = []
-
-        def urlopen(request, timeout):
-            seen.append(request)
-            return io.BytesIO(json.dumps(body).encode())
-        with mock.patch.object(onboarding.urllib.request, 'urlopen', urlopen):
-            self.assertEqual(onboarding.maton_connections(config, account, 'slack'), ['new', 'old'])
-        self.assertEqual(seen[0].full_url, 'https://ctrl.maton.ai/connections?app=slack&status=ACTIVE')
-        self.assertEqual(seen[0].get_header('Authorization'), 'Bearer mk')
-        with mock.patch.object(onboarding.urllib.request, 'urlopen', side_effect=OSError('down')):
-            self.assertIsNone(onboarding.maton_connections(config, account, 'slack'))
-        with mock.patch.object(onboarding.urllib.request, 'urlopen', side_effect=onboarding.urllib.error.HTTPError('u', 401, 'no', {}, None)):
-            with self.assertRaisesRegex(onboarding.SetupError, 'rejected the API key'):
-                onboarding.maton_connections(config, account, 'slack')
-        with mock.patch.object(onboarding, 'maton_connections', return_value=[]):
-            with self.assertRaisesRegex(onboarding.SetupError, 'no Slack connection'):
-                onboarding.maton_connection(config, account, FakeUI(), 'slack', 'Slack workspace')
-        with mock.patch.object(onboarding, 'maton_connections', return_value=None):
-            self.assertEqual(onboarding.maton_connection(config, account, FakeUI(answers=['typed']), 'slack', 'Slack workspace'), 'typed')
+    def test_slack_and_zoom_onboarding_send_the_owner_to_sign_in(self):
+        self.config()
+        before = self.path.read_bytes()
+        for service in ('slack', 'zoom'):
+            with self.subTest(service=service), self.assertRaisesRegex(onboarding.SetupError, 'Sign in with ' + service.title()):
+                onboarding.connect(self.path, service, FakeUI(secrets=['fixture-key']), restart=False)
+        self.assertEqual(self.path.read_bytes(), before)
 
     def test_salesflare_ids_come_from_me(self):
         self.config(EXAMPLE['work-crm'])
@@ -538,30 +483,22 @@ else: sys.stderr.write("HTTP 401"); sys.exit(1)''')
         self.assertEqual(onboarding.missing(config, config['accounts'][0]), 'SALESFLARE_GONE_KEY is not in salesflare.env')
 
     @unittest.skipUnless(PLUGINS, 'Stripe with its own key needs the connector plugin')
-    def test_stripe_can_reuse_the_maton_key_slack_already_uses(self):
-        slack = dict(EXAMPLE['work-slack'], email='alex@acme.test', credential_variable='MATON_WORK_KEY', connection_id='conn-slack', team_id='T1', user_id='U1')
+    def test_a_new_stripe_account_cannot_reuse_an_old_maton_key(self):
+        slack = dict(EXAMPLE['work-slack'], transport='maton', credential='maton-slack',
+                     credential_variable='MATON_API_KEY', connection_id='legacy-slack')
         self.config(slack)
-        onboarding.write_private(self.data / 'maton-slack.env', 'MATON_WORK_KEY=mk\n')
-        ui = FakeUI(answers=['1', 'acct_123', '1', '1'])  # Work · Acme, account, through Maton, the saved key; the connection is found
-        with mock.patch.object(onboarding.assistant().load_connector('stripe').Source, 'get', return_value={'id': 'acct_123'}), \
-                mock.patch.object(onboarding, 'maton_connections', return_value=['conn-stripe']):
+        [original] = self.saved()['accounts']
+        onboarding.write_private(self.data / 'maton-slack.env', 'MATON_API_KEY=fixture-key\n')
+        ui = FakeUI(answers=['1', 'acct_123'], secrets=['rk_fixture'])
+        with mock.patch.object(onboarding.assistant().load_connector('stripe').Source, 'get', return_value={'id': 'acct_123'}):
             onboarding.connect(self.path, 'stripe', ui, restart=False)
-        stripe = self.saved()['accounts'][1]
-        self.assertEqual({k: stripe[k] for k in ('transport', 'credential', 'credential_variable', 'connection_id', 'stripe_account', 'boundary')},
-                         {'transport': 'maton', 'credential': 'maton-slack', 'credential_variable': 'MATON_WORK_KEY',
-                          'connection_id': 'conn-stripe', 'stripe_account': 'acct_123', 'boundary': 'work:Acme'})
-        self.assertEqual((self.data / 'maton-slack.env').read_text(), 'MATON_WORK_KEY=mk\n')
-        self.assertEqual(ui.secrets, [])
-        # A new key for one of them goes to its own file; the other keeps the shared one.
-        answers = {'auth.test': {'ok': True, 'team_id': 'T1', 'user_id': 'U1'}, 'users.info': {'ok': True, 'user': {'profile': {'email': 'alex@acme.test'}}}}
-        ui = FakeUI(answers=['1', '2'], secrets=['mk2'])  # redo the Slack account, a new key
-        with mock.patch.object(onboarding.assistant().Slack, 'get', lambda self, method, params=None: answers[method]), \
-                mock.patch.object(onboarding, 'maton_connections', return_value=['conn-slack']):
-            onboarding.connect(self.path, 'slack', ui, restart=False)
-        config = self.saved()
-        self.assertEqual(config['accounts'][0]['credential'], 'work-slack')
-        self.assertEqual(Path(config['credentials']['work-slack']).read_text(), 'MATON_WORK_KEY=mk2\n')
-        self.assertEqual((self.data / 'maton-slack.env').read_text(), 'MATON_WORK_KEY=mk\n')
+        saved = self.saved()
+        old, stripe = saved['accounts']
+        self.assertEqual(old, original)
+        self.assertEqual(stripe['transport'], 'api')
+        self.assertNotIn('connection_id', stripe)
+        self.assertEqual(Path(saved['credentials'][stripe['credential']]).read_text(), 'rk_fixture\n')
+        self.assertEqual((self.data / 'maton-slack.env').read_text(), 'MATON_API_KEY=fixture-key\n')
 
     def test_a_second_company_gets_its_own_account_named_your_way(self):
         gog = self.stub('gog', '''

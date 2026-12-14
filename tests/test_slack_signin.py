@@ -1,7 +1,7 @@
 """Sign in with Slack (slack_api.py, transport broker): the owner's own Slack sign-in through the control plane's Slack app.
 Every HTTP request is faked: nothing reaches Slack, Maton or a broker. The sign-in goes to the broker only and never
 leaves this Machine; Slack itself only ever sees short-lived access tokens. A Slack account read through Maton keeps
-working as before, with no nudge; signing in with Slack anyway switches that same account over."""
+working until the owner signs in with Slack, which switches that same account over."""
 import json
 import tempfile
 import unittest
@@ -17,6 +17,7 @@ import slack_api
 import sources
 from test_connectors import FOR_ONBOARDING, Response
 import machine.main as machine_main
+from machine.app.sync import sync_slack
 import machine.sources.connectors as machine_sources_connectors
 import machine.sources.slack as machine_sources_slack
 
@@ -42,6 +43,7 @@ class SlackSignin(unittest.TestCase):
         mail_grants.put(self.config, 'slack', KEY, 'xoxe-1-first')
         slack_api._tokens.clear()
         patch.object(onboarding, '_assistant', FOR_ONBOARDING).start()
+        patch('fleet.settings', return_value={'url': 'https://cp.example/api'}).start()
         self.broker_calls, self.slack_calls, self.maton_calls = [], [], []
         self.broker_status, self.expired_once, self.team = 200, False, 'T0TEAM123'
         self.scopes = ['channels:read']
@@ -80,6 +82,8 @@ class SlackSignin(unittest.TestCase):
             body = {'ok': True, 'team_id': self.team, 'user_id': 'U0ME12345', 'team': 'Acme', 'user': 'sam', 'url': 'https://acme.slack.com/'}
         elif method == 'users.info':
             body = {'ok': True, 'user': {'id': params.get('user'), 'real_name': 'Sam Lee', 'profile': {'email': 'sam@acme.test'}}}
+        elif method == 'users.conversations':
+            body = {'ok': True, 'channels': [], 'response_metadata': {}}
         elif method == 'users.lookupByEmail':
             body = {'ok': True, 'user': {'id': 'U0ALEX1', 'real_name': 'Alex Kim', 'profile': {}}}
         elif method == 'conversations.open':
@@ -120,8 +124,11 @@ class SlackSignin(unittest.TestCase):
         self.assertEqual(self.broker_calls, [])
 
     def test_a_maton_account_keeps_reading_through_maton(self):
-        machine_sources_slack.Slack(self.config, MATON).get('auth.test')
-        self.assertEqual((self.maton_calls, self.slack_calls, self.broker_calls), (['auth.test'], [], []))
+        store = machine_main.Store(Path(self.config['database']))
+        result = sync_slack(store, self.config, MATON)
+        self.assertIsNotNone(result)
+        self.assertIn('users.conversations', self.maton_calls)
+        self.assertEqual((self.slack_calls, self.broker_calls), ([], []))
 
     def test_channel_post_uses_the_scope_on_the_grant(self):
         slack_api.broker_token(self.config, BROKER)
@@ -143,8 +150,15 @@ class SlackSignin(unittest.TestCase):
         self.assertEqual(self.maton_calls, [])
 
     def test_signing_in_switches_the_maton_account_over_keeping_its_id(self):
-        self.config['accounts'] = [dict(MATON)]
-        account = onboarding.slack_signed_in(self.config, KEY)
+        self.config['accounts'] = [{**MATON, 'poll_seconds': 900, 'exclude': ['fixture-channel']}]
+        self.config['credentials']['fleet'] = self.config['credentials']['slack-broker']
+        self.config.pop('slack_broker')
+        onboarding.save(self.path, self.config)
+        onboarding.connect_grant(self.path, 'slack', {'grant': {
+            'provider': 'slack', 'email': KEY, 'refresh_token': 'xoxe-1-first'}})
+        [account] = onboarding.load(self.path)['accounts']
+        self.assertEqual((account['poll_seconds'], account['exclude']), (900, ['fixture-channel']))
+        self.assertEqual(Path(self.config['credentials']['maton-slack']).read_text(), 'MATON_API_KEY=mk_fixture\n')
         self.assertEqual(account['id'], 'work-slack')
         self.assertEqual((account['transport'], account['team_id'], account['user_id'], account['email'], account['boundary']),
                          ('broker', 'T0TEAM123', 'U0ME12345', 'sam@acme.test', 'work:Acme'))
@@ -167,8 +181,12 @@ class SlackSignin(unittest.TestCase):
 
     def test_maton_accounts_stay_on_maton_and_new_ones_sign_in_from_add(self):
         manage = 'https://app.example.com/setup'
-        self.assertEqual(machine_sources_connectors.reconnect_help(MATON, manage), {'connect_name': 'slack'})  # no nudge: Maton's own Reconnect
-        self.assertEqual(machine_sources_connectors.reconnect_help(MATON, None), {'connect_name': 'slack'})
+        for service in ('slack', 'zoom'):
+            account = {**MATON, 'service': service}
+            for host, route in ((manage, 'hosted_signin'), (None, 'signin')):
+                help_ = machine_sources_connectors.reconnect_help(account, host)
+                self.assertEqual(help_[route], service)
+                self.assertEqual(help_['switch_signin'], 'Sign in with ' + service.title())
         self.assertEqual(machine_sources_connectors.reconnect_help(BROKER, manage)['hosted_signin'], 'slack')
         self.assertEqual(machine_sources_connectors.reconnect_help(BROKER, None), {'connect_name': 'slack', 'signin': 'slack'})
 
@@ -177,14 +195,14 @@ class SlackSignin(unittest.TestCase):
         self.assertEqual(onboarding.missing(self.config, BROKER), '')
 
     def test_add_on_a_hosted_machine_signs_in_with_slack(self):
-        """+ Add's Slack tile is Sign in with Slack on a hosted Machine too (Maton is the other way, on the account page)."""
+        """+ Add's Slack tile goes to Sign in with Slack on a hosted Machine too."""
         app = object.__new__(machine_main.App)
         app.config = {**self.config, 'manage_url': 'https://cp.example/account'}
         app.store = machine_main.Store(Path(self.config['database']))
         found = {s['name']: s for s in app.action('connect_sources', {}, owner_dashboard=True)['sources']}
         self.assertIn('slack', machine_sources_connectors.HOSTED_SIGNINS)
         self.assertEqual(found['slack'].get('hosted_signin'), 'slack')
-        self.assertFalse(found['slack'].get('broker'))  # its own tile: the dashboard offers "Or use a Maton API key" beside it
+        self.assertIsNone(found['slack']['form']['secret'])
 
 
 class SlackPace(unittest.TestCase):

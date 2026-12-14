@@ -55,7 +55,7 @@ class FormTest(unittest.TestCase):
         self.assertEqual(forms['x']['ask'], [['handle', 'Your X handle, without @']])  # its usual handle takes the default
         self.assertEqual([k for k, _ in forms['trello']['ask']], ['board'])  # the key comes with Sign in with Trello
         self.assertEqual(forms['trello']['secret'], 'Trello token')
-        self.assertEqual((forms['slack']['secret'], forms['crm']['secret']), ('Maton API key', 'Salesflare API key'))
+        self.assertEqual((forms['slack']['secret'], forms['crm']['secret']), (None, 'Salesflare API key'))
         self.assertEqual(forms['github']['ask'], [])  # its login is read from gh once signed in
         self.assertTrue(forms['whatsapp']['personal'] and forms['whatsapp']['ask'][0][0] == 'phone')
         self.assertFalse(forms['intercom']['scope'] or forms['gateway']['scope'] or forms['android']['scope'])

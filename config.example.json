@@ -15,7 +15,6 @@
     "api-token": "~/.local/share/personal-assistant/api-token",
     "owner-token": "~/.local/share/personal-assistant/owner-token",
     "gog-password": "~/.local/share/personal-assistant/gog-password",
-    "maton-slack": "~/.local/share/personal-assistant/maton.env",
     "salesflare": "~/.local/share/personal-assistant/salesflare.env"
   },
   "app_dir": "~/.openclaw/workspace/tools/personal-assistant",
@@ -121,11 +120,8 @@
     {
       "id": "work-slack",
       "service": "slack",
-      "transport": "maton",
+      "transport": "broker",
       "email": "alex@example.com",
-      "credential": "maton-slack",
-      "credential_variable": "MATON_API_KEY",
-      "connection_id": "00000000-0000-0000-0000-000000000000",
       "team_id": "T00000000",
       "user_id": "U00000000",
       "slack_host": "acme.slack.com",
