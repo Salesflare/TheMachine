@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // A meeting's notes and transcript that fail to load (The Machine restarting) load again by themselves: 2, 4, 8 and
 // 16 s later, and at once when the window gets the focus or the network is back. Only after that the dialog says it
-// couldn't load, with Try again. Once loaded, Generate notes is back. RETRY_SHOT=<dir> writes the failed dialog at
+// couldn't load, with Try again. Once loaded, Try again on notes The Machine couldn’t write is back. RETRY_SHOT=<dir> writes the failed dialog at
 // 1440x900 and 390x844 in light and dark.
 process.env.TZ='Europe/Brussels';
 const dashboard=await dashboardPage();
@@ -14,7 +14,7 @@ const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'
 const NOW=new Date('2026-12-10T12:00:00+01:00');
 const at=(h,m=0)=>{const d=new Date(NOW);d.setHours(h,m,0,0);return d.toISOString()},now=NOW.toISOString();
 const meetings=[{id:204,account_id:'cal',title:'Quarterly planning',start:at(13),end:at(15,15),all_day:false,location:'Room 4',guests:2,url:null,transcript:{by:'owner',at:now,chars:60}}];
-const notes={notes:null,transcript:{id:40,text:'Robin: Let’s plan the quarter.\nAlex: Agreed.',by:'owner',at:now,chars:60,next_offset:null,minutes:45},zoom:null,google_meet:null,writing:null};
+const notes={notes:null,transcript:{id:40,text:'Robin: Let’s plan the quarter.\nAlex: Agreed.',by:'owner',at:now,chars:60,next_offset:null,minutes:45},zoom:null,google_meet:null,writing:{status:'failed',done:0,total:1,until:null,error:'model'}};
 let failing=0,reads=0;  // failing: how many reads fail from now on (Infinity: all)
 const state=()=>({suggestions:[],promises:[],connectors:[{id:'cal',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}});
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -45,12 +45,12 @@ const step=async(page,ms,n)=>{await until(()=>reads>=n,'tried again');await idle
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  {const {context,page}=await open(1440,900);
-  // 1. Two failed reads, then it loads: the failure is never shown, and Generate notes is there
+  // 1. Two failed reads, then it loads: the failure is never shown, and Try again on the notes is there
   failing=2;reads=0;await view(page);await until(()=>reads>=1,'first read');await idle(page);
   assert.ok(!await shown(page,'#cal-v-tr-none'),'no failure line while it tries again');
   await step(page,2000,2);
   await step(page,4000,3);await until(()=>page.evaluate(()=>!!calNote.data),'loaded on the third read');
-  assert.equal(reads,3);assert.ok(await shown(page,'#cal-v-notes-gen'),'Generate notes is back');
+  assert.equal(reads,3);assert.ok(await shown(page,'#cal-v-notes-gen'),'Try again is back');
   assert.ok(!await shown(page,'[data-cal-notes-retry]'));
   await page.evaluate(()=>$('#cal-view').close());
 
@@ -60,7 +60,7 @@ try{
   assert.equal(reads,5,'one read and four tries');
   await until(()=>shown(page,'#cal-v-tr-none'),'the failure shows');
   assert.match(await page.locator('#cal-v-tr-none').innerText(),/^The transcript couldn’t load\. Try again$/);
-  assert.ok(!await shown(page,'#cal-v-notes-gen'),'no Generate notes without the data');
+  assert.ok(!await shown(page,'#cal-v-notes-gen'),'no Try again without the data');
   await new Promise(r=>setTimeout(r,2000));assert.equal(reads,5,'it stops trying by itself');
   if(process.env.RETRY_SHOT)await page.locator('#cal-view').screenshot({path:process.env.RETRY_SHOT+'/retry-failed-1440x900-light.png'});
   // Try again: it loads

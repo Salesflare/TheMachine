@@ -1,8 +1,10 @@
 """Meeting writes in the service (meeting_writer.py writes them): the queue a meeting note or a calendar change waits in,
-its worker and one run with the model (meeting_write_run), resumed after a restart; and the meeting_notes tool that reads
+its worker and one run with the model (meeting_write_run), resumed after a restart, and the scan that queues The
+Machine's own notes for every meeting whose notes or transcript arrived (meeting_notes_step); and the meeting_notes tool that reads
 and adds a meeting's Notes and Transcript. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import hashlib
+import json
 import logging
 import re
 import sqlite3
@@ -30,13 +32,13 @@ LOG = logging.getLogger('personal-assistant')
 class MeetingWritesApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
-    # ------------------------------------------------------------------ Generate notes (meeting_writer.py)
+    # ------------------------------------------------------------------ The Machine's notes of a meeting (meeting_writer.py)
     MEETING_WRITE_SECONDS = 600  # one model turn on a part of a long transcript
+    MEETING_NOTES_EVERY = 600  # how often arrived notes and transcripts are looked for
 
     def meeting_write(self, args):
-        """The owner's Generate notes on a meeting in the Calendar: queue The Machine writing its Notes from its
-        Transcript on the service, so it goes on when the dialog or the dashboard closes. Only when it has a transcript
-        and no notes. The job's view."""
+        """Try again on the Calendar, after The Machine couldn't write a meeting's notes: queue them on the service once
+        more. Only for a meeting with notes or a transcript to write from. The job's view."""
         calendars = [a['id'] for a in self.config['accounts'] if a.get('service') in CALENDAR_SERVICES]
         if not getattr(self, 'notes_model', None) and not has_model(self.config):
             raise OwnerError(i18n.t('Writing notes needs a model. Set one up in Settings, Model.'))
@@ -44,11 +46,35 @@ class MeetingWritesApp:
             event = meeting_notes.meeting(db, args.get('event_id'))
             if not event or event['account_id'] not in calendars:
                 raise OwnerError('That meeting is not there anymore')
-            meeting_writer.source(db, event['id'])  # raises when it has notes or no transcript
+            meeting_writer.source(db, event['id'])  # raises when there is nothing to write from
             db.execute('BEGIN IMMEDIATE')
             found = meeting_writer.start(db, event['id'], now())
         self.meeting_write_kick()
         return {'event_id': event['id'], 'writing': found}
+
+    def meeting_notes_step(self, every=MEETING_NOTES_EVERY):
+        """About every ten minutes: a meeting whose notes or transcript arrived (any source) gets The Machine's own
+        notes, SETTLE later so the rest of its record comes first (meeting_writer.due)."""
+        if time.monotonic() - self.__dict__.get('meeting_notes_at', -every) < every:
+            return []
+        self.meeting_notes_at = time.monotonic()
+        if not getattr(self, 'notes_model', None) and not has_model(self.config, wait=False):
+            return []
+        calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
+        try:
+            with self.store.connect() as db:
+                found = meeting_writer.due(db, dt.datetime.fromisoformat(now()), calendars)
+                if found:
+                    db.execute('BEGIN IMMEDIATE')
+                    for event_id in found:
+                        meeting_writer.start(db, event_id, now(), until=time.time() + meeting_writer.SETTLE)
+        except sqlite3.Error as error:
+            LOG.warning('meeting notes scan error=%s', type(error).__name__)
+            return []
+        if found:
+            LOG.info('meeting notes queued=%d', len(found))
+            self.meeting_write_kick()
+        return found
 
     def meeting_write_kick(self):
         """Make sure the writer runs: one thread, started when there is work and gone when there is none."""
@@ -85,45 +111,102 @@ class MeetingWritesApp:
                 with self.store.connect() as db:
                     meeting_writer.mark(db, event_id, now(), status='failed', error='failed')
 
-    def meeting_write_model(self, prompt):
+    def meeting_write_model(self, prompt, usage=None):
         """One turn on the owner's model for notes: the cheaper background model when there is one."""
         swap = background_model(self.config)
         import help_chat
         import model_service
         try:
-            return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS)
+            return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS, usage=usage)
         except help_chat.Unavailable:
             raise OSError from None
 
+    def meeting_write_context(self, event_id):
+        """What the notes read next to what was said (meeting_writer.context): the people as the Graph knows them, the
+        earlier meetings with them and the open promises and to-dos (as a briefing reads them), and the files emailed
+        around the meeting and the owner's documents that fit it, under the owner's rules, on the meeting's side only."""
+        import attachment_passages
+        import graph
+        import meeting_prep
+        import passages
+        import person_summary
+        from machine.sources.calendar import calendar_owned
+        from machine.store.review import CARD_OPEN
+        sides = {a['id']: graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
+        with self.store.connect() as db:
+            event = meeting_notes.meeting(db, event_id)
+            if not event:
+                return {}
+            meta = json.loads(event['metadata'] or '{}')
+            emails, domains = self.meeting_prep_owner(db)
+            side = sides.get(event['account_id'])
+            accounts = sorted(a for a in sides if sides[a] == side)
+            people = meeting_writer.participants(db, meta, emails, domains, graph.resolve)
+            start = meeting_notes.stamp(event['occurred_at'])
+            prep = {'id': event['id'], 'account_id': event['account_id'], 'key': '', 'title': ' '.join(str(event['title'] or '').split())[:200],
+                    'body': str(event['body'] or ''), 'start': start, 'meta': meta,
+                    'guests': meeting_prep.outside_guests(meta, emails, domains)[:meeting_prep.GUESTS]}
+            if not prep['guests']:
+                prep = {**prep, 'team': meeting_prep.colleagues(meta, emails, domains)}
+            evidence = meeting_prep.evidence(db, prep, side, sides, emails, domains, start, CARD_OPEN, calendar_owned, graph.resolve,
+                                             person_summary.prep_lines, graph.excerpt) if start and (prep['guests'] or prep.get('team')) else {}
+            nodes = [p['node'] for p in people if p.get('node')]
+            mails = meeting_writer.file_emails(db, event, nodes, accounts)
+            words = ' '.join([prep['title'], *dict.fromkeys(p['organization'] for p in people if p.get('organization'))])
+            docs = meeting_writer.documents(db, event, nodes, accounts, words)
+            names = meeting_writer.known_names(db, nodes)
+            owner = self.owner_full_name()
+        rows = {r['id']: r for r in self.store.events(accounts, event_ids=[*mails, *docs], kinds=[*attachment_passages.KINDS, *passages.KINDS])} if accounts and (mails or docs) else {}
+        with self.store.connect() as db:
+            if mails:  # an email's files under the email's own rules (an exclusion, a private thread, the other side's thread)
+                parts = [{'event_id': i, 'text': ''} for i in mails if i in rows]
+                kept = {p['event_id'] for p in attachment_passages.allowed(db, self.config, rows, parts, side)}
+                rows = {i: r for i, r in rows.items() if i in kept or i in docs}
+            found = meeting_writer.files(db, [i for i in mails if i in rows], rows, [a.get('title') for a in meta.get('attachments') or [] if isinstance(a, dict)],
+                                         [i for i in docs if i in rows])
+        return meeting_writer.context(people, evidence, found, owner, names)
+
     def meeting_write_run(self, event_id):
-        """Write one meeting's notes: its transcript in parts when it is long, then the notes, saved by The Machine
-        unless notes came in meanwhile. Waits (status waiting, until) while a usage limit holds."""
+        """Write one meeting's notes, The Machine's own, with context: its transcript in parts when it is long, then the
+        notes in one turn, saved next to the owner's and the app's. Waits (status waiting, until) while a usage limit
+        holds. Logs what the turns used."""
         stand_in = getattr(self, 'notes_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
-        run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
+        used = []
+        run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else (lambda prompt: self.meeting_write_model(prompt, used))
         parts_done = getattr(self, '_meeting_write_parts', None)
         if parts_done is None:
             parts_done = self._meeting_write_parts = {}
         with self.store.connect() as db:
             try:
-                meeting, text, minutes = meeting_writer.source(db, event_id)
-            except ValueError:  # notes came in, or the transcript or the meeting went: nothing to write
+                meeting, text, minutes, app_notes = meeting_writer.source(db, event_id)
+            except ValueError:  # the notes, the transcript or the meeting went: nothing to write
                 meeting_writer.finish(db, event_id)
                 parts_done.pop(event_id, None)
                 return
-            pieces = meeting_writer.chunks(text)
+            pieces = meeting_writer.chunks(text) if text else []
             total = len(pieces) + 1 if len(pieces) > 1 else 1
-            if meeting.get('via') in meeting_notes.OWN_RECORDINGS:  # the owner recorded it: a step nobody took is theirs
+            own = meeting.get('via') in meeting_notes.OWN_RECORDINGS
+            if own:  # the owner recorded it: a step nobody took is theirs
                 meeting['recorded_by'] = owner_name.full_name(self.config, db)
             meeting_writer.mark(db, event_id, now(), status='running', total=total, until=None, error=None)
+        try:
+            context = self.meeting_write_context(event_id)
+        except (sqlite3.Error, OSError, ValueError, TypeError, KeyError) as error:  # notes without context beat none
+            LOG.warning('meeting notes context error=%s', type(error).__name__)
+            context = {}
+        meeting['people'] = bool(context.get('people'))
         lang = locale_prefs.language_of(self.config)
         notes_of = parts_done.setdefault(event_id, [])
+        sent = []
 
         def turn(prompt):
-            paused = self.background_pause(owner=True)
+            # Background work, within the budget; the owner's own recording is theirs, waited on like a Help turn
+            paused = self.background_pause(owner=True) if own else self.background_pause(job='meeting-notes')
             if paused:
                 with self.store.connect() as db:
                     meeting_writer.mark(db, event_id, now(), status='waiting', until=float(paused.get('until') or time.time() + 900))
                 return None
+            sent.append(len(prompt))
             try:
                 return run(prompt)
             except OSError:
@@ -145,28 +228,32 @@ class MeetingWritesApp:
                 notes_of.append(meeting_writer.clean_notes(answer)[:meeting_writer.PART_CHARS * 2])
                 with self.store.connect() as db:
                     meeting_writer.mark(db, event_id, now(), done=len(notes_of))
-            prompt = meeting_writer.notes_prompt(meeting, minutes, '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), lang, True)
+            body, from_parts = '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), True
         else:
-            prompt = meeting_writer.notes_prompt(meeting, minutes, text, lang)
-        answer = turn(prompt)
+            body, from_parts = text, False
+        answer = turn(meeting_writer.notes_prompt(meeting, minutes, body, lang, from_parts, context, app_notes))
         if answer is None:
             return
-        notes = meeting_writer.clean_notes(answer)
+        files = context.get('files') or []
+        notes = meeting_writer.written(answer, files)
         with self.store.connect() as db:
             if not notes:
                 meeting_writer.mark(db, event_id, now(), status='failed', error='empty')
                 return
             db.execute('BEGIN IMMEDIATE')
             parts_done.pop(event_id, None)
-            if meeting_writer.has_notes(meeting_notes.read(db, event_id, 0, 1)):  # never over notes that came in meanwhile
-                meeting_writer.finish(db, event_id)
-                LOG.info('meeting notes written but notes came in meanwhile; dropped')
-                return
-            _, write = meeting_notes.plan(db, event_id, notes, 'machine', now(), field='notes', written_from='transcript')
+            write = meeting_notes.plan_ours(db, event_id, notes, now(), 'transcript' if text else 'notes',
+                                            {'checked': [f['name'] for f in files]} if files else None)
             saved = self.store.save_meeting_notes(db, write) if write else {}
             meeting_writer.finish(db, event_id)
-        LOG.info('meeting notes written parts=%d', len(pieces))
-        if meeting.get('via') in meeting_notes.OWN_RECORDINGS and saved.get('notes_id'):  # where to find them (machine/app/wear.py)
+        tokens_in = sum(u.get('input', 0) for u in used) or sum(sent) // 4  # a turn that doesn't say: about 4 characters a token
+        tokens_out = sum(u.get('output', 0) for u in used)
+        got = meeting_writer.details(answer)
+        LOG.info('meeting notes written parts=%d from=%s type=%s files=%d checks=%d people=%d earlier=%d names_fixed=%d names_likely=%d '
+                 'speakers=%d learned=%d tokens_in=%d tokens_out=%d counted=%s',
+                 len(pieces), 'transcript' if text else 'notes', got['type'], len(files), meeting_writer.checked(notes), len(context.get('people') or ()),
+                 len(context.get('earlier') or ()), got['fixed'], got['likely'], got['speakers'], got['learned'], tokens_in, tokens_out, bool(used))
+        if own and saved.get('notes_id'):  # where to find them (machine/app/wear.py)
             self.wear_notes_ready(saved['notes_id'], i18n.t('Notes from {}', notify.clip(meeting['title'] or i18n.t('Meeting'), 70)))
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
@@ -211,7 +298,7 @@ class MeetingWritesApp:
                 except (TypeError, ValueError):
                     raise ValueError('offset is a number') from None
                 found = meeting_notes.read(db, event['id'], offset, limit, args.get('field') or None)
-                if owner_dashboard and not args.get('field'):  # the Calendar: Generate notes, while it writes (meeting_writer.py)
+                if owner_dashboard and not args.get('field'):  # the Calendar: The Machine's notes, while it writes (meeting_writer.py)
                     found['writing'] = meeting_writer.view(db, event['id'])
                 return found
             field = args.get('field') or 'notes'

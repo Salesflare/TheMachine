@@ -312,8 +312,8 @@ class WearBackendTest(unittest.TestCase):
             found = meeting_notes.read(db, hiring_id, 0, meeting_notes.MAX_CHARS)
         self.assertIn('[00:00] Segment 1 about hiring.', found['transcript']['text'])
         self.assertIn('[00:02] Segment 2 about hiring.', found['transcript']['text'])
-        self.assertEqual(found['notes']['text'], NOTES)
-        self.assertEqual((found['notes']['by'], found['notes']['written_from']), ('machine', 'transcript'))
+        self.assertEqual(found['machine']['notes']['text'], NOTES)
+        self.assertEqual((found['machine']['notes']['by'], found['machine']['notes']['written_from']), ('machine', 'transcript'))
 
     def test_unmatched_meeting_recording_and_restart_segments_still_save_notes_and_transcript(self):
         self.app.notes_model = lambda config, prompt: NOTES
@@ -352,7 +352,7 @@ class WearBackendTest(unittest.TestCase):
                                          'segments': [{'seq': 0, 'text': 'I will research it. You should do that.', 'seconds': 30.0}]})
         self.app._wear_notes_thread.join(10)
         self.assertIn('Alex Kim recorded this meeting and was in it', prompts[0])
-        self.assertIn('**Alex Kim** first, never "Unassigned"', prompts[0])
+        self.assertIn('"Alex Kim" as its who, never "Unassigned"', prompts[0])
         with self.store.connect() as db:
             notes = db.execute("SELECT id,version,analyzed_version FROM events WHERE source_id='wear:sess_ready123:notes'").fetchone()
             card = db.execute('SELECT * FROM suggestions').fetchone()
@@ -392,7 +392,7 @@ class WearBackendTest(unittest.TestCase):
                                 ('sess_pricing1', '2026-12-07T11:05:00+00:00', '2026-12-07T11:40:00+00:00')):
             self.assertTrue(self.act('wear_meeting_finish', {'session_id': sid, 'started_at': start, 'ended_at': end, 'segments': segments})['matched'])
             self.app._meeting_write_thread and self.app._meeting_write_thread.join(10)
-        self.assertTrue(all('**Alex Kim** first' in p for p in prompts) and len(prompts) == 2)
+        self.assertTrue(all('"Alex Kim" as its who' in p for p in prompts) and len(prompts) == 2)
         with self.store.connect() as db:
             notes = {r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE kind='meeting.notes'")}
             cards = {r['id']: r for r in db.execute('SELECT * FROM suggestions')}
@@ -400,11 +400,11 @@ class WearBackendTest(unittest.TestCase):
         self.assertEqual(via, 'wear')
         self.assertEqual(len(cards), 2)
         # Hiring sync's notes joined its open to-do quietly, as the same meeting's record
-        self.assertIn(notes[f"notes:{ids['ev1']}"], json.loads(cards[early['id']]['event_ids']))
+        self.assertIn(notes[f"machine-notes:{ids['ev1']}"], json.loads(cards[early['id']]['event_ids']))
         self.assertEqual(cards[early['id']]['title'], 'Post the backend job')
         # Pricing review had none: a to-do of its own that opens them
         own = next(c for i, c in cards.items() if i != early['id'])
-        self.assertEqual((own['title'], json.loads(own['event_ids'])), ('Notes from Pricing review', [notes[f"notes:{ids['ev2']}"]]))
+        self.assertEqual((own['title'], json.loads(own['event_ids'])), ('Notes from Pricing review', [notes[f"machine-notes:{ids['ev2']}"]]))
 
     def test_a_desktop_recording_lands_as_a_watch_one_on_the_meeting_it_was_offered_for(self):
         self.store.commit_page('cal', {}, [
@@ -431,8 +431,8 @@ class WearBackendTest(unittest.TestCase):
             found = meeting_notes.read(db, ids['two'], 0, meeting_notes.MAX_CHARS)
             card = db.execute('SELECT title FROM suggestions').fetchone()
             unmatched = db.execute("SELECT metadata FROM events WHERE source_id='desktop:sess_bad0001:transcript'").fetchone()
-        self.assertEqual((found['transcript']['via'], found['notes']['text']), ('desktop', NOTES))
-        self.assertTrue(any('**Alex Kim** first' in p for p in prompts))  # the owner recorded it: a step nobody took is theirs
+        self.assertEqual((found['transcript']['via'], found['machine']['notes']['text']), ('desktop', NOTES))
+        self.assertTrue(any('"Alex Kim" as its who' in p for p in prompts))  # the owner recorded it: a step nobody took is theirs
         self.assertEqual(card['title'], 'Notes from Review')
         self.assertEqual(json.loads(unmatched['metadata'])['via'], 'desktop')
         # The phone app's recording is kept as the phone's; anything else in via is the watch, as before
@@ -451,7 +451,7 @@ class WearBackendTest(unittest.TestCase):
         self.assertIn('"Unassigned" when nobody took it', plain)
         nameless = meeting_writer.part_prompt({'title': 'Sync', 'start': '2026-12-07', 'recorded_by': ''}, 30, 'text', 1, 2, 'en')
         self.assertIn('The owner recorded this meeting and was in it', nameless)
-        self.assertIn('**Me** first', nameless)
+        self.assertIn('"Me" as its who', nameless)
         self.assertEqual(meeting_writer.summary('## Summary\nWe met.\n\n## Decisions\n- None'), 'We met.')
 
     def test_meeting_chunk_validation_and_http_upload_headers(self):

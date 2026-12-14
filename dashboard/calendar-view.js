@@ -403,7 +403,7 @@ const calWriting=d=>['queued','running','waiting'].includes(d?.writing?.status);
 let calNotesTimer=0;
 function calNotesPoll(){clearTimeout(calNotesTimer);const n=calNote;if(!calWriting(n?.data))return;
  calNotesTimer=setTimeout(async()=>{if(calNote!==n||!$('#cal-view').open)return;let d=null;try{d=await request('api/meeting-notes?event='+encodeURIComponent(n.m.id))}catch{}
-  if(calNote!==n)return;if(d){const had=!!n.data.notes;n.data=d;if(d.notes&&!had){calNotesMark(n.m,calNotesMarks(d));toast('Notes written.')}if(!n.editing.notes){calNotesShow();calNotesFit()}}calNotesPoll()},3000)}
+  if(calNote!==n)return;if(d){const had=!!n.data.machine;n.data=d;if(d.machine&&!had){calNotesMark(n.m,calNotesMarks(d));toast('Notes written.')}if(!n.editing.notes){calNotesShow();calNotesFit()}}calNotesPoll()},3000)}
 // A transcript reads as it was written, line by line; notes are Markdown
 // The meeting apps' blocks under Notes and Transcript: CAL_APPS (shell-page-head.js)
 const calNotesHtml=(f,text)=>f==='tr'?esc(text):chatMarkdown(text);
@@ -413,18 +413,18 @@ function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
   const body=q('body');body.hidden=!added||editing;body.classList.remove('all','cut');body.classList.toggle('plain',f==='tr');body.innerHTML=added&&!editing?calNotesHtml(f,added.text):'';q('more').hidden=true;
   // The meeting app's (Zoom, Google Meet, Teams) under the owner's own and its buttons; alone, above Add
   const nact=q('in').querySelector('.cal-v-nact');let after=nact,app=null;
-  for(const [k,api] of CAL_APPS){const x=d?.[api]?.[c.api],z=q(k),zb=q(k+'-body');app=app||x;if(added){after.after(z);after=z}else nact.before(z);
+  for(const [k,api] of f==='notes'?[...CAL_APPS,CAL_OURS]:CAL_APPS){const x=d?.[api]?.[c.api],z=q(k),zb=q(k+'-body');app=app||x;if(added){after.after(z);after=z}else nact.before(z);
    z.hidden=!x||editing;zb.classList.remove('all','cut');zb.classList.toggle('plain',f==='tr');zb.innerHTML=x&&!editing?calNotesHtml(f,x.text):'';q(k+'-more').hidden=true;
    const zl=q(k+'-open'),url=x?.url||d?.[api]?.url;zl.hidden=!url;if(url)Object.assign(zl,{href:url,target:'_blank',rel:'noopener'})}
   const none=q('none');none.hidden=editing||!!added||!!app||!(ready||n?.failed);none.textContent=t(n?.failed?c.failed:c.empty);if(n?.failed)none.insertAdjacentHTML('beforeend',` <button type="button" class="cal-v-retry" data-cal-notes-retry>${esc(t('Try again'))}</button>`);
   // Notes only linked in their app's mail (a Zoom meeting the owner joined): where they are, in place of No notes yet
   else if(f==='notes'&&d?.notes_link)setHTML(none,html`<a class="cal-v-link" href="${safeHref(d.notes_link.url)}" target="_blank" rel="noopener noreferrer">${t('Notes in Zoom ↗')}</a>`);
-  // Generate notes: a transcript and no notes at all (the owner's or the meeting app's). It runs on The Machine, so the
-  // line says how it goes when the dialog opens again (meeting_writer.py)
-  if(f==='notes'){const w=d?.writing,busy=calWriting(d),can=ready&&!added&&!app&&!editing&&!!(d.transcript||CAL_APPS.some(([,api])=>d[api]?.transcript));
-   q('gen').hidden=!can||busy;const wl=q('writing');wl.hidden=!can||!w;wl.classList.toggle('busy',busy);
-   wl.textContent=!w?'':busy?t(w.status==='waiting'?'Writing notes once your usage limit resets.':'Writing notes…'):t('Couldn’t write the notes. Try again.');
-   if(can&&w)none.hidden=true}
+  // The Machine writes its own notes of every meeting with notes or a transcript, by itself (meeting_writer.py): the line
+  // says how that goes, and Try again shows only when it couldn't
+  if(f==='notes'){const w=d?.writing,busy=calWriting(d),can=ready&&!editing&&!!w;
+   q('gen').hidden=!can||busy;const wl=q('writing');wl.hidden=!can;wl.classList.toggle('busy',busy);
+   wl.textContent=!can?'':busy?t(w.status==='waiting'&&w.error!=='settle'?'Writing notes once your usage limit resets.':'Writing notes…'):t('Couldn’t write the notes.');
+   if(can)none.hidden=true}
   q('form').hidden=!editing;
   for(const [id,on] of [['add',ready&&!added&&!editing],['edit',!!added&&!editing],['remove',!!added&&!editing],['save',editing],['file',ready&&!added&&!editing||editing],['cancel',editing]])q(id).hidden=!on;
   const rm=q('remove');rm.classList.remove('sure');rm.textContent=t('Remove');

@@ -51,7 +51,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
 const errors=[];let browser;
 const open=async(width,height,scheme='dark')=>{const mobile=width<600;
- const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
+ const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:Number(process.env.MEETING_SHOT_SCALE||1),isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
  await context.clock.setFixedTime(NOW);
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
@@ -139,51 +139,69 @@ try{
   await fits(page);
   if(process.env.MEETING_SHOT)for(const scheme of ['dark','light']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(300);await page.screenshot({path:`${process.env.MEETING_SHOT}/meeting-1440x900-${scheme}-meet.png`})}
   await context.close()}
- // Generate notes: only on a meeting with a transcript and no notes. It runs on The Machine: the dialog says it writes,
- // shows it again when opened later, and shows the notes when they are there, marked as The Machine's
+ // The Machine's own notes: written by themselves once a meeting's notes or transcript arrive (meeting_writer.py). The
+ // dialog says it writes, also when opened later, then shows them next to the others as "The Machine, with context";
+ // Try again only when it couldn't
+ const ours='## Summary\n\nThe plan for next quarter is set.\n\n## Decisions\n\n- Two hires in Q1\n\n## Action items\n\n- **Dana**: send the budget by Friday\n\n## Checked against the deck\n\n- The call put the budget at 1.2M; the deck says 1.4M. (Q4 plan.pptx)\n\nChecked: Q4 plan.pptx.';
  {const {context,page}=await open(1440,900,'light');
-  for(const id of [201,202,203]){await view(page,id);assert.ok(!await shown(page,'#cal-v-notes-gen'),'no Generate notes on meeting '+id);await page.keyboard.press('Escape')}
+  for(const id of [201,202,203]){await view(page,id);assert.ok(!await shown(page,'#cal-v-notes-gen'),'no Try again on meeting '+id);assert.ok(!await shown(page,'#cal-v-notes-writing'));await page.keyboard.press('Escape')}
+  // Just arrived: it waits a little for the rest of the record, and already says it writes
+  owned[204].writing={status:'waiting',done:0,total:0,until:NOW.getTime()/1000+900,error:'settle'};
   await view(page,204);
-  assert.ok(await shown(page,'#cal-v-notes-gen'));assert.equal(await page.locator('#cal-v-notes-gen').textContent(),'Generate notes');
-  assert.ok(await shown(page,'#cal-v-notes-add'));assert.ok(await shown(page,'#cal-v-notes-file'));
-  assert.equal(await page.locator('#cal-v-tr-h').textContent(),'Transcript · 2h 15m');
-  await fits(page);
-  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/generate-1440x900-light-ready.png`});
-  await page.locator('#cal-v-notes-gen').click();
-  await page.waitForFunction(()=>!$('#cal-v-notes-writing').hidden);
-  assert.deepEqual(posts.at(-1),{action:'meeting_notes_write',event_id:204});
   assert.equal(await page.locator('#cal-v-notes-writing').textContent(),'Writing notes…');
   assert.ok(!await shown(page,'#cal-v-notes-gen'));assert.ok(!await shown(page,'#cal-v-notes-none'));
-  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/generate-1440x900-light-writing.png`});
-  // Closed and opened again: it still says so (the service writes on)
+  assert.ok(await shown(page,'#cal-v-notes-add'));
+  assert.equal(await page.locator('#cal-v-tr-h').textContent(),'Transcript · 2h 15m');
+  await fits(page);
+  // Closed and opened again while it writes: it still says so (the service writes on)
+  owned[204].writing={status:'running',done:1,total:4,until:null,error:null};
   await page.keyboard.press('Escape');await view(page,204);
   assert.equal(await page.locator('#cal-v-notes-writing').textContent(),'Writing notes…');
   // A usage limit: it says it waits for it
   owned[204].writing={status:'waiting',done:2,total:4,until:NOW.getTime()/1000+3600,error:null};
   await page.waitForFunction(()=>/usage limit/.test($('#cal-v-notes-writing').textContent),null,{timeout:8000});
-  // Done: the notes show, marked as written by The Machine, and Generate is gone
-  owned[204].writing=null;owned[204].notes={id:41,text:'## Summary\n\nThe plan for next quarter is set.\n\n## Decisions\n\n- Two hires in Q1\n\n## Action items\n\n- **Dana**: send the budget by Friday',
-   by:'machine',written_from:'transcript',at:now,chars:110,next_offset:null};
-  await page.waitForFunction(()=>!$('#cal-v-notes-body').hidden,null,{timeout:8000});
-  assert.match(await page.locator('#cal-v-notes-by').textContent(),/^Written by The Machine · /);
-  assert.match(await page.locator('#cal-v-notes-body').textContent(),/send the budget by Friday/);
+  // Done: they show as The Machine's, with context, next to the owner's own field, which stays empty
+  owned[204].writing=null;owned[204].machine={notes:{id:41,text:ours,by:'machine',written_from:'transcript',at:now,chars:ours.length,next_offset:null},transcript:null,url:null};
+  await page.waitForFunction(()=>!$('#cal-v-notes-machine').hidden,null,{timeout:8000});
+  assert.equal(await page.locator('#cal-v-notes-machine .cal-v-from').textContent(),'The Machine, with context');
+  assert.match(await page.locator('#cal-v-notes-machine-body').textContent(),/send the budget by Friday/);
+  assert.match(await page.locator('#cal-v-notes-machine-body').textContent(),/the deck says 1\.4M/);
+  assert.ok(!await shown(page,'#cal-v-notes-body'));assert.ok(await shown(page,'#cal-v-notes-add'));
   assert.ok(!await shown(page,'#cal-v-notes-gen'));assert.ok(!await shown(page,'#cal-v-notes-writing'));
   assert.match(await page.locator('#toast').textContent(),/Notes written\./);
   await fits(page);
-  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/generate-1440x900-light-done.png`});
-  // It failed: it says so, and Generate notes is there again
-  owned[204].notes=null;owned[204].writing={status:'failed',done:0,total:1,until:null,error:'model'};
+  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/ours-1440x900-light-done.png`});
+  // It failed: it says so, with Try again, which asks the service to write them again
+  owned[204].machine=null;owned[204].writing={status:'failed',done:0,total:1,until:null,error:'model'};
   await page.keyboard.press('Escape');await view(page,204);
-  assert.equal(await page.locator('#cal-v-notes-writing').textContent(),'Couldn’t write the notes. Try again.');assert.ok(await shown(page,'#cal-v-notes-gen'));
+  assert.equal(await page.locator('#cal-v-notes-writing').textContent(),'Couldn’t write the notes.');
+  assert.equal(await page.locator('#cal-v-notes-gen').textContent(),'Try again');
+  await page.locator('#cal-v-notes-gen').click();
+  await page.waitForFunction(()=>$('#cal-v-notes-writing').textContent==='Writing notes…');
+  assert.deepEqual(posts.at(-1),{action:'meeting_notes_write',event_id:204});
+  assert.ok(!await shown(page,'#cal-v-notes-gen'));
   owned[204].writing=null;
   await context.close()}
- for(const [w,h,scheme] of [[1440,900,'dark'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]){const {context,page}=await open(w,h,scheme);
+ for(const [w,h,scheme] of [[1440,900,'light'],[1440,900,'dark'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]){const {context,page}=await open(w,h,scheme);
   owned[204].writing={status:'running',done:1,total:4,until:null,error:null};
   await view(page,204);await fits(page);
-  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/generate-${w}x${h}-${scheme}-writing.png`});
-  owned[204].writing=null;await page.keyboard.press('Escape');await view(page,204);await fits(page);
-  assert.ok(await shown(page,'#cal-v-notes-gen'));
-  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/generate-${w}x${h}-${scheme}-ready.png`});
+  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/ours-${w}x${h}-${scheme}-writing.png`});
+  owned[204].writing=null;owned[204].machine={notes:{id:41,text:ours,by:'machine',written_from:'transcript',at:now,chars:ours.length,next_offset:null},transcript:null,url:null};
+  await page.keyboard.press('Escape');await view(page,204);await fits(page);
+  assert.ok(await shown(page,'#cal-v-notes-machine'));assert.ok(!await shown(page,'#cal-v-notes-gen'));
+  if(process.env.MEETING_SHOT)await page.screenshot({path:`${process.env.MEETING_SHOT}/ours-${w}x${h}-${scheme}-done.png`});
+  owned[204].machine=null;
+  // Next to the owner's notes and Zoom's: under them, lined up with them
+  owned[201].machine={notes:{id:42,text:ours,by:'machine',written_from:'transcript',at:now,chars:ours.length,next_offset:null},transcript:null,url:null};
+  await page.keyboard.press('Escape');await view(page,201);await fits(page);
+  const left=await page.evaluate(()=>['#cal-v-notes-body','#cal-v-notes-zoom .cal-v-from','#cal-v-notes-zoom-body','#cal-v-notes-machine .cal-v-from','#cal-v-notes-machine-body']
+   .map(s=>[s,Math.round($(s).getBoundingClientRect().left*3)/3]));
+  const order=await page.evaluate(()=>[...$('#cal-v-notes-in').children].filter(x=>!x.hidden&&x.classList.contains('cal-v-src')).map(x=>x.id));
+  assert.deepEqual(order,['cal-v-notes-zoom','cal-v-notes-machine']);
+  assert.ok(Math.max(...left.map(x=>x[1]))-Math.min(...left.map(x=>x[1]))<=1,JSON.stringify(left));
+  if(process.env.MEETING_SHOT){await page.locator('#cal-v-notes-machine').scrollIntoViewIfNeeded();
+   await page.screenshot({path:`${process.env.MEETING_SHOT}/ours-${w}x${h}-${scheme}-next-to-zoom.png`});console.log(w,scheme,JSON.stringify(left))}
+  owned[201].machine=null;
   await context.close()}
  for(const [w,h] of [[1440,700],[390,844]])for(const scheme of ['dark','light']){const {context,page}=await open(w,h,scheme);
   owned[201].transcript={id:10,text:turns,by:'machine',at:now,chars:turns.length,next_offset:null,minutes:123};owned[201].notes={...notes201};

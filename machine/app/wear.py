@@ -354,8 +354,7 @@ class WearApp:
                 if write:
                     saved.update(self.store.save_meeting_notes(db, write))
                 writing = False
-                if not meeting_writer.has_notes(meeting_notes.read(db, event['id'], 0, 1)) and (
-                        getattr(self, 'notes_model', None) or has_model(self.config, wait=False)):
+                if getattr(self, 'notes_model', None) or has_model(self.config, wait=False):  # The Machine's own notes, next to any others
                     meeting_writer.start(db, event['id'], stamp)
                     writing = True
                 title = event['title'] or i18n.t('Meeting')
@@ -417,7 +416,7 @@ class WearApp:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), lang, True)
             else:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, transcript, lang)
-            notes = meeting_writer.clean_notes(run(prompt))
+            notes = meeting_writer.written(run(prompt))
         except Exception as error:  # noqa: BLE001 - transcript is already saved
             LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
             return

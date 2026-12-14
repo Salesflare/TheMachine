@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A meeting opens in the Calendar's own details wherever it is: a row on a person's timeline, a result in Events, a
-// to-do's source, a "Read" link. Those details have its Notes and Transcript (and Generate notes), never the raw
+// to-do's source, a "Read" link. Those details have its Notes (The Machine's too) and Transcript, never the raw
 // "Original" with a lowercase "calendar" heading and a list of addresses; the invite itself is one tap away under
 // Original invite. A timeline row says when the meeting has notes or a transcript. Nothing is wider than the screen.
 // MEETING_OPEN_SHOT=<dir> writes the timeline and the opened meeting at 1440x900 and 390x844, light and dark.
