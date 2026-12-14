@@ -102,7 +102,7 @@ TEAM_INBOX_RULE = ('Mail to {}, an address the owner marked as the team\'s: othe
 
 # Who an Intercom conversation is assigned to, for the review (Store.intercom_assignments): a teammate's is context only.
 INTERCOM_ASSIGNED = {'owner': 'Assigned to the owner in Intercom', 'nobody': 'Not assigned to anyone in Intercom yet',
-                     'team': 'In a team inbox in Intercom, no one assigned yet',
+                     'team': 'In a team inbox in Intercom, no one assigned yet: the team picks it up (Whose it is)',
                      'unknown': 'Assigned to someone in Intercom; whether that is the owner isn\'t known yet'}
 
 
@@ -336,13 +336,14 @@ OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kind
 
 
 def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief=False, owner_in_thread=False, team_inbox=None, assigned=None,
-                passage=None, owner_ids=()):
+                passage=None, owner_ids=(), later=None):
     """What a reviewer needs from a signal, without sync bookkeeping. brief: bulk mail as a title line (bulk_kind).
     owner_ids: the owner's Slack user ids; a message they sent says so (owner_wrote, by own_message), so a chat's title
     (the other side's name) never reads as its sender (the review prompt's OWNER_WROTE).
     team_inbox: the team address it only went to (team_only). assigned: who an Intercom conversation is assigned to
     (intercom_assignment). passage: where a search by meaning matched in a long body (embeddings.Hit.start): a body
-    that doesn't fit is shown from there instead of from its start (body_matched, with body_offset as for any part)."""
+    that doesn't fit is shown from there instead of from its start (body_matched, with body_offset as for any part).
+    later: the chat's messages after it, not in the batch (Store.conversation_later)."""
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
     if row['kind'] == 'gateway.alert':
         # Journal lines can contain tool arguments or private chat text. Keep them in the local health record.
@@ -385,6 +386,8 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
             view['last_look'] = review_last_look.RULE
     if earlier:
         view['earlier_in_conversation'] = earlier
+    if later:
+        view['later_in_conversation'] = later
     if row['kind'] == 'owner.card':
         work = [str(x) for x in metadata.get('area_open') or () if str(x).startswith('work:')] if isinstance(metadata.get('area_open'), list) else []
         rule = OWNER_CARD_RULE + (' ' + OWNER_AREA_RULE.format(work=' | '.join(work)) if work else '')
@@ -1163,36 +1166,68 @@ class ReviewStore:
             found[r['id']] = intercom_assignment(metadata, *owners[r['account_id']])
         return found
 
+    CHAT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
+
+    def chat_line(self, e):
+        """One message of a chat as a review's context line: when, who ("the owner", as the review prompt names them:
+        "you" there is the reviewer, OWNER_WROTE) and what it says, clipped."""
+        m = e['metadata'] if isinstance(e['metadata'], dict) else json.loads(e['metadata'])
+        who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
+            (m.get('sender_display') or m.get('user_id') or '?')
+        when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
+        text = ' '.join(e['body'].split())
+        return f"{when} {clamp(who, 160)}: {clamp(text, 160)}", clamp(text, 160) == text
+
+    def same_chat(self, db, row, hours, limit, after):
+        """A chat signal's other messages in the same chat within `hours`: the `limit` closest before it (newest first),
+        or after it (oldest first). [] for a signal that isn't a chat message. Keys: ReviewStore.CHAT_KEYS."""
+        key = self.CHAT_KEYS.get(row['kind'])
+        metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
+        if not key or not metadata.get(key):
+            return []
+        at = dt.datetime.fromisoformat(row['occurred_at'])
+        edge = (at + dt.timedelta(hours=hours) if after else at - dt.timedelta(hours=hours)).isoformat()
+        window = 'occurred_at>? AND occurred_at<=? ORDER BY occurred_at' if after else 'occurred_at<? AND occurred_at>=? ORDER BY occurred_at DESC'
+        return [dict(e) for e in db.execute(f"SELECT id,occurred_at,body,metadata FROM events WHERE account_id=? AND kind=? AND json_extract(metadata,'$.{key}')=? "
+                                            f"AND deleted=0 AND {window} LIMIT ?",
+                                            (row['account_id'], row['kind'], metadata[key], row['occurred_at'], edge, limit))]
+
     def conversation_context(self, rows, limit=4, hours=48, shown=None):
         """Up to four earlier messages from the same chat for each Slack/WhatsApp signal, so a
         short reply ("let me check") is reviewed with what it answers. `shown`: a dict to fill with {earlier event id:
         [signal ids]} for each earlier message whose whole text one of those lines shows."""
-        keys = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
         context = {}
         with self.connect() as db:
             for row in rows:
-                key = keys.get(row['kind'])
-                metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
-                if not key or not metadata.get(key):
+                earlier = self.same_chat(db, row, hours, limit, after=False)
+                if not earlier:
                     continue
-                since = (dt.datetime.fromisoformat(row['occurred_at']) - dt.timedelta(hours=hours)).isoformat()
-                earlier = db.execute(f"SELECT id,occurred_at,body,metadata FROM events WHERE account_id=? AND kind=? AND json_extract(metadata,'$.{key}')=? "
-                                     "AND occurred_at<? AND occurred_at>=? AND deleted=0 ORDER BY occurred_at DESC LIMIT ?",
-                                     (row['account_id'], row['kind'], metadata[key], row['occurred_at'], since, limit)).fetchall()
                 lines = []
                 for e in reversed(slack_named(db, [{**dict(e), 'kind': row['kind']} for e in earlier])):
-                    m = e['metadata'] if isinstance(e['metadata'], dict) else json.loads(e['metadata'])
-                    # "the owner", as the review prompt names them: "you" there is the reviewer (OWNER_WROTE)
-                    who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
-                        (m.get('sender_display') or m.get('user_id') or '?')
-                    when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
-                    text = ' '.join(e['body'].split())
-                    lines.append(f"{when} {clamp(who, 160)}: {clamp(text, 160)}")
-                    if shown is not None and clamp(text, 160) == text:
+                    line, whole = self.chat_line(e)
+                    lines.append(line)
+                    if shown is not None and whole:
                         shown.setdefault(e['id'], []).append(row['id'])
                 if lines:
                     context[row['id']] = lines
         return context
+
+    def conversation_later(self, rows, limit=3, hours=48):
+        """{signal id: lines}: up to three messages that came after each chat signal in the same chat, already in but
+        not in this batch (an earlier review read them, or they wait for a later one), so a review sees that the owner or a
+        colleague already answered it (Already handled? in the review prompts). Why (2026-12): chat to-dos came for
+        questions the owner had answered in that chat before the review read the question, because a review only saw
+        what came before it (conversation_context)."""
+        later, ids = {}, {r['id'] for r in rows}
+        with self.connect() as db:
+            for row in rows:
+                found = [e for e in self.same_chat(db, row, hours, limit + len(ids), after=True) if e['id'] not in ids][:limit]
+                if not found:
+                    continue
+                lines = [self.chat_line(e)[0] for e in slack_named(db, [{**e, 'kind': row['kind']} for e in found])]
+                if lines:
+                    later[row['id']] = lines
+        return later
 
     def card_replies(self, rows):
         """Signals answering a message the owner sent from a card, so the review comes back
@@ -1449,6 +1484,7 @@ class ReviewStore:
             rows = slack_named(db, [dict(r) for r in rows])
         shown = {}
         context = self.conversation_context(rows, shown=shown)
+        later = self.conversation_later(rows)
         replies = self.card_replies(rows)
         hints = self.project_hints([r['id'] for r in rows])
         self.bounce_hints(hints, [r['id'] for r in rows])
@@ -1462,7 +1498,7 @@ class ReviewStore:
         rows = [x for r in rows if r['id'] not in within for x in [r, *(e for e in rows if within.get(e['id']) == r['id'])]]
         views = [conversation_view(r, within[r['id']]) if r['id'] in within else
                               {**review_view(r, earlier=context.get(r['id']), brief=True, owner_in_thread=r['id'] in owned, team_inbox=teams.get(r['id']),
-                                             assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids),
+                                             assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids, later=later.get(r['id'])),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
                                **hints.get(r['id'], {})} for r in rows]
@@ -1486,6 +1522,7 @@ class ReviewStore:
             rows = {r['id']: r for r in slack_named(db, [dict(r) for r in db.execute('SELECT * FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)])} if ids else {}
         pages = max((i.get('page', 0) for i in items), default=0) + 1
         context = self.conversation_context([rows[i] for i in ids if i in rows])
+        later = self.conversation_later([rows[i] for i in ids if i in rows])
         # A signal may grow after the original page layout was committed.
         replies = self.card_replies([rows[i] for i in ids if i in rows])
         hints = self.project_hints([i for i in ids if i in rows])
@@ -1498,7 +1535,7 @@ class ReviewStore:
         within = {i['id']: i['with'] for i in items if i.get('with')}  # as review_claim offered them (in_conversation)
         views = [conversation_view(rows[i], within[i]) if i in within else
                  {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i),
-                                owner_ids=self.owner_user_ids),
+                                owner_ids=self.owner_user_ids, later=later.get(i)),
                   **({'answers_your_card': replies[i]} if i in replies else {}),
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]

@@ -36,6 +36,7 @@ ALLOWED = [
     ('hy-2.json', 'is my favourite. Dad'),
     ('hy-3.json', 'Fiona Grey'),  # a made-up surname
     ('cases.json', 'otherwise it is cancelled or moved'),  # evals/learning-channels, frozen before its first run
+    ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 
 
