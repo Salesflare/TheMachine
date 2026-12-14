@@ -104,7 +104,8 @@ function cardsMerge(){if(!state?.suggestions)return;const ids=new Set(state.sugg
 const doneAsked=new Set();
 function doneFetch(id,then){if(doneAsked.has(id))return false;doneAsked.add(id);
  request('api/cards/done?id='+encodeURIComponent(id)).then(r=>{const c=(r?.cards||[]).find(c=>c.id===id);if(c){doneExtra.set(id,c);cardsMerge()}}).catch(()=>{}).finally(then);return true}
-let doneSeen='';  // done counts and ids as last shown: when they change, the Done lists start over from the top
+// done counts and ids as last shown: when they change, the Done lists start over from the top
+let doneSeen='';
 // The first rows, then Show more
 const listShown={};const clipHTML=(id,rows,empty,n=3)=>{const k=listShown[id]||n;return rows.length?html`${rows.slice(0,k)}${rows.length>k?html`<button type="button" class="quiet more-rows" data-more="${id}" data-shown="${k}">Show ${Math.min(10,rows.length-k)} more</button>`:''}`:html`${empty}`};
 // clipHTML as nodes: the first rows, then Show more; `empty` gives the nodes for no rows
@@ -148,7 +149,8 @@ const scopeNote=empty=>{if(scopeFilter==='all')return '';const work=scopeFilter=
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('.scope-note [data-scope]');if(b){e.stopPropagation();scopeSet(b.dataset.scope)}});
 // Digest row atop the list (state.digest_row, notify.digest_row): the last digest sent, by when, with its counts for the
 // filter's areas, else today's so far. Opening it or its × sets it aside on every device until the next digest.
-let digestHiding=false;  // on its way to the Machine: a status read from before doesn't bring the row back
+// on its way to the Machine: a status read from before doesn't bring the row back
+let digestHiding=false;
 const digestDays=at=>{const d=new Date(at),n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)};
 function digestName(kind,at){if(kind==='today'||!at)return t('Today so far');const days=digestDays(at),eve=kind==='evening';
  return days<=0?(eve?t('This evening’s digest'):t('This morning’s digest')):days===1?(eve?t('Yesterday evening’s digest'):t('Yesterday morning’s digest'))
