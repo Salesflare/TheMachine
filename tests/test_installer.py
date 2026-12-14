@@ -1756,6 +1756,34 @@ exit 0
         self.assertNotEqual(self.install('--purge').returncode, 0)
 
 
+class UpdateBaselineTest(unittest.TestCase):
+    """install.sh starts the update watch's baseline (machine/update_watch.py) after an install that went through."""
+
+    def test_a_fresh_install_on_an_older_release_is_not_behind(self):
+        import datetime as dt
+        from machine import update_watch
+        tmp = Path(tempfile.mkdtemp(prefix='machine-baseline-'))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        who = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+        for args in (['init', '-q', '-b', 'main'], ['commit', '-q', '--allow-empty', '-m', 'one'], ['tag', 'release-20261201-1200']):
+            subprocess.run(['git', *who, *args], cwd=tmp, check=True, capture_output=True)
+        now = dt.datetime(2026, 12, 13, 12, 0, tzinfo=dt.timezone.utc)  # the newest signed release is 12 days old
+        check = lambda when=now: update_watch.check({}, tmp, when)
+        state = tmp / '.git' / update_watch.STATE
+        ago = lambda days: (now - dt.timedelta(days=days)).isoformat()
+        self.assertIsNone(check())  # no baseline yet: not a week behind
+        self.assertTrue(installer.note_installed(tmp))  # install.sh went through: it starts now
+        self.assertEqual(update_watch.check({}, tmp, dt.datetime.now(dt.timezone.utc)), {'status': 'current'})
+        self.assertFalse(installer.note_installed(tmp))  # rerunning ./install.sh later changes nothing
+        state.write_text(json.dumps({'tried': ago(8), 'outcome': 'current', 'step': '', 'current_at': ago(8)}))
+        self.assertFalse(installer.note_installed(tmp))
+        self.assertEqual(check()['why'], 'missed')
+        state.write_text(json.dumps({'tried': ago(1), 'outcome': 'failed', 'step': 'install', 'current_at': ago(8),
+                                     'install_pending': True}))
+        self.assertTrue(installer.note_installed(tmp))  # the moved-to release finished installing by hand
+        self.assertEqual(update_watch.check({}, tmp, dt.datetime.now(dt.timezone.utc)), {'status': 'current'})
+
+
 class WizardTest(unittest.TestCase):
     def test_node_versions_match_the_pinned_openclaw_engine_range(self):
         for text, runs, installs in [('22.13.0',False,False),('24.15.9',False,False),('24.16.0',True,False),

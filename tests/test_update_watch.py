@@ -10,7 +10,6 @@ import unittest
 from pathlib import Path
 
 import error_feed
-import installer
 import machine.main as machine_main
 from machine import update_watch
 from machine.app.workers import WorkersApp
@@ -72,19 +71,6 @@ class UpdateWatch(unittest.TestCase):
         self.state(tried=ago(8), outcome='current', step='', current_at=ago(8))  # no run since: off at night, timer gone
         self.assertEqual(self.check()['why'], 'missed')
 
-    def test_a_fresh_install_on_an_older_release_is_not_behind(self):
-        git(self.app, 'tag', 'release-20261201-1200')  # the newest signed release is 12 days old
-        self.assertIsNone(self.check())  # no baseline yet: not a week behind
-        self.assertTrue(installer.note_installed(self.app))  # install.sh went through: it starts now
-        self.assertEqual(self.check(), {'status': 'current'})
-        self.assertFalse(installer.note_installed(self.app))  # rerunning ./install.sh later changes nothing
-        self.state(tried=ago(8), outcome='current', step='', current_at=ago(8))
-        self.assertFalse(installer.note_installed(self.app))
-        self.assertEqual(self.check()['why'], 'missed')
-        self.state(tried=ago(1), outcome='failed', step='install', current_at=ago(8), install_pending=True)
-        self.assertTrue(installer.note_installed(self.app))  # the moved-to release finished installing by hand
-        self.assertEqual(self.check(), {'status': 'current'})
-
     def test_nothing_when_the_update_is_off_hosted_or_not_from_git(self):
         self.state(tried=ago(0.3), outcome='failed', step='install', current_at=ago(9))
         self.assertEqual(self.check()['status'], 'needs')
@@ -122,7 +108,7 @@ class UpdateWatch(unittest.TestCase):
         self.step()  # the next hour: no second to-do, no second count
         [todo] = self.todos()
         self.assertEqual((todo['title'], todo['status']), ('The update needs a look', 'pending'))
-        self.assertEqual(self.reports(), [('UpdateFailed', 'update failed: install', 'scripts/release.py:update', 1)])
+        self.assertEqual(self.reports(), [('UpdateFailed', 'update failed: install', ':'.join(update_watch.WHERE), 1)])
         self.state(tried=ago(0.1), outcome='failed', step='install', current_at=ago(1))  # failed again the next night
         self.step()
         self.assertEqual(self.reports()[0][3], 2)
