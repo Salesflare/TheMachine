@@ -26,7 +26,7 @@ if 'LINKEDIN_REPLY_TEST_STACKS' in os.environ:
     _stacks = open(os.path.join(os.environ['LINKEDIN_REPLY_TEST_STACKS'], str(os.getpid())), 'w')
     _stacks.write(' '.join(getattr(sys, 'argv', [])) + '\\n')
     _stacks.flush()
-    faulthandler.dump_traceback_later(20, exit=False, file=_stacks)
+    faulthandler.dump_traceback_later(10, exit=False, file=_stacks)  # a sample takes 1 to 2 s; the runner is stopped at 25
 
 def trace_inventory(event, args):
     if event == 'urllib.Request' and args[0].endswith('/json/list'):
@@ -199,7 +199,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
     result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000}).catch(async error => {
       const waits = await Promise.all((await readdir(stacks)).map(file => readFile(join(stacks, file), 'utf8')));
       error.message = name + ': ' + error.message + ' tabs=' + tabs + ' requests=' + requests.join(',') +
-        waits.filter(text => text.includes('Thread')).map(text => '\n--- ' + text).join('');
+        waits.filter(text => text.includes('most recent call first')).map(text => '\n--- ' + text).join('');
       throw error;
     });
     const trace = name + ': ' + result.stderr + 'tabs=' + tabs + ' requests=' + requests.join(',');

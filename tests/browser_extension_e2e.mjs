@@ -259,10 +259,19 @@ try {
   await keeper.reload();  // the person's own tab: from the worker, not the network
   const personFromItsWorker = cachedHits.length === hits;
   hits = cachedHits.length;
+  // a command answered Busy (a frame or worker of the tab still being set up, which takes longer on a busy computer)
+  // is asked again, as the Machine does
+  const settled = async args => {
+    for (const until = Date.now() + 30000; ;) {
+      const got = await call('cdp', args);
+      if (got.error !== 'Busy' || Date.now() > until) return got;
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+  };
   const workerOpen = await call('open', {url: cachedPage});
   const workerTab = workerOpen.result && workerOpen.result.tab;
   if (workerTab) await sw(id => chrome.tabs.update(id, {active: true}), workerTab);
-  const workerRead = workerTab ? await call('cdp', {tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
+  const workerRead = workerTab ? await settled({tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
   clipboard.cachedByWorker = {keptByWorker, personFromWorker: personFromItsWorker, askedTheNetwork: cachedHits.length > hits,
     read: workerRead.error || (workerRead.result && workerRead.result.result && workerRead.result.result.value)};
   await keeper.close();
@@ -293,7 +302,7 @@ try {
     await sw(id => chrome.debugger.sendCommand({tabId: id}, 'Page.reload', {}), workerTab);
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
-  const unconfirmed = workerTab ? await call('cdp', {tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
+  const unconfirmed = workerTab ? await settled({tab: workerTab, method: 'Runtime.evaluate', params: {expression: readIt, awaitPromise: true, userGesture: true, returnByValue: true}}) : workerOpen;
   clipboard.withoutTheRule = {read: unconfirmed.error || 'read', tabLeft: workerTab ? await sw(id => chrome.tabs.get(id).then(() => true, () => false), workerTab) : 'never opened'};
   await field('typed');
   const groups = await sw(() => chrome.tabGroups.query({}).then(gs => gs.map(g => g.title)));

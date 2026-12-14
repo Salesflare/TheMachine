@@ -127,9 +127,12 @@ if(preview){
    // the touch-action and the click a release makes are the browser's own
    const cdp=await context.newCDPSession(page),t0=Date.now()/1e3;let at=0;
    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}],timestamp:t0+(at+=.016)});
-   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go
-   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;await touch('touchStart',x,y);
-    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}if(!hold)await touch('touchEnd')};
+   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go.
+   // A fling's touches go out at once, not each after the last one's answer: Chrome on macOS stamps them when they
+   // arrive rather than with the time given, and a round trip each on a busy computer made the fling a slow drag
+   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;const sent=[touch('touchStart',x,y)];if(!ms)await sent[0];
+    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;const move=touch('touchMove',x+dx*i/steps,y+dy*i/steps);if(ms)sent.push(move);else await move}
+    if(!hold)sent.push(touch('touchEnd'));await Promise.all(sent)};
    const mid=async id=>{const b=await item(id).boundingBox();return [b.x+b.width/2,b.y+30,b.width]};
    const swiping=()=>page.locator('.ib-swiping').count(),opened=()=>page.locator('#email-dialog[open],#send-dialog[open]').count();
    // the icon in the middle of the uncovered color's height, 24 px in from the row's edge (the grown icon measured unscaled)
