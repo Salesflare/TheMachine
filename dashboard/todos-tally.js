@@ -9,6 +9,9 @@
 // day's celebration (todos-cheer.js), once a day on this device.
 const TALLY_SEEN='done-tally-seen',TALLY_CHEERED='done-tally-cheered',TALLY_KEYS=['today','week','one_click'];
 let tallyBox=null,tallyShown=null,tallyKey='',tallyPrev=null,tallyIn=false,tallyScroll=0,tallyReady=0,tallyTimer=0,tallyBusy=false;
+let tallyLast=null;
+// If the counters are offscreen, use the place where the just completed to-do was visible.
+function tallyMark(card){tallyLast=[card?.getBoundingClientRect(),performance.now()]}
 const tallyStill=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tallyNum=n=>{try{return new Intl.NumberFormat(DL).format(n)}catch{return String(n)}};
 // What this device showed last for this day and week; a new day starts today's at 0, a new week the week's two
@@ -73,4 +76,5 @@ function tallyCount(b,from,to){return new Promise(ok=>{const ms=700;let start;co
 // The day's celebration: as today's count reaches the day's number while this page is open, once a day here
 function tallyCheer(d){const c=d.cheer,p=tallyPrev;if(!c||!p||p.day!==d.day||!(p.today<c.at&&d.today>=c.at))return;
  try{if(localStorage.getItem(TALLY_CHEERED)===d.day)return;localStorage.setItem(TALLY_CHEERED,d.day)}catch{return}
- setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant)),450)}  // after the to-do's own leave
+ const last=tallyLast;tallyLast=null;
+ setTimeout(()=>lazyRun('cheer',()=>cheerPlay(c.variant,last)),450)}  // after the to-do's own leave

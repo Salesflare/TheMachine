@@ -1,12 +1,11 @@
 /*@lazy*/
-/* A busy day's celebration (todos-cheer.js): a layer over the whole page that never takes a tap, with short pieces of
-   confetti, ribbons, stars, balloons or the mascot, all gone within 2 s. */
+/* A busy day's celebration (todos-cheer.js): a layer over the page that never takes a tap. */
 .cheer-layer{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;contain:strict}
 .cheer-layer i{--cb-x:0;--cb-y:0;--cb-r:0deg;--cb-d:0ms;--cb-t:1s;--cb-s:1;position:absolute;display:block;will-change:transform,opacity}
-.cb-bit,.cb-spark{width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;opacity:0;animation:cb-burst var(--cb-t) cubic-bezier(.15,.7,.3,1) var(--cb-d) both}
-.cb-bit:nth-child(3n){width:10px;height:6px}.cb-bit:nth-child(4n){border-radius:50%;width:7px;height:7px}
-.cb-spark{width:5px;height:5px;border-radius:50%;box-shadow:0 0 6px currentColor}
-@keyframes cb-burst{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.5)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--cb-x),var(--cb-y)) rotate(var(--cb-r)) scale(1)}}
+.cb-bit,.cb-spark{width:9px;height:13px;translate:-50% -50%;border-radius:2px;opacity:0;animation:cb-burst var(--cb-t) cubic-bezier(.19,.66,.32,1) var(--cb-d) forwards}
+.cb-bit:nth-child(3n){width:12px;height:6px}.cb-bit:nth-child(4n){border-radius:50%;width:8px;height:8px}
+.cb-spark{width:6px;height:6px;border-radius:50%;box-shadow:0 0 6px currentColor}
+@keyframes cb-burst{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.72)}86%{opacity:1}100%{opacity:0;transform:translate(var(--cb-x),var(--cb-y)) rotate(var(--cb-r)) scale(1.12)}}
 .cb-ribbon{width:6px;height:26px;border-radius:3px;opacity:0;animation:cb-fall var(--cb-t) cubic-bezier(.35,.1,.6,1) var(--cb-d) both}
 @keyframes cb-fall{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.95}80%{opacity:.95}100%{opacity:0;transform:translate(var(--cb-x),var(--cb-y)) rotate(var(--cb-r))}}
 .cb-star{width:14px;height:14px;margin:-7px 0 0 -7px;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:0;animation:cb-twinkle var(--cb-t) ease-in-out var(--cb-d) both}
@@ -15,21 +14,20 @@
 .cb-balloon::after{content:'';position:absolute;left:12px;top:32px;width:1px;height:18px;background:currentColor;opacity:.4}
 @keyframes cb-rise{0%{opacity:0;transform:translate(0,0)}12%{opacity:.9}80%{opacity:.9}100%{opacity:0;transform:translate(var(--cb-x),var(--cb-y))}}
 .cb-mascot{position:absolute;width:96px;height:96px;opacity:0}
-.cb-corner{right:24px;bottom:56px;transform-origin:50% 90%;animation:cb-pop 1.8s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes cb-pop{0%{opacity:0;transform:translateY(40px) scale(.4)}25%{opacity:1;transform:translateY(-6px) scale(1.08)}38%{transform:none}55%{transform:rotate(-7deg)}70%{transform:rotate(5deg)}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px) scale(.9)}}
-.cb-center{left:50%;top:22%;margin:-48px 0 0 -48px;animation:cb-pop 1.8s cubic-bezier(.3,1.5,.5,1) both}
-.cb-side{left:0;bottom:64px;animation:cb-side 1.8s cubic-bezier(.3,.9,.4,1) both}
+.cb-pop{translate:-50% -50%;animation:cb-pop 1.56s ease-out both}
+@keyframes cb-pop{0%{opacity:.2;transform:scale(.55)}24%{opacity:1;transform:translateY(-34px) scale(1.22)}46%{transform:translateY(-32px) rotate(-5deg) scale(1.08)}68%{transform:translateY(-32px) rotate(4deg) scale(1.08)}86%{opacity:1;transform:translateY(-32px) scale(1.08)}100%{opacity:0;transform:translateY(-28px) scale(1)}}
+.cb-side{left:0;bottom:64px;animation:cb-side 1.56s cubic-bezier(.3,.9,.4,1) both}
 @keyframes cb-side{0%{opacity:0;transform:translateX(-110px) rotate(10deg)}22%{opacity:1;transform:translateX(18px) rotate(0)}40%{transform:translateX(18px) rotate(-8deg)}55%{transform:translateX(18px) rotate(8deg)}70%{transform:translateX(18px) rotate(-4deg)}84%{opacity:1;transform:translateX(18px)}100%{opacity:0;transform:translateX(-110px)}}
-.cb-hop{left:0;bottom:48px;width:72px;height:72px;animation:cb-hop 1.8s linear both}
+.cb-hop{left:0;bottom:48px;width:72px;height:72px;animation:cb-hop 1.56s linear both}
 @keyframes cb-hop{0%{opacity:0;transform:translate(-80px,0)}8%{opacity:1}20%{transform:translate(18vw,-46px)}35%{transform:translate(34vw,0)}50%{transform:translate(50vw,-46px)}65%{transform:translate(66vw,0)}80%{transform:translate(82vw,-46px)}92%{opacity:1}100%{opacity:0;transform:translate(100vw,0)}}
 .cb-check{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px}
-.cb-check svg{width:100%;height:100%;fill:none;stroke:var(--mint);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;animation:cb-fade 1.8s ease both}
+.cb-check svg{width:100%;height:100%;fill:none;stroke:var(--mint);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;animation:cb-fade 1.56s ease both}
 .cb-check circle{stroke-dasharray:176;stroke-dashoffset:176;animation:cb-draw .5s ease-out .05s forwards}
 .cb-check path{stroke-dasharray:44;stroke-dashoffset:44;animation:cb-draw .35s ease-out .45s forwards}
 .cb-check::after{content:'';position:absolute;inset:0;border:2px solid var(--mint);border-radius:50%;opacity:0;animation:cb-ring 1s ease-out .55s}
 @keyframes cb-draw{to{stroke-dashoffset:0}}
 @keyframes cb-fade{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes cb-ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.2)}}
-.cb-still{animation:cb-still 1.6s ease both}
-@keyframes cb-still{0%,100%{opacity:0}25%,75%{opacity:1}}
-@media (max-width:560px){.cb-mascot{width:76px;height:76px}.cb-corner{right:14px;bottom:84px}.cb-center{margin:-38px 0 0 -38px}}
+.cb-still svg,.cb-still path{animation:none;stroke-dasharray:none}
+.cb-still svg{stroke:var(--c-accent-ink)}.cb-still circle{fill:var(--mint);stroke:none}.cb-still::after{animation:none}
+@media (max-width:560px){.cb-mascot{width:76px;height:76px}}

@@ -19,9 +19,9 @@ const dashboard=await dashboardPage(),CSP=pageCsp();
 const BRAND={'party.webp':'brand/party.webp','party-512.webp':'brand/party-512.webp','serif.woff2':'brand/fonts/source-serif-4-latin.woff2','sans.woff2':'brand/fonts/inter-latin.woff2'};
 const now=new Date().toISOString();
 const ID='00000000000000a1',SECRET='Reply to Sam Keller about the Acme renewal';
-let milestone=null,seen=[],slowArt=0;
+let milestone=null,tally=null,seen=[],slowArt=0;
 const cards=[{id:ID,title:SECRET,body:'sam.keller@acme.example asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
-const state=()=>({suggestions:cards,done_milestone:milestone,done_counts:{all:503,work:503,personal:0},whats_new:null,greeting:null,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
+const state=()=>({suggestions:cards,done_milestone:milestone,done_tally:tally,done_counts:{all:503,work:503,personal:0},whats_new:null,greeting:null,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
  owner_name:'Sam Keller',locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'auto',hour12:true,auto_hour12:true,date_locale:'en-US',languages:{en:'English'},saveable:true}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.setHeader('Content-Security-Policy',CSP);res.end(dashboard);return}
@@ -212,11 +212,32 @@ try{
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#ms-share [data-ms-download]').click()]);
   assert.equal(download.suggestedFilename(),'the-machine-500-todos-wide.png');
   await context.close()}
- // Reduced motion: no pop, no confetti, the number as it is
+ // Reduced motion: a visible, outlined mascot and the final number, with no confetti or motion
  {const {context,page}=await open(1440,{motion:'reduce'});await card(page).waitFor();
   assert.equal(await page.locator('#milestone .ms-n').textContent(),'500');
+  assert.equal(await page.locator('#milestone .ms-bot').evaluate(i=>getComputedStyle(i).outlineStyle),'solid');
   assert.equal(await page.locator('#milestone .ms-bot img').evaluate(i=>getComputedStyle(i).animationName),'none');
-  assert.equal(await page.locator('#milestone .ms-bot i').first().evaluate(i=>getComputedStyle(i).display),'none');
+  assert.equal(await page.locator('#milestone .ms-bits').isVisible(),false);
+  await context.close()}
+ // A daily cheer starts at the counters as the day's threshold is crossed. It doesn't take taps, and reduced
+ // motion shows a still check at the same spot instead of moving pieces.
+ milestone=null;
+ for(const motion of ['no-preference','reduce']){
+  tally={day:'2026-01-05',week_of:'2026-01-05',today:3,week:3,one_click:2,cheer:{at:4,variant:'mascot'}};
+  const {context,page}=await open(390,{motion});await page.locator('#done-tally').waitFor();
+  const layer=page.locator('.cheer-layer');assert.equal(await layer.count(),0);
+  tally={...tally,today:4,week:4};await page.evaluate(()=>refresh());await layer.waitFor();
+  assert.equal(await layer.evaluate(i=>getComputedStyle(i).pointerEvents),'none');
+  const anchored=await layer.evaluate((l,still)=>{const r=document.querySelector('#done-tally [data-dt="week"]').getBoundingClientRect();
+   const bit=l.querySelector(still?'svg':'.cb-bit');if(!bit)return false;
+   const origin=still?bit.parentElement:bit;
+   return Math.abs(parseFloat(origin.style.left)-(r.left+r.width/2))<1&&Math.abs(parseFloat(origin.style.top)-(r.top+r.height/2))<1},motion==='reduce');
+  assert.ok(anchored);
+  if(motion==='reduce'){
+   assert.equal(await layer.locator('i').count(),0);
+   assert.equal(await layer.locator('svg path').evaluate(i=>getComputedStyle(i).animationName),'none');
+  }
+  await layer.waitFor({state:'detached'});
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
