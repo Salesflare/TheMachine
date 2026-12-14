@@ -5,9 +5,12 @@
 // Off on this device, and a test, from their buttons (settings-device.js)
 async function pushDisable(){try{const reg=await navigator.serviceWorker.register('sw.js'),sub=await reg.pushManager.getSubscription();if(sub){await pushPost('push_unsubscribe',sub);await sub.unsubscribe()}
  devicePush.sub=null;devStore.set('push-off','1');deskSay();toast('Notifications off')}catch(e){errCaught(e);toast(e.message,true)}finally{deviceRender()}}
-async function pushTest(done='Test sent. It shows up in a moment.'){if(!pushOn()){toast('Turn on notifications first.',true);return false}
- try{await fleetPost('push_test',{endpoint:devicePush.sub.endpoint});toast(done);return true}
- catch(e){errCaught(e);toast(e.message,true);return false}}
+async function sendPushTest(args,done='Test sent. It shows up in a moment.'){
+ try{await notifyPost('push_test',args);toast(done);return true}
+ // A rejected app test can mean the relay dropped this phone. Refresh to show Turn on again.
+ catch(e){errCaught(e);toast(e.message,true);if(args.app_device&&e.status===400)await refresh();return false}}
+async function pushTest(done){if(!pushOn()){toast('Turn on notifications first.',true);return false}
+ return sendPushTest({endpoint:devicePush.sub.endpoint},done)}
 const NOTIFY_KINDS=[['todo','New to-dos','Only what can’t wait: due today, a reply, urgent'],['result','Results and questions','A reply ready to send, a sign-in, a Fleet question'],
  ['reminder','Reminders','Snoozes and waits coming back'],['digest','Morning digest','Meetings, what’s due, what came in overnight'],['evening','Evening digest','']];
 // Push by kind of device (notify.DEVICES): Phone is the mobile app and a phone's browser, Desktop the desktop app and a
@@ -47,22 +50,24 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  // (desk.computer 'other', notify.device_kind)
  const kind=phone||!desktopApp&&/Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)?'Phone':'Desktop';
  putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}`)}
-$('#settings-notify').addEventListener('click',async e=>{const rs=e.target.closest('[data-recap-switch]');
- if(rs){const on=rs.getAttribute('aria-checked')!=='true';rs.disabled=true;
-  try{state.notify.weekly_recap=await notifyPost('recap_set',{on});renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{rs.disabled=false}return}
- const sw=e.target.closest('[data-notify-kind]');
- if(sw){const on=sw.getAttribute('aria-checked')!=='true';sw.disabled=true;
-  try{state.notify=await notifyPost('notify_set',{kind:sw.dataset.notifyKind,channel:sw.dataset.notifyChannel,on});renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{sw.disabled=false}return}
- const test=e.target.closest('[data-app-test]');if(test){test.disabled=true;
-  try{await notifyPost('push_test',{app_device:test.dataset.appTest});toast('Test sent. It shows up in a moment.')}catch(err){errCaught(err);toast(err.message,true)}finally{test.disabled=false}return}
- if(e.target.closest('[data-app-settings]')){window.machinePhone?.settings().catch(()=>{});return}
- const ask=e.target.closest('[data-app-on]');if(ask){ask.disabled=true;try{await appPushOn()}finally{ask.disabled=false}return}  // the phone's question, once (settings-device.js)
- const rm=e.target.closest('[data-app-remove]');if(rm){rm.disabled=true;
-  try{await notifyPost('app_push_unregister',{id:rm.dataset.appRemove});state.notify.app_devices=(state.notify.app_devices||[]).filter(p=>p.id!==rm.dataset.appRemove);state.notify.push_devices=Math.max(0,(state.notify.push_devices||1)-1);toast('Removed');renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{rm.disabled=false}return}
- const d=e.target.closest('[data-device]');if(d){d.disabled=true;try{await deviceRun(d.dataset.device)}finally{d.disabled=false;renderNotify()}return}
- const pv=e.target.closest('[data-notify-preview]');if(pv){const out=$('#notify-preview');if(!out.hidden){out.hidden=true;renderNotify();return}pv.disabled=true;
-  // Right under the digest's row, and scrolled to: the click shows what it opened, also at a short window
-  try{const r=await notifyPost('notify_preview');out.textContent=r.empty?'Nothing for a digest right now.':r.text;out.hidden=false;renderNotify();out.scrollIntoView({block:'nearest'})}catch(err){errCaught(err);toast(err.message,true)}finally{pv.disabled=false}}});
+$('#settings-notify').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset,out=$('#notify-preview');
+ if('appSettings' in d){window.machinePhone?.settings().catch(()=>{});return}
+ if('notifyPreview' in d&&!out.hidden){out.hidden=true;renderNotify();return}
+ b.disabled=true;
+ try{const on=b.getAttribute('aria-checked')!=='true';
+  if('recapSwitch' in d)state.notify.weekly_recap=await notifyPost('recap_set',{on});
+  else if(d.notifyKind)state.notify=await notifyPost('notify_set',{kind:d.notifyKind,channel:d.notifyChannel,on});
+  else if(d.appTest){await sendPushTest({app_device:d.appTest});return}
+  else if('appOn' in d){await appPushOn();return}
+  else if(d.appRemove){await notifyPost('app_push_unregister',{id:d.appRemove});
+   const n=state.notify;n.app_devices=(n.app_devices||[]).filter(p=>p.id!==d.appRemove);n.push_devices=Math.max(0,(n.push_devices||1)-1);toast('Removed')}
+  else if(d.device){try{await deviceRun(d.device)}finally{renderNotify()}return}
+  else if('notifyPreview' in d){const r=await notifyPost('notify_preview');out.textContent=r.empty?'Nothing for a digest right now.':r.text;out.hidden=false;
+   // Keep the opened preview in view, even in a short window.
+   renderNotify();out.scrollIntoView({block:'nearest'});return}
+  else return;
+  renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false}});
 // Settings, Model: the model, its plan's usage and resets (renderModelUsage in settings-models.js draws it once Settings is in).
 // Included AI (provider `included`): its month's usage is the account's, drawn above by settings-ai-source.js
 function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.chat_model?.models?.length;if(!m)return;const now=Date.now()/1000,bg=state.chat_model?.background||m.model;

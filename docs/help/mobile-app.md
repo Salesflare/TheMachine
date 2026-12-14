@@ -45,6 +45,8 @@ They follow the same rules as push on the web: what you picked per kind in [Noti
 
 Each phone with the app shows in **Settings**, **Notifications** as a **Phone with the app**. **Remove** stops its notifications. A self-hosted Machine needs The Machine Network for them; the app works without them.
 
+On the phone, tap **Send a test** under **This device**. If the test says notifications are off and **Turn on** appears, tap it to set up this phone again.
+
 ## Siri
 
 On iPhone and iPad, Siri works with The Machine without any setup. Say the app's name in the request, like "Add a to-do in The Machine". The same shortcuts are in the Shortcuts app.

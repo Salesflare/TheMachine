@@ -1,15 +1,15 @@
 /*@lazy*/
-/* The last check of new messages, above the to-dos (todos-mail-check.js, mailCheckBlock): one quiet line, a list on tap */
-.mail-check{margin:0 0 12px;font-size:var(--fs-sm);color:var(--muted)}
-.mail-check .mc-line{display:flex;align-items:flex-start;gap:6px;width:100%;min-height:32px;margin:0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(var(--fs-xs),3.1vw,var(--fs-sm));text-align:left;cursor:pointer}
-.mail-check .mc-line svg{flex:none;width:14px;height:14px;margin-top:.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg);transition:transform .15s}
-.mail-check .mc-line[aria-expanded="true"] svg{transform:none}
+.mail-check{margin:var(--sp-4) 0;font-size:var(--fs-sm);color:var(--muted)}
+.mail-check+.section-head{margin-top:0}
+@media (max-width:560px){.mail-check{margin-bottom:var(--sp-3)}}
+.mail-check .mc-line{display:flex;align-items:flex-start;gap:6px;width:100%;min-height:32px;margin:-4px 0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(var(--fs-xs),3.1vw,var(--fs-sm));text-align:left;cursor:pointer}
+.mail-check .mc-line svg{flex:none;width:14px;height:14px;margin-top:.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:translateX(calc(-14px/3)) rotate(-90deg);transition:transform .15s}
+.mail-check .mc-line[aria-expanded="true"] svg{transform:translateX(calc(-14px*5/24))}
 .mail-check .mc-line:hover{color:var(--text)}
 .mail-check .mc-list{list-style:none;margin:4px 0 0 20px;padding:0;border-left:1px solid var(--border)}
 .mail-check .mc-list li{padding:6px 0 6px 12px}
 .mail-check .mc-row{display:block;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mail-check .mc-row:hover .mc-what{text-decoration:underline}
-/* one line like an inbox: who in the text color, the words quieter, the time at the end */
 .mail-check .mc-top{display:flex;align-items:baseline;gap:10px;min-width:0}
 .mail-check .mc-who,.mail-check .mc-why{display:block;margin:0;overflow-wrap:anywhere}
 .mail-check .mc-who{flex:1;min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

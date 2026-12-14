@@ -44,6 +44,27 @@ OUTBOX_DAYS = 3          # an answer the relay can't take for this long is given
 KEEP_DAYS = 30
 
 
+class Off(Exception):
+    """Not in a Fleet (any more), or the Fleet is switched off: the relay said 404."""
+
+
+class NetworkNotPaired(ValueError):
+    """The Network does not recognize this Machine's token yet, or the Machine has been unpaired."""
+    code = 401
+
+
+class NetworkUnavailable(ValueError):
+    """The Network said 5xx or did not answer. A ValueError so a caller may show the reason; reporting attributes it
+    to the Network, and the Fleet loop asks again without reporting it as The Machine's own error."""
+    outside_service = 'The Machine Network'
+    code = None
+
+
+class Limited(ValueError):
+    """The control plane said 429: not now, come back in `retry_after` seconds (header, else response body)."""
+    retry_after = 0
+
+
 def now():
     return timeutil.stamp()
 

@@ -73,11 +73,10 @@ def _grant(ob, config_path, args):
             or not isinstance(refresh, str) or not 8 <= len(refresh) <= 4096):
         raise ob.SetupError('No Microsoft sign-in came with it', 'sign in again from Connections, + Add')
     config = ob.load(config_path)
-    home = fleet.settings(config)
-    if not home or not (config.get('credentials') or {}).get('fleet') or config.get('manage_url'):
+    url = fleet.device_broker_url(config, 'microsoft')
+    if not url:
         raise ob.SetupError('Only a paired self-hosted Machine signs in this way', 'pair this Machine first')
     scopes = grant.get('scopes') if isinstance(grant.get('scopes'), list) else None
-    url = home['url'].rstrip('/') + '/microsoft-token'
     paired = (config.get('microsoft_broker') or {}).get('url') == url
     # its Outlook signed in the same way, so the new sign-in refreshes at the same place
     mail = next((a for a in config.get('accounts', []) if a.get('service') in ob.GRANT_SERVICES['microsoft'] and a.get('transport') == 'broker'
