@@ -95,6 +95,7 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
  atOnceSaving.set(id,new Promise(r=>end=r));
  Object.assign(s,step.choice==='snooze'?{status:'snoozed',snoozed_until:step.snoozed_until||s.snoozed_until||null}:{status:step.choice==='reject'?'rejected':'completed',closed_at:new Date().toISOString()});
+ if(step.choice==='complete')self.tallyMark?.(cards()[0]);
  localEdits++;leaveFlip(()=>{for(const n of cards())n.style.display='none'},step.choice==='complete');if(typeof said==='string')toast(said,false,id);
  const going=decideOrWait(id,[{...step,decision_id:crypto.randomUUID()}],step.choice);requestAnimationFrame(()=>setTimeout(()=>focusKept(render)));
  try{saved=await going;landed=!saved?.waiting;if(!landed){if(typeof said==='string')$('#toast').classList.remove('show');back();return saved}}

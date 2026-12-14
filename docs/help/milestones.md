@@ -16,11 +16,13 @@ When a number went up since you last looked, it counts up once you see it. Each 
 
 ## A small surprise
 
-On a busy day, after a few to-dos done by hand, a short celebration may play: confetti, the mascot, a few others, some rarer than others. It's never more than once a day, rarer the day after one, and it doesn't stop you: keep going while it plays. With reduced motion on, it's a still picture that fades.
+On a busy day, after a few to-dos done by hand, a short celebration may play. Colorful confetti bursts from the counters line or the to-do you just finished. It's never more than once a day, rarer the day after one, and you can keep going while it plays. With reduced motion on, a still check briefly appears instead.
 
 ## When a milestone shows
 
 When your **Done** count passes 10, 50, 100, 250, 500, 1,000, 2,500, 5,000 or 10,000, a small note shows on top of **To-dos**, with the number. It shows once: close it with × and it's gone on every device. If you're already past several, only the latest one shows.
+
+Confetti bursts from the milestone number as the mascot pops in. With reduced motion on, the number and a highlighted mascot appear without moving.
 
 ## Share it
 
