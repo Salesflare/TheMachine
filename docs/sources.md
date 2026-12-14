@@ -576,6 +576,8 @@ Connect it with **Sign in with Todoist** (OAuth on the control plane, scope `dat
 
 For all three task apps, a copy whose to-do is held for its first notification stays open and is dated for that notification (`task_sync.away_of`). If The Machine already ticked off the copy but the to-do is still held and open, the next sync can reopen and date the copy. Once the to-do closes, its copy is ticked off as usual.
 
+All three apps compare the last date written on each link with the date read back, using the same comparison as remote task versions. Date-only values match midnight wrappers for their calendar day; timed values use the owner's time zone for floating times and compare at minute precision. If a read just before a new write still shows the previous write, its event version also identifies it as an echo. Other changes, including a different time on the same day, still go through the normal follow rules.
+
 ## Microsoft To Do
 
 The [Microsoft To Do connection](help/ms-todo.md) reads up to 200 lists through Microsoft Graph and keeps a delta cursor per owned, unshared list (including The Machine's own lists, whose copies are never adopted as owner tasks; a task the owner puts there is theirs, with that list's side). An expired cursor rereads just that list. The first sync makes all open tasks eligible for import, up to 25 to-dos per worker pass. The next read after every open task has its to-do records the import's count for **Activity**. Completed tasks from the last 30 days come in as context only. Later tasks follow the normal rule for new, due, or recently overdue tasks.

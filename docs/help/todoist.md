@@ -37,6 +37,8 @@ On Todoist's free plan, when there's no room for another project, they go to you
 
 When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The original deadline stays in The Machine and in Todoist's deadline field on Pro and Business, unless you already set a deadline there.
 
+Move a copy to a later day yourself and the to-do follows, with its other copies. A date The Machine set never counts as a new snooze.
+
 In each project your Machine adds three sections, in the same order as your to-dos in The Machine: **Needs you** on top, then **Waiting**, then **Later** (snoozed), each with the date it comes back. They're made once and never deleted, and your own sections stay as they are. Drag a copy elsewhere and it stays there until its to-do moves to another section.
 
 A copy held for a scheduled notification stays open and takes that date until its to-do closes or the hold ends. Otherwise, a to-do that looks done is ticked off in Todoist and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Todoist since: then yours wins.

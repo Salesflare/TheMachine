@@ -1243,7 +1243,8 @@ class DecisionsStore:
                 version = task_sync.version_of(link['task_title'], meta)
                 fields = task_sync.changed(link['remote_version'], version)
                 pushed, pushed_at = task_sync.pushed_of(link)
-                due_again = bool(meta.get('recurring')) and (meta.get('due') or '9999') <= today and not meta.get('done')
+                day, at = task_sync.due_moment(meta)
+                due_again = bool(meta.get('recurring')) and (day or '9999') <= today and not meta.get('done')
                 # closed there by the owner, or by The Machine for a to-do closed here (a change there before that isn't an answer to it)
                 closed_there = card['status'] == todo_states.COMPLETED and (
                     str(card['closed_decision_id']).startswith('task-done:')
@@ -1268,8 +1269,7 @@ class DecisionsStore:
                 elif not meta.get('done') and closed_there and ('done' in fields and not meta.get('recurring') or counted < 0 or due_again):
                     self._decide(db, sid, 'reopen', '', 'task-reopen:' + mark, service)
                     reopened = True
-                    day, at = task_sync.due_moment(meta)  # a repeating one: its next date
-                    db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
+                    db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))  # a repeating one's next date
                     out['reopened'] += 1
                 if (reopened or card['status'] not in todo_states.CLOSED) and link['remote_version']:
                     if 'title' in fields and link['task_title']:
@@ -1282,12 +1282,11 @@ class DecisionsStore:
                     moved = fields & {'due', 'due_at'} and not task_sync.wrote_due(link, meta) and not task_sync.stale(link, link['event_version'])
                     if moved and send_later.waiting(db, sid):
                         moved = False  # an approved Send later: its moment stays, whatever the task's date says
-                    day, at = task_sync.due_moment(meta)
                     parked = pushed.startswith(('park:', 'away:'))  # a copy whose date says when its to-do is back
                     if moved and not reopened and not meta.get('recurring') and not meta.get('done'):
                         if day and day > today:  # moved to a later day there: snoozed until then
                             try:
-                                until = at if at and at > stamp else asked_snooze_time(day)
+                                until = at or asked_snooze_time(day)
                                 if not (card['status'] == todo_states.SNOOZED and task_sync.same_moment(card['snoozed_until'], until)):  # already: no decision
                                     self._decide(db, sid, 'snooze', '', 'task-snooze:' + mark, service, snoozed_until=until)
                                     out['edited'] += 1
