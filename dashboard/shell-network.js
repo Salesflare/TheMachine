@@ -138,7 +138,8 @@ let staleAt=0;function staleMark(at){staleAt=at;if(netOut)staleLine(t('Offline Â
 // On a phone the sidebar's line is in the drawer, so the same words show quietly over the cards there too
 // (not while a failed call is still in its grace, netOut below: the screen stays as it was)
 function staleLine(text){if(netDown&&!netOut)return;$('#live').classList.add('stale');$('#updated').textContent=text;const n=$('#stale-note');n.textContent=text;n.hidden=false;if(typeof netPaint==='function')netPaint()}
-let shownAt=0,shownCached=false;  // when the cards on screen were read, and whether they came from the device
+// when the cards on screen were read, and whether they came from the device
+let shownAt=0,shownCached=false;
 // Offline or on a spotty link (a train, a plane): the owner keeps working. The banner says what is going on, the owner's
 // own decisions on a to-do wait on the device and go by themselves, in order, once the Machine answers again, and a
 // typed chat message is never lost. docs/architecture.md, "On the device".

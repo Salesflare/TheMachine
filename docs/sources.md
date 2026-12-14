@@ -34,6 +34,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `zoom` (plugin) | Sign in with Zoom (a paid plan with AI Companion for summaries) | `transport: broker`, `email`, `bootstrap_days` (7); config `zoom_broker`, `zoom_transcripts` (true) |
 | `google_meet` (plugin) | None: Connect Google Meet signs in with Meet's own Google app (`meetings.space.readonly`, `documents.readonly`), apart from Gmail (`transport` `broker`) | `email`, `bootstrap_days` (7, at most 30); config `google_meet_broker` |
 | `teams` (plugin) | None: Connect Microsoft Teams (hosted, or a paired self-hosted Machine through the control plane: `microsoft_teams`, `microsoft_grants.teams`) adds Teams scopes to the Microsoft sign-in for that address, or signs in for Teams alone (`transport` `broker`). Work or school accounts only | `email`, `bootstrap_days` (7); config `teams_consent` |
+| `fireflies` (plugin) | A Fireflies API key (Integrations, Fireflies API), pasted, read-only | `email` (the key's own address, filled in on connect), `credential`, `bootstrap_days` (7), `boundary` |
 | `granola` (plugin) | A Granola personal API key (Settings, Connectors, API keys, Personal notes; Business and Enterprise plans), pasted, read-only | `email` (the address used for Granola), `credential`, `bootstrap_days` (7), `boundary` |
 | `leaddelta` (plugin) | A LeadDelta API key (Integrations, API Key; paid plans), pasted, read-only | `credential`, `poll_seconds` (3600; the list is read about once a day) |
 | `salesforce` (plugin) | None: Connect Salesforce on a hosted Machine's setup page signs in with your own Salesforce user, through a token broker (`salesforce_broker`) | `email` |
@@ -48,7 +49,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `rss` (plugin) | none | `url` |
 | `web_page` (plugin) | none: a public https page | `url`, `display_name` (the page, set when you add it), `poll_seconds` (21600; never under an hour) |
 
-Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `leaddelta`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
+Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `fireflies`, `leaddelta`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
 
 ### Deleted at the source
 
@@ -356,6 +357,10 @@ Generated transcripts (`google_meet.transcript`) and Gemini notes (`google_meet.
 ### Salesforce
 
 What changed in the owner's Salesforce (`connectors/salesforce.py`), the way Salesflare's CRM comes in: new opportunities and each change of their stage or amount (`salesforce.opportunity`, on a Graph project named after the opportunity, with its account and contact roles), open tasks assigned to the owner and when one is done (`salesforce.task`), and calls, tasks and meetings logged with notes (`salesforce.activity`; logged emails are left out, since the owner's mail comes in already). The sign-in is the owner's own (OAuth with PKCE, scopes `api` and `refresh_token`) through The Machine's Salesforce app at a token broker; the refresh token stays on the Machine. Calls go only to the org's own `*.salesforce.com` or `*.force.com` instance, GET only, except **Update contact details** (off by default, shown as a preview first): a contact's job title, phone or LinkedIn field, never anything else.
+
+### Fireflies
+
+Fireflies' summaries (`fireflies.notes`: its overview, action items and keywords) and transcripts (`fireflies.transcript`: its sentences with their speakers) of meetings the owner was in (`connectors/fireflies.py`), from Fireflies' GraphQL API (`api.fireflies.ai/graphql`) with the owner's API key. It sends three fixed queries and never a mutation: `user` (whose key it is, the card's name), `transcripts` (the meetings of a window, 50 a page by `skip`) and `transcript` (one meeting). Fireflies offers OAuth only for its MCP server, with no scope that reads transcripts through the API, so the key is pasted; it is opaque, and Fireflies' `auth_failed` asks for a new one. Each run lists the meetings since the last run with a six-hour overlap (Fireflies lists a meeting once it has processed it), reads at most 20 new ones, paced under the free plan's 30 requests a minute, and keeps a meeting Fireflies is still summarizing for a later run. A 429 waits for Fireflies' `Retry-After`. A meeting matches its Calendar meeting by the calendar event id Fireflies gives (`cal_id`), else its Zoom or Google Meet link or its event series at about the same time, else by time and host (`meeting_notes.match`); attendees link to the Graph by address.
 
 ### Granola
 

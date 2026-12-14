@@ -10,7 +10,8 @@
 // The session itself (talkStart and what runs while one is open) is todos-chat-talk-live.js, which loads when first
 // needed (dashboard_parts.LAZY): what runs without a session open stays here.
 const WAVE=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`;
-let talk=null,talkInfo={at:0,ready:null,busy:false},talkTodos=[];  // the one open conversation; whether this Machine can talk live (asked every 10 minutes); what Talk goes through
+// the one open conversation; whether this Machine can talk live (asked every 10 minutes); what Talk goes through
+let talk=null,talkInfo={at:0,ready:null,busy:false},talkTodos=[];
 const talkOk=()=>talkInfo.ready===true&&!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia);
 const talkBtn=()=>html`<button type="button" class="chat-mic chat-talk" data-talk aria-label="Talk live" title="Talk live"${talkOk()?'':html` hidden`}>${WAVE}</button>`;
 async function talkLoad(){if(talkInfo.busy||Date.now()-talkInfo.at<600000)return;talkInfo.busy=true;
@@ -31,7 +32,8 @@ function talkSide(){const b=$('#side-talk');if(talkInfo.ready!==null)try{localSt
 // Talk's own view (#talk): one transcript for the whole conversation, the to-do it is about now (with its draft: the one
 // a spoken yes can send) and the bar. The voice opening a to-do changes that card, never the page the owner is on.
 // Each to-do's chat still gets what was said about it, what was decided and what was sent.
-let talkLog=[];  // this page's transcript of the main conversation: {role,text}, and {about,title} where the to-do changes
+// this page's transcript of the main conversation: {role,text}, and {about,title} where the to-do changes
+let talkLog=[];
 const talkViewOn=()=>!!$('#talk-view')&&!$('#talk-view').hidden;
 let talkBack='inbox';
 function talkGoView(){if(location.hash==='#talk')talkViewShow();else location.hash='#talk'}
@@ -59,7 +61,8 @@ if(location.hash==='#talk')history.replaceState(null,'',location.pathname+locati
 {const sec=document.getElementById('talk-view');if(sec)new MutationObserver(()=>{talkSide();if(!sec.hidden)return;if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);if(talk)talkPaint()}).observe(sec,{attributes:true,attributeFilter:['hidden']})}
 function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.close?.(v);talkWake(v);talkMedia(v);try{v.dc?.close()}catch{}try{v.pc?.close()}catch{}try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}
  if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;micPost('talk_end',{id:v.id}).catch(()=>{})}}
-let talkLimitToast='';  // the limit's toast is about that session only: cleared when another starts or ends
+// the limit's toast is about that session only: cleared when another starts or ends
+let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
 function talkEnd(){const v=talk;if(!v)return;talk=null;talkToastClear();talkClose(v);document.querySelectorAll('.chat-compose>.talk,.talk-foot>.talk').forEach(x=>x.remove());$('#talk-dock')?.remove();document.body.style.removeProperty('--talk-dock-h');talkSide();talkViewPaint()}
 function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!items){if(chatOpen()?.id!==v.sid)return;items=chat?.items||[]}

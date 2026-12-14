@@ -112,6 +112,7 @@ service.
 | `bol.svg` | bol |
 | `docs.svg` | OneDrive (Word, OneDrive and SharePoint) |
 | `exchange.svg` | Exchange Server (its "E" beside the Exchange shape) |
+| `fireflies.svg` | Fireflies (its four tiles, as thin lines) |
 | `gateway.svg` | The Machine (its own health) |
 | `gbrain.svg` | GBrain |
 | `granola.svg` | Granola (its spiral, as thin lines) |

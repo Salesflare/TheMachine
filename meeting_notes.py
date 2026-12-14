@@ -12,8 +12,9 @@ are Work or Personal as the meeting is, are reviewed like other notes, and go to
 below it. Text is never moved from one to the other on its own, except once for notes saved before the two were apart
 (transcript_moves, at the start).
 
-The app's are matched by plain code, never by a model: the calendar event the notes name (Granola gives its event id); the Zoom
-meeting ID in the calendar event (its join link or "Meeting ID" in the location or description) at about the same time; else the time alone, all Google Meet gives (start within a few minutes, or mostly
+The app's are matched by plain code, never by a model: the calendar event the notes name (Granola and Fireflies give its event
+id); the Zoom meeting ID or Google Meet link in the calendar event (its join link or "Meeting ID" in the location or
+description), or the event series Fireflies names, at about the same time; else the time alone, all Google Meet gives (start within a few minutes, or mostly
 overlapping), preferring the event the notes' host was in. Two events that fit equally well match neither: no notes is
 better than another meeting's notes. What the notes say is read by the review, which judges it by meaning."""
 from __future__ import annotations
@@ -40,12 +41,14 @@ ZOOM = {'notes': 'zoom.summary', 'transcript': 'zoom.transcript'}
 GOOGLE_MEET = {'notes': 'google_meet.notes', 'transcript': 'google_meet.transcript'}
 TEAMS = {'notes': 'teams.notes', 'transcript': 'teams.transcript'}  # Copilot's notes, Teams' transcript (connectors/teams.py)
 GRANOLA = {'notes': 'granola.notes', 'transcript': 'granola.transcript'}  # Granola's notes and transcript (connectors/granola.py)
+FIREFLIES = {'notes': 'fireflies.notes', 'transcript': 'fireflies.transcript'}  # Fireflies' summary and transcript (connectors/fireflies.py)
 NOTION = {'notes': 'notion.notes', 'transcript': 'notion.transcript'}  # Notion AI meeting notes, a transcript page (connectors/notion.py)
 # a meeting app's records of each field, by its key in read(): its service (machine/kinds.py)
-SOURCES = {kind_rows.KINDS[app['notes']]['service']: app for app in (ZOOM, GOOGLE_MEET, TEAMS, GRANOLA, NOTION)}
-KINDS = (NOTES, TRANSCRIPT, 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'notion.notes')  # a meeting's record for its follow-ups, in this order (for_event)
+SOURCES = {kind_rows.KINDS[app['notes']]['service']: app for app in (ZOOM, GOOGLE_MEET, TEAMS, GRANOLA, FIREFLIES, NOTION)}
+KINDS = (NOTES, TRANSCRIPT, 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'fireflies.notes', 'notion.notes')  # a meeting's record for its follow-ups, in this order (for_event)
 SOURCE = {'zoom.summary': 'Zoom', 'zoom.transcript': 'Zoom', 'google_meet.notes': 'Google Meet', 'google_meet.transcript': 'Google Meet',
           'teams.notes': 'Teams', 'teams.transcript': 'Teams', 'granola.notes': 'Granola', 'granola.transcript': 'Granola',
+          'fireflies.notes': 'Fireflies', 'fireflies.transcript': 'Fireflies',
           'notion.notes': 'Notion', 'notion.transcript': 'Notion',
           NOTES: 'Meeting', TRANSCRIPT: 'Meeting'}
 MAX_CHARS = 400_000  # a long meeting's full transcript fits
@@ -54,6 +57,7 @@ SAME_ID_HOURS = 3  # a recurring Zoom meeting keeps its ID: the same ID only cou
 NEAR_MINUTES = 20
 LINK = re.compile(r'zoom\.us/(?:j|w|s|wc/join)/(\d{9,12})\b', re.I)
 SPOKEN = re.compile(r'Meeting\s+ID\s*:?\s*(\d{3}[\s-]?\d{3,4}[\s-]?\d{3,5})\b', re.I)
+MEET = re.compile(r'meet\.google\.com/([a-z]{3}-[a-z]{4}-[a-z]{3})\b', re.I)
 
 
 def stamp(value):
@@ -108,6 +112,8 @@ def match(db, notes, overlap_only=False):
         return None
     end = stamp(m.get('end_at')) or start + dt.timedelta(hours=1)
     meeting_id = re.sub(r'\D', '', str(m.get('meeting_id') or ''))
+    meet = {c.lower() for c in MEET.findall(str(m.get('meeting_link') or ''))}  # the Google Meet a notes app names (Fireflies)
+    series = str(m.get('calendar_series_id') or '')  # the event series it names: every occurrence has it, so only near its time
     host = str(m.get('host_email') or '').lower()
     named = str(m.get('calendar_event_id') or '')
     if m.get('start_guessed'):
@@ -126,7 +132,10 @@ def match(db, notes, overlap_only=False):
         if em.get('all_day'):
             continue
         overlap = (min(end, ended) - max(start, begun)).total_seconds()
-        if meeting_id and meeting_id in zoom_ids(em.get('location'), event.get('body')) and abs(begun - start) <= dt.timedelta(hours=SAME_ID_HOURS):
+        same = (meeting_id and meeting_id in zoom_ids(em.get('location'), event.get('body'))
+                or meet & {c.lower() for c in MEET.findall(' '.join(str(x or '') for x in (em.get('video'), em.get('location'), event.get('body'))))}
+                or series and series in (em.get('recurring_event_id'), str(em.get('ical_uid') or '').removesuffix('@google.com')))
+        if same and abs(begun - start) <= dt.timedelta(hours=SAME_ID_HOURS):
             # One ID can be on several invites (the owner's personal room): the one the meeting ran in comes first
             by_id.append(((overlap <= 0, abs(begun - start)), event))
             continue
@@ -340,7 +349,7 @@ def _page(body, offset, limit):
 def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
     """A meeting and its two records: notes and transcript, each the one added to it ({text, by, at, chars,
     next_offset}, and written_from when The Machine wrote the notes from the transcript, via 'wear' for the owner's watch recording; the transcript also with minutes, how long it runs) or None, and the meeting app's that match it
-    under zoom, google_meet, teams and granola ({notes, transcript, url}, each item with its own url, or None). field ('notes' or 'transcript') reads only that one, from offset.
+    under zoom, google_meet, teams, granola, fireflies and notion ({notes, transcript, url}, each item with its own url, or None). field ('notes' or 'transcript') reads only that one, from offset.
     Without Zoom's own notes, Zoom's verified notes mail of the meeting (meeting_mail.zoom_mail_notes): its summary as zoom's
     notes (mail: True), or with only a link, notes_link {app, url}."""
     event = meeting(db, event_id)

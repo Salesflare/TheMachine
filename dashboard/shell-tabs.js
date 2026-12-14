@@ -88,7 +88,8 @@ let localEdits=0;
 // The session is gone (signed out elsewhere, run out) or another owner: nothing of the old one stays on this device.
 // Reload once so the sign-in gate takes over, never in a loop.
 async function cacheGone(reload){await localCache.wipe();if(reload==='owner')return location.reload();if(!reload)return;let last=0;try{last=+sessionStorage.getItem('cache-gone-reload')||0;sessionStorage.setItem('cache-gone-reload',String(Date.now()))}catch{}if(Date.now()-last>6e4)location.reload()}
-let statusSaved=0,statusSig='';  // the kept copy: on any change in the cards, else at most every 15 s
+// the kept copy: on any change in the cards, else at most every 15 s
+let statusSaved=0,statusSig='';
 // Who this page is for, asked once: the CSRF token a page copy lacks, and whether this device keeps data for this owner
 let sessionAsked=false;
 async function sessionCheck(){if(sessionAsked||!localCache.on&&csrfLive)return;sessionAsked=true;

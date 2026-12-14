@@ -5,7 +5,8 @@
 const fleetPost=sharePost;
 // Share: the OK is signed at once; sealing the team's Graph for them runs after (shared_connectors.graph_soon). One line while it does.
 const graphSendingLine=n=>html`<p class="graph-sending" role="status"><i class="spin" aria-hidden="true"></i>Sharing with ${n}…</p>`;
-const graphSent={};  // fleet: how many Share with all shared with, to say so once the line is gone
+// fleet: how many Share with all shared with, to say so once the line is gone
+const graphSent={};
 function graphSendingWatch(){const list=(fleetData?.shared?.graph)||[];let busy=false;
  for(const g of list){if(g.sending)busy=true;else if(graphSent[g.fleet]){toast(`Shared with ${graphSent[g.fleet]}.`);delete graphSent[g.fleet]}}
  clearTimeout(graphSendingWatch.t);graphSendingWatch.t=busy?setTimeout(()=>fleetView(true).then(graphSendingWatch),4000):0}
@@ -23,7 +24,8 @@ const SHARE_ON_POINTS=name=>[`Each member's Machine shares Work contacts, projec
  'Teammates keep what they got. Unshare and Turn off can remove it from their Machines.'];
 const sharedFleetName=fleet=>(fleetData?.fleets||[]).find(x=>x.id===fleet)?.name||'this Fleet';
 let sharedData={},sharedShown={};
-const sharedAsking={};  // the admin's open "Turn off sharing for everyone?" per Fleet: it stays open through a reload
+// the admin's open "Turn off sharing for everyone?" per Fleet: it stays open through a reload
+const sharedAsking={};
 // Share with… for the picked threads of one group: the teammates chosen get them, nobody else on the team.
 function sharedPeopleOpen(fleet,ids){const people=sharedData[fleet]?.teammates||[];
  lazyRun('graph',()=>spOpen({title:t(['Share {} thread with…','Share {} threads with…'],ids.length),action:'graph_share_many',args:{event_ids:ids,share:'people'},chosen:[],people,
