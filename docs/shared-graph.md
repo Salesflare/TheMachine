@@ -40,7 +40,9 @@ confirms that the company has told its people. A required connection is on whate
 **Only what the owner took part in.** Mail and meeting notes a Machine sees through a shared CRM (a teammate's mailbox,
 a meeting a teammate logged) never go from it (`secondhand`). They go from their owner's Machine, under that owner's own
 choices, and never come back to them as a teammate's. A teammate's thread the owner is on themselves isn't shown among
-the team's items in a page's Timeline (Mine · Team), and each timeline line shows once.
+the team's items in a page's Timeline (Mine · Team). Matching source identities count once before the Timeline is
+filtered or paged. The owner's row keeps its actions and shows which teammates shared a copy. The sealed payload
+carries a Fleet-keyed hash, never a raw source ID. Older shared copies without the hash stay separate until republished.
 
 **One line per event** (`shared_graph_lines.py`). The same email reaches several teammates, and each Machine writes
 its own line about it, in its owner's language. Each line goes with `k`, the message's own id hashed with the Fleet's

@@ -3,28 +3,26 @@
 The same email reaches several teammates' mailboxes, and each Machine writes its own line about it, in its owner's
 language and its own words. A teammate's Machine sends each review line with `k`, a hash of the message's own id keyed
 with the Fleet's graph key (only teammates' Machines can match it; the Network can't), and `lang`, the language it was
-written in. The viewer's Machine folds lines that are the same event into one: the same `k`, or, from a Machine that
-sends no `k` yet, lines from different teammates within minutes of each other on the same record (the same message
-arrives everywhere at once; one teammate's own lines are each a fact already). The line it shows is the one in the
+written in. The viewer's Machine folds lines with the same identity. The line it shows is the one in the
 viewer's language, then the one that says who did what (it names someone on the record or in the team), then the
 fullest, and it says every teammate it came from: "via Sam, Kim and Lee"."""
-import datetime as dt
 import re
 
 import graph
 import locale_prefs
 
-WINDOW = dt.timedelta(minutes=3)  # one message, as several teammates' mailboxes have it
 HEX = re.compile(r'[a-f0-9]{32}')
 
 
 def unique_lines(found):
-    """Timeline lines with each fact once, the newest kept (found: newest first)."""
-    seen, out = set(), []
+    """A review can put the same recap on every message of one thread; keep it once, newest first."""
+    seen, recaps, out = set(), set(), []
     for x in found:
-        key = bare(x.get('line')).casefold()
-        if key not in seen:
+        words = bare(x.get('line')).casefold()
+        key, recap = x.get('k') or words, (x.get('tag'), words)
+        if key not in seen and (not recap[0] or recap not in recaps):
             seen.add(key)
+            recaps.add(recap)
             out.append(x)
     return out
 
@@ -36,50 +34,58 @@ def bare(text):
     return text[:-1].rstrip() if text.endswith('.') and not text.endswith('..') else text
 
 
-def marks(k, reviewed):
+def marks(k, reviewed, source=None):
     """What a line this Machine sends says beside its text: k, the message's Fleet-keyed hash, and for a review's
     line the language it was written in (the review writes in the owner's language)."""
-    return {**({'k': k} if k else {}), **({'lang': locale_prefs.language()} if reviewed else {})}
+    return {**({'k': k, **({'source': source} if source else {})} if k else {}),
+            **({'lang': locale_prefs.language()} if reviewed else {})}
 
 
 def cleaned(x):
     """A teammate's line's k and lang, only in their fixed form."""
-    return {**({'k': x['k']} if HEX.fullmatch(str(x.get('k'))) else {}),
-            **({'lang': locale_prefs.code(x['lang'])} if locale_prefs.code(x.get('lang')) else {})}
+    source = x.get('source')
+    return {**({'k': x['k'], **({'source': source} if source in ('email', 'chats', 'intercom', 'meetings', 'other') else {})}
+               if HEX.fullmatch(str(x.get('k'))) else {}), **({'lang': locale_prefs.code(x['lang'])} if locale_prefs.code(x.get('lang')) else {})}
 
 
-def event_key(kind, metadata, at):
+def event_key(kind, metadata, at, account=None, source_id=None):
     """What makes a message the same one in every teammate's copy, or None: an email's Message-ID; a chat message's
-    channel and time stamp; a conversation in a shared tool (Intercom, the CRM, GitHub, a document's comment) and when
-    this part of it happened. Never a mailbox's own thread id (each mailbox has its own)."""
+    workspace, channel and time stamp; a conversation in a shared tool. Never a mailbox's own thread id."""
     m = metadata or {}
-    mid = str(m.get('message-id') or '').strip().strip('<>').strip().lower()
-    if mid:
-        return 'mail|' + mid
-    if kind == 'slack.message' and m.get('channel_id') and m.get('message_ts'):
-        return f"slack|{m['channel_id']}|{m['message_ts']}"
+    account = account or {}
+
+    def parts(*values):
+        return '|'.join(map(str, values)) if all(values) else None
+
+    if kind in ('gmail.message', 'outlook.message', 'ms_graph.message', 'salesflare.email'):
+        mid = str(m.get('message-id') or m.get('internetMessageId') or '').strip().strip('<>').strip().lower()
+        if mid:
+            return 'mail|' + mid
+        return parts('salesflare', account.get('team_id'), source_id) if kind == 'salesflare.email' else None
+    if kind == 'intercom.conversation':
+        url = re.fullmatch(r'https://app(?:\.(?:eu|au))?\.intercom\.com/a/inbox/([A-Za-z0-9]+)/inbox/shared/all/conversation/[^/?#]+', str(m.get('source_url') or ''))
+        return parts('intercom', account.get('workspace_id') or (url[1] if url else None), m.get('conversation_id'))
+    if kind == 'slack.message':
+        return parts('slack', account.get('team_id'), m.get('channel_id'), m.get('message_ts'))
+    if kind == 'teams.message':
+        return parts('teams', m.get('chat_id'), m.get('message_id'))
+    if kind in ('whatsapp.message', 'telegram.message', 'signal.message'):
+        chat = m.get('chat_id')
+        if kind == 'telegram.message' and m.get('chat_kind') != 'group':
+            return None  # DM message ids are only local to the Telegram account
+        return parts(kind, chat, m.get('message_id'))
+    if kind in ('linkedin.message', 'x.dm'):
+        return parts(kind, m.get('message_id'))
+    if kind == 'x.mention':
+        return parts(kind, m.get('tweet_id'))
+    if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention'):
+        return parts(kind.partition('.')[0], m.get('file_id'), m.get('comment_id'), m.get('reply_id') or 'root')
+    if kind == 'calendar.event':
+        return parts(kind, m.get('ical_uid') or m.get('iCalUID'), at)  # recurring meetings share a UID
     key, exact = graph.thread_key(kind, m)
-    if key and exact and kind != 'gmail.message':
+    if key and exact:
         return f'{key}|{at}'
     return None
-
-
-def _when(at):
-    try:
-        moment = dt.datetime.fromisoformat(str(at or ''))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=dt.timezone.utc)
-
-
-def _same(group, line):
-    """Whether a line from a teammate is the event this group is about."""
-    if line.get('k') and line['k'] in group['keys']:
-        return True
-    if line['member'] in group['members'] or (line.get('k') and group['keys']):
-        return False  # one teammate's lines are each their own fact; two message ids, two messages
-    a, b = group['when'], _when(line.get('at'))
-    return a is not None and b is not None and abs(a - b) <= WINDOW
 
 
 def _rank(line, lang, names):
@@ -92,32 +98,21 @@ def _rank(line, lang, names):
     return tongue, named, min(len(words), 16), str(line.get('at') or '')
 
 
-def merge(lines, lang, names=()):
+def merge(lines, lang, names=(), refs=False):
     """lines: [{at, line, member, who, score, k?, lang?, tag?}] from every teammate, any order. Returns the Timeline
     lines, newest first: [{at, line, via: [first names, the closest teammate first], tag?}], each event once. lang:
     the viewer's (None: the owner's UI language now)."""
     lang = lang or locale_prefs.language()
     names ={str(n).casefold() for n in names if n}
-    groups = []
-    for x in sorted(lines, key=lambda x: str(x.get('at') or ''), reverse=True):
-        group = next((g for g in groups if _same(g, x)), None)
-        if group is None:
-            group = {'when': _when(x.get('at')), 'keys': set(), 'members': set(), 'lines': []}
-            groups.append(group)
-        group['lines'].append(x)
-        group['members'].add(x['member'])
-        if x.get('k'):
-            group['keys'].add(x['k'])
-    out, by_text = [], {}
-    for g in groups:
-        best = max(g['lines'], key=lambda x: _rank(x, lang, names))
-        who = [x['who'] for x in sorted(g['lines'], key=lambda x: -(x.get('score') or 0))]
-        text = bare(best['line']).casefold()
-        if text in by_text:  # the same words on another event: a thread's line on each of its messages, once
-            kept = by_text[text]
-            kept['via'] += [w for w in who if w not in kept['via']]
-            continue
-        line = {'at': best.get('at'), 'line': bare(best['line']), 'via': list(dict.fromkeys(who)), **({'tag': best['tag']} if best.get('tag') else {})}
-        by_text[text] = line
-        out.append(line)
+    groups = {}
+    for i, x in enumerate(sorted(lines, key=lambda x: str(x.get('at') or ''), reverse=True)):
+        identity = (x['member'][0], x['k']) if x.get('k') else ('legacy', i)
+        groups.setdefault(identity, []).append(x)
+    out = []
+    for identity, group in groups.items():
+        best = max(group, key=lambda x: _rank(x, lang, names))
+        who = [x['who'] for x in sorted(group, key=lambda x: -(x.get('score') or 0))]
+        out.append({'at': best.get('at'), 'line': bare(best['line']), 'via': list(dict.fromkeys(who)),
+                    **({'tag': best['tag']} if best.get('tag') else {}),
+                    **({'ref': identity, 'source': best['source']} if refs and best.get('source') else {})})
     return out

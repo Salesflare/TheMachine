@@ -50,6 +50,7 @@ import project_about
 import security_levels
 import shared_graph_kept
 import shared_graph_lines
+import shared_graph_copies
 from shared_graph_lines import unique_lines
 import shared_graph_logos as logos
 import shared_graph_photos as photos
@@ -497,12 +498,13 @@ def outside(address, internal):
 class Scope(shared_graph_private.Kept):
     """What this Machine may share with one Work Fleet: its accounts, its own domains, who is private."""
 
-    def __init__(self, db, accounts, internal, mine, personal=()):
+    def __init__(self, db, accounts, internal, mine, personal=(), identities=None):
         """personal: graph people of the owner's own life (only in their Family or Friends, from the directory now):
         never a record, and threads with them stay out, like Keep private. So does anyone whose Type is Personal for
         being part of the owner's life (graph.own_life: the owner marked them Personal, Family or Friends, or family or
         a friend to the owner); one the owner marked Work is not. The same Type the Graph's Work and Personal lists show."""
         personal = set(personal)
+        self.identities = identities or {}
         self.accounts, self.internal, self.mine = set(accounts), set(internal), {m.lower() for m in mine}
         self._db, self._automated = db, None
         self.private = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
@@ -769,7 +771,7 @@ def _events(db, accounts, since):
     and each one read is opened (message_seal), so they are read only for the messages that need one (_bodies)."""
     if not accounts:
         return []
-    return db.execute("SELECT id,account_id,kind,occurred_at,title,NULL AS body,metadata FROM events "
+    return db.execute("SELECT id,account_id,kind,source_id,occurred_at,title,NULL AS body,metadata FROM events "
                       "WHERE deleted=0 AND history=0 AND occurred_at>=? AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at",
                       (since, json.dumps(list(accounts)))).fetchall()
 
@@ -819,13 +821,14 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
             if e['kind'] in graph.MESSAGE_KINDS:  # who wrote last on a shared message: a board's "no reply in 10+ days"
                 labels = e['metadata'].get('labels')
                 wrote[e['id']] = (e['occurred_at'], e['metadata'].get('from_me') is True or (isinstance(labels, list) and 'SENT' in labels))
-            same = shared_graph_lines.event_key(e['kind'], e['metadata'], e['occurred_at'])
+            same = shared_graph_lines.event_key(e['kind'], e['metadata'], e['occurred_at'], scope.identities.get(e['account_id']), e.get('source_id'))
             if same:  # the same message as a teammate's Machine has it: one Timeline line for both (shared_graph_lines)
                 same_event[e['id']] = keyed(key, 'event|' + same)
     deep = {e['id']: views[e['id']] if shared_graph_private.whole(scope, e) else None for e in signals}  # a meeting on no board: its line only
     if held is not None:
         held.update(keyed(secret, 'thread|' + t) for t, seen in thread_views.items() if seen and seen <= {'pending', 'wait'})
     lines = {r['event_id']: r['line'] for r in db.execute('SELECT event_id,line FROM share_lines')}
+    by_kind = {e['id']: e['kind'] for e in signals}
     on_boards = scope.item_events
     newest = sorted(threads.items(), key=lambda t: t[1][-1]['occurred_at'], reverse=True)[:MAX_THREADS]
     newest = [(thread, kept_items) for thread, items in newest
@@ -848,7 +851,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         tag = keyed(secret, 'thread|' + thread)
         items = [full(e) for e in items]
         last = items[-1]
-        messages = [_message(e) for e in items[-MAX_MESSAGES:]]
+        messages = [_message(e, same_event.get(e['id']) if e['kind'] in graph.MESSAGE_KINDS else None) for e in items[-MAX_MESSAGES:]]
         out_threads[tag] = {'tag': tag, 'subject': shown_title(items[0], names)[:200], 'at': last['occurred_at'], 'messages': messages,
                             **({} if last['kind'] in MAIL_KINDS and last['kind'] != 'intercom.conversation' else {'kind': _source(last['kind'])})}
         # attachments come with mail only (read from the mailbox)
@@ -871,7 +874,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
             view = views.get(event_id)
             if view == 'team' and (lines.get(event_id) or event_id in titles):  # a title: its whole timeline, also what has no line
                 found.append({'at': at, 'line': lines.get(event_id) or titles[event_id], **thread_tag(event_id),
-                              **shared_graph_lines.marks(same_event.get(event_id), bool(lines.get(event_id)))})
+                              **shared_graph_lines.marks(same_event.get(event_id), bool(lines.get(event_id)), _source(by_kind[event_id]))})
             found = unique_lines(found)  # one line per fact: the review writes a thread's line on each of its messages
             if len(found) >= limit:
                 break
@@ -1052,12 +1055,13 @@ def plain_line(text):
     return _line(re.sub(r'[<>]', '', text).replace('mailto:', ''))
 
 
-def _message(e):
+def _message(e, ref=None):
     """One message of a shared thread: mail as it is; a meeting with its organizer and who was invited; notes with their host."""
     m = e['metadata']
     sender = m.get('from') or (m.get('organizer') or {}).get('email') or m.get('host_email') or ''
     to = graph.mail_senders.to_text(m) or ', '.join(str(a.get('email') or '') for a in m.get('attendees') or [] if isinstance(a, dict) and a.get('email'))
-    return {'at': e['occurred_at'], 'from': str(sender)[:200], 'to': to[:500], 'cc': ', '.join(graph.mail_senders.recipients(m.get('cc')))[:500], 'body': str(e['body'] or '')[:MAX_BODY]}
+    return {'at': e['occurred_at'], 'from': str(sender)[:200], 'to': to[:500], 'cc': ', '.join(graph.mail_senders.recipients(m.get('cc')))[:500],
+            'body': str(e['body'] or '')[:MAX_BODY], **({'ref': ref} if ref else {})}
 
 
 def owner_pick(info):
@@ -2109,7 +2113,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         secret = self.graph_secret()
         with self.connect() as db:
             ensure(db)
-            scope_args = (self.graph_accounts(fleet), self.internal(fleet), self.my_emails(), self._personal_people(db))
+            scope_args = (self.graph_accounts(fleet), self.internal(fleet), self.my_emails(), self._personal_people(db),
+                          {a['id']: {k: a[k] for k in ('team_id', 'workspace_id') if a.get(k)} for a in self.config.get('accounts', ())})
             others = [k['key'] for kv_, k in sorted(self.graph_keys(fleet).items(), key=lambda x: x[1]['at'], reverse=True) if kv_ != kv][:3]
             before = {(r['kind'], r['key']): r['hash'] for r in db.execute('SELECT kind,key,hash FROM share_out WHERE fleet=?', (fleet,))}
             went = {k for (kind, k) in before if kind == 'thread'}
@@ -2939,7 +2944,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 'quiet': [], 'new': [], 'boards': boards, 'counts': {'person': len(people), 'org': len(orgs), 'project': len(projects)},
                 'sharing': self.sharing()}
 
-    def team_section(self, db, entry):
+    def team_section(self, db, entry, refs=False):
         """What teammates shared about one entity: sources, timeline lines and client threads, each with whose it is.
         A teammate's thread the owner is on is the owner's own mail echoed back (a teammate's Machine from before it
         kept CRM copies to itself): left out, and so is a teammate whose every thread here was one. Each fact once."""
@@ -2957,37 +2962,41 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     if on_thread(body, mine):
                         echoes += 1
                         continue
-                    found.append({'id': f"{s['fleet']}:{s['member']}:{tag}", 'subject': body.get('subject'), 'at': body.get('at'), 'tag': tag,
-                                  'messages': len(body.get('messages') or []), 'via': who, 'kind': body.get('kind') or 'email',
-                                  'from': re.sub(r'\s*<[^>]*>\s*$', '', str((last := (body.get('messages') or [{}])[-1]).get('from') or '')).strip('" '), 'preview': ' '.join(str(last.get('body') or '').split())[:200]})
+                    found.extend({**r, 'tag': tag, 'source': r['kind'] if r['kind'] in graph.TIMELINE_GROUPS else 'other', 'team': 'thread',
+                                  **({'ref': (s['fleet'], r['ref'])} if r.get('ref') else {})}
+                                 for r in shared_graph_copies.thread_rows(body, f"{s['fleet']}:{s['member']}:{tag}", who))
             if echoes and not found:
                 continue  # all this teammate has of it is the owner's own mail
             sources.append(s)
             threads += found
             lines += [{**x, 'member': (s['fleet'], s['member']), 'who': who, 'score': s['record'].get('score') or 0}
-                      for x in s['record'].get('timeline') or [] if x.get('tag') not in {f['tag'] for f in found}  # a thread shown: not its line
-                      and not any(str(x.get('line') or '').casefold().endswith(': ' + str(f['subject']).casefold()) for f in found if f['subject'])]
+                      for x in s['record'].get('timeline') or [] if x.get('tag') not in {f['tag'] for f in found}]
         threads.sort(key=lambda x: str(x.get('at') or ''), reverse=True)
         people = [{'member': s['member'], 'fleet': s['fleet'], 'name': _first_name(s['name']), 'left': s['left'],
                    'score': s['record'].get('score') or 0} for s in sorted(sources, key=lambda s: -(s['record'].get('score') or 0))]
         rec = resolve({**entry, 'sources': sources})
         # each event once, however many teammates had it, in the owner's language where one of them wrote it so
-        merged = shared_graph_lines.merge(lines, None, [p['name'] for p in people] + [_first_name(s['record'].get('name')) for s in sources])
-        return {'via': via(sources), 'people': people, 'timeline': merged[:TIMELINE_PROJECT], 'threads': threads[:40],
-                'fields': rec.get('fields') or [], 'tags': rec.get('tags') or []}
+        merged = shared_graph_lines.merge(lines, None, [p['name'] for p in people] + [_first_name(s['record'].get('name')) for s in sources], refs=True)
+        shared_graph_copies.named(db, threads)
+        rows = threads + [{**l, 'id': 'line:' + str(i), 'source': l.get('source') or 'other', 'team': 'line', 'type': 'shared'} for i, l in enumerate(merged[:TIMELINE_PROJECT])]
+        metadata = {'via': via(sources), 'people': people, 'fields': rec.get('fields') or [], 'tags': rec.get('tags') or []}
+        if refs:
+            return {**metadata, 'rows': rows}
+        final = shared_graph_copies.grouped(rows)
+        return {**metadata, 'timeline': [r for r in final if r['team'] == 'line'], 'threads': [r for r in final if r['team'] == 'thread'][:40]}
 
-    def team_for(self, db, node_id):
+    def team_for(self, db, node_id, refs=False):
         """(entry, section) for one entity; section None when nothing of it is the team's own (only echoes)."""
         ensure(db)
         entry = next((e for e in self.team_graph(db) if node_id in (e['local'], e['key'])), None)
         if not entry:
             return None, None
-        section = self.team_section(db, entry)
+        section = self.team_section(db, entry, refs)
         return entry, section if section['people'] else None
 
     def team_detail(self, db, key):
         """A record only teammates have, opened from the Team view."""
-        entry, section = self.team_for(db, key)
+        entry, section = self.team_for(db, key, refs=True)
         if not entry:
             raise OwnerError('Not in the graph')
         rec = resolve(entry)
@@ -3020,9 +3029,11 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         source = db.execute('SELECT name,left_at FROM team_sources WHERE fleet=? AND member=?', (fleet, member)).fetchone()
         here = {r['tag'] for r in db.execute('SELECT tag FROM team_files WHERE fleet=? AND member=?', (fleet, member))}
         for m in body.get('messages') or []:
+            m.pop('ref', None)
             for a in m.get('attachments') or []:
                 if a.get('file') and a['file'] not in here:
                     a['waiting'] = True  # listed, its file not here yet
+        shared_graph_copies.named(db, body.get('messages') or [])
         return {**body, 'via': _first_name(source['name']) if source else '', 'left': bool(source and source['left_at'])}
 
     def team_file(self, db, thread_id, tag):
@@ -3177,6 +3188,7 @@ def _clean_mail(body, tag):
         if isinstance(m, dict):
             messages.append({'at': _clean_text(m.get('at'), 25), 'from': _clean_text(m.get('from'), 200), 'to': _clean_text(m.get('to'), 500),
                              'cc': _clean_text(m.get('cc'), 500), 'body': str(m.get('body') or '')[:MAX_BODY],
+                             **({'ref': m['ref']} if HEX.fullmatch(str(m.get('ref'))) else {}),
                              'attachments': [{'name': _clean_text(a.get('name'), 120) or 'attachment', 'size': a.get('size') if isinstance(a.get('size'), int) else None,
                                               **({'file': a['file']} if HEX.fullmatch(str(a.get('file'))) else {'too_large': True} if a.get('too_large') else {'not_shared': True} if a.get('not_shared') else {})}
                                              for a in (m.get('attachments') or [])[:20] if isinstance(a, dict)]})

@@ -2,6 +2,11 @@
 conversations on their address, their Intercom contact or their organization's domain; the Zoom summary of a meeting
 they were in; the cards, promises and project moves around them; a source filter and pages."""
 import unittest
+import json
+from types import SimpleNamespace
+
+import shared_graph as sg
+from shared_graph_lines import event_key
 
 import test_graph as tg
 
@@ -90,6 +95,65 @@ class Timeline(unittest.TestCase):
         self.assertIsNone(rest['next'])
         self.assertFalse({i['id'] for i in first['items']} & {i['id'] for i in rest['items']})
         self.assertEqual(len(first['items']) + len(rest['items']), 7)
+
+    def test_team_timeline_folds_visible_copies_before_counting_filtering_and_paging(self):
+        key, fleet = b'k' * 32, 'fl_' + 'a' * 16
+        node = 'email:ivy@globex.example'
+        accounts = [dict(a, workspace_id='workspace', boundary='work:Acme') if a['id'] == 'help' else a for a in ACCOUNTS]
+        self.app.config = {**self.app.config, 'accounts': accounts}
+        self.add(tg.mail(0, 'ivy@globex.example', 'sam@acme.com', title='Pilot dates', **{'message-id': '<m1@globex.example>'}))
+        self.build()
+        sources = []
+        names = ['Sam', 'Kim', 'Lee', 'Mo', 'Bo']
+        with self.store.connect() as db:
+            sg.ensure(db)
+            for i, name in enumerate(names):
+                tags = []
+                for j, cid, workspace, subject, n in (
+                        (0, '101', 'workspace', 'Export fails', 5),
+                        (1, '901', 'workspace', 'Export fails', 3),
+                        (2, '101', 'elsewhere', 'Export fails', 1),
+                        (3, None, None, 'Pilot dates', 2),
+                        (4, '101', 'workspace', 'Private copy', 1)):
+                    if i >= n:
+                        continue
+                    tag = format(i * 5 + j, '032x')
+                    kind = 'intercom.conversation' if cid else 'ms_graph.message'
+                    identity = event_key(kind, {'conversation_id': cid, 'message-id': '<M1@globex.example>'},
+                                         tg.at(3), {'workspace_id': workspace})
+                    body = {'at': tg.at(3), 'subject': subject, 'kind': 'intercom' if cid else None,
+                            'private': j == 4, 'messages': [{'at': tg.at(3), 'from': 'ivy@globex.example', 'body': 'Can you check?',
+                                                             'ref': sg.keyed(key, 'event|' + identity)}]}
+                    db.execute('INSERT INTO team_mail(fleet,member,tag,seq,body,at) VALUES(?,?,?,1,?,?)',
+                               (fleet, name, tag, json.dumps(sg._clean_mail(body, tag)), body['at']))
+                    tags.append(tag)
+                sources.append({'fleet': fleet, 'member': name, 'name': name, 'left': False,
+                                'record': {'score': 5 - i, 'threads': tags}})
+        box = SimpleNamespace(my_emails=lambda: {'sam@acme.com'},
+                              graph_connections=lambda _: [{'id': a, 'company': True, 'personal': False, 'on': True}
+                                                            for a in ('work', 'help')],
+                              graph_keys=lambda _: {'k': {'key': key}}, thread_labels=lambda db, rows: {})
+        entry = {'sources': sources}
+        box.team_for = lambda db, node, refs=False: (entry, sg.SharedGraph.team_section(box, db, entry, refs))
+        self.app.fleet = box
+        got = self.timeline(node, 'intercom')
+        self.assertEqual(got['sources'], {'email': 4, 'meetings': 2, 'intercom': 4})
+        self.assertEqual(got['total'], 10)
+        own = next(r for r in got['items'] if r.get('state') == 'open')
+        self.assertEqual((own['title'], own['from'], own['via']), ('Export fails', 'Ivy Park', names))
+        shared = [r for r in got['items'] if r.get('team') == 'thread']
+        self.assertEqual([(r['subject'], r['from'], r['via']) for r in sorted(shared, key=lambda r: -len(r['via']))],
+                         [('Export fails', 'Ivy Park', names[:3]), ('Export fails', 'Ivy Park', names[:1])])
+        self.assertNotIn('"ref"', json.dumps(got))
+        self.assertNotIn('Private copy', json.dumps(got))
+        mail = self.timeline(node, 'email')['items']
+        self.assertEqual([r['via'] for r in mail if r.get('title') == 'Pilot dates'], [names[:2]])
+        first = self.timeline(node, 'intercom', limit=2)
+        self.assertEqual(first['next'], '2')
+        self.assertEqual(first['items'] + self.timeline(node, 'intercom', first['next'])['items'], got['items'])
+        mine = self.app.graph_timeline(node, 'intercom', whose='mine')
+        self.assertEqual(mine['sources']['intercom'], 2)
+        self.assertFalse(any('via' in r for r in mine['items']))
 
     def test_cards_promises_and_project_moves_are_on_it(self):
         with self.store.connect() as db:
