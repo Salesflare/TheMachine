@@ -5778,6 +5778,7 @@
  "See the full job": "查看完整任务",
  "See the log": "查看日志",
  "See what I’ve learned": "查看我学到的内容",
+ "See what you got done": "查看已完成的内容",
  "See what's shared": "查看分享的内容",
  "See when WhatsApp messages are read": "查看WhatsApp消息何时已读",
  "See when your chat messages are read": "查看聊天消息何时已读",
@@ -5877,6 +5878,7 @@
  "Sent automatically": "自动发送",
  "Sent back. Nothing else goes anywhere.": "已退回。没有其他内容会发送到任何地方。",
  "Sent changes to {}": "已将更改发送给{}",
+ "Sent or approved as prepared, with no changes": "按原样发送或批准，未做任何修改",
  "Sent to": "发送给",
  "Sent to The Machine team": "已发送给The Machine团队",
  "Sent to a list": "已发送给列表",
@@ -7514,6 +7516,7 @@
  "To-do: {}": "待办：{}",
  "To-dos": "待办",
  "To-dos check your notes": "待办会查阅你的笔记",
+ "To-dos now counts what you finished today and this week, and how many went out in one click, as prepared. A busy day may get a small surprise.": "待办现在会统计你今天和本周完成了多少项，以及有多少项一键按准备好的内容发出。忙碌的一天可能会有小惊喜。",
  "To-dos show up here as they come.": "待办会陆续显示在这里。",
  "To-dos show up here as they come. Nothing is sent.": "待办会陆续显示在这里。不会发送任何内容。",
  "To-dos you already did": "你已完成的待办",
@@ -9222,6 +9225,7 @@
  "{} does not work yet: {}": "{}暂时无法使用：{}",
  "{} doesn’t show “{}” any more; open the browser to see what it shows": "{}不再显示“{}”，请打开浏览器查看当前显示内容",
  "{} done": "{}项已完成",
+ "{} done today": "今天完成{}项",
  "{} done, {} open": "{}项已完成，{}项未完成",
  "{} downloads": "{}次下载",
  "{} draft": "{}份草稿",
@@ -9334,6 +9338,7 @@
  "{} hasn’t moved on. If it stopped the sign-in, press Try again.": "{}没有继续操作。如果登录中断了，请点“重试”。",
  "{} in #{}": "{}在#{}中",
  "{} in last sync": "{}在上次同步中",
+ "{} in one click": "{}项一键发出",
  "{} in {} go to {}.": "{}在{}中的内容将移至{}。",
  "{} in “{}” holds these values already": "{}（“{}”工作表）已包含这些值",
  "{} in “{}” holds these values already: leave this change out": "{}（“{}”工作表）已包含这些值：请省略此项更改",
@@ -9774,6 +9779,7 @@
  "{} things wait for you": {
   "other": "{}件事等你处理"
  },
+ "{} this week": "本周完成{}项",
  "{} this week, no to-dos": "{}本周，没有待办",
  "{} thread reads waiting for retry": {
   "other": "{}个对话读取等待重试"

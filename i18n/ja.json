@@ -5778,6 +5778,7 @@
  "See the full job": "ジョブ全体を確認",
  "See the log": "ログを確認",
  "See what I’ve learned": "学習した内容を確認",
+ "See what you got done": "完了した内容を確認",
  "See what's shared": "共有内容を確認",
  "See when WhatsApp messages are read": "WhatsAppメッセージが既読になった時刻を確認",
  "See when your chat messages are read": "チャットメッセージが既読になったタイミングを確認する",
@@ -5877,6 +5878,7 @@
  "Sent automatically": "自動送信しました",
  "Sent back. Nothing else goes anywhere.": "差し戻しました。他には何も送信されません。",
  "Sent changes to {}": "変更を{}に送信しました",
+ "Sent or approved as prepared, with no changes": "準備した内容のまま、変更せずに送信または承認",
  "Sent to": "送信先",
  "Sent to The Machine team": "The Machineチームに送信しました",
  "Sent to a list": "リストに送信しました",
@@ -7514,6 +7516,7 @@
  "To-do: {}": "ToDo：{}",
  "To-dos": "ToDo",
  "To-dos check your notes": "ToDoがメモを確認します",
+ "To-dos now counts what you finished today and this week, and how many went out in one click, as prepared. A busy day may get a small surprise.": "ToDoで、今日と今週に完了した件数と、準備した内容のままワンクリックで送信した件数を確認できるようになりました。忙しい日には、ちょっとしたサプライズがあるかもしれません。",
  "To-dos show up here as they come.": "ToDoは追加されるとここに表示されます。",
  "To-dos show up here as they come. Nothing is sent.": "ToDoは追加されるとここに表示されます。送信はされません。",
  "To-dos you already did": "完了済みのToDo",
@@ -9222,6 +9225,7 @@
  "{} does not work yet: {}": "{}はまだ動作しません：{}",
  "{} doesn’t show “{}” any more; open the browser to see what it shows": "{}に「{}」が表示されなくなりました。表示内容を確認するには、ブラウザーを開いてください",
  "{} done": "{}件完了",
+ "{} done today": "{}件（今日完了）",
  "{} done, {} open": "{}件完了、{}件未完了",
  "{} downloads": "{}件のダウンロード",
  "{} draft": "{}の下書き",
@@ -9334,6 +9338,7 @@
  "{} hasn’t moved on. If it stopped the sign-in, press Try again.": "{}は先に進んでいません。ログインが止まっている場合は、「再試行」を押してください。",
  "{} in #{}": "{}（#{}内）",
  "{} in last sync": "{}（前回の同期）",
+ "{} in one click": "{}件（ワンクリックで送信）",
  "{} in {} go to {}.": "{1}の{0}が{2}に移動します。",
  "{} in “{}” holds these values already": "{}の「{}」にはすでにこれらの値があります",
  "{} in “{}” holds these values already: leave this change out": "{}の「{}」にはすでにこれらの値があります。この変更は省略してください",
@@ -9774,6 +9779,7 @@
  "{} things wait for you": {
   "other": "{}件の項目が待っています"
  },
+ "{} this week": "{}件（今週）",
  "{} this week, no to-dos": "{} 今週、ToDoなし",
  "{} thread reads waiting for retry": {
   "other": "{}件のスレッドの読み込みが再試行待ちです"
