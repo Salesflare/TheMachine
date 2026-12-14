@@ -53,6 +53,20 @@ class Fixed(unittest.TestCase):
             f.fixed()
             self.assertEqual(f.relay.calls[0][1], f'/fixed?release=release-20261028-1442&lang=nl&auto_update={said}')
 
+    def test_it_says_its_platform_and_nothing_more(self):
+        from unittest.mock import patch
+        from machine import update_watch
+        f = paired({'fixed': []})
+        f.platform = lambda: 'mac'
+        f.fixed()
+        self.assertTrue(f.relay.calls[0][1].endswith('&os=mac'))
+        with patch('sys.platform', 'darwin'):
+            self.assertEqual(update_watch.platform(), 'mac')
+        with patch('sys.platform', 'linux'), patch.object(update_watch.Path, 'read_text', return_value='6.6.87.2-microsoft-standard-WSL2'):
+            self.assertEqual(update_watch.platform(), 'windows-wsl')
+        with patch('sys.platform', 'linux'), patch.object(update_watch.Path, 'read_text', return_value='7.2.5-arch1'):
+            self.assertEqual(update_watch.platform(), 'linux')
+
     def test_seen_closes_one(self):
         f = paired({'fixed': []})
         f.fixed_now = [{'id': 's_045cc20be4f1c3e6', 'text': 'Fixed: x.', 'at': ''}]

@@ -63,6 +63,19 @@ def wanted(config, app):
             and (Path(app) / '.git').exists())
 
 
+def platform():
+    """Which update steps fit this computer: 'mac', 'windows-wsl' (Linux inside WSL2) or 'linux'; nothing more."""
+    import sys
+    if sys.platform == 'darwin':
+        return 'mac'
+    if not sys.platform.startswith('linux'):
+        return ''
+    try:
+        return 'windows-wsl' if 'microsoft' in Path('/proc/sys/kernel/osrelease').read_text().lower() else 'linux'
+    except OSError:
+        return 'linux'
+
+
 def check(config, app, now):
     """How the update stands, as {'status': ...}, or None when that is not known (no update has run or been installed
     here yet, or the last run neither went in nor counts yet: a night without network or with work running).

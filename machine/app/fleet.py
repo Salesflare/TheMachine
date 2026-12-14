@@ -120,6 +120,7 @@ class FleetApp:
             self.fleet.release = running_release  # said when it asks whether a bug the owner reported is fixed here
             self.fleet.language = lambda: locale_prefs.language_of(self.config)
             self.fleet.auto_update = lambda: update_watch.wanted(self.config, next_actions.app_dir(self.config))
+            self.fleet.platform = update_watch.platform
             self.fleet.make_card, self.fleet.tell = self.fleet_card, self.fleet_tell  # Fleet requests (fleet_requests.py)
             # Ask to review (fleet_reviews.py): what a review of a to-do shows, accepted changes into the owner's own draft
             # (a new revision: Send stays theirs), and a review to-do closed once its reviewer answered
