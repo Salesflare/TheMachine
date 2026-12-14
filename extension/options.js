@@ -56,8 +56,7 @@ async function render() {
     // Chrome's site access limited (on click, some sites): browsing is off until it is back on all sites
     $('site-access').hidden = !control.agreed || !control.keyed || control.allowed;
     const ready = control.agreed && control.keyed && control.allowed;
-    for (const id of ['prefer-box', 'prefer-note', 'private-box', 'private-note', 'control-state']) $(id).hidden = !ready;
-    $('private').checked = !!control.private;
+    for (const id of ['prefer-box', 'prefer-note', 'control-state']) $(id).hidden = !ready;
     $('prefer').value = control.prefer;
     $('prefer-note').textContent = PREFER_NOTES[control.prefer];
     $('control-state').textContent = control.stopped ? 'Stopped. Your Machine uses its own browser.'
@@ -160,11 +159,6 @@ $('disconnect').addEventListener('click', async () => {
 
 $('prefer').addEventListener('change', async () => {
   await ask('prefer', {prefer: $('prefer').value});
-  render();
-});
-
-$('private').addEventListener('change', async () => {
-  await ask('private', {allow: $('private').checked});
   render();
 });
 

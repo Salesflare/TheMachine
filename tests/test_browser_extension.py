@@ -89,11 +89,32 @@ class Browsing(unittest.TestCase):
         self.assertRegex(got['origin'], r'^chrome-extension://[a-p]{32}$')
         self.assertEqual(got['hello'], {'prefer': 'computer', 'stopped': False, 'label': 'Test',
                                         'version': json.loads((EXTENSION / 'manifest.json').read_text())['version']})
-        self.assertEqual(got['typed'], 'Form:typed')
         self.assertEqual((got['groups'], got['badge']), (['Your Machine is using Chrome'], 'ON'))
         self.assertEqual(got['refused'], {'cookies': 'Not here', 'files': 'Not here', 'persons_tab': 'No such tab',
                                           'close_persons_tab': 'No such tab', 'file_page': 'Not here'})
         self.assertTrue(got['personsTabStill'])
+        self.assertEqual((got['stopped'], got['attachedAfter'], got['badgeAfter'], got['afterStop']), (True, False, '', 'Stopped'))
+        self.assertFalse(got['tabAfterStop'], 'Stop closes its tabs')
+        self.assertEqual(got['retired'], {'present': False, 'savedOn': True, 'accepted': False})
+        self.assertEqual(got['privateRefused'], 'Not here')
+        self.assertEqual(got['fenceRule'], 'ok')  # Chrome takes the rule that blocks such addresses in its tabs
+        # A page of the person's own network its site's service worker keeps: the Machine's tab asks
+        # the network instead, its address shows, and the tab closes with nothing of the page sent
+        self.assertEqual(got['cachedIntranet'], {'cachedByWorker': True, 'read': 'No such tab', 'leaked': False,
+                                                 'askedTheNetwork': True, 'tabLeft': False})
+        # No socket from the Machine's tabs, opened by the page, any of its workers (dedicated, shared,
+        # service), a fresh frame's or an isolated world's script; each one goes without the rules
+        ways = ('page', 'dedicated', 'shared', 'frame', 'isolated', 'service')
+        self.assertEqual({w: got['sockets'][w] for w in ways}, {w: {'blocked': True, 'withoutTheRule': True} for w in ways})
+        # WebTransport: Chrome has it, and it never opens under the rule (nothing here serves HTTP/3, so this can't show
+        # the rule itself matching: the session rule names it, control.test.js)
+        self.assertNotIn(got['sockets']['webtransport']['ruled'], ('none', 'open'))
+        # Site access limited on Chrome's extensions page (on click): browsing off at once, connection and tabs closed
+        self.assertEqual(got['access'], {'before': True, 'connected': True, 'limited': 'on click', 'after': False, 'closed': True, 'tabOpen': False})
+        # The loopback checks above run even without a namespace for public-address fixtures.
+        if not spaced:
+            self.skipTest('public-address browsing requires a network namespace; loopback checks passed')
+        self.assertEqual(got['typed'], 'Form:typed')
         # A tab its page opens is closed, its requests blocked: Chrome may let its first request out before the block
         # lands (no rule can name a tab before it exists). That one goes blind: unattached, nothing of it comes back
         self.assertEqual(got['popups']['made'], 4, 'three pages its page opened and a stray tab, each made and closed')
@@ -102,26 +123,9 @@ class Browsing(unittest.TestCase):
         # Its own answers never reach the cookie jar the person's other tabs share: refused, and the jar as it was
         self.assertEqual(got['cookieJar'], {'fetchEnabled': None, 'fulfill': 'Not here', 'continueResponse': 'Not here', 'continued': None,
                                             'unchanged': True, 'person': True})
-        self.assertEqual((got['stopped'], got['attachedAfter'], got['badgeAfter'], got['afterStop']), (True, False, '', 'Stopped'))
-        self.assertFalse(got['tabAfterStop'], 'Stop closes its tabs')
-        self.assertEqual(got['privateRefused'], 'Not here')  # a page on this computer, until Private sites is on
-        self.assertEqual(got['fenceRule'], 'ok')  # Chrome takes the rule that blocks such addresses in its tabs
-        # A page of the person's own network its site's service worker keeps, Private sites off: the Machine's tab asks
-        # the network instead, its address shows, and the tab closes with nothing of the page sent
-        self.assertEqual(got['cachedIntranet'], {'cachedByWorker': True, 'read': 'No such tab', 'leaked': False,
-                                                 'askedTheNetwork': True, 'tabLeft': False})
-        # Private sites off, a public page with another public site's frame (a process of its own) that shows an image
-        # from an address on the person's own network: the frame's own session sees it, and the tab closes before a
-        # screenshot (where this system allows no network namespace, the addresses aren't there)
-        if spaced:
-            self.assertEqual(got['lanFrame'], {'opened': True, 'imageAsked': True, 'screenshot': 'No such tab', 'leaked': False, 'tabLeft': False})
-        # Private sites off: no socket from the Machine's tabs, opened by the page, any of its workers (dedicated, shared,
-        # service), a fresh frame's or an isolated world's script; each one goes without the rules
-        ways = ('page', 'dedicated', 'shared', 'frame', 'isolated', 'service')
-        self.assertEqual({w: got['sockets'][w] for w in ways}, {w: {'blocked': True, 'withoutTheRule': True} for w in ways})
-        # WebTransport: Chrome has it, and it never opens under the rule (nothing here serves HTTP/3, so this can't show
-        # the rule itself matching: the session rule names it, control.test.js)
-        self.assertNotIn(got['sockets']['webtransport']['ruled'], ('none', 'open'))
+        # Another site's frame shows an image from the person's network: its own session sees it, and closes the tab
+        # before any screenshot can leave.
+        self.assertEqual(got['lanFrame'], {'opened': True, 'imageAsked': True, 'screenshot': 'No such tab', 'leaked': False, 'tabLeft': False})
         # A task's key events never paste the clipboard (a made-up marker in headless Chrome's own): not Ctrl+V, not the
         # paste editor command, not Shift+Insert; the same command sent without the filter does read it
         self.assertEqual(got['clipboard'], {'marked': 'ok', 'shortcut': {'refused': True, 'value': ''}, 'command': {'refused': True, 'value': ''},
@@ -129,7 +133,7 @@ class Browsing(unittest.TestCase):
                                             # nor a script the Machine runs, on a site allowed to read it: the person's
                                             # own tab of it can
                                             'machineScript': 'refused: NotAllowedError', 'personsTab': 'CLIPBOARD-MARKER',
-                                            # also where the site's service worker keeps the page (Private sites on):
+                                            # also where the public site's service worker keeps the page:
                                             # the Machine's tab asks the network, where the policy reaches it
                                             'cachedByWorker': {'keptByWorker': True, 'personFromWorker': True, 'askedTheNetwork': True,
                                                                'read': 'refused: NotAllowedError'},
@@ -140,5 +144,3 @@ class Browsing(unittest.TestCase):
                                                           'appended': {'allows': True, 'read': 'No such tab', 'tabLeft': False}},
                                             # and a page whose policy can't be confirmed closes its tab (fails closed)
                                             'withoutTheRule': {'read': 'No such tab', 'tabLeft': False}})
-        # Site access limited on Chrome's extensions page (on click): browsing off at once, connection and tabs closed
-        self.assertEqual(got['access'], {'before': True, 'connected': True, 'limited': 'on click', 'after': False, 'closed': True, 'tabOpen': False})

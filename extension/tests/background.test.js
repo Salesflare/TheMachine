@@ -41,7 +41,8 @@ function worker({sharing = true, stored = {}, search = async () => [], getVisits
     alarms: {get: async name => alarms.get(name), create: (name, info) => { alarms.set(name, {name, ...info}); },
       clear: async name => alarms.delete(name), onAlarm: event()},
     storage: {local: {get: async keys => Object.fromEntries([].concat(keys).filter(k => k in store).map(k => [k, JSON.parse(JSON.stringify(store[k]))])),
-      set: async values => { Object.assign(store, JSON.parse(JSON.stringify(values))); }}},
+      set: async values => { Object.assign(store, JSON.parse(JSON.stringify(values))); },
+      remove: async key => { delete store[key]; }}},
     history: {onVisited: event(), onVisitRemoved: event(), search, getVisits,
       deleteUrl: async ({url}) => { deleted.push(url); chrome.history.onVisitRemoved.fire({allHistory: false, urls: [url]}); }},
     tabs: {create: async () => ({}), remove: async () => undefined, get: async () => ({}),
@@ -413,6 +414,14 @@ test('the history permission taken away in Chrome while a deletion waits: its se
   assert.deepEqual(store.ops, []);
   assert.equal(reads, readsBefore);
   assert.ok(!alarms.has('send'));
+});
+
+test('updating removes the retired opt-in without changing the browsing preference', async () => {
+  const {chrome, store} = worker({stored: {controlPrivate: true, controlPrefer: 'machine'}});
+  chrome.runtime.onInstalled.fire({reason: 'update', previousVersion: '0.2.1'});
+  await settle();
+  assert.ok(!Object.hasOwn(store, 'controlPrivate'));
+  assert.equal(store.controlPrefer, 'machine');
 });
 
 test('without Chrome’s yes to browsing’s permissions, browsing waits and history goes on', async () => {

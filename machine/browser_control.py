@@ -350,9 +350,9 @@ def private_host(host):
     return not address.is_global
 
 
-def web_address(url, private=False):
+def web_address(url):
     """Pages the Machine may open there: http and https, and a blank tab. Never one on the owner's own computer or
-    network (private_host), unless the owner allowed private sites in the extension (`private`)."""
+    network (private_host)."""
     if url == 'about:blank':
         return True
     try:
@@ -360,7 +360,7 @@ def web_address(url, private=False):
         host = parts.hostname
     except ValueError:
         return False
-    return parts.scheme in ('http', 'https') and (private or not private_host(host))
+    return parts.scheme in ('http', 'https') and not private_host(host)
 
 
 # ---------------------------------------------------------------- the extension's side
@@ -376,7 +376,7 @@ class Extension:
         self.pending = {}  # call id -> (done(result, error), asked at)
         self.next = 0
         self.tabs = {}  # targetId -> {'tab': int, 'info': {targetId, url, title}}
-        self.prefer, self.stopped, self.hello, self.private = 'computer', False, {}, False
+        self.prefer, self.stopped, self.hello = 'computer', False, {}
         self.stops = 0  # one more at each Stop: a borrow asked for before one never lands after it (borrow's `at`)
         self.gone = threading.Event()
         self.checked = clock()
@@ -475,8 +475,6 @@ class Extension:
         if isinstance(stopped, bool):
             self.stops += stopped and not self.stopped
             self.stopped = stopped
-        if isinstance(message.get('private'), bool):  # the owner allowed private sites in the extension
-            self.private = message['private']
 
     def take_tab(self, tab, info):
         """A tab of the extension's, new or changed: (targetId, new) or None when it doesn't read right."""
@@ -1022,7 +1020,7 @@ class Emulated(Connection):
             return self.event(session, 'Target.detachedFromTarget', {'sessionId': params['sessionId'], 'targetId': gone[1]})
         if method == 'Target.createTarget':
             url = params.get('url') if isinstance(params.get('url'), str) else 'about:blank'
-            if not web_address(url or 'about:blank', self.ext.private):
+            if not web_address(url or 'about:blank'):
                 return self.reply(session, ident, error=NOT_HERE)
             return self.ext.call('open', {'url': url or 'about:blank'}, lambda result, error: self.opened(session, ident, result, error))
         if method in ('Target.closeTarget', 'Target.activateTarget'):
@@ -1059,7 +1057,7 @@ class Emulated(Connection):
         params = sent_params(method, params)
         if params is None:
             return self.reply(session, ident, error=NOT_HERE)
-        if method == 'Page.navigate' and not web_address(str(params.get('url') or ''), self.ext.private):
+        if method == 'Page.navigate' and not web_address(str(params.get('url') or '')):
             return self.reply(session, ident, error=NOT_HERE)
         with _lock:
             tab = self.ext.tabs.get(target, {}).get('tab')
@@ -1162,7 +1160,7 @@ def _http(conn, ext, method, path, host):
         if method != 'PUT':
             return _answer(conn, 405, b'Using unsafe HTTP verb GET to invoke /json/new. This action supports only PUT verb.', 'text/plain')
         url = urllib.parse.unquote(parts.query) or 'about:blank'
-        if not web_address(url, ext.private):
+        if not web_address(url):
             return _answer(conn, 403)
         try:
             opened = ext.ask('open', {'url': url})
