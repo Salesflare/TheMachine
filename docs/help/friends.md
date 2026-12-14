@@ -47,6 +47,8 @@ To join the Network from a Machine you run yourself:
 1. In your Machine's dashboard, open **Settings** and press **Join the Network**.
 2. On the page that opens, sign in (or make your account) and confirm. Your Machine picks it up by itself, no restart.
 
+If the Network stops recognizing a Machine you already paired, open **Fleet** and press **Pair again**. Sign in and confirm on the page that opens.
+
 The code way still works: press **Pair a self-hosted Machine** on your account page at app.themachine.computer, then run `assistant fleet-pair` with the code on your computer, and restart. The code works once, for 15 minutes.
 
 Up to 5 Machines per account. Each one can be disconnected there.

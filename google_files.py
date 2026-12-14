@@ -11,6 +11,7 @@ import io
 import json
 import re
 
+import doc_pages
 import google_links
 from google_links import SHEETS, SLIDES
 
@@ -94,7 +95,9 @@ class Reader:
             reason = str(getattr(error, 'reason', None) or '')
             if not category and error.status == 403 and reason not in ('SERVICE_DISABLED', 'accessNotConfigured'):
                 category = 'docs_files_not_granted' if 'SCOPE' in reason else 'docs_no_access'
-            category = category or {400: 'docs_file_kind', 404: 'docs_gone', 410: 'docs_gone'}.get(error.status)
+            if not category and error.status in doc_pages.GONE and doc_pages.refused(error):
+                category = 'docs_gone'
+            category = category or ('docs_file_kind' if error.status == 400 else None)
             if not category:
                 raise
             raise self.helpers.SourceError(category, error.status) from None

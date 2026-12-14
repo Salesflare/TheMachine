@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {callAfter} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The top of Fleet and its Handoffs box, at 390px and 1440px, light and dark:
@@ -11,6 +13,7 @@ const {chromium}=await import('./browser.mjs');
 // - Handoffs have their own box, not the "Who knows someone?" one: open ones first, accepted and done ones quieter with
 //   three shown and a Show more, the time leading two lines of summary, and the whole row opening its card where it is still there.
 const dashboard=await dashboardPage();
+const en=await readCatalog('en');
 const FL='fl_'+'a'.repeat(16),hex=n=>String(n).padStart(16,'c'),at=h=>new Date(Date.now()-h*3600e3).toISOString();
 const rules=()=>({relationships:{rule:'ask',details:false},handoff:{rule:'ask',details:false}});
 const ho=(id,name,title,status,answer,h,card)=>({id,fleet:FL,member_id:name[0],name,kind:'handoff',context:'handoff:'+hex(card),status,at:at(h),answered_at:answer?at(h-1):null,
@@ -36,13 +39,18 @@ const server=createServer((req,res)=>{res.setHeader('Content-Type','application/
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify({suggestions:cards,connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:shown.waiting.length}}));return}
  if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify(shown));return}
+ if(req.url==='/api/action'&&req.method==='POST'){const parts=[];req.on('data',chunk=>parts.push(chunk));req.on('end',()=>{
+  const {action}=JSON.parse(Buffer.concat(parts));
+  if(action==='ai_pair_start'){res.end(JSON.stringify({url:'http://127.0.0.1:'+server.address().port+'/pair/fixture',state:'waiting'}));return}
+  res.end('{}')});return}
+ if(req.url==='/pair/fixture'){res.setHeader('Content-Type','text/html');res.end('<h1>Pair this Machine</h1>');return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const box=(page,sel)=>page.locator(sel).first().evaluate(e=>{const r=e.getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right,mid:(r.top+r.bottom)/2}});
 try{
- for(const [scheme,width] of [['light',390],['dark',390],['light',1440],['dark',1440]]){
-  const page=await (await browser.newContext({viewport:{width,height:900},colorScheme:scheme})).newPage();
+ for(const [scheme,width,height] of [['light',390,844],['dark',390,844],['light',1440,900],['dark',1440,700]]){
+  const page=await (await browser.newContext({viewport:{width,height},colorScheme:scheme})).newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const open=async f=>{shown=f;await page.goto('http://127.0.0.1:'+server.address().port);await navClick(page.locator('nav [data-tab="fleet"]'));await page.locator('.fleet-tabs').waitFor()};
   await open(base);
@@ -98,8 +106,21 @@ try{
   await page.locator('#fleet-view>.notice-card .head-link').click();
   await page.locator('#inbox:not([hidden])').waitFor();
   await open({...base,off:true});
-  assert.equal(await page.locator('#fleet-view>.notice-card').first().innerText(),'The Network is off for now. Nothing is asked or answered.');
-  assert.equal(await page.locator('#fleet-view>.notice-card').first().locator('button').count(),0);
+  const networkNotice=page.locator('#fleet-view>.notice-card').first();
+  const off=catalogText(en,'The Network is off for now. Nothing is asked or answered.');
+  assert.equal(await networkNotice.innerText(),off);
+  assert.equal(await networkNotice.locator('button').count(),0);
+  await open({...base,off:true,pair_again:true});
+  assert.equal(await networkNotice.locator('>span').innerText(),off);
+  const pair=networkNotice.getByRole('button',{name:catalogText(en,'Pair again'),exact:true});
+  assert.ok(await pair.isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${at_}: the Pair again notice scrolls sideways`);
+  if(scheme==='light'&&width===390){
+   const [popup,call]=await Promise.all([page.waitForEvent('popup'),callAfter(page,'ai_pair_start',()=>pair.click())]);
+   assert.deepEqual(call,{action:'ai_pair_start',args:{}});
+   await popup.waitForURL('**/pair/fixture');
+   await popup.close();
+  }
   assert.deepEqual(errors,[]);
   await page.context().close();
  }

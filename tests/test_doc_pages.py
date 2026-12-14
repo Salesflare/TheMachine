@@ -151,15 +151,43 @@ class Google(Base):
         self.sync(LATEST)
         self.assertEqual(self.rows()[0]['deleted'], 1)
 
-    def test_a_404_from_the_token_broker_does_not_say_the_document_is_gone(self):
+    def test_a_direct_docs_read_purges_only_for_a_google_api_not_found(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        (kept,) = self.rows()
+        self.fake.granted = {docs.FILE_SCOPE, docs.DOCS_READ_SCOPE}
         source = docs.Google(self.config, ACCOUNT, helpers_for(LATER))
-        for body, category in ((b'{"error":"not connected"}', 'docs_not_connected'), (b'Not found', 'docs_google_broker')):
-            error = urllib.error.HTTPError(self.config['google_broker']['url'], 404, 'Not found', {}, io.BytesIO(body))
-            with self.subTest(category=category), patch('urllib.request.urlopen', side_effect=error):
-                with self.assertRaises(sources.SourceError) as caught:
-                    source.call('docs.documents.get', {'documentId': 'doc2'}, scope=docs.READ_SCOPE)
-                self.assertEqual(caught.exception.category, category)
-                self.assertFalse(doc_pages.refused(caught.exception))
+        source.granted()  # scope lookup works; the token exchange for the Docs API is a separate request
+        q = {'id': 'doc2'}
+        broker = self.config['google_broker']['url']
+        api = 'https://docs.googleapis.com/v1/documents/doc2'
+        for url, status, body, category in (
+            (broker, 404, b'{"error":"not connected"}', 'docs_not_connected'),
+            (broker, 404, b'Not found', 'docs_google_broker'),
+            (broker, 410, b'Gone', 'docs_google_broker'),
+            ('https://files.example/document', 404, b'Not found', 'docs_unsupported_google_url'),
+            (api, 404, b'{}', None),
+        ):
+            def refuse(request, timeout=None):
+                if request.full_url == broker:
+                    self.assertEqual(json.loads(request.data)['scope'], docs.DOCS_READ_SCOPE)
+                    if url != broker:
+                        return self.fake.respond(request, timeout=timeout)
+                else:
+                    self.assertEqual(request.full_url, api)
+                raise urllib.error.HTTPError(url, status, 'Not found', {}, io.BytesIO(body))
+
+            with self.subTest(category=category, status=status), patch('urllib.request.urlopen', side_effect=refuse):
+                if category:
+                    with self.assertRaises(sources.SourceError) as caught:
+                        doc_pages.read_google(docs, self.store, source, ACCOUNT, q, LATEST)
+                    self.assertEqual(caught.exception.category, category)
+                    self.assertEqual(self.rows(), [kept])
+                else:
+                    self.assertEqual(doc_pages.read_google(docs, self.store, source, ACCOUNT, q, LATEST), [])
+                    (removed_doc,) = self.rows()
+                    self.assertEqual((removed_doc['deleted'], removed_doc['body']), (1, ''))
 
     def test_the_connector_works_loaded_as_production_loads_it(self):
         """machine/sources/connectors.py load_connector runs connectors/docs.py as a module of its own, never in

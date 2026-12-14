@@ -385,6 +385,8 @@ def send(method, verb, url, access, data=None, kind=None, timeout=60, raw=False,
         except Exception:  # noqa: BLE001 - only a label is wanted; without one the status still says it
             said = ''
         error.close()
+        if error.code in (404, 410):
+            google_url(error.geturl())  # a redirect target's refusal is not Google's answer for the file
         raise BrokerError(method.split('.')[0], error.code, retry_after(error), error_reason(said)) from None
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
         raise BrokerError('timeout') from None
