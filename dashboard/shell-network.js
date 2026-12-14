@@ -16,6 +16,15 @@ const heardLately=()=>Date.now()-netHeardAt<NET_HEARD;
 // A restart this page asked for or was told of (a connect, a disconnect, a scope change answered restarting): while it
 // lasts, the Machine away is the Machine restarting, also where nothing in front of it says so (a self-hosted one)
 let restartUntil=0;const restartSoon=(ms=120000)=>{restartUntil=Date.now()+ms},restartDue=()=>Date.now()<restartUntil;
+// A call that never settles (its connection died when the phone's network or VPN switched, and no error ever came)
+// would hold back what waits for it, for good: the status refresh (refreshes) and the waiting changes (outbox.busy),
+// and with them the page stays "Offline" while the Machine answers. Those calls get a deadline (inTime): past it the
+// call ends as offline, quiet, and goes again (a decision carries its decision_id, so one sent twice is saved once).
+// The device back online, or Try now, ends the ones still waiting at once (callsAgain).
+const callsWaiting=new Set();
+async function inTime(call){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),45000);callsWaiting.add(stop);
+ try{return await call(stop.signal)}finally{clearTimeout(timer);callsWaiting.delete(stop)}}
+const callsAgain=()=>{for(const stop of callsWaiting)stop.abort()};
 // A page opened from the app's on-device copy (sw.js) has no CSRF token of its own: a change waits for api/session,
 // which brings it (sessionCheck).
 let csrfLive=csrf,csrfSet=null;const csrfReady=csrf?Promise.resolve():new Promise(r=>csrfSet=r);
@@ -23,7 +32,10 @@ const sessionGone=()=>Object.assign(Error('Signed out. Sign in again to see your
 const graphPeek=new Map();  // Graph records fetched ahead of a click (graphPeekStart)
 // The first api/status read takes the answer the page's head asked for (dashboard.html statusEarly); a later one, or one
 // that page could not start, asks anew
-const statusFirst=(path,options)=>{const p=path==='api/status'&&typeof statusEarly!=='undefined'&&statusEarly;if(!p)return null;statusEarly=null;return p.then(r=>r||fetch(path,options))};
+const statusFirst=(path,options)=>{const p=path==='api/status'&&typeof statusEarly!=='undefined'&&statusEarly;if(!p)return null;statusEarly=null;
+ // The head's fetch has no signal: a deadline (inTime) still ends the wait for it
+ const s=options?.signal,early=p.then(r=>r||fetch(path,options));
+ return s?Promise.race([early,new Promise((_,no)=>s.addEventListener('abort',()=>no(s.reason),{once:true}))]):early};
 // The Machine restarting (the host in front of it says so, or a restart this page asked for) is a wait of seconds, not
 // an error: a call waits for it quietly, "Your Machine is restarting." over the page, and goes on as normal once it
 // answers; only a restart longer than RESTART_WAIT says it can't reach the Machine. A change goes again only when the
@@ -31,7 +43,8 @@ const statusFirst=(path,options)=>{const p=path==='api/status'&&typeof statusEar
 // and so do calls with restartWait:false: a decision (it waits on the device, decideOrWait), a read with a kept copy.
 const RESTART_WAIT=45000;
 async function request(path,options){const end=Date.now()+RESTART_WAIT,reading=!options?.method||options.method==='GET';
- for(let waited=false;;){try{const d=await requestOnce(path,options);if(waited&&netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}
+ // Any answer (a decision that went through too) is the Machine reached: not offline any more, and the page catches up
+ for(let waited=false;;){try{const d=await requestOnce(path,options);if(netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}
   catch(e){if(!e.offline||e.slow||!e.restarting||!(reading||e.restartSaid)||options?.restartWait===false||/^api\/(status|session)\b/.test(path)||options?.signal?.aborted||Date.now()>=end)throw e;
    waited=true;netSet(true,true);await new Promise(ok=>setTimeout(ok,Math.min(e.retryAfter||2000,5000)))}}}
 async function requestOnce(path,options){let r;if(options?.method&&options.method!=='GET')graphPeek.clear();  // a change: records fetched ahead may be older now
@@ -160,7 +173,7 @@ function slowPaint(){const on=(netSlow||netWaits>0)&&!netOut&&!(netDown&&netRest
 const setupUnderway=()=>{const live=state?.review_live||{};return !!(live.ai_connecting||live.first_look||(live.runs||[]).some(r=>r.auto&&r.preview))};
 // rev: the to-do's version this page has on screen, so the decision says which one it answered (the status gives it;
 // machine/store/decision_rows.py). A change that waits on the device keeps the one from its tap (decideOrWait).
-const decidePost=(sid,args)=>request('api/action',{method:'POST',restartWait:false,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})});
+const decidePost=(sid,args)=>inTime(signal=>request('api/action',{method:'POST',restartWait:false,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})}));
 const outboxLoaded=localCache.read('outbox').then(hit=>{const kept=Array.isArray(hit?.value)?hit.value.filter(x=>x&&x.id&&x.sid&&Array.isArray(x.steps)&&x.steps.length):[];
  for(const x of kept)if(!outbox.items.some(y=>y.id===x.id))outbox.items.push({...x,sending:false});if(kept.length){netPaint();outboxFlush()}}).catch(()=>{});
 async function outboxSave(){const saved=await localCache.put('outbox',outbox.items.map(({sending,...x})=>x));netPaint();if(state?.suggestions)focusKept(render);return saved}
@@ -224,6 +237,6 @@ function netPaint(){slowPaint();const show=netShown(),html=show?netText()+'|'+(n
  for(const bar of [$('#offline-bar'),$('#chat-offline')]){if(!bar)continue;bar.hidden=!show;bar.classList.toggle('working',show&&netOut&&netRestarting);if(show)putOnce(bar,html,netNodes)}}
 document.addEventListener('click',e=>{const ts=e.target.closest?.('[data-ts-open]');
  if(ts&&window.machinePhone?.tailscale){e.preventDefault();const store=()=>location.href=ts.href;machinePhone.tailscale().then(r=>r?.state==='ok'||store(),store)}
- if(!e.target.closest?.('#offline-bar [data-net-retry],#chat-offline [data-net-retry]'))return;outbox.wait=0;if(outbox.items.length)outboxFlush();micResume();retryIn=0;refreshWhenReady()});
+ if(!e.target.closest?.('#offline-bar [data-net-retry],#chat-offline [data-net-retry]'))return;callsAgain();outbox.wait=0;if(outbox.items.length)outboxFlush();micResume();retryIn=0;refreshWhenReady()});
 addEventListener('offline',()=>{netSlow=netCut=false;netSet(true)});
-addEventListener('online',()=>{outbox.wait=0;outboxFlush()});
+addEventListener('online',()=>{callsAgain();outbox.wait=0;outboxFlush()});

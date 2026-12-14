@@ -157,9 +157,12 @@ public class PhoneUpload extends JobService {
         });
     }
 
-    /** The Machine's dashboard loaded with the owner's sign-in: uploads held for a sign-in go now. */
+    /** The Machine's dashboard loaded with the owner's sign-in: uploads held for a sign-in go now, and a paired phone
+     *  checks in at once. Otherwise a phone that was out of reach (its network or VPN off) stays "not connected" on the
+     *  Machine until its hourly call, while Needs you asks the owner to open the app they already have open. */
     static void opened(Context c) {
-        if (PhoneLink.edit(c, Pairing::opened)) now(c);
+        boolean held = PhoneLink.edit(c, Pairing::opened);
+        if (held || pairing(c) != null) now(c);
     }
 
     /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there), and

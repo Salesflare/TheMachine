@@ -109,8 +109,10 @@ function statusMerge(r){if(!r._since){statusRaw=r;return jsonCopy(r)}const out=d
  statusRaw=out;return jsonCopy(out)}
 // What only Settings shows: not in the status, Settings fetches them (loadSettingsViews)
 const SETTINGS_ONLY=['agents_settings','signatures','lookups','own_addresses'];
-async function statusGet(){const since=statusRaw?._token,got=statusMerge(await request('api/status'+(since?'?since='+encodeURIComponent(since):''),{redirect:'manual'}));
- if(got)return got;statusRaw=null;return statusMerge(await request('api/status',{redirect:'manual'}))}
+// Each read has a deadline (inTime): one that never answers would hold every later refresh back (refreshes)
+const statusRead=path=>inTime(signal=>request(path,{redirect:'manual',signal}));
+async function statusGet(){const since=statusRaw?._token,got=statusMerge(await statusRead('api/status'+(since?'?since='+encodeURIComponent(since):'')));
+ if(got)return got;statusRaw=null;return statusMerge(await statusRead('api/status'))}
 // What's new (state.whats_new, machine/store/whats_new.py): one small notice, tried once per opening of the dashboard, a
 // moment after a live status. Never over a dialog, an open to-do, Talk or the hello, or while typing: then it waits for
 // the next opening. The dialog is a lazy part (shell-whats-new.js), loaded only when there is something to tell.
