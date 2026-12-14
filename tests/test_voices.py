@@ -385,6 +385,17 @@ class Voices(unittest.TestCase):
         self.store.commit_page('phone', {}, [chat('w6', '2026-10-01T18:00:00+00:00', 'top, tot zo', mine=True)])
         self.assertEqual(self.store.answered_elsewhere(), [self.chat_sid])
 
+    def test_their_reply_closes_the_to_do_on_the_read_that_brings_it_but_an_emoji_alone_does_not(self):
+        """Right after a read (App.answered_soon), not at the next ten-minute pass. A thumbs up acknowledges; whether
+        it answers is the next review's to judge."""
+        self.ready(self.chat_sid, {'kind': 'whatsapp', 'label': 'Send reply', 'account_id': 'phone', 'chat_id': 'c1', 'body': 'Yes, see you.', 'revision': 'r1'})
+        soon = self.app.answered_soon
+        self.store.commit_page('phone', {}, [chat('w4', '2026-10-01T10:00:00+00:00', '👍', mine=True)])
+        self.assertEqual(soon(), [])
+        self.store.commit_page('phone', {}, [chat('w5', '2026-10-01T10:05:00+00:00', 'ja ik kom', mine=True)])
+        self.assertEqual(soon(), [self.chat_sid])
+        self.assertEqual(soon(), [])  # nothing open with a reply any more: a plain read, no write
+
     def test_slack_counts_the_to_dos_own_thread_or_a_dm_not_the_whole_channel(self):
         self.store.owner_user_ids = {'UOWNER1'}
         def slack(source_id, at, body, channel='C1', ts='100.1', user='USAM001', thread=None):

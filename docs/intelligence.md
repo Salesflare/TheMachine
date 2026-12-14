@@ -1145,6 +1145,9 @@ Voice and style learn only from what the owner wrote themselves (`authorship.py`
   message or a chat with one person; in a Slack channel only a reply in the to-do's own thread; in a group chat only one
   that quotes its message (Telegram says which); in an email thread only mail addressed To someone the draft is for
   (under any address of theirs). Anything else in there may be another matter, so it teaches nothing.
+- That to-do also closes by itself (Done, "Answered on WhatsApp" and the like, with Undo), checked right after the
+  read that brings their message in (`answered_soon`), with plain rules and no model. An emoji or sign alone doesn't
+  count: the next review judges it, with the answer in `later_in_conversation`.
 
 ## Keeps learning
 
@@ -1242,7 +1245,10 @@ their summary. It reads stored rows only, no model call. A sender with no role, 
 and no past exchange (the owner wrote to them on fewer than two days and never met them) gets no line, and neither do
 the owner's own messages. So someone the owner knows from before still shows once closeness has faded: a personal
 check-in from them gets a "Reply to" to-do with a drafted answer, while the same words from a stranger, usually an
-opener for a pitch, get none (the review prompt's Personal check-ins, `machine/prompts/review.py`). A summary line goes in only when its area (Work, Personal) is that of the signals this person
+opener for a pitch, get none (the review prompt's Personal check-ins, `machine/prompts/review.py`). So does an offer
+nobody asked for from someone the owner never dealt with (a guest post or paid link, a buyer for their company, an
+agency's pitch), while a prospect who wants to buy from the owner, or someone the owner wrote to first, still gets one
+(`COLD_OFFER`, in the batched review). A summary line goes in only when its area (Work, Personal) is that of the signals this person
 sent in the batch. The block is at most 1,600 characters (about 400 tokens), closest senders first, and is left out
 whole when the reply, which also lists the projects and boards, would come within 2,000 characters of the 64,000
 where a tool result is cut. Each line is logged as a `record` read of that review.
@@ -1912,8 +1918,9 @@ or sets a message aside.
   request. It never sees what the review decided, and every message's text is marked as untrusted data. A long chat or
   meeting record shows its start and its end, where it was answered or closed. Ten made-up signals with a known answer
   are mixed in blind, the least used ones first. What counts as a promise (owed now: not an offer that waits for the
-  other side, one kept in the same message, a courtesy or a mailing) and whose a matter is (a team's alert, or what a
-  colleague closed, is not the owner's) are the review's own words (`OWED_NOW`, `WHOSE_WORK` in
+  other side, one kept in the same message, a courtesy or a mailing) and whose a matter is (a team's alert, a customer's
+  conversation in a shared support inbox that isn't assigned to or asking for the owner, a request to a named colleague
+  in a group, or what a colleague closed, is not the owner's) are the review's own words (`OWED_NOW`, `WHOSE_WORK` in
   `machine/prompts/review.py`), so the two judge alike.
 - It keeps the share of misses with a 95% confidence interval, overall (each stratum weighted by its size) and per
   stratum, and adjusts it by the evaluator's precision and recall: recall from the made-up signals of the last eight

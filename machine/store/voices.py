@@ -220,14 +220,16 @@ def answers(kind, account_id, m, spots, teaches):
 def own_answer(db, kind, spots, sent, owner_slack_ids, teaches, after, until='9999', made='', since=''):
     """The owner's own first message that answers a to-do's draft (answers), or None: written after `after` and by
     `until`, written or come in after `made`, and come in after `since`. Reactions and media say nothing, and what The
-    Machine sent (sent) isn't theirs."""
+    Machine sent (sent) isn't theirs, and neither is an emoji or sign alone (no letter or digit: a thumbs up acknowledges, it
+    isn't the answer; the next review reads it, later_in_conversation)."""
     if not spots['conversations']:
         return None
     keys = json.dumps(sorted({c for _, c in spots['conversations']}))
     params = (kind, *own_predicate(kind, owner_slack_ids)[1], *[keys] * len(CONVERSATION_KEYS[kind]), after, until, made, made, since)
     return next((e for e in db.execute(ANSWER_SQL[kind], params)
                  if answers(kind, e['account_id'], json.loads(e['metadata'] or '{}'), spots, teaches)
-                 and (text := unquoted(e['body'])) and not PROFILE_SKIP.match(text) and not sent.wrote(e, text)), None)
+                 and (text := unquoted(e['body'])) and not PROFILE_SKIP.match(text) and any(c.isalnum() for c in text)
+                 and not sent.wrote(e, text)), None)
 
 
 def tune_voice(channel, text, current):

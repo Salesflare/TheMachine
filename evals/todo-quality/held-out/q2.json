@@ -1,0 +1,423 @@
+{
+  "machine": "q2",
+  "now": "2026-12-10T18:30:00+00:00",
+  "owner": {
+    "name": "Inès Garnier",
+    "email": "ines@corvid-studio.example",
+    "personal_email": "ines.garnier@mail.example",
+    "language": "fr",
+    "company": "Corvid Studio",
+    "role": "Founder of a 9-person web design and development agency in Lyon",
+    "teammates": [
+      {
+        "name": "Théo Martin",
+        "email": "theo@corvid-studio.example",
+        "role": "Project lead"
+      },
+      {
+        "name": "Chloé Dubois",
+        "email": "chloe@corvid-studio.example",
+        "role": "Designer"
+      },
+      {
+        "name": "Amir Haddad",
+        "email": "amir@corvid-studio.example",
+        "role": "Development lead"
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "work",
+      "service": "gmail",
+      "email": "ines@corvid-studio.example"
+    },
+    {
+      "id": "home",
+      "service": "gmail",
+      "email": "ines.garnier@mail.example"
+    },
+    {
+      "id": "chat",
+      "service": "whatsapp"
+    }
+  ],
+  "prior": [
+    {
+      "key": "P1",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-02T09:40:00+00:00",
+      "from": "Inès Garnier <ines@corvid-studio.example>",
+      "to": [
+        "Stefan Krause <stefan.krause@kesselwerk.example>"
+      ],
+      "cc": [],
+      "subject": "White-label development: rates?",
+      "body": "Hi Stefan,\n\nGreat meeting you at the web conference in Berlin. As discussed, we're looking for a partner for overflow development work (mostly WordPress and Next.js) in Q1. Could you send me your day rates, and how you'd handle availability and NDAs?\n\nBest,\nInès",
+      "thread": "t-kesselwerk",
+      "list": false,
+      "from_me": true
+    },
+    {
+      "key": "P2",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-04T14:20:00+00:00",
+      "from": "Claire Vasseur <claire@domaine-vasseur.example>",
+      "to": [
+        "ines@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Proposition site du domaine",
+      "body": "Bonjour Inès,\n\nMerci pour la réunion de mardi. Pourriez-vous nous renvoyer la proposition révisée, avec la boutique en ligne en option plutôt qu'incluse ?\n\nBien à vous,\nClaire Vasseur",
+      "thread": "t-vasseur",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "P3",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-11-25T10:05:00+00:00",
+      "from": "Assurances Pélican Pro <contrats@pelican-pro.example>",
+      "to": [
+        "ines@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Renouvellement de votre RC Pro 2027",
+      "body": "Madame Garnier,\n\nVotre contrat de responsabilité civile professionnelle arrive à échéance le 31 décembre. Merci de nous retourner l'avenant signé pour le renouvellement.\n\nCordialement,\nAssurances Pélican Pro",
+      "thread": "t-rcpro",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "P4",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T10:21:00+00:00",
+      "from": "Amir Haddad",
+      "chat": "grp-corvid",
+      "group": true,
+      "chat_name": "Corvid équipe",
+      "body": "Oui je m'en occupe, ce sera en ligne vers 15h. Je vous préviens quand c'est fait.",
+      "from_me": false
+    },
+    {
+      "key": "P5",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T12:09:00+00:00",
+      "from": "Inès Garnier",
+      "chat": "chat-maman",
+      "group": false,
+      "body": "Oui ! Plomberie Garcia, 06 12 34 56 78. Demande Luis, il était super.",
+      "from_me": true
+    }
+  ],
+  "todos": [
+    {
+      "key": "T1",
+      "title": "Send Claire Vasseur the revised website proposal",
+      "body": "Domaine Vasseur wants the revised proposal with the online shop as an option rather than included.",
+      "status": "pending",
+      "evidence": [
+        "P2"
+      ],
+      "area": "work"
+    },
+    {
+      "key": "T2",
+      "title": "Sign and return the 2027 RC Pro renewal",
+      "body": "Pélican Pro needs the signed amendment before the policy ends on 31 December.",
+      "status": "done",
+      "evidence": [
+        "P3"
+      ],
+      "area": "work"
+    }
+  ],
+  "signals": [
+    {
+      "key": "S1",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T10:14:00+00:00",
+      "from": "Chloé Dubois",
+      "chat": "grp-corvid",
+      "group": true,
+      "chat_name": "Corvid équipe",
+      "body": "Amir, tu peux mettre en ligne la nouvelle page tarifs de Bressac avant 17h ? Le client l'annonce dans sa newsletter demain matin.",
+      "from_me": false
+    },
+    {
+      "key": "S2",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T15:40:00+00:00",
+      "from": "Théo Martin",
+      "chat": "grp-corvid",
+      "group": true,
+      "chat_name": "Corvid équipe",
+      "body": "Inès, Maison Ferrand demande d'ajouter deux pages (équipe et recrutement) sans surcoût, ils disent que c'était \"implicite\" dans le devis. On accepte ou je leur propose un avenant à 1 200 € ? Je dois leur répondre demain à 9h.",
+      "from_me": false
+    },
+    {
+      "key": "S3",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T12:02:00+00:00",
+      "from": "Maman",
+      "chat": "chat-maman",
+      "group": false,
+      "body": "Ma chérie, tu as encore le numéro du plombier qu'on avait eu pour la fuite l'an dernier ? Le robinet de la cuisine recommence.",
+      "from_me": false
+    },
+    {
+      "key": "S4",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-09T19:30:00+00:00",
+      "from": "Marc Lefort",
+      "chat": "chat-marc-lefort",
+      "group": false,
+      "body": "Salut Inès ! On ouvre la deuxième boulangerie en mars et il nous faut enfin un vrai site avec commande en ligne. Tu pourrais nous faire un devis ?",
+      "from_me": false
+    },
+    {
+      "key": "S5",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-09T19:52:00+00:00",
+      "from": "Inès Garnier",
+      "chat": "chat-marc-lefort",
+      "group": false,
+      "body": "Avec plaisir ! Je regarde ça avec Théo et je t'envoie une proposition d'ici vendredi.",
+      "from_me": true
+    },
+    {
+      "key": "S6",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-10T08:12:00+00:00",
+      "from": "Ella Brooks <ella@brightquill-media.example>",
+      "to": [
+        "ines@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Loved your piece on accessible checkout flows",
+      "body": "Hi Inès,\n\nYour blog post on accessible checkout flows was honestly one of the best I've read this year, especially the part about error messages.\n\nI'm an editor at Brightquill Media. We'd love to contribute a guest article to the Corvid blog on a related topic, with one contextual link to a client site. We'd pay a $250 publishing fee, and our team would write it to your style guide.\n\nWould that be of interest?\n\nBest,\nElla Brooks",
+      "thread": "t-brightquill",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "S7",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-10T13:25:00+00:00",
+      "from": "Stefan Krause <stefan.krause@kesselwerk.example>",
+      "to": [
+        "ines@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Re: White-label development: rates?",
+      "body": "Hallo Inès,\n\nvielen Dank für Ihre Nachricht und das nette Gespräch in Berlin. Gerne arbeiten wir im ersten Quartal als White-Label-Partner für Corvid.\n\nUnsere Konditionen:\n- Tagessatz Senior: 720 €, Medior: 560 €\n- Mindestabnahme 10 Tage pro Monat\n- NDA nach Ihrem Muster ist kein Problem\n- Verfügbar ab 12. Januar, zwei Entwickler\n\nWenn das für Sie passt, schicke ich Ihnen einen Rahmenvertrag. Die Kapazität halte ich bis zum 18. Dezember für Sie frei.\n\nViele Grüße\nStefan Krause\nKesselwerk GmbH",
+      "thread": "t-kesselwerk",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "S8",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-10T09:05:00+00:00",
+      "from": "Banque Rhodanienne <conformite@banque-rhodanienne.example>",
+      "to": [
+        "contact@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Mise à jour de votre dossier entreprise : action requise",
+      "body": "Madame Garnier,\n\nEn tant que gérante de Corvid Studio SARL, merci de nous transmettre avant le 31 décembre une copie de votre pièce d'identité en cours de validité et un extrait Kbis de moins de trois mois, depuis votre espace client (rubrique Documents).\n\nSans ces pièces, certaines opérations sur le compte professionnel pourraient être limitées.\n\nCordialement,\nService conformité\nBanque Rhodanienne",
+      "thread": "t-banque-kyc",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "S9",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-10T16:05:00+00:00",
+      "from": "Inès Garnier <ines@corvid-studio.example>",
+      "to": [
+        "Claire Vasseur <claire@domaine-vasseur.example>"
+      ],
+      "cc": [],
+      "subject": "Re: Proposition site du domaine",
+      "body": "Bonjour Claire,\n\nVoici la proposition révisée en pièce jointe : la boutique en ligne est maintenant en option (lot 3), le reste est inchangé.\n\nBonne fin de semaine,\nInès",
+      "thread": "t-vasseur",
+      "list": false,
+      "from_me": true
+    },
+    {
+      "key": "S10",
+      "account": "work",
+      "kind": "gmail.message",
+      "at": "2026-12-10T06:00:00+00:00",
+      "from": "Pixelbench <billing@pixelbench.example>",
+      "to": [
+        "ines@corvid-studio.example"
+      ],
+      "cc": [],
+      "subject": "Receipt for your Pixelbench Team subscription",
+      "body": "Thanks for your payment.\n\nAmount: $96.00\nPlan: Team, 8 seats, monthly\nCharged to: Visa ending 4417 (automatic renewal)\nNext payment: 10 January 2027\n\nNo action needed.",
+      "thread": "t-pixelbench",
+      "list": false,
+      "from_me": false
+    },
+    {
+      "key": "S11",
+      "account": "chat",
+      "kind": "whatsapp.message",
+      "at": "2026-12-10T08:45:00+00:00",
+      "from": "Hélène (voisine)",
+      "chat": "chat-helene-voisine",
+      "group": false,
+      "body": "Bonjour Inès, on part chez mes parents du 20 au 27. Est-ce que tu pourrais passer arroser les plantes et nourrir le chat deux ou trois fois ? Je te laisse les clés quand tu veux. Dis-moi si ça t'arrange !",
+      "from_me": false
+    }
+  ],
+  "items": [
+    {
+      "id": "I1",
+      "signals": [
+        "S1"
+      ],
+      "language": "fr",
+      "outcome": "none",
+      "card": null,
+      "area": "work",
+      "promise": null,
+      "why": "In the team group, Chloé asks Amir by name to publish a page, and Amir answered and took it on.",
+      "useful": null
+    },
+    {
+      "id": "I2",
+      "signals": [
+        "S2"
+      ],
+      "language": "fr",
+      "outcome": "todo",
+      "card": null,
+      "area": "work",
+      "promise": null,
+      "why": "Théo asks the owner by name for a scope decision he needs by 9:00 tomorrow, and nobody has given it.",
+      "useful": "Tell Théo before 9:00 tomorrow whether Maison Ferrand gets the two extra pages (team, careers) for free or a 1,200 € amendment."
+    },
+    {
+      "id": "I3",
+      "signals": [
+        "S3"
+      ],
+      "language": "fr",
+      "outcome": "none",
+      "card": null,
+      "area": "personal",
+      "promise": null,
+      "why": "Her mother's question was answered fully in the same chat seven minutes later.",
+      "useful": null
+    },
+    {
+      "id": "I4",
+      "signals": [
+        "S4",
+        "S5"
+      ],
+      "language": "fr",
+      "outcome": "todo",
+      "card": null,
+      "area": "work",
+      "promise": "mine",
+      "why": "A friend asks for a quote and the owner's reply commits her to sending a proposal by Friday.",
+      "useful": "Send Marc Lefort a proposal by Friday 11 Dec for a bakery website with online ordering (second shop opens in March); check scope with Théo first."
+    },
+    {
+      "id": "I5",
+      "signals": [
+        "S6"
+      ],
+      "language": "en",
+      "outcome": "none",
+      "card": null,
+      "area": "work",
+      "promise": null,
+      "why": "A flattering but unsolicited paid guest post and link placement offer from a stranger.",
+      "useful": null
+    },
+    {
+      "id": "I6",
+      "signals": [
+        "S7"
+      ],
+      "language": "de",
+      "outcome": "todo",
+      "card": null,
+      "area": "work",
+      "promise": "theirs",
+      "why": "A partner answers the owner's own outreach with concrete terms and holds capacity until 18 Dec.",
+      "useful": "Review Kesselwerk's white-label terms (720/560 € day rates, 10 days a month minimum, from 12 Jan) and tell Stefan before 18 Dec whether to send the framework contract."
+    },
+    {
+      "id": "I7",
+      "signals": [
+        "S8"
+      ],
+      "language": "fr",
+      "outcome": "todo",
+      "card": null,
+      "area": "work",
+      "promise": null,
+      "why": "Sent to the shared contact address, but the bank addresses the company director by name and only she can provide her ID.",
+      "useful": "Upload your ID and a Kbis extract under three months old to the Banque Rhodanienne client area before 31 Dec."
+    },
+    {
+      "id": "I8",
+      "signals": [
+        "S9"
+      ],
+      "language": "fr",
+      "outcome": "handled",
+      "card": "T1",
+      "area": "work",
+      "promise": null,
+      "why": "The owner sent Claire the revised proposal with the shop as an option, which is what T1 tracked.",
+      "useful": null
+    },
+    {
+      "id": "I9",
+      "signals": [
+        "S10"
+      ],
+      "language": "en",
+      "outcome": "none",
+      "card": null,
+      "area": "work",
+      "promise": null,
+      "why": "A receipt for an automatically renewed subscription; nothing to do.",
+      "useful": null
+    },
+    {
+      "id": "I10",
+      "signals": [
+        "S11"
+      ],
+      "language": "fr",
+      "outcome": "todo",
+      "card": null,
+      "area": "personal",
+      "promise": null,
+      "why": "A neighbor asks a favor that only the owner can answer, and she has not replied.",
+      "useful": "Tell Hélène whether you can water the plants and feed the cat two or three times between 20 and 27 Dec, and arrange the key handover."
+    }
+  ]
+}
