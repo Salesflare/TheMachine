@@ -129,7 +129,7 @@ const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
 // teammate shares), matched by service as connect_sources counts them, or the sign-ins it rests on (`via`: Google Docs
 // on a Google sign-in). Named as its card is (connTitle), never "Zoom".
-const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by&&!connectLabel(c)):[];
+const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):!c.shared_by&&!connectLabel(c)&&c.service===x.service):[];
 // the phone's calls: the phones that send them now (connect_sources phones), not every phone on the card
 // Its row goes by the card as it is now (its phones' calls, phone_app.phones), as its page and the notifications row
 // do, not by the list from before the phone's first upload said so
@@ -546,7 +546,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
  const line=w.includes('edit')?'Creates private docs. Edits docs only after you OK each change.':w.includes('create')?'Creates private docs only you can see until you share them.':go?'Can’t create or edit docs yet.':'';
  return line||read||ask?html`${line&&t(line)} ${go} ${read&&t(read)} ${ask}`:''};
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
-function reconnectButton(c){const label=reconnectLabel(c);return c.hosted_signin&&state.manage_url?hostedReconnect(c,label,'browser-link'):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="browser-link" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
+function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
@@ -564,7 +564,7 @@ function connActions(c){const name=connTitle(c);
  // Disconnect: the account page when it holds the grant
  if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button>`}</div>`;
  if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
- return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions"><button type="button" class="ghost" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>Reconnect</button><button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button>${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
+ return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions">${reconnectButton(c,'Reconnect','ghost')}<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button>${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart
 // for a round that is stuck, and where its API keys are.
 // No access to any account (no_access_all) says so with the way out (another key).
@@ -680,7 +680,7 @@ const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn
 function connectorCard(c,open){
 const unit=SERVICE_ROWS[c.service]?.unit||'messages',{tone,text,resting}=connectorHealth(c),phone=c.service==='android'?JSON.parse(c.state||'{}'):{},synced=c.signals!==false;
 // Open a row by itself when it needs help or shares its owner's own Intercom sign-in.
-const opened=connOpened.has(c.id)||(tone==='orange'||c.share_warning)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
+const opened=connOpened.has(c.id)||(tone==='orange'||!!c.share_warning)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span> · `:''}<span class="state-dot t-${tone}" aria-hidden="true"></span> <span class="connection-status">${text}</span>${recent?html` · <span>${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
 ${connWhat(c)}${c.reconnect&&html`<p class="note">${c.reconnect} ${reconnectButton(c)}</p>`}

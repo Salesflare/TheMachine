@@ -54,18 +54,16 @@ class ConnectApp:
         manage = str(self.config.get('manage_url') or '')
         hosted = manage.startswith('https://')
         if name == 'connect_sources':
-            found = {'sources': onboarding.catalog(self.config), 'manage_url': manage if hosted else None,
-                     'saveable': bool(getattr(self, 'config_path', None))}
-            if self.config.get('google_broker'):
-                # A saved Gmail or Calendar connection can still be waiting for its Google grant.
+            # A saved Gmail or Calendar connection can still be waiting for its Google grant.
+            google_accounts = {a['id'] for a in self.config.get('accounts', ()) if a.get('transport') == 'broker'
+                               and a.get('service', 'gmail') in ('gmail', 'calendar')} if self.config.get('google_broker') else set()
+            waiting = set()
+            if google_accounts:
                 with self.store.connect() as db:
-                    waiting = {a for (a,) in db.execute('SELECT account_id FROM checkpoints WHERE error IN (?,?)',
-                                                        ('gmail' + NOT_SET_UP, 'calendar' + NOT_SET_UP))}
-                for source in found['sources']:
-                    service = source['service']
-                    if waiting and service in ('gmail', 'calendar'):
-                        source['connected'] -= sum(a.get('service') == service and a.get('transport') == 'broker' and a['id'] in waiting
-                                                   for a in self.config.get('accounts', []))
+                    waiting = google_accounts.intersection(a for (a,) in db.execute(
+                        'SELECT account_id FROM checkpoints WHERE error IN (?,?)', ('gmail' + NOT_SET_UP, 'calendar' + NOT_SET_UP)))
+            found = {'sources': onboarding.catalog(self.config, waiting=waiting), 'manage_url': manage if hosted else None,
+                     'saveable': bool(getattr(self, 'config_path', None))}
             if hosted:
                 # Google, Microsoft, Zoom, Stripe, Intercom, Docs, GitHub, WhatsApp and the phone: signed in from + Add
                 # itself, by the control plane, which comes back to this form

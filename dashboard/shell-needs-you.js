@@ -42,8 +42,12 @@ box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},
 // No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
 if(manage&&box.querySelector('a[href$="#model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The one link or button on a Needs you line
-const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open'):i.hosted?hostedReconnectNode(i.hosted,i.action||'Reconnect','head-link')
- :i.reconnect?make('button',{type:'button',class:'head-link','data-reconnect':i.reconnect.connect_name??'','data-account':i.reconnect.id??'',...i.reconnect.signin?{'data-signin-source':i.reconnect.signin}:{}},i.action||'Reconnect')
+function needsYouReconnect(i){const c=i.hosted||i.reconnect;
+ const attrs=i.hosted?{'data-hosted-reconnect':c.hosted_signin,...c.email?{'data-email':c.email}:{},...c.service==='whatsapp'?{'data-account':c.id??''}:{}}
+ :{'data-reconnect':c.connect_name??'','data-account':c.id??'',...c.signin?{'data-signin-source':c.signin}:{}};
+ return make('button',{type:'button',class:'head-link',...attrs},i.action||'Reconnect')}
+const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open')
+ :i.hosted||i.reconnect?needsYouReconnect(i)
  :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?make('code',{},i.action.replace(/^Run: /,'')):'';
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
 // Settings › Skills); never on every tab, and never stacked over another tab's own notice

@@ -13,7 +13,7 @@ if(c.error==='docs_not_connected')return {tone:'orange',text:'Waiting for your O
 if(c.error&&/_signed_out$/.test(c.error))return {tone:'orange',text:'Signed out of '+service(c.service)};
 if(TELEGRAM_STOP[c.error])return {tone:'orange',text:TELEGRAM_STOP[c.error]};
 if(c.error==='android_offline')return {tone:'orange',text:'Phone disconnected'};
-if(c.error){const help=/(auth|unauthor|forbidden|permission|invalid_grant|signin_expired|not_installed|HTTP_40[13])/.test(c.error);return /:not_set_up$/.test(c.error)?{tone:'orange',text:syncError(c.error)}:help?{tone:'orange',text:'Needs your help'}:c.last_success&&again?resting:{tone:'amber',text:'Reconnecting automatically'}}
+if(c.error){if(/:not_set_up$/.test(c.error))return {tone:'orange',text:syncError(c.error)};return /(auth|unauthor|forbidden|permission|invalid_grant|signin_expired|not_installed|HTTP_40[13])/.test(c.error)?{tone:'orange',text:'Needs your help'}:c.last_success&&again?resting:{tone:'amber',text:'Reconnecting automatically'}}
 if(c.salesflare?.no_access_all||c.salesflare?.feed_off)return {tone:'orange',text:'Needs your help'};  // its key opens no account, or the team's feed is off
 if(c.signals===false)return {tone:'mint',text:'Connected'};  // action-only: nothing to sync, so never "waiting"
 if(c.phone_waiting)return {tone:'muted',text:t('Waiting for the phone')};  // The Machine app's phones: none heard from yet (phone_app.waiting)
@@ -25,7 +25,7 @@ if(c.service==='slack'&&(c.conversation_errors||c.deferred_threads))return {tone
 if(syncFlaky(c))return {tone:'amber',text:/HTTP_(429|5\d\d)|network|timeout/i.test(c.last_failure.error||'')?t('Connected · {} is slow at times',service(c.service)):t('Connected · some syncs fail')};
 return {tone:'mint',text:'Connected'}
 }
-const connectorTone=c=>connectorHealth(c).tone;
+function connectorTone(c){return connectorHealth(c).tone}
 const connectLabel=c=>(c.signin||c.hosted_signin)==='google'&&/:not_set_up$/.test(c.error)?t('Connect {}',service(c.service)):'';
 // Keeps failing, though retries get through: no longer a blip that recovered
 const syncFlaky=c=>c.failures_24h>=6&&!!c.last_failure&&Date.now()-Date.parse(c.last_failure.at)<3*3600e3;
@@ -40,7 +40,6 @@ let healthPane=(localStorage.getItem('health-pane')||'').replace(/^phone$/,'othe
 // Trello sign in only).
 let connectList=null,connectListAt=0,connectRun=null,connectTimer=0,connectSignin=null,signinTimer=0,connectForm=null,connectSiteShown=null,connectGbrain=null;
 const connectPost=(action,args={})=>sharePost(action,args);
-const hostedReconnectNode=(c,label,cls)=>make('button',{type:'button',class:cls,'data-hosted-reconnect':c.hosted_signin??'',...c.email?{'data-email':c.email}:{},...c.service==='whatsapp'?{'data-account':c.id??''}:{}},label);
 // A code the connect shows to sign in with: GitHub's device sign-in, or WhatsApp's pairing code for Linked devices.
 // A QR code the Machine sends as rows of 0 and 1 (Telegram's login), drawn here: no image from anywhere else.
 function qrSvg(rows){const n=rows.length,q=2,size=n+2*q;let d='';rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='1')d+=`M${x+q} ${y+q}h1v1h-1z`});

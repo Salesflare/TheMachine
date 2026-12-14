@@ -305,13 +305,14 @@ def _prompt_key(text):
     return ' '.join(text.lower().split())
 
 
-def catalog(config):
-    """The sources this install can add, with what each asks for and how many are connected already. `broker`:
-    a hosted machine's control plane signs it in (its account page), not this install. `account_page`: the part of
-    that page where a hosted machine connects it (a sign-in there), while it can also be set up here."""
+def catalog(config, *, waiting=()):
+    """Sources to add and connected counts (excluding IDs in `waiting`). `broker` means hosted sign-in only;
+    `account_page` names the account page section where a hosted Machine can also sign it in."""
     have = {}
     for account in config.get('accounts', []):
-        have[account.get('service', 'gmail')] = have.get(account.get('service', 'gmail'), 0) + 1
+        if account.get('id') not in waiting:
+            service = account.get('service', 'gmail')
+            have[service] = have.get(service, 0) + 1
     brokered = {'gmail', 'calendar'} if config.get('google_broker') else set()
     brokered |= {'outlook', 'outlook_calendar'} if config.get('microsoft_broker') else set()
     found = []
