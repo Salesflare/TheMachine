@@ -803,15 +803,31 @@ class GraphActionsApp:
                 LOG.warning('graph event line skipped event=%s error=%s', r.get('id') if isinstance(r, dict) else '?', type(error).__name__)
         return lines
 
-    def graph_timeline(self, node, source='', cursor=0, limit=40, now=None):
+    def graph_timeline(self, node, source='', cursor=0, limit=40, now=None, *, whose='team', team=None):
         """A page of a person's, organization's or project's timeline for the owner's dashboard (graph.timeline), each
         signal as a row: who wrote it, the start of its text, its link, an Intercom conversation's state and a thread's
         Team or Only you. Never part of what the team's Graph sends."""
-        accounts = self.config['accounts']
+        import shared_graph_copies as timeline
+
+        accounts, fleet_box = self.config['accounts'], getattr(self, 'fleet', None)
         with self.store.connect() as db:
-            found = graph.timeline(db, node, source, cursor, limit, now, history=True)  # what its last contact counts
+            is_team_only = node.startswith('team:')
+            if is_team_only and not fleet_box:
+                raise OwnerError('Not in the graph')
+            if team is None and fleet_box:
+                try:
+                    entry, team = fleet_box.team_for(db, node, refs=True)
+                    if is_team_only and entry is None:
+                        raise OwnerError('Not in the graph')
+                except (sqlite3.Error, KeyError, TypeError) as error:
+                    LOG.info('shared graph timeline error=%s', type(error).__name__)
+            team_view = whose != 'mine'
+            combine = lambda items: timeline.combine(db, items, accounts, team, fleet_box, team_view)
+            found = (timeline.page(combine([]), source, cursor, limit, now) if is_team_only else
+                     graph.timeline(db, node, source, cursor, limit, now, history=True, combine=combine))
         if found is None:
             raise OwnerError('Not in the graph')
+        found.update(whose='team' if team_view else 'mine', source=source, has_team=bool(team and team.get('rows')))
         both = found['items'] + found.get('upcoming', [])
         ids = [i['id'] for i in both if i['type'] == 'event']
         ids += [c for i in both for c in i.get('copies') or ()]
@@ -859,6 +875,8 @@ class GraphActionsApp:
             m = r['metadata']
             row = {'id': r['id'], 'type': 'event', 'account_id': r['account_id'], 'kind': r['kind'], 'occurred_at': r['occurred_at'], 'title': r['title'][:200],
                    'source': item['source'], 'source_url': m.get('source_url'), 'probable': item['probable'], **event_glance(r, accounts)}
+            if 'via' in item:
+                row['via'] = item['via']
             if r['kind'] == 'intercom.conversation':
                 row['state'] = 'open' if m.get('open') is True or m.get('state') in ('open', 'snoozed') else 'closed'
                 row['thread'] = None  # one conversation is one row

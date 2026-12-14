@@ -32,14 +32,17 @@ const teamBoards=[
   team(22,'Pilot program: Copperfield','Up and running',{org:{name:'Copperfield Ltd',logo:null},days:14,next:nextStep,line:'Email: Pilot terms',line_at:day(14)}),team(23,'Pilot progr: Wrenfield','Up and running')]},
  {name:'Acquisition talks',stages:[{name:'Contacted'},{name:'Interested'},{name:'Stalled or declined',side:true}],team:true,stuck:0,by:['Ada'],seen:'people',
   projects:[team(30,'Buyer talks: Northfund','Contacted'),team(31,'Buyer talks: Globex','Interested',{owner_name:'Bo'})]}];
-const teamDetail={id:'team:project:'+'3'.padStart(32,'0'),kind:'project',name:'Buyer talks: Northfund',role:null,team_only:true,links:[],recent:[],probable_ids:[],last_at:day(2),
+const sharedRows=[{at:day(2),line:'Bo agreed to the terms',via:['Ada'],team:'line'},{id:FL+':m_ada:'+'e'.repeat(32),subject:'Re: Terms',at:day(2),messages:2,via:['Ada'],from:'Bo Lind',preview:'Here are the terms.',team:'thread'}];
+const timeline=whose=>({whose,has_team:true,total:whose==='mine'?0:sharedRows.length});
+const teamDetail={id:'team:project:'+'3'.padStart(32,'0'),kind:'project',name:'Buyer talks: Northfund',role:null,team_only:true,links:[],recent:sharedRows,timeline:timeline('team'),probable_ids:[],last_at:day(2),
  strength:1,closeness:'regular',signals:0,org_name:'Northfund',org:'team:org:'+'9'.repeat(32),state:'active',stage:'Contacted',board:'Acquisition talks',next:null,team_fields:[],tags:[],
- team:{via:'via Ada',people:[{fleet:FL,member:'m_ada',name:'Ada',score:1,left:false}],timeline:[{at:day(2),line:'Bo agreed to the terms',via:'Ada'}],threads:[{id:FL+':m_ada:'+'e'.repeat(32),subject:'Re: Terms',at:day(2),messages:2,via:'Ada',from:'Bo Lind',preview:'Here are the terms.'}],fields:[],tags:[]}};
+ team:{via:'via Ada',people:[{fleet:FL,member:'m_ada',name:'Ada',score:1,left:false}],fields:[],tags:[]}};
 const locale={locale:'en-BE',region:'BE',language:LANG,language_set:true,clock:'auto',hour12:false,auto_hour12:false,date_locale:LANG==='en'?'en-GB':LANG+'-BE',languages:{en:'English',nl:'Nederlands'},saveable:true};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  const cat=/^\/i18n\/(\w\w(?:-[A-Z]{2})?)\.json$/.exec(url.pathname);if(cat)return res.end(cats[cat[1]]||'{}');
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0},locale}));
+ if(url.pathname==='/api/graph/timeline'){const whose=url.searchParams.get('whose');return res.end(JSON.stringify({...timeline(whose),items:whose==='mine'?[]:sharedRows}))}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');if(n)return res.end(JSON.stringify(teamDetail));
   if(url.searchParams.get('thread'))return res.end(JSON.stringify({subject:'Re: Terms',at:day(2),via:'Ada',messages:[{at:day(3),from:'Ada <ada@acme.example>',body:'Can you send the terms?',attachments:[]},{at:day(2),from:'Bo <bo@northfund.example>',body:'Here are the terms.',attachments:[]}]}));
   if(url.searchParams.get('view')==='team')return res.end(JSON.stringify({team:true,people:[],orgs:[],projects:[],quiet:[],new:[],boards:teamBoards,sharing,counts:{person:0,org:0,project:10}}));
@@ -126,7 +129,7 @@ try{
    assert.match(thread,/Re: Terms\s+2 messages · \d\d:\d\d · via Ada/)}
   else{const via=label('via {}','Ada');assert.ok(change.includes(via),change);
    assert.ok(thread.includes(fillCatalogText(nl['{} messages'].other,2)+' · '),thread);assert.ok(thread.includes(' · '+via),thread)}
-  assert.match(await tl.locator('[data-team-thread] .ge-preview').innerText(),/^Bo: Here are the terms\.$/);  // a preview like own mail
+  assert.match(await tl.locator('[data-team-thread] .ge-preview').innerText(),/^Bo Lind: Here are the terms\.$/);  // a preview like own mail
   await fits(page,w+' project');await page.mouse.move(0,0);await shot(page,`teammate-project-${w}-${scheme}`);
   await tl.locator('[data-team-thread]').click();await page.locator('#email-dialog[open] .email-text',{hasText:'Here are the terms.'}).waitFor();
   if(scheme==='light')await shot(page,`teammate-thread-${w}-${scheme}`);

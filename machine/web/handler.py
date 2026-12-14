@@ -801,9 +801,8 @@ def make_handler(app):
             # a person's or organization's timeline, a page and a source at a time
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
-                if str(args.get('node', '')).startswith('team:'):
-                    raise ValueError('not on the team Graph')
-                self.output(200, app.graph_timeline(args.get('node', ''), args.get('source', ''), args.get('cursor') or 0, args.get('limit') or 40))
+                self.output(200, app.graph_timeline(args.get('node', ''), args.get('source', ''), args.get('cursor') or 0,
+                                                    args.get('limit') or 40, whose=args.get('whose', 'team')))
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'Not in the graph'})
 
@@ -823,7 +822,12 @@ def make_handler(app):
                         self.output(200, {'held': app.fleet.held_back(db)})
                 elif team_node and app.fleet:
                     with app.store.connect() as db:
-                        self.output(200, app.fleet.team_detail(db, node))
+                        found = app.fleet.team_detail(db, node)
+                    team = found.get('team') or {}
+                    found['timeline'] = app.graph_timeline(node, params.get('source', [''])[0], whose=params.get('whose', ['team'])[0], team=team)
+                    found['recent'] = found['timeline'].pop('items')
+                    team.pop('rows', None)
+                    self.output(200, found)
                 elif view == 'team' and app.fleet and not query.strip():
                     mine = app.graph_action({'limit': 15})
                     with app.store.connect() as db:
@@ -851,10 +855,6 @@ def make_handler(app):
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
                     found['owners'] = app.owner_choices()
                     rows = app.store.events([a['id'] for a in app.config['accounts']], event_ids=[int(i) for i in found['recent']])
-                    # The timeline: every source, newest first, a page at a time (/api/graph/timeline for the next)
-                    found['timeline'] = app.graph_timeline(found['id'])
-                    found['recent'] = found['timeline'].pop('items')
-                    found['slack_links'] = app.slack_links(found)
                     found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
@@ -880,12 +880,22 @@ def make_handler(app):
                         try:
                             with app.store.connect() as db:
                                 labels = app.fleet.thread_labels(db, rows)
-                                if labels or any(r.get('share') for r in found['recent']) or app.fleet.is_private(db, node):
+                                if labels or app.fleet.is_private(db, node):
                                     found['keep_private'] = app.fleet.is_private(db, node)
                                     found['shared_with_team'] = app.fleet.record_shared(db, node)
-                                found['team'] = app.fleet.team_for(db, node)[1]
+                                found['team'] = app.fleet.team_for(db, found['id'], refs=True)[1]
                         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
                             LOG.info('shared graph detail error=%s', type(error).__name__)
+                    # The timeline: every source, newest first, a page at a time (/api/graph/timeline for the next).
+                    team = found.get('team') or {}
+                    found['timeline'] = app.graph_timeline(found['id'], params.get('source', [''])[0], whose=params.get('whose', ['team'])[0], team=team)
+                    found['recent'] = found['timeline'].pop('items')
+                    found['slack_links'] = app.slack_links(found)
+                    if app.fleet and 'keep_private' not in found and any(r.get('share') for r in found['recent']):
+                        with app.store.connect() as db:
+                            found['keep_private'] = app.fleet.is_private(db, node)
+                            found['shared_with_team'] = app.fleet.record_shared(db, node)
+                    team.pop('rows', None)
                     self.output(200, found)
                 else:
                     found = app.graph_action({'limit': 15})
