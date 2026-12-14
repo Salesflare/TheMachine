@@ -1,4 +1,168 @@
 {
+ "2026-12-13": {
+  "added": [
+   {
+    "text": "With Goals on, a goal found in your messages asks on its own to-do, answered right there",
+    "refs": [
+     "o2965"
+    ]
+   },
+   {
+    "text": "Routines can run when something happens, not just on a schedule",
+    "refs": [
+     "o2947"
+    ]
+   },
+   {
+    "text": "A weekly Discoveries routine finds web updates that could affect your work",
+    "refs": [
+     "o2897"
+    ]
+   },
+   {
+    "text": "Reactions on LinkedIn messages and X direct messages show on the message",
+    "refs": [
+     "o2926"
+    ]
+   },
+   {
+    "text": "Google Docs and Word files are saved as searchable knowledge by default",
+    "refs": [
+     "o2920",
+     "o2915"
+    ]
+   },
+   {
+    "text": "Email attachments can provide searchable text from PDFs and Office files",
+    "refs": [
+     "o2962"
+    ]
+   },
+   {
+    "text": "Learning can also learn how you work from what you write in Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X, and keep learning as new messages come in (off by default: history_notes_channels)",
+    "refs": [
+     "o2881",
+     "o2958"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Do it fills in forms and goes through wizards faster, and stops before anything is sent or paid",
+    "refs": [
+     "o2943",
+     "o2976"
+    ]
+   },
+   {
+    "text": "Ask, to-do preparations, and connected AIs can find the most relevant parts of documents",
+    "refs": [
+     "o2940",
+     "o2955"
+    ]
+   },
+   {
+    "text": "Kept documents appear on related people, organizations, projects, and to-dos",
+    "refs": [
+     "o2927"
+    ]
+   },
+   {
+    "text": "Important to-dos are easier to find, and important work stays out of Older",
+    "refs": [
+     "o2922",
+     "o2939"
+    ]
+   },
+   {
+    "text": "Stay in touch lets you search for and add more people",
+    "refs": [
+     "o2934"
+    ]
+   },
+   {
+    "text": "Slack shows a reconnect prompt to enable message reactions",
+    "refs": [
+     "o2925"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Contact pictures show up sooner for new chats, and Inbox rows keep the person's picture after you reply",
+    "refs": [
+     "o2941"
+    ]
+   },
+   {
+    "text": "Gmail connects when sign-in and mailbox addresses differ, including alternate spellings",
+    "refs": [
+     "o2952",
+     "o2961",
+     "o2968",
+     "o2969"
+    ]
+   },
+   {
+    "text": "AI setup explains when a key is invalid or over its free limit and how to fix it",
+    "refs": [
+     "o2945",
+     "o2953"
+    ]
+   },
+   {
+    "text": "Included AI can complete first-pass reviews reliably",
+    "refs": [
+     "o2980"
+    ]
+   },
+   {
+    "text": "Quick reviews wait until the AI is ready",
+    "refs": [
+     "o2942"
+    ]
+   },
+   {
+    "text": "Routines no longer stay stuck running, and Run now starts sooner",
+    "refs": [
+     "o2930"
+    ]
+   },
+   {
+    "text": "Slack DM reply boxes work after sending a reply, and to-do labels no longer repeat",
+    "refs": [
+     "o2937"
+    ]
+   },
+   {
+    "text": "Snoozing a to-do no longer hides its conversation, and new messages bring snoozed conversations back",
+    "refs": [
+     "o2933"
+    ]
+   },
+   {
+    "text": "Reviews no longer repeatedly retry the same unfinished batch",
+    "refs": [
+     "o2932"
+    ]
+   },
+   {
+    "text": "Business OneDrive Word files open correctly",
+    "refs": [
+     "o2919"
+    ]
+   },
+   {
+    "text": "Deleted or unshared Notion pages no longer appear in search",
+    "refs": [
+     "o2906"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "63ff1f21b9787c24470f88e732b04b0116878c43",
+  "release": "release-20261213-2136"
+ },
  "2026-12-12": {
   "added": [
    {
@@ -129,7 +293,7 @@
   ],
   "cloud": true,
   "last": "8d460898bfef13104cbfbf33fd0af8b2b5b948a7",
-  "release": null
+  "release": "release-20261213-0742"
  },
  "2026-12-11": {
   "added": [

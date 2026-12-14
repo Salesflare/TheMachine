@@ -4,7 +4,46 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 13, 2026
+
+Released in [release-20261213-2136](https://github.com/Salesflare/TheMachine/releases/tag/release-20261213-2136).
+
+**Added**
+
+- With Goals on, a goal found in your messages asks on its own to-do, answered right there ([#2965](https://github.com/Salesflare/TheMachine/pull/2965))
+- Routines can run when something happens, not just on a schedule ([#2947](https://github.com/Salesflare/TheMachine/pull/2947))
+- A weekly Discoveries routine finds web updates that could affect your work ([#2897](https://github.com/Salesflare/TheMachine/pull/2897))
+- Reactions on LinkedIn messages and X direct messages show on the message ([#2926](https://github.com/Salesflare/TheMachine/pull/2926))
+- Google Docs and Word files are saved as searchable knowledge by default ([#2920](https://github.com/Salesflare/TheMachine/pull/2920), [#2915](https://github.com/Salesflare/TheMachine/pull/2915))
+- Email attachments can provide searchable text from PDFs and Office files ([#2962](https://github.com/Salesflare/TheMachine/pull/2962))
+- Learning can also learn how you work from what you write in Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X, and keep learning as new messages come in (off by default: history_notes_channels) ([#2881](https://github.com/Salesflare/TheMachine/pull/2881), [#2958](https://github.com/Salesflare/TheMachine/pull/2958))
+
+**Improved**
+
+- Do it fills in forms and goes through wizards faster, and stops before anything is sent or paid ([#2943](https://github.com/Salesflare/TheMachine/pull/2943), [#2976](https://github.com/Salesflare/TheMachine/pull/2976))
+- Ask, to-do preparations, and connected AIs can find the most relevant parts of documents ([#2940](https://github.com/Salesflare/TheMachine/pull/2940), [#2955](https://github.com/Salesflare/TheMachine/pull/2955))
+- Kept documents appear on related people, organizations, projects, and to-dos ([#2927](https://github.com/Salesflare/TheMachine/pull/2927))
+- Important to-dos are easier to find, and important work stays out of Older ([#2922](https://github.com/Salesflare/TheMachine/pull/2922), [#2939](https://github.com/Salesflare/TheMachine/pull/2939))
+- Stay in touch lets you search for and add more people ([#2934](https://github.com/Salesflare/TheMachine/pull/2934))
+- Slack shows a reconnect prompt to enable message reactions ([#2925](https://github.com/Salesflare/TheMachine/pull/2925))
+
+**Fixed**
+
+- Contact pictures show up sooner for new chats, and Inbox rows keep the person's picture after you reply ([#2941](https://github.com/Salesflare/TheMachine/pull/2941))
+- Gmail connects when sign-in and mailbox addresses differ, including alternate spellings ([#2952](https://github.com/Salesflare/TheMachine/pull/2952), [#2961](https://github.com/Salesflare/TheMachine/pull/2961), [#2968](https://github.com/Salesflare/TheMachine/pull/2968), [#2969](https://github.com/Salesflare/TheMachine/pull/2969))
+- AI setup explains when a key is invalid or over its free limit and how to fix it ([#2945](https://github.com/Salesflare/TheMachine/pull/2945), [#2953](https://github.com/Salesflare/TheMachine/pull/2953))
+- Included AI can complete first-pass reviews reliably ([#2980](https://github.com/Salesflare/TheMachine/pull/2980))
+- Quick reviews wait until the AI is ready ([#2942](https://github.com/Salesflare/TheMachine/pull/2942))
+- Routines no longer stay stuck running, and Run now starts sooner ([#2930](https://github.com/Salesflare/TheMachine/pull/2930))
+- Slack DM reply boxes work after sending a reply, and to-do labels no longer repeat ([#2937](https://github.com/Salesflare/TheMachine/pull/2937))
+- Snoozing a to-do no longer hides its conversation, and new messages bring snoozed conversations back ([#2933](https://github.com/Salesflare/TheMachine/pull/2933))
+- Reviews no longer repeatedly retry the same unfinished batch ([#2932](https://github.com/Salesflare/TheMachine/pull/2932))
+- Business OneDrive Word files open correctly ([#2919](https://github.com/Salesflare/TheMachine/pull/2919))
+- Deleted or unshared Notion pages no longer appear in search ([#2906](https://github.com/Salesflare/TheMachine/pull/2906))
+
 ### December 12, 2026
+
+Released in [release-20261213-0742](https://github.com/Salesflare/TheMachine/releases/tag/release-20261213-0742).
 
 **Added**
 
