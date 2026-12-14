@@ -582,7 +582,7 @@ For a teammate in your Work Fleet, the result is a Fleet handoff instead (`kind:
 ### LinkedIn messages
 
 - The `linkedin` action either replies in a conversation from the task's own LinkedIn signals (`conversation_id`, from the account the message came in on, whatever the to-do's area; filled in when there is only one), or writes to a profile slug you gave (`profile` plus `to_name`, from an account in the to-do's area).
-- When you press Send in the reply window, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. To-do and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
+- When you press Send on a reply into a conversation, in the reply window or on a to-do's draft, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. A new message to a profile and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
 - The reader uses the job ID as token and records its intent before the one write (fsynced, token admission locked). It never repeats a write with that token.
 - An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent.
 - A busy browser just waits.
