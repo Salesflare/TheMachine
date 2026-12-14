@@ -3,7 +3,7 @@ title: Set up a hosted Machine
 area: getting-started
 summary: Sign in, start your free days, connect your mail and pick your AI. It takes a few minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
 ---
 A hosted Machine runs in the cloud, in the EU, just for you. We keep it running and updated.
@@ -21,7 +21,8 @@ Coming from The Machine in ChatGPT or Claude? After the passkey, **Start free tr
 Setup is one step per screen: your plan, your passkey, then **Mail and Calendar** and **Your AI**. The top shows which step you're on. Your Machine starts in the background, so you never wait for it.
 
 1. **Mail and Calendar**: press **Connect Google** or **Connect Microsoft**. It starts with the account you signed up with. Allowed Gmail and Calendar when you signed up with Google? Then setup skips this step and goes on to your AI. Work or personal comes from the address; change it later on the account. See [Gmail](gmail.md) and [Microsoft](microsoft.md).
-2. **Your AI**: sign in with ChatGPT or Claude, or paste a key from your AI provider. With Claude, paste the code from Claude's page. No plan? Get ChatGPT or Claude, or use a key: the step links to each provider's key page, and the provider bills you per use. **Save key** checks the key with your provider first. If the provider refuses it, the step says why right under the key, and nothing is saved. See [ChatGPT](chatgpt.md).
+2. **Your AI**: **Use Included AI** needs no sign-in, so your Machine starts right away, on smaller models fine for everyday use. Have a ChatGPT or Claude plan? Sign in for its stronger models, now or later in **Settings**, **Model**. With Claude, paste the code from Claude's page. See [ChatGPT](chatgpt.md).
+   A key from your AI provider is under **Other ways**, and the provider bills you per use. **Save key** checks it first. If the provider refuses it, the step says why right under the key, and nothing is saved.
 **Back** and your browser's back button go to the step before. Once mail and your AI work, you land on your dashboard.
 
 Your first to-dos arrive there: your Machine checks your newest mail first, then your last 7 days. When nothing needs you, it says what it read and what to connect next. A check that fails is tried again within minutes; if it keeps failing, the list says so.
