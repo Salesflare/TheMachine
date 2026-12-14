@@ -20,13 +20,22 @@ Per day:
 Counted from what the app keeps anyway (decisions, the outbox) plus a small local table of distinct marks (seen) for
 what it does not: which to-dos were on screen or opened, page loads and active hours. Those marks hold an id only
 locally, for counting each once, and are dropped after KEEP_DAYS. Telegram presses count too; shown and opened are the
-dashboard's."""
+dashboard's.
+
+With them, `owner` (owner_dates): two UTC times rounded down to the hour, nothing else.
+- last_used_at: the owner's latest use: the dashboard on screen (in a browser, the phone or desktop app; the page asks
+  for its list only while it is visible), a to-do opened, a press or chat message on any surface (Telegram, voice,
+  notification buttons), a message in their own chat (Telegram or the web chat), a draft edited, or a call from one of their connected AIs.
+- last_todo_handled_at: the latest Do it, Send, Mark done, Not needed or snooze by the owner (or their connected AI),
+  or a draft they edited themselves on the dashboard.
+The dashboard's moment and a message in their own chat are kept as one milestones row (USED, Store.note_used); the rest is read from what the app keeps anyway."""
 from __future__ import annotations
 
 import datetime as dt
 import uuid
 from machine import todo_states
 from machine.kinds import SEND
+from machine.store import decision_rows
 
 DAYS = 7
 KEEP_DAYS = 8
@@ -38,6 +47,11 @@ OWNER_SOURCES = ('dashboard', 'telegram')
 SEND_KINDS = SEND
 KINDS = ('shown', 'opened', 'do_it', 'send', 'sent', 'done', 'dismissed', 'snoozed', 'chat', 'visits', 'active_hours')
 SHOWN = f"status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND (deliver_after IS NULL OR deliver_after<=?)"
+USED = 'owner_used'  # milestones row: the hour the owner last had the dashboard on screen (Store.note_activity)
+HANDLED = ('accept', 'prepare_next', 'send', 'complete', 'reject', 'snooze')
+# A decision by the owner: a source decision_rows reads as theirs, or one of their connected AIs ('ai:<connection>')
+BY_OWNER = '(source IN (%s) OR source LIKE \'ai:%%\')' % ','.join(
+    repr(s) for s, (actor, _) in decision_rows.SOURCES.items() if actor == decision_rows.OWNER)
 
 
 def ensure(db):
@@ -71,8 +85,37 @@ def note_opened(db, suggestion_id, at, tz):
         note(db, 'opened', [suggestion_id], at, tz)
 
 
+def hour(stamp):
+    """An ISO time as its UTC hour ('2026-12-14T09:00:00+00:00'), None when it isn't one. Without a zone: UTC."""
+    try:
+        at = dt.datetime.fromisoformat(str(stamp))
+    except (TypeError, ValueError):
+        return None
+    at = at.replace(tzinfo=at.tzinfo or dt.timezone.utc).astimezone(dt.timezone.utc)
+    return at.replace(minute=0, second=0, microsecond=0).isoformat()
+
+
+def owner_dates(db, tables):
+    """{'last_used_at', 'last_todo_handled_at'}: UTC hours (hour()) or None, never anything else (the module's docstring)."""
+    latest = lambda sql, *args: [r[0] for r in db.execute(sql, args)]  # noqa: E731
+    handled, used = [], []
+    if 'decisions' in tables:
+        handled += latest(f"SELECT max(created_at) FROM decisions WHERE {BY_OWNER} AND choice IN ({','.join('?' * len(HANDLED))})", *HANDLED)
+        used += latest(f'SELECT max(created_at) FROM decisions WHERE {BY_OWNER}')
+    if 'draft_edits' in tables:
+        # their own edit on the dashboard only: not a generated alternative picked, an agent's, or a reply found elsewhere
+        handled += latest("SELECT max(created_at) FROM draft_edits WHERE source='dashboard'")
+    if 'milestones' in tables:
+        used += latest('SELECT at FROM milestones WHERE name=?', USED)
+    if 'ai_connections' in tables:
+        used += latest('SELECT max(used_at) FROM ai_connections')
+    pick = lambda stamps: max((h for h in map(hour, stamps) if h), default=None)  # noqa: E731
+    return {'last_used_at': pick(used + handled), 'last_todo_handled_at': pick(handled)}
+
+
 def report(db, tz, current):
-    """{'days': [{'day': 'YYYY-MM-DD', <kind>: int, ...}, ...]}: the last DAYS local days up to today, oldest first."""
+    """{'days': [{'day': 'YYYY-MM-DD', <kind>: int, ...}, ...], 'owner': owner_dates()}: the last DAYS local days up to
+    today, oldest first."""
     today = local(current, tz).date()
     days = [(today - dt.timedelta(days=n)).isoformat() for n in range(DAYS - 1, -1, -1)]
     counts = {day: dict.fromkeys(KINDS, 0) for day in days}
@@ -98,4 +141,4 @@ def report(db, tz, current):
         for day, kind, n in db.execute('SELECT day,kind,count(*) FROM activity_seen WHERE day>=? GROUP BY day,kind', (days[0],)):
             if day in counts and kind in SEEN:
                 counts[day][kind] = n
-    return {'days': [{'day': day, **counts[day]} for day in days]}
+    return {'days': [{'day': day, **counts[day]} for day in days], 'owner': owner_dates(db, tables)}

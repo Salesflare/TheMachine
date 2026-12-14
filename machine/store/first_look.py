@@ -377,8 +377,22 @@ class FirstLookStore:
                     activity.note_visit(db, now(), local_tz())
                 elif kind == 'opened' and isinstance(ref, str) and re.fullmatch(r'[a-f0-9]{16}', ref):
                     activity.note_opened(db, ref, now(), local_tz())
+                self.note_used(db)
         except (sqlite3.Error, ValueError) as error:
             LOG.warning('activity not noted kind=%s error=%s', kind, type(error).__name__)
+
+    def note_used(self, db=None):
+        """The owner used The Machine now (the dashboard on screen, a message in their own chat): kept as its hour,
+        only ever moving on, for the health report's last_used_at (activity.owner_dates). Never raises."""
+        mark = lambda d: d.execute("INSERT INTO milestones(name,at,detail) VALUES(?,?,'') ON CONFLICT(name) DO UPDATE SET at=excluded.at "  # noqa: E731
+                                   'WHERE excluded.at>milestones.at', (activity.USED, activity.hour(now())))
+        try:
+            if db is not None:
+                return mark(db)
+            with self.connect() as fresh:
+                mark(fresh)
+        except sqlite3.Error as error:
+            LOG.warning('use not noted error=%s', type(error).__name__)
 
     def first_asked(self, db, name, detail):
         """The mark made the first time something is asked ({'at', 'detail'}; detail() says what it starts as). The
