@@ -8,20 +8,27 @@ const taglinePool=(list,connectors,now=new Date())=>{const on=new Set(Array.isAr
 {const since=()=>{const d=state.started_at?new Date(state.started_at):null;if(!d||isNaN(d))return [];const sameYear=d.getFullYear()===new Date().getFullYear(),day=Math.max(1,Math.floor((Date.now()-d)/864e5)+1);return [`Professionally nosy since ${localeDate(d,DL,sameYear?{month:'long',day:'numeric'}:{month:'long',day:'numeric',year:'numeric'})}.`,...(day>1?[`Day ${day} of reading everything. Still not bored.`]:[])]};
 window.newTagline=()=>{const now=$('#tagline').textContent,rest=[...taglinePool(TAGLINES,state.connectors),...since()].filter(x=>x!==now);$('#tagline').textContent=rest[Math.floor(Math.random()*rest.length)]}}
 let toastTimer,manualBusy=false;
-/* At any width the toast never covers buttons (a card's actions, the chat box): when its usual place at the
-   bottom has some, it goes just above them if that is near the bottom, else to the top under the bar. The page
-   footer's links don't count; under an open sheet nothing is in reach, so it stays put. */
+/* At any width the toast never covers buttons (a card's actions, the chat box) or what is pinned at the bottom (the
+   page footer, the chat box, the update pill): when its usual place has some, it goes just above them if that is near
+   the bottom, else to the top under the bar. Above a bar it keeps the same gap as from the screen's edge (G, the
+   toast's own bottom in the css), measured to the bar's drawn edge (its border or line, else the boxes in it).
+   Under an open sheet nothing is in reach, so it stays put. */
 let toastLiftTimer;
 function toastLift(t){t.style.bottom='';t.style.top='';if(modalOpen())return;
- const vh=innerHeight,vw=innerWidth,h=t.offsetHeight,w=t.offsetWidth,x0=(vw-w)/2,x1=x0+w,base=parseFloat(getComputedStyle(t).bottom)||24;
- const hits=Array.from(document.querySelectorAll('button,a[href],input,textarea,select,[role=button],summary')).filter(el=>!t.contains(el)&&el.offsetParent!==null&&!el.closest('.site-footer,#topbar,[hidden]')&&getComputedStyle(el).visibility!=='hidden')
-  .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.right>x0&&r.left<x1&&r.bottom>0&&r.top<vh);
- const under=b=>hits.filter(r=>r.bottom>vh-b-h-6&&r.top<vh-b+6);let u=under(base);if(!u.length)return;
- const up=vh-Math.min(...u.map(r=>r.top))+8;if(up<vh*.3&&!under(up).length){t.style.bottom=up+'px';return}
+ const vh=innerHeight,vw=innerWidth,h=t.offsetHeight,w=t.offsetWidth,x0=(vw-w)/2,x1=x0+w,G=16,base=parseFloat(getComputedStyle(t).bottom)||G;
+ // In the footer or a bar along the bottom edge (in the lower half; fixed, sticky or the last row of a window-high
+ // column like the chat's): from the top of the highest box up to that bar that draws an edge, down to the bottom
+ const pinned=(el,top)=>{for(let a=el;a&&a!=document.body;a=a.parentElement){const s=getComputedStyle(a),r=a.getBoundingClientRect();
+  if(parseFloat(s.borderTopWidth)||s.backgroundImage!='none')top=Math.min(top,r.top);
+  if(a.matches('.site-footer')||r.top>vh/2&&Math.abs(r.bottom-vh)<3)return {top,bottom:vh}}};
+ // what of sel shows on screen under the toast's span (in the footer or a bar: that bar)
+ const rects=sel=>Array.from(document.querySelectorAll(sel)).flatMap(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&r.right>x0&&r.left<x1&&r.bottom>0&&r.top<vh&&!t.contains(el)&&!el.closest('#topbar,[hidden]')&&getComputedStyle(el).visibility!='hidden'?[r.bottom>vh*.6&&pinned(el,r.top)||r]:[]}),
+  hits=rects('button,a[href],input,textarea,select,[role=button],summary,.site-footer');
+ const under=b=>hits.filter(r=>r.bottom>vh-b-h-6&&r.top<vh-b+G-.5);let u=under(base);if(!u.length)return;
+ const up=vh-Math.min(...u.map(r=>r.top))+G;if(up<vh*.3&&!under(up).length){t.style.bottom=up+'px';return}
  // Else near the top, in the first band that covers nothing: no button, no card's header line, no title; failing that,
  // no button or header line (a little body text is fine); failing that, just under the top bar
- const bar=$('#topbar')?.getBoundingClientRect(),top=(bar&&bar.bottom>0?bar.bottom:0)+8,rects=sel=>Array.from(document.querySelectorAll(sel)).filter(el=>!t.contains(el)&&el.offsetParent!==null&&!el.closest('.site-footer,#topbar,[hidden]')).map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.right>x0&&r.left<x1),
-  lines=rects('.card>.meta,.card>h3,h2,.page-sub'),titles=rects('h3,p,li'),clear=(y,rs)=>!rs.some(r=>r.bottom>y-4&&r.top<y+h+4),
+ const bar=$('#topbar')?.getBoundingClientRect(),top=(bar&&bar.bottom>0?bar.bottom:0)+8,lines=rects('.card>.meta,.card>h3,h2,.page-sub'),titles=rects('h3,p,li'),clear=(y,rs)=>!rs.some(r=>r.bottom>y-4&&r.top<y+h+4),
   pick=rs=>{for(let y=top;y<vh*.5;y+=2)if(clear(y,rs))return y};
  const y=pick([...hits,...lines,...titles])??pick([...hits,...lines])??top;t.style.top=y+'px';t.style.bottom='auto'}
 // A toast with Undo (the snooze just made, undoId) first and one device action (Turn on notifications), kept up long enough to tap.
@@ -30,7 +37,8 @@ function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;cons
  if(act){const b=document.createElement('button');b.type='button';b.dataset.toastDevice=act.id;b.textContent=act.label;b.onclick=()=>{t.classList.remove('show');deviceRun(act.id)};t.append(' ',b)}
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=$('#toast');delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastLift(t);clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);  /* again once what the action changed has drawn */clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
+// toastLift again 700 ms later, once what the action changed has drawn
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=$('#toast');delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastLift(t);clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));
@@ -50,7 +58,8 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
 (()=>{const still=matchMedia('(prefers-reduced-motion: reduce)'),seen=new Map(),ready=new Map();let until=0;
  const SHUT={'brand/avatar.png':'brand/avatar-blink.png','brand/wave.webp':'brand/wave-blink.webp','brand/wave-look.webp':'brand/wave-blink.webp'};
  const off=()=>still.matches||document.hidden;
- const busy=el=>{if(el.classList.contains('busy')||el.matches('.m-hop,.m-look,.m-wave')||el.closest('[data-blink-off]'))return true;const r=el.getBoundingClientRect();return !r.width||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth};  // busy, or out of sight (a closed drawer)
+ // busy, or out of sight (a closed drawer)
+ const busy=el=>{if(el.classList.contains('busy')||el.matches('.m-hop,.m-look,.m-wave')||el.closest('[data-blink-off]'))return true;const r=el.getBoundingClientRect();return !r.width||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth};
  // A frame is used once it has loaded (no empty flash); one that can't load is left out
  const load=src=>{if(!ready.has(src)){ready.set(src,false);const im=new Image();im.src=src;im.decode().then(()=>ready.set(src,true),()=>ready.set(src,null))}return ready.get(src)===true};
  const frameOf=(el,s,src)=>src===s.first&&el.dataset.blink||SHUT[src]||'';
@@ -61,7 +70,8 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
   el.classList.toggle('blinking',on);return true};
  const plan=(el,first)=>{const s=seen.get(el);clearTimeout(s.t);if(!el.isConnected){seen.delete(el);return}if(!off())s.t=setTimeout(()=>blink(el),first?1500+Math.random()*6000:4000+Math.random()*5000)};
  const blink=el=>{if(!el.isConnected){seen.delete(el);return}const s=seen.get(el),now=performance.now();
-  if(now<until+600){s.t=setTimeout(()=>blink(el),until+600-now+Math.random()*900);return}  // never two at once
+  // never two at once
+  if(now<until+600){s.t=setTimeout(()=>blink(el),until+600-now+Math.random()*900);return}
   if(off()||busy(el)||!shut(el,true)){plan(el);return}
   const twice=Math.random()<.2;until=now+(twice?430:150);
   s.t=setTimeout(()=>{shut(el,false);if(!twice||off())return plan(el);s.t=setTimeout(()=>{if(off()||busy(el)||!shut(el,true))return plan(el);s.t=setTimeout(()=>{shut(el,false);plan(el)},150)},130)},150)};
@@ -83,12 +93,14 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
  const frame=(el,from,to)=>{if(el.isConnected&&el.getAttribute('src')===from)el.setAttribute('src',to)};
  const move=(el,kind)=>{const open=el.getAttribute('src');if(el.classList.contains('blinking')||open.includes('-blink'))return false;
   if(kind==='hop'){el.classList.add('m-hop');setTimeout(()=>el.classList.remove('m-hop'),650);return true}
-  const src=el.dataset[kind==='look'?'look':'hand'];if(!load(src))return false;  // its frame loads first; the move comes a moment later
+  // its frame loads first; the move comes a moment later
+  const src=el.dataset[kind==='look'?'look':'hand'];if(!load(src))return false;
   if(kind==='look'){frame(el,open,src);el.classList.add('m-look');setTimeout(()=>{el.classList.remove('m-look');frame(el,src,open)},1100);return true}
   el.classList.add('m-wave');frame(el,open,src);setTimeout(()=>frame(el,open,src),440);for(const ms of [220,660])setTimeout(()=>frame(el,src,open),ms);
   setTimeout(()=>el.classList.remove('m-wave'),900);return true};
  const plan=ms=>{clearTimeout(t);t=setTimeout(tick,ms)};
- const tick=()=>{t=0;if(still.matches||document.hidden)return;const el=pick();if(!el)return;  // none in sight: the next redraw wakes it
+ // none in sight: the next redraw wakes it
+ const tick=()=>{t=0;if(still.matches||document.hidden)return;const el=pick();if(!el)return;
   const kinds=['hop','look','wave'].filter(k=>k!==last&&(k==='hop'||ready.get(el.dataset[k==='look'?'look':'hand'])!==null)),kind=kinds[Math.random()*kinds.length|0];
   if(!kind){last='';return plan(15000)}if(!move(el,kind))return plan(2500);last=kind;plan(15000+Math.random()*15000)};
  const wake=()=>{if(t||still.matches||document.hidden)return;const el=pick();if(!el)return;load(el.dataset.look);load(el.dataset.hand);plan(6000+Math.random()*6000)};
@@ -117,15 +129,18 @@ function toastSwipeReset(t){t.classList.remove('dragging','leaving');t.style.tra
  const leave=(dx,out)=>{clearTimeout(toastTimer);t.classList.remove('dragging');t.classList.add('leaving');const r=t.getBoundingClientRect();
   if(Math.abs(dx)>=out)t.style.transform=`translate(calc(-50% + ${Math.sign(dx)*(innerWidth/2+r.width)}px),${d.top?-Math.max(out,0):Math.max(out,0)}px)`;
   else t.style.transform=`translate(calc(-50% + ${dx}px),${d.top?-(r.bottom+16):innerHeight-r.top+16}px)`;
-  t.style.opacity='0';setTimeout(()=>{if(!t.classList.contains('leaving'))return;t.classList.remove('show');toastSwipeReset(t)},still.matches?0:210)};  // a new toast meanwhile stays
+  // a new toast meanwhile stays
+  t.style.opacity='0';setTimeout(()=>{if(!t.classList.contains('leaving'))return;t.classList.remove('show');toastSwipeReset(t)},still.matches?0:210)};
  t.addEventListener('pointerdown',e=>{d=null;if(!t.classList.contains('show')||t.classList.contains('leaving')||e.button>0||!e.isPrimary)return;
   const r=t.getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,top:r.top+r.height/2<innerHeight/2,dx:0,out:0,v:0,at:e.timeStamp}});
  // moves and the release are followed on the whole page: a quick mouse drag leaves the toast before it counts as one
  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
   if(!d.on){if(Math.hypot(dx,dy)<8)return;d.on=true;try{t.setPointerCapture(e.pointerId)}catch{}t.classList.add('dragging');clearTimeout(toastTimer)}
-  e.preventDefault();const raw=d.top?-dy:dy,out=raw>0?raw:raw*.2,dt=Math.max(1,e.timeStamp-d.at);  // toward its own edge freely; the other way only a little
+  // toward its own edge freely; the other way only a little
+  e.preventDefault();const raw=d.top?-dy:dy,out=raw>0?raw:raw*.2,dt=Math.max(1,e.timeStamp-d.at);
   d.v=Math.max(Math.abs(dx-d.dx),out-d.out)/dt;d.dx=dx;d.out=out;d.at=e.timeStamp;place(dx,out)},true);
- const up=e=>{if(!d||e.pointerId!==d.id)return;const g=d;if(!g.on){d=null;return}swallow=e.timeStamp;  // the click after a drag is no tap
+ // the click after a drag is no tap
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const g=d;if(!g.on){d=null;return}swallow=e.timeStamp;
   const w=t.offsetWidth,h=t.offsetHeight,far=Math.abs(g.dx)>w/3||g.out>h*.8,flick=g.v>.6&&(Math.abs(g.dx)>24||g.out>16);
   if(e.type!=='pointercancel'&&(far||flick))leave(g.dx,g.out);else settle();d=null};
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);

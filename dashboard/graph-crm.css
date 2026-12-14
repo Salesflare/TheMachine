@@ -340,7 +340,7 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .refresh-tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .15s}
 .refresh-tap:active{transform:scale(.94)}.refresh-tap.busy{opacity:.6}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,12px);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 16px;background:#bccba8;color:#1d1f24;font-weight:600;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility 0s .2s;z-index:50}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,12px);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 16px;background:#bccba8;color:#1d1f24;font-weight:600;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility 0s .2s;z-index:50}
 .toast.show{opacity:1;visibility:visible;transition-delay:0s;transform:translate(-50%,0)}.toast.show{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}.toast.error{background:#e8a87c}
 .toast.dragging{transition:none;cursor:grabbing}.toast.leaving{pointer-events:none;transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s .2s}
 .source{margin:.4rem 0 0;font-size:.8rem;color:var(--muted)}
