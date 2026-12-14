@@ -36,7 +36,7 @@ class FirefliesTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
-        self.credential = Mock(return_value='ff-fixture-key-0123')
+        self.credential = Mock(return_value='test-key')
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, Skips=machine_sources_connectors.CONNECTOR_HELPERS.Skips,
                                              now=lambda: NOW, credential=self.credential)
         self.meetings = {ID: meeting()}
@@ -186,7 +186,7 @@ class FirefliesTests(unittest.TestCase):
         self.assertIn('GONEFIXTURE0001', self.store.checkpoint('fireflies')['seen'])
 
     def test_the_key_is_opaque_and_only_fixed_queries_go_out(self):
-        for key in ('ff-fixture-key-0123', 'another-format-0123456789', 'x' * 400):
+        for key in ('test-key', 'another-test-key', 'x' * 400):
             self.credential.return_value = key
             fireflies.check({}, {**ACCOUNT}, self.helpers)
         for bad in ('', 'short', 'has a space in it', 'x' * 5000):
@@ -194,7 +194,7 @@ class FirefliesTests(unittest.TestCase):
             with self.assertRaises(sources.SourceError) as caught:
                 fireflies.check({}, ACCOUNT, self.helpers)
             self.assertEqual(caught.exception.category, 'fireflies_credential_unavailable')
-        self.credential.return_value = 'ff-fixture-key-0123'
+        self.credential.return_value = 'test-key'
         source = fireflies.Source({}, ACCOUNT, self.helpers)
         with self.assertRaises(sources.SourceError) as caught:
             source.ask('mutation { deleteTranscript(id: "x") { id } }')
