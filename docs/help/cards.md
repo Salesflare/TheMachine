@@ -8,6 +8,8 @@ order: 1
 ---
 Your Machine reads everything new and makes a to-do only when something needs you. One to-do per matter, however many messages it spans.
 
+A chat you've already answered, a support conversation your team handles, or a pitch nobody asked for usually stays off your list.
+
 ## Where to-dos sit
 
 The **To-dos** page groups them:
@@ -34,7 +36,7 @@ With [goals](dashboard.md) on, a to-do that moves one of your goals forward come
 
 If a message shows the work was done before the scheduled first notification, the to-do closes with **Undo** and the notification is canceled.
 
-A to-do you already handled yourself, like with a reply in Gmail or Slack, closes by itself too. A reply that says a file is attached when none is doesn't close it.
+A to-do that only needs a reply closes by itself when your Machine reads the answer you sent, for example in Gmail or Slack. An emoji alone or a reply that says a file is attached when none is doesn't close it.
 
 When a message comes from an address that only looks like someone you know, like sam@acme-corp.example for sam@acmecorp.example, its to-do says so plainly: "This isn’t Sam Lee." It shows them by their own address, never by the name they used. Your Machine checks such a message with the person at the address you already have, never with the one that wrote.
 

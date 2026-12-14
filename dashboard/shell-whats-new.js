@@ -13,11 +13,18 @@ const wnR=(c,x,y,w,h,r)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" heig
 const wnC=(c,x,y,r)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const wnBar=(x,y,w,c='b',h=6)=>wnR(c,x,y,w,h,h/2);
 const wnTick=(x,y,r=10)=>`${wnC('m',x,y,r)}<path class="k" d="M${x-4.5} ${y+.5}l3.2 3.2 6-6.6"/>`;
+const wnIcon=(name,c,x,y,s)=>`<g class="${c}" transform="translate(${x} ${y}) scale(${s})">${ICONS[name]}</g>`;
+const wnKey=(x,y)=>`<g class="k" transform="translate(${x} ${y})"><circle cx="6" cy="16" r="5"/><path d="m10 12 9-9m-3 3 3 3m-6 0 3 3"/></g>`;
 const wnChoice=()=>wnR('c',40,40,186,100,12)+wnBar(56,58,90,'s')+wnBar(56,80,150)+wnBar(56,94,110)+wnTick(204,118,9);
 // A task list moving, or half-typed text returning after a reload, with its cursor still where it was.
-const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s')+`<path class="e" d="M${x} 66h140"/>`+wnBar(x+16,80,108)+wnBar(x+16,94,92)
- +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
- +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
+const wnKept=(move,less)=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s')+`<path class="e" d="M${x} 66h140"/>`+wnBar(x+16,80,108)
+ +(less&&x===250?'':wnBar(x+16,94,92)+(less?wnTick(x+24,118,8)+wnBar(x+38,115,76):wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`))).join('')
+ +(move?wnGo(178,90,56):wnC('f',210,90,24)+'<path class="l" d="M201 94a10 10 0 1 0 1-10l-2 3m0-6v6h6"/>');
+// A chat: its header, then a picture or a reply with a done mark between messages.
+const wnChat=history=>wnR('c',90,10,260,160,12)+wnC('m',112,30,9)+wnBar(128,27,90,'s')+'<path class="e" d="M90 50h260"/>'
+  +wnC('f',112,history?77:100,9)+wnR('c',128,history?61:84,140,32,14)+wnBar(142,history?74:97,104)
+  +(history?wnTick(192,109,8)+wnBar(207,106,48)+wnR('f',215,125,119,32,14)+wnBar(229,138,92,'m')
+   :wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<polygon class="k" points="262,146 279,125 296,146"/>');
 const WN_ART={
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
@@ -25,10 +32,15 @@ const WN_ART={
  rxpick:()=>WN_ART.chats()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>WN_ART.chats()+wnR('c',14,10,70,160,12),
  inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
+ // A done mark between messages, beside a new dot and a linked promise.
+ inboxhistory:()=>wnChat(true)+wnR('c',14,10,70,160,12)+wnC('m',29,36,4)+wnBar(40,33,32,'s')
+  +wnBar(28,62,42,'m',4)+'<path class="l" d="M28 70h42"/>',
  inboxjump:()=>WN_ART.chats()+wnGo(46,90,25),
  slackreply:()=>WN_ART.chats()+wnGo(364,144,16),
  ticks:()=>WN_ART.chats()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
  taskimport:()=>wnKept(true),
+ // The to-do list clears two rows and leaves one thing to do.
+ lessnoise:()=>wnKept(true,true),
  taskactions:()=>wnR('c',30,18,380,144,14)
   +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')
   +wnR('f',186,67,204,99,12)+wnBar(201,83,103,'s')+wnBar(201,103,166)+wnBar(201,116,125)
@@ -37,7 +49,7 @@ const WN_ART={
  recordplus:()=>wnR('c',113,12,214,156,16)+wnBar(131,32,64,'s')+wnC('m',305,35,12)
   +'<path class="k" d="M305 30v10m-5-5h10"/>'+wnR('c',155,53,162,100,10)+wnBar(168,67,71)
   +wnR('f',162,83,148,34,6)+wnBar(195,97,91,'m')+wnBar(168,132,59)
-  +'<g class="l" transform="translate(169 90)"><rect x="6" y="1" width="7" height="12" rx="3.5"/><path d="M3 10a6.5 6.5 0 0 0 13 0m-6.5 6.5V20"/></g>',
+  +wnR('l',175,91,7,12,3.5)+'<path class="l" d="M172 100a6.5 6.5 0 0 0 13 0m-6.5 6.5V110"/>',
  // The desktop app: the dashboard in a window of its own, and the robot beside it with its small box open
  desktop:()=>wnR('c',24,20,254,140,12)
   +[0,1,2].map(i=>wnR(i?'c':'f',40,34+i*38,222,32,8)+wnBar(54,43+i*38,[150,120,170][i],'s')+wnBar(54,53+i*38,100)).join('')
@@ -49,7 +61,7 @@ const WN_ART={
   +wnR('f',40,62,360,56,12)+wnTick(74,90,12)+wnR('c',116,62,284,56,12)+wnC('t',142,90,14)+wnBar(166,79,96,'s')+wnBar(166,95,170),
  later:()=>wnChoice()
   +wnGo(236,90,16)+wnC('f',300,90,30)+`<path class="l" d="M300 72v18l12 8"/>`+wnGo(338,90,16)
-  +`${wnC('m',392,90,20)}<g class="k" transform="translate(383 81) scale(.75)"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></g>`,
+  +wnC('m',392,90,20)+wnIcon('telegram','k',383,81,.75),
  // A meeting with its guests, and its briefing: what was agreed earlier (ticked) and what's still open (rings)
  meeting:()=>wnR('f',30,40,130,100,12)+wnBar(46,58,80,'s')+wnBar(46,74,56)+['m','c','t'].map((c,i)=>wnC(c,54+i*18,112,8)).join('')+wnGo(170,90,16)
   +wnR('c',210,14,180,152,12)+wnStar(232,35,8)+wnBar(248,32,96,'s',5)
@@ -75,48 +87,45 @@ const WN_ART={
  // The owner's profile: their picture and name, then its lines (one lit), each with Edit (pencil) and Remove (cross)
  profile:()=>`${wnR('c',70,14,300,152,12)}${wnC('m',102,44,18)}`+wnBar(130,34,120,'s',8)+wnBar(130,50,80)+wnStar(344,40,9)
   +[0,1,2].map(i=>{const y=86+i*26;return (i===1?wnR('f',84,y-11,272,22,6):'')+wnBar(96,y-3,[52,40,60][i],'s',5)+wnBar(166,y-3,[100,84,112][i],'b',5)
-   +`<g class="l" transform="translate(308 ${y-6}) scale(.5)"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></g><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
+   +`<path class="l" d="M309 ${y+5}l2-4 6-6 2 2-6 6z"/><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
  kept:()=>wnKept(false),
  // The recovery key (its groups) and the nightly backups it opens: the newest in front, under its moon
- backup:()=>`${wnR('c',30,50,150,80,12)}${wnC('m',66,90,18)}<g class="k" transform="translate(55 79) scale(.9)"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></g>`
+ backup:()=>wnR('c',30,50,150,80,12)+wnC('m',66,90,18)+wnKey(55,80)
   +wnBar(96,80,64,'s')+[0,1,2].map(i=>wnBar(96+i*24,96,18)).join('')+wnGo(190,90,16)
   +[2,1,0].map(i=>wnR(i?'c':'f',226+i*12,58-i*12,140,100,12)).join('')
   +wnBar(244,78,80,'s')+wnBar(244,94,100)
   +`<g class="l" transform="translate(336 126) scale(.8)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`+wnBar(244,136,72),
  // The team brief's lines as to-dos: who waits, a line on what they asked, what's at stake, the teammates in touch
- brief:()=>[0,1,2].map(i=>{const y=14+i*52;
+ brief:()=>[[270,60],[282,48],[262,68]].map(([x,w],i)=>{const y=14+i*52;
   return `${wnR('c',50,y,340,44,10)}${wnC(i===1?'f':'m',74,y+22,11)}`+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
-   +(([x,w])=>wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m'))([[270,60],[282,48],[262,68]][i])
+   +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
- // A chat: the app's mark and name, a message on the left and a picture on the right.
- chats:()=>`${wnR('c',90,10,260,160,12)}${wnC('m',112,30,9)}`+wnBar(128,27,90,'s')+`<path class="e" d="M90 50h260"/>`
-  +`${wnC('f',112,100,9)}${wnR('c',128,84,140,32,14)}`+wnBar(142,97,104)
-  +wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<polygon class="k" points="262,146 279,125 296,146"/>',
+ chats:()=>wnChat(false),
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>`${wnR('c',30,38,160,104,12)}${wnC('m',58,66,14)}`+wnBar(80,58,84,'s')+wnBar(80,72,56)
-  +`${wnR('t',44,96,132,28,8)}<g class="l" transform="translate(52 101) scale(.75)"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g>`+wnBar(76,107,88,'m')
+  +wnR('t',44,96,132,28,8)+wnIcon('gmail','l',52,101,.75)+wnBar(76,107,88,'m')
   +wnGo(196,90,14,2)
   +wnR('c',230,14,158,152,12)+wnBar(246,30,20,'b')+wnBar(274,30,84,'s')+`<path class="e" d="M230 46h158M230 74h158"/>`+wnBar(246,57,110,'s')
-  +wnBar(246,88,126)+wnBar(246,102,112)+wnBar(246,116,84)+`${wnR('m',312,134,62,22,11)}<g class="k" transform="translate(330 137) scale(.66)"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></g>`+wnBar(350,142,14,'t'),
+  +wnBar(246,88,126)+wnBar(246,102,112)+wnBar(246,116,84)+wnR('m',312,134,62,22,11)+wnIcon('telegram','k',330,137,.66)+wnBar(350,142,14,'t'),
  // Siri: a spoken request (its sound wave over the words said) becomes a to-do
  siri:()=>wnR('c',34,18,216,148,12)+wnC('f',142,70,30)+`<path class="l" d="M130 66v8M136 58v24M142 52v36M148 58v24M154 66v8"/>`
   +wnBar(82,118,120,'s',8)+wnBar(102,134,80)+wnGo(258,112,22)
   +`${wnR('c',304,74,118,76,12)}${wnC('m',326,96,9)}`+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66),
  // The Machine in the middle, with chats, a mailbox and a calendar connected to it, and room for more
  connect:()=>`<path class="l" stroke-dasharray="2 7" d="M118 90h76M246 78l76-36M246 102l76 36"/>`+wnR('f',190,60,60,60,14)+wnStar(220,87.5,13.5)
-  +[[62,62,'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'],[326,14,'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'],[326,110,'<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>']]
-   .map(([x,y,p])=>`${wnR('c',x,y,56,56,12)}<g class="l" transform="translate(${x+14} ${y+14}) scale(1.17)">${p}</g>`).join('')
+  +[[62,62,'whatsapp'],[326,14,'gmail'],[326,110,'calendar']]
+   .map(([x,y,n])=>wnR('c',x,y,56,56,12)+wnIcon(n,'l',x+14,y+14,1.17)).join('')
   +`${wnC('t',90,148,12)}<path class="l" d="M90 142v12M84 148h12"/>`,
  // A watched page under its eye: one line of it changed (the old one crossed out, the new one in the accent), and that
  // change becomes a to-do
  watch:()=>wnR('c',34,18,216,148,12)+[0,1,2].map(i=>wnC('q',52+i*12,33,3.5)).join('')
-  +`<path class="e" d="M34 47h216"/>${wnC('m',232,22,17)}<g class="k" transform="translate(220 10)"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></g>`
+  +'<path class="e" d="M34 47h216"/>'+wnC('m',232,22,17)+wnC('k',232,22,3)+'<path class="k" d="M222 22q10-14 20 0-10 14-20 0z"/>'
   +wnBar(52,60,118,'s',8)+wnBar(52,76,158)+wnR('f',46,90,192,44,8)+wnBar(58,100,96)+`<path class="q" d="M54 103h104"/>`+wnBar(58,116,124,'m')
   +wnBar(52,146,136)+wnGo(258,112,22)
   +`${wnR('c',304,74,118,76,12)}${wnC('m',326,96,9)}`+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66),
  // Sign-ins coming in: a password manager's key and hidden password, on their way into the saved sign-ins, where the
  // one arriving (lit up) is for the same site as the one there: one marked Work (briefcase), one Personal (house)
- logins:()=>`${wnR('c',40,46,128,88,12)}${wnC('m',70,76,16)}<g class="k" transform="translate(59 65) scale(.9)"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></g>`
+ logins:()=>wnR('c',40,46,128,88,12)+wnC('m',70,76,16)+wnKey(59,66)
   +wnBar(96,70,52,'s')+wnBar(96,82,36)+[0,1,2,3,4].map(i=>wnC('b',60+i*12,114,3.5)).join('')
   +wnGo(176,90,16)+wnR('c',214,18,160,148,12)+wnBar(230,32,64,'s')+`<path class="e" d="M214 48h160"/>${wnR('f',222,55,144,34,8)}`
   +[['m',56,'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'],['m',42,'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-7h6v7"/>'],['t',36]].map(([c,w,p],i)=>{const y=72+i*38;
