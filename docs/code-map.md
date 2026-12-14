@@ -282,8 +282,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     set aside first, the rest by rank. A new block of a preparation's start is an `add` there, never appended to the
     message. Also the codes of a start that can never go out (`REFUSED`).
   - `machine/app/review_facts.py` (`ReviewFacts`): which facts a review gets once they no longer all fit its cap: the
-    standing ones first, then the closest to the waiting signals (stored vectors), and a turn for the one a review saw
-    longest ago.
+    standing ones first, then each waiting signal's nearest fact and the closest to the waiting signals (stored
+    vectors), and a turn for the one a review saw longest ago.
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review

@@ -149,6 +149,21 @@ class ReviewFactsTests(unittest.TestCase):
                 self.assertEqual({'about'}, {i.how for i in memory.items() if int(i.row_id) in theirs})
             self.app.config.pop('embeddings', None)
 
+    def test_the_fact_nearest_a_waiting_signal_gets_in_when_the_batchs_people_fill_the_room(self):
+        nearest = self.learn(1, about='org:other.example')[0]  # the oldest: no turn would bring it in soon
+        theirs = self.learn(60, 1)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_events(node_id,event_id,at) VALUES('org:client.example',?,?)", (self.signal, NOW.isoformat()))
+        self.vectors({nearest: NEAR, **{i: FAR for i in theirs}})
+        for run in range(4):
+            _, batch, memory = self.read(f'run-{run}')
+            self.assertIn(nearest, self.listed(batch))
+            self.assertEqual(['closeness'], [i.how for i in memory.items() if int(i.row_id) == nearest])
+            self.assertTrue({'about'} <= {i.how for i in memory.items()})  # the batch's people keep the rest of the room
+        self.vectors({nearest: [0.4, 0.92]})  # its cosine to the signal is now 0.4: not close enough to be its nearest
+        memory = self.read('far')[2]
+        self.assertNotIn('closeness', [i.how for i in memory.items() if int(i.row_id) == nearest])
+
     def test_a_fact_close_to_the_batch_gets_in_over_a_far_one(self):
         ids = self.learn(60)
         near = set(ids[:5])  # the oldest: main's cut left exactly these out

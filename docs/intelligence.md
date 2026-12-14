@@ -1292,10 +1292,12 @@ nothing, and a log write that fails never fails the prompt.
   - First the standing ones, in a fixed order: facts about no one (tied to no person, organization or project), which
     hold for any batch, and facts the owner wrote or brought back themselves. At most half the room; when they are
     more, the ones said or used most lately, and the others go with the rest.
-  - Then, under a heading of their own, the facts about a person, organization or project that a waiting signal is
-    with, and after them the ones closest in meaning to the signals that wait for this review, from the
-    vectors already stored for facts and signals (no embedding call, no model call). Without meaning search, the ones
-    said or used most lately.
+  - Then, under a heading of their own, first each waiting signal's nearest fact by meaning (cosine 0.45 or more, in
+    up to half that room): the one a new message most likely changes, which an old event weighed down by its age or the
+    facts about the batch's people would otherwise crowd out (`evals/review-contradictions`). Then the facts about a
+    person, organization or project that a waiting signal is with, and after them the ones closest in meaning to the
+    signals that wait for this review, from the vectors already stored for facts and signals (no embedding call, no
+    model call). Without meaning search, the ones said or used most lately.
   - A fifth of that room goes by turns: the fact a review saw longest ago goes in whatever else was picked, a new one
     first, so none is left out forever. A review's reads in `memory_use` are what counts as "saw"; `facts.used_at` is
     neither read nor written.
