@@ -254,8 +254,11 @@ class ActionRunsApp:
         if scheduled=='asked':return 'held'
         # The bundled LinkedIn reply command checks the exact approved thread and signed-in mailbox before its one write.
         # X checks its account switch and recipient in the same visit. Custom readers keep the original CLI contract.
+        # Any send the owner just approved in the dashboard into a conversation goes this way: a reply window's and a
+        # to-do's draft alike (the to-do's conversation_id is one of its own messages', next_actions.validate). A new
+        # message to a profile and an X public reply keep preview then send.
         fast=transport.reply_sender(action) if (replies is True and job['source']=='dashboard' and hasattr(transport,'reply_sender')
-                                                and (action.get('proof') or {}).get('browser_reply') is True) else None
+                                                and action.get('conversation_id')) else None
         preflight = time.monotonic()
         try:
             if not fast:transport.preflight(action)

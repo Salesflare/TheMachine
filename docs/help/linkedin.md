@@ -22,7 +22,7 @@ It reads very slowly: one page at a time, minutes apart, a few dozen pages a day
 
 ## What it can send
 
-A reply in [Inbox](inbox.md) when you press **Send**, or a message you approve on a to-do. Inbox replies go in order using your Machine's signed-in browser. Replies can reuse a tab in the background while your Machine reads older messages. If LinkedIn doesn't confirm a reply, your Machine checks for it without sending it again.
+A reply in [Inbox](inbox.md), or a message you approve on a to-do. A reply starts when you press **Send**, from Inbox or a to-do alike, and replies go in order using your Machine's signed-in browser. Replies can reuse a tab in the background while your Machine reads older messages. If LinkedIn doesn't confirm a reply, your Machine checks for it without sending it again.
 
 When a draft is addressed to a profile, its send preview links to the recipient's public handle or shows **LinkedIn profile** if the handle is unknown.
 
