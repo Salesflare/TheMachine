@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'fewer-needless-todos', 'date': '2026-12-14', 'weight': 2, 'title': 'Fewer needless to-dos',
+     'text': 'Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list; reply to-dos close when your answer comes in.',
+     'art': 'lessnoise'},
     {'id': 'nightly-update-watch', 'date': '2026-12-14', 'weight': 1, 'title': 'Updates on your own computer',
      'text': 'A Mac running The Machine now updates itself each night too. If an update fails or falls a week behind, a to-do says why.',
      'art': 'kept'},
@@ -81,6 +84,9 @@ ENTRIES = [
     {'id': 'doc-pages-on', 'date': '2026-12-13', 'weight': 2, 'title': 'Your Google Docs and Word files',
      'text': 'They are now part of what your Machine knows: it keeps the text of your Word files and the Google Docs it can open.',
      'art': 'files'},
+    {'id': 'inbox-conversation-history', 'date': '2026-12-12', 'weight': 2, 'title': 'Conversations show what happened',
+     'text': 'See replies alongside snooze and done marks, when snoozed chats came back (new until opened), and who promised what with a link to the promise.',
+     'art': 'inboxhistory'},
     {'id': 'discoveries-template', 'date': '2026-12-12', 'weight': 2, 'title': 'Discoveries from the web',
      'text': 'Add the Discoveries template on Routines. Once a week it looks on the web for what could change what you do, and makes a to-do only when it finds something.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
