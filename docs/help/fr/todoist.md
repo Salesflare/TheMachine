@@ -1,76 +1,78 @@
 ---
 title: Todoist
 area: connections
-summary: Vos tâches Todoist qui comptent maintenant deviennent des tâches dans The Machine, et vos tâches dans The Machine apparaissent dans Todoist. Une tâche terminée dans l’un ou l’autre l’est dans les deux.
+summary: Vos tâches Todoist qui comptent maintenant deviennent des tâches, et vos tâches apparaissent aussi dans Todoist. Une tâche terminée d’un côté l’est des deux côtés.
 covers: connector:todoist
 code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 5ca0d2b87655fe23
+translated: c78d25f8ee88375d
 ---
-## Ce que The Machine lit
+## Ce que The Machine consulte
 
-Vos propres tâches dans Todoist. Une tâche devient une tâche dans The Machine quand elle compte maintenant :
+Vos propres tâches dans Todoist. Une tâche devient une tâche à faire quand elle compte maintenant :
 
-- Elle arrive à échéance aujourd’hui ou est arrivée à échéance au cours des deux dernières semaines.
-- Vous l’avez ajoutée au cours de la dernière semaine.
+- Son échéance est aujourd’hui ou remonte aux deux dernières semaines.
+- Elle a été ajoutée au cours de la dernière semaine.
 
-Le reste de votre liste reste en arrière-plan : il aide à répondre aux questions et à compléter votre [Graph](graph.md), sans devenir une tâche dans The Machine. Une tâche devient une tâche dans The Machine quand elle arrive à échéance.
+Le reste de votre liste reste en arrière-plan : ces tâches aident à répondre aux questions et à compléter votre [Graph](graph.md), sans devenir des tâches à faire. Une tâche devient une tâche à faire lorsque son échéance arrive.
 
-Son titre reste le vôtre, tout comme sa date d’échéance. The Machine complète le reste, comme pour toute tâche que vous ajoutez.
+Son titre et son échéance restent les vôtres. The Machine complète le reste, comme pour toute tâche à faire que vous ajoutez.
 
 Les projets partagés restent à l’écart, tout comme les tâches ajoutées par quelqu’un d’autre ou qui vous sont attribuées.
 
-Todoist regroupe vos tâches professionnelles et personnelles. Chaque tâche va dans la catégorie Travail ou Personnel selon son contenu, comme une tâche que vous ajoutez. Une tâche placée dans **Work - The Machine** ou **Personal - The Machine** va dans la catégorie correspondante. Déplacez-la dans l’autre catégorie et sa tâche dans The Machine suit le mouvement. Todoist n’est jamais partagé avec un Fleet Travail.
+Todoist contient vos tâches professionnelles et personnelles. Chaque tâche va dans Professionnel ou Personnel selon son contenu, comme une tâche à faire que vous ajoutez. Une tâche placée dans **Professionnel - The Machine** ou **Personnel - The Machine** va dans la catégorie correspondante. Déplacez-la dans l’autre projet et sa tâche à faire suit. Todoist n’est jamais partagé avec un Fleet Travail.
 
-## Terminé des deux côtés
+## Terminer une tâche d’un côté
 
-- Tâche terminée dans Todoist : la tâche correspondante dans The Machine se clôture automatiquement. **Annuler** la rouvre. Si une tâche récurrente est terminée dans Todoist, la tâche correspondante dans The Machine se clôture pour cette occurrence. Si vous la déplacez à un autre jour, la tâche dans The Machine est également déplacée.
-- Tâche rouverte dans Todoist : la tâche correspondante dans The Machine se rouvre.
-- Nouveau titre ou nouvelle date d’échéance dans Todoist : la tâche correspondante dans The Machine est mise à jour.
-- Tâche déplacée à un jour ultérieur dans Todoist : la tâche correspondante dans The Machine est mise en attente jusqu’à cette date. Si elle est déplacée à aujourd’hui ou à une date antérieure, la tâche en attente réapparaît. Une tâche avec un envoi programmé conserve son heure.
-- Tâche supprimée dans Todoist : la tâche correspondante reste ici, sans être liée à cette tâche.
+- Tâche terminée dans Todoist : la tâche à faire correspondante est clôturée automatiquement. **Annuler** la rouvre. Une tâche récurrente terminée dans Todoist clôture sa tâche à faire pour cette occurrence. Si elle est déplacée à un autre jour, sa tâche à faire suit simplement.
+- Tâche rouverte dans Todoist : sa tâche à faire est rouverte.
+- Nouveau titre ou nouvelle échéance dans Todoist : le changement est repris dans la tâche à faire.
+- Tâche déplacée à un jour ultérieur dans Todoist : sa tâche à faire est mise en attente jusqu’à cette date. Déplacée à aujourd’hui ou à une date antérieure, une tâche à faire mise en attente réapparaît. Une tâche à faire avec un horaire d’envoi différé conserve son heure.
+- Tâche supprimée dans Todoist : sa tâche à faire reste ici, mais n’est plus liée à la tâche Todoist.
 
-## Vos tâches dans Todoist
+## Vos tâches à faire dans Todoist
 
-Vos tâches ouvertes apparaissent aussi dans Todoist, y compris celles en attente et celles en attente d’une réponse, avec leur titre et leur date d’échéance : les tâches personnelles dans un projet appelé **Personal - The Machine**, les tâches professionnelles dans **Work - The Machine**. Vous pouvez renommer ces projets. Une tâche dont la catégorie n’est pas encore déterminée est placée dans Travail, puis déplacée quand sa catégorie est connue.
+Vos tâches à faire ouvertes apparaissent aussi dans Todoist, y compris celles mises en attente et celles en attente d’autres personnes, avec leur titre et leur échéance : les tâches personnelles dans un projet appelé **Personnel - The Machine**, les tâches professionnelles dans **Professionnel - The Machine**. Vous pouvez renommer ces projets. Une tâche à faire dont la catégorie n’est pas encore déterminée va dans Professionnel, puis est déplacée lorsque sa catégorie est connue.
 
-Avec l’offre gratuite de Todoist, s’il n’y a plus de place pour un autre projet, les tâches sont placées dans votre boîte de réception. C’est aussi le cas si vous partagez ce projet. Chacune comporte un lien **Ouvrir dans The Machine** dans sa description. Une copie créée sans ce lien porte plutôt le libellé **machine**.
+Avec l’offre gratuite de Todoist, s’il n’y a plus de place pour un autre projet, les tâches vont dans votre boîte de réception. C’est aussi le cas si vous partagez ce projet. Chaque tâche comporte un lien **Ouvrir dans The Machine** dans sa description. Une copie créée sans ce lien porte plutôt le libellé **machine**.
 
-Quand vous mettez une tâche en attente, sa copie reste ouverte et est déplacée au jour où elle réapparaît. Si elle attend une réponse, sa copie est déplacée à la date de la prochaine relance. La date d’échéance d’origine reste dans The Machine et dans le champ de date d’échéance de Todoist avec les offres Pro et Business, sauf si vous avez déjà défini une date d’échéance dans Todoist.
+Quand vous mettez une tâche à faire en attente, sa copie reste ouverte et passe à la date de son retour. Lorsqu’elle attend d’autres personnes, sa copie passe à la date prévue pour la relance. L’échéance d’origine reste dans The Machine et dans le champ d’échéance de Todoist avec les offres Pro et Business, sauf si vous avez déjà défini une échéance dans Todoist.
 
-Dans chaque projet, votre Machine ajoute trois sections, dans le même ordre que vos tâches dans The Machine : **Vous attend** en haut, puis **En attente**, puis **Plus tard** (tâches mises en attente), chacune avec la date à laquelle la tâche réapparaît. Elles sont créées une fois et ne sont jamais supprimées. Vos propres sections restent inchangées. Si vous faites glisser une copie ailleurs, elle y reste jusqu’à ce que la tâche passe dans une autre section.
+Déplacez vous-même une copie à un jour ultérieur et la tâche à faire suit, avec ses autres copies. Une date définie par The Machine ne compte jamais comme une nouvelle mise en attente.
 
-Une copie mise en attente pour une notification programmée reste ouverte et prend cette date jusqu’à ce que la tâche se clôture ou que l’attente prenne fin. Sinon, une tâche qui semble terminée est cochée dans Todoist et se rouvre si elle réapparaît. Un nouveau titre ici est aussi appliqué à sa copie, sauf si vous avez modifié le titre dans Todoist entre-temps : votre version l’emporte alors.
+Dans chaque projet, votre Machine ajoute trois sections, dans le même ordre que vos tâches à faire dans The Machine : **Vous attend** en premier, puis **En attente**, puis **Plus tard** (mises en attente), chacune avec la date de retour. Elles sont créées une fois et ne sont jamais supprimées. Vos propres sections restent inchangées. Si vous déplacez une copie ailleurs, elle y reste jusqu’à ce que sa tâche à faire passe dans une autre section.
 
-Les messages associés à la tâche restent ici. Un projet appelé **The Machine** créé auparavant devient **Work - The Machine**, avec ses tâches.
+Une copie mise de côté pour une notification programmée reste ouverte et prend cette date jusqu’à la clôture de sa tâche à faire ou jusqu’à la fin de la mise de côté. Sinon, une tâche à faire qui semble terminée est cochée dans Todoist et rouverte si elle réapparaît. Un nouveau titre saisi ici est aussi repris dans sa copie, sauf si vous avez modifié le titre dans Todoist entre-temps : dans ce cas, votre titre prévaut.
 
-- Copie déplacée à un jour ultérieur dans Todoist : la tâche correspondante dans The Machine est mise en attente jusqu’à cette date, et sa date d’échéance reste inchangée.
-- Tâche marquée comme terminée ou **Pas nécessaire** ici : elle est aussi terminée dans Todoist, y compris s’il s’agit d’une de vos propres tâches. **Annuler** la rouvre dans Todoist. Rien n’est supprimé dans Todoist.
-- Copie supprimée dans Todoist : la tâche correspondante dans The Machine se clôture avec le statut Pas nécessaire, et l’action peut être annulée avec **Annuler**.
+Les messages de la tâche à faire restent ici. Un projet appelé **The Machine** créé précédemment devient **Professionnel - The Machine**, avec ses tâches.
+
+- Copie déplacée à un jour ultérieur dans Todoist : sa tâche à faire est mise en attente jusqu’à cette date, et son échéance ne change pas.
+- Tâche marquée comme terminée ou comme pas nécessaire ici : sa tâche Todoist est aussi terminée, même s’il s’agit d’une de vos propres tâches. **Annuler** la rouvre aussi dans Todoist. Rien n’est supprimé dans Todoist.
+- Copie supprimée dans Todoist : sa tâche à faire est clôturée avec le statut Pas nécessaire, et **Annuler** est proposé.
 - Tâche déplacée dans un projet partagé ou attribuée à quelqu’un d’autre : votre Machine cesse de la modifier.
-- Tâche terminée dans Todoist : la tâche correspondante se clôture ici, comme vos propres tâches.
+- Tâche terminée dans Todoist : sa tâche à faire est clôturée ici, comme pour vos propres tâches.
 
-Si plusieurs applications de tâches sont connectées, par exemple Todoist et Microsoft To Do ou deux comptes Todoist, chacune reçoit toutes vos tâches. Une tâche terminée dans une application se clôture ici, ainsi que ses copies dans les autres applications.
+Si plusieurs applications de tâches sont connectées (Todoist et Microsoft To Do, ou deux comptes Todoist), chacune reçoit toutes les tâches à faire. Une tâche terminée dans une application clôture la tâche à faire ici et ses copies dans les autres applications.
 
-Pour arrêter cette synchronisation, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continuent d’être importées. Si vous réactivez cette option, seules les tâches que vous choisirez à partir de ce moment seront envoyées dans Todoist.
+Pour désactiver cette fonctionnalité, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continuent d’être importées. Si vous réactivez cette option, seules les tâches que vous choisirez ensuite seront ajoutées à Todoist.
 
-## Connecter Todoist
+## Connecter le compte
 
-1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Todoist. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Autres sources**, Todoist. Sur votre propre ordinateur, associez d’abord votre compte.
+1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Todoist. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Autres sources**, Todoist. Sur votre propre ordinateur, associez d’abord votre compte.
 2. Appuyez sur **Se connecter avec Todoist** et autorisez l’accès.
 3. De retour dans The Machine, la connexion est vérifiée immédiatement et votre compte Todoist s’affiche.
 
-La catégorie Travail ou Personnel n’est pas demandée : la carte affiche **Professionnel et personnel**.
+Aucune question ne vous est posée sur le choix entre Professionnel et Personnel : la carte affiche **Professionnel et personnel**.
 
-## Coller un jeton d’API
+## Coller un jeton d’API à la place
 
-Sous **Ou collez un jeton d’API**, appuyez sur **Obtenir votre jeton**. Dans Todoist, ouvrez **Paramètres**, **Intégrations**, **Développeur**. Copiez votre jeton d’API, collez-le, puis appuyez sur **Connecter**. Sur votre propre ordinateur, `assistant connect todoist` vous le demande aussi.
+Sous **Ou collez un jeton d’API**, appuyez sur **Obtenir votre jeton**. Dans Todoist, ouvrez **Paramètres**, **Intégrations**, **Développeur**, puis copiez votre jeton d’API, collez-le et appuyez sur **Connecter**. Sur votre propre ordinateur, `assistant connect todoist` vous le demande aussi.
 
 ## Supprimer la connexion
 
-- Dans le tableau de bord : **Connexions**, ouvrez Todoist, puis **Détails** et **Déconnecter**. Les éléments déjà importés restent ici, et rien ne change dans Todoist. Votre Machine oublie la connexion.
-- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté de Todoist sur la page de configuration.
+- Dans le tableau de bord : **Connexions**, ouvrez Todoist, puis **Détails** et **Déconnecter**. Les éléments déjà importés restent ici et rien ne change dans Todoist. Votre Machine oublie la connexion.
+- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté de la connexion sur la page de configuration.
 
 ## Révoquer l’accès dans Todoist
 
-Dans Todoist : **Paramètres**, **Intégrations**, **Connecté**, puis supprimez The Machine. Pour un jeton collé, réinitialisez-le sous **Développeur**.
+Dans Todoist : **Paramètres**, **Intégrations**, **Connecté**, puis supprimez The Machine. Si vous avez collé un jeton, réinitialisez-le sous **Développeur**.
