@@ -90,11 +90,22 @@ try{
   // Undo reopens it, and the run goes back to it
   await undo.click();await posted(2);await pos(1);
   assert.deepEqual(posts.at(-1),[id(1),'undo']);
-  // done, skip, done: the end counts the two
-  await done();await pos(2);await run.locator('[data-cr="skip"]').click();await pos(3);await done();
-  await run.locator('.cr-done').waitFor();
-  assert.deepEqual(posts.filter(p=>p[1]==='complete').map(p=>p[0]),[id(1),id(1),id(3)]);
-  assert.match(await run.locator('.cr-done').textContent(),/^2 to-dos cleared in \d+:\d\d$/);
+  // The summary is optimistic. Hold the last Done until it appears, then check that the save reaches the fixture.
+  let release;const held=new Promise(r=>release=r);
+  await page.route('**/api/action',async route=>{
+   const call=route.request().postDataJSON();
+   if(call?.action==='decide'&&call.args.suggestion_id===id(3)&&call.args.choice==='complete')await held;
+   await route.fallback();
+  });
+  try{
+   // Done, Skip, Done: the end counts the two without waiting for a save.
+   await done();await pos(2);await run.locator('[data-cr="skip"]').click();await pos(3);
+   await done();await run.locator('.cr-done').waitFor();
+   assert.match(await run.locator('.cr-done').textContent(),/^2 to-dos cleared in \d+:\d\d$/);
+   await posted(3);
+  }finally{release()}
+  await posted(4);
+  assert.deepEqual(posts,[[id(1),'complete'],[id(1),'undo'],[id(1),'complete'],[id(3),'complete']]);
   // closing puts the toast back on the page
   await run.locator('[data-cr="close"]').click();await run.waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.querySelector('#toast')?.parentElement===document.body);  // the toast is back on the page
