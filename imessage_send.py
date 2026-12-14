@@ -12,6 +12,7 @@ import time
 
 from machine.owner_error import OwnerError
 from machine.sources import imessage
+from machine.step_labels import to_shown
 
 FIELDS = {'kind', 'label', 'account_id', 'chat_id', 'to_name', 'body'}
 MAX_LENGTH = 4000
@@ -43,6 +44,7 @@ def check(value, config, imessage_chats, reply_spots=None):
     if not chat or chat.get('account_id') != account['id'] or not imessage.CHAT_GUID.fullmatch(str(value['chat_id'])):
         raise ValueError('Send only in an existing iMessage conversation: one from this task’s own messages (its metadata.chat_id)')
     result.update(chat_id=str(value['chat_id']), to_name=chat.get('name') or 'iMessage conversation', max_length=MAX_LENGTH)
+    to_shown(result, chat)  # a group says so on its Send sheet (next_actions.validate's to_line), never just a name
     body = value.get('body')
     if not isinstance(body, str) or not body.strip() or len(body) > MAX_LENGTH or '\x00' in body:
         raise OwnerError(f'Provide the concrete iMessage text, at most {MAX_LENGTH} characters')

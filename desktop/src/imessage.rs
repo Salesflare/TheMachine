@@ -24,7 +24,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The rows a check-in takes, as the Machine reads them on a Mac of its own (machine/sources/imessage.py ROWS_SQL:
 /// tests/test_imessage.py holds the two to the same text).
-const ROWS: &str = "SELECT m.ROWID AS rowid,m.guid AS guid,m.text AS text,hex(m.attributedBody) AS body_hex,m.is_from_me AS from_me,m.date AS date,m.date_delivered AS delivered,m.date_read AS read,m.date_edited AS edited,m.date_retracted AS retracted,m.error AS error,m.service AS service,m.item_type AS item_type,m.associated_message_guid AS assoc_guid,m.associated_message_type AS assoc_type,{emoji} AS assoc_emoji,h.id AS handle,c.guid AS chat_guid,c.display_name AS chat_name,c.style AS chat_style,(SELECT group_concat(h2.id,char(10)) FROM chat_handle_join ch JOIN handle h2 ON h2.ROWID=ch.handle_id WHERE ch.chat_id=c.ROWID) AS members,(SELECT json_group_array(json_object('name',a.transfer_name,'mime',a.mime_type,'bytes',a.total_bytes)) FROM message_attachment_join j JOIN attachment a ON a.ROWID=j.attachment_id WHERE j.message_id=m.ROWID) AS files FROM message m JOIN chat_message_join cm ON cm.message_id=m.ROWID JOIN chat c ON c.ROWID=cm.chat_id LEFT JOIN handle h ON h.ROWID=m.handle_id WHERE m.ROWID>{after} OR (m.date>{recent} AND max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),coalesce(m.date_edited,0),coalesce(m.date_retracted,0))>{since}) ORDER BY m.ROWID LIMIT {limit}";
+const ROWS: &str = "SELECT m.ROWID AS rowid,m.guid AS guid,m.text AS text,hex(m.attributedBody) AS body_hex,m.is_from_me AS from_me,m.date AS date,m.date_delivered AS delivered,m.date_read AS read,m.date_edited AS edited,m.date_retracted AS retracted,m.error AS error,m.service AS service,m.item_type AS item_type,m.associated_message_guid AS assoc_guid,m.associated_message_type AS assoc_type,{emoji} AS assoc_emoji,h.id AS handle,c.guid AS chat_guid,c.display_name AS chat_name,c.style AS chat_style,(SELECT group_concat(h2.id,char(10)) FROM chat_handle_join ch JOIN handle h2 ON h2.ROWID=ch.handle_id WHERE ch.chat_id=c.ROWID) AS members,(SELECT json_group_array(json_object('name',a.transfer_name,'mime',a.mime_type,'bytes',a.total_bytes)) FROM message_attachment_join j JOIN attachment a ON a.ROWID=j.attachment_id WHERE j.message_id=m.ROWID) AS files FROM message m JOIN chat_message_join cm ON cm.message_id=m.ROWID JOIN chat c ON c.ROWID=cm.chat_id LEFT JOIN handle h ON h.ROWID=m.handle_id WHERE m.ROWID>{after} OR (m.date>{recent} AND (max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),coalesce(m.date_edited,0),coalesce(m.date_retracted,0))>{since} OR (max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),coalesce(m.date_edited,0),coalesce(m.date_retracted,0))={since} AND m.ROWID>{since_row}))) ORDER BY m.ROWID>{after},CASE WHEN m.ROWID>{after} THEN 0 ELSE max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),coalesce(m.date_edited,0),coalesce(m.date_retracted,0)) END,m.ROWID LIMIT {limit}";
 /// Where a new connection starts (imessage.py START_SQL).
 const START: &str = "SELECT coalesce((SELECT max(ROWID) FROM message WHERE date<{before}),0) AS start,coalesce((SELECT max(ROWID) FROM message),0) AS newest";
 /// The person's own message just sent into a chat (imessage.py SENT_SQL).
@@ -38,12 +38,19 @@ const OSASCRIPT: &str = "/usr/bin/osascript";
 const NO_ACCESS: &str = "imessage_no_access";
 /// 2001-01-01 in Unix seconds: Messages counts from there, in nanoseconds.
 const APPLE_EPOCH: u64 = 978_307_200;
-/// At most this many rows a read (imessage.py ROWS_MAX), and their JSON under BATCH_BYTES a request (the Machine's action
-/// takes 64 KB).
+/// At most this many rows a read (imessage.py ROWS_MAX), and each whole request under BATCH_BYTES of JSON (the Machine's
+/// action takes 64 KB): its rows, the Contacts names for only those, and ENVELOPE for the rest.
 const ROWS_MAX: usize = 500;
 const BATCH_BYTES: usize = 60_000;
-/// A message's text as it is sent, in characters: a whole one fits a request.
+const ENVELOPE: usize = 4_000;
+/// A message's text as it is sent, in characters, and at most ROW_BYTES a row as JSON: a whole one fits a request.
 const TEXT_SEND: usize = 12_000;
+const ROW_BYTES: usize = 40_000;
+/// What a one-time code's message says (imessage.py and android.py ONE_TIME_CODE): its text never leaves the Mac.
+const CODE_WORDS: [&str; 3] = ["verification code", "security code", "verificatiecode"];
+const CODE_OMITTED: &str = "[One-time security code omitted]";
+/// The change cursor: the last change taken (Apple time) and the row it was on (imessage.py cursors).
+pub type Since = (i64, i64);
 /// How far back a new connection starts, in days (imessage.py BOOTSTRAP_DAYS).
 const BOOTSTRAP: u64 = 7;
 /// How often the app checks in; sooner while sends or more rows wait.
@@ -69,10 +76,11 @@ fn apple_now(days_back: u64) -> i64 {
     (secs.saturating_sub(APPLE_EPOCH + days_back * 86_400) as i64) * 1_000_000_000
 }
 
-pub fn rows_sql(after: i64, since: i64, recent: i64, emoji: bool) -> String {
+pub fn rows_sql(after: i64, since: Since, recent: i64, emoji: bool) -> String {
     ROWS.replace("{emoji}", if emoji { "m.associated_message_emoji" } else { "NULL" })
         .replace("{after}", &after.to_string())
-        .replace("{since}", &since.to_string())
+        .replace("{since}", &since.0.to_string())
+        .replace("{since_row}", &since.1.to_string())
         .replace("{recent}", &recent.to_string())
         .replace("{limit}", &ROWS_MAX.to_string())
 }
@@ -127,14 +135,35 @@ pub fn body_text(blob: &[u8]) -> String {
     blob.get(i..end).map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default()
 }
 
+/// Whether a message holds a one-time code (imessage.py ONE_TIME_CODE, the same words): "verification code",
+/// "security code", "one-time code" or "one-time password" (any one character between), a whole word OTP.
+pub fn one_time_code(text: &str) -> bool {
+    let low = text.to_lowercase();
+    if CODE_WORDS.iter().any(|w| low.contains(w)) {
+        return true;
+    }
+    let chars: Vec<char> = low.chars().collect();
+    let has = |at: usize, word: &str| word.chars().enumerate().all(|(i, c)| chars.get(at + i) == Some(&c));
+    let word = |c: Option<&char>| c.is_some_and(|c| c.is_alphanumeric() || *c == '_');
+    (0..chars.len()).any(|i| {
+        (has(i, "one") && chars.len() > i + 3 && (has(i + 4, "time code") || has(i + 4, "time password")))
+            || (has(i, "otp") && !word(i.checked_sub(1).and_then(|j| chars.get(j))) && !word(chars.get(i + 3)))
+    })
+}
+
 /// A row as it goes to the Machine: its text taken out of attributedBody here (half the bytes of its hex), at most
-/// TEXT_SEND characters.
+/// TEXT_SEND characters and ROW_BYTES of JSON; a one-time code's never leaves the Mac (the Machine checks again).
 pub fn prepared(mut row: Value) -> Value {
     if let Some(fields) = row.as_object_mut() {
         let hex = fields.remove("body_hex").and_then(|h| h.as_str().map(str::to_string)).unwrap_or_default();
         let text = fields.get("text").and_then(Value::as_str).map(str::to_string).filter(|t| !t.trim().is_empty())
             .unwrap_or_else(|| body_text(&hex_bytes(&hex)));
-        fields.insert("text".into(), Value::String(text.chars().take(TEXT_SEND).collect()));
+        let mut text: String = if one_time_code(&text) { CODE_OMITTED.into() } else { text.chars().take(TEXT_SEND).collect() };
+        fields.insert("text".into(), Value::String(text.clone()));
+        while Value::Object(fields.clone()).to_string().len() > ROW_BYTES && !text.is_empty() {
+            text = text.chars().take(text.chars().count() / 2).collect();
+            fields.insert("text".into(), Value::String(text.clone()));
+        }
     }
     row
 }
@@ -194,32 +223,74 @@ fn names(home: &Path, rows: &[Value]) -> Map<String, Value> {
     out
 }
 
-/// The cursors after these rows: the last row, and the newest delivery, read, edit or unsend among them.
-pub fn cursors(rows: &[Value], after: i64, since: i64) -> (i64, i64) {
-    let after = rows.iter().filter_map(|r| r["rowid"].as_i64()).fold(after, i64::max);
-    let since = rows
-        .iter()
-        .flat_map(|r| ["delivered", "read", "edited", "retracted"].map(|k| r[k].as_i64()))
-        .flatten()
-        .fold(since, i64::max);
-    (after, since)
+/// A row's last change: its delivery, read, edit or unsend (imessage.py changed).
+fn changed(row: &Value) -> i64 {
+    ["delivered", "read", "edited", "retracted"].iter().filter_map(|k| row[*k].as_i64()).fold(0, i64::max)
 }
 
-/// Rows in requests of at most ROWS_MAX rows and BATCH_BYTES of JSON; always one, empty when there are none.
-pub fn batches(rows: Vec<Value>) -> Vec<Vec<Value>> {
-    let mut out: Vec<Vec<Value>> = vec![Vec::new()];
-    let mut bytes = 0;
+/// The cursors after a read of ROWS (imessage.py cursors): the last new row; and of the changes, the last one taken when
+/// the page ended among them (full, no new row in it), else the newest change on the page with its last row.
+pub fn cursors(rows: &[Value], after: i64, since: Since, full: bool) -> (i64, Since) {
+    let rows: Vec<&Value> = rows.iter().filter(|r| r["rowid"].is_i64()).collect();
+    let id = |r: &Value| r["rowid"].as_i64().unwrap_or(0);
+    let new_after = rows.iter().map(|r| id(r)).filter(|&i| i > after).fold(after, i64::max);
+    if full && !rows.is_empty() && rows.iter().all(|r| id(r) <= after) {
+        let last = rows[rows.len() - 1];
+        return (new_after, (changed(last), id(last)));
+    }
+    let top = rows.iter().map(|r| changed(r)).fold(since.0, i64::max);
+    let row = rows.iter().filter(|r| changed(r) == top).map(|r| id(r)).fold(if top == since.0 { since.1 } else { 0 }, i64::max);
+    (new_after, (top, row))
+}
+
+/// The Contacts keys of a row's people: its sender and a group's members.
+fn people(row: &Value) -> Vec<String> {
+    let mut h: Vec<String> = row["members"].as_str().unwrap_or("").split('\n').filter(|s| !s.is_empty()).map(key_of).collect();
+    h.extend(row["handle"].as_str().map(key_of));
+    h
+}
+
+/// Rows in requests of at most ROWS_MAX rows, each with the names of only its own rows, the whole request at most
+/// BATCH_BYTES of JSON (ENVELOPE for its cursors and the sends' answers); always one, empty when there are none.
+pub fn batches(rows: Vec<Value>, names: &Map<String, Value>) -> Vec<(Vec<Value>, Map<String, Value>)> {
+    let mut out: Vec<(Vec<Value>, Map<String, Value>)> = vec![(Vec::new(), Map::new())];
+    let mut bytes = ENVELOPE;
     for row in rows {
-        let size = row.to_string().len() + 1;
-        let last = out.last_mut().unwrap();
-        if !last.is_empty() && (bytes + size > BATCH_BYTES || last.len() >= ROWS_MAX) {
-            out.push(Vec::new());
-            bytes = 0;
+        let size_in = |kept: &Map<String, Value>| {
+            let mut seen = HashSet::new();
+            people(&row)
+                .into_iter()
+                .filter(|k| !kept.contains_key(k) && seen.insert(k.clone()))
+                .filter_map(|k| names.get(&k).map(|v| Value::String(k).to_string().len() + v.to_string().len() + 2))
+                .sum::<usize>()
+                + row.to_string().len()
+                + 1
+        };
+        let (last, kept) = out.last().unwrap();
+        if !last.is_empty() && (bytes + size_in(kept) > BATCH_BYTES || last.len() >= ROWS_MAX) {
+            out.push((Vec::new(), Map::new()));
+            bytes = ENVELOPE;
         }
-        bytes += size;
-        out.last_mut().unwrap().push(row);
+        let (last, kept) = out.last_mut().unwrap();
+        bytes += size_in(kept);
+        for key in people(&row) {
+            if let Some(name) = names.get(&key) {
+                kept.insert(key, name.clone());
+            }
+        }
+        last.push(row);
     }
     out
+}
+
+/// One check-in as it goes to the Machine (imessage.py parse).
+pub fn request(connection: &str, rows: Vec<Value>, names: Map<String, Value>, at: Option<(i64, Since)>, problem: Option<&str>, sent: Vec<Value>) -> Value {
+    let (after, since, since_row) = match at {
+        Some((after, since)) => (json!(after.max(0)), json!(since.0.max(0)), json!(since.1.max(0))),
+        None => (Value::Null, Value::Null, json!(0)),
+    };
+    json!({"connection": connection, "rows": rows, "names": names, "after": after, "since": since, "since_row": since_row,
+           "problem": problem, "sent": sent})
 }
 
 /// A chat id as Messages keeps it (imessage.py CHAT_GUID): only these go in a query or a send.
@@ -278,33 +349,39 @@ fn send(home: &Path, item: &Value) -> Value {
 #[derive(Default)]
 pub struct Memory {
     after: Option<i64>,
-    since: Option<i64>,
+    since: Option<Since>,
     sent: Vec<Value>,
     problem: Option<String>,
 }
 
 /// One check-in: rows since the cursor (from where the Machine says its reads stand, the first time), then the sends it
-/// hands back. Returns whether to come back SOON.
+/// hands back. Returns whether to come back SOON. Never imessage_connect: only the person turning it on in Settings
+/// makes or takes over a connection, so a Machine where it was disconnected, or another Mac took over, refuses these.
 fn round(machine: &Machine, connection: &str, memory: &mut Memory) -> Result<bool, String> {
     let home = home();
     let db = chat_db(&home);
+    let mut soon = false;
     if memory.after.is_none() || memory.since.is_none() {
-        let made = machine.imessage("imessage_connect", json!({"connection": connection}))?;
-        let (after, since) = (made["after"].as_i64(), made["since"].as_i64());
+        // where the Machine's reads stand: a check-in without a read
+        let stand = machine.imessage("imessage_rows", request(connection, Vec::new(), Map::new(), None, None, std::mem::take(&mut memory.sent)))?;
+        for item in stand["sends"].as_array().cloned().unwrap_or_default() {
+            memory.sent.push(send(&home, &item));
+            soon = true;
+        }
+        let (after, since) = (stand["after"].as_i64(), stand["since"].as_i64());
         if let (Some(after), Some(since)) = (after, since) {
-            (memory.after, memory.since) = (Some(after), Some(since));
+            (memory.after, memory.since) = (Some(after), Some((since, stand["since_row"].as_i64().unwrap_or(0))));
         } else if let Ok(rows) = query(&db, &START.replace("{before}", &apple_now(BOOTSTRAP).to_string())) {
             let row = rows.first().cloned().unwrap_or(Value::Null);
-            let key = if made["replaces"] == true { "newest" } else { "start" };
-            (memory.after, memory.since) = (Some(row[key].as_i64().unwrap_or(0)), Some(apple_now(0)));
+            let key = if stand["replaces"] == true { "newest" } else { "start" };
+            (memory.after, memory.since) = (Some(row[key].as_i64().unwrap_or(0)), Some((apple_now(0), 0)));
         }
     }
     let (Some(after), Some(since)) = (memory.after, memory.since) else {
         // chat.db doesn't open yet (Full Disk Access): a check-in that says so, the cursors where the Machine has them
-        machine.imessage("imessage_rows", json!({"connection": connection, "rows": [], "names": {}, "after": null, "since": null,
-                                                "problem": NO_ACCESS, "sent": std::mem::take(&mut memory.sent)}))?;
+        machine.imessage("imessage_rows", request(connection, Vec::new(), Map::new(), None, Some(NO_ACCESS), std::mem::take(&mut memory.sent)))?;
         memory.problem = Some(NO_ACCESS.into());
-        return Ok(false);
+        return Ok(soon);
     };
     let recent = apple_now(BOOTSTRAP);
     let read = query(&db, &rows_sql(after, since, recent, true)).or_else(|e| if e == "column" { query(&db, &rows_sql(after, since, recent, false)) } else { Err(e) });
@@ -313,18 +390,18 @@ fn round(machine: &Machine, connection: &str, memory: &mut Memory) -> Result<boo
         Err(_) => (Vec::new(), Some(NO_ACCESS.to_string())),
     };
     let more = rows.len() >= ROWS_MAX;
-    let (new_after, new_since) = cursors(&rows, after, since);
+    let (new_after, new_since) = cursors(&rows, after, since, more);
     let names = names(&home, &rows);
-    let groups = batches(rows.into_iter().map(prepared).collect());
+    let groups = batches(rows.into_iter().map(prepared).collect(), &names);
     let last = groups.len() - 1;
-    let mut soon = more;
+    soon |= more;
     let mut at = after;
-    for (n, group) in groups.into_iter().enumerate() {
-        let (cut, stamp) = if n == last { (new_after, new_since) } else { (cursors(&group, at, since).0, since) };
+    for (n, (group, names)) in groups.into_iter().enumerate() {
+        // a batch before the last moves only the new rows' cursor: the changes' one waits for the whole read
+        let (cut, stamp) = if n == last { (new_after, new_since) } else { (cursors(&group, at, since, false).0, since) };
         let answer = machine.imessage(
             "imessage_rows",
-            json!({"connection": connection, "rows": group, "names": names, "after": cut.max(0), "since": stamp.max(0),
-                   "problem": problem, "sent": std::mem::take(&mut memory.sent)}),
+            request(connection, group, names, Some((cut, stamp)), problem.as_deref(), std::mem::take(&mut memory.sent)),
         )?;
         at = cut;
         memory.after = Some(cut);
@@ -483,6 +560,19 @@ mod tests {
     }
 
     #[test]
+    fn one_time_codes_never_leave_the_mac() {
+        let hex: String = archived("Your Verification Code is 482913").iter().map(|b| format!("{b:02X}")).collect();
+        for row in [json!({"rowid": 1, "text": "Your OTP: 1234"}), json!({"rowid": 2, "text": null, "body_hex": hex}),
+                    json!({"rowid": 3, "text": "Your one-time password is 55821"})] {
+            let sent = request("c", vec![prepared(row)], Map::new(), Some((1, (0, 0))), None, Vec::new()).to_string();
+            assert!(sent.contains(CODE_OMITTED) && !sent.contains("482913") && !sent.contains("1234") && !sent.contains("55821"), "{sent}");
+        }
+        assert!(!one_time_code("Shotput at noon") && !one_time_code("someone timed it"));
+        let big = prepared(json!({"rowid": 4, "text": "\u{1}".repeat(TEXT_SEND)}));
+        assert!(big.to_string().len() <= ROW_BYTES);
+    }
+
+    #[test]
     fn handles_compare_as_the_machine_compares_them() {
         assert_eq!(key_of("+32 470 12 34 56"), key_of("0470123456"));
         assert_eq!(key_of("Ava@Example.com "), "ava@example.com");
@@ -501,11 +591,22 @@ mod tests {
 
     #[test]
     fn requests_stay_under_the_machines_limits() {
-        let rows: Vec<Value> = (0..700).map(|i| json!({"rowid": i, "text": "x".repeat(300)})).collect();
-        let groups = batches(rows);
-        assert!(groups.iter().all(|g| g.len() <= ROWS_MAX && Value::Array(g.clone()).to_string().len() <= BATCH_BYTES + 2));
-        assert_eq!(groups.iter().map(Vec::len).sum::<usize>(), 700);
-        assert_eq!(batches(Vec::new()).len(), 1); // a check-in with nothing new still goes
-        assert_eq!(cursors(&[json!({"rowid": 9, "read": 50}), json!({"rowid": 4, "delivered": 70})], 3, 10), (9, 70));
+        // a busy sync: long messages from many people, each with a Contacts name
+        let rows: Vec<Value> = (0..700).map(|i| json!({"rowid": i, "text": "x".repeat(300), "handle": format!("+1555{i:07}")})).collect();
+        let names: Map<String, Value> = (0..700).map(|i| (key_of(&format!("+1555{i:07}")), json!("N".repeat(80)))).collect();
+        let sent: Vec<Value> = (0..20).map(|i| json!({"id": format!("job{i:028}"), "guid": "G".repeat(100)})).collect();
+        let groups = batches(rows, &names);
+        for (rows, kept) in &groups {
+            assert!(rows.len() <= ROWS_MAX && kept.len() <= rows.len());
+            let whole = request(&"c".repeat(32), rows.clone(), kept.clone(), Some((i64::MAX, (i64::MAX, i64::MAX))), Some(NO_ACCESS), sent.clone());
+            assert!(whole.to_string().len() <= BATCH_BYTES, "{}", whole.to_string().len());
+        }
+        assert_eq!(groups.iter().map(|g| g.0.len()).sum::<usize>(), 700);
+        assert_eq!(batches(Vec::new(), &names).len(), 1); // a check-in with nothing new still goes
+        // changes page by (change, row): a full page of them ends at its last one; else at the newest change on it
+        let page = [json!({"rowid": 2, "read": 50}), json!({"rowid": 4, "delivered": 70})];
+        assert_eq!(cursors(&page, 5, (10, 0), true), (5, (70, 4)));
+        assert_eq!(cursors(&[json!({"rowid": 9, "read": 50}), json!({"rowid": 4, "delivered": 70})], 5, (10, 0), true), (9, (70, 4)));
+        assert_eq!(cursors(&[json!({"rowid": 9})], 5, (10, 3), false), (9, (10, 3)));
     }
 }

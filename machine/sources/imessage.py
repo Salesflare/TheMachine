@@ -55,9 +55,11 @@ CHAT_GUID = re.compile(r'[A-Za-z]{2,12};[+-];[A-Za-z0-9+_.@:-]{1,200}')
 GUID = re.compile(r'[A-Za-z0-9:/_-]{1,100}')
 # Tapbacks: Messages' associated_message_type, 2006 an emoji of one's own (associated_message_emoji)
 TAPBACKS = {2000: '❤️', 2001: '👍', 2002: '👎', 2003: '😂', 2004: '‼️', 2005: '❓'}
-# The rows a read takes, the same text in desktop/src/imessage.rs (tests/test_imessage.py holds the two to it): new rows
-# after {after}, and rows of the last week whose delivery, read, edit or unsend changed after {since} (Apple time,
-# nanoseconds). {emoji}: the column, or NULL on a macOS before it had one.
+# A row's last change: its delivery, read, edit or unsend (Apple time, nanoseconds)
+CHANGED = "max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),coalesce(m.date_edited,0),coalesce(m.date_retracted,0))"
+# The rows a read takes, the same text in desktop/src/imessage.rs (tests/test_imessage.py holds the two to it): rows of
+# the last week changed after ({since}, {since_row}), in that order (a page of changes ends at its last row, so none is
+# skipped), then new rows after {after}. {emoji}: the column, or NULL on a macOS before it had one.
 ROWS_SQL = (
     "SELECT m.ROWID AS rowid,m.guid AS guid,m.text AS text,hex(m.attributedBody) AS body_hex,m.is_from_me AS from_me,"
     "m.date AS date,m.date_delivered AS delivered,m.date_read AS read,m.date_edited AS edited,m.date_retracted AS retracted,"
@@ -69,8 +71,8 @@ ROWS_SQL = (
     "JOIN attachment a ON a.ROWID=j.attachment_id WHERE j.message_id=m.ROWID) AS files "
     "FROM message m JOIN chat_message_join cm ON cm.message_id=m.ROWID JOIN chat c ON c.ROWID=cm.chat_id "
     "LEFT JOIN handle h ON h.ROWID=m.handle_id "
-    "WHERE m.ROWID>{after} OR (m.date>{recent} AND max(coalesce(m.date_delivered,0),coalesce(m.date_read,0),"
-    "coalesce(m.date_edited,0),coalesce(m.date_retracted,0))>{since}) ORDER BY m.ROWID LIMIT {limit}")
+    "WHERE m.ROWID>{after} OR (m.date>{recent} AND (" + CHANGED + ">{since} OR (" + CHANGED + "={since} AND m.ROWID>{since_row}))) "
+    "ORDER BY m.ROWID>{after},CASE WHEN m.ROWID>{after} THEN 0 ELSE " + CHANGED + " END,m.ROWID LIMIT {limit}")
 # Where a new connection starts: the newest row older than {before} (BOOTSTRAP_DAYS back), and the newest row of all
 START_SQL = 'SELECT coalesce((SELECT max(ROWID) FROM message WHERE date<{before}),0) AS start,coalesce((SELECT max(ROWID) FROM message),0) AS newest'
 # The owner's own message just sent into {chat}: the newest outgoing row after {after}
@@ -100,8 +102,8 @@ def ensure(db):
         db.execute(statement)
 
 
-def rows_sql(after, since, recent, limit=ROWS_MAX, emoji=True):
-    return ROWS_SQL.format(after=int(after), since=int(since), recent=int(recent), limit=int(limit),
+def rows_sql(after, since, recent, limit=ROWS_MAX, emoji=True, since_row=0):
+    return ROWS_SQL.format(after=int(after), since=int(since), since_row=int(since_row), recent=int(recent), limit=int(limit),
                            emoji='m.associated_message_emoji' if emoji else 'NULL')
 
 
@@ -289,7 +291,7 @@ def receipt_of(row):
     return 'failed' if row.get('error') else 'read' if row.get('read') else 'delivered' if row.get('delivered') else 'sent'
 
 
-def take(store, account, rows, names, state, after, since):
+def take(store, account, rows, names, state, after, since, since_row=0):
     """Rows as a read gave them into events, the receipts beside them and the checkpoint, in one commit. Returns how
     many events were stored."""
     from machine.sources.rows import Skips
@@ -298,7 +300,7 @@ def take(store, account, rows, names, state, after, since):
     events = list({e['source_id']: e for e in events}.values())
     receipts = [(account['id'], str(r['guid']), state_) for r in rows if (state_ := receipt_of(r)) and GUID.fullmatch(str(r.get('guid') or ''))]
     skipped.check()
-    state.update(mode='incremental', after=int(after), since=int(since), coverage=COVERAGE,
+    state.update(mode='incremental', after=int(after), since=int(since), since_row=int(since_row), coverage=COVERAGE,
                  source_latest_message=max([e['occurred_at'] for e in events] + ([state['source_latest_message']] if state.get('source_latest_message') else [])) if events else state.get('source_latest_message'))
 
     def keep(db, rules, left):
@@ -308,11 +310,21 @@ def take(store, account, rows, names, state, after, since):
     return len(events)
 
 
-def cursors(rows, after, since):
-    """The cursors after a batch: the last row taken, and the newest change among them."""
-    after = max([after, *(int(r['rowid']) for r in rows if isinstance(r.get('rowid'), int))])
-    stamps = [r.get(k) for r in rows for k in ('delivered', 'read', 'edited', 'retracted')]
-    return after, max([since, *(s for s in stamps if isinstance(s, int))])
+def changed(row):
+    """A row's last change (ROWS_SQL CHANGED)."""
+    return max([0, *(row[k] for k in ('delivered', 'read', 'edited', 'retracted') if isinstance(row.get(k), int))])
+
+
+def cursors(rows, after, since, since_row=0, full=False):
+    """The cursors after a read of ROWS_SQL (desktop/src/imessage.rs cursors): (after, since, since_row). The last new
+    row; and of the changes, the last one taken when the page ended among them (full, no new row in it), else the
+    newest change on the page with the last row of it, so a change is never skipped and only read again at a tie."""
+    rows = [r for r in rows if isinstance(r.get('rowid'), int)]
+    new_after = max([after, *(r['rowid'] for r in rows if r['rowid'] > after)])
+    if full and rows and all(r['rowid'] <= after for r in rows):
+        return new_after, changed(rows[-1]), rows[-1]['rowid']
+    top = max([since, *(changed(r) for r in rows)])
+    return new_after, top, max([since_row if top == since else 0, *(r['rowid'] for r in rows if changed(r) == top)])
 
 
 # ------------------------------------------------------------------ accounts
@@ -420,14 +432,14 @@ def query(db, sql):
     return [dict(r) for r in db.execute(sql)]
 
 
-def read_rows(db, after, since, stamp):
+def read_rows(db, after, since, stamp, since_row=0):
     recent = apple_ns(stamp - dt.timedelta(days=BOOTSTRAP_DAYS))
     try:
-        return query(db, rows_sql(after, since, recent))
+        return query(db, rows_sql(after, since, recent, since_row=since_row))
     except sqlite3.OperationalError as error:
         if 'no such column' not in str(error):
             raise
-        return query(db, rows_sql(after, since, recent, emoji=False))  # a macOS before emoji tapbacks
+        return query(db, rows_sql(after, since, recent, emoji=False, since_row=since_row))  # a macOS before emoji tapbacks
 
 
 def start_rowid(db, stamp, newest=False):
@@ -444,16 +456,16 @@ def sync_local(store, config, account, home=None):
     try:
         if 'after' not in state:
             state.update(after=start_rowid(db, stamp, newest=bool(account.get('replaces'))), since=apple_ns(stamp))
-        after, since = int(state['after']), int(state['since'])
-        rows = read_rows(db, after, since, stamp)
+        after, since, since_row = int(state['after']), int(state['since']), int(state.get('since_row') or 0)
+        rows = read_rows(db, after, since, stamp, since_row)
     except sqlite3.Error:
         raise SourceError('imessage_no_access') from None
     finally:
         db.close()
     names = contacts(home) if rows else {}
-    new_after, new_since = cursors(rows, after, since)
+    new_after, new_since, new_row = cursors(rows, after, since, since_row, full=len(rows) >= ROWS_MAX)
     state.update(transport=LOCAL)
-    stored = take(store, account, rows, names, state, new_after, new_since)
+    stored = take(store, account, rows, names, state, new_after, new_since, new_row)
     return {'mode': 'incremental', 'events': stored, 'more': len(rows) >= ROWS_MAX}
 
 
@@ -471,7 +483,7 @@ ROW_FIELDS = {'rowid': int, 'guid': str, 'text': (str, type(None)), 'body_hex': 
 
 
 def parse(args):
-    """A batch from the desktop app: (rows, names, after, since, problem). Rows keep only the fields ROWS_SQL names, each
+    """A batch from the desktop app: (rows, names, after, since, since_row, problem). Rows keep only the fields ROWS_SQL names, each
     of its type (the app sends a row's text taken out of attributedBody, desktop/src/imessage.rs prepared); names are
     {key_of(handle): name} for the handles in them. after and since None: a check-in without a read."""
     rows, names, problem = args.get('rows') or [], args.get('names') or {}, args.get('problem')
@@ -492,10 +504,11 @@ def parse(args):
     names = {str(k)[:200]: contact_name(v, '') for k, v in names.items() if isinstance(v, str) and contact_name(v, '')}
     after, since = args.get('after'), args.get('since')
     if after is None and since is None and not kept:  # chat.db doesn't open there yet: a check-in, the cursors stay
-        return kept, names, None, None, problem
-    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (after, since)):
+        return kept, names, None, None, 0, problem
+    since_row = args.get('since_row', 0)
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (after, since, since_row)):
         raise Refused('Invalid batch')
-    return kept, names, after, since, problem
+    return kept, names, after, since, since_row, problem
 
 
 def heard(state, problem, at):

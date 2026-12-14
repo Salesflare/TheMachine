@@ -125,6 +125,13 @@ class Reading(Fixture):
         self.assertIn(f'const ROWS_MAX: usize = {im.ROWS_MAX};', RUST)
         self.assertIn(f'const BOOTSTRAP: u64 = {im.BOOTSTRAP_DAYS};', RUST)
         self.assertIn(json.dumps(imessage_send.SCRIPT)[1:-1], RUST)
+        # a one-time code's text is left on the Mac by the same words (one_time_code), and the Machine checks again
+        for words in ('verification code', 'security code', 'verificatiecode', 'one.time (?:code|password)', r'\bOTP\b'):
+            self.assertIn(words, im.ONE_TIME_CODE.pattern)
+        self.assertIn('const CODE_WORDS: [&str; 3] = ["verification code", "security code", "verificatiecode"];', RUST)
+        # only the person turning it on in Settings connects (imessage_set): a check-in never makes or takes one over
+        self.assertEqual(RUST.count('"imessage_connect"'), 1)
+        self.assertNotIn('imessage_connect', RUST.split('fn round(')[1].split('\n}\n')[0].split('-> Result<bool, String> {')[1])
 
     def test_private_and_group_chats_with_names_from_contacts(self):
         self.mac.add(1, 'G-1', NOW - dt.timedelta(hours=3), 'Are we still on for Friday?', handle=1)
@@ -181,6 +188,23 @@ class Reading(Fixture):
             states = message_delivery.for_messages(db, [self.account], rows)
         mine = next(r['id'] for r in rows if json.loads(r['metadata'])['message_id'] == 'G-2')
         self.assertEqual(states, {mine: 'read'})
+
+    def test_a_page_full_of_delivery_updates_skips_none(self):
+        before = NOW - dt.timedelta(hours=5)
+        sent = [self.mac.add(1, f'G-{n}', before, f'Message {n}', me=1) for n in range(im.ROWS_MAX + 1)]
+        self.assertTrue(self.sync()['more'])
+        self.sync()
+        self.assertEqual(len(self.events()), im.ROWS_MAX + 1)
+        seen = ns(NOW + dt.timedelta(seconds=30))  # all delivered at the same moment, more than a page of them
+        self.mac.db.execute(f"UPDATE message SET date_delivered=? WHERE ROWID IN ({','.join('?' * len(sent))})", (seen, *sent))
+        self.mac.db.commit()
+        self.assertTrue(self.sync()['more'])
+        self.sync()
+        with self.store.connect() as db:
+            states = im.receipts(db, [self.account['id']], [f'G-{n}' for n in range(im.ROWS_MAX + 1)])
+        self.assertEqual(set(states.values()), {'delivered'})
+        self.assertEqual(len(states), im.ROWS_MAX + 1)
+        self.assertEqual(self.sync()['events'], 0)  # and read once: nothing again after
 
     def test_taking_over_from_an_own_connector_brings_nothing_in_twice(self):
         self.mac.add(1, 'G-1', NOW - dt.timedelta(hours=3), 'Brought in by the own connector', handle=1)
@@ -248,6 +272,12 @@ class Sending(Fixture):
             next_actions.validate({'kind': 'imessage', 'account_id': self.account['id'], 'chat_id': GROUP, 'body': 'x'},
                                   config, [self.account['id']], imessage_chats=chats)
         self.assertEqual(kinds.SENT_IDS['imessage'], ('imessage:{message_id}',))
+        # A group named like a person: its Send sheet and preview say it is a group
+        chats[GROUP] = {'account_id': self.account['id'], 'name': 'Sam', 'group': True, 'group_size': 4}
+        group = next_actions.validate({'kind': 'imessage', 'account_id': self.account['id'], 'chat_id': GROUP, 'body': 'See you all'},
+                                      config, [self.account['id']], imessage_chats=chats)
+        self.assertEqual(group['to_line'], 'iMessage group · Sam · 4 people')
+        self.assertTrue(next_actions.preview(group).startswith('iMessage to the group Sam (4 people)'))
 
 
 class Desktop(unittest.TestCase):
@@ -294,6 +324,22 @@ class Desktop(unittest.TestCase):
             self.act('imessage_rows', {'connection': '0' * 32, 'rows': [], 'after': 0, 'since': 0})
         with self.assertRaises(ValueError):
             self.rows([{'guid': 'x'}])  # no rowid, date or chat
+
+    def test_only_settings_connects_a_check_in_never_does(self):
+        self.connect()
+        first = self.connection
+        checked = self.act('imessage_rows', {'connection': first, 'rows': [], 'after': None, 'since': None})
+        self.assertEqual((checked['after'], checked['replaces']), (None, False))  # a new one: the app starts it itself
+        self.act('imessage_connect', {'connection': '', 'name': 'Other Mac'})  # another Mac takes over, from its Settings
+        with self.assertRaisesRegex(OwnerError, 'Another Mac'):
+            self.act('imessage_rows', {'connection': first, 'rows': [], 'after': None, 'since': None})
+        config = json.loads(self.config_path.read_text())  # Disconnect on the dashboard
+        config['accounts'] = [a for a in config['accounts'] if a['service'] != 'imessage']
+        self.config_path.write_text(json.dumps(config))
+        self.app.config = config
+        with self.assertRaisesRegex(OwnerError, 'isn’t connected'):
+            self.act('imessage_rows', {'connection': first, 'rows': [], 'after': None, 'since': None})
+        self.assertIsNone(im.app_account(json.loads(self.config_path.read_text())))
 
     def test_a_check_in_stores_its_rows_and_hands_out_the_approved_sends(self):
         self.connect()
@@ -357,6 +403,16 @@ class Wiring(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn('imessage_rows', (ROOT / 'desktop/src/machine.rs').read_text())
         self.assertIn('NSAppleEventsUsageDescription', (ROOT / 'desktop/mac/Info.plist').read_text())
+        # The Developer ID release signs with its own entitlements: the same ones as the app's own file, and checks the
+        # signed app has exactly those (Hardened Runtime denies Messages' Automation without apple-events)
+        wanted = re.findall(r'<key>([^<]+)</key><true/>', (ROOT / 'desktop/mac/entitlements.plist').read_text())
+        self.assertIn('com.apple.security.automation.apple-events', wanted)
+        release = (ROOT / '.github/workflows/desktop.yml').read_text()
+        inserted = re.findall(r"plutil -insert '([^']+)' -bool true entitlements\.plist", release)
+        checked = re.search(r"for key in ((?:'[^']+' ?)+); do", release).group(1).split()
+        self.assertEqual(sorted(k.replace('\\', '') for k in inserted), sorted(wanted))
+        self.assertEqual(sorted(k.strip("'").replace('\\', '') for k in checked), sorted(wanted))
+        self.assertIn(f"print(len(json.load(sys.stdin)))')\" = {len(wanted)} ]", release)
 
 
 if __name__ == '__main__':

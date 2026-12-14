@@ -534,7 +534,7 @@ class CardActionsApp:
             signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat','group':message_view.in_group('signal.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='signal.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
-            imessage_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'iMessage conversation'} for r in db.execute(
+            imessage_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'iMessage conversation','group':message_view.in_group('imessage.message',m)} for r in db.execute(
                 "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='imessage.message' ORDER BY e.occurred_at",(row['event_ids'],))
                 for m in (json.loads(r[1]),) if m.get('chat_id')}
             # The task's Intercom conversations, with the customer's address: an email to them is checked against
@@ -556,7 +556,7 @@ class CardActionsApp:
             whatsapp_chats.update(owner_whatsapp_chats(self.config,db,args.get('next_actions',args.get('next_action')),whatsapp_chats))
             telegram_chats.update(owner_telegram_chats(self.config,db,args.get('next_actions',args.get('next_action')),telegram_chats))
             signal_chats.update(owner_signal_chats(self.config,db,args.get('next_actions',args.get('next_action')),signal_chats))
-            group_sizes(self.config,db,[threads,x_threads['dms'],whatsapp_chats,telegram_chats,signal_chats,teams_chats])
+            group_sizes(self.config,db,[threads,x_threads['dms'],whatsapp_chats,telegram_chats,signal_chats,teams_chats,imessage_chats])
             calendar_events=calendar_write_events(db,calendar_write_ids(args.get('next_actions',args.get('next_action'))),self.owner_emails())
             spots=reply_spots(self.config,db,row['event_ids']) if use_reply_spots else []
             linear_issues=linear_writes.issues_of(db,row['event_ids'])
