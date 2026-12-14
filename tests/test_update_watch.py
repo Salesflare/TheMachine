@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 import error_feed
+import installer
 import machine.main as machine_main
 from machine import update_watch
 from machine.app.workers import WorkersApp
@@ -48,9 +49,9 @@ class UpdateWatch(unittest.TestCase):
 
     def test_a_current_machine_and_a_night_without_network_are_fine(self):
         self.state(tried=ago(0.3), outcome='current', step='', current_at=ago(0.3))
-        self.assertIsNone(self.check())
+        self.assertEqual(self.check(), {'status': 'current'})
         self.state(tried=ago(0.3), outcome='failed', step='fetch', current_at=ago(2))
-        self.assertIsNone(self.check())  # no network one night: only once it is behind
+        self.assertIsNone(self.check())  # no network one night: not known yet, only once it is behind
 
     def test_a_failed_update_is_told_right_away_with_its_step(self):
         self.state(tried=ago(0.3), outcome='failed', step='verify', current_at=ago(1))
@@ -71,20 +72,26 @@ class UpdateWatch(unittest.TestCase):
         self.state(tried=ago(8), outcome='current', step='', current_at=ago(8))  # no run since: off at night, timer gone
         self.assertEqual(self.check()['why'], 'missed')
 
-    def test_a_machine_whose_update_never_ran_counts_from_its_release(self):
-        git(self.app, 'tag', 'release-20261201-1200')
+    def test_a_fresh_install_on_an_older_release_is_not_behind(self):
+        git(self.app, 'tag', 'release-20261201-1200')  # the newest signed release is 12 days old
+        self.assertIsNone(self.check())  # no baseline yet: not a week behind
+        self.assertTrue(installer.note_installed(self.app))  # install.sh went through: it starts now
+        self.assertEqual(self.check(), {'status': 'current'})
+        self.assertFalse(installer.note_installed(self.app))  # rerunning ./install.sh later changes nothing
+        self.state(tried=ago(8), outcome='current', step='', current_at=ago(8))
+        self.assertFalse(installer.note_installed(self.app))
         self.assertEqual(self.check()['why'], 'missed')
-        git(self.app, 'tag', 'release-20261212-1200')  # updated by hand: current
-        self.assertIsNone(self.check())
-        git(self.app, 'tag', '-d', 'release-20261201-1200', 'release-20261212-1200')
-        self.assertIsNone(self.check())  # no release and no run: nothing to compare with
+        self.state(tried=ago(1), outcome='failed', step='install', current_at=ago(8), install_pending=True)
+        self.assertTrue(installer.note_installed(self.app))  # the moved-to release finished installing by hand
+        self.assertEqual(self.check(), {'status': 'current'})
 
     def test_nothing_when_the_update_is_off_hosted_or_not_from_git(self):
         self.state(tried=ago(0.3), outcome='failed', step='install', current_at=ago(9))
-        self.assertTrue(self.check())
-        self.assertIsNone(self.check({**self.config, 'auto_update': False}))
-        self.assertIsNone(self.check({**self.config, 'manage_url': 'https://app.example.invalid/m'}))
-        self.assertIsNone(update_watch.check(self.config, self.app / 'nowhere', NOW))
+        self.assertEqual(self.check()['status'], 'needs')
+        off = {'status': 'off'}
+        self.assertEqual(self.check({**self.config, 'auto_update': False}), off)
+        self.assertEqual(self.check({**self.config, 'manage_url': 'https://app.example.invalid/m'}), off)
+        self.assertEqual(update_watch.check(self.config, self.app / 'nowhere', NOW), off)
 
     def test_every_signature_is_one_an_error_report_may_carry(self):
         for step in update_watch.STEPS + ('other',):
@@ -100,6 +107,10 @@ class UpdateWatch(unittest.TestCase):
     def todos(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute("SELECT title, status FROM suggestions ORDER BY rowid")]
+
+    def closed_why(self):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute("SELECT feedback FROM decisions ORDER BY rowid")]
 
     def reports(self):
         with self.store.connect() as db:
@@ -120,6 +131,33 @@ class UpdateWatch(unittest.TestCase):
         self.step()
         self.assertEqual([t['status'] for t in self.todos()], ['completed'])
 
+    def test_a_night_that_tells_nothing_keeps_it_open_and_a_later_stretch_tells_again(self):
+        self.state(tried=ago(3), outcome='failed', step='install', current_at=ago(4))
+        self.step()
+        self.state(tried=ago(2), outcome='failed', step='fetch', current_at=ago(4))  # no network that night
+        self.step()
+        self.state(tried=ago(1), outcome='busy', step='', current_at=ago(4))  # work running the next
+        self.step()
+        self.assertEqual([t['status'] for t in self.todos()], ['pending'])
+        self.state(tried=ago(0.5), outcome='current', step='', current_at=ago(0.5))  # it went in
+        self.step()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+        self.assertIn('The nightly update is in.', self.closed_why())
+        later = NOW + dt.timedelta(days=9)  # then nothing ran for over a week: a new to-do, not the old one's key
+        found = update_watch.check(self.config, self.app, later)
+        self.assertEqual((found['status'], found['behind'], found['why']), ('needs', True, 'missed'))
+        self.store.update_watch_card(GATEWAY['id'], found)
+        self.assertEqual([t['status'] for t in self.todos()], ['completed', 'pending'])
+
+    def test_turning_the_update_off_closes_it_without_saying_it_went_in(self):
+        self.state(tried=ago(0.3), outcome='failed', step='verify', current_at=ago(1))
+        self.step()
+        self.config['auto_update'] = False
+        self.step()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+        self.assertIn('The nightly update is turned off.', self.closed_why())
+        self.assertNotIn('The nightly update is in.', self.closed_why())
+
     def test_with_error_reports_off_the_owner_still_hears(self):
         with self.store.connect() as db:
             error_feed.set_on(db, False)
@@ -130,7 +168,8 @@ class UpdateWatch(unittest.TestCase):
 
     def test_it_leaves_other_update_notes_alone(self):
         self.store.machine_card(GATEWAY['id'], 'machine.parked_fix', 'bridge-wait:x', 'Finish installing the last update', 'b', 's', {})
-        self.store.update_watch_card(GATEWAY['id'], None)
+        self.store.update_watch_card(GATEWAY['id'], {'status': 'current'})
+        self.store.update_watch_card(GATEWAY['id'], {'status': 'off'})
         self.assertEqual([t['status'] for t in self.todos()], ['pending'])
 
 

@@ -3,22 +3,21 @@
 The nightly update (scripts/release.py update --install, run by the-machine-update.timer on Linux and WSL, and by a
 launchd agent on macOS) writes how each run went to STATE in the checkout's git folder: when it tried, how it ended
 (current, busy or failed), at which step a failed one stopped, and when the checkout was last on the newest signed
-release. The service reads it (check) about once an hour:
+release (install.sh seeds that on the first install, so a fresh install starts current). The service reads it
+(check) about once an hour:
 
 - a run that failed at a step other than fetch (a refused signature, a move or an install that did not work) is
   `failed` right away; a fetch that failed (no network that night) only counts once the Machine is behind;
 - `behind`: the checkout has not been on the newest release for more than BEHIND, for any reason: the timer is gone
-  or switched off, the computer is off or asleep every night, something runs every night, or every run fails. When
-  the update never wrote STATE, the date of the newest release in the checkout counts instead, so a Machine whose
-  timer never ran is seen too.
+  or switched off, the computer is off or asleep every night, something runs every night, or every run fails.
 
-Either brings one to-do (Store.update_watch_card) that closes itself once the update is in, and a content-free
-signature for the error reports (report): UpdateFailed with the step, UpdateBehind with why. Nothing when the owner
-turned the nightly update off ("auto_update": false), on a hosted Machine (its agent updates it) or outside a git
-checkout. Plain functions; reads only."""
+Either brings one to-do (Store.update_watch_card). It stays open through nights that tell nothing new (no network,
+work running) and closes itself only once a run went in, or when the owner turns the update off; a later stretch
+behind brings a new one. Also a content-free signature for the error reports (signatures): UpdateFailed with the
+step, UpdateBehind with why. Nothing when the owner turned the nightly update off ("auto_update": false), on a hosted
+Machine (its agent updates it) or outside a git checkout. Plain functions; reads only."""
 import datetime as dt
 import json
-import re
 import subprocess
 from pathlib import Path
 
@@ -29,7 +28,6 @@ LAYER = 0  # how the last nightly update went, read from the checkout (a leaf)
 STATE = 'machine-update'  # the same as scripts/release.py's
 BEHIND = dt.timedelta(days=7)
 STEPS = ('fetch', 'verify', 'move', 'install', 'bridge')
-TAG = re.compile(r'release-(\d{8})-(\d{4})')
 WHERE = ('scripts/release.py', 'update')  # where a report says it happened
 
 
@@ -51,16 +49,6 @@ def read(app):
     return state if isinstance(state, dict) else {}
 
 
-def released_at(app):
-    """When the newest release this checkout contains was cut (from its tag's name), else None."""
-    found = [m for name in (_git(app, 'tag', '--merged', 'HEAD', '--list', 'release-*') or '').split()
-             if (m := TAG.fullmatch(name))]
-    if not found:
-        return None
-    day, time = max(m.groups() for m in found)
-    return dt.datetime.strptime(day + time, '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
-
-
 def _when(text):
     try:
         found = dt.datetime.fromisoformat(str(text))
@@ -76,24 +64,28 @@ def wanted(config, app):
 
 
 def check(config, app, now):
-    """{failed, behind, step, why, key} when the owner should hear about the update, else None. `key`: one per stretch
-    without a current update (the to-do's and the report's)."""
+    """How the update stands, as {'status': ...}, or None when that is not known (no update has run or been installed
+    here yet, or the last run neither went in nor counts yet: a night without network or with work running).
+    - 'off': the owner turned it off, a hosted Machine or not from git;
+    - 'current': the last run went in, so an earlier failure is over;
+    - 'needs': the owner should hear, with failed, behind, step, why and key (one per stretch without a current
+      update: the to-do's and the report's)."""
     if not wanted(config, app):
-        return None
+        return {'status': 'off'}
     state = read(app)
-    current = max(filter(None, (_when(state.get('current_at')), released_at(app))), default=None)
+    current = _when(state.get('current_at'))
     if current is None:
-        return None  # no release in this checkout and no update run: nothing to compare with
+        return None  # no baseline yet: scripts/release.py and install.sh write one on the first signed install
     step = state.get('step') if state.get('step') in STEPS else 'other'
     failed = state.get('outcome') == 'failed' and step != 'fetch' and (_when(state.get('tried')) or now) >= current
     behind = now - current > BEHIND
     if not (failed or behind):
-        return None
+        return {'status': 'current'} if state.get('outcome') == 'current' else None
     tried = _when(state.get('tried'))
     why = (step if state.get('outcome') == 'failed' else 'busy' if state.get('outcome') == 'busy' else 'missed') \
         if tried and now - tried <= dt.timedelta(days=2) else 'missed'
-    return {'failed': failed, 'behind': behind, 'step': step, 'why': why, 'key': current.isoformat(timespec='seconds'),
-            'tried': state.get('tried') or ''}
+    return {'status': 'needs', 'failed': failed, 'behind': behind, 'step': step, 'why': why,
+            'key': current.isoformat(timespec='seconds'), 'tried': state.get('tried') or ''}
 
 
 def signatures(found):

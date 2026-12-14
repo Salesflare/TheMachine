@@ -263,18 +263,20 @@ class MachineCardsStore:
         return False
 
     def update_watch_card(self, account_id, found):
-        """The owner's one to-do when the nightly update failed or the Machine is behind (machine/update_watch.py
-        check: `found`, or None when the update is fine), once per stretch without a current update; it closes itself
-        once the update is in. Returns whether one was made now."""
-        stamp = now()
-        with self.connect() as db:
-            open_ids = [r[0] for r in db.execute(
-                "SELECT s.id,e.source_id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
-                f"WHERE s.origin='machine' AND e.kind=? AND substr(e.source_id,1,?)=? AND s.status IN {todo_states.sql(todo_states.OPEN_UNPREPARED)}",
-                (UPDATE_KIND, len(UPDATE_SOURCE), UPDATE_SOURCE)).fetchall() if not found or r[1] != UPDATE_SOURCE + found['key']]
-            for sid in open_ids:
-                close_by_itself(db, sid, 'The nightly update is in.', stamp)
-        if not found:
+        """The owner's one to-do when the nightly update failed or the Machine is behind (machine/update_watch.py check:
+        `found`), once per stretch without a current update. It closes itself only when a run went in ('current') or the
+        update was turned off ('off'); a night that tells nothing (None) leaves it open. Returns whether one was made now."""
+        status = (found or {}).get('status')
+        why = {'current': 'The nightly update is in.', 'off': 'The nightly update is turned off.'}.get(status)
+        if why:
+            stamp = now()
+            with self.connect() as db:
+                for (sid,) in db.execute(
+                        "SELECT s.id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
+                        f"WHERE s.origin='machine' AND e.kind=? AND substr(e.source_id,1,?)=? AND s.status IN {todo_states.sql(todo_states.OPEN_UNPREPARED)}",
+                        (UPDATE_KIND, len(UPDATE_SOURCE), UPDATE_SOURCE)).fetchall():
+                    close_by_itself(db, sid, why, stamp)
+        if status != 'needs':
             return False
         return self.machine_card(account_id, UPDATE_KIND, UPDATE_SOURCE + found['key'], *update_watch.card(found),
                                  {k: found[k] for k in ('failed', 'behind', 'step', 'why')})

@@ -1887,7 +1887,9 @@ class StagedSwapTest(unittest.TestCase):
         `assistant busy` says in turn (then idle); `fail`: {'plugins install': error, ...}; `models`: whether the
         Gateway runs models after a start. Returns (result, calls, said, stamped, the waiting state)."""
         calls, said, looks = [], [], iter(busy)
+        self.commands = []
         def run(command, **kwargs):
+            self.commands.append(list(command))
             line = ' '.join(command[1:3]) if command[0] == 'openclaw' else ' '.join(command[:4]) if command[0] == 'systemctl' else 'assistant busy'
             calls.append(line)
             if line == 'assistant busy':
@@ -1937,6 +1939,9 @@ class StagedSwapTest(unittest.TestCase):
         steps = [c for c in calls if c.startswith(('gateway stop', 'gateway start', 'plugins'))]
         self.assertEqual(steps, ['gateway stop', 'plugins install', 'plugins enable', 'gateway start'], calls)
         self.assertFalse([c for c in calls if c.startswith('systemctl')], calls)
+        # OpenClaw refuses a stop from a non-interactive caller (the nightly job) without --force
+        self.assertIn(['openclaw', 'gateway', 'stop', '--force'], self.commands)
+        self.assertIn(['openclaw', 'gateway', 'start'], self.commands)
 
     def test_outside_the_quiet_hours_or_with_work_running_it_only_waits(self):
         for case in ({'hour': 14}, {'busy': [True]}, {'busy': [False, True]}):  # the last: work started during the index wait

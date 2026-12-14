@@ -633,7 +633,7 @@ class WorkersApp:
             accounts = [a.get('id') for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('id')]
             gateway = next((a['id'] for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('service') == 'gateway'), None)
             self.store.update_watch_card(gateway or (accounts or ['machine'])[0], found)
-            if found:
+            if (found or {}).get('status') == 'needs':
                 with self.store.connect() as db:
                     for kind, message in update_watch.signatures(found):
                         key = f"{kind}:{found['key']}:{found['tried']}"

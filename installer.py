@@ -49,7 +49,7 @@ import message_seal
 import onboarding
 import openclaw_pin
 import service
-from machine import bridge_wait, services
+from machine import bridge_wait, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import CONNECTORS, expand, write_private
 
@@ -897,6 +897,33 @@ def install_updates(config, facts, paths, start):
     return result.returncode == 0
 
 
+def note_installed(app=ROOT):
+    """After an install that went through: the update watch's baseline (machine/update_watch.py STATE, written by
+    scripts/release.py update). With none yet (a first install, or one from before the watch) it starts now, so a fresh
+    install is current, not behind by its release's age; a signed release git moved to but whose install failed (install_pending) counts as current now. Otherwise left
+    alone: rerunning ./install.sh on an old checkout does not make it current. Not for an install of main (--from-main)."""
+    if not (Path(app) / '.git').exists():
+        return False
+    state = update_watch.read(app)
+    if state and not state.get('install_pending'):
+        return False
+    try:
+        where = subprocess.run(['git', '-C', str(app), 'rev-parse', '--git-path', update_watch.STATE],
+                               capture_output=True, text=True, check=False, timeout=30).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if not where:
+        return False
+    stamp = time.strftime('%Y-%m-%dT%H:%M:%S%z')
+    stamp = stamp[:-2] + ':' + stamp[-2:]
+    try:
+        (Path(app) / where).write_text(json.dumps({'tried': stamp, 'outcome': 'current', 'step': '', 'current_at': stamp,
+                                                   'install_pending': False}) + '\n')
+    except OSError:
+        return False
+    return True
+
+
 CREDENTIALS_UNIT = 'the-machine-credentials.service'
 
 
@@ -1656,9 +1683,11 @@ def staged_swap(facts, stamp, restart, fingerprint):
     if work_running():
         return wait_for_idle()
     unit = (onboarding.gateway_units() or [None])[0]
-    # macOS: OpenClaw runs its Gateway as a launchd agent and stops and starts it itself (openclaw gateway stop|start)
+    # macOS: OpenClaw runs its Gateway as a launchd agent and stops and starts it itself (openclaw gateway stop|start).
+    # Its stop and restart refuse a non-interactive caller without --force; the idle checks below come first.
     by_openclaw = not unit and service.manager() == 'launchd'
-    gateway = (lambda verb: [openclaw, 'gateway', verb]) if by_openclaw else (lambda verb: ['systemctl', '--user', verb, unit])
+    gateway = ((lambda verb: [openclaw, 'gateway', verb] + (['--force'] if verb in ('stop', 'restart') else []))
+               if by_openclaw else (lambda verb: ['systemctl', '--user', verb, unit]))
     unit = unit or ('the OpenClaw Gateway' if by_openclaw else None)
     if not unit:
         return failed('the OpenClaw Gateway does not run as a systemd user unit here, so it cannot be restarted around it')
@@ -2364,7 +2393,10 @@ def main(argv=None):
             say('\nStopped the guided setup; everything done so far is saved. Pick it up with: assistant doctor')
             config = json.loads(paths.config.read_text())
     next_steps(config, healthy, started, paths, not_restarted)
-    return 0 if (args.no_start and started is None) or (started and healthy) else 1
+    done = (args.no_start and started is None) or (started and healthy)
+    if done and not (args.from_main or os.environ.get('ASSISTANT_FROM_MAIN') == '1'):  # main is no signed release
+        note_installed()
+    return 0 if done else 1
 
 
 if __name__ == '__main__':
