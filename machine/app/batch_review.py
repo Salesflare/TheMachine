@@ -585,6 +585,23 @@ class BatchReviewApp:
             except ValueError as error:  # OwnerError too: a refusal says why in words
                 told.append(f'{what}: {error}')
                 return None
+
+        def fell_back(args):
+            """A new promise of the owner's the store refused (one stated for them in a meeting or in notes, not in a
+            message they sent): their step as a to-do instead, unless the answer already gave its message one, so the
+            message is never marked reviewed with the promise lost."""
+            what, event_id, who = str(args.get('what') or '').strip(), args.get('event_id'), str(args.get('who') or '').strip()
+            if args.get('id') or args.get('direction') != 'mine' or not what or not str(event_id).isdigit() or int(event_id) in saved_ids:
+                return
+            todo = {'event_ids': [int(event_id)], 'title': what[:90],
+                    'body': f'Promised{" to " + who if who else ""} in this conversation: {what}.'[:300]}
+            if args.get('due'):
+                todo['due'] = args['due']
+            refusal = told.pop() if told else None
+            if call('suggest', todo, f'to-do for the promise "{what[:90]}"') is not None:
+                saved_ids.add(int(event_id))  # settled: nothing to tell back about it
+            elif refusal:  # both told back, the promise's refusal first
+                told.insert(max(len(told) - 1, 0), refusal)
         for todo in entries(answer, 'todos'):
             args = picked(todo, TODO_KEYS)
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
@@ -609,7 +626,9 @@ class BatchReviewApp:
             args = picked(entry, PROMISE_KEYS)
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
-            call('promise', args, f"promise {args.get('id') or args.get('what')}")
+            kept = call('promise', args, f"promise {args.get('id') or args.get('what')}")
+            if kept is None:
+                fell_back(args)
         for entry in entries(answer, 'facts'):
             args = picked(entry, FACT_KEYS)
             if 'event_ids' in args:
