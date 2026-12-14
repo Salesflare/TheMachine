@@ -20,11 +20,12 @@ let restartUntil=0;const restartSoon=(ms=120000)=>{restartUntil=Date.now()+ms},r
 // would hold back what waits for it, for good: the status refresh (refreshes) and the waiting changes (outbox.busy),
 // and with them the page stays "Offline" while the Machine answers. Those calls get a deadline (inTime): past it the
 // call ends as offline, quiet, and goes again (a decision carries its decision_id, so one sent twice is saved once).
-// The device back online, or Try now, ends the ones still waiting at once (callsAgain).
-const callsWaiting=new Set();
-async function inTime(call){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),45000);callsWaiting.add(stop);
+// The device back online, or Try now, ends the ones already waiting NET_SLOW or more at once (callsAgain): a call just
+// started (several resume events at once share one status read) goes on.
+const callsWaiting=new Map();
+async function inTime(call){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),45000);callsWaiting.set(stop,Date.now());
  try{return await call(stop.signal)}finally{clearTimeout(timer);callsWaiting.delete(stop)}}
-const callsAgain=()=>{for(const stop of callsWaiting)stop.abort()};
+const callsAgain=()=>{for(const[stop,at]of callsWaiting)if(Date.now()-at>=NET_SLOW)stop.abort()};
 // A page opened from the app's on-device copy (sw.js) has no CSRF token of its own: a change waits for api/session,
 // which brings it (sessionCheck).
 let csrfLive=csrf,csrfSet=null;const csrfReady=csrf?Promise.resolve():new Promise(r=>csrfSet=r);
