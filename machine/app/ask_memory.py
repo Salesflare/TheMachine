@@ -500,7 +500,8 @@ def results(app, about, room):
         found = result_search.search(db, question, RESULTS * 2, records=_on(db, [s['id'] for s in about['subjects']]),
                                      visible=lambda r: not area or result_search.side_of(r, configured) == area)
         events = sorted({e for p in found for e in p['todo']['evidence']})
-        rows = db.execute(f'SELECT id,kind,metadata FROM events WHERE id IN ({_marks(events)})', events).fetchall() if events else []
+        rows = db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                          (json.dumps(events),)).fetchall() if events else []
     held = {r['id'] for r in rows} - {r['id'] for r in about['keep']([dict(r) for r in rows])}
     # a result rests on its to-do's messages: one Ask keeps out of this area keeps the result out too
     found = [p for p in found if _within(p['at'], about['days']) and not held & set(p['todo']['evidence'])]

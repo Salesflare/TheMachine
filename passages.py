@@ -326,15 +326,21 @@ def write(db, event_id, title, blocks, sealer=None):
     return len(rows)
 
 
-def reword(db, sealer=None, table='doc_passages', search='passage_search'):
+# how this index's passages are read, their words rewritten and its search rebuilt (written out, never put together)
+REWORD = ('SELECT id,head,text FROM doc_passages', 'UPDATE doc_passages SET hwords=?,words=? WHERE id=?',
+          "INSERT INTO passage_search(passage_search) VALUES('rebuild')")
+
+
+def reword(db, sealer=None, statements=REWORD):
     """The index's words made anew from the passages' text (message protection turned on or off): hashed with the key,
-    or plain. table and search: another index of the same shape (result_search.py's), named in code, never input."""
-    for row in db.execute(f'SELECT id,head,text FROM {table}').fetchall():  # opened by the connection's rows (attach)
+    or plain. statements: another index of the same shape, its owner's own REWORD (result_search.py's)."""
+    read, write, rebuild = statements
+    for row in db.execute(read).fetchall():  # opened by the connection's rows (attach)
         head, text = row[1], row[2]
         if type(head) is bytes or type(text) is bytes:
             raise message_seal.SealError(message_seal.STAYED_SEALED)
-        db.execute(f'UPDATE {table} SET hwords=?,words=? WHERE id=?', (index_words(head, sealer), index_words(text, sealer), row[0]))
-    db.execute(f"INSERT INTO {search}({search}) VALUES('rebuild')")
+        db.execute(write, (index_words(head, sealer), index_words(text, sealer), row[0]))
+    db.execute(rebuild)
 
 
 def backfill(store, batch=BATCH):

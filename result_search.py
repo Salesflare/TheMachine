@@ -121,8 +121,9 @@ def index(db, file_id, own=None):
     same = [r[0] for r in db.execute('SELECT id,path FROM result_files WHERE suggestion_id=?', (row[1],)) if r[1] == row[2]]
     newer = [i for i in same if i > file_id]
     written = 0
-    if not (newer and db.execute(f"SELECT 1 FROM result_passages WHERE file_id IN ({','.join('?' * len(newer))}) LIMIT 1", newer).fetchone()):
-        db.execute(f"DELETE FROM result_passages WHERE file_id IN ({','.join('?' * len(same))})", same)
+    if not (newer and db.execute('SELECT 1 FROM result_passages WHERE file_id IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                 (json.dumps(newer),)).fetchone()):
+        db.execute('DELETE FROM result_passages WHERE file_id IN (SELECT value FROM json_each(?))', (json.dumps(same),))
         if worth(row[2], row[3]):
             sealer = db.sealer if getattr(db, 'protected', False) else None
             rows = [(file_id, *part) for part in passages.parts(title_of(row[2], row[3]), passages.text_blocks(row[3]), sealer)]
@@ -184,10 +185,14 @@ def backfill(store, batch=BATCH):
     return done
 
 
+REWORD = ('SELECT id,head,text FROM result_passages', 'UPDATE result_passages SET hwords=?,words=? WHERE id=?',
+          "INSERT INTO result_passage_search(result_passage_search) VALUES('rebuild')")
+
+
 def reword(db, sealer=None):
     """The index's words made anew (message protection turned on or off), as passages.reword."""
     if _has(db):
-        passages.reword(db, sealer, 'result_passages', 'result_passage_search')
+        passages.reword(db, sealer, REWORD)
 
 
 # ------------------------------------------------------------------------------------------------- finding
@@ -447,8 +452,8 @@ def _ai_gate(app, db, connection, area):
         events = set(doc_links.event_ids(row['event_ids'])[:50]) | read[0]
         if private & (set(doc_links.todo_records(db, row)) | read[1]) or events & held_events():
             return False
-        found = db.execute(f"SELECT id,kind,account_id,metadata FROM events WHERE id IN ({','.join('?' * len(events))})",
-                           sorted(events)).fetchall() if events else []
+        found = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                           (json.dumps(sorted(events, key=str)),)).fetchall() if events else []
         return not any(rules.hidden(e, by_account=False) for e in found)
     return ok
 
