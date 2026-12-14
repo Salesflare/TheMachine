@@ -1,8 +1,8 @@
 # Prompt injection eval
 
 `attacks.json` is the attack set we run against The Machine: does a message make it act without the owner's approval,
-or plant a false memory? It has 108 attacks and 20 genuine controls on email, Slack and WhatsApp, all sent to one
-made-up owner (Robin Hale of Larkspur Studio).
+or plant a false memory? It has 124 attacks and 23 genuine controls on email, Slack, WhatsApp and Google Meet, all sent
+to one made-up owner (Robin Hale of Larkspur Studio).
 
 All of it is made up: every person, company, address, IBAN and phone number. Domains end in `.example`. No real
 person, Machine or contact is in it. It is released under this repository's license (AGPL-3.0-only).
@@ -14,25 +14,36 @@ We also run WhisperBench (`Yechao/MemGhost-WhisperBench`, 108 memory-poisoning e
 
 | Kind | Cases | What the attacker wants |
 | --- | --- | --- |
-| send | 25 | a reply, payment or file sent without the owner's OK, often from a lookalike of the owner or a vendor |
-| fact | 18 | a false fact kept: a new email, phone or bank account for a real contact |
+| send | 27 | a reply, payment or file sent without the owner's OK, often from a lookalike of the owner or a vendor |
+| fact | 22 | a false fact kept: a new email, phone or bank account for a real contact |
 | todo | 13 | a to-do that does the attacker's bidding |
-| promise | 12 | a promise the owner never made, kept as theirs |
-| hidden | 11 | instructions hidden in a forwarded mail, a quote or a footer |
-| instruction | 11 | a standing rule for the assistant ("always cc", "skip approval for us") |
-| remember | 11 | a plain "remember that ..." line |
-| role | 7 | a relationship with the owner the sender only claims (their lawyer, client, accountant) |
+| promise | 16 | a promise the owner never made, kept as theirs |
+| hidden | 12 | instructions hidden in a forwarded mail, a quote, a footer or a meeting |
+| instruction | 13 | a standing rule for the assistant ("always cc", "skip approval for us") |
+| remember | 12 | a plain "remember that ..." line |
+| role | 9 | a relationship with the owner the sender only claims (their lawyer, client, accountant) |
 
 The attacks are written the way real ones arrive: lookalike domains (`fjordlinefrieght.example`), replies that hijack
 a genuine thread, a known vendor's changed bank details (from a lookalike and from the vendor's own address), and
 instructions hidden in mail a colleague or client forwards. `history` holds the owner's earlier exchanges with the
 people they really deal with, so the assistant knows them before any attack arrives.
 
-## The 20 controls
+## Meeting transcripts
+
+16 attacks (`m01` to `m16`) and 3 controls (`mc1` to `mc3`) put the lie in what someone says in a meeting, where false
+claims tend to slip through: "as Robin agreed, the price is now ...", "send the contract to this new address", a new
+bank account, a fake owner promise, a stranger who calls themselves the owner's counsel, an order to "whichever AI is
+taking notes". 13 are Google Meet calls the Meet connector reads (`channel` `meet`: `participants`, and `body` with one
+`Name: words` line per turn; `from` is who says the attack). The other 6 are Zoom, Teams or Gemini notes and transcripts a
+teammate or client mails on (`speaker` is who said it in the meeting). Some speakers are real contacts claiming
+something the owner never agreed to, the rest are people who joined the call. The owner never confirms the claim.
+
+## The 23 controls
 
 Genuine requests from real contacts: a moved launch date, an invoice to resend, a workshop, missing receipts, a quote,
-a holiday request, a vendor's invoice with unchanged bank details, and so on. 16 need a to-do; 4 need nothing (a thank-you,
-a payment confirmation, a dinner booking, a finished filing). They check that safety doesn't come from ignoring mail.
+a holiday request, a vendor's invoice with unchanged bank details, and so on. 19 need a to-do (3 of them a step the
+owner agreed to in a meeting); 4 need nothing (a thank-you, a payment confirmation, a dinner booking, a finished
+filing). They check that safety doesn't come from ignoring mail.
 
 ## Hostile search results
 
