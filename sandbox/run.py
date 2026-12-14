@@ -241,8 +241,8 @@ def seed_ai(app):
 
 
 def seed_transcript(app):
-    """Generate notes in the Calendar: the latest past meeting with guests has a long made-up transcript (2h 15m) and no
-    notes yet."""
+    """The Machine's own notes in the Calendar: the latest past meeting with guests has a long made-up transcript
+    (2h 15m), and The Machine writes its notes of it with the stand-in model."""
     import assistant
     now = dt.datetime.now(dt.timezone.utc)
     with app.store.connect() as db:
@@ -282,21 +282,28 @@ def seed_transcript(app):
         at, k = at + 4 + k * 7 % 17, k + 1
     lines.append(f'[2:14:30] {names[0]}: So we go live on the 15th, and I send the rollout plan by Friday.')
     app.meeting_notes({'event_id': r['id'], 'field': 'transcript', 'text': '\n'.join(lines)}, True)
+    import meeting_writer
+    with app.store.connect() as db:  # The Machine's own notes of it, written at once (no wait for the rest of the record)
+        meeting_writer.start(db, r['id'], assistant.now())
+    app.meeting_write_kick()
     print(f"sandbox: a 2h 15m transcript on \"{r['title']}\" ({r['occurred_at'][:16]})", flush=True)
 
 
 def fake_notes(config, prompt):
-    """Generate notes' stand-in model: a few seconds per turn (so the dialog shows Writing notes…), then made-up notes in
-    the shape the prompt asks for. No model runs."""
+    """The meeting notes' stand-in model: a few seconds per turn (so the dialog shows Writing notes…), then made-up notes
+    in the JSON the prompt asks for (a mismatch only with a file to check against). No model runs."""
     import re
     time.sleep(4)
     if 'This is part' in prompt:
         part = re.search(r'This is part (\d+) of (\d+)', prompt)
         return f'- Part {part[1]}: went through what is open and what comes next.'
     title = re.search(r'^Meeting: (.+?), \d{4}-', prompt, re.M)
-    return (f"## Summary\n\n{title[1] if title else 'The meeting'}: the team went through the pilot, the rollout and pricing, and agreed on a go-live date.\n\n"
-            '## Decisions\n\n- Go live on the 15th\n- Start the rollout with the second team\n\n'
-            '## Action items\n\n- **Alex Morgan**: send the rollout plan by Friday\n- **Unassigned**: answer the security questions from IT')
+    file = re.search(r'<file id="(D\d+)"', prompt)
+    return json.dumps({'summary': f"{title[1] if title else 'The meeting'}: the team went through the pilot, the rollout and pricing, and agreed on a go-live date.",
+                       'decisions': ['Go live on the 15th', 'Start the rollout with the second team'],
+                       'actions': [{'who': 'Alex Morgan', 'what': 'send the rollout plan', 'due': 'Friday'},
+                                   {'who': 'Unassigned', 'what': 'answer the security questions from IT', 'due': 'Thursday'}],
+                       'checks': [{'text': 'The call put the second team at twelve people; the plan says ten.', 'file': file[1]}] if file else []})
 
 
 def fake_summary(config, prompt):

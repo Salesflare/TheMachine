@@ -1,6 +1,6 @@
 """The Calendar's actions, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
-New event and edit (calendar_write), a meeting's notes (meeting_notes) and Generate notes (meeting_notes_write). The
+New event and edit (calendar_write), a meeting's notes (meeting_notes) and Try again on The Machine's own notes (meeting_notes_write). The
 methods they call (calendar_write, meeting_notes, meeting_write and its worker) stay in assistant.py for now: they use
 the hours, model and source helpers (now, local_tz, has_model, gog_read, ...), which move out of assistant.py first.
 
@@ -49,7 +49,7 @@ class CalendarApp:
         return self.meeting_notes(args, owner_dashboard)
 
     def meeting_notes_write_action(self, name, args, owner_dashboard):
-        # Generate notes on a meeting in the Calendar (meeting_writer.py)
+        # Try again on a meeting in the Calendar whose notes The Machine couldn't write (meeting_writer.py)
         if not owner_dashboard:
             raise OwnerError('Only the owner asks for notes to be written, in the Calendar')
         return self.meeting_write(args)

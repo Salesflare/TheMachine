@@ -1777,7 +1777,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
         for r in db.execute("SELECT n.id,n.occurred_at,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "
-                            "AND ((n.kind='meeting.notes' AND n.source_id='notes:' || m.id) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
+                            "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
                             "AND n.deleted=0", (json.dumps(cal),)):
             add(r['id'], r['occurred_at'], r['kind'])
     ids = list(signals)
