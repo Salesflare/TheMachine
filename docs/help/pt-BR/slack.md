@@ -1,48 +1,48 @@
 ---
 title: Slack
 area: connections
-summary: Leia as conversas do Slack de que você participa e envie mensagens como você pela Caixa de entrada.
+summary: Leia as conversas do Slack das quais você participa e envie mensagens como você pela Caixa de entrada.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, slack_api.py
 site: Connect, Remove
-translated: 4d32dda44775365b
+translated: 5bf3b07b04dc9495
 ---
-## O que ela lê
+## O que a integração lê
 
-As conversas de que você participa: canais, canais privados, mensagens diretas e mensagens em grupo. Ao conectar, ela lê as mensagens dos últimos 7 dias e, depois, todas as novas. Ela nunca entra em um canal nem abre uma conversa por conta própria. Um canal sem movimento é lido mais ou menos uma vez por dia. Quando uma tarefa precisa das mensagens mais recentes, The Machine lê o canal na hora.
+As conversas das quais você participa: canais, canais privados, mensagens diretas e mensagens em grupo. Ao conectar, ela lê as mensagens dos últimos 7 dias e, depois, todas as novas mensagens. Ela nunca entra em um canal nem abre uma conversa por conta própria. Um canal sem atividade é lido cerca de uma vez por dia. Quando uma tarefa precisa das mensagens mais recentes, a The Machine as lê na hora.
 
-As mensagens mais antigas, de até cerca de um ano, chegam depois como [histórico](history.md), aos poucos.
+Mais tarde, cerca de um ano de mensagens antigas é importado aos poucos como [histórico](history.md).
 
-As pessoas aparecem pelo nome, e os apps, pelo nome deles, nunca por um ID do Slack. Quem não tiver mais uma conta do Slack aparece como ex-usuário do Slack.
+As pessoas aparecem pelo nome e os apps, pelo nome deles, nunca por um ID do Slack. Se a conta de alguém no Slack foi excluída, essa pessoa aparece como ex-usuária do Slack.
 
-## O que ela pode enviar
+## O que a integração pode enviar
 
-Na [Caixa de entrada](people.md#reply-from-the-timeline), abra um canal do Slack ou uma mensagem direta em grupo e escreva na caixa na parte inferior. Para responder a uma mensagem específica, passe o cursor sobre ela e escolha **Responder na conversa**. No celular, toque na mensagem. A mensagem que você está respondendo fica contornada. Se você responder a uma mensagem que já está em uma conversa, sua resposta continua nela. Selecione **×** para voltar ao canal.
+Na [Caixa de entrada](people.md#reply-from-the-timeline), abra um canal do Slack ou uma mensagem direta em grupo e digite na caixa na parte de baixo. Para responder a uma mensagem específica, passe o cursor sobre ela e escolha **Responder na conversa**, ou toque na mensagem pelo celular. A mensagem que você está respondendo fica contornada. Uma resposta a uma mensagem que já está em uma thread continua nessa thread. Selecione **×** para voltar ao canal.
 
-Nada é enviado até você pressionar **Enviar**. Enter adiciona uma nova linha. Digitar `@name` não notifica ninguém. Digitar `@channel`, `@here` ou `@everyone` exibe um aviso antes do envio. Se sua conexão não puder publicar mensagens ou se você não fizer mais parte da conversa, ela ficará somente para leitura.
+Nada é enviado até você pressionar **Enviar**. Enter adiciona uma nova linha. Digitar `@name` não notifica ninguém. Ao digitar `@channel`, `@here` ou `@everyone`, um aviso aparece antes do envio. Se sua conexão não puder publicar ou se você não participar mais da conversa, ela será somente leitura.
 
-Uma tarefa ainda pode criar um rascunho de mensagem direta para uma pessoa. A resposta à mensagem do Slack que deu origem à tarefa vai na conversa dessa mensagem. O rascunho mostra **Na thread** e aguarda sua aprovação.
+Uma tarefa ainda pode criar um rascunho de mensagem direta para uma pessoa. A resposta à mensagem do Slack que deu origem à tarefa vai para a thread dessa mensagem. O rascunho mostra **Na thread** e aguarda sua aprovação.
 
-As reações do Slack aparecem na mensagem. Com o recurso Entrar com Slack, você pode adicionar ou remover sua própria reação pelo painel. Ela só é enviada quando você a seleciona. Uma conexão feita antes da inclusão das reações não tem botão para reagir. O cartão do Slack mostra **Reconectar para adicionar reações**. Reconecte quando quiser usar as reações. Não é possível enviar reações pelo Slack conectado com uma chave de API do Maton.
+As reações do Slack aparecem na mensagem. Com **Entrar com Slack**, você pode adicionar ou remover suas próprias reações pelo painel. Elas só são enviadas quando você clica nelas. Se você entrou antes da adição das reações, não verá o botão de reação. O cartão do Slack mostra **Conecte-se novamente para adicionar reações**. Conecte-se novamente quando quiser usar as reações. A leitura do Slack por uma chave de API da Maton não permite enviar reações.
 
-## O que ela mantém
+## O que a integração armazena
 
-O que ela lê fica na sua Machine até você apagar o conteúdo ou a Machine. O serviço de hospedagem não mantém cópias das suas mensagens nem dados de acesso ao Slack, e nenhum modelo de IA é treinado com as suas mensagens do Slack. The Machine usa IA, que pode cometer erros. Por isso, você vê cada mensagem antes de ela ser enviada.
+O que ela lê fica na sua Machine até você apagar o conteúdo ou a Machine. O serviço de hospedagem não guarda cópias das suas mensagens nem dados de acesso ao Slack, e nenhum modelo de IA é treinado com seus dados do Slack. A The Machine usa IA, que pode cometer erros. Por isso, você vê cada mensagem antes de ela ser enviada.
 
-Quando uma mensagem chega, o Slack informa ao serviço de hospedagem qual conversa tem novidades. O serviço encaminha essa informação, e nada mais, para sua Machine e não armazena nada.
+Quando uma mensagem chega, o Slack informa ao serviço de hospedagem qual conversa tem novidades. O serviço repassa essa informação à sua Machine e não armazena nada.
 
-## Conectar
+## Conectar a integração
 
-1. Acesse **Conexões**, **Chat**, **Slack** e, em seguida, **Entrar com Slack**. Depois, autorize o acesso no Slack. Se estiver usando seu próprio computador, primeiro emparelhe-o com sua conta em themachine.computer.
-2. As mensagens novas e diretas chegam primeiro: uma conversa com uma mensagem nova é lida em seguida, geralmente em poucos minutos. O Slack permite que os apps leiam cerca de uma conversa por minuto, então as mensagens mais antigas chegam ao longo de algumas horas.
+1. Acesse **Conexões**, **Chat**, **Slack** e **Entrar com Slack**, depois autorize a integração no Slack. Se estiver usando seu próprio computador, primeiro vincule sua Machine à sua conta em themachine.computer.
+2. As novas mensagens e as mensagens diretas chegam primeiro: uma conversa com uma nova mensagem é lida em seguida, geralmente em poucos minutos. O Slack permite que os apps leiam cerca de uma conversa por minuto, então as mensagens mais antigas chegam ao longo de algumas horas.
 
-Ou use uma chave de API do Maton: entre em maton.ai, conecte o Slack por lá e copie sua chave de API do Maton em Início. Depois, abra **Ou use uma chave de API do Maton** na seção do Slack e cole a chave, ou execute `assistant connect slack` no seu próprio computador. Uma conexão do Slack pelo Maton continua funcionando normalmente.
+Uma conexão existente da Maton continua funcionando. Abra-a em **Conexões** e depois em **Chat**, e pressione **Entrar com Slack**. Entre com o mesmo usuário do Slack e no mesmo espaço de trabalho para manter seu histórico e suas configurações.
 
-## Remover
+## Remover a integração
 
-- No painel: acesse **Conexões**, abra o Slack, selecione **Detalhes** e depois **Desconectar**. O conteúdo que já chegou continua na sua Machine.
-- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado do Slack na página de configuração.
+- No painel: acesse **Conexões**, abra o Slack, selecione **Detalhes** e depois **Desconectar**. O conteúdo que já foi importado continua na sua Machine.
+- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado da integração na página de configuração.
 
-## Desinstalar no Slack
+## Desinstalar pelo Slack
 
-Se você entrou com o Slack, abra a página Gerenciar apps do seu workspace no Slack e remova The Machine. Ela para de ler na hora e pede que você entre novamente. O conteúdo que já chegou continua na sua Machine. Se você conectou pelo Maton, remova a conexão com o Slack no Maton e exclua a chave de API do Maton que você forneceu. Um administrador do Slack também pode remover qualquer um dos apps do workspace, em Gerenciar apps.
+Se você entrou com o Slack, abra a página de gerenciamento de apps do seu espaço de trabalho no Slack e remova a The Machine. A integração para de ler na hora e pede que você entre novamente. O conteúdo que já foi importado continua na sua Machine. Se estiver usando a Maton, remova a conexão do Slack na Maton e exclua a chave de API da Maton que você forneceu. Um administrador do Slack também pode remover qualquer um dos apps do espaço de trabalho pela seção de gerenciamento de apps.
