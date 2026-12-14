@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 
 from connectors import docs
+import doc_pages
 import google_files
 import mail_grants
 import sources
@@ -169,6 +170,17 @@ class Sheets(Base):
         with patch.object(google_files, 'MAX_ANSWER', 20), self.assertRaises(sources.SourceError) as raised:
             self.sheet()
         self.assertEqual(raised.exception.category, 'docs_file_too_large')
+
+    def test_a_broker_404_for_a_sheet_is_not_a_file_refusal(self):
+        def refuse_token(request, timeout=None):
+            if request.data and json.loads(request.data).get('scope'):
+                raise urllib.error.HTTPError(request.full_url, 404, 'Not found', {}, io.BytesIO(b'Not found'))
+            return self.fake.respond(request, timeout=timeout)
+
+        with patch('urllib.request.urlopen', side_effect=refuse_token), self.assertRaises(sources.SourceError) as caught:
+            self.sheet()
+        self.assertEqual(caught.exception.category, 'docs_google_broker')
+        self.assertFalse(doc_pages.refused(caught.exception))
 
     def test_without_the_scope_nothing_is_asked_of_google(self):
         self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE, google_files.SCOPE['slides']}

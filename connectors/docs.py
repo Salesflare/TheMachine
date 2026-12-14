@@ -289,7 +289,9 @@ class Google:
         try:
             doc = self.call('docs.documents.get', {'documentId': file_id}, scope=self.docs_scope())
         except self.helpers.SourceError as error:
-            category = {400: 'docs_text_unsupported', 404: 'docs_gone', 410: 'docs_gone'}.get(error.status)
+            category = 'docs_text_unsupported' if error.status == 400 else None
+            if error.status in doc_pages.GONE and doc_pages.refused(error):
+                category = 'docs_gone'
             if error.status == 403 and error.category != 'docs_not_connected':  # a quota's 403 is a 429 already (call)
                 reason = str(getattr(error, 'reason', None) or '')
                 category = None if reason in ('SERVICE_DISABLED', 'accessNotConfigured') or 'SCOPE' in reason else 'docs_no_access'
