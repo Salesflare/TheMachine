@@ -67,7 +67,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[390,844],[1440,900]])for(const colorScheme of ['light','dark']){
   const mobile=width===390,context=await browser.newContext({viewport:{width,height},colorScheme,
-   isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce'}),page=await context.newPage();
+   isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce',deviceScaleFactor:Number(process.env.SHOT_SCALE)||1}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   page.on('pageerror',err=>errors.push(err.message));
   const tag=`${width}-${colorScheme}`,shot=async name=>{if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:join(shots,`${name}-${tag}.png`)})}};
@@ -89,6 +89,11 @@ try{
   assert.deepEqual(await dialog.locator('.lsq-step [name=when]').evaluateAll(es=>es.map(e=>e.value)),['connected','not-connected','always']);
   assert.equal(await dialog.locator('[data-count]').textContent(),text('{} / {}','Hi Maximiliana, good to meet you at the meetup. Happy to connect!'.length,200));
   assert.ok(await inside(page,'#lsq-dialog .lsq-step select, #lsq-dialog .lsq-step input, #lsq-dialog .lsq-step textarea'),`${tag}: the steps fit the dialog`);
+  // every option of a step's selects reads whole, not cut off (the arrow sits in the right padding)
+  const cut=await dialog.locator('.lsq-step select').evaluateAll(es=>{const c=document.createElement('canvas').getContext('2d');
+   return es.flatMap(e=>{const st=getComputedStyle(e);c.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;const room=e.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight);
+    return [...e.options].filter(o=>c.measureText(o.text).width>room).map(o=>o.text)})});
+  assert.deepEqual(cut,[],`${tag}: the step options fit their selects`);
   await dialog.getByText(text('Add people with your API key (Zapier, Make or your own script)')).waitFor();
   await shot('editor');
   await dialog.locator('.lsq-step').nth(2).scrollIntoViewIfNeeded();await shot('editor-steps');

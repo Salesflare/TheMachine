@@ -4,8 +4,8 @@
 // people; Save keeps them, Approve and turn on saves and approves exactly that revision. A change to the steps or keys
 // pauses a running sequence until approved again (linkedin_sequences.save). Its people: connections-li-seq-people.js.
 let lsqCur=null;
-const LSQ_TYPES=[['message','Message'],['invite','Connection request']];
-const LSQ_WHEN=[['always','Always'],['connected','Only if connected'],['not-connected','Only if not connected']];
+const LSQ_TYPES=[['message','Message'],['invite','Invite']];
+const LSQ_WHEN=[['always','Anyone'],['connected','If connected'],['not-connected','If not connected']];
 const LSQ_FROM=[['previous','after the previous step'],['accept','after they accept']];
 const LSQ_UNITS=[['minutes','minutes'],['hours','hours'],['days','days']];
 const LSQ_LONG={first_name:'Maximiliana',name:'Maximiliana Oppenheimer-Llewellyn',company:'Northwind Consolidated'};  // long values, for the note's length
