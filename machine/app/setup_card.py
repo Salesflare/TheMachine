@@ -80,7 +80,8 @@ def phone_app_nudge(store):
 # order, each ticked once done and closed for good with its ×, the whole to-do with its own ×. What the Machine knows
 # about each step is here; what only a device knows (its notifications, the app installed there) the dashboard works
 # out itself. Closed rows are kept on the Machine (milestones 'setup:<step>'), so every device agrees.
-SETUP_STEPS = ('calendar', 'memory', 'phone', 'desktop', 'push', 'whatsapp', 'install', 'account', 'connect')
+# 'mail': the card's first step without mail (put away for good with its ×, as 'calendar' is without a calendar)
+SETUP_STEPS = ('mail', 'calendar', 'memory','phone', 'desktop', 'push', 'whatsapp', 'install', 'account', 'connect')
 
 
 SETUP_STEP_RE = re.compile(r'(?:' + '|'.join(SETUP_STEPS) + r'|card|hint-[a-z0-9-]{1,40})')
@@ -111,6 +112,19 @@ def setup_card(store, config):
             'mail_accounts': len(mail), 'add': 'microsoft' if 'outlook' in mail and 'gmail' not in mail else 'google',
             'more': any(s and s not in SETUP_BASIC for s in services), 'memory': memory,
             'since': at.get('first_card_shown') or at.get('tracking_since') or None}
+
+
+def setup_missing(store, config):
+    """What the Machine still lacks to make its to-dos, as the setup to-do's first step says it: ('mail', 'calendar'),
+    one of them, or () once both are connected or the owner put that step away for good (its ×). For a connected
+    AI's instructions (ai_access.missing_line)."""
+    try:
+        card = setup_card(store, config)
+    except sqlite3.Error:
+        return ()
+    closed = set(card['dismissed'])
+    return tuple(step for step, done in (('mail', card['mail_accounts'] > 0), ('calendar', card['calendar']))
+                 if not done and step not in closed)
 
 
 def setup_dismiss(store, config, step):

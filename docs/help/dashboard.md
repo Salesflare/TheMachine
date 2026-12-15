@@ -37,6 +37,8 @@ On a phone, a dialog like **Send this email?** fills the screen, with its button
 
 ## Get more out of it
 
+Without mail or a calendar, The Machine can't make its to-dos, so that comes first. The top of To-dos says what is missing: **Connect your mail and calendar to get your first to-dos.**, the same for mail alone, or **Connect your calendar** once mail is in. Its buttons go straight to the right sign-in. If you'd rather work without it, its × puts it away for good on every device. **Connections** still has it any time.
+
 A small to-do at the top of To-dos lists what makes The Machine more useful: the phone app, the desktop app, notifications, WhatsApp, another account and more connections. Each row has one button for that step, and leaves the list once done, so the to-do shows only what is left. It shows up to five rows, open steps first, so a tool your mail suggests, like GitHub, gets a row once earlier steps are done.
 
 Rows show only where they make sense. On a computer without the desktop app, like a Chromebook, it offers to install the dashboard from the browser instead. The × on a row closes it on every device. The × at the top closes the whole to-do.

@@ -47,7 +47,12 @@ function headBlocks(){
   return seen};
  const next=stop?.getBoundingClientRect().top;
  return {title:!!document.querySelector('#page-head .page-title')?.getClientRects().length,edge,width:box.width,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,first:next,line:document.querySelector('#head-line')?.getBoundingClientRect().toJSON(),
-  blocks:out.map(([name,e,last])=>{const b=e.getBoundingClientRect(),w=words(e),top=Math.min(...w.map(x=>x.y)),lead=w.filter(x=>x.y<top+6).sort((a,c)=>a.x-c.x)[0];
+  // a line led by an icon (the setup card's rows) starts where the icon's strokes do, not its box: shapes' rects leave the stroke's half out.
+  // Folded to one line, its icon stands in the arrows' gutter and its words on the edge, like the sections' heads
+  blocks:out.map(([name,e,last])=>{const b=e.getBoundingClientRect(),w=words(e),top=Math.min(...w.map(x=>x.y)),
+   icons=[...e.querySelectorAll('.setup-row svg.setup-ic')].filter(on).filter(i=>{const q=i.getBoundingClientRect();return q.top<top+20&&q.bottom>top}).map(i=>({t:'(icon)',
+    x:Math.min(...[...i.children].map(c=>c.getBoundingClientRect().left))-parseFloat(getComputedStyle(i).strokeWidth)/2*i.getBoundingClientRect().width/24-box.left})),
+   lead=[...w.filter(x=>x.y<top+6),...icons].sort((a,c)=>a.x-c.x)[0];
    return {name,top:b.top,bottom:(last||e).getBoundingClientRect().bottom,left:b.left-box.left,right:b.right-box.left,lead:lead?+lead.x.toFixed(1):null,says:lead?.t,wide:Math.max(0,...w.map(x=>x.r-box.left)),sizes:[...new Set(w.map(x=>x.size))].sort((a,c)=>a-c)}})}}
 
 // In the page: every notice over the list, with its dot, its box and where what it offers sits
@@ -104,7 +109,7 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
   m.blocks.forEach((b,i)=>{
    // the row of names: its chips stand on the cards' own edge, like any box; opened, its one line on the words' edge
    if(CHIPS.has(b.name)&&!/all shown/.test(name)){if(Math.abs(b.left)>.5)bad(`${b.name} starts at ${b.left}, not on the cards' edge`)}
-   else if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge)>1.5)bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);
+   else if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge)>(b.name==='setup-card'?1:1.5))bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);
    if(b.wide>m.width+.5||b.right>m.width+.5||b.left<-.5)bad(`${b.name} runs past the list (${b.left} to ${Math.max(b.wide,b.right).toFixed(1)} of ${m.width})`);
    const odd=b.sizes.filter(x=>!SIZES[kind].includes(x));if(odd.length&&!CARD.has(b.name))bad(`${b.name} uses ${odd.join(', ')}px`);
    const p=m.blocks[i-1],gap=p&&b.top-p.bottom;if(p&&b.name!=='panel'&&!(['fixed-notice','needs-you'].includes(b.name)&&p.top<m.blocks.find(x=>x.name==='head')?.top)&&(gap<7.5||gap>40))bad(`${gap.toFixed(1)}px between ${p.name} and ${b.name}`)});

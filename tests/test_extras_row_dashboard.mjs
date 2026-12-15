@@ -77,8 +77,9 @@ try{
   assert.equal(await page.locator('.xr-row').isVisible(),false);
   await page.goBack();await page.waitForFunction(()=>!document.body.classList.contains('chat-open'));await page.locator('.xr-row').waitFor();
   assert.deepEqual((await look(page)).shown,[]);
-  // first mailbox first: that card never folds
-  assert.ok(await page.evaluate(()=>{const e=document.querySelector('#setup-card');e.classList.add('mail-first');xrSync();const on=e.getClientRects().length>0;e.classList.remove('mail-first');xrSync();return on||document.querySelector('#inbox').dataset.extras}),`${width}`);
+  // the first step (connect mail, or the calendar alone) never folds, with the row there
+  for(const [connectors,says] of [[[],'sf-mail'],[base().connectors,'sf-one']]){await open({...E,setup_card:{...E.setup_card,calendar:false,dismissed:[]},connectors});await page.locator('.xr-row').waitFor();m=await look(page);
+   assert.ok(await page.locator('#setup-card.'+says).isVisible(),`${width}: ${says} stays in sight`);assert.ok(!m.row.includes('setup')&&m.row.at(-1)==='all',`${width}: ${says} has no name in the row`)}
   await context.close()}
  // Every kind at once, in long words and on narrow phones: two lines at most (one on a computer when they fit), All at
  // the right end of the last, and the chips one height, on one baseline, 6px apart, inside the list. SHOTS=<folder>

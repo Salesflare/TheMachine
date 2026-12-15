@@ -88,7 +88,8 @@ test grant and its Activity in a disposable snapshot and leaves the input databa
 ### On this computer
 
 `assistant open` opens the dashboard at `http://127.0.0.1:8787` (the service's `port`) in a browser on the computer The
-Machine runs on, without Tailscale (`machine/web/local_sign_in.py`). Self-hosted Machines only.
+Machine runs on, without Tailscale (`machine/web/local_sign_in.py`). Self-hosted Machines only. A first guided
+install ends with it (`assistant open --if-browser`, which does nothing on a computer without a browser, such as a server).
 
 - **The link** works once, for 2 minutes. The CLI gets it from the service with the service's own token. Its secret comes
   after the `#`, so no request or log has it. Where the service can't tell which account a connection comes from (macOS, WSL),

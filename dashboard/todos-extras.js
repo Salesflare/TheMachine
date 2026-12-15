@@ -19,7 +19,7 @@ const XR_MAX=3,xrSvg=d=>raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</s
 const XR_KINDS=[
  ['kept','#suggestions>div>p>[data-kept-go]','<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7.5 8 6 8-6"/>',e=>t(['{} unsent email','{} unsent emails'],e.children.length)],
  ['nudge','#device-nudge:not([hidden])','<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',()=>t('Notifications')],
- ['setup','#setup-card:not([hidden],.mail-first,.sk-setup)','<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/>',()=>{const shut=new Set(state.setup_card?.dismissed||[]);
+ ['setup','#setup-card:not([hidden],[class*=sf-],.sk-setup)','<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/>',()=>{const shut=new Set(state.setup_card?.dismissed||[]);
   return t(['{} step left','{} steps left'],setupRows(true).filter(r=>!r.done&&!shut.has(r.id)).slice(0,SETUP_MAX).length)}],
  ['milestone','#suggestions>#milestone','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',()=>t('{} done',(+state.done_milestone?.count||0).toLocaleString(DL))],
  ['offer','#suggestions>.repeat-offer','<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>',()=>state.recurring_offer?t('Repeat'):state.routine_offer?.key==='spam'?t('Spam cleanup'):t('Newsletter cleanup')],

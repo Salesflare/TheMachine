@@ -154,8 +154,10 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(self.step(TUESDAY)['step'], self.key(sid, 0))
         self.assertEqual(self.sends()[0][:5], ('send', '--profile', 'cy-example', '--text', 'Hi Cy, good to be in touch.'))
         self.assertEqual(self.people(sid)['cy-example']['state'], 'done')  # a connection never gets the invite or the thanks
+        self.assertEqual(self.people(sid)['cy-example']['skipped'], [{'step_no': 2, 'why': 'connected'}])  # People says so, never as sent
         later = TUESDAY + dt.timedelta(hours=1)
         self.assertEqual(self.step(later).get('skipped'), di)  # Di isn't connected: no message, on to the invite
+        self.assertEqual(self.people(sid)['di-example']['skipped'], [{'step_no': 1, 'why': 'not-connected'}])
         self.assertEqual(self.step(later)['invited'], di)
         self.assertEqual(self.sends()[1][:5], ('invite', '--profile', 'di-example', '--note', 'Hi Di, would like to connect.'))
         accepted = TUESDAY + dt.timedelta(hours=1, minutes=40)
@@ -164,6 +166,107 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(len(thanked), 1)
         self.assertLess(thanked[0] - accepted, dt.timedelta(hours=1))
         self.assertEqual(self.sends()[2][4], 'Thanks, Di!')
+        self.assertEqual(self.people(sid)['di-example']['state'], 'done')
+
+    # ---- Message or invite: a message if connected and an invite with the same text if not, shown as one step
+
+    def test_a_message_if_connected_and_the_same_invite_show_as_one_step_and_save_back_unchanged(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks!'])
+        with self.store.connect() as db:
+            stored = seq.get(db, sid)
+            shown = seq.detail(db, sid)['steps']
+            self.assertEqual([x['type'] for x in shown], ['either', 'message'])
+            self.assertEqual((shown[0]['key'], shown[0]['pair']), (stored['steps'][0]['key'], stored['steps'][1]['key']))
+            again = seq.save(db, sid, {'steps': shown}, TUESDAY.isoformat())  # the editor saved as it was shown
+            self.assertEqual((again['steps'], again['revision'], again['state']), (stored['steps'], stored['revision'], 'on'))  # no new approval
+            changed = seq.save(db, sid, {'steps': [{**shown[0], 'text': 'Hello {first_name}.'}, shown[1]]}, TUESDAY.isoformat())
+            self.assertEqual([x['key'] for x in changed['steps']], [x['key'] for x in stored['steps']])  # both keep their keys
+            self.assertEqual([(x['type'], x['when'], x['text']) for x in changed['steps'][:2]],
+                             [('message', 'connected', 'Hello {first_name}.'), ('invite', 'not-connected', 'Hello {first_name}.')])
+            self.assertEqual(changed['state'], 'paused')
+            self.assertEqual(seq.problem({**changed, 'steps': [{**x, 'text': 'x' * 201} if i < 2 else x for i, x in enumerate(changed['steps'])]}).field,
+                             'step:0:text')  # the invite note's room, said at the one step shown
+        other = self.make('connect', ['Hi.', 'Want to connect?', 'Thanks!'])
+        with self.store.connect() as db:
+            self.assertEqual([x['type'] for x in seq.detail(db, other)['steps']], ['message', 'invite', 'message'])  # different texts: two steps
+
+    def test_someone_waiting_for_an_accept_goes_on_as_before_once_the_step_shows_joined(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks, {first_name}!'], **{'di-example': ('Di Example', None)})
+        self.step(TUESDAY)  # not connected: the message skips
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=5))['invited'], self.people(sid)['di-example']['id'])
+        di = self.people(sid)['di-example']
+        self.assertEqual((di['step'], di['skipped']), ('accept', []))  # the message it skipped is the other half of the step: no news
+        self.assertEqual((di['step_no'], di['step_type']), (1, 'invite'))  # numbered as the editor shows it: one step, then the thanks
+        with self.store.connect() as db:
+            thanks = seq.get(db, sid)['steps'][2]['key']
+            db.execute('UPDATE linkedin_welcome_people SET step=? WHERE id=?', (thanks, di['id']))
+            self.assertEqual(seq.detail(db, sid)['people'][0]['step_no'], 2)
+            db.execute("UPDATE linkedin_welcome_people SET step='accept' WHERE id=?", (di['id'],))
+        with self.store.connect() as db:
+            before = seq.get(db, sid)
+            seq.save(db, sid, {'steps': seq.detail(db, sid)['steps']}, TUESDAY.isoformat())
+            self.assertEqual((seq.get(db, sid)['revision'], seq.get(db, sid)['state'], seq.get(db, sid)['approved']),
+                             (before['revision'], 'on', before['approved']))
+        self.assertEqual(self.people(sid)['di-example']['step'], 'accept')
+        accepted = TUESDAY + dt.timedelta(minutes=30)
+        self.reader.connected['di-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
+        self.run_minutes(TUESDAY + dt.timedelta(minutes=10), 180, every=2)
+        self.assertEqual(self.sent_texts(), ['Hi Di.', 'Thanks, Di!'])  # the invite once, the thanks once, no message
+        with self.store.connect() as db:  # Activity names what went, without step numbers that could differ from the editor's
+            lines = [' '.join(str(x[k]) for k in ('what', 'status', 'by', 'detail')) for x in seq.activity_lines(db, 10)]
+        self.assertTrue(lines and not any('Step' in x for x in lines), lines)
+        self.assertEqual(self.people(sid)['di-example']['state'], 'done')
+
+    def test_a_message_or_invite_made_an_invite_keeps_who_waits_for_an_accept(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks, {first_name}!'], **{'di-example': ('Di Example', None)})
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=5))
+        self.assertEqual(self.people(sid)['di-example']['step'], 'accept')
+        with self.store.connect() as db:
+            invite = seq.get(db, sid)['steps'][1]['key']
+            steps = seq.detail(db, sid)['steps']
+            seq.save(db, sid, {'steps': [{**steps[0], 'type': 'invite', 'when': 'always'}, steps[1]]}, TUESDAY.isoformat())
+            self.assertEqual([x['key'] for x in seq.get(db, sid)['steps']][0], invite)
+            seq.approve(db, sid, seq.get(db, sid)['revision'], TUESDAY.isoformat())
+        accepted = TUESDAY + dt.timedelta(minutes=30)
+        self.reader.connected['di-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
+        self.run_minutes(TUESDAY + dt.timedelta(minutes=10), 180, every=2)
+        self.assertEqual(self.sent_texts(), ['Hi Di.', 'Thanks, Di!'])  # the thanks still goes after the accept
+
+    def connects_while_waiting(self, graph):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks, {first_name}!'], **{'di-example': ('Di Example', None)})
+        self.step(TUESDAY)  # not connected: the message half is left out, the invite is next
+        self.assertEqual(self.people(sid)['di-example']['step'], self.key(sid, 1))
+        self.reader.profiles['di-example'] = person('di-example', 'Di Example', 'connected')
+        with patch.object(seq, 'connected_in_graph', return_value=graph):
+            self.run_minutes(TUESDAY + dt.timedelta(hours=1), 180, every=2)
+        sent = self.sends()
+        self.assertEqual([(c[0], c[c.index('--text') + 1]) for c in sent], [('send', 'Hi Di.')])
+        self.assertTrue(sent[0][sent[0].index('--send-id') + 1].endswith(f':{self.key(sid, 0)}:0'))
+        di = self.people(sid)['di-example']
+        self.assertEqual((di['state'], di['skipped']), ('done', []))
+
+    def test_connected_before_the_invite_comes_due_gets_the_text_as_a_message_once(self):
+        self.connects_while_waiting(graph=False)
+
+    def test_connected_before_the_invite_comes_due_as_the_graph_knows_too(self):
+        self.connects_while_waiting(graph=True)
+
+    def test_a_graph_that_is_behind_never_keeps_the_invite_from_going(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks!'], **{'di-example': ('Di Example', None)})
+        with patch.object(seq, 'connected_in_graph', return_value=True):  # LinkedIn says not connected: its answer counts
+            self.run_minutes(TUESDAY, 60, every=2)
+        self.assertEqual([c[0] for c in self.sends()], ['invite'])
+        self.assertEqual(self.people(sid)['di-example']['step'], 'accept')
+
+    def test_a_message_that_went_is_not_followed_by_its_invite_half(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks!'], **{'di-example': ('Di Example', 'connected')})
+        self.step(TUESDAY)
+        with self.store.connect() as db:  # LinkedIn named no conversation for it, so the invite half still comes due
+            db.execute("UPDATE linkedin_welcome_people SET conversation=NULL,state='waiting',step=?,due_at=? WHERE sequence=?",
+                       (seq.get(db, sid)['steps'][1]['key'], TUESDAY.isoformat(), sid))
+        self.run_minutes(TUESDAY + dt.timedelta(hours=1), 180, every=2)
+        self.assertEqual(self.sent_texts(), ['Hi Di.'])
         self.assertEqual(self.people(sid)['di-example']['state'], 'done')
 
     def test_already_invited_stops_it(self):
@@ -351,7 +454,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             self.step(TUESDAY + dt.timedelta(minutes=minutes))
         self.assertEqual(self.sent_texts(), ['Hi Samantha, shall we connect?'])
         sam = self.people(sid)['sam']
-        self.assertEqual((sam['state'], sam['step_type'], sam['name']), ('waiting', None, 'Samantha Brooks'))  # waits for the accept
+        self.assertEqual((sam['state'], sam['step_type'], sam['name']), ('waiting', 'invite', 'Samantha Brooks'))  # waits for the accept of the invite step
 
     def test_resumed_at_a_later_step_nothing_goes_twice(self):
         sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}, shall we connect?', 'Thanks.'])
@@ -402,6 +505,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             s = seq.get(db, sid)
             s = seq.save(db, sid, {'steps': [s['steps'][0], {**s['steps'][1], 'text': '{personal_line}'}]}, TUESDAY.isoformat())
             seq.approve(db, sid, s['revision'], TUESDAY.isoformat(), account='li')
+        self.assertTrue(self.people(sid)['sam']['needs_line'])  # People shows it right away, not only once the step comes due
         self.step(TUESDAY)
         self.assertEqual((self.sent_texts(), self.people(sid)['sam']['why']), ([], 'No personal line'))
 
@@ -503,8 +607,8 @@ class Dashboard(Base):
         self.app.config['linkedin_sequences'] = True
         self.assertEqual(self.act('linkedin_sequences_view')['limits'], seq.LIMITS)
         s = self.act('linkedin_sequence_create', name='Partners', preset='connect')
-        self.assertEqual([x['type'] for x in s['steps']], ['message', 'invite', 'message'])
-        steps = [{**x, 'text': t} for x, t in zip(s['steps'], ['Hi {first_name}.', 'Connect, {first_name}?', 'Thanks!'])]
+        self.assertEqual([x['type'] for x in s['steps']], ['either', 'message'])  # message if connected, else invite: one step
+        steps = [{**x, 'text': t} for x, t in zip(s['steps'], ['Hi {first_name}.', 'Thanks!'])]
         s = self.act('linkedin_sequence_save', id=s['id'], steps=steps, sources=[self.cid])
         with self.assertRaises(OwnerError):
             self.act('linkedin_sequence_save', id=s['id'], cap=21)  # above the account's 20 invites a day
@@ -567,6 +671,25 @@ class Dashboard(Base):
         error, said = self.tool('list_linkedin_sequences')
         self.assertEqual(said['sequences'], [{'name': 'Partners', 'on': True, 'people': {'waiting': 1, 'done': 0, 'stopped': 0}, 'you_may_add': True}])
         self.assertIn('kim-lee', [p['slug'] for p in self.act('linkedin_sequence_get', id=s['id'])['people']])
+
+    def test_a_key_made_from_the_sequence_can_be_ticked_and_add_people(self):
+        self.app.config['linkedin_sequences'] = True
+        s = self.act('linkedin_sequence_create', name='Partners', preset='existing')
+        with self.assertRaises(OwnerError):  # Settings' own action: the owner on the dashboard only
+            self.app.ai_dashboard_action('ai_key', {'name': 'Partners sequence', 'level': 'draft', 'area': 'both', 'expiry': '1y'}, False)
+        got = self.app.ai_dashboard_action('ai_key', {'name': 'Partners sequence', 'level': 'draft', 'area': 'both', 'expiry': '1y'}, True)
+        made = got['made']
+        self.assertEqual(next(c for c in got['connections'] if c['id'] == made['id'])['level'], 'draft')
+        self.assertIn({'id': made['id'], 'name': 'Partners sequence'}, self.act('linkedin_sequence_get', id=s['id'])['connections'])
+        s = self.act('linkedin_sequence_save', id=s['id'], steps=[{**x, 'text': 'Hello.'} for x in s['steps']], sources=[made['id']])
+        self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        status, _, reply = self.call(made['key'], params={'name': 'add_to_linkedin_sequence',
+                                                         'arguments': {'sequence': 'Partners', 'linkedin_url': 'https://www.linkedin.com/in/kim-lee/'}})
+        self.assertEqual(status, 200, reply)
+        self.assertFalse(reply['result']['isError'], reply)
+        self.assertEqual([p['slug'] for p in self.act('linkedin_sequence_get', id=s['id'])['people']], ['kim-lee'])
+        error, said = self.tool('list_linkedin_sequences')  # names and counts, no steps or step numbers to disagree with the editor
+        self.assertEqual(set(said['sequences'][0]), {'name', 'on', 'people', 'you_may_add'})
 
     def test_a_connected_ai_gives_a_personal_line(self):
         self.app.config['linkedin_sequences'] = True
