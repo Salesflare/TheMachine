@@ -311,6 +311,20 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             seq.stop_person(db, sid, sam['id'])
             seq.set_line(db, sid, sam['id'], 'Again.')  # stopped by the owner stays stopped
 
+    def test_people_come_in_the_order_they_need_a_look(self):
+        sid = self.make('connect', self.LINE)
+        with self.store.connect() as db:
+            for i in range(300):
+                seq.add(db, sid, f'P{i} Example', f'p{i}', 'owner', (TUESDAY + dt.timedelta(minutes=i)).isoformat(), line='Bees.')
+            for slug in ('late', 'later'):
+                seq.add(db, sid, 'Sam Rivera', slug, 'owner', (TUESDAY + dt.timedelta(days=1)).isoformat())
+            ids = {p['slug']: p['id'] for p in seq.people(db, sid, 400)}
+            db.execute("UPDATE linkedin_welcome_people SET step='accept',invited_step=?,due_at=? WHERE slug='p0'", (seq.get(db, sid)['steps'][1]['key'], TUESDAY.isoformat()))
+            for minutes, slug in ((1, 'p2'), (2, 'p1')):
+                seq.stop_person(db, sid, ids[slug], (TUESDAY + dt.timedelta(days=2, minutes=minutes)).isoformat())
+            got = [p['slug'] for p in seq.detail(db, sid)['people']]
+        self.assertEqual(got, ['late', 'later', *(f'p{i}' for i in range(3, 300)), 'p0', 'p1', 'p2'])
+
     def test_a_line_added_to_a_running_sequence_stops_who_has_none(self):
         sid = self.make('existing', ['Hi.', 'Bye.'], sam=('Sam Rivera', 'connected'))
         with self.store.connect() as db:
@@ -325,6 +339,13 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             with self.subTest(line=line), self.assertRaises(OwnerError) as said:
                 seq.clean_line(line)
             self.assertEqual(said.exception.field, 'line')
+        for line in ('See https://example.com', 'HTTP://x', 'at www.example.com', 'example.com/x', 'example.com/', 'x.example.co.uk?a=1', 'example.com:8080',
+                     'mailto:sam@example.com', 'sam@example.com', '10.0.0.1/x', 'ｅｘａｍｐｌｅ．ｃｏｍ/x', 'münchen.de/x', 'app://open'):
+            with self.subTest(line=line), self.assertRaises(OwnerError) as said:
+                seq.clean_line(line)
+            self.assertIn('link', str(said.exception))
+        for line in ('Loved your work at Booking.com!', 'monday.com: what a launch.', 'You run Node.js and/or Deno 24/7, i.e. always.', 'Great (monday.com).'):
+            self.assertEqual(seq.clean_line(line), line)
         self.assertEqual([seq.clean_line(x) for x in (None, ' ', ' 2 < 3  & ok ')], [None, None, '2 < 3 & ok'])
         sid = self.make('connect', self.LINE)
         fixed = len('Hi Sam,  Shall we connect?')
@@ -352,7 +373,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(got, [('sam', 'Sam Rivera', 'Acme', 'Bees; really, bees.'), ('kim', 'Kim Lee', '', None)])
         self.assertEqual(seq.parse_people('https://www.linkedin.com/in/sam/,Sam Rivera,Acme,more'), [('sam', 'Sam Rivera', 'Acme', None)])  # as before
         head = 'link,name,company,personal_line\nhttps://www.linkedin.com/in/sam/,Sam,Acme,'
-        for bad, said in (('Bees, really', 'Row 2 has more columns'), ('Hi {name}', 'Row 2: A personal line')):
+        for bad, said in (('Bees, really', 'Row 2 has more columns'), ('Hi {name}', 'Row 2: A personal line'), ('See example.com/x', 'Row 2: A personal line can’t have a link')):
             with self.subTest(bad=bad), self.assertRaises(OwnerError) as error:
                 seq.parse_people(head + bad)
             self.assertIn(said, str(error.exception))
@@ -498,6 +519,8 @@ class Dashboard(Base):
         kim = next(p for p in got['people'] if p['slug'] == 'kim-lee')
         self.assertEqual((kim['state'], kim['messages'][0]['text'], got['state']), ('waiting', 'Hi. Hello bees.', 'on'))
         self.assertEqual(self.refused('linkedin_sequence_person', id=s['id'], person=kim['id'], do='line', line=' ')[1], 'line')
+        self.assertIn('link', self.refused('linkedin_sequence_person', id=s['id'], person=kim['id'], do='line', line='www.example.com')[0])
+        self.assertIn('link', add('robin-field', personal_line='See https://example.com/x')[1])
         csv = 'link,name,company,personal_line\nhttps://www.linkedin.com/in/avery/,Avery,,Hi bees\nhttps://www.linkedin.com/in/riley/,Riley,,\n'
         got = self.act('linkedin_sequence_people', id=s['id'], text=csv)
         self.assertEqual((got['added'], got['no_line'], got['given']), (1, 1, 2))

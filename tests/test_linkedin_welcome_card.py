@@ -80,7 +80,7 @@ class Card(Base):
         with self.db() as db:
             rows = db.execute('SELECT slug,name,source,step,state FROM linkedin_welcome_people').fetchall()
         self.assertEqual([tuple(r) for r in rows], [('sam-rivera-123', 'Sam Rivera', self.cid, 'invite', 'waiting')])
-        self.assertEqual([r['outcome'] for r in self.activity() if r['tool'] == 'start_linkedin_welcome'], ['ok', 'ok', 'error'])
+        self.assertEqual([r['outcome'] for r in self.activity() if r['tool'] == 'start_linkedin_welcome'], ['ok', 'again', 'error'])
 
     def test_a_day_holds_at_most_people_per_day_and_says_when_it_works_again(self):
         self.turn_on()
@@ -94,6 +94,11 @@ class Card(Base):
             self.assertTrue(error)
             self.assertRegex(said, r'added 29 people .* Adding works again from \d{4}-\d\d-\d\dT\d\d:\d\d')
         self.assertFalse(self.start(self.bearer, 'Sam Rivera', URL)[0])
+        with patch.object(ai_access, 'PEOPLE_PER_DAY', 31):  # 30 so far: asking again for someone in it takes no place
+            for _ in range(3):
+                self.assertFalse(self.start(self.bearer, 'Sam Rivera', URL)[0])
+            self.assertTrue(self.start(self.bearer, 'Kim Lee', URL.replace('sam-rivera', 'kim-lee'))[1]['started'])
+            self.assertIn('Adding works again from', self.start(self.bearer, 'Robin Field', URL.replace('sam-rivera', 'robin-field'))[1])
 
     def test_approve_is_for_what_the_owner_saw_and_each_change_is_a_grant(self):
         view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid)

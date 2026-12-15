@@ -1015,7 +1015,7 @@ class AiApp:
             return {'started': False, 'note': 'Skipped: the texts need a personal line, which this tool does not take. Nothing goes to them.'}, \
                 i18n.t('{}: no personal line', name[:80])
         if added == 'exists':
-            return {'started': False, 'note': 'This person is or was in the LinkedIn welcome already. Nothing more goes to them.'}, \
+            return {'started': False, 'already': True, 'note': 'This person is or was in the LinkedIn welcome already. Nothing more goes to them.'}, \
                 i18n.t('{}: already in it', name[:80])
         return {'started': True, 'note': 'Started. The connection request goes out within the daily limit, in work hours.'}, \
             i18n.t('Started for {}', name[:80])
@@ -1056,7 +1056,7 @@ class AiApp:
             return {'added': False, 'note': 'Skipped: this sequence needs a personal_line and none was given, so nothing goes to them. '
                                             'The owner can write one under People in The Machine.'}, i18n.t('{}: no personal line', who[:80])
         if added == 'exists':
-            return {'added': False, 'note': 'This person is or was in that sequence already. Nothing changed'
+            return {'added': False, 'already': True, 'note': 'This person is or was in that sequence already. Nothing changed'
                                             + (', their personal line neither.' if args.get('personal_line') else '.')}, \
                 i18n.t('{}: already in it', who[:80])
         return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'

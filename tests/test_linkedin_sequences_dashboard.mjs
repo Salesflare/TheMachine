@@ -48,6 +48,11 @@ const bees='Your talk on bees made me plant a whole field.',mite='Loved the piec
   {...detail.people[0],personal_line:bees,messages:says('Avery',bees)},
   {...detail.people[4],id:6,name:'Robin Field',slug:'robin-field',why:'No personal line',messages:says('Robin','{personal_line}')},
   {...detail.people[1],personal_line:mite},detail.people[3]]};
+// a busy one, as the server orders it: who needs a line, who goes next, who is done or stopped
+const crowd={...own,counts:{waiting:297,done:90,stopped:33},people:[
+ ...Array.from({length:3},(_,i)=>({...own.people[1],id:1000+i,name:`Robin Field ${i+1}`})),
+ ...Array.from({length:297},(_,i)=>({...own.people[0],id:2000+i,name:`Avery Stone ${i+1}`,wait:'day',wait_at:soon(20)})),
+ ...Array.from({length:120},(_,i)=>({...detail.people[i%4?3:4],id:3000+i,name:`Casey Moor ${i+1}`}))]};
 let shown=detail;
 // what the next call of an action answers instead: {status, body, wait} (an error, or one that takes a while)
 const next={},posts=[];
@@ -188,13 +193,15 @@ try{
   await close.click();
   // its people: the messages as they go out, their line marked; one without a line gets it here
   await list.locator('[data-lsq="people"][data-id="2"]').click();await dialog.locator('#lsq-people').waitFor();await quiet(page);
-  const who=dialog.locator('.lsq-person');
+  const who={nth:i=>dialog.locator('.lsq-person').nth([1,0,2,3][i]),locator:s=>dialog.locator('.lsq-person '+s)};  // who needs a line comes first
   assert.deepEqual(await who.nth(0).locator('.lsq-says span').allTextContents(),says('Avery',bees).map(m=>m.text));
   assert.deepEqual(await who.nth(0).locator('mark').allTextContents(),[bees,bees]);
   assert.deepEqual(await who.nth(0).locator('.lsq-says small').allTextContents(),['Message · If connected','Connection request · If not connected']);
   assert.ok((await who.nth(2).textContent()).includes(mite),'a line whose message went still shows');
   assert.ok((await who.nth(1).textContent()).includes('No personal line'));
-  assert.deepEqual(await who.locator('[data-lsqp="write"]').allTextContents(),[text('Edit line'),text('Write line')]);
+  assert.deepEqual(await who.locator('[data-lsqp="write"]').allTextContents(),[text('Write line'),text('Edit line')]);
+  assert.deepEqual((await dialog.locator('#lsq-people h3').allTextContents()),[text('Needs a personal line')+' 1',text('In progress')+' 2']);
+  await who.nth(1).locator('.lsq-msgs summary').click();
   assert.ok(await inside(page,'#lsq-people .head-link, #lsq-people .lsq-says'),`${tag}: the messages stay in the dialog`);
   await shot('line-people');await who.nth(1).scrollIntoViewIfNeeded();await shot('line-people-none');
   await who.nth(1).locator('[data-lsqp="write"]').click();const box=dialog.locator('[name=line]');
@@ -207,9 +214,24 @@ try{
   await box.fill('Your queen was right.');posts.length=0;await who.nth(1).locator('[data-lsqp="line"]').click();
   await page.waitForFunction(()=>!document.querySelector('#lsq-people [name=line]'));
   assert.deepEqual(posts[0],['linkedin_sequence_person',{id:2,person:6,do:'line',line:'Your queen was right.'}]);
-  assert.deepEqual(await who.nth(1).locator('mark').allTextContents(),['Your queen was right.','Your queen was right.']);
+  assert.deepEqual(await dialog.locator('.lsq-person').nth(1).locator('mark').allTextContents(),['Your queen was right.','Your queen was right.']);
   await dialog.locator('#lsq-people textarea').fill('https://www.linkedin.com/in/avery-stone/');await dialog.locator('[data-lsqp="add"]').click();
   await page.getByText(text('Added {} of {}. Without a personal line: {}.',1,2,1)).waitFor();
+  await page.waitForFunction(()=>!document.querySelector('#lsq-people').inert);await close.click();
+  // hundreds: who needs a line first, the next ones' messages open, the others' behind a press, who is done folded
+  shown=crowd;const took=Date.now();await list.locator('[data-lsq="people"][data-id="2"]').click();await dialog.locator('#lsq-people h3').first().waitFor();
+  console.log(`${tag}: 420 people drawn in ${Date.now()-took} ms`);
+  assert.deepEqual(await dialog.locator('#lsq-people h3').allTextContents(),[text('Needs a personal line')+' 3',text('In progress')+' 297']);
+  assert.equal(await dialog.locator('.lsq-says:visible').count(),20);assert.equal(await dialog.locator('.lsq-msgs').count(),290);
+  assert.equal(await dialog.locator('#lsq-rest').evaluate(d=>d.open),false);assert.equal(await dialog.locator('#lsq-rest summary').textContent(),text('Done and stopped')+' 120');
+  await dialog.locator('#lsq-people h3').first().scrollIntoViewIfNeeded();await page.evaluate(()=>document.querySelector('#lsq-people h3').scrollIntoView({block:'center'}));await shot('crowd');
+  const far=dialog.locator('.lsq-person').nth(14);await far.locator('.lsq-msgs summary').click();
+  await far.evaluate(e=>e.scrollIntoView({block:'center'}));assert.equal(await far.locator('.lsq-says:visible').count(),2);await shot('crowd-more');
+  // writing one far down keeps the place and what was opened
+  const top=()=>far.evaluate(e=>Math.round(e.getBoundingClientRect().top)),was=await top();
+  await far.locator('[data-lsqp="write"]').click();assert.ok(Math.abs(await top()-was)<60,`${tag}: the place is kept`);
+  await far.locator('[data-lsqp="keep"]').click();
+  await dialog.locator('#lsq-rest summary').click();await dialog.locator('#lsq-rest summary').evaluate(e=>e.scrollIntoView({block:'center'}));await shot('crowd-rest');
   shown=detail;await context.close();
  }
  assert.deepEqual(errors,[]);

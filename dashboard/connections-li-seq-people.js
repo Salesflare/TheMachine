@@ -2,6 +2,9 @@
 // (connections-li-seq-form.js): add a pasted list of profile links or a CSV file, and each person's step and
 // state (waiting and for what, sent, accepted, done, stopped and why) with Stop and Remove. Where the texts use
 // {personal_line}, each person's messages as they will be sent, their line marked, and Edit line (the sequence runs on).
+// In the server's order (linkedin_sequences.in_order), in three parts: who needs a line, who goes next (the first
+// LSQ_OPEN with their messages open, the rest behind Show messages) and, folded when long, who is done or stopped.
+const LSQ_OPEN=10;
 let lsqLine=null;  // whose line is being written
 const LSQ_WAIT={hour:'Waits for the hourly limit',day:'Waits for tomorrow’s limit'};
 async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{id});lsqLine=null;lsqPeopleDraw()}catch(e){errCaught(e);toast(e.message,true)}}
@@ -20,15 +23,17 @@ function lsqSays(p,m){const line=p.personal_line||'{personal_line}',[a,...rest]=
 const lsqLineLeft=()=>{const x=$('#lsq-people [name=line]');return !x||x.value===x.defaultValue||confirm(t('Close without saving your changes?'))};
 const lsqWrite=p=>html`<div class="lsq-write"><label class="lsq-field"><span>${t('Personal line')}</span><textarea name="line" rows="2" maxlength="${lsqCur.line_max}">${p.personal_line||''}</textarea></label>
 <div class="sf-actions"><button type="button" class="head-link" data-lsqp="line" data-id="${p.id}">${t('Save')}</button><button type="button" class="head-link" data-lsqp="keep">${t('Cancel')}</button></div></div>`;
-function lsqPeopleDraw(typed=''){const s=lsqCur,c=s.counts,btn=(act,label,id)=>html`<button type="button" class="head-link" data-lsqp="${act}" data-id="${id}">${t(label)}</button>`;
- const row=p=>html`<li class="lsq-person"><div class="lsq-name"><b>${p.name||p.slug}</b>${p.company?html`<small class="muted">${p.company}</small>`:''}<small class="muted">${lsqPersonLine(p)}</small>${p.personal_line&&!p.messages.length?html`<small class="muted">${t('Personal line')}: <span translate="no">${p.personal_line}</span></small>`:''}</div>
+function lsqPeopleDraw(typed=''){const s=lsqCur,c=s.counts,shown=new Set([...document.querySelectorAll('dialog[open] .lsq-msgs[open]')].map(d=>+d.dataset.id)),btn=(act,label,id)=>html`<button type="button" class="head-link" data-lsqp="${act}" data-id="${id}">${t(label)}</button>`;
+ const row=(p,i=LSQ_OPEN)=>html`<li class="lsq-person"><div class="lsq-name"><b>${p.name||p.slug}</b>${p.company?html`<small class="muted">${p.company}</small>`:''}<small class="muted">${lsqPersonLine(p)}</small>${p.personal_line&&!p.messages.length?html`<small class="muted">${t('Personal line')}: <span translate="no">${p.personal_line}</span></small>`:''}</div>
 ${p.state==='waiting'||p.messages.length&&p.id!==lsqLine?html`<div class="sf-actions">${p.messages.length&&p.id!==lsqLine?btn('write',p.personal_line?'Edit line':'Write line',p.id):''}${p.state==='waiting'?btn('stop','Stop',p.id):''}${p.state==='waiting'&&p.step_no===1&&!p.invited_at?btn('remove','Remove',p.id):''}</div>`:''}
-${p.id===lsqLine?lsqWrite(p):p.messages.map(m=>lsqSays(p,m))}</li>`;
+${p.id===lsqLine?lsqWrite(p):!p.messages.length?'':i<LSQ_OPEN?p.messages.map(m=>lsqSays(p,m)):html`<details class="lsq-msgs" data-id="${p.id}"${shown.has(p.id)?html` open`:''}><summary>${t('Show messages')}</summary>${p.messages.map(m=>lsqSays(p,m))}</details>`}</li>`;
+ const asks=s.people.filter(p=>p.state!=='waiting'&&p.messages.length),next=s.people.filter(p=>p.state==='waiting'),rest=s.people.filter(p=>p.state!=='waiting'&&!p.messages.length);
+ const part=(label,list,open)=>list.length?html`<h3>${t(label)} <span class="muted">${list.length.toLocaleString(DL)}</span></h3><ul class="lsq-list">${list.map((p,i)=>row(p,open?i:LSQ_OPEN))}</ul>`:'';
  lsqShell(s.name,html`<form id="lsq-people" class="lsq-form"><p class="muted">${[lsqState(s),t('{} in progress',c.waiting),t('{} done',c.done),t('{} stopped',c.stopped)].join(' · ')}</p>
 <label class="lsq-field"><span>${t('Add people')}</span><textarea name="text" rows="3" placeholder="${t('One LinkedIn profile link per line, with a name and company after a comma if you like')}">${typed}</textarea></label>
 ${lsqOwn(s.steps)?html`<small class="muted">${t('Each person needs a personal line. Upload a CSV with the columns {}, or write them here after adding.',['link','name','company','personal_line'].join(', '))}</small>`:''}
 <div class="lsq-add"><button type="button" class="primary" data-lsqp="add">${t('Add')}</button><label class="lsq-file"><input type="file" name="file" accept=".csv,text/csv" data-lsqp-file><span>${t('Upload a CSV')}</span></label></div>
-${s.people.length?html`<ul class="lsq-list">${s.people.map(row)}</ul>`:html`<p class="muted">${t('Nobody in it yet.')}</p>`}</form>`,!typed)}
+${s.people.length?html`${part('Needs a personal line',asks)}${part('In progress',next,true)}${rest.length?html`<details id="lsq-rest"${rest.length<=LSQ_OPEN||$('dialog[open] #lsq-rest[open]')?html` open`:''}><summary>${t('Done and stopped')} <span class="muted">${rest.length.toLocaleString(DL)}</span></summary><ul class="lsq-list">${rest.map(p=>row(p))}</ul></details>`:''}`:html`<p class="muted">${t('Nobody in it yet.')}</p>`}</form>`,!typed)}
 async function lsqAdd(text){const v=lsqCur=await lsqPost('linkedin_sequence_people',{id:lsqCur.id,text});lsqLine=null;lsqPeopleDraw();lsqRefresh();
  toast(v.no_line?t('Added {} of {}. Without a personal line: {}.',v.added,v.given,v.no_line):v.added===v.given?t(['Added {} person.','Added {} people.'],v.added):t('Added {} of {}. The others were in it already.',v.added,v.given))}
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-lsqp-file]');if(!f?.files?.[0])return;if(!lsqLineLeft()){f.value='';return}const text=await f.files[0].text();f.value='';lsqWork($('[data-lsqp=add]'),()=>lsqAdd(text))});

@@ -63,6 +63,9 @@ NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
 VARS = ('first_name', 'name', 'company', 'personal_line')
 LINE_MAX = 300       # a personal line, one or two sentences
+# a link in a personal line: a scheme, www., an email address, or a domain or address with something after it. A name that
+# only looks like a domain (Booking.com) is a word
+LINK = re.compile(r'\w://|\bwww\.|\b(?:mailto|tel):|\S@[\w-]+\.\w|(?:[\w-]+\.[^\W\d_]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?:/|[?#:]\w)', re.I)
 LINE_ROOM = 20       # an invite note leaves at least this much for one
 # A placeholder typed without its braces would go out as that word. name and company are words of their own: not told apart.
 BARE = re.compile(r'(?<!\w)(' + '|'.join(v for v in VARS if '_' in v) + r')(?!\w)', re.I)
@@ -322,7 +325,7 @@ def size(text):
 
 
 def clean_line(raw):
-    """A personal line as it may go out, or None without one: one line of plain text, no placeholder in it, at most
+    """A personal line as it may go out, or None without one: one line of plain text, no placeholder or link in it, at most
     LINE_MAX characters. It is put in a message as it is, so anything else is refused where it comes in."""
     line = raw.strip() if isinstance(raw, str) else raw
     if not line and not isinstance(line, (bool, int, float)):
@@ -333,6 +336,8 @@ def clean_line(raw):
         raise OwnerError('A personal line is one line of plain text, and doesn’t start with a dash.', field='line')
     if '{' in line or '}' in line or '_FN_' in line or BARE.search(line):
         raise OwnerError('A personal line can’t have placeholders in it.', field='line')
+    if LINK.search(unicodedata.normalize('NFKC', line)):
+        raise OwnerError('A personal line can’t have a link in it.', field='line')
     line = ' '.join(line.split())
     if size(line) > LINE_MAX:
         raise OwnerError(i18n.t('A personal line is at most {} characters. This one has {}.', LINE_MAX, size(line)), field='line')
@@ -1242,7 +1247,7 @@ def waits(db, s, at=None):
     planned send of the sequence (ISO or None)."""
     at = at or now_iso()
     out, cache, soonest = {}, {}, None
-    rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' ORDER BY due_at,id LIMIT 200",
+    rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' ORDER BY due_at,id LIMIT 1000",
                       (s['id'],)).fetchall()
     for r in rows:
         i = _index(s, r['step'])
@@ -1262,10 +1267,19 @@ def waits(db, s, at=None):
     return out, soonest if s['state'] == 'on' else None
 
 
-def people(db, sid, limit=200):
+def people(db, sid, limit=200, order='started_at DESC,id DESC', values=()):
     """The people in it, newest first: name, step, state, next time, why stopped."""
     return [dict(r) for r in db.execute('SELECT id,slug,name,first_name,company,step,state,due_at,started_at,invited_at,accepted_at,why,invited_step,personal_line '
-                                        'FROM linkedin_welcome_people WHERE sequence=? ORDER BY started_at DESC,id DESC LIMIT ?', (sid, limit))]
+                                        f'FROM linkedin_welcome_people WHERE sequence=? ORDER BY {order} LIMIT ?', (sid, *values, limit))]
+
+
+def in_order(db, sid, limit=1000):
+    """The People window's order: who needs a personal line from the owner, then who goes next (the ones waiting for
+    their accept after them), then who is done or stopped, the last one first."""
+    asks = f"(state='stopped' AND why IN ({','.join('?' * len(LINE_STOPS))}))"
+    return people(db, sid, limit, f"CASE WHEN {asks} THEN 0 WHEN state='waiting' THEN 1 ELSE 2 END,"
+                                  "CASE WHEN state='waiting' THEN step='accept' END,CASE WHEN state='waiting' THEN due_at END,"
+                                  "CASE WHEN state!='waiting' THEN updated_at END DESC,id", LINE_STOPS)
 
 
 def _why(code):
@@ -1301,7 +1315,7 @@ def detail(db, sid, connections=(), at=None):
         raise OwnerError('That sequence is gone.')
     held, nxt = waits(db, s, at)
     plist = []
-    for p in people(db, sid):
+    for p in in_order(db, sid):
         wait = held.get(p['id'])
         shown = {k: v for k, v in p.items() if k not in ('first_name', 'invited_step')}
         plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,

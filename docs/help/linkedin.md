@@ -77,9 +77,9 @@ Put `personal_line` in curly braces in an invite note or a message to say someth
 
 Whoever adds the person writes the line: you, in a CSV with the header `link,name,company,personal_line`, or a key, with each person. You approve the texts around it once. The line itself goes out as written, without a separate approval.
 
-**People** shows each person's messages as they will go out, with their line in bold. **Edit line** changes it until it's sent, and the sequence keeps running. **Stop** ends it for that person. Someone without a line is skipped: press **Write line** and they go on. Activity shows what was sent.
+**People** shows each person's messages as they will go out, with their line in bold: whoever needs a line first, then who goes next. Further down, press **Show messages**. **Edit line** changes it until it's sent, and the sequence keeps running. **Stop** ends it for that person. Someone without a line is skipped: press **Write line** and they go on. Activity shows what was sent.
 
-A line is one line of plain text, up to 300 characters, without placeholders. In an invite note it has to fit LinkedIn's 200 characters together with the rest, which is checked when you add it.
+A line is one line of plain text, up to 300 characters, without placeholders or links. In an invite note it has to fit LinkedIn's 200 characters together with the rest, which is checked when you add it.
 
 ### Limits and send hours
 
@@ -100,7 +100,7 @@ Zapier, Make or your own script can add people with a Read & edit key. Create on
 - The body: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
 - `name`, `company` and `personal_line` are optional. Leave out `personal_line` when the texts don't use it. When they do, someone without one is skipped, and the answer says so.
 - Adding someone twice changes nothing, their line neither.
-- A key can add up to 500 people a day. Past that, the answer says when it works again.
+- A key can add up to 500 people a day. Someone already in it doesn't count. Past that, the answer says when it works again.
 
 `list_linkedin_sequences` gives the names of your sequences, and `needs_personal_line` on one whose texts use it. A connected AI in Ask can use the same two tools.
 

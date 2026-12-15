@@ -350,7 +350,7 @@ TOOLS = {
                                          'name': {'type': 'string', 'description': "The person's full name, as on their LinkedIn profile"},
                                          'company': {'type': 'string', 'description': 'Where they work, for {company} in the texts'},
                                          'personal_line': {'type': 'string', 'description': 'One line of plain text about this person, at most 300 '
-                                                           'characters, for {personal_line} in the texts. Shorter when it goes in an invite note'}},
+                                                           'characters and without links, for {personal_line} in the texts. Shorter when it goes in an invite note'}},
         'required': ['sequence', 'linkedin_url']}),
 }
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
@@ -1979,6 +1979,8 @@ def _call(db_open, ident, connection, name, args, answer, resources=()):
         write_id = more[0] if more else None
         logged = more[1:] == [LOGGED]  # its line went in with what it did (mark_done: ai_app.ai_done_line)
         outcome, summary = ('again', again['detail']) if again else ('ok', summary)
+        if name in PEOPLE_TOOLS and result.get('already'):  # in it before: nobody was added, so it takes none of the day's
+            outcome = 'again'
     except Refused as error:  # outside its area: refused, in the owner's words in the log, the AI told only what it may know
         result, summary, said, outcome = None, str(error)[:200], error.said, 'refused'
     except ValueError as error:
