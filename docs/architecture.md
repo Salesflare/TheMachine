@@ -416,6 +416,13 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   the nudge is canceled and the to-do stays open with a "They wrote again" line: it waits for its done when, and the
   review closes it (`looks_handled`) when the reply delivers. At most 5 such to-dos a day. With reviews off (a new install, its first look included) a due promise
   waits: no to-do and nothing prepared until reviews are on.
+- **One matter, one to-do:** the check also reads the open to-dos with the promise's people or project
+  (`promise_alike`), those made from other promises too, and by meaning names the one it goes with: the same thing to
+  do, or an exchange in which the owner's part only comes after theirs ("send your comments and you get a month").
+  `join_todo` then puts both on that to-do. Theirs coming due brings a to-do that only waits back with its nudge. When
+  The Machine closes the wait because theirs came, the owner's part opens again and is due at once
+  (`promises.owners_part_next`). Due promises with one person are read one per pass, so the second sees the first
+  one's to-do. `evals/closing-checks/goes_with.py` measures it.
 - **A reply that only promises the work:** the run marks a message draft that only acknowledges the ask or promises
   the owner's real work for later with `still_owed` (`{what, due}`), judged by meaning when it writes the draft. After
   the send, `settle_sent` keeps that to-do open (`promises.keep_owed`) instead of Done: due the promised day, nothing
