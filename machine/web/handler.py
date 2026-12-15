@@ -1583,5 +1583,6 @@ def make_handler(app):
                     return
                 if dashboard and isinstance(error, ValueError) and not isinstance(error, OwnerError):
                     unmarked_error(getattr(app, 'store', None), str(request.get('action') if isinstance(request, dict) else '')[:60], error)
-                self.output(400, {'error': str(error) if isinstance(error, ValueError) else ACTION_FAILED})
+                self.output(400, {'error': str(error) if isinstance(error, ValueError) else ACTION_FAILED,
+                                  **({'field': error.field} if getattr(error, 'field', None) else {})})
     return Handler

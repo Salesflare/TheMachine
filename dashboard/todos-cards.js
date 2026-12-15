@@ -601,7 +601,7 @@ async function cardMove(id,area,b,undo){if(b)b.disabled=true;
   if(undo){toast(t('Undone.'));return}
   // one that asked for it carries on by itself: Preparing shows on it
   toast(movedText(r.area));
-  const tt=$('#toast'),u=document.createElement('button');u.type='button';u.dataset.moveUndo=r.decision_id;u.dataset.id=id;u.textContent=t('Undo');tt.append(' ',u);clearTimeout(toastTimer);toastTimer=setTimeout(()=>tt.classList.remove('show'),15000)}
+  toastEl.append(' ',make('button',{type:'button','data-move-undo':r.decision_id,'data-id':id},t('Undo')));toastFor(15000)}
  catch(err){errCaught(err);toast(err.message,true)}finally{if(b)b.disabled=false}}
 function cardAreaPick(id,anchor){const s=(state.suggestions||[]).find(x=>x.id===id)||{},to=moveTargets(s);document.querySelector('.area-picker')?.remove();if(!to.length)return;
  const pick=[s.preparation_move_to,s.area_hint,to.length===1&&to[0].id].find(x=>x&&to.some(a=>a.id===x))||'';

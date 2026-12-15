@@ -436,7 +436,7 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('result passages backfill error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
-                self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model())
+                self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('whats new pick error=%s', type(error).__name__)
             try:  # files added to a chat message and never sent, and those of cards that are gone (chat_files.py)

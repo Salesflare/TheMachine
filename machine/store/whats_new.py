@@ -20,6 +20,8 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - who (optional): 'team' for something only someone in a Work Fleet can use.
 - model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), for something only Machines whose
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
+- flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
+  left out of the pick on a Machine where it is off.
 - action (optional): {'label': the button, 'run': a command id of the dashboard's palette (dashboard/shell-keys.js
   ACTIONS, like 'go-routines'), or 'search' for Search}. tests/test_whats_new.py checks it exists.
 - art: the name of its picture in WN_ART (dashboard/shell-whats-new.js): a small drawing of the feature in the
@@ -36,6 +38,9 @@ ENTRIES = [
     {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
      'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
      'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},
+    {'id': 'linkedin-personal-line', 'date': '2026-12-15', 'weight': 1, 'flag': 'linkedin_sequences', 'title': 'A personal line in LinkedIn sequences',
+     'text': 'Give each person a line of their own in the invite note or a message. People shows each message as it will go out.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'chats'},
     {'id': 'imessage-mac', 'date': '2026-12-14', 'weight': 3, 'title': 'iMessage from your Mac',
      'text': 'Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'connect'},
@@ -439,7 +444,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'action', 'art'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'action', 'art'}
 
 
 def model_id(model):
@@ -469,6 +474,8 @@ def problems(entry):
         found.append("who: 'team' or left out")
     if 'model' in entry and not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(entry['model'])):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
+    if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
+        found.append("flag: a config key, like 'linkedin_sequences'")
     action = entry.get('action')
     if action is not None and not (isinstance(action, dict) and action.get('label') and action.get('run')):
         found.append('action: {label, run}')
@@ -512,10 +519,11 @@ def seen(db):
     return at, {str(i) for i in ids} if isinstance(ids, list) else set()
 
 
-def candidates(db, current, entries=None, team=False, model=None):
+def candidates(db, current, entries=None, team=False, model=None, config=None):
     """The candidates this person could be told about today, best first (weight, then the newest): dated after the day
     they finished getting started and at most KEEP_DAYS old, not seen yet, for the team only on a Machine in a Work
-    Fleet, for one model only where `model` (the main model, with or without its provider) is it. None while they are
+    Fleet, for one model only where `model` (the main model, with or without its provider) is it, behind a flag only where `config` has
+    it on. None while they are
     getting started (and SETTLE_HOURS after)."""
     start = onboarded(db)
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
@@ -525,11 +533,12 @@ def candidates(db, current, entries=None, team=False, model=None):
     first, oldest = local_day(start).isoformat(), (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
     pool = [e for e in (ENTRIES if entries is None else entries)
             if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known
-            and (team or e.get('who') != 'team') and e.get('model') in (None, model_id(model))]
+            and (team or e.get('who') != 'team') and e.get('model') in (None, model_id(model))
+            and (not e.get('flag') or (config or {}).get(e['flag']))]
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
 
 
-def pick_step(db, current=None, entries=None, team=False, model=None):
+def pick_step(db, current=None, entries=None, team=False, model=None, config=None):
     """The morning's pick: once a day, in the owner's MORNING hours, the top PICKED candidates are what today's notice
     shows. Outside those hours, or when today's pick is made, nothing changes. The ids picked, or None."""
     current = current or dt.datetime.fromisoformat(now())
@@ -539,7 +548,7 @@ def pick_step(db, current=None, entries=None, team=False, model=None):
     day = local.date().isoformat()
     if _detail(db, PICK)[1].get('day') == day:
         return None
-    ids = [e['id'] for e in candidates(db, current, entries, team, model)[:PICKED]]
+    ids = [e['id'] for e in candidates(db, current, entries, team, model, config)[:PICKED]]
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)',
                (PICK, current.isoformat(), json.dumps({'day': day, 'ids': ids})))
     return ids
@@ -596,6 +605,6 @@ class WhatsNewStore:
             mark_seen(db, current, entries)
         return {'whats_new': None}
 
-    def whats_new_pick(self, current=None, entries=None, team=False, model=None):
+    def whats_new_pick(self, current=None, entries=None, team=False, model=None, config=None):
         with self.connect() as db:
-            return pick_step(db, current, entries, team, model)
+            return pick_step(db, current, entries, team, model, config)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A meeting's details in the Calendar show its two records apart (meeting_notes.py): Notes first and open, then its
@@ -32,7 +33,7 @@ const owned={
        transcript:{id:32,title:'Meeting transcript',text:'Robin: The second layout reads better.\nAlex: Agreed, let’s move the launch.',chars:75,next_offset:null,minutes:52,truncated:false,url:'https://docs.google.com/document/d/tr-doc/edit'},url:'https://docs.google.com/document/d/notes-doc/edit'}},
  204:{notes:null,transcript:{id:40,text:turns,by:'owner',at:now,chars:turns.length,next_offset:null,minutes:135},zoom:null,google_meet:null,writing:null},
  202:{notes:null,transcript:null,zoom:{notes:{id:12,title:'Pilot call',text:'Northwind starts the pilot on Monday.',chars:36,next_offset:null},transcript:{id:13,title:'Pilot call',text:'Robin: We can start Monday.\nOwner: Great, I’ll send the plan.',chars:60,next_offset:null,minutes:44,truncated:false},url:null}}};
-let posts=[];const notes201={...owned[201].notes};
+let posts=[],refuse='';const notes201={...owned[201].notes};
 const state=()=>({suggestions:[{id:'a'.repeat(16),title:'Prep the board follow-ups',body:'Made-up card.',status:'pending',scope:'work',created_at:now,event_ids:[]}],promises:[],connectors:[{id:'cal',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -40,7 +41,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings}));return}
  if(url.pathname==='/api/meeting-notes'){const id=Number(url.searchParams.get('event'));const m=meetings.find(x=>x.id===id);res.end(JSON.stringify({event_id:id,title:m.title,start:m.start,end:m.end,...owned[id]}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(r.action==='meeting_notes'){posts.push({...r.args,upload:req.headers['x-upload']});
+ if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(refuse&&r.action==='meeting_notes'){res.statusCode=400;res.end(JSON.stringify({error:refuse}));return}if(r.action==='meeting_notes'){posts.push({...r.args,upload:req.headers['x-upload']});
    const a=r.args,o=owned[a.event_id],key=a.field==='transcript'?'transcript':'notes';
    o[key]=a.remove?null:{id:20,text:a.text,by:'owner',at:now,chars:a.text.length,next_offset:null,...(key==='transcript'?{minutes:2}:{})};res.end(JSON.stringify({event_id:a.event_id,field:key}));return}
   if(r.action==='meeting_notes_write'){posts.push({action:r.action,...r.args});const o=owned[r.args.event_id];o.writing={status:'running',done:1,total:4,until:null,error:null};
@@ -211,6 +212,12 @@ try{
   if(process.env.MEETING_SHOT){await page.screenshot({path:`${process.env.MEETING_SHOT}/meeting-${w}x${h}-${scheme}-folded.png`});
    await page.locator('#cal-v-tr-toggle').click();await page.waitForTimeout(100);await page.locator('#cal-v-tr-h').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.MEETING_SHOT}/meeting-${w}x${h}-${scheme}-open.png`})}
   await context.close()}
+ // A refused Remove says why on top of the meeting, which stays open with its notes
+ for(const [w,h,scheme] of [[390,844,'light'],[1280,900,'dark']]){const {context,page}=await open(w,h,scheme);owned[201].notes={...notes201};
+  await view(page,201);refuse='These notes changed. Open the meeting again.';
+  await page.locator('#cal-v-notes-remove').click();await page.locator('#cal-v-notes-remove').click();
+  const fit=await toastOnTop(page,refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/meeting-${w}-${scheme}.png`);refuse='';console.log(w,JSON.stringify(fit));assert.equal(fit.own,w<600,`${w}: Report a bug wraps on a phone only`);
+  assert.ok(await shown(page,'#cal-v-notes-body'));await context.close()}
  assert.deepEqual(errors,[]);
  console.log('ok meeting fields dashboard');
 }finally{await browser?.close();server.close()}

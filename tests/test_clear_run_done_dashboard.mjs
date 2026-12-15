@@ -108,7 +108,7 @@ try{
   assert.deepEqual(posts,[[id(1),'complete'],[id(1),'undo'],[id(1),'complete'],[id(3),'complete']]);
   // closing puts the toast back on the page
   await run.locator('[data-cr="close"]').click();await run.waitFor({state:'hidden'});
-  await page.waitForFunction(()=>document.querySelector('#toast')?.parentElement===document.body);  // the toast is back on the page
+  await page.waitForFunction(()=>document.querySelector('#toast')?.parentElement===document.querySelector('main'));  // the toast is back on the page
   await context.close();
  }
  assert.deepEqual(errors,[]);

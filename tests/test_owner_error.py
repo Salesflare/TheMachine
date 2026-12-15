@@ -82,12 +82,13 @@ class ReportOnly(unittest.TestCase):
         response = conn.getresponse()
         data = response.read()
         conn.close()
-        return response.status, json.loads(data)['error']
+        self.said = json.loads(data)
+        return response.status, self.said['error']
 
     def test_a_value_error_on_the_dashboard_is_reported_and_still_shown(self):
         def fake_action(name, args, owner_dashboard=False):
             if args.get('owner'):
-                raise OwnerError('Pick a mailbox to send it from.')
+                raise OwnerError('Pick a mailbox to send it from.', field=args.get('field'))
             raise ValueError('frame too large')
         self.app.action = fake_action
         port = served.serve(self, a)
@@ -104,6 +105,9 @@ class ReportOnly(unittest.TestCase):
             # The owner's message: shown, not counted
             self.assertEqual(self.post(port, {'action': 'set_locale', 'args': {'owner': True}}, self.owner),
                              (400, 'Pick a mailbox to send it from.'))
+            self.assertNotIn('field', self.said)
+            self.post(port, {'action': 'set_locale', 'args': {'owner': True, 'field': 'from'}}, self.owner)
+            self.assertEqual(self.said, {'error': 'Pick a mailbox to send it from.', 'field': 'from'})  # the form shows it there
             # An agent's call (not the dashboard): its error says what to fix, and it isn't counted
             self.assertEqual(self.post(port, {'action': 'set_locale', 'args': {}}, {'Authorization': 'Bearer test-token'}),
                              (400, 'frame too large'))

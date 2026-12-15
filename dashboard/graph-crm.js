@@ -117,7 +117,7 @@ $('#crm-form').addEventListener('submit',async e=>{e.preventDefault();const c=cr
   crmSet(c.pane,next);$('#crm-dialog').close();return}
  btn.disabled=true;
  try{if(c.mode==='import'){const r=await crmUpload('graph_import_run',{kind:c.kind,text:c.text,name:c.name,...(c.mapping?{mapping:c.mapping}:{...(c.seen?{mapping:Object.fromEntries(c.seen.columns.filter(x=>x.field).map(x=>[x.index,x.field]))}:{})}),...crmFixArgs(c)});$('#crm-dialog').close();
-   toast(`Imported: ${r.new} new, ${r.updated} updated${r.skipped?`, ${r.skipped} skipped`:''}.`);$('#toast').append(htmlNodes(html` <button data-crm-undo-import="${r.import_id}" data-now>Undo</button>`));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000);
+   toast(`Imported: ${r.new} new, ${r.updated} updated${r.skipped?`, ${r.skipped} skipped`:''}.`);$('#toast').append(htmlNodes(html` <button data-crm-undo-import="${r.import_id}" data-now>Undo</button>`));toastFor(15000);
    return crmAfter()}
   if(c.mode==='org-same'){const id=c.found.get(v('q').toLowerCase());if(!id)return crmSay('Pick an organization from the list.');
    const r=await graphPost('graph_org_merge',{node_id:c.id,into:id});$('#crm-dialog').close();toast('Merged. Split off undoes it.');return crmAfter(r.node_id)}
