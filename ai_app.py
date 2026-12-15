@@ -2092,7 +2092,7 @@ class AiApp:
             self.store.fact_restore(db, before)
         elif part == 'record':  # added: off again, as an import's Undo takes one off
             crm_import.drop_made(db, node_id)
-            db.execute('DELETE FROM crm_tags WHERE node_id=?', (node_id,))
+            crm_fields.drop_tags(db, node_id)
             graph_show.drop_records(db, [node_id])
         elif part == 'details':
             graph.edits_restore(db, before)

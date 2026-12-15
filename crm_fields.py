@@ -229,6 +229,11 @@ def tag(db, node_id, label, add=True, now=None):
     return {'node_id': row['id'], 'tags': tags}
 
 
+def drop_tags(db, node_id):
+    """Every tag on this one record, as an Undo of adding it takes them off."""
+    db.execute('DELETE FROM crm_tags WHERE node_id=?', (node_id,))
+
+
 def tags_for(db, row):
     ids = _ids(db, row)
     seen = {}

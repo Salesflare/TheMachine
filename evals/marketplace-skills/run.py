@@ -245,15 +245,17 @@ class Machine:
             more = more[0] if more else {}
             card = store.suggest('eval:' + event, title, body, [self.ids[event]], when='now', work=work, urgent=True,
                                  due=self.day(more['due'])[:10] if 'due' in more else None)['id']
+            ready = None
             if more.get('whatsapp'):
-                with store.connect() as db:
-                    db.execute('UPDATE suggestions SET next_action=? WHERE id=?',
-                               (json.dumps({'kind': 'whatsapp', 'account_id': 'w', 'to_name': more['whatsapp'][0], 'body': more['whatsapp'][1]}), card))
+                ready = {'kind': 'whatsapp', 'account_id': 'w', 'to_name': more['whatsapp'][0], 'body': more['whatsapp'][1]}
             if more.get('draft'):
                 to, subject, text = more['draft']
+                ready = {'kind': 'email_reply', 'to': [to], 'subject': subject, 'body': text}
+            if ready:
+                from machine.store import proposals
                 with store.connect() as db:
-                    db.execute('UPDATE suggestions SET next_action=? WHERE id=?',
-                               (json.dumps({'kind': 'email_reply', 'to': [to], 'subject': subject, 'body': text}), card))
+                    db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps(ready), card))
+                    proposals.note(db, card, 'eval')
         for person, *given in (s for p, lines in made.get('summaries', {}).items() for s in [(p, *lines)]):
             lines = [{'kind': kind, 'text': text, 'sources': [f'E{self.ids[event]}']} for kind, text, event in given]
             with store.connect() as db:
