@@ -17,7 +17,13 @@ const asked=(x={})=>({by:'Claude',get at(){return new Date(Date.now()-125e3).toI
 const ASKS={[ID('p')]:asked({kind:'connect',source:'fireflies',area:'personal'}),[ID('f')]:asked({kind:'connect',source:'fireflies',messages:true}),[ID('s')]:asked({kind:'connect',source:'slack'}),
  [ID('n')]:asked({kind:'connect',source:'no_such_source'}),
  [ID('r')]:asked({kind:'reconnect',account:'sl'}),[ID('k')]:asked({kind:'reconnect',account:'ff'}),[ID('o')]:asked({kind:'reconnect',account:'other'}),
- [ID('c')]:asked({kind:'change',title:'Move your morning summary?',lines:['Now: 08:00','To: 07:00'],button:'Move it'})};
+ [ID('c')]:asked({kind:'change',title:'Move your morning summary?',lines:['Now: 08:00','To: 07:00'],button:'Move it'}),
+ [ID('h')]:asked({kind:'setting',title:'Change a setting?',changes:[['Morning starts','Now: 08:00','New: 09:00'],
+  ['Morning summary','Now: 08:30','New: 09:05']],button:'Change it',review:'old'}),
+ [ID('t')]:asked({kind:'routine',title:'Add this routine?',button:'Add routine',review:'first',
+  routine:{name:'Open support tickets',instructions:'Summarize tickets that still need a reply, grouped by team.',
+   rule:{unit:'week',n:1},anchor:'2026-12-14',at:'09:00',steps:{get:{command:'python3 read_sample.py --team support'},check:{command:'python3 check_sample.py'}},
+   preview:{state:'ready',started_at:'2026-12-14T12:00:00Z',result:'**Three tickets need a reply.**\n\n- Two are waiting for a status update.\n- One needs a new owner.'}}})};
 const out={boundary:'work:acme.example',last_success:null,error:'x_auth_expired',events:0},connectors=[
  {...out,id:'sl',service:'slack',display_name:'Acme',connect_name:'slack',signin:'slack'},{...out,id:'ff',service:'fireflies',display_name:'Fireflies',connect_name:'fireflies'}];
 let calls=[],used=new Set(),run='running',hosted=false,fails=false,went=[];
@@ -35,6 +41,8 @@ const server=createServer(async(req,res)=>{
   const live=ASKS[args.id]&&!used.has(args.id),gone=args.ask&&used.has(args.ask);let out={};
   if(action==='connect_sources')out={saveable:true,manage_url:hosted?'https://account.example/':null,paired:true,sources:hosted?SOURCES.map(s=>s.signin?{...s,hosted_signin:s.signin}:s):SOURCES};
   else if(action==='ai_ask')out=live?ASKS[args.id]:{gone:true};
+  else if(action==='ai_ask_press'&&args.id===ID('h')&&args.review==='old')
+   out={...ASKS[args.id],changes:[ASKS[args.id].changes[0],['Morning summary','Now: 08:45','New: 09:05']],review:'new'};
   else if(action==='ai_ask_press'&&ASKS[args.id]?.kind!=='change')out=live?{done:true}:{gone:true};
   else if(/^ai_ask_/.test(action)){out=live?action==='ai_ask_press'?{done:true}:{dismissed:true}:{gone:true};used.add(args.id)}
   else if(/^connect_(start|signin)$/.test(action)&&gone)out={gone:true};
@@ -50,15 +58,15 @@ const base='http://127.0.0.1:'+server.address().port,shots=process.env.SHOTS;if(
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of shots?[[1440,900],[1440,700],[1280,800],[390,844]]:[[1280,800],[390,844]]){
-  const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage(),box=page.locator('#connect-add'),line=page.locator('#conn-asked'),dialog=page.locator('#ask-dialog');
+ for(const colorScheme of shots?['light','dark']:['light'])for(const [width,height] of shots?[[1440,900],[1440,700],[390,844]]:[[1280,800],[390,844]]){
+  const context=await browser.newContext({viewport:{width,height},colorScheme}),page=await context.newPage(),box=page.locator('#connect-add'),line=page.locator('#conn-asked'),dialog=page.locator('#ask-dialog');
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   const open=async id=>{used=new Set();calls=[];went=[];fails=false;run='running';await page.goto('about:blank');await page.goto(base+'/#ask='+id)};
   const presses=()=>calls.filter(c=>/^ai_ask_|^connect_(start|signin)$/.test(c.action)).map(c=>c.action);
   const sent=action=>calls.filter(c=>c.action===action).at(-1).args;
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
-  const shot=async name=>{if(shots){await quiet(page);await page.screenshot({path:`${shots}/ask-${name}-${width}x${height}.png`})}};
+  const shot=async name=>{if(shots){await quiet(page);await page.screenshot({path:`${shots}/ask-${name}-${width}x${height}-${colorScheme}.png`})}};
   const signIn=async()=>{const [tab]=await Promise.all([page.waitForEvent('popup'),callAfter(page,'connect_signin',()=>box.getByRole('button',{name:'Sign in with Slack'}).click())]);
    await tab.close();await page.bringToFront()};
   // a source with a key: its form, under who asked; nothing pressed by opening it
@@ -112,6 +120,17 @@ try{
   await fits();await quiet(page);assert.deepEqual(presses(),[]);await shot('change');
   await dialog.getByRole('button',{name:'Move it'}).click();await dialog.waitFor({state:'hidden'});assert.deepEqual(presses(),['ai_ask_press']);
   await open(ID('c'));await dialog.getByRole('button',{name:'Not now'}).click();await dialog.waitFor({state:'hidden'});assert.deepEqual(presses(),['ai_ask_dismiss']);
+  // Settings show all effects. A changed preview stays open and the next press confirms that version.
+  await open(ID('h'));const change=dialog.getByRole('button',{name:'Change it'});await change.waitFor();
+  assert.match(await dialog.innerText(),/Morning starts\s+Now: 08:00 · New: 09:00\s+Morning summary\s+Now: 08:30 · New: 09:05/);
+  await fits();await shot('setting');await change.click();await dialog.getByText('The preview changed. Review it again.').waitFor();
+  assert.equal(sent('ai_ask_press').review,'old');assert.match(await dialog.innerText(),/Now: 08:45 · New: 09:05/);
+  await fits();await shot('review-again');await change.click();await dialog.waitFor({state:'hidden'});assert.equal(sent('ai_ask_press').review,'new');
+  // The Routines preview shows the imported scripts and result. A link declined meanwhile shows the gone state.
+  await open(ID('t'));const add=dialog.getByRole('button',{name:'Add routine'});await add.waitFor();
+  assert.deepEqual(await dialog.locator('.rt-step code').allTextContents(),['python3 read_sample.py --team support','python3 check_sample.py']);
+  await dialog.getByText('Three tickets need a reply.').waitFor();await fits();await shot('routine');
+  used.add(ID('t'));await add.click();await dialog.getByText('This link no longer works. Ask your AI again.').waitFor();
   // used, unknown, not a source here, or not an id at all: the same words
   for(const id of [ID('x'),ID('n'),ID('o'),'abc']){await open(id);await dialog.getByText('This link no longer works. Ask your AI again.').waitFor();assert.deepEqual(presses(),[]);
    if(id===ID('x'))await shot('gone')}

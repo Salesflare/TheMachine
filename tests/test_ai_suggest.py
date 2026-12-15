@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
+import shared_graph
 import timeutil
 from machine.app import ai_suggest
 from test_ai_access import Base
@@ -28,6 +29,12 @@ class Suggest(Base):
         long.start()
         self.addCleanup(long.stop)
         _, self.tokens = self.signed_in('read')
+
+    def signed_in(self, *args, **kwargs):
+        out = super().signed_in(*args, **kwargs)
+        with self.db() as db:
+            db.execute("UPDATE ai_connections SET messages=1 WHERE messages=0")
+        return out
 
     def slack_mails(self, n=6, account='w'):
         when = (self.at - dt.timedelta(hours=2)).isoformat()
@@ -118,6 +125,47 @@ class Suggest(Base):
         _, home = self.signed_in('read', 'personal')
         self.assertIsNone(self.suggested(tokens=work))
         self.assertEqual(self.suggested(tokens=home), 'source:slack')
+
+    def test_connections_in_another_area_do_not_hide_offers_here(self):
+        self.app.config['accounts'] += [
+            {'id': 'sl', 'service': 'slack', 'boundary': 'personal:home'},
+            {'id': 'cal', 'service': 'calendar', 'boundary': 'personal:home'}]
+        self.slack_mails()
+        _, work = self.signed_in('read', 'work')
+        self.assertEqual(self.suggested(tokens=work), 'source:slack')
+        self.assertEqual(self.ask('connect_source', work, service='slack')['state'], 'waiting_for_owner')
+        self.assertEqual(self.suggested('search_messages', query='dinner', channel='slack', area='work'), 'source:slack')
+        self.assertEqual(ai_suggest.found(self.app, {'id': 'first', 'area': 'work'}, 'first_look')['suggestion']['id'], 'source:calendar')
+
+    def test_evidence_counts_only_words_the_connection_may_read(self):
+        self.app.config['accounts'][0]['exclude'] = [{'senders': ['excluded@slack.com']}]
+        when = (self.at - dt.timedelta(hours=1)).isoformat()
+        for suffix, sender in [('public', 'news@slack.com'), ('private', 'news@slack.com'), ('excluded', 'excluded@slack.com')]:
+            self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': f'{suffix}{i}', 'kind': 'gmail.message',
+                'occurred_at': when, 'title': 'Team notice', 'body': 'A note from the team.',
+                'metadata': {'from': sender, 'thread_id': suffix}, 'deleted': False} for i in range(3)])
+        self.app.config['accounts'].append({'id': 'cal', 'service': 'calendar', 'boundary': 'work:acme.example'})
+        self.store.commit_page('cal', {}, [{'account_id': 'cal', 'source_id': f'm{i}', 'kind': 'calendar.event',
+            'occurred_at': (self.at - dt.timedelta(hours=i + 1)).isoformat(), 'title': f'Shared event {i}', 'body': '',
+            'metadata': {'video': 'https://zoom.us/j/123', 'access': 'shared_read_only', 'calendar_id': 'other@example.org'},
+            'deleted': False} for i in range(6)])
+        with self.db() as db:
+            shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:private','client','private',?)", (when,))
+        read = self.ask('search_messages', query='Team notice')['messages']
+        self.assertEqual(len(read), 3)
+        self.later(days=2)
+        out = self.ask('list_todos')['suggestion']
+        self.assertEqual(out['id'], 'source:slack')
+        self.assertIn('3 recent emails', out['why'])
+        self.later(days=2)
+        _, off = super().signed_in('read')
+        self.assertIsNone(self.suggested(tokens=off))
+        self.store.commit_page('cal', {}, [{'account_id': 'cal', 'source_id': f'own{i}', 'kind': 'calendar.event',
+            'occurred_at': (self.at - dt.timedelta(hours=i + 1)).isoformat(), 'title': f'Team meeting {i}', 'body': '',
+            'metadata': {'video': 'https://zoom.us/j/123'}, 'deleted': False} for i in range(3)])
+        self.later(hours=2)
+        self.assertIn('3 recent meetings', self.ask('list_todos', off)['suggestion']['why'])
 
     def test_none_while_a_source_is_being_connected_or_the_first_look_runs(self):
         self.slack_mails()

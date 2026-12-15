@@ -153,35 +153,40 @@ def offer(key, kind, n=0, **more):
     return {'key': key, 'kind': kind, 'n': n, **more}
 
 
-def sources_with_evidence(db, tiles, accounts, failed, current):
+def sources_with_evidence(db, tiles, accounts, failed, current, visible=None):
     """Sources not connected that this Machine has a signal for: a setup that didn't finish, then by how many signals."""
     open_ = [t for t in tiles if not t.get('connected')]
     names = {t['name'] for t in open_}
     out = [offer('source:' + name, 'unfinished', source=name) for name in failed if name in names]
-    found = [(s['count'], s['name'], s['why']) for s in suggestions(db, open_, (), current, accounts)]
+    found = [(s['count'], s['name'], s['why']) for s in suggestions(db, open_, (), current, accounts, visible=visible)]
     if 'whatsapp' in names:
-        mails = setup_nudge.whatsapp_mails(db, stamp(current - dt.timedelta(days=setup_nudge.DAYS)), accounts)
+        mails = setup_nudge.whatsapp_mails(db, stamp(current - dt.timedelta(days=setup_nudge.DAYS)), accounts, visible=visible)
         if mails >= setup_nudge.ENOUGH:
             found.append((mails, 'whatsapp', 'mentions'))
     return out + [offer('source:' + name, why, n, source=name) for n, name, why in sorted(found, key=lambda f: (-f[0], f[1])) if name not in failed]
 
 
-def routine_candidates(db):
+def routine_candidates(db, accounts, current, visible):
     """A mail cleanup whose counts hold, then routines whose preview is ready."""
     cleanup = routine_offers.view(db)
+    if cleanup and visible is not None:
+        counts = routine_offers.count(db, accounts, accounts, current, visible=visible)
+        n = routine_offers.worth(cleanup['key'], counts)
+        cleanup = {**cleanup, 'n': n} if n else None
     out = [offer('routine:' + cleanup['key'], 'cleanup', cleanup['n'], routine=cleanup['key'])] if cleanup else []
     for row in db.execute("SELECT id,origin FROM routines WHERE state='suggested' ORDER BY updated_at").fetchall():
         out.append(offer('routine:' + row[0], 'routine', origin=str(row[1] or '')))
     return [o for o in out if o.get('routine') not in NEVER and o.get('origin', '').removeprefix('template:') not in NEVER]
 
 
-def candidates(db, config, moment, current, tiles, accounts=None, broken=(), failed=(), found=None, wanted=None):
+def candidates(db, config, moment, current, tiles, accounts, broken, failed, found, wanted, visible, evidence_ids):
     """Every offer there is a reason for now, the strongest first (pick)."""
     by_name = {t['name']: t for t in tiles}
     out = []
     if moment == 'first_look':
         out += [offer('fix:' + account, 'broken', int(since.timestamp()) if since else 0, account=account, state=state) for account, state, since in broken]
-        have = {a.get('service', 'gmail') for a in own_addresses.own_accounts(config)}
+        have = {a.get('service', 'gmail') for a in own_addresses.own_accounts(config)
+                if evidence_ids is None or a['id'] in evidence_ids}
         if not have & set(services.of(group=services.CALENDAR)):
             outlook = 'outlook' in have and 'gmail' not in have
             name = next((n for n in (('outlook_calendar', 'calendar') if outlook else ('calendar', 'outlook_calendar')) if n in by_name), None)
@@ -189,9 +194,9 @@ def candidates(db, config, moment, current, tiles, accounts=None, broken=(), fai
                 out.append(offer('source:calendar', 'missing', source=name))
     elif wanted in by_name and not by_name[wanted].get('connected'):
         out.append(offer('source:' + wanted, 'wanted', source=wanted))
-    out += sources_with_evidence(db, tiles, accounts, () if accounts is not None else failed, current)
+    out += sources_with_evidence(db, tiles, evidence_ids, () if accounts is not None else failed, current, visible)
     if moment == 'use':
-        return out + (routine_candidates(db) if accounts is None else [])
+        return out + (routine_candidates(db, evidence_ids, current, visible) if accounts is None else [])
     whatsapp = by_name.get('whatsapp')
     if whatsapp and not whatsapp.get('connected') and any((found or {}).values()):
         out.append(offer('source:whatsapp', 'first_look', source='whatsapp', found=dict(found)))
@@ -212,18 +217,20 @@ def may_offer(db, o, via, conversation, current):
                           (o['key'], via, stamp(current - CONVERSATION))).fetchone()
 
 
-def pick(db, config, moment, current, *, via, tiles, conversation=None, accounts=None, broken=(), failed=(), found=None, wanted=None):
+def pick(db, config, moment, current, *, via, tiles, conversation=None, accounts=None, broken=(), failed=(), found=None,
+         wanted=None, visible=None, evidence_ids=None):
     """The one offer for this moment, or None: {key, kind, n, ...}. Nothing is written: shown() keeps that it was given.
 
     via: the AI's connection; conversation: its app's own id for this one, when it gives one. tiles: the sources this
     Machine can add ({name, label, connected}, as + Add lists them). accounts: the account ids of the AI's area, None
     when it sees both. broken: [(account id, state, since)] of connections the owner has to fix; failed: sources whose
     setup didn't finish; found: what the first look found in the AI's area ({'todos', 'promises'}); wanted: the source a
-    request needed."""
+    request needed. visible and evidence_ids apply the connected AI's read rules, including when it sees both areas."""
     if moment not in MOMENTS:
         raise ValueError('Unknown moment')
     ensure(db)
-    return next((o for o in candidates(db, config, moment, current, tiles, accounts, broken, failed, found, wanted)
+    evidence_ids = accounts if evidence_ids is None else evidence_ids
+    return next((o for o in candidates(db, config, moment, current, tiles, accounts, broken, failed, found, wanted, visible, evidence_ids)
                  if may_offer(db, o, via, conversation, current)), None)
 
 

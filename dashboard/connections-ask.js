@@ -32,12 +32,12 @@ function askedLine(a,id){const box=$('#connect-add');$('#conn-asked')?.remove();
 // Pressed too late: nothing started
 function askOver(){connectRun=connectSignin=connectForm=null;$('#connect-add').dataset.sig='';connectAdd(true);askBox({})}
 // A change it proposes: what exactly, and the one button. Without one, the link is gone, whatever the reason.
-function askBox(a,id){let d=$('#ask-dialog');if(!d){d=document.createElement('dialog');d.id='ask-dialog';d.setAttribute('aria-labelledby','ask-title');document.body.append(d)}
+async function askBox(a,id,again){if(a.routine)await lazyPart('routines');let d=$('#ask-dialog');if(!d){d=make('dialog',{id:'ask-dialog','aria-labelledby':'ask-title'});document.body.append(d)}
  const on=!!a.title;
- setHTML(d,html`<form method="dialog"><h2 id="ask-title">${on?a.title:t('Nothing to do here')}</h2>${on?html`${(a.lines||[]).map(x=>html`<p>${x}</p>`)}<p class="fine muted">${askWho(a)}</p>`:html`<p>${ASK_GONE()}</p>`}<p class="error" role="status"></p><div class="actions">${on?html`<button type="button" class="primary" data-ask-yes>${a.button||t('Confirm')}</button><button type="button" class="ghost" data-ask-no>${t('Not now')}</button>`:html`<button class="primary">${t('Close')}</button>`}</div></form>`);
+ setHTML(d,html`<form method="dialog"><h2 id="ask-title">${a.title||t('Nothing to do here')}</h2>${on?html`${again?html`<p role="status">${t('The preview changed. Review it again.')}</p>`:''}${a.routine?html`<div class="rt">${rtSuggestedPreview(a.routine,a.routine.preview,false)}</div>`:a.changes?a.changes.map(([label,now,to])=>html`<p><strong>${label}</strong><br>${now} · ${to}</p>`):(a.lines||[]).map(x=>html`<p>${x}</p>`)}<p class="fine muted">${askWho(a)}</p>`:html`<p>${ASK_GONE()}</p>`}<p class="error" role="status"></p><div class="actions">${on?html`<button type="button" class="primary" data-ask-yes>${a.button}</button><button type="button" class="ghost" data-ask-no>${t('Not now')}</button>`:html`<button class="primary">${t('Close')}</button>`}</div></form>`);
  d.onclick=async e=>{const yes=e.target.closest('[data-ask-yes]'),no=e.target.closest('[data-ask-no]');if(!yes&&!no)return;
   if(yes&&a.go){d.close();a.go();return}
   for(const b of d.querySelectorAll('button'))b.disabled=true;
-  try{const r=await sharePost(yes?'ai_ask_press':'ai_ask_dismiss',{id});if(r.gone)return askBox({},id);d.close();if(yes){toast(t('Done. You can go back to your chat.'));refresh()}}
+  try{const r=await sharePost(yes?'ai_ask_press':'ai_ask_dismiss',{id,review:yes?a.review:undefined});if(r.gone||r.review){await askBox(r,id,!!r.review);return}d.close();if(yes){toast(t('Done. You can go back to your chat.'));refresh()}}
   catch(x){for(const b of d.querySelectorAll('button'))b.disabled=false;d.querySelector('.error').textContent=x.message}};
  if(!d.open)d.showModal()}

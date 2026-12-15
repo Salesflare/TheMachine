@@ -6,20 +6,24 @@ One at a time: an AI often makes several calls for one answer, so after one went
 while a source is being connected, and nothing from in use before the first look is over. With nothing to suggest, the
 next look is QUIET later: it counts mail and messages, and ordinary calls shouldn't pay for that each time."""
 import datetime as dt
+import json
 
 import timeutil
+from machine import names
 from machine.app import ai_connections, offers
 from machine.app import connection_state as cs
+from machine.sources.suggest import DAYS
+from machine.store.events import message_check
 
 ANSWER = dt.timedelta(minutes=5)
 QUIET = dt.timedelta(hours=1)
 WHY = {'unfinished': 'Connecting {label} was started and did not finish.',
-       'mail': '{n} recent emails come from {label}, which is not connected.',
-       'meetings': '{n} recent meetings use {label}, which is not connected.',
-       'links': '{n} recent messages link to {label}, which is not connected.',
-       'mentions': '{n} recent emails point to WhatsApp, which is not connected.',
-       'missing': 'No calendar is connected, so meetings are missing from what The Machine prepares.',
-       'wanted': 'This needs {label}, which is not connected.'}
+       'mail': '{n} recent emails come from {label}, which is not connected here.',
+       'meetings': '{n} recent meetings use {label}, which is not connected here.',
+       'links': '{n} recent messages link to {label}, which is not connected here.',
+       'mentions': '{n} recent emails point to WhatsApp, which is not connected here.',
+       'missing': 'No calendar is connected here, so meetings are missing from what The Machine prepares.',
+       'wanted': 'This needs {label}, which is not connected here.'}
 
 
 def on(config):
@@ -51,7 +55,27 @@ def words(app, db, o, tiles, have, level='read'):
     return WHY[o['kind']].format(label=label, n=o['n']), f"connect_source with service {o['source']}"
 
 
-def found(app, connection, moment='use', wanted=None, counts=None):
+def evidence(app, db, connection, ids, area, current):
+    rules = app.ai_rules(db, connection, ids, area)
+    hidden = message_check(db, app.config, area)
+    meetings = None
+
+    def visible(row):
+        nonlocal meetings
+        if row['deleted'] or row['account_id'] not in ids:
+            return False
+        if row['kind'] == 'calendar.event':
+            if meetings is None:
+                meetings = {m['id'] for m in app.store.calendar(
+                    sorted(ids), (current - dt.timedelta(days=DAYS)).isoformat(), current.isoformat(), app.owner_emails()) if not m['shared']}
+            return row['id'] in meetings and not rules.hidden(row) and not hidden(row)
+        return rules.messages and row['kind'] in rules.channels and not hidden(row) and not rules.coded(
+            row['title'], row['body'], json.loads(row['metadata'] or '{}'))
+
+    return visible
+
+
+def found(app, connection, moment='use', wanted=None, counts=None, area=None):
     """{'suggestion': {id, why, how}} to add to an answer, or {}. wanted: the source this call needed. counts: what the
     first look found in the connection's area ({'todos', 'promises'})."""
     if not on(app.config):
@@ -62,18 +86,21 @@ def found(app, connection, moment='use', wanted=None, counts=None):
     sessions = list(app.__dict__.get('connect_sessions', {}).values())
     if any(v.get('state') == 'running' for v in sessions):
         return {}
-    ids, want = app.ai_accounts(connection)
-    tiles = [t for t in app.connect_catalog() if not t.get('via')]
+    ids, want = app.ai_accounts(connection, area)
+    own = ai_connections.own(app, ids)
+    have_services = {names.account_service(a) for a in own}
+    tiles = [{**t, 'connected': t['service'] in have_services} for t in app.connect_catalog() if not t.get('via')]
     with app.store.connect() as db:
         offers.ensure(db)
         if moment == 'use' and not app.first_look_over(db):
             return {}
         if db.execute('SELECT 1 FROM offers_shown WHERE via=? AND at>? LIMIT 1', (connection['id'], offers.stamp(current - ANSWER))).fetchone():
             return {}
-        have = ai_connections.connected(app, db, ai_connections.own(app, ids)) if moment == 'first_look' else []
+        have = ai_connections.connected(app, db, own) if moment == 'first_look' else []
         broken = [(x['id'], x['state'], _at(x.get('since'))) for x in have if x['state'] in (cs.NEEDS_OWNER, cs.SIGNED_OUT)]
         o = offers.pick(db, app.config, moment, current, via=connection['id'], tiles=tiles, accounts=None if want is None else ids, broken=broken,
-                        failed=[v['source'] for v in sessions if v.get('state') == 'failed'], found=counts, wanted=wanted)
+                        failed=[v['source'] for v in sessions if v.get('state') == 'failed'], found=counts, wanted=wanted,
+                        visible=evidence(app, db, connection, ids, want, current), evidence_ids=ids)
         if not o:
             quiet[connection['id']] = current + QUIET
             return {}
@@ -90,12 +117,12 @@ def first_look(app, connection, phase, todos):
     return found(app, connection, 'first_look', counts={'todos': todos, 'promises': mine.get('total', len(mine['promises']))})
 
 
-def missing_source(app, connection, services):
-    """The source a call asked for by its channel, when the owner has none of it: {'suggestion': ...} or {}."""
-    if not on(app.config) or any(ai_connections.names.account_service(a) in services for a in app.config.get('accounts', [])):
+def missing_source(app, connection, services, area=None):
+    """The source a call asked for by its channel, when it isn't connected here: {'suggestion': ...} or {}."""
+    if not on(app.config) or any(names.account_service(a) in services for a in ai_connections.own(app, app.ai_accounts(connection, area)[0])):
         return {}
     name = next((t['name'] for t in app.connect_catalog() if t['service'] in services), None)
-    return found(app, connection, wanted=name) if name else {}
+    return found(app, connection, wanted=name, area=area) if name else {}
 
 
 def decline(app, connection, key, later=False):

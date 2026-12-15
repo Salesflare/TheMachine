@@ -449,7 +449,7 @@ helps with what the owner is doing, and the owner decides. `decline_suggestion` 
 
 It comes with `get_started` once the first look is done (first a connection that stopped, then a missing calendar, a
 source with evidence, and WhatsApp once when the look found to-dos or promises), and after that with `list_todos`,
-`list_connections` and `list_routines`. `search_messages` in a channel the owner hasn't connected names that one. Never
+`list_connections` and `list_routines`. `search_messages` in a channel that isn't connected in the area searched names that one. Never
 while a source is being connected, and after one went out the next waits 5 minutes, since one answer often takes
 several calls.
 
@@ -459,7 +459,10 @@ several calls.
   the dashboard counts here too, and the other way around (`offers.said`, `offers.tell_dashboard`). Bringing a closed
   row of the setup to-do back counts as bringing it up, and so does pressing the button on a link to connect it.
 - **"Not now"** comes back only with new evidence: at least 3 more signals, and half as many again.
-- **An AI limited to Work or Personal** gets only what that area's accounts say, and no routines.
+- **An AI limited to Work or Personal** checks for connections and evidence in that area only, and gets no routines.
+  A connection in another area neither shows up nor prevents a suggestion here. Evidence counts only messages the AI
+  may read with Messages on and meetings it may see in more detail than just their times. These limits don't change
+  the dashboard's own counts.
 - Never Stay in touch.
 
 It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a message's text, a name or an address.
@@ -927,10 +930,14 @@ Each gives a link to a page that says what would happen, with one button. The pr
 action, with its checks. One that can't be done says why there, and the link keeps working.
 
 - **A routine**: the owner's words, read exactly as **New routine** reads them, or one The Machine suggested. The page shows
-  when it runs and what it does. Only for a connection that sees both Work and Personal, like `list_routines`.
+  when it runs and what it does. A suggested routine shows the same preview as Routines, including saved script steps
+  and the most recent preview result. Only for a connection that sees both Work and Personal, like `list_routines`.
 - **A setting**: one of a fixed list (`ai_propose.SETTINGS`): time zone, work days and hours, when the morning starts,
-  when the two summaries come, language, and each notification per channel. The page shows the value now and the new one,
-  as it would really be saved: a morning summary never goes before the morning starts.
+  when the two summaries come, language, and each notification per channel. The page shows the old and new value for
+  each change the press would make. Starting the morning at 09:00, for example, also moves an 08:30 morning summary
+  to 09:05. Changing the end of work hours can move the default evening summary.
+- **If the preview changes** before the owner presses the button, nothing is saved and the page shows the new preview
+  to confirm. If someone already chose **No thanks** on the suggestion, the link no longer works.
 - **Never**: a connected AI's access or expiry, Messages, the security level, sending, sharing, the AI model, billing, or
   deleting or disconnecting anything.
 

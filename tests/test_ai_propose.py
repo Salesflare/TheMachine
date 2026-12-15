@@ -9,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 import notify
+import routine_offers
 import routines
 import timeutil
 from machine.app import ai_propose
@@ -22,6 +23,7 @@ class Propose(Base):
         path.write_text(json.dumps({**self.app.config, 'timezone': 'Europe/Brussels', 'digest_at': '08:30'}, default=str))
         self.app.config.update(ai_setup=True, timezone='Europe/Brussels', digest_at='08:30')
         self.app.config_path = path
+        self.reviews = {}
         before = (dict(timeutil.WORK_HOURS), timeutil.local_tz())
         self.addCleanup(lambda: (timeutil.set_work_hours(before[0]), timeutil.set_timezone(getattr(before[1], 'key', 'UTC'))))
         _, self.tokens = self.signed_in('draft')
@@ -37,7 +39,13 @@ class Propose(Base):
         return out if isinstance(out, str) else json.dumps(out)
 
     def page(self, out, name='ai_ask'):
-        return self.app.action(name, {'id': out['url'][-32:]}, owner_dashboard=True)
+        ident = out['url'][-32:]
+        if name == 'ai_ask_press' and ident not in self.reviews:
+            self.page(out)
+        reply = self.app.action(name, {'id': ident, 'review': self.reviews.get(ident)}, owner_dashboard=True)
+        if 'review' in reply:
+            self.reviews[ident] = reply['review']
+        return reply
 
     def routines(self, *states):
         with self.db() as db:
@@ -71,6 +79,45 @@ class Propose(Base):
     def test_a_suggestion_that_went_meanwhile(self):
         self.assertIn('No such suggestion', self.refused('propose_routine', suggestion='routine:nothing'))
 
+    def test_imported_routine_reviews_the_dashboard_preview_again_after_an_edit(self):
+        now = self.app.routines_now()
+        stamp = self.app.routines_stamp()
+        get, check = 'python3 read_sample.py', 'python3 check_sample.py'
+        with self.db() as db:
+            rid = routines.create(db, 'Summarize open tickets', {'unit': 'day', 'n': 1}, now.date(), '09:00', now, stamp,
+                                  name='Open tickets', state='suggested', origin='openclaw:fixture',
+                                  steps={'get': {'command': get}, 'check': {'command': check}})
+            run = routines.run_now(db, rid, stamp)
+            routines.finish(db, run, 'ready', stamp, result='Three tickets need a reply.')
+        out = self.ask('propose_routine', suggestion='routine:' + rid)
+        self.assertNotIn(get, json.dumps(out))
+        [shown] = self.app.routines_view()['suggested']
+        preview = self.page(out)['routine']
+        self.assertEqual(preview['steps'], shown['steps'])
+        self.assertEqual(preview['preview']['result'], 'Three tickets need a reply.')
+        self.app.action('routine_when', {'id': rid, 'words': 'every day at 10'}, owner_dashboard=True)
+        fresh = self.page(out, 'ai_ask_press')
+        self.assertEqual(fresh['routine']['at'], '10:00')
+        self.assertEqual(self.routines('on'), [])
+        self.assertEqual(self.page(out, 'ai_ask_press'), {'done': True})
+        self.assertEqual(self.routines('on')[0]['at'], '10:00')
+
+    def test_a_cleanup_approval_cannot_override_no_thanks(self):
+        with self.db() as db:
+            routine_offers.look(db, {'newsletters': (40, 8)}, self.app.routines_stamp())
+        out = self.ask('propose_routine', suggestion='routine:newsletters')
+        self.assertIn('Newsletter cleanup', self.page(out)['lines'][1])
+        self.app.action('routine_offer', {'key': 'newsletters', 'choice': 'no'}, owner_dashboard=True)
+        self.assertEqual(self.page(out, 'ai_ask_press'), {'gone': True})
+        self.assertEqual(self.routines(), [])
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT status FROM routine_offers').fetchone()[0], 'declined')
+            routine_offers.look(db, {'spam': 8}, self.app.routines_stamp())
+        other = self.ask('propose_routine', suggestion='routine:spam')
+        self.assertEqual(self.page(other, 'ai_ask_press'), {'done': True})
+        with self.db() as db:
+            self.assertEqual(db.execute("SELECT status FROM routine_offers WHERE key='spam'").fetchone()[0], 'added')
+
     def test_one_that_could_not_be_done_keeps_its_link(self):
         out = self.ask('propose_routine', words='every Monday at 9, sum up my open deals')
         with patch.object(routines, 'create', side_effect=ValueError('Too many routines')), self.assertRaises(ValueError):
@@ -82,7 +129,7 @@ class Propose(Base):
         out = self.ask('propose_setting', setting='morning_summary', value='09:15')
         self.assertEqual((out['now'], out['to']), ('08:30', '09:15'))
         self.assertEqual(self.app.config['digest_at'], '08:30')
-        self.assertEqual(self.page(out)['lines'], ['Morning summary', 'Now: 08:30', 'New: 09:15'])
+        self.assertEqual(self.page(out)['changes'], [['Morning summary', 'Now: 08:30', 'New: 09:15']])
         self.page(out, 'ai_ask_press')
         self.assertEqual((self.app.config['digest_at'], json.loads(self.app.config_path.read_text())['digest_at']), ('09:15', '09:15'))
 
@@ -92,6 +139,24 @@ class Propose(Base):
         self.page(out, 'ai_ask_press')
         self.assertEqual(self.app.config['digest_at'], out['to'])
         self.assertGreaterEqual(out['to'], '08:00')
+
+    def test_a_setting_shows_each_change_and_reviews_again_when_its_effects_change(self):
+        out = self.ask('propose_setting', setting='day_start', value='09:00')
+        day = ['Morning starts', 'Now: 08:00', 'New: 09:00']
+        self.assertEqual(self.page(out)['changes'], [day, ['Morning summary', 'Now: 08:30', 'New: 09:05']])
+        self.app.action('set_work_hours', {'digest_at': '08:45'}, owner_dashboard=True)
+        before = self.app.config_path.read_text()
+        self.assertEqual(self.page(out, 'ai_ask_press')['changes'], [day, ['Morning summary', 'Now: 08:45', 'New: 09:05']])
+        self.assertEqual(self.app.config_path.read_text(), before)
+        self.assertEqual(self.page(out, 'ai_ask_press'), {'done': True})
+        self.assertEqual(self.app.config['digest_at'], '09:05')
+        out = self.ask('propose_setting', setting='work_end', value='19:00')
+        end = self.app.config['work_hours']['end']
+        self.assertEqual(self.page(out)['changes'], [
+            ['Work hours end', f'Now: {end}', 'New: 19:00'],
+            ['Evening summary', 'Now: ' + notify.evening_time(None, '08:00', end), 'New: 18:45']])
+        self.assertEqual(self.page(out, 'ai_ask_press'), {'done': True})
+        self.assertEqual(self.app.hours()['evening_time'], '18:45')
 
     def test_notifications_days_zone_and_language(self):
         out = self.ask('propose_setting', setting='notify_digest_email', value='off')

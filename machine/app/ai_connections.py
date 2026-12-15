@@ -44,13 +44,13 @@ def called(account, accounts):
 
 def connected(app, db, accounts):
     import onboarding
-    out, all_own = [], own_addresses.own_accounts(app.config)
+    out = []
     by_id = {a['id']: a for a in accounts}
     for view in app.store.connector_views(db, accounts):
         account = by_id[view['id']]
         state = connection_state.of(view, account, as_is)
         since, progress = state['since'] and local(state['since']), connection_state.progress(view)
-        out.append({'id': account['id'], 'service': onboarding.connect_name(account), 'name': called(account, all_own),
+        out.append({'id': account['id'], 'service': onboarding.connect_name(account), 'name': called(account, accounts),
                     'area': graph.account_side(account), 'group': view.get('group') or 'other', 'state': state['code'],
                     'says': state['words'], **({'since': since} if since else {}), **({'progress': progress} if progress else {})})
     return out

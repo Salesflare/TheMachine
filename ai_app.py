@@ -2002,7 +2002,7 @@ class AiApp:
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
         gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
         if channel and not found:  # it asked for a channel the owner hasn't connected
-            gaps.update(ai_suggest.missing_source(self, connection, ai_gaps.channel_services(channel)))
+            gaps.update(ai_suggest.missing_source(self, connection, ai_gaps.channel_services(channel), area))
         return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
 
     def ai_accounts_of(self, event_ids):

@@ -1,5 +1,8 @@
 """The page behind an ask link (machine/store/ai_asks.py): what a connected AI asks its owner for, and the owner's press
 on it. A mixin of assistant.App (APP_MIXINS)."""
+import json
+
+import ai_access
 import timeutil
 from machine.app import offers
 from machine.owner_error import OwnerError
@@ -33,15 +36,22 @@ class AiAsksApp:
                 ai_asks.left(db, ask, current)
                 self.ai_ask_wanted(db, ask, current)
                 return {'done': True}
-            used = []
-            if name == 'ai_ask_press':
-                if not hasattr(ai_asks.KINDS[ask['kind']], 'act'):
+            kind = ai_asks.KINDS[ask['kind']]
+            page = {'kind': ask['kind'], 'by': connection['name'], 'at': ask['created_at'], 'messages': bool(connection['messages'])}
+            if not hasattr(kind, 'act'):
+                if name == 'ai_ask_press':
                     return {'done': True, **(ai_asks.take(self, db, ask, current) or {})}
-                used = ai_asks.settle(db, ask, 'pressed', current)
+                return {**page, **kind.view(self, connection, ask['what'])}
+            view = kind.view(self, connection, ask['what'], db)
+            if not view:
+                return {'gone': True}
+            review = ai_access.digest(json.dumps(view, sort_keys=True))
+            if name != 'ai_ask_press' or args.get('review') != review:
+                return {**page, **view, 'review': review}
+            used = ai_asks.settle(db, ask, 'pressed', current)
         if used:
             return self.ai_ask_act(ask, used)
-        return {'kind': ask['kind'], 'by': connection['name'], 'at': ask['created_at'], 'messages': bool(connection['messages']),
-                **ai_asks.KINDS[ask['kind']].view(self, connection, ask['what'])}
+        return {'gone': True}
 
     def ai_ask_act(self, ask, used):
         """The press on a change the dashboard has an action for, once the ask is used up, so two presses do it once. One

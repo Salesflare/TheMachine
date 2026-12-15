@@ -46,14 +46,14 @@ def worth(key, counts):
     return n if n >= SPAM_MIN else 0
 
 
-def count(db, accounts, mark_accounts, now):
+def count(db, accounts, mark_accounts, now, *, visible=None):
     """This week's counts: newsletters as (mails, senders) in the owner's mail accounts, and the owner's own spam marks in
     the accounts Spam cleanup reads (mark_accounts)."""
     import mail_cleanup  # its tables and tests; imported here so the dashboard's status never needs it
     mail_cleanup.ensure(db)
     since = (now - WEEK).isoformat()
-    return {'newsletters': mail_cleanup.newsletter_count(db, accounts, since) if accounts else (0, 0),
-            'spam': mail_cleanup.marks_count(db, mark_accounts, WEEK.days) if mark_accounts else 0}
+    return {'newsletters': mail_cleanup.newsletter_count(db, accounts, since, visible=visible) if accounts else (0, 0),
+            'spam': mail_cleanup.marks_count(db, mark_accounts, WEEK.days, visible=visible) if mark_accounts else 0}
 
 
 def look(db, counts, stamp):
