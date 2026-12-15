@@ -9,7 +9,7 @@ function sendOpenAll(id){const ready=sendReady(cardOf(id));if(ready.length<2){op
  sendBatch={id,list:ready.map(a=>a.revision),mail:ready.every(a=>a.kind==='email'),at:0,done:[]};openSend(id,ready[0].revision,1)}
 function sendStep(){const b=sendBatch;$('#send-step').hidden=!b;$('#send-later').hidden=b&&b.at<b.list.length-1||[sendDraft,...b?.done||[]].some(x=>!SOURCE_KINDS.sends[x.kind]?.send_later);if(!b)return;const n=b.list.length;
  $('#send-step').textContent=t('{} of {}',b.at+1,n);$('#send-confirm').textContent=b.at<n-1?t('Next'):t(b.mail?'Send {} emails':'Send all {}',n)}
-// A message that carries a file: the file leads (above the text), and the text is a caption, short and optional, a
+// A WhatsApp message that carries a file: the file leads (above the text), and the text is a caption, short and optional, a
 // few lines that grow as it's typed (sendCaptionFit). Any other send keeps its files below the message.
 function sendFileFirst(on){const d=$('#send-dialog'),files=$('#send-files'),label=$('#send-body-label').firstChild;d.classList.toggle('with-file',on);
  if(on)$('#send-preview').before(files);else $('#send-editor').after(files);label.nodeValue=on?t('Caption (optional)'):t('Message');$('#send-body').style.height=''}
@@ -50,7 +50,7 @@ if(TEXT_SENDS.includes(draft.kind)){$('#send-title').textContent=draft.kind==='d
 // A WhatsApp message may carry one file: it leads, above a short caption field, and opens before Send now.
 // To: a group chat's to_line says it is a group ("WhatsApp group · Team · 5 people", next_actions.validate), so it never
 // reads as a person of the same name; a Slack thread in a channel names the channel under Where.
-const files=draft.attachments||[];$('#send-files').hidden=!files.length;setHTML($('#send-files'),draftFileLinks(id,files));sendFileFirst(files.length>0);
+const files=draft.attachments||[];$('#send-files').hidden=!files.length;setHTML($('#send-files'),draftFileLinks(id,files));sendFileFirst(files.length&&draft.kind==='whatsapp');
 sendHeader=()=>sendRows(draft.kind==='doc_reply'?[['To',draft.to_name],['On',draft.doc_title]]:draft.kind==='intercom'?[['To',draft.to_name],['As',draft.as_name+' in Intercom']]:draft.kind==='x'?[['As','@'+draft.handle],draft.reply_to?['Replying to','@'+draft.to_screen_name+(draft.to_text?': “'+draft.to_text+'”':'')]:['To',draft.to_line||draft.to_name]]:[['To',draft.profile?linkedinRecipient(draft):(draft.to_line||draft.to_name)+(draft.to_email?' ('+draft.to_email+')':'')],...(replyWhere(draft)?[['Where',replyWhere(draft)]]:[])]);
 sendHeader();sendBody(draft.body);sendFine(waits);sendShow();return}
 const demo=draft.kind==='email_demo';$('#send-title').textContent=demo?'Demo email preview':INTERCOM_WHY[draft.intercom_fallback]?'Send by email instead?':'Send this email?';$('#send-confirm').hidden=demo;$('#send-cancel').textContent=demo?'Back':'Cancel';

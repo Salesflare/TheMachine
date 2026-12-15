@@ -3,7 +3,7 @@ title: Intercom
 area: connections
 summary: Customer conversations in your Intercom workspace. It replies only after you send, as you.
 covers: connector:intercom
-code: connectors/intercom.py, onboarding.py
+code: connectors/intercom.py, intercom_send.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
 ---
 ## What it reads
@@ -16,11 +16,13 @@ The Inbox and message viewer leave space between paragraphs in each bubble, incl
 
 With your own **Sign in with Intercom**, it can reply in a conversation as you, only after you press **Send** on that exact text. It never assigns, closes, tags or writes notes. Sharing your own Intercom with your Fleet keeps your replies. An Intercom shared with you through your Fleet only reads.
 
+Files on the draft go with the reply, in the same conversation: up to 10, 18 MB together. Open them from the to-do before you send. If Intercom refuses a file, the to-do says so and nothing goes out.
+
 This connection doesn’t support message reactions.
 
 ## To-dos from Intercom
 
-A to-do from Intercom shows the customer, and **Read message** opens the conversation, with **Open in Intercom** in its **⋮** menu. Each message is under who wrote it: the customer on one side, your team and its bot on the other, also when a teammate or a campaign started the conversation. Its reply goes out in that conversation, unless you ask for an email.
+A to-do from Intercom shows the customer, and **Read message** opens the conversation, with **Open in Intercom** in its **⋮** menu. Each message is under who wrote it: the customer on one side, your team and its bot on the other, also when a teammate or a campaign started the conversation. Its reply goes out in that conversation, with its files, unless you clearly ask for another channel.
 
 A conversation in a shared support inbox stays with the team unless it's assigned to you, asks for you, or a teammate hands it to you. When a teammate takes one in Intercom, its to-do closes by itself, with **Undo**. On an Intercom shared with you, your conversations are the ones assigned to the teammate you write as.
 

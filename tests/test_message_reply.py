@@ -857,7 +857,7 @@ class MessageReply(unittest.TestCase):
             db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
             self.ids['s1'] = db.execute("SELECT id FROM events WHERE source_id='s1'").fetchone()[0]
         draft = 'd' * 16  # the window's draft id
-        with self.assertRaisesRegex(OwnerError, 'Files go by WhatsApp or email only'):
+        with self.assertRaisesRegex(OwnerError, 'Files go by WhatsApp, Intercom or email only'):
             self.send('s1', body='The plan', draft=draft, files=[self.upload(draft, 'plan.pdf', b'%PDF-1.4\n')])
         self.assertEqual(self.todos(), [])
 

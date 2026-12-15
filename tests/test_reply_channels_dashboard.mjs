@@ -123,7 +123,7 @@ try{
    if(mail)assert.equal(await win.locator('#send-thread .mg-subject').textContent(),rep.subject.replace(/^(?:re|fwd?):\s*/i,''),`${r.kind}: the subject over the thread`);
    if(mail)assert.match(await win.locator('#send-head').innerText(),new RegExp(rep.to.split(' <')[0]),r.kind);
    else assert.ok(await win.locator('.send-top').isHidden(),`${r.kind}: no To row, the title names them`);
-   // a paperclip only where its send path carries files (Slack, Telegram, Signal, Teams, Intercom, LinkedIn: none)
+   // a paperclip only where its send path carries files (Slack, Telegram, Signal, Teams, LinkedIn: none)
    assert.equal(await win.locator('.reply-clip:not(.reply-cam)').count(),await page.evaluate(k=>SOURCE_KINDS.sends[k].files?1:0,rep.kind),`${r.kind}: a paperclip where files go`);
    assert.ok(await win.locator('#send-act').isHidden(),`${r.kind}: no footer`);
    const ask=await win.locator('#send-draft').evaluate(e=>{const x=e.getBoundingClientRect();return {w:x.width,tools:!!e.closest('.mail-tools'),label:e.ariaLabel}});
@@ -315,6 +315,14 @@ try{
    gone=back();await win.locator('.reply-tray .chat-att-x').click();assert.equal(await win.locator('.reply-tray').isHidden(),true);await gone;assert.equal(removed.length,2,'× takes it back');
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');assert.ok(await win.locator('.reply-go').isDisabled(),'nothing to send again');
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('.reply-clip,.reply-tray'))}  // undone as it closes
+  // an Intercom reply: the same paperclip, up to five files, always with words (its connector sends no file alone)
+  {const r=rows.find(x=>x.channel==='intercom');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
+   uploads=[];removed=[];const clip=win.locator('.reply-pill .reply-clip');await clip.waitFor();await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');
+   const [fc]=await Promise.all([page.waitForEvent('filechooser'),clip.click()]);await fc.setFiles(['one.pdf','two.pdf'].map(name=>({name,mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n')})));
+   await page.waitForFunction(()=>document.querySelectorAll('.reply-tray .chat-att:not(.up)').length===2);assert.ok(await win.locator('.reply-go').isDisabled(),'files alone are no Intercom reply');
+   await win.locator('#send-body').fill('Here is the list');assert.ok(await win.locator('.reply-go').isEnabled());await page.mouse.move(0,0);await shot('attach-intercom');
+   sends=[];await held(()=>win.locator('.reply-go').click());assert.deepEqual([sends[0].body,sends[0].files.length],['Here is the list',2],'the words and both files');
+   await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('.reply-clip,.reply-tray'))}
   // Forward under an email's thread: a new email, To empty, "Fwd:" before the subject, the email's own files as chips
   // (Send takes exactly those still shown, and waits for them); an email's paperclip in its top bar, as Gmail's
   {const r=rows.find(x=>x.channel==='email'),rep=data.reply[r.id];await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();

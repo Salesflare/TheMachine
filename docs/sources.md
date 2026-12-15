@@ -311,7 +311,7 @@ Each conversation also keeps who on the team last closed or answered it and when
 - Connecting reads the workspace from the token on `GET /me` and keeps its ID and name, the admin and the region (US, EU or Australia). Every sync checks the workspace and admin again, exactly.
 - A token from another workspace can't replace an account's own: add it as another account.
 
-**Limits:** Intercom returns at most 500 parts per conversation. The opening message keeps up to 20,000 characters and the latest history fills the rest of a 40,000-character body; anything cut is flagged. Attachments aren't collected.
+**Limits:** Intercom returns at most 500 parts per conversation. The opening message keeps up to 20,000 characters and the latest history fills the rest of a 40,000-character body; anything cut is flagged. Attachments on received messages aren't collected.
 
 **Connecting:** Sign in with Intercom, through the app The Machine (Read conversations, Write conversations, Read one admin, Read and list users and companies). Of the last one it only reads one contact by id (`GET /contacts/<id>`). It never lists, creates or changes contacts or companies.
 
