@@ -226,12 +226,39 @@ def create(db, name, preset='existing', area='work', at=None, by='owner', texts=
     return _put(db, s, at or now_iso(), by)
 
 
+def _pair(x, y):
+    """Whether two stored steps are one Message or invite: a message if connected, then right away the same text as an
+    invite if not. Only one of the two ever goes to a person (advance skips the other)."""
+    return (y is not None and x['type'] == 'message' and x['when'] == 'connected' and y['type'] == 'invite' and y['when'] == 'not-connected'
+            and y['text'] == x['text'] and y['after'] == 0 and y['from'] == 'previous')
+
+
+def joined(steps):
+    """The steps as the editor shows them: each pair (_pair) as one step of type 'either', its invite's key in 'pair'.
+    Storage, people and send ids keep the two steps, so showing them joined changes nothing for anyone."""
+    out, i = [], 0
+    while i < len(steps):
+        x, y = steps[i], steps[i + 1] if i + 1 < len(steps) else None
+        out.append({**x, 'type': 'either', 'when': 'always', 'pair': y['key']} if _pair(x, y) else x)
+        i += 2 if _pair(x, y) else 1
+    return out
+
+
+def shown_at(steps, i):
+    """The editor's index of stored step i."""
+    return len(joined(steps[:i + 1])) - 1
+
+
 def clean_steps(raw, before=()):
-    """The steps as the owner sent them, checked for shape: keys kept for steps that had one, new ones made."""
+    """The steps as the owner sent them, checked for shape: keys kept for steps that had one, new ones made. A Message
+    or invite ('either') is stored as its two steps (joined), with the keys they had."""
     if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
         raise OwnerError('A sequence has 1 to 10 steps.')
-    known, out = {s['key'] for s in before}, []
+    known, out = {s['key']: s for s in before}, []
     for i, r in enumerate(raw):
+        either = isinstance(r, dict) and r.get('type') == 'either'
+        if either:
+            r = {**r, 'type': 'message', 'when': 'connected'}
         if not isinstance(r, dict) or r.get('type') not in ('invite', 'message') or r.get('when', 'always') not in ('always', 'connected', 'not-connected') \
                 or r.get('unit', 'minutes') not in UNITS or r.get('from', 'previous') not in ('previous', 'accept'):
             raise OwnerError('Each step needs a type, a condition and a timing.')
@@ -242,7 +269,14 @@ def clean_steps(raw, before=()):
         if len(text) > TEXT_MAX:
             raise OwnerError('Keep each message under 2000 characters.', field=f'step:{i}:text')
         key = r.get('key') if r.get('key') in known else None
+        if not either and r['type'] == 'invite' and r.get('pair') in known:  # a Message or invite made an Invite: its invite half goes on, with who waits for an accept
+            key = r['pair']
         out.append(_step_def(r['type'], text, r.get('when', 'always'), after, r.get('unit', 'minutes'), r.get('from', 'previous'), key))
+        if either:
+            pair = known.get(r.get('pair'))
+            out.append(_step_def('invite', text, 'not-connected', 0, pair['unit'] if pair else 'minutes', 'previous', pair and pair['key']))
+    if len(out) > 10:
+        raise OwnerError('A sequence has 1 to 10 steps.')
     return out
 
 
@@ -358,11 +392,16 @@ def uses_line(steps):
     return any('personal_line' in variables(x['text']) for x in steps)
 
 
+def invited(s, row):
+    """The key of the invite step someone waiting for an accept was sent."""
+    return row['invited_step'] or next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None)
+
+
 def ahead(s, row):
     """The steps this person may still get, the one they are at first."""
     i = _index(s, row['step'])
     if row['step'] == 'accept':
-        sent = _index(s, row['invited_step'] or next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None))
+        sent = _index(s, invited(s, row))
         i = None if sent is None else sent + 1
     return [] if i is None else s['steps'][i:]
 
@@ -390,7 +429,7 @@ def problem(s):
     if not steps:
         return OwnerError('Add a step first.')
     for i, x in enumerate(steps):
-        text, at = x['text'], f'step:{i}:'
+        text, at = x['text'], f'step:{shown_at(steps, i)}:'
         if x['type'] == 'message' and not text:
             return OwnerError('Write every message first.', field=at + 'text')
         rest = re.sub('|'.join(r'\{' + v + r'\}' for v in VARS), ' ', text)  # what goes out as it is written
@@ -967,6 +1006,11 @@ def _index(s, key):
     return next((i for i, x in enumerate(s['steps']) if x['key'] == key), None)
 
 
+def _skipped(db, person_id, x, at):
+    """A step left out for this person because its condition doesn't apply, for People (detail): never as if sent."""
+    _log(db, person_id, x['key'], 'skipped', at, 'connected' if x['when'] == 'not-connected' else 'not-connected')
+
+
 def advance(db, s, row, done_key, at, **cols):
     """After the step `done_key` (sent or skipped): the next one that applies, when it is due, or done."""
     person = {**dict(row), **cols}
@@ -974,6 +1018,7 @@ def advance(db, s, row, done_key, at, **cols):
     connected = person.get('conversation') or person.get('accepted_at')  # a message went to them, or they accepted
     for x in s['steps'][(i + 1 if i is not None else len(s['steps'])):]:
         if x['when'] == 'not-connected' and connected:
+            _skipped(db, row['id'], x, at)
             continue
         wait = dt.timedelta(minutes=x['after'] * UNITS[x['unit']])
         if x['from'] == 'accept':
@@ -1049,8 +1094,9 @@ def step(connect, config, reader=None, current=None):
                                    (row['id'],)).fetchone()
             if gate(db, s, x['type'], first, at):
                 continue
-            if x['type'] == 'invite' and connected_in_graph(db, row['slug']):
+            if x['type'] == 'invite' and not _other_half(db, s, row, x) and connected_in_graph(db, row['slug']):
                 if x['when'] == 'not-connected':
+                    _skipped(db, row['id'], x, at)
                     advance(db, s, row, x['key'], at)
                     return {**did, 'skipped': row['id']}
                 _end(db, row['id'], 'stopped', 'already-connected', at)
@@ -1119,7 +1165,7 @@ def accepts(connect, reader, s, at):
 def _send_id(db, row):
     """welcome:<person>:<step>:<try> (the first sequence's form, kept for all). A new try only follows a definite
     refusal (nothing went out) after a pause the owner ended; an unclear one never gets another."""
-    tries = db.execute('SELECT COUNT(*) FROM linkedin_welcome_steps WHERE person_id=? AND step=?', (row['id'], row['step'])).fetchone()[0]
+    tries = db.execute("SELECT COUNT(*) FROM linkedin_welcome_steps WHERE person_id=? AND step=? AND outcome!='skipped'", (row['id'], row['step'])).fetchone()[0]
     return f"welcome:{row['token'] or row['id']}:{row['step']}:{tries}"
 
 
@@ -1157,8 +1203,20 @@ def _profile(connect, reader, s, row, at):
     return preview, None
 
 
+def _other_half(db, s, row, x):
+    """The message half of the Message or invite whose invite half `x` is, while no message of it went to this person
+    (or may have): None for any other step. LinkedIn's own answer at send time picks the half, not the Graph's."""
+    i = _index(s, x['key'])
+    y = s['steps'][i - 1] if i else None
+    if y is None or not _pair(y, x) or row['conversation'] or db.execute(
+            f'SELECT 1 FROM linkedin_welcome_steps WHERE person_id=? AND step=? AND outcome IN {SENT}', (row['id'], y['key'])).fetchone():
+        return None
+    return y
+
+
 def _skip(connect, s, row, x, at):
     with connect() as db:
+        _skipped(db, row['id'], x, at)
         advance(db, s, row, x['key'], at)
     return {'skipped': row['id']}
 
@@ -1178,6 +1236,12 @@ def invite(connect, reader, row, s, x, at, still=lambda: True):
         return done
     relationship = preview.get('relationship')
     if relationship == 'connected' and x['when'] == 'not-connected':
+        with connect() as db:
+            other = _other_half(db, s, row, x)
+            if other:  # connected since the message half was left out: the same text as a message, with a message's limits and checks
+                db.execute("UPDATE linkedin_welcome_people SET step=?,due_at=?,updated_at=? WHERE id=? AND step=? AND state='waiting'",
+                           (other['key'], at, at, row['id'], x['key']))
+                return {'connected': row['id']}
         return _skip(connect, s, row, x, at)
     if relationship:
         with connect() as db:
@@ -1369,14 +1433,22 @@ def detail(db, sid, connections=(), at=None):
     if not s:
         raise OwnerError('That sequence is gone.')
     held, nxt = waits(db, s, at)
-    plist = []
+    plist, skips, steps = [], {}, s['steps']
+    both = {k for x in joined(steps) if x.get('pair') for k in (x['key'], x['pair'])}  # one of the two always skips: no news
+    no = lambda key: shown_at(steps, _index(s, key)) + 1 if _index(s, key) is not None else None  # noqa: E731
+    for r in db.execute("SELECT w.person_id,w.step,w.why FROM linkedin_welcome_steps w JOIN linkedin_welcome_people p ON p.id=w.person_id "
+                        "WHERE p.sequence=? AND w.outcome='skipped' AND w.kind IS NULL ORDER BY w.id", (sid,)):
+        if no(r['step']) and r['step'] not in both:
+            skips.setdefault(r['person_id'], []).append({'step_no': no(r['step']), 'why': r['why']})
     for p in in_order(db, sid):
         wait = held.get(p['id'])
         shown = {k: v for k, v in p.items() if k not in ('first_name', 'invited_step')}
         plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,
-                      'step_type': next((x['type'] for x in s['steps'] if x['key'] == p['step']), None),
-                      'step_no': (_index(s, p['step']) or 0) + 1 if _index(s, p['step']) is not None else None})
-    return {**s, 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
+                      'skipped': skips.get(p['id'], []),
+                      'needs_line': p['state'] == 'waiting' and not p['personal_line'] and uses_line(ahead(s, p)),
+                      **({'step_type': 'invite', 'step_no': no(invited(s, p))} if p['step'] == 'accept' else
+                         {'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None), 'step_no': no(p['step'])})})
+    return {**s, 'steps': joined(steps), 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,
             'connections': [{'id': c, 'name': n} for c, n in connections]}

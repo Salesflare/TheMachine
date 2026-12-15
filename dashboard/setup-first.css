@@ -1,0 +1,10 @@
+/*@lazy*/
+/* The first step (setup-first.js): the mail step's × level with the heading's first line when it wraps; the calendar's one line, like a setup row */
+.setup-card.sf-mail{padding-block:12px}
+.setup-card.sf-mail .setup-head{align-items:flex-start}
+.setup-card.sf-mail .setup-head strong{padding-top:calc((32px - var(--fs-md)*1.35)/2);white-space:normal}
+.setup-card.sf-mail .setup-head .setup-x{margin-top:2px}
+.setup-card.sf-one{padding-block:2px}
+.setup-card.sf-one .setup-row{border-top:0}
+.setup-card .setup-mail{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.setup-card .setup-mail button{min-width:104px;font-size:inherit;height:40px;min-height:0;padding-block:0}

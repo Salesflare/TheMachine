@@ -1980,6 +1980,16 @@ class WizardTest(unittest.TestCase):
         self.assertTrue(json.loads(paths.config.read_text())['delivery_enabled'])
         self.assertLess(next(i for i, a in enumerate(asked) if 'preview' in str(a)), next(i for i, a in enumerate(asked) if 'Turn on' in str(a)))
 
+    def test_a_first_guided_install_ends_with_the_dashboard_open(self):
+        call = mock.Mock(return_value=0)
+        installer.setup_steps.open_dashboard(Path('/x/config.json'), call)
+        self.assertEqual(call.call_args.args[0][1:], [str(ROOT / 'cli.py'), '--config', '/x/config.json', 'open', '--if-browser'])
+        source = (ROOT / 'installer.py').read_text()
+        self.assertIn('    if fresh and interactive and healthy:\n        setup_steps.open_dashboard(paths.config, subprocess.call)\n', source)
+        with mock.patch.object(installer, 'say') as said, mock.patch.object(installer.onboarding, 'dashboard_url', return_value=''):
+            installer.next_steps({'accounts': [], 'credentials': {'fleet': 'x'}, 'message_protection': False}, True, True, mock.Mock(workspace=Path('/nowhere')))
+        self.assertIn('Dashboard on this computer, without Tailscale: assistant open', said.call_args.args[0])
+
     def test_the_end_of_a_first_setup_offers_to_pair_once(self):
         tmp = Path(tempfile.mkdtemp(prefix='machine-pair-'))
         self.addCleanup(shutil.rmtree, tmp, True)

@@ -33,7 +33,7 @@ const DRAFT_LINES=3,draftRows=text=>{const per=DRAFT_NARROW.matches?34:64;return
 // 4 lines still show whole
 const draftFolds=(s,a)=>a.kind!=='finish'&&(a.state||s.action_status)?.status!=='sent'&&draftRows(draftText(a))>DRAFT_LINES+1;
 const cardDrafted=s=>s.status==='prepared'&&!closed(s)&&taskActions(s).some(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)&&draftFolds(s,a));
-const snoozedUntil=v=>localeDate(new Date(v),DL,{weekday:'short',day:'numeric',month:'short'})+' at '+fmtHM(v);
+const snoozedUntil=v=>localeDate(new Date(v),DL,{weekday:'short',day:'numeric',month:'short'})+t(' at {}',fmtHM(v));
 // With a teammate who hasn't answered a handoff: Later is when it comes back to check in with them, not a snooze.
 const checkinLabel=s=>'Check in with '+s.handoff_wait.name+' '+chatUntil(s.snoozed_until)+' if no answer';
 // A message that waits for its time (Send later): when it goes, or that its conversation can't be read yet
