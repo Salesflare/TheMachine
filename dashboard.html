@@ -26,14 +26,14 @@ for(const c of [Element,DocumentFragment])def(c.prototype,'replaceChildren',func
 def(Element.prototype,'checkVisibility',function(){return this.getClientRects().length>0});
 if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
  const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return`${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`})})();
-// Theme: light or dark as picked here or in the hosted app (the "theme" cookie), else the device's own setting.
+// Theme: light or dark as picked here or in the hosted app (the "theme" cookie), else the device's.
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
-// On Omarchy, the dashboard follows the computer's Omarchy theme instead (settings-omarchy.js; on by default on that
-// computer itself): its mode and colors from the copy kept here, so the first paint already has them.
+// On Omarchy, the dashboard follows the computer's Omarchy theme instead (settings-omarchy.js; on by default
+// there): its mode and colors from the copy kept here, so the first paint has them.
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
 // The theme's colors onto the dashboard's tokens (base-tokens.css), in the style of the page itself; null takes them off.
-// Colors are #rrggbb only (machine/omarchy.py); a light theme gets near-white cards, as the dashboard's own light mode.
+// Colors are #rrggbb only (machine/omarchy.py); light themes get near-white cards, as our own light mode.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -46,10 +46,10 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-// On an iPhone home-screen app the page is drawn under the status bar in dark (white text), and iOS's light bar is used in light.
+// An iPhone home-screen app draws the page under the status bar in dark (white text), with iOS's own bar in light.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// Hosted dashboards share the theme cookie with the app. Elsewhere it stays on this host.
-// Clear copies on this host and parent domains first, so an older theme cannot win.
+// Hosted dashboards share the theme cookie with the app; elsewhere it stays on this host.
+// Copies here and on parent domains go first, so an older theme can't win.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -111,6 +111,8 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/inbox-dock.css*/
 /*@include dashboard/connections-newtodo.css*/
 /*@include dashboard/setup-card.css*/
+/*@include dashboard/setup-first.css*/
+/*@include dashboard/setup-qrcode.css*/
 /*@include dashboard/todos-mail-check.css*/
 /*@include dashboard/todos-reset-nudge.css*/
 /*@include dashboard/shell-whats-new.css*/
@@ -119,6 +121,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-milestone.css*/
 /*@include dashboard/todos-milestone-share.css*/
 /*@include dashboard/todos-tally.css*/
+/*@include dashboard/todos-extras.css*/
 /*@include dashboard/todos-cheer.css*/
 /*@include dashboard/todos-cleanup.css*/
 /*@include dashboard/todos-digest.css*/
@@ -284,6 +287,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-milestone.js*/
 /*@include dashboard/todos-milestone-share.js*/
 /*@include dashboard/todos-tally.js*/
+/*@include dashboard/todos-extras.js*/
 /*@include dashboard/todos-cheer.js*/
 /*@include dashboard/todos-cleanup.js*/
 /*@include dashboard/todos-routine-change.js*/
@@ -312,6 +316,8 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-clear-run.js*/
 /*@include dashboard/todos-clear-live.js*/
 /*@include dashboard/setup-card.js*/
+/*@include dashboard/setup-first.js*/
+/*@include dashboard/setup-qrcode.js*/
 /*@include dashboard/settings-device.js*/
 /*@include dashboard/settings-desk-link.js*/
 /*@include dashboard/settings-push-ask.js*/

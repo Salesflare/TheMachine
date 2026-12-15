@@ -8,7 +8,7 @@ const AI_EVENTS=[['todo.created','New to-dos'],['meeting.briefing_ready','Meetin
 const aiOptions=(list,now)=>list.map(([v,l])=>`<option value="${v}"${v===now?' selected':''}>${esc(t(l))}</option>`).join('');
 const aiEditPanel=(c,both,open)=>`<span class="ai-controls"><select data-ai-level aria-label="Access">${aiOptions(AI_LEVELS,c.level)}</select>${both?`<select data-ai-area aria-label="What it can see">${aiOptions(AI_AREAS,c.area)}</select>`:''}<select data-ai-expiry aria-label="For how long"><option value="" selected>${esc(t(c.expired?'Renew for…':'Extend…'))}</option>${aiOptions(AI_EXPIRY,'')}</select></span>
 <span class="ai-controls"><button type="button" class="ghost" data-ai-activity aria-expanded="${open}">Activity</button>${c.level!=='off'?'<button type="button" class="ghost" data-ai-off>Turn off now</button>':''}<button type="button" class="ghost" data-ai-remove>Remove</button></span>
-<small class="ai-msg-note"><strong>Messages</strong> Reads your email, chats and meeting notes. Its changes then wait for your OK.</small>
+<small class="ai-msg-note"><strong>Messages</strong> Reads email, chats and meeting notes. You approve changes.</small>
 <span class="ai-evs"><span class="ai-ev-label">Events</span>${AI_EVENTS.map(([k,l])=>`<label class="ai-ev">${esc(t(l))}<button type="button" class="lookup-switch" role="switch" aria-checked="${(c.events||[]).includes(k)}" data-ai-event="${k}"></button></label>`).join('')}</span>
 <small class="ai-msg-note"><strong>Events</strong> Wakes it when one happens, so it can start. It gets the title and a short why.</small>`;
 $('#ai-list').addEventListener('click',e=>{const sw=e.target.closest('[data-ai-event]'),row=sw?.closest('[data-ai]');if(!row)return;

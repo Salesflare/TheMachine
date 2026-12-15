@@ -129,7 +129,9 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
     todo('a6', 'Renew the company domain', {due: '2026-12-31'}),
   ];
   const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', open: x.link, snooze, press: `p-${x.id}`,
-    buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending().slice(1)] : pending(x.id === 'a1' ? 'Write reply' : 'Do it')}]));
+    buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending().slice(1, 3),
+      {kind: 'change', tool: 'ask_for_changes', label: 'Ask for changes'}, pending()[3]] : pending(x.id === 'a1' ? 'Write reply' : 'Do it'),
+    ...(x.status === 'prepared' ? {changes: ['Shorter', 'More formal', 'Mention the start date']} : {})}]));
   const i18n = {lang, cat, en: {}};
   const meta = ids => ({'the-machine/app': {i18n, todos: Object.fromEntries(ids.map(id => [id, cards[id]]))}});
   const list = {content: [{type: 'text', text: JSON.stringify({todos, total: 6})}], structuredContent: {todos, total: 6}, _meta: meta(todos.map(x => x.id))};
@@ -148,6 +150,8 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   const changed = (id, status, extra = {}) => ({content: [{type: 'text', text: '{}'}], structuredContent: {id, status, link: cards[id].open, ...extra},
     _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status], buttons: [], undo: true}}}}});
   const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', undo: true, buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
+  // what ask_for_changes answers: the to-do with its new draft, and Undo on the card
+  const rewritten = id => { const r = one(id); r.structuredContent.draft.text = 'Hi Priya,\n\nThe signed NDA is attached.\n\nBest,\nAlex'; r._meta['the-machine/app'].todos[id] = {...cards[id], undo: true, changes: []}; return r; };
   // what undo_change answers: the to-do as it was, its buttons back
   const undone = id => { const r = one(id); r.structuredContent.undone = true; return r; };
   // ChatGPT's card: the draft's Send token in _meta (ai_apps.SEND_HOSTS), what send_draft answers, and its Undo
@@ -156,5 +160,5 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   const sending = id => { const r = one(id); r.structuredContent.sending = true; r.structuredContent.undo_seconds = 10;
     r._meta['the-machine/app'].todos[id] = {...cards[id], buttons: [], undo: true, undo_until: new Date(Date.now() + 10000).toISOString()}; return r; };
   const unsent = id => { const r = one(id); r.structuredContent.undone = r.structuredContent.unsent = true; return r; };
-  return {list, one, changed, started, undone, sendable, sending, unsent, root};
+  return {list, one, changed, started, rewritten, undone, sendable, sending, unsent, root};
 }

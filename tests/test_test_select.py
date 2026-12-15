@@ -33,8 +33,14 @@ class Selection(unittest.TestCase):
         self.assertEqual(missing, [], f'{changed} skips tests that depend on it')
 
     def test_the_test_machinery_runs_everything(self):
-        for path in ('scripts/test.py', 'scripts/test_select.py', '.github/workflows/ci.yml', 'package-lock.json', 'tests/test-env.mjs'):
+        for path in ('scripts/test.py', 'scripts/test_select.py', 'scripts/ci_runs.py', '.github/workflows/ci.yml',
+                     'package-lock.json', 'tests/test-env.mjs'):
             self.assertIsNone(picked(path), path)
+
+    def test_a_group_runs_tests_from_both_changes_and_repository_checks(self):
+        got = picked('tests/test_moving.py', 'tests/test_release.py')
+        self.assertIsNotNone(got)
+        self.assertLessEqual({'test_moving.py', 'test_release.py'} | select.ALWAYS, set(got))
 
     def test_a_file_nothing_names_runs_everything(self):
         # names put together here, so this file doesn't name them itself

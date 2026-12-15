@@ -142,6 +142,7 @@ LAZY = {
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'tally': ('todos-tally.css', 'todos-tally.js'),  # the counters on top of To-dos
+    'extras': ('todos-extras.css', 'todos-extras.js'),  # more than three extras over the to-dos: one row that names them
     'cheer': ('todos-cheer.css', 'todos-cheer.js'),  # a busy day's celebration, loaded as it starts
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
@@ -176,11 +177,13 @@ LAZY = {
     'desk': ('settings-desk-link.js',),
     'promiseclose': ('todos-promise-close.js',),  # a promise's Done, Not needed (with Undo), Do it and Nudge  # a to-do's link opened in a browser: perhaps an offer of the desktop app
     'aioffer': ('shell-ai-offer.css', 'shell-ai-offer.js'),  # Needs you's Use Included AI on a hosted Machine with no working AI; not in 'aisource', which is at its budget
+    'setupfirst': ('setup-first.css', 'setup-first.js'),  # the setup card's first step, for a Machine without mail or a calendar
+    'setupqr': ('setup-qrcode.css', 'setup-qrcode.js'),  # the setup card's phone row opened on a computer: its QR code and store links
 }
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
 # to-dos, so coming in after the first to-dos they pushed them down. A first drawing that needs one still on its way
 # waits for it (render in shell-render.js)
-LAZY_EARLY = ('mailcheck', 'milestone', 'tally')
+LAZY_EARLY = ('mailcheck', 'milestone', 'tally', 'extras')
 # {group: the groups whose names its scripts use without asking for them in the code (lazyRun, lazyPart, lazyIn)}, ''
 # for the main script: they are in whenever that code runs, for the reason beside it. tests/test_lazy_names.mjs holds
 # every script to the main script's names, its own and these.

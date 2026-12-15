@@ -30,7 +30,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = 'Salesflare/TheMachine'
-# The runs that test main's commits (a pull request's run tests its merge commit, never main's).
+# PR and merge-group runs are not full-run proof for main. Their selection can be narrower even at the same SHA.
 MAIN_RUN = ('push', 'schedule', 'workflow_dispatch')
 FULL = 'tested-full'
 PORTABLE = 'tested-portable'

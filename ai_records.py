@@ -1,5 +1,6 @@
 """What a connected AI reads beside the open lists (docs/ai-connections.md, "Settled promises and a person's record"):
-promises that are settled, with how, and a person's or organization's kept summary and facts. No table of its own.
+promises that are settled, with how, and a person's or organization's kept summary and facts. Also how a connected
+AI adds a record with its details and tags. No table of its own.
 
 Nothing here widens what a connection sees. A promise, summary line or fact goes out only in the connection's area,
 by the rule every other reader of it follows (ai_app.ai_promise_ok, the sides a summary line keeps, facts.area_facts),
@@ -16,11 +17,15 @@ from __future__ import annotations
 import datetime as dt
 import json
 
+import ai_access
 import ai_learnings
 import crm_fields
 import doc_links
+import forgotten_people
 import graph
+import graph_show
 import history_untie
+import i18n
 import knowledge
 import person_summary
 import project_about
@@ -30,6 +35,8 @@ from machine.store import facts as fact_store
 from machine.store import promises as promise_store
 from timeutil import now
 
+# What a connected AI may change in a record's details: never Work or Personal (side), the name, merges or sharing
+DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS), 'project': ('about',)}
 SETTLED_DAYS = 30  # how far back settled promises go
 PERSON_SETTLED = 5  # of those, on one record
 FACTS = 20  # of one record, the newest
@@ -259,6 +266,55 @@ def made(db, node_id):
         ('org_edits', "SELECT fields FROM org_edits WHERE 'org:'||domain=?1 OR domain=?1"), ('crm_values', 'SELECT field_id,value FROM crm_values WHERE node_id=?'), ('crm_tags', 'SELECT tag FROM crm_tags WHERE node_id=?'),
         ('facts', 'SELECT fact_id FROM fact_about WHERE removed_at IS NULL AND node_id=?'),
         ('members', "SELECT a FROM graph_links WHERE kind='member' AND b=?"))}
+
+
+def add(db, config, connection_id, args, area, visible):
+    """Add a person or organization through the Graph, with the Activity write for Undo in the same transaction."""
+    kind = args.get('kind')
+    if kind not in ('person', 'org'):
+        raise ValueError('kind is person or org')
+    details, tags = args.get('details') or {}, args.get('tags') or []
+    if not isinstance(details, dict) or not isinstance(tags, list) or len(tags) > 10:
+        raise ValueError('details is an object, tags a list of up to 10')
+    wrong = [k for k in details if k not in DETAILS[kind]]
+    if wrong:
+        raise ValueError(f"Can't add {', '.join(map(str, wrong))[:80]} here. Details are: {', '.join(DETAILS[kind])}")
+    if area == 'personal' and (kind == 'org' or args.get('org')):
+        raise ValueError('Organizations are Work, and this connection sees only Personal')
+    db.execute('BEGIN IMMEDIATE')
+    if kind == 'person' and _forgotten(db, args):
+        raise ValueError('The owner deleted this person for good. Only they can add them back, in the Graph.')
+    new = graph.create_record(db, kind, args, ai_access.stamp(), graph.Owner(config, db))
+    node, name = new['node_id'], new['name'][:60]
+    if not new.get('created'):
+        row = graph.resolve(db, node)
+        view = graph.node_view(row) if row else None
+        if new.get('yours') or not view or not visible(view):  # the same answer whether or not one is out of sight
+            raise ValueError("Can't add that one here")
+        return {'id': node, 'added': False, 'note': 'Already in the Graph. Nothing changed.'}, i18n.t('Nothing to change on {}', name)
+    graph_show.show_new_record(db, new, kind)  # its page opens at once; the rest of the Graph in the worker
+    if kind == 'person' and area:  # Work or Personal as the connection is, or it wouldn't see whom it added
+        details = {**details, 'side': area}
+    if details:
+        actor = 'ai:' + connection_id
+        if kind == 'person':
+            graph.person_edit(db, node, details, ai_access.stamp(), actor=actor)
+            graph_show.show_person_edit(db, node, set(details))
+        else:
+            graph.org_edit(db, node, details, ai_access.stamp(), actor=actor)
+            graph_show.show_org_edit(db, node)
+    for label in tags:
+        crm_fields.tag(db, node, label, True)
+    write = ai_access.note_write(db, connection_id, 'add_record', node, [
+        {'part': 'record', 'before': None, 'after': made(db, node)}])
+    return {'id': node, 'added': True, 'note': 'Added. The owner sees it in Activity and can undo it.'}, name, write
+
+
+def _forgotten(db, args):
+    """Whether a person an AI adds was deleted for good (forgotten_people): adding them back is the owner's alone."""
+    email = str(args.get('email') or '').strip().lower()
+    gone = forgotten_people.check(db)
+    return any(gone(k) for k in ({'email:' + email} if email else graph.name_keys(' '.join(str(args.get('name') or '').split()))))
 
 
 def within(db, view, ok):

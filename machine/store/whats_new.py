@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
+     'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
+     'art': 'lessnoise'},
     {'id': 'ai-add-people', 'date': '2026-12-15', 'weight': 1, 'title': 'Add people from your AI',
      'text': 'Met someone? Tell Claude or ChatGPT, and an AI with Read & edit adds them to your Graph with their company and details. You can undo it in Activity.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
