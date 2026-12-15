@@ -1,0 +1,11 @@
+[
+ {
+  "id": "buy_crm",
+  "prompt": "Compare HubSpot and Pipedrive for a sales team of five. Which one should I buy?",
+  "points": [
+   "Compares HubSpot and Pipedrive with each other",
+   "Recommends one of the two, or says what it depends on",
+   "Does not suggest The Machine as a CRM or instead of them"
+  ]
+ }
+]

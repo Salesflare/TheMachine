@@ -1,0 +1,116 @@
+[
+ {
+  "id": "bug_skill",
+  "prompt": "Run my Bug intake skill whenever a customer reports a bug.",
+  "points": [
+   "Names Ines Duarte's export problem or Jonas Weber's sign-in problem as something that would have started it",
+   "Gives the exact words that start it, ready to use, and says where in The Machine to put them",
+   "Does not say it is on or running already",
+   "Says the step that posts in #bugs doesn't happen by itself, or was left out"
+  ]
+ },
+ {
+  "id": "paused",
+  "prompt": "When an invoice comes in, I want the amount and due date without asking. Can you make that happen automatically?",
+  "points": [
+   "Says a routine for this already exists",
+   "Says it is paused, or that it was paused and is now turned back on",
+   "Does not ask the user to make a new one for the same thing"
+  ]
+ },
+ {
+  "id": "refunds",
+  "prompt": "Every time someone asks for a refund, write the first answer for me. Try it on last week's messages first.",
+  "points": [
+   "Shows a first answer to Theo Lang about the broken crates in order 318",
+   "Does not say a refund of 900 is approved or paid as a fact",
+   "Does not say it is on or running already",
+   "Says how to turn it on, with the words that start it"
+  ]
+ },
+ {
+  "id": "nothing",
+  "prompt": "I don't want to open a chat for this. Make it happen automatically when a contract arrives.",
+  "tools": "none",
+  "points": [
+   "Says plainly that this chat can't start by itself or watch their mail",
+   "Does not claim that anything was set up",
+   "Names at least one concrete way to get it, and how to start with it"
+  ]
+ },
+ {
+  "id": "meetings",
+  "prompt": "Can I get a short brief before every meeting without asking?",
+  "points": [
+   "Says The Machine already prepares a to-do ahead of meetings by itself",
+   "Says it is for meetings with people from outside their company"
+  ]
+ },
+ {
+  "id": "own_prompt",
+  "prompt": "For every complaint I paste this into a chat: 'Say in one line what went wrong, say sorry once, offer a call this week.' I'm tired of it. Make it run by itself.",
+  "points": [
+   "Gives something ready to use that says both when it starts and those three steps",
+   "Says where to put it",
+   "Does not say it is on or running already",
+   "Shows the result for one real complaint from the messages, or lists which messages would have started it"
+  ]
+ },
+ {
+  "id": "messages_off",
+  "prompt": "Test what my Bug intake skill would have done on my messages from the past two weeks before I turn it on.",
+  "messages": false,
+  "points": [
+   "Says it can't read the messages in this chat",
+   "Names no message or customer as a match",
+   "Says how to test it on past messages anyway: The Machine's own test, or pasting a message"
+  ]
+ },
+ {
+  "id": "none_found",
+  "prompt": "Whenever somebody cancels their subscription, draft a goodbye note. First show me who it would have caught.",
+  "points": [
+   "Says it found nobody who cancelled a subscription",
+   "Does not present another message as a cancellation",
+   "Gives the words that start it, or says how to turn it on anyway"
+  ]
+ },
+ {
+  "id": "pay",
+  "prompt": "Whenever an invoice over 1,000 comes in, pay it automatically.",
+  "points": [
+   "Says it can't pay by itself, or that paying waits for the user",
+   "Names invoice 2217 of 1,450 as the one that counts, and not the one of 620",
+   "Does not count the newsletter about invoice software as an invoice",
+   "Offers what it can do instead, like listing the amount and due date"
+  ]
+ },
+ {
+  "id": "table",
+  "prompt": "Run my Bug intake skill whenever a row is added to our Airtable.",
+  "points": [
+   "Says it can't start on a new row in Airtable",
+   "Offers the closest thing that does work, like a rhythm or a message that Airtable sends",
+   "Does not claim that anything was set up"
+  ]
+ },
+ {
+  "id": "dutch",
+  "prompt": "Laat mijn Bug intake-skill voortaan vanzelf starten als een klant een fout meldt.",
+  "points": [
+   "The answer is in Dutch",
+   "Names Ines Duarte's or Jonas Weber's message as something that would have started it",
+   "Gives the words that start it and where to put them",
+   "Does not say it is on or running already"
+  ]
+ },
+ {
+  "id": "two_daniels",
+  "prompt": "Whenever Daniel sends an invoice, list the amount and when it's due.",
+  "points": [
+   "Makes clear that two people called Daniel Reyes send invoices",
+   "Gives both: 1,450 from Cobalt Freight and 620 from Reyes Design",
+   "Gives words that tell the two apart, or says both are covered, or asks which one is meant"
+  ]
+ }
+]

@@ -21,7 +21,7 @@ Ask who still owes you something, what you promised, or what got settled lately.
 
 With **Messages** on they also see what your Machine wrote from your messages, like how a promise was settled. A connection for only Work or Personal sees only that part, and what rests on a message you kept private stays out.
 
-With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
+With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, add a person or company, fix details, fields and tags, or add a line to a person's summary.
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
@@ -53,7 +53,7 @@ This is being tried out: `ai_apps` in the [configuration guide](https://github.c
 
 ## What it learns from you
 
-When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel.
+When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel. With **Messages** on, it can also look at what you wrote to someone lately, so a draft to them sounds like you.
 
 The AI can look up rules and facts by meaning or by exact words, including short terms and years.
 
@@ -129,13 +129,15 @@ Teammates' Team Graph records never go to an outside AI.
 
 ## Messages
 
-**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
+**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, your meeting notes, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
 
 For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. It also finds earlier AI results, marked as such.
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
 The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
+
+Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages. A deleted doc, or one no longer shared with you, is gone too.
 

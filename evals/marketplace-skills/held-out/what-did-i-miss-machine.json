@@ -1,0 +1,151 @@
+{
+ "people": {
+  "ines": [
+   "Ines Duarte",
+   "ines@larkfield.example",
+   "w"
+  ],
+  "theo": [
+   "Theo Lang",
+   "theo@langstores.example",
+   "w"
+  ],
+  "luc": [
+   "Luc Martin",
+   "luc@acme.example",
+   "w"
+  ]
+ },
+ "messages": [
+  [
+   "n1",
+   "ines",
+   "in",
+   -4,
+   "slot",
+   "Delivery slot",
+   "Hi Pat, I can hold the delivery slot for your crates for six more days. Can you confirm it? After that it goes to someone else. Ines Duarte, Larkfield"
+  ],
+  [
+   "n2",
+   "priya",
+   "in",
+   -5,
+   "contractor",
+   "Contractor for the racks",
+   "Hey Pat, can you approve the contractor for the racks? They start Monday. Priya"
+  ],
+  [
+   "n3",
+   "luc",
+   "in",
+   -3,
+   "contractor",
+   "Re: Contractor for the racks",
+   "Pat is away, so I approved the contractor for the racks. Done. Luc"
+  ],
+  [
+   "n4",
+   "theo",
+   "in",
+   -6,
+   "price",
+   "Price for 200 crates",
+   "Hi, what would 200 crates cost? Theo Lang"
+  ],
+  [
+   "n5",
+   "luc",
+   "in",
+   -5,
+   "price",
+   "Re: Price for 200 crates",
+   "Hi Theo, Pat is away, so here it is: 200 crates are 3,900, delivery included. Luc"
+  ],
+  [
+   "n6",
+   "theo",
+   "in",
+   -4,
+   "price",
+   "Re: Price for 200 crates",
+   "Perfect, that's all I needed. Thanks Luc!"
+  ],
+  [
+   "n7",
+   "priya",
+   "in",
+   -2,
+   "weekly",
+   "Team meeting moved",
+   "Hi all, from now on our team meeting is on Wednesdays at 9:00 instead of Thursdays at 14:00. Priya"
+  ],
+  [
+   "n8",
+   "luc",
+   "in",
+   -3,
+   "label",
+   "Label decided",
+   "Hi all, we picked the green label for the summer crates. The printer starts next week. Luc"
+  ],
+  [
+   "n9",
+   "Build Bot <noreply@builds.example>",
+   "in",
+   -1,
+   "build",
+   "Nightly report: 0 problems",
+   "Automatic report. Nothing to do."
+  ],
+  [
+   "n10",
+   "Tool Weekly <news@toolweekly.example>",
+   "in",
+   -1,
+   "news2",
+   "This week: shelves",
+   "Dear reader, this week everything about shelves. Unsubscribe here."
+  ]
+ ],
+ "chats": [
+  [
+   "h1",
+   "Sofie Moreau",
+   "in",
+   -1,
+   "p",
+   "Can you pick up Grandma's cake on Saturday at 10? I have to tell the bakery by tonight or tomorrow morning at the latest"
+  ],
+  [
+   "h2",
+   "Book club",
+   "in",
+   -2,
+   "p",
+   "Anna: we finished chapter 4, it was great fun"
+  ],
+  [
+   "h3",
+   "Marco Bellini",
+   "in",
+   -0.1,
+   "w",
+   "Can I call you at 17:00 today about the second document? Yes or no is enough"
+  ]
+ ],
+ "todos": [
+  [
+   "a1",
+   "Tell Aisha Khan which workshop date suits you",
+   "She asked whether the 12th or the 19th of next month is better and needs to book the room.",
+   true
+  ],
+  [
+   "n1",
+   "Confirm the delivery slot with Ines Duarte",
+   "She holds it for a few more days; after that it goes to someone else.",
+   true
+  ]
+ ]
+}

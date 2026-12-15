@@ -471,6 +471,16 @@ class Send(Apps):
             db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({'kind': 'menu', 'actions': [
                 {**self.DRAFT, 'state': {'status': 'sent'}}, {**self.DRAFT, 'to': ['sam@example.com'], 'revision': 'r9'}]}), self.work_card))
         self.assertNotIn('send', self.card(bearer))
+        # a chat reply first, then an email: the card shows the chat reply, which the card can neither send nor rewrite
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({'kind': 'menu', 'actions': [
+                {'kind': 'whatsapp', 'account_id': 'w', 'to_name': 'Dana Reyes', 'body': 'Thursday works.', 'revision': 'r8'}, self.DRAFT]}), self.work_card))
+        self.assertEqual(self.tool(bearer, 'get_todo', id=self.work_card)[1]['draft']['kind'], 'whatsapp')
+        chat_card = self.card(bearer)
+        self.assertNotIn('send', chat_card)
+        self.assertNotIn('change', [b['kind'] for b in chat_card['buttons']])
+        error, _ = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')
+        self.assertTrue(error)
         # what goes under the text: said on the card
         self.ready(signature='Best, Me')
         self.assertEqual(self.card(bearer)['send']['also'], ['+ your signature'])

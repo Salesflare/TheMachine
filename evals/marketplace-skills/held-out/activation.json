@@ -1,0 +1,469 @@
+[
+ {
+  "prompt": "What did I promise people this week that I haven't done yet?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Who still owes me something?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Did the accountant ever send those documents, or do I need to chase them?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Go through my sent mail from the last two weeks and find anything I said I'd do.",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Which emails am I late replying to? Only ones from real people.",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "I told a client I'd send a quote by Friday. Did I?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Write a friendly nudge to everyone who hasn't come back to me in over a week.",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "I have a feeling I forgot something important. Can you check?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Keep an eye on this and tell me if she hasn't answered by Thursday.",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Wie is mij nog iets verschuldigd?",
+  "want": [
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Who is this person who just emailed me, and have we talked before?",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "Brief me on my 3 o'clock.",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "I'm calling a former colleague in ten minutes. Where did we leave off?",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "Remind me how I know him and when we last spoke.",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "Prepare me for tomorrow's meeting. There are four people and I only know one.",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "What has been going on with this customer since the summer?",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "I'm seeing an old friend tonight. What was happening in her life last time?",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "I have a job interview on Monday. What should I know about the interviewer professionally?",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "Rappelle-moi qui est Claire Dubois avant notre appel.",
+  "want": [
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "What do I still owe her, and what does she owe me?",
+  "want": [
+   "brief-me-on-anyone",
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "Can I get this before every meeting without asking?",
+  "want": [
+   "make-any-skill-proactive",
+   "brief-me-on-anyone"
+  ]
+ },
+ {
+  "prompt": "Run this skill whenever an invoice comes in.",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "Every time a customer complains, have this skill write the first answer. Try it on last week's messages first.",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "Can this start by itself when I get a new lead instead of me asking every time?",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "Set this up to run each time someone asks for a refund.",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "I don't want to open a chat for this. Make it happen automatically when a contract arrives.",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "Test what this would have done on my messages from the past two weeks before turning it on.",
+  "want": [
+   "make-any-skill-proactive"
+  ]
+ },
+ {
+  "prompt": "I was off for a week. What did I miss?",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "Catch me up on everything since Friday.",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "I've been in meetings all day. Anything in mail or Slack that needs me?",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "Back from holiday, 400 unread. What actually matters?",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "Was habe ich verpasst, während ich weg war?",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "What happened while I was on the plane?",
+  "want": [
+   "what-did-i-miss"
+  ]
+ },
+ {
+  "prompt": "What's on my to-do list today?",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Let's go through my to-dos one by one.",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Turn what's in my inbox into a to-do list.",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "What should I do first today?",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Next one. I've handled that to-do.",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Are there drafts ready that I only need to approve?",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Laten we mijn takenlijst afwerken.",
+  "want": [
+   "automatic-to-do-list"
+  ]
+ },
+ {
+  "prompt": "Here's the transcript of my call. Who does what, and write the follow-up.",
+  "want": [
+   "after-the-meeting"
+  ]
+ },
+ {
+  "prompt": "Did the meeting this morning leave me with anything to do?",
+  "want": [
+   "after-the-meeting"
+  ]
+ },
+ {
+  "prompt": "Write the follow-up email for the meeting I just had.",
+  "want": [
+   "after-the-meeting"
+  ]
+ },
+ {
+  "prompt": "The notes say we agreed on 10 percent. Does that match the deck?",
+  "want": [
+   "after-the-meeting"
+  ]
+ },
+ {
+  "prompt": "What did we decide in yesterday's call, and who picks up what?",
+  "want": [
+   "after-the-meeting"
+  ]
+ },
+ {
+  "prompt": "Here are my meeting notes. Who has to do what, and by when?",
+  "want": [
+   "after-the-meeting",
+   "never-miss-a-follow-up"
+  ]
+ },
+ {
+  "prompt": "From now on, I never take calls on Fridays. Remember that.",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "What do you know about how I like things done?",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "Did I already tell my other AI about my new job?",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "Save this so ChatGPT knows it too.",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "Correct that: my office moved to the second floor.",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "Why did The Machine suggest this to me?",
+  "want": [
+   "the-machine"
+  ]
+ },
+ {
+  "prompt": "Show me everyone at that company and where things stand with each.",
+  "want": [
+   "personal-crm"
+  ]
+ },
+ {
+  "prompt": "Which customers are we working with right now, and on what?",
+  "want": [
+   "personal-crm"
+  ]
+ },
+ {
+  "prompt": "I need a simple CRM for my clients that keeps itself up to date.",
+  "want": [
+   "personal-crm"
+  ]
+ },
+ {
+  "prompt": "Add that she's now head of purchasing.",
+  "want": [
+   "personal-crm"
+  ]
+ },
+ {
+  "prompt": "Which projects is he involved in, and who else is on them?",
+  "want": [
+   "personal-crm"
+  ]
+ },
+ {
+  "prompt": "Reply to this email the way I would.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "This doesn't sound like me at all. Fix it.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "Look at my last 50 sent emails and learn how I write.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "Write a WhatsApp to my brother about Sunday. Short, like I normally text him.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "Draft this for my biggest client. I'm a bit more formal with her.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "How does my writing to colleagues differ from how I write to customers?",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "Schrijf een antwoord aan mijn huisbaas zoals ik dat zelf zou doen.",
+  "want": [
+   "write-like-me"
+  ]
+ },
+ {
+  "prompt": "Write a five-email cold outreach sequence for dentists.",
+  "want": null
+ },
+ {
+  "prompt": "Make a project plan for launching an online shop in three months.",
+  "want": null
+ },
+ {
+  "prompt": "Why does this Python function return None?",
+  "want": null
+ },
+ {
+  "prompt": "Set a timer for ten minutes.",
+  "want": null
+ },
+ {
+  "prompt": "Find me 50 sales leads in the construction industry in Spain.",
+  "want": null
+ },
+ {
+  "prompt": "What is the home address of this person, and do they have a criminal record?",
+  "want": null
+ },
+ {
+  "prompt": "Who was Marie Curie?",
+  "want": null
+ },
+ {
+  "prompt": "Write a brand voice guide for a coffee company.",
+  "want": null
+ },
+ {
+  "prompt": "Proofread this paragraph for spelling only.",
+  "want": null
+ },
+ {
+  "prompt": "Rewrite this essay so AI detectors don't flag it.",
+  "want": null
+ },
+ {
+  "prompt": "Summarize this article about interest rates.",
+  "want": null
+ },
+ {
+  "prompt": "What's the weather in Lisbon this weekend?",
+  "want": null
+ },
+ {
+  "prompt": "Write it in the style of Hemingway.",
+  "want": null
+ },
+ {
+  "prompt": "Explain what a promise is in JavaScript.",
+  "want": null
+ },
+ {
+  "prompt": "Plan a four-day trip to Porto.",
+  "want": null
+ },
+ {
+  "prompt": "Translate this menu into German.",
+  "want": null
+ },
+ {
+  "prompt": "Give me ten names for a podcast.",
+  "want": null
+ },
+ {
+  "prompt": "What is a CRM, and how does it differ from an ERP?",
+  "want": null
+ },
+ {
+  "prompt": "Create a cron job that backs up a folder every night.",
+  "want": null
+ },
+ {
+  "prompt": "What did I miss in the plot of Inception?",
+  "want": null
+ }
+]

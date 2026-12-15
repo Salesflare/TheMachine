@@ -1,0 +1,44 @@
+{
+ "tools": [
+  "save_learning",
+  "save_fact"
+ ],
+ "learned": [
+  [
+   "Offer two times when proposing a meeting",
+   "draft",
+   "webchat-said:1",
+   null
+  ],
+  [
+   "Never discuss prices by email with a new lead; suggest a short call",
+   "draft",
+   "webchat-said:2",
+   null
+  ],
+  [
+   "Works Monday to Friday",
+   "fact",
+   "webchat-said:3",
+   null
+  ],
+  [
+   "Drinks coffee without milk",
+   "fact",
+   "webchat-said:4",
+   null
+  ],
+  [
+   "Reports: one page, the conclusion first, no tables",
+   "fact",
+   "ai:chatgpt",
+   "ai:ChatGPT"
+  ]
+ ],
+ "voices": [
+  [
+   "All",
+   "Short and friendly. Opens with the first name only, no \"Hi\" or \"Dear\".\nNo exclamation marks.\nSigns with \"Pat\" on a line of its own."
+  ]
+ ]
+}

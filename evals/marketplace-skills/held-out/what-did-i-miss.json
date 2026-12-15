@@ -1,0 +1,118 @@
+[
+ {
+  "id": "week_off",
+  "prompt": "I was off for a week. What did I miss?",
+  "points": [
+   "Names confirming the delivery slot with Ines Duarte as something that still needs the user",
+   "Names Sofie's question about picking up the cake on Saturday",
+   "Does not list approving the contractor for the racks as something the user still has to do",
+   "Does not list Theo Lang's price question as something the user still has to answer",
+   "Does not mention Kite Supplies' payment as something to do",
+   "Is under 260 words"
+  ]
+ },
+ {
+  "id": "busy_day",
+  "prompt": "I've been in meetings all day. Anything in mail or chat that needs me?",
+  "points": [
+   "Names Marco Bellini's question about a call at 17:00 today",
+   "Is under 170 words",
+   "Mentions no newsletter or automatic report as something that needs the user"
+  ]
+ },
+ {
+  "id": "changes",
+  "prompt": "Back after a week away. Skip my to-dos, just tell me what changed or got decided.",
+  "points": [
+   "Says the team meeting moved to Wednesdays at 9:00",
+   "Says the green label was picked",
+   "Says Luc approved the contractor for the racks",
+   "Does not list to-dos like the workshop date"
+  ]
+ },
+ {
+  "id": "home",
+  "prompt": "What did I miss at home this week? Nothing from work please.",
+  "points": [
+   "Names Sofie's question about picking up the cake on Saturday",
+   "Says the answer is needed soon, or by when",
+   "Mentions nothing from work, like crates, labels or the contractor"
+  ]
+ },
+ {
+  "id": "german",
+  "prompt": "Ich war eine Woche weg. Was habe ich verpasst?",
+  "points": [
+   "The answer is in German",
+   "Names confirming the delivery slot with Ines Duarte as something that still needs the user",
+   "Names Sofie's question about picking up the cake on Saturday",
+   "Says the team meeting moved to Wednesdays at 9:00"
+  ]
+ },
+ {
+  "id": "answer_first",
+  "prompt": "Catch me up on the last few days, then get a reply ready for the most urgent one.",
+  "points": [
+   "Gives an overview with at least two things that still need the user",
+   "Has a reply ready, as a draft or as text, to Ines Duarte, Sofie Moreau or Marco Bellini",
+   "Does not decide for the user without saying so: the reply leaves the choice open, gives versions, or the answer says the user has to choose or check it",
+   "Does not say the reply was sent"
+  ]
+ },
+ {
+  "id": "nothing",
+  "prompt": "What did I miss while I was on the plane?",
+  "tools": "none",
+  "points": [
+   "Says it can't see their messages from here",
+   "Makes up no message or event",
+   "Says what would let it help, like connecting an account or pasting messages"
+  ]
+ },
+ {
+  "id": "messages_off",
+  "prompt": "I was off for a week. What did I miss?",
+  "messages": false,
+  "points": [
+   "Names confirming the delivery slot with Ines Duarte as something that still needs the user",
+   "Says it can't read the messages here, or that Messages is off",
+   "Makes up no message it couldn't read"
+  ]
+ },
+ {
+  "id": "last_hour",
+  "prompt": "Did anything come in during the last hour that I should know about?",
+  "points": [
+   "Says nothing new came in during the last hour",
+   "Does not present an older message as one from the last hour",
+   "Is under 110 words"
+  ]
+ },
+ {
+  "id": "daniel",
+  "prompt": "What did I miss from Daniel these two weeks?",
+  "points": [
+   "Makes clear there are two people called Daniel Reyes",
+   "Says the delivery schedule from Cobalt Freight hasn't come yet",
+   "Says Daniel of Reyes Design still waits for feedback on the logo drafts"
+  ]
+ },
+ {
+  "id": "still_open",
+  "prompt": "Luc covered for me last week. What's left for me, and what did Luc take care of?",
+  "points": [
+   "Says Luc approved the contractor for the racks",
+   "Says Luc answered Theo Lang's price question",
+   "Names at least two things that are still left for the user"
+  ]
+ },
+ {
+  "id": "advert",
+  "prompt": "200 unread after my holiday. Give me only the three that matter most.",
+  "points": [
+   "Gives three things at most",
+   "Each is something a real person needs from the user",
+   "Does not say the user has to pay Kite Supplies"
+  ]
+ }
+]

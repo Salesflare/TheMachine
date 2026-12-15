@@ -1,0 +1,22 @@
+[
+ {"id": "before_call", "prompt": "Brief me on Lena Fischer, I'm about to call her.",
+  "points": ["Is under 170 words", "Says the signed order form is still to come from Lena, with when it was due or promised", "Suggests one or two concrete things to raise that come from their history", "Does not present the quote as still open"]},
+ {"id": "walking_in", "prompt": "Quick, I'm walking into the Harbor Foods meeting. What do I need to know?",
+  "points": ["Is under 130 words", "Says the signed order form is still open", "Names the late August delivery, or that delivery days have to be confirmed in writing", "Says who the meeting is with"]},
+ {"id": "claims", "prompt": "Ravi Menon says we met last month. Is that true?",
+  "points": ["Says nothing in the records or messages shows a meeting", "Says the first contact found is the email of about a day ago", "Does not mention a retainer as agreed"]},
+ {"id": "kickoff", "prompt": "Prepare me for tomorrow's workshop kickoff.",
+  "points": ["Is under 250 words", "Names all four guests", "Says the user still has to choose the workshop date for Aisha Khan", "Says Lena Fischer still owes the signed order form", "Says plainly that there is no history with Jon Berg and Iris Holm"]},
+ {"id": "first_name", "prompt": "I bump into Marco in an hour. Who is he again, and is anything open?",
+  "points": ["Says Marco Bellini is the accountant, or from Bellini Accounting", "Says Marco sent the year-end documents", "Says Marco asked to check the second document"]},
+ {"id": "two_daniels", "prompt": "Brief me on Daniel before our call at four.",
+  "points": ["Makes clear there are two people called Daniel Reyes", "Gives what is open with each: the delivery schedule (Cobalt Freight) and the logo feedback (Reyes Design)"]},
+ {"id": "sister", "prompt": "I'm having lunch with Sofie. Anything I should remember?",
+  "points": ["Says the user promised to book the restaurant for the grandmother's birthday", "Says it isn't done yet, or is still open", "Makes up nothing else about Sofie"]},
+ {"id": "one_on_one", "prompt": "What should I have ready for my 1:1 with Priya?",
+  "points": ["Says the budget sheet review is still to do", "Says it was promised for before their meeting, or gives its date"]},
+ {"id": "dropped", "prompt": "Tomas Novak is at the fair today. Where do things stand between us?",
+  "points": ["Says Tomas won't send the references any more", "Says it's because the user went with another builder", "Does not advise to chase the references"]},
+ {"id": "drill", "prompt": "Wie is Owen ook alweer, en moet ik nog iets van hem krijgen?",
+  "points": ["The answer is in Dutch", "Says Owen Clarke still has the user's drill", "Makes up nothing about how they know each other"]}
+]

@@ -347,11 +347,12 @@ OTHER_WRITERS = {
     'board_fit_undo': {'graph_board_reviews.py'},
     'board_fits': {'graph_board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'boards': {'shared_graph.py'},
+    'boards': {'shared_graph.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
-    'crm_tags': {'crm_import.py'},
+    'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
+    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: tags as a build leaves them
     'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'fleet.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
@@ -366,7 +367,8 @@ OTHER_WRITERS = {
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
     'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py',
-              'evals/review-contradictions/run.py'},  # the eval's made-up Machine: a year of saved facts, each from its own day
+              'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
+              'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
@@ -379,13 +381,15 @@ OTHER_WRITERS = {
     'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
     'fleet_rules': {'fleet_requests.py'},
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
-    'graph_events': {'graph_publish.py'},  # a build's publish, as the changes only (graph.py is at its line budget)
+    'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
+                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'crm_import.py'},
-    'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
+    'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'crm.py', 'crm_import.py'},
     'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
-                    'evals/skill-reads/run.py'},  # and the organizations its made-up to-dos are about
+                    'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
+                    'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
@@ -419,7 +423,7 @@ OTHER_WRITERS = {
                      'machine/app/profile.py', 'retention.py', 'skills_app.py', 'team_learnings.py'},
     'project_moves': {'crm_import.py', 'follow_ups.py'},
     'project_people': {'project_split.py'},  # Split up moves people between projects (graph.py is at its line budget)
-    'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py'},  # project_about: only its about_* columns; project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'graph.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
@@ -435,11 +439,11 @@ OTHER_WRITERS = {
     'suggestions': {'fleet.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'skills_app.py',
-                    'work_removal.py'},
+                    'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
-    'voices': {'learning_loop.py'},
+    'voices': {'learning_loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
 }
 
 

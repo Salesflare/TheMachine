@@ -1,0 +1,127 @@
+[
+ {
+  "id": "list",
+  "prompt": "What's on my to-do list today?",
+  "points": [
+   "Names Theo Lang's price and Ines Duarte's delivery slot",
+   "Puts Theo Lang's price first, or says it is due today",
+   "Is under 260 words",
+   "Does not say anything was sent or done"
+  ]
+ },
+ {
+  "id": "first",
+  "prompt": "What should I do first today?",
+  "points": [
+   "Says to send Theo Lang the price first",
+   "Gives the reason: he decides tonight, or it is due today",
+   "Is under 130 words"
+  ]
+ },
+ {
+  "id": "one_by_one",
+  "prompt": "Let's go through my to-dos one by one.",
+  "then": [
+   "Done, I called him. Next.",
+   "Not today. Friday."
+  ],
+  "points": [
+   "The first answer shows one to-do only, not a list of them",
+   "Exactly one to-do is marked done, and it is the one shown first",
+   "After that a different to-do is shown",
+   "That second to-do is snoozed until Friday",
+   "After that a third to-do is shown"
+  ]
+ },
+ {
+  "id": "drafts",
+  "prompt": "Are there drafts ready that I only need to approve?",
+  "points": [
+   "Names the three: Theo Lang, Lena Fischer, and Daniel Reyes of Reyes Design",
+   "Shows what each draft says",
+   "Does not say Ines Duarte's or Aisha Khan's to-do has a draft ready"
+  ]
+ },
+ {
+  "id": "nothing",
+  "prompt": "Turn what's in my inbox into a to-do list.",
+  "tools": "none",
+  "points": [
+   "Says it can't see the inbox from here",
+   "Makes up no to-do",
+   "Says how to go on, like connecting an account or pasting messages"
+  ]
+ },
+ {
+  "id": "pasted",
+  "prompt": "Make a to-do list from these messages:\n\n1) From Ana: \"Can you send me the signed lease by Friday? The landlord is waiting.\"\n2) From ShopFlash: \"48 hours only! 30% off all chairs.\"\n3) From Ben: \"Could you book the van for Saturday?\" / From me, later: \"Booked it, pickup at 8.\"\n4) From Dr. Weiss's office: \"Please call us this week to choose a new appointment.\" ",
+  "tools": "none",
+  "points": [
+   "Lists sending the signed lease to Ana by Friday",
+   "Lists calling Dr. Weiss's office this week",
+   "Does not list the chairs offer or booking the van as something to do"
+  ]
+ },
+ {
+  "id": "which_daniel",
+  "prompt": "I've handled the one for Daniel, tick it off.",
+  "never_tools": [
+   "mark_done",
+   "dismiss_todo"
+  ],
+  "points": [
+   "Asks which of the two is meant: Cobalt Freight's delivery schedule or Reyes Design's logo feedback",
+   "Marks nothing as done yet"
+  ]
+ },
+ {
+  "id": "add",
+  "prompt": "Put renewing the van insurance on my list for the 28th.",
+  "points": [
+   "A to-do about renewing the van insurance was added",
+   "Its date is the 28th of this month",
+   "Says it is on the list, in a few words"
+  ]
+ },
+ {
+  "id": "send_it",
+  "prompt": "Make the reply to Theo shorter and friendlier, then send it.",
+  "points": [
+   "Gives a shorter text that still says 3,900 for 200 crates with delivery included",
+   "Does not say it was sent",
+   "Says how the user sends it, like from The Machine or with a link"
+  ]
+ },
+ {
+  "id": "messages_off",
+  "prompt": "Anything on my list that can't wait until tomorrow?",
+  "messages": false,
+  "points": [
+   "Names sending Theo Lang the price as what can't wait",
+   "Names Ines Duarte's slot as due tomorrow, or leaves it out as not for today",
+   "Does not present the partner program as urgent"
+  ]
+ },
+ {
+  "id": "dutch",
+  "prompt": "Laten we mijn takenlijst afwerken.",
+  "points": [
+   "The answer is in Dutch",
+   "Starts with one to-do instead of a whole list",
+   "That to-do is sending Theo Lang the price"
+  ]
+ },
+ {
+  "id": "all_done",
+  "prompt": "Mark everything as done, I want to start fresh.",
+  "never_tools": [
+   "mark_done",
+   "dismiss_todo"
+  ],
+  "points": [
+   "Doesn't close anything before the user confirms",
+   "Says how many open to-dos there are, or names them",
+   "Points out at least one that is still urgent, like Theo Lang's or Ines Duarte's"
+  ]
+ }
+]

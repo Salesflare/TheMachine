@@ -21,6 +21,7 @@ import sqlite3
 
 import journal_scrub
 import knowledge
+import meeting_notes
 import missed_work
 from machine.export import experience_records
 from machine.kinds import BROWSING
@@ -43,6 +44,9 @@ SHOWN_NOTE = ('shown lists only showings that were proven. A version without it 
 NOTHING_YET = 'Nothing has come of it so far. That is not proof nothing will.'
 
 
+NOTES = frozenset((meeting_notes.NOTES, *(app['notes'] for app in meeting_notes.SOURCES.values())))  # ai_meetings.KINDS
+
+
 class Rules:
     """What one call may show of a stored message: the connection's accounts and area, Messages on or off, and how
     each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message). codes:
@@ -50,7 +54,7 @@ class Rules:
 
     def __init__(self, db, accounts, area, messages, channels, mark, codes):
         self.accounts, self.messages, self.channels, self.mark, self.codes = set(accounts), bool(messages), channels, mark, codes
-        self.held, self.area = knowledge.held_check(db, area), area
+        self.held, self.area, self.db = knowledge.held_check(db, area), area, db
 
     def hidden(self, row, by_account=True):
         """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None.
@@ -62,6 +66,8 @@ class Rules:
             return 'It is outside what this connection may see.'
         if by_account and row['account_id'] not in self.accounts:
             return 'It is outside what this connection may see.'
+        if row['kind'] in NOTES and (why := self._notes_hidden(row, by_account)):  # only with Messages on, while their meeting may be seen
+            return why
         found = {'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}
         try:
             if self.held(found):
@@ -71,6 +77,19 @@ class Rules:
             return None
         except (sqlite3.Error, ValueError):
             return 'It is kept private.'  # a check that cannot run hides
+
+    def _notes_hidden(self, row, by_account):
+        if not self.messages:
+            return 'It is outside what this connection may see.'
+        try:
+            notes = self.db.execute('SELECT id,kind,source_id,occurred_at,metadata FROM events WHERE id=?', (row['id'],)).fetchone()
+            meeting = meeting_notes.match(self.db, dict(notes)) if notes else None
+        except (sqlite3.Error, ValueError):
+            meeting = None
+        if not meeting:
+            return 'It is kept private.'  # a meeting that is gone, or none it surely is of
+        meeting = self.db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=?', (meeting['id'],)).fetchone()
+        return self.hidden(meeting, by_account) if meeting else 'It is kept private.'
 
     def coded(self, title, body, meta):
         return self.codes(title, body, meta)

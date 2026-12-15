@@ -22,7 +22,7 @@ GAPS = {
     ('who: by phone number "0032470000102"', 'mcp'), ('who: by phone number "0032470000102"', 'page'),
     ('who: by phone number "0032470000102"', 'search'),
     ("open: an organization has its people's promises", 'chat'),
-    ("open: an organization has its people's promises", 'mcp'), ("open: an organization has its people's promises", 'page'),
+    ("open: an organization has its people's promises", 'page'),
 }
 
 
