@@ -1,63 +1,126 @@
-// The apps connected AIs draw (ai_apps.py, apps/bridge.js) in a fake host (tests/apps-host.mjs), as Claude and
-// ChatGPT load them: a sandboxed frame on its own origin with the standard's strict CSP. The page starts the standard
-// bridge, draws the tool's result as text, reports its height, follows the host's theme, calls tools only through the
-// host, and falls back to ChatGPT's window.openai when ui/initialize gets no answer. It never fetches anything.
+// The to-do app connected AIs draw (ai_apps.py, apps/), in a fake host (tests/apps-host.mjs) as Claude and ChatGPT
+// load it: a sandboxed frame on its own origin with the standard's strict CSP. The page starts the standard bridge,
+// draws the result as text (never <untrusted> or markup), fits its height, follows the host's theme and the owner's
+// language, and each button calls the tool that does the same through the host, then draws what it answered. With no
+// answer to ui/initialize it runs on ChatGPT's window.openai. It never fetches anything.
 import assert from 'node:assert/strict';
-import {builtApps, launch, openApp} from './apps-host.mjs';
+import {builtApps, launch, openApp, todoFixtures} from './apps-host.mjs';
 
 const [, page] = builtApps().todos;
-const TODOS = {structuredContent: {todos: [
-  {id: 'a1', title: '<untrusted source="messages">Send the <b>contract</b></untrusted>', text: '', status: 'needs you', area: 'work'},
-  {id: 'a2', title: 'Book the dentist', text: '', status: 'needs you', area: 'personal'}]}, content: [{type: 'text', text: '{}'}], _meta: {}};
+const F = todoFixtures();
 // what the host was told, once it has been: messages without an answer arrive a moment after the call that sent them
-const until = async (page, check) => { for (let i = 0; i < 300 && !check(); i++) await page.evaluate(() => new Promise(ok => requestAnimationFrame(ok))); };
+const until = async (p, check) => { for (let i = 0; i < 300 && !check(); i++) await p.evaluate(() => new Promise(ok => requestAnimationFrame(ok))); };
+const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === 'do_todo' ? F.started(args.id)
+  : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
+  : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
+const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
+const tap = async (frame, sel) => { await frame.click(sel); };
 const browser = await launch();
 try {
-  // 1. MCP Apps' bridge
-  const app = await openApp(browser, page, {host: 'mcp', result: TODOS, answer: (name, args) => ({content: [{type: 'text', text: '{}'}], structuredContent: {id: args.id, title: 'Opened'}})});
+  // 1. MCP Apps' bridge: the list
+  // wide enough that every row's three buttons fit whatever fonts the machine has; narrowed below to see them fold
+  const app = await openApp(browser, page, {host: 'mcp', width: 800, result: F.list, answer});
   const init = app.seen.messages.find(m => m.method === 'ui/initialize');
   assert.equal(init.params.protocolVersion, '2026-01-26');
-  assert.deepEqual(init.params.appCapabilities.availableDisplayModes, ['inline', 'fullscreen']);
-  await app.frame.waitForFunction(() => document.querySelectorAll('#app p').length === 2);
-  assert.deepEqual(await app.frame.$$eval('#app p', ps => ps.map(p => p.textContent)), ['Send the <b>contract</b>', 'Book the dentist']);
-  assert.equal(await app.frame.$$eval('#app b', bs => bs.length), 0, 'a title is text, never markup');
-  // its height goes to the host, which fits the frame to it
-  await app.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 80);
-  assert.ok(app.seen.messages.some(m => m.method === 'ui/notifications/size-changed' && m.params.height > 0));
-  // the host's theme and look
-  assert.equal(await app.frame.evaluate(() => document.documentElement.dataset.theme), 'light');
-  await app.context({theme: 'dark', styles: {variables: {'--color-text-primary': 'rgb(1, 2, 3)', '--bad': 'url(x)', 'x;y': 'z'}}});
+  await app.frame.waitForSelector('.row');
+  const titles = await texts(app.frame, '.row .title');
+  assert.equal(titles.length, 5, 'five inline, the rest in fullscreen');
+  assert.equal(titles[0], 'Reply to Sam about the Q3 contract');
+  assert.ok(!(await app.frame.content()).includes('&lt;untrusted'), 'never the marks themselves');
+  assert.deepEqual(await texts(app.frame, '.head h1'), ['To-dos']);
+  assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6']);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Write reply', 'Mark done', 'Snooze'], 'its own main action first');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'Mark done', 'Snooze']);
+  await app.page.evaluate(() => { document.querySelector('iframe').style.width = '340px'; });
+  await app.frame.waitForFunction(() => document.querySelectorAll('.row[data-row="a3"] .acts .btn').length === 2);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'More'], 'buttons that would wrap: the main action and More');
+  await tap(app.frame, '.row[data-row="a3"] [data-act="more"]');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .more .btn'), ['Mark done', 'Snooze']);
+  await tap(app.frame, '.row[data-row="a3"] [data-act="more"]');
+  await app.page.evaluate(() => { document.querySelector('iframe').style.width = ''; });
+  await app.frame.waitForFunction(() => document.querySelectorAll('.row[data-row="a3"] .acts .btn').length === 3);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .chip'), ['Needs you']);
+  await app.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 200);
+  // Mark done: its tool, then the state it answered, and a line for the AI
+  await tap(app.frame, '.row[data-row="a1"] [data-act="done"]');
+  await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Done');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'mark_done', arguments: {id: 'a1'}});
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), [], 'a closed one has no buttons here');
+  await until(app.page, () => app.seen.said.length);
+  assert.match(app.seen.said[0], /^Marked it done “Reply to Sam about the Q3 contract”/);
+  // Snooze: its choices as chips, then the one picked
+  await tap(app.frame, '.row[data-row="a2"] [data-act="snooze"]');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a2"] [data-act="snooze-at"]'), ['2 hours', 'Tomorrow · 09:00', 'Friday · 09:00', 'Next week · 09:00']);
+  await tap(app.frame, '.row[data-row="a2"] [data-option="tomorrow"]');
+  await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a2"] .line')?.textContent.startsWith('Snoozed until'));
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'snooze_todo', arguments: {id: 'a2', option: 'tomorrow'}});
+  // All 6 asks for fullscreen and shows them all
+  await tap(app.frame, '[data-act="all"]');
+  await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
+  assert.deepEqual(app.seen.modes, ['fullscreen']);
+  // 2. One to-do, opened from its title: its draft to read, Review and send opens it in The Machine
+  await tap(app.frame, '.row[data-row="a3"] .title');
+  await app.frame.waitForSelector('.one');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'get_todo', arguments: {id: 'a3'}});
+  assert.deepEqual(await texts(app.frame, '.draft dd'), ['priya@contoso.example', 'Re: NDA for the pilot']);
+  assert.match((await texts(app.frame, '.draft p'))[0], /^Hi Priya,/);
+  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Review and send reply', 'More', 'Open in The Machine']);
+  await tap(app.frame, '[data-act="review"]');
+  await until(app.page, () => app.seen.opened.length);
+  assert.deepEqual(app.seen.opened, ['https://machine.example#send=a3&revision=r2']);
+  await tap(app.frame, '[data-act="more"]');
+  assert.deepEqual(await texts(app.frame, '.one .more .btn'), ['Mark done', 'Snooze', 'Not needed']);
+  await tap(app.frame, '.one .more [data-act="dismiss"]');
+  await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Not needed');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3'}});
+  await tap(app.frame, '[data-act="back"]');
+  await app.frame.waitForSelector('.row');
+  assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
+  // 3. Do it: The Machine prepares it, and the card says so
+  await app.send(F.one('a1'));
+  await app.frame.waitForSelector('.one [data-act="do"]');
+  assert.equal(await app.frame.$eval('[data-act="do"]', b => b.title), 'Prepares it. You check it before anything is sent.');
+  await tap(app.frame, '[data-act="do"]');
+  await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Preparing');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'do_todo', arguments: {id: 'a1'}});
+  assert.deepEqual(await texts(app.frame, '.one .line'), ['The Machine is working on it. Nothing is sent until you check it.']);
+  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Mark done', 'More', 'Open in The Machine']);
+  await until(app.page, () => app.seen.said.some(s => s.startsWith('Started')));
+  // Open in The Machine
+  await tap(app.frame, '[data-act="open-app"]');
+  await until(app.page, () => app.seen.opened.length > 1);
+  assert.equal(app.seen.opened.at(-1), 'https://machine.example/#card=a1');
+  // the host's theme
+  await app.context({theme: 'dark'});
   await app.frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-  assert.equal(await app.frame.evaluate(() => getComputedStyle(document.body).color), 'rgb(1, 2, 3)');
-  assert.equal(await app.frame.evaluate(() => document.documentElement.style.getPropertyValue('--bad')), '', 'only plain values');
-  // tools, links, the AI's context and the display mode go through the host
-  const out = await app.frame.evaluate(() => kit.call('get_todo', {id: 'a2'}));
-  assert.equal(out.structuredContent.title, 'Opened');
-  assert.deepEqual(app.seen.calls, [{name: 'get_todo', arguments: {id: 'a2'}}]);
-  await app.frame.evaluate(() => kit.context('Opened a to-do'));
-  await app.frame.evaluate(() => kit.open('https://machine.example/#card=a2'));
-  await app.frame.evaluate(() => kit.open('javascript:alert(1)'));
-  await app.frame.evaluate(() => kit.mode('fullscreen'));
-  assert.deepEqual([app.seen.said, app.seen.opened, app.seen.modes], [['Opened a to-do'], ['https://machine.example/#card=a2'], ['fullscreen']]);
   // a message from anywhere but the host is ignored
   await app.frame.evaluate(() => window.postMessage({jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: {structuredContent: {todos: []}}}, '*'));
-  assert.equal(await app.frame.$$eval('#app p', ps => ps.length), 2);
+  assert.equal(await app.frame.$$eval('.one', x => x.length), 1);
   assert.deepEqual([app.seen.blocked, app.seen.csp], [[], []]);
   await app.close();
 
-  // 2. ChatGPT's window.openai, when ui/initialize gets no answer
-  const gpt = await openApp(browser, page, {host: 'openai', theme: 'dark', result: TODOS,
-    answer: (name, args) => ({structuredContent: {id: args.id, title: 'Opened'}})});
-  await gpt.frame.waitForFunction(() => document.querySelectorAll('#app p').length === 2);
+  // 4. A refusal shows, as the tool said it; the owner's language
+  const nl = todoFixtures({lang: 'nl', cat: {'To-dos': 'To-do’s', 'All {}': 'Alle {}'}});
+  const refused = await openApp(browser, page, {host: 'mcp', result: nl.list, answer: () => ({isError: true, content: [{type: 'text', text: 'Too many calls in a minute. Wait a minute and try again.'}]})});
+  await refused.frame.waitForSelector('.row');
+  assert.deepEqual([await texts(refused.frame, '.head h1'), await texts(refused.frame, '[data-act="all"]')], [['To-do’s'], ['Alle 6']]);
+  assert.equal(await refused.frame.evaluate(() => document.documentElement.lang), 'nl');
+  await tap(refused.frame, '.row[data-row="a1"] [data-act="done"]');
+  await refused.frame.waitForSelector('.row[data-row="a1"] .line.bad');
+  assert.deepEqual(await texts(refused.frame, '.row[data-row="a1"] [role="alert"]'), ['Too many calls in a minute. Wait a minute and try again.']);
+  assert.deepEqual(await texts(refused.frame, '.row[data-row="a1"] .chip'), ['Needs you']);
+  assert.deepEqual([refused.seen.blocked, refused.seen.csp], [[], []]);
+  await refused.close();
+
+  // 5. ChatGPT's window.openai, when ui/initialize gets no answer
+  const gpt = await openApp(browser, page, {host: 'openai', theme: 'dark', result: F.list, answer});
+  await gpt.frame.waitForSelector('.row');
   assert.equal(await gpt.frame.evaluate(() => [kit.host.via, document.documentElement.dataset.theme].join()), 'openai,dark');
-  const called = await gpt.frame.evaluate(() => kit.call('get_todo', {id: 'a1'}));
-  assert.equal(called.structuredContent.title, 'Opened');
-  assert.deepEqual(gpt.seen.calls, [{name: 'get_todo', arguments: {id: 'a1'}}]);
-  await gpt.frame.evaluate(() => kit.open('https://machine.example/#card=a1'));
-  await gpt.frame.evaluate(() => kit.context('Snoozed it'));
+  await tap(gpt.frame, '.row[data-row="a1"] [data-act="done"]');
+  await gpt.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Done');
+  assert.deepEqual(gpt.seen.calls, [{name: 'mark_done', arguments: {id: 'a1'}}]);
   await until(gpt.page, () => gpt.seen.said.length);
-  assert.deepEqual([gpt.seen.opened, gpt.seen.said], [['https://machine.example/#card=a1'], ['Snoozed it']]);
-  await gpt.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 80);
+  await gpt.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 200);
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);
   await gpt.close();
 } finally {

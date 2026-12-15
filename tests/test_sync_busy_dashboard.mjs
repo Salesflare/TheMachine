@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {dashboardPage} from './dashboard-page.mjs';
 // A service's own 5xx or 429 on a connection reads as the service busy, by its full name (google_meet, not google).
 const html=await dashboardPage();
-const block=html.slice(html.indexOf('const syncError='),html.indexOf('const label='));
+const block=html.slice(html.indexOf('const syncError='),html.indexOf('const retryLabel='));
 const t=(s,...a)=>a.reduce((x,v)=>x.replace('{}',v),Array.isArray(s)?s[0]:s);
 // the names come from the page's services (machine/services.py `short`, shell-core.js SERVICE_NAMES)
 const rows=JSON.parse(html.match(/<script id="source-kinds" type="application\/json">(.*?)<\/script>/s)[1]).services;

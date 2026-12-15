@@ -481,6 +481,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   routines, connections, help, events, new, fleet), next to the functions it works with, never at the end of the script. The
   page's core is in the `shell-*` parts too: locale and error reports (`shell-core.js`), network and outbox, `render()`
   and `refresh()`, `toast()` and the start (`shell-start.js`), the i18n script's body (`shell-i18n.js`).
+  What the AI apps (`apps/`, `ai_apps.py`) share with the page lives in `*-kit*` parts the apps include as they are:
+  the `html` helper (`shell-kit-html.js`), `t()` and its plurals (`shell-kit-i18n.js`), the to-do status words and tones
+  (`todos-kit.js`). They use nothing else of the page.
   Which to-dos stand in For you and in which order is `todos-for-you.js`: plain rules on the status, no page, so
   another program can run the same file.
   `dashboard.html` itself holds the head (with its small theme script, which runs before paint), the page's

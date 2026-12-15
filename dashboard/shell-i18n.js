@@ -7,15 +7,8 @@
 // language (or back to English) re-reads it without a reload. The last catalog is kept on the device for the next start.
 const I18N={lang:'en',cat:null,en:{},pats:[],memo:new Map(),orig:new WeakMap(),shown:new WeakMap(),attrs:new WeakMap(),obs:null,ver:'__UI_VERSION__'};
 const I18N_ATTRS=['placeholder','aria-label','title','alt'],I18N_SKIP='[translate="no"],script,style,textarea,pre,code,[contenteditable="true"],svg';
-const i18nPlural=(n,lang)=>{try{return new Intl.PluralRules(lang).select(Math.abs(+n))}catch{return +n===1?'one':'other'}};
-function i18nFill(s,args){let i=0;return String(s).replace(/\{(\d*)\}/g,(m,d)=>{const k=d===''?i++:+d;return k<args.length?String(args[k]):m})}
-// a count shown with separators (2,894) still picks its plural
-function i18nPick(v,args,lang){if(v&&typeof v==='object'){const n=args.map(a=>typeof a==='string'&&/^\d{1,3}([.,'\s\u00a0\u202f]\d{3})+$/.test(a)?a.replace(/\D/g,''):a).find(a=>a!==''&&!isNaN(+a));return v[i18nPlural(n??0,lang)]||v.other||''}return v}
-// t('Save'), t('{} of {} ready',2,5): in the owner's language, English (the key, or en.json's plural) when there is none.
-// A count with its English forms, t(['{} guest','{} guests'],n), reads right in English before any catalog is loaded.
 // a label inside a sentence ("Filter people"): lowercased, except in German where nouns keep their capital
 const i18nLower=s=>I18N.lang==='de'?s:String(s).toLocaleLowerCase(I18N.lang);
-function t(key,...args){if(Array.isArray(key))key=I18N.cat?.[key[1]]!=null||I18N.en[key[1]]?key[1]:args.find(a=>!isNaN(+a))==1?key[0]:key[1];const tr=I18N.cat&&I18N.cat[key];return i18nFill(i18nPick(tr!=null?tr:(I18N.en[key]??(typeof key==='string'?key.replace(/ \(an? [a-z]+\)$/,''):key)),args,tr!=null?I18N.lang:'en'),args)}
 function i18nPatterns(cat){const out=[],esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  for(const key of Object.keys(cat)){const forms=I18N.en[key]&&typeof I18N.en[key]==='object'?Object.values(I18N.en[key]):[key];
   for(const f of forms){if(!/\{\d*\}/.test(f))continue;const parts=f.split(/\{\d*\}/);const head=parts[0];

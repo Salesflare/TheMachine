@@ -9,7 +9,9 @@ import unittest
 
 import ai_access
 import ai_apps
-from test_ai_access import Base, HOST, LISTED
+from unittest.mock import patch
+
+from test_ai_access import Base, HOST, LISTED, a
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
 ADDRESS = 'https://' + HOST + '/mcp'  # the address the tests' requests come to (ai_app.ai_resources)
@@ -57,10 +59,10 @@ class Apps(Base):
         bearer = tokens['access_token']
         self.assertEqual(self.rpc(bearer, 'initialize', {})['result']['capabilities']['resources'], {'listChanged': False})
         tools = {t['name']: t for t in self.rpc(bearer, 'tools/list')['result']['tools']}
-        self.assertEqual(list(tools), LISTED)
+        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n == 'do_todo'])  # Do it comes with the apps
         uri = ai_apps.built()['todos'][0]
         self.assertRegex(uri, r'^ui://the-machine/todos\.[0-9a-f]{8}\.html$')
-        for name in ('list_todos', 'get_todo'):
+        for name in ('list_todos', 'get_todo', 'do_todo'):
             meta = tools[name]['_meta']
             self.assertEqual(meta['ui'], {'resourceUri': uri, 'visibility': ['model', 'app']})
             self.assertEqual(meta['openai/outputTemplate'], uri)  # ChatGPT's name for the same
@@ -69,8 +71,12 @@ class Apps(Base):
         # the result's text is whole, as without the flag: a host that draws nothing reads it
         error, listed = self.tool(bearer, 'list_todos')
         self.assertFalse(error)
+        on = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
         self.flag(False)
         self.assertEqual(self.tool(bearer, 'list_todos'), (False, listed))
+        off = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
+        self.assertEqual({k: v for k, v in on.items() if k != '_meta'}, off)  # only _meta is added
+        self.assertEqual(list(on['_meta']), [ai_apps.APP_META])
 
     def test_resources_list_and_read_the_page(self):
         self.flag()
@@ -179,7 +185,9 @@ class Page(unittest.TestCase):
                 self.assertNotRegex(page, r'(?i)(src|href|action)\s*=|url\(\s*["\']?(?!data:)[a-z]|@import')
                 self.assertNotRegex(page, r'https?://')
                 self.assertNotRegex(page, r'\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts')
-                self.assertNotRegex(page, r'\.innerHTML\s*=|outerHTML\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function')
+                # markup only through the dashboard's setHTML, which takes html`` results alone (shell-kit-html.js)
+                self.assertEqual(re.findall(r'\.innerHTML\s*=[^;}]*', page), ['.innerHTML=h.s'])
+                self.assertNotRegex(page, r'outerHTML\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function')
                 self.assertNotRegex(page, r'document\.cookie|localStorage|sessionStorage|indexedDB')
                 self.assertEqual(sorted(set(self.apps_listed())), sorted(ai_apps.APPS))
 
@@ -210,6 +218,109 @@ class Page(unittest.TestCase):
         ai_apps._read = lambda part: 'a</SCRIPT>b'
         with self.assertRaises(RuntimeError):
             ai_apps._page('x', {'title': 'x', 'parts': ('apps/x.js',), 'tools': ()})
+
+
+class DoIt(Apps):
+    """do_todo (Do it from a connected AI or its card) and the to-do app's extras on results."""
+    def status(self, card):
+        with self.db() as db:
+            return db.execute('SELECT status FROM suggestions WHERE id=?', (card,)).fetchone()[0]
+
+    def line(self):
+        with self.db() as db:
+            return a.activity_log.page(db, self.app.config, kind='ai')['items'][0]
+
+    def test_off_it_is_no_tool(self):
+        _, tokens = self.signed_in('draft')
+        reply = self.rpc(tokens['access_token'], 'tools/call', {'name': 'do_todo', 'arguments': {'id': self.work_card}})
+        self.assertIn('error', reply)  # unknown, as before
+        self.assertEqual(self.status(self.work_card), 'pending')
+        self.assertNotIn('start a to-do', self.rpc(tokens['access_token'], 'initialize', {})['result']['instructions'])
+
+    def test_starts_it_as_the_dashboards_do_it_and_never_sends(self):
+        self.flag()
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        said = self.rpc(bearer, 'initialize', {})['result']['instructions']
+        self.assertIn('start a to-do (Do it: The Machine prepares it, never sends)', said)
+        self.assertIn("When The Machine's card is shown, don't repeat its contents; refer to it.", said)
+        tool = next(t for t in self.rpc(bearer, 'tools/list')['result']['tools'] if t['name'] == 'do_todo')
+        self.assertEqual((tool['annotations']['readOnlyHint'], tool['annotations']['destructiveHint'], tool['annotations']['idempotentHint']),
+                         (False, False, True))
+        error, out = self.tool(bearer, 'do_todo', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertEqual((out['id'], out['status']), (self.work_card, 'preparing'))
+        self.assertIn('Nothing is sent', out['note'])
+        self.assertEqual(self.status(self.work_card), 'accepted')
+        with self.db() as db:
+            row = db.execute("SELECT source FROM decisions WHERE suggestion_id=? AND choice='accept'", (self.work_card,)).fetchone()
+        self.assertTrue(row['source'].startswith('ai:'))
+        line = self.line()
+        self.assertEqual((line['what'], line['todo']['id'], line['undo']['action']), ('Started a to-do', self.work_card, 'ai_undo'))
+        # only a to-do that waits: not a second time, not a snoozed one
+        error, text = self.tool(bearer, 'do_todo', id=self.work_card)
+        self.assertTrue(error)
+        self.tool(bearer, 'snooze_todo', id=self.home_card, option='tomorrow')
+        error, text = self.tool(bearer, 'do_todo', id=self.home_card)
+        self.assertTrue(error)
+        self.assertIn('Only a to-do that waits', text)
+        # Undo in Activity stops its run while it has not run yet
+        self.assertEqual(self.app.action('ai_undo', {'id': line['undo']['id']}, owner_dashboard=True), {'undone': True})
+        with self.db() as db:
+            self.assertNotIn(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (self.work_card,)).fetchone()[0],
+                             ('queued', 'starting', 'running'))
+
+    def test_read_access_and_outside_its_area_are_refused(self):
+        self.flag()
+        _, tokens = self.signed_in('read')
+        error, text = self.tool(tokens['access_token'], 'do_todo', id=self.work_card)
+        self.assertTrue(error)
+        self.assertIn('can only read', text)
+        _, tokens = self.signed_in('draft', area='work')
+        error, text = self.tool(tokens['access_token'], 'do_todo', id=self.home_card)
+        self.assertEqual((error, text), (True, 'No such to-do here'))
+        self.assertEqual(self.status(self.home_card), 'pending')
+
+    def test_results_carry_the_cards_buttons_and_words_for_the_page_only(self):
+        self.flag()
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
+        meta = reply['_meta'][ai_apps.APP_META]
+        self.assertEqual(meta['i18n']['lang'], 'en')
+        card = meta['todos'][self.work_card]
+        self.assertEqual([b['kind'] for b in card['buttons']], ['do', 'done', 'snooze', 'dismiss'])
+        self.assertEqual([b['tool'] for b in card['buttons']], ['do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo'])
+        self.assertEqual([c['option'] for c in card['snooze']][:2], ['2h', 'tomorrow'])
+        self.assertTrue(card['open'].endswith('#card=' + self.work_card))
+        self.assertNotIn(ai_apps.APP_META, reply['content'][0]['text'])  # the AI's text never has it
+        # after Mark done from the card: its new state, and no buttons but on the to-do in The Machine
+        done = self.rpc(bearer, 'tools/call', {'name': 'mark_done', 'arguments': {'id': self.work_card}})['result']
+        after = done['_meta'][ai_apps.APP_META]['todos'][self.work_card]
+        self.assertEqual((after['status'], after['buttons']), ('completed', []))
+        # the page's words in the owner's language: only those it says
+        with patch('locale_prefs.language', return_value='nl'):
+            words = ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_todos', {})[ai_apps.APP_META]['i18n']
+        self.assertEqual(words['lang'], 'nl')
+        self.assertEqual(words['cat']['To-dos'], ai_access.i18n.catalog('nl')['To-dos'])
+        self.assertLess(len(json.dumps(words)), 8000)
+        self.assertIsNone(ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_promises', {}))
+
+
+class Buttons(unittest.TestCase):
+    """ai_apps.buttons: controls()' buttons (machine/cards.py, as Telegram has them) as the card's."""
+    def test_a_drafts_send_opens_it_to_review_and_other_choices_stay_in_the_machine(self):
+        root = 'https://machine.example'
+        tapped = lambda choice: {'label': choice, 'action': {'type': 'callback', 'value': 'assistant:abc:' + choice}}
+        shown = {'blocks': [{'buttons': [tapped('confirm_r2'), {'label': 'Edit', 'action': {'type': 'url', 'url': root + '/#send=abc&revision=r2&edit=1'}},
+                                         {'label': 'Elsewhere', 'action': {'type': 'url', 'url': 'https://example.com/x'}}]},
+                            {'buttons': [tapped('accept'), tapped('complete'), tapped('other'), tapped('retry'), tapped('reject')]}]}
+        out = ai_apps.buttons(shown, {'id': 'abc', 'status': 'prepared'}, root)
+        self.assertEqual([(b['kind'], b.get('url')) for b in out],
+                         [('review', root + '#send=abc&revision=r2'), ('link', root + '/#send=abc&revision=r2&edit=1'),
+                          ('done', None), ('dismiss', None)])  # no Do it once it is not waiting; Ask for changes is M2
+        self.assertEqual(out[0]['revision'], 'r2')
+        self.assertEqual([b['kind'] for b in ai_apps.buttons(shown, {'id': 'abc', 'status': 'pending'}, '')], ['do', 'done', 'dismiss'])
 
 
 if __name__ == '__main__':

@@ -615,6 +615,20 @@ def plugin_strings(folder=PLUGIN):
     return out
 
 
+APPS = ROOT / 'apps'
+
+
+def app_strings(folder=APPS):
+    """{file: [strings]}: the t() keys of the apps connected AIs draw (ai_apps.py). Their status words, Do it and
+    Review and send are the dashboard's own (todos-kit.js), read with it; a line an app tells the AI is English."""
+    out = {}
+    for path in sorted(folder.glob('*.js')):
+        found = [m.group(1).replace("\\'", "'") for m in re.finditer(r"\bt\(\s*'((?:[^'\\\n]|\\.)*)'", _uncomment(path.read_text(encoding='utf-8')))]
+        if found:
+            out[path.name] = _unique(found)
+    return out
+
+
 VIEWER = ROOT / 'deploy' / 'browser' / 'machine-view.js'
 
 
@@ -683,6 +697,7 @@ def missing(areas=None):
         groups = {'dashboard': dashboard_strings(source)}
         groups.update({'server:' + k: v for k, v in server_strings().items()})
         groups.update({'plugin:' + k: v for k, v in plugin_strings().items()})
+        groups.update({'app:' + k: v for k, v in app_strings().items()})
         groups['viewer'] = viewer_strings()
     for where, strings in groups.items():
         gone = [s for s in strings if s not in keys and s not in skip]
@@ -696,7 +711,7 @@ def stale():
     built at run time (a key made from parts, a status name) and still read, so a person checks before removing one."""
     source = dashboard_parts.assemble(ROOT)
     found = set(dashboard_strings(source)) | set(viewer_strings())
-    for group in (server_strings(), plugin_strings()):
+    for group in (server_strings(), plugin_strings(), app_strings()):
         for strings in group.values():
             found.update(strings)
     en = catalog('en')

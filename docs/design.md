@@ -136,6 +136,14 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **Inputs**: hairline, 8px radius, mint border and soft ring on focus.
 - **Empty states**: the mascot, one short serif line, one muted sentence; no dashed boxes.
 - **Eyebrows** (small labels above headings): 12.5px sans 500 in tertiary text, sentence case.
+- **Cards in another AI** (`apps/`, [Connect other AIs](ai-connections.md#apps)): the same tokens, chips and buttons
+  inside the AI's chat. The AI's own look wins where it sends one: its background, text, line, font and radius
+  variables map onto ours (`apps/app.css`), and its light or dark theme sets ours. No card of our own around it: the
+  host draws the border. Rows on hairlines: the title (a button with a chevron; it opens the to-do in the card, Back returns to
+  the row), then the status chip and meta on one baseline, then the to-do's own main action (primary), Mark done and
+  Snooze, beside the title from 560px; a row whose buttons would wrap keeps the main action and More. One primary at
+  most; 44px targets on a phone; 16px side padding, every word on that edge; summary and draft at most `--measure`
+  wide. Finish in the card; Open in The Machine sits at the end of the action row, the fallback.
 
 ## Checking it
 

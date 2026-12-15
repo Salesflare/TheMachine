@@ -156,9 +156,15 @@ def why_now(row, today):
 FEEDBACK_COLUMN ="(SELECT feedback FROM decisions f WHERE f.suggestion_id=s.id AND f.feedback!='' AND NOT EXISTS (SELECT 1 FROM decision_annotations a WHERE a.decision_id=f.id) ORDER BY f.rowid DESC LIMIT 1) requested_feedback"
 
 
-EDIT_ROWS = ('SELECT s.*,d.message_id,d.edit_failures,p.status preparation_status,p.reason preparation_reason,p.error preparation_error,p.questions preparation_questions,(SELECT choice FROM decisions WHERE id=p.decision_id) preparation_cause,'+FEEDBACK_COLUMN+' FROM suggestions s '
+# A to-do as its buttons read it (machine/cards.controls): its run's state and the owner's last note on it
+CARD_COLUMNS = ('p.status preparation_status,p.reason preparation_reason,p.error preparation_error,p.questions preparation_questions,'
+                '(SELECT choice FROM decisions WHERE id=p.decision_id) preparation_cause,' + FEEDBACK_COLUMN)
+EDIT_ROWS = ('SELECT s.*,d.message_id,d.edit_failures,'+CARD_COLUMNS+' FROM suggestions s '
              'JOIN deliveries d ON s.id=d.suggestion_id LEFT JOIN preparations p ON s.id=p.suggestion_id '
              'WHERE d.needs_edit=1 AND d.message_id IS NOT NULL')
+# The same for to-dos by id (a json list as its one parameter), for a connected AI's card (ai_app.ai_apps_meta)
+CARD_ROWS = ('SELECT s.*,'+CARD_COLUMNS+' FROM suggestions s LEFT JOIN preparations p ON s.id=p.suggestion_id '
+             'WHERE s.id IN (SELECT value FROM json_each(?))')
 
 
 def shown_rows(db, query):
