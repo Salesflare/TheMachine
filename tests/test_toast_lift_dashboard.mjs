@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The toast never covers buttons (a card's actions at the bottom of the screen, the chat box), on a phone or a desktop:
@@ -75,7 +76,16 @@ try{
   await page.evaluate(()=>toast('That draft changed.',true));await shown(page);
   const over=await page.evaluate(()=>{const t=document.querySelector('#toast'),r=t.getBoundingClientRect();return {open:t.matches(':popover-open'),top:r.top,mid:(r.left+r.right)/2,width:innerWidth}});
   assert.ok(over.open&&over.top>=0&&over.top<40&&Math.abs(over.mid-over.width/2)<10,`${width}: the toast shows over the dialog ${JSON.stringify(over)}`);
+  await toastOnTop(page,'That draft changed.');
   if(shots)await page.screenshot({path:`${shots}/toast-dialog-${width}.png`});
+  // A second window opened over the first while it shows: still on top; that one closed, over the first; all closed,
+  // at its usual place with its button back
+  await page.evaluate(()=>document.querySelector('#snooze-dialog').showModal());await toastOnTop(page,'That draft changed.');
+  await page.evaluate(()=>document.querySelector('#snooze-dialog').close());await toastOnTop(page,'That draft changed.');
+  await page.evaluate(()=>document.querySelector('#send-dialog').close());await page.waitForFunction(()=>!document.querySelector('#toast').popover);
+  assert.ok(await page.locator('#toast [data-bug-report]').isVisible(),`${width}: Report a bug is back`);
+  // and a toast that was there before a window opens
+  await page.evaluate(()=>{toast('Saved.');document.querySelector('#send-dialog').showModal()});await toastOnTop(page,'Saved.');
   await page.evaluate(()=>{document.querySelector('#send-dialog').close();toast('Saved.')});await shown(page);
   assert.ok(await page.evaluate(()=>{const t=document.querySelector('#toast');return !t.popover&&t.getBoundingClientRect().top>innerHeight/2}),`${width}: and at the bottom without one`);
   await context.close();

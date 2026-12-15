@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {callAfter,quiet} from './page-calls.mjs';
+import {toastOnTop} from './toast-seen.mjs';
 import {chromium} from './browser.mjs';
 
 const dashboard=await dashboardPage(),en=await readCatalog('en'),text=(key,...args)=>catalogText(en,key,...args);
@@ -16,7 +17,7 @@ const assets=JSON.parse(execFileSync('python3',['-c',
 const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
 const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true};
 const key={id:'signup',name:'Signup workflow'},view={texts:{},cap:20,source:null,state:'off',people:[],note_max:200};
-let hasKey=false;
+let hasKey=false;const refused='Keep the note under 200 characters.';
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://fixture.invalid').pathname;
  res.setHeader('Content-Type',path==='/'?'text/html':'application/json');
@@ -31,6 +32,7 @@ const server=createServer(async(req,res)=>{
   let body='';for await(const chunk of req)body+=chunk;
   const {action}=JSON.parse(body);
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({...view,has_key:hasKey,connections:hasKey?[key]:[]}));return}
+  if(action==='linkedin_welcome_save'){res.statusCode=400;res.end(JSON.stringify({error:refused}));return}
   if(action==='ai_connections'){
    const connections=Array.from({length:5},(_,i)=>({id:`key-${i}`,name:`Lookup ${i+1}`,kind:'key',level:'read',expires_at:'2030-01-01'}));
    res.end(JSON.stringify({connections}));return
@@ -109,6 +111,10 @@ try{
   assert.equal(await fields.first().inputValue(),message,'visiting Apps keeps the unsaved text');
   assert.equal(await dialog.getByRole('link',{name:text('Add a key')}).count(),0);
   await select.selectOption(key.id);
+  // A refused save says why on top of the window, which stays open
+  await dialog.getByRole('button',{name:text('Save'),exact:true}).click();
+  await toastOnTop(page,refused,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/welcome-${width}x${height}-${colorScheme}.png`);
+  assert.ok(await dialog.isVisible());
   await context.close();
  }
  assert.deepEqual(errors,[]);

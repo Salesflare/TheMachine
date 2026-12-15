@@ -21,7 +21,7 @@ function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'cle
 // there too. Ask for changes opens its box in the same action row, its buttons keyed like the rest; the box keeps one
 // height focused or not and grows with what is typed (field-sizing). On touch
 // the next to-do's buttons land under the finger, so no hover look carries over from the tap (hover:none).
-const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast)},crOf=id=>state.suggestions.find(s=>s.id===id);
+const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast);toastStay()},crOf=id=>state.suggestions.find(s=>s.id===id);
 async function crUndo(e){const id=e.target.closest('[data-undo]')?.dataset.undo,i=cr?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();
  try{await saveDecision(id,'undo')}catch(err){toast(err.message,true)}if(cr){cr.w.delete(id);cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}}
 // The run kept current, its saves behind the screen and Ask for changes' box: a part of its own that loads with it

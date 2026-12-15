@@ -12,9 +12,13 @@ let toastTimer,manualBusy=false;
    page footer, the chat box, the update pill): when its usual place has some, it goes just above them if that is near
    the bottom, else to the top under the bar. Above a bar it keeps the same gap as from the screen's edge (G, the
    toast's own bottom in the css), measured to the bar's drawn edge (its border or line, else the boxes in it).
-   Over an open window (a modal dialog) it is a popover at the top, or it would sit behind it. What is outside the
+   Over an open window (a modal dialog) it is a popover at the top, or it would sit behind it (toastOver), also when the
+   window opens after it (shell-back.js, for every dialog); once the last one closes it is back here. What is outside the
    dialog is inert: the toast has no buttons there and a screen reader may not say it, so an error belongs in the dialog. */
 let toastLiftTimer;
+// Go through (todos-clear-run.js) holds the toast itself: there only a second window over it counts
+function toastOver(t){t.popover=null;if(modalOpen()&&(!t.closest('dialog')||document.querySelectorAll('dialog[open]').length>1)){t.popover='manual';t.showPopover?.()}}
+function toastStay(){const t=$('#toast');if(t.classList.contains('show')){toastOver(t);toastLift(t)}}
 function toastLift(t){t.style.bottom='';t.style.top='';if(modalOpen())return;
  const vh=innerHeight,vw=innerWidth,h=t.offsetHeight,w=t.offsetWidth,x0=(vw-w)/2,x1=x0+w,G=16,base=parseFloat(getComputedStyle(t).bottom)||G;
  // In the footer or a bar along the bottom edge (in the lower half; fixed, sticky or the last row of a window-high
@@ -39,7 +43,7 @@ function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;cons
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=$('#toast');delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.popover=null;if(modalOpen()&&!t.closest('dialog')){t.popover='manual';t.showPopover()}t.classList.add('show');toastLift(t);clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=$('#toast');delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);toastOver(t);t.classList.add('show');toastLift(t);clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));
