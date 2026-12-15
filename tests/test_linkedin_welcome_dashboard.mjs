@@ -51,7 +51,8 @@ try{
   page.on('pageerror',err=>errors.push(err.message));
   await page.goto(origin+'/#connections=chat');
   const row=page.locator('[data-conn-open="linkedin"]'),edit=page.getByRole('button',{name:text('Set up'),exact:true});
-  const openCard=async()=>{await row.waitFor();await quiet(page);if(await row.getAttribute('aria-expanded')!=='true')await row.click()};
+  const openCard=async()=>{await row.waitFor();await quiet(page);if(await row.getAttribute('aria-expanded')!=='true')await row.click();
+   const fold=page.locator('#fold-liw>summary');await fold.waitFor();assert.equal(await fold.innerText(),'LinkedIn welcome · off');if(!await edit.isVisible())await fold.click()};
   await openCard();await edit.click();
   const dialog=page.getByRole('dialog',{name:text('LinkedIn welcome')}),fields=dialog.locator('textarea');
   const counter=dialog.locator('#liw-count'),select=dialog.getByLabel(text('Adds people'));

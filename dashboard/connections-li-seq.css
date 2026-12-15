@@ -1,7 +1,6 @@
 /*@lazy*/
-.lsq-card{margin:10px 0 0;display:grid;gap:8px}
-.lsq-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lsq-head .head-link,.lsq-limits .head-link{margin:0;min-height:32px;padding:0 12px;font:inherit;font-size:.82rem;background:none;cursor:pointer}
+.lsq-card{display:grid;gap:8px}
+:is(.lsq-new,.lsq-limits) .head-link{margin:0;min-height:32px;padding:0 12px;font:inherit;font-size:.82rem;background:none;cursor:pointer}
 .lsq-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 :is(.lsq-row,.lsq-person){display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);min-width:0}
 .lsq-name{display:grid;gap:2px;min-width:0;flex:1 1 220px}
@@ -9,5 +8,7 @@
 .lsq-name small:empty{display:none}
 :is(.lsq-row,.lsq-person) .sf-actions{margin:0;align-items:center}
 :is(.lsq-row,.lsq-person) .head-link{margin:0;align-self:center}
-.lsq-limits{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lsq-list>:first-child{border-top:0}
+.lsq-name>span{font-size:.88rem;color:var(--text)}
+.conn-more .lsq-limits{margin:0;display:flex;align-items:center;gap:12px}.lsq-limits small{flex:1}
 /*@eager*/

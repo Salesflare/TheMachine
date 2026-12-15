@@ -36,14 +36,14 @@ Reactions show on the message they're on. Use LinkedIn itself to react to a mess
 
 Not on every Machine yet. It welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.
 
-1. On the LinkedIn card in **Connections**, press **Set up**.
+1. On the LinkedIn card in **Connections**, open **LinkedIn welcome** and press **Set up**.
 2. Write the note and the two messages. Put `first_name` in curly braces in any of the three boxes to insert the person's first name. The note counter estimates its length with a long first name.
 3. Set the daily invite limit. Under **Adds people**, pick the key that adds people. If you don't have a Read & edit key, follow **Add a key** to **Settings**, **Apps**.
 4. Press **Approve and turn on**.
 
 From then on it sends these by itself, in your work hours. It skips people you're already connected with or invited, and stops for a person when they write to you or their profile has another name. Each invite and message shows in Activity.
 
-Changing a text pauses it until you approve again. Careful pauses it too, and so does LinkedIn signing your Machine out or asking for a security check: the card says why. **Pause** and **Stop** are on the card.
+Changing a text pauses it until you approve again. Careful pauses it too, and so does LinkedIn signing your Machine out or asking for a security check: **LinkedIn welcome** on the card then says it needs you, and why. **Pause** and **Stop** are there too.
 
 The key starts it for someone with the tool `start_linkedin_welcome`, giving their `name` and `linkedin_url`.
 
@@ -51,7 +51,9 @@ The key starts it for someone with the tool `start_linkedin_welcome`, giving the
 
 Not on every Machine yet. Where it's on, the LinkedIn welcome above becomes one of your sequences, with its texts, people and approval as they were. A sequence sends the steps you approved to each person you add, by itself, within its limits.
 
-On the LinkedIn card in **Connections**, under **LinkedIn sequences**, press **New sequence**. Start from one of three:
+On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it says how many are on or paused and when the next send is. It opens by itself when a sequence needs you; otherwise it stays as you left it.
+
+Press **New sequence** and start from one of three:
 
 - **Message existing connections (2 messages)**: a message, then a second one later.
 - **Connect or message, thank on accept**: a message if you're connected; otherwise a connection request with a note, and a thank-you within the hour after they accept.

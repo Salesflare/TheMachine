@@ -32,7 +32,7 @@ Your Salesforce user needs API access, which most editions include.
 
 When your Machine knows newer details for one of your Salesforce contacts, it can update the contact there: job title, phone, and the LinkedIn link if your org has a LinkedIn field on contacts.
 
-1. In **Connections**, open Salesforce and press **Show what would change**.
+1. In **Connections**, open Salesforce, then **Update contact details** on its card, and press **Show what would change**.
 2. Check the list, then press **Turn on**, or **Not now**.
 
 What it follows:

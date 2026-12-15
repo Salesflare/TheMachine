@@ -2938,6 +2938,7 @@
  "It asks for keys or settings.": "It asks for keys or settings.",
  "It broke the card network’s rules": "It broke the card network’s rules",
  "It came, but {}": "It came, but {}",
+ "It can keep job titles, phone numbers and LinkedIn links current in Salesforce.": "It can keep job titles, phone numbers and LinkedIn links current in Salesforce.",
  "It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything.": "It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything.",
  "It can read your to-dos, promises, team briefs, active skills and the people in your Graph. It never sends anything.": "It can read your to-dos, promises, team briefs, active skills and the people in your Graph. It never sends anything.",
  "It can’t see or change your data.": "It can’t see or change your data.",
@@ -7992,6 +7993,7 @@
  "Update The Machine for Signal": "Update The Machine for Signal",
  "Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date": "Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date",
  "Update by {} · version {}": "Update by {} · version {}",
+ "Update contact details": "Update contact details",
  "Update contact details: off. It can keep job titles, phone numbers and LinkedIn links current in Salesforce.": "Update contact details: off. It can keep job titles, phone numbers and LinkedIn links current in Salesforce.",
  "Update now": "Update now",
  "Update one of the owner's own skills: {} (or suggest a new one)": "Update one of the owner's own skills: {} (or suggest a new one)",
@@ -9069,6 +9071,7 @@
  "newer list": "newer list",
  "next 7 days": "next 7 days",
  "next meeting {}": "next meeting {}",
+ "next send {}": "next send {}",
  "next: the owner's next step in a few words (up to 120 characters)": "next: the owner's next step in a few words (up to 120 characters)",
  "no answer": "no answer",
  "no database in the config": "no database in the config",
@@ -9081,6 +9084,7 @@
  "no new to-dos": "no new to-dos",
  "no signal recorded": "no signal recorded",
  "none found": "none found",
+ "none yet": "none yet",
  "none you made yourself": "none you made yourself",
  "not a Work Fleet of this Machine": "not a Work Fleet of this Machine",
  "not a blob": "not a blob",
@@ -9107,9 +9111,11 @@
  "nothing decided": "nothing decided",
  "nothing needs you": "nothing needs you",
  "notifications": "notifications",
+ "off": "off",
  "older mail": "older mail",
  "older mail or file": "older mail or file",
  "older than the grant this Machine holds": "older than the grant this Machine holds",
+ "on": "on",
  "on ClawHub": "on ClawHub",
  "on Telegram": "on Telegram",
  "on its way": "on its way",
@@ -9853,6 +9859,7 @@
   "one": "{} needs a look",
   "other": "{} need a look"
  },
+ "{} need you": "{} need you",
  "{} need you to pick who gets them: send them on their own.": "{} need you to pick who gets them: send them on their own.",
  "{} needs a program that isn’t on this computer": "{} needs a program that isn’t on this computer",
  "{} needs its own sign-in": "{} needs its own sign-in",
@@ -9890,6 +9897,7 @@
   "other": "{} nights"
  },
  "{} no longer works at {}": "{} no longer works at {}",
+ "{} not updated": "{} not updated",
  "{} notes": {
   "one": "{} note",
   "other": "{} notes"
@@ -9921,6 +9929,7 @@
  "{} of {} ready": "{} of {} ready",
  "{} of {} to-dos decided": "{} of {} to-dos decided",
  "{} of {} worth it": "{} of {} worth it",
+ "{} on": "{} on",
  "{} open": "{} open",
  "{} open in {} with a value": "{} open in {} with a value",
  "{} open project": "{} open project",
@@ -9972,6 +9981,7 @@
   "one": "{} passkey",
   "other": "{} passkeys"
  },
+ "{} paused": "{} paused",
  "{} people": {
   "one": "{} person",
   "other": "{} people"

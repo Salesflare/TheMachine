@@ -15,10 +15,11 @@ const shots=process.env.SHOT_DIR;
 const assets=JSON.parse(execFileSync('python3',['-c',
  'import json; from machine.config import BRAND_ASSETS; print(json.dumps({k: str(v) for k, v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
 const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
-const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true};
+const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true,total:3120,signals_24h:14,pending:0,
+ last_success:new Date(Date.now()-6*60e3).toISOString(),last_sync_signals:2,backfill:{back_to:'2026-08',done:true},sync_activity:[]};
 const soon=h=>new Date(Date.now()+h*3600e3).toISOString();
 const limits={invites_day:20,invites_hour:5,messages_day:50,messages_hour:10};
-const overview={sequences:[
+let overview={sequences:[
  {id:1,name:'LinkedIn welcome',area:'work',state:'on',why:null,approved:true,counts:{waiting:4,done:12,stopped:2},next_at:soon(1)},
  {id:2,name:'Partner outreach',area:'work',state:'on',why:null,approved:true,counts:{waiting:3,done:1,stopped:1},next_at:soon(2)},
  {id:3,name:'Event follow-up',area:'work',state:'off',why:null,approved:false,counts:{waiting:0,done:0,stopped:0},next_at:null}],
@@ -39,6 +40,9 @@ const detail={id:2,name:'Partner outreach',area:'work',preset:'connect',steps,ca
   person(3,'Riley Brook','Contoso',{wait:'pace',wait_at:soon(0.3),step:'c3',step_no:3}),
   person(4,'Casey Moor',null,{state:'done'}),
   person(5,'Morgan Vale','Tailspin',{state:'stopped',why:'They wrote back'})]};
+// how the section stands on a closed card: running, one paused by the owner, one that needs the owner, none
+const some=overview.sequences,changed=(i,x)=>({...overview,sequences:some.map((s,n)=>n===i?{...s,...x,next_at:null}:s)}),
+ cases={on:overview,paused:changed(1,{state:'paused'}),needs:changed(1,{state:'paused',why:'LinkedIn is signed out in your Machine’s browser'}),none:{...overview,sequences:[]}};
 // what the next call of an action answers instead: {status, body, wait} (an error, or one that takes a while)
 const next={},posts=[];
 const server=createServer(async(req,res)=>{
@@ -82,8 +86,26 @@ try{
   const row=page.locator('[data-conn-open="linkedin"]');
   await row.waitFor();await quiet(page);
   if(await row.getAttribute('aria-expanded')!=='true')await row.click();
-  const list=page.locator('.lsq-card');
-  await list.waitFor();await quiet(page);
+  // one section of the card, folded with Recent syncs and Details, after the connection's own facts
+  const fold=page.locator('#fold-lsq'),title=fold.locator(':scope>summary'),list=fold.locator('.lsq-card'),is=()=>fold.evaluate(d=>d.open),
+   hm=h=>page.evaluate(at=>lsqWhen(at),overview.sequences[h].next_at),draw=async name=>{await page.evaluate(v=>lsqSet(v),cases[name]);if(shots&&!mobile)await page.mouse.move(1,1);await shot('section-'+name+(await is()?'-open':''))};
+  await page.waitForFunction(()=>document.querySelector('#fold-lsq small'));await quiet(page);
+  assert.equal(await is(),false,'closed until opened');
+  assert.equal(await title.innerText(),`LinkedIn sequences · 2 on · next send ${await hm(0)}`);
+  const heads=await page.locator('.conn-more>details>summary').evaluateAll(es=>es.map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {x:r.left,size:c.fontSize,weight:c.fontWeight,color:c.color}}));
+  assert.equal(heads.length,3);assert.deepEqual(heads[0],heads[1],`${tag}: the same edge and type as Recent syncs`);assert.deepEqual(heads[1],heads[2]);
+  assert.ok(await page.evaluate(()=>{const f=document.querySelector('#fold-lsq');return [...f.closest('.conn-body').children].at(-1)===f.parentElement&&f.parentElement.firstElementChild===f}),'the facts stay together above it');
+  await title.scrollIntoViewIfNeeded();await draw('on');
+  await draw('paused');assert.equal(await title.innerText(),`LinkedIn sequences · 1 on · 1 paused · next send ${await hm(0)}`);assert.equal(await is(),false,'the owner’s own pause leaves it closed');
+  await draw('none');assert.equal(await title.innerText(),'LinkedIn sequences · none yet');
+  await draw('needs');assert.equal(await is(),true,'it opens when one needs the owner');
+  assert.equal(await title.innerText(),`LinkedIn sequences · 1 needs you · 1 on · next send ${await hm(0)}`);
+  await title.click();await draw('needs');assert.equal(await is(),false,'closed on that, it stays closed');
+  await draw('on');await draw('needs');assert.equal(await is(),true,'and opens when it needs the owner again');
+  await draw('on');assert.equal(await is(),false);await title.click();await draw('on');assert.equal(await is(),true,'left open, it stays open');
+  await draw('none');await draw('paused');await draw('on');
+  await page.goto(origin+'/?again#connections=chat');await row.waitFor();await quiet(page);if(await row.getAttribute('aria-expanded')!=='true')await row.click();
+  await list.waitFor();await quiet(page);assert.equal(await is(),true,'also after a reload');
   assert.equal(await list.locator('.lsq-row').count(),3);
   await list.getByText(text('Account limits: {} invites and {} messages a day.',20,50)).waitFor();
   assert.ok(await inside(page,'.lsq-row .head-link'),`${tag}: the list's buttons stay on the card`);

@@ -105,6 +105,7 @@ LAZY = {
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
     'obsidianpair': ('connections-obsidian.css', 'connections-obsidian.js'),
     'imessagepair': ('connections-imessage.css', 'connections-imessage.js'),  # its page under + Add, from the desktop app on a Mac like Obsidian's
+    'crmsync': ('connections-crm-sync.js',),  # Update contact details, a section of the Salesforce card
     'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card
     'liwform': ('connections-li-welcome.css', 'connections-li-welcome-form.js'),  # its editor opens on Set up
     'lsq': ('connections-li-seq.css', 'connections-li-seq.js'),  # LinkedIn sequences on the LinkedIn card, while their flag is on: the list
@@ -193,9 +194,10 @@ LAZY_WITH = {
     'browserpair': ('connections',),  # the same
     'obsidianpair': ('connections',),  # the same
     'imessagepair': ('connections',),  # the same
+    'crmsync': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'liwform': ('liwelcome',),
-    'lsq': ('connections',),
+    'lsq': ('connections', 'liwelcome'),
     'lsqform': ('lsq',),  # opened only by a click in the list
     'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
