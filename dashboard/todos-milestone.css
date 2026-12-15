@@ -22,8 +22,7 @@ body.chat-open .ms-card{display:none}
 .ms-card p{margin:4px 0 0;color:var(--muted);font-size:var(--head-meta)}
 .ms-card .ms-share-btn{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 16px;border-radius:var(--r-sm);white-space:nowrap}
 .ms-share-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* its × centered 20px inside the card's border (the padding on the right), on the line of the other cards' own ×; its
-   44px press area stays inside the card */
+/* × 20px in from the edge, like the cards' own */
 .ms-x{display:grid;place-items:center;flex:none;width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint);cursor:pointer;position:relative}
 .ms-x::after{content:'';position:absolute;inset:-7px -5px -7px -9px}.ms-x:hover{background:var(--c-hover);color:var(--text)}
 .ms-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}

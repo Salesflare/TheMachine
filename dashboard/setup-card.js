@@ -97,9 +97,6 @@ const setupFirst=()=>{const s=state?.setup_card;if(!s||s.demo||DEV.framed||!stat
  if(!mail)return closed.has('mail')||setupStep()?.action==='Connect mail'?'':s.calendar||closed.has('calendar')?'mail':'both';
  return s.calendar||closed.has('calendar')||setupStep()?'':'calendar'};
 const SETUP_FIRST_STEPS={both:'mail,calendar',mail:'mail',calendar:'calendar'};
-// Its ×: put away for good, mail and calendar together when it asks for both, with Undo for all of it (setupRestore)
-async function setupFirstDismiss(step){const s=state.setup_card,steps=step.split(',');s.dismissed=[...new Set([...(s.dismissed||[]),...steps])];setupRender();setupUndoToast(step);
- try{for(const one of steps){const r=await setupPost('setup_dismiss',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
 const SETUP_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const setupFirstHTML=k=>{const x=html`<button type="button" class="setup-x setup-main" data-setup-dismiss="${SETUP_FIRST_STEPS[k]}" aria-label="${t('Dismiss')}" title="${t('Dismiss')}">${raw(SETUP_X)}</button>`;
  // the calendar: one line, like the setup to-do's rows (its Connect is the calendar row's, setupClick)
@@ -145,9 +142,10 @@ const setupPost=(action,step)=>connectPost(action,{step});
 // After a ×: Undo in the toast for a while (the same as other dismissals), and where to find it again once the card is closed
 function setupUndoToast(step){if(step==='card')toastSettings('Hidden. {} can show it again.','settings-setup');else toast('Hidden.');
  $('#toast').append(htmlNodes(html` <button type="button" data-setup-undo="${step}">Undo</button>`));toastFor(10000)}
-async function setupDismiss(step){const s=state.setup_card;if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),step])];setupRender();setupUndoToast(step);
+// A row's ×, or the first step's: mail and calendar together when it asks for both ('mail,calendar'), with Undo for all of it
+async function setupDismiss(step){const s=state.setup_card,steps=step.split(',');if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),...steps])];setupRender();setupUndoToast(step);
  if(s.demo)return;
- try{const r=await setupPost('setup_dismiss',step);if(r?.setup_card)state.setup_card=r.setup_card}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
+ try{for(const one of steps){const r=await setupPost('setup_dismiss',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
 // Undo (one row, or the card), Show hidden and Settings' Show again (all): back on the card, on every device
 async function setupRestore(step){const s=state?.setup_card;if(!s)return;const steps=step.split(',');
  if(step==='all'){s.closed=false;s.dismissed=[]}else if(step==='card')s.closed=false;else s.dismissed=(s.dismissed||[]).filter(x=>!steps.includes(x));setupRender();
@@ -158,7 +156,7 @@ async function setupClick(e){const b=e.target.closest('button');if(!b)return;con
  if(b.matches('[data-setup-open],[data-setup-fold]')){setupOpen=b.matches('[data-setup-open]');setupRender();$('#setup-card [data-setup-open],#setup-card [data-setup-fold]')?.focus();return}
  if(b.matches('[data-setup-close]'))return setupDismiss('card');
  if(b.matches('[data-setup-restore]')){if(b.closest('#settings-setup'))toast('Back at the top of To-dos.');return setupRestore(b.dataset.setupRestore)}
- if(b.matches('[data-setup-dismiss]'))return b.matches('.setup-main')?setupFirstDismiss(b.dataset.setupDismiss):setupDismiss(b.dataset.setupDismiss);
+ if(b.matches('[data-setup-dismiss]'))return setupDismiss(b.dataset.setupDismiss);
  const step=b.dataset.setupGo;if(!step)return;
  // the QR code opens right in the row
  if(step==='phone'&&!DEV.mobile){setupQR=!setupQR;setupRender();return}
