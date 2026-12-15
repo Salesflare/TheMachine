@@ -10,9 +10,11 @@ function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
- if(!m[2]){const all=(await connectPost('connect_sources').catch(()=>0))?.sources||[],x=all.find(v=>v.hosted_signin===n)||all.find(v=>v.name===n);
+ const known=state.manage_url&&Object.keys(SIGNIN_COPY).includes(n);
+ if(!m[2]){let all;connectPicking=true;try{if(known)showTab('health','add');all=(await connectPost('connect_sources').catch(()=>0))?.sources||[]}finally{connectPicking=false}
+  const x=all.find(v=>v.hosted_signin===n)||all.find(v=>v.name===n);
   if(x){connectRun=connectSignin=connectForm=connectGbrain=null;await connectOpenNow(x.name);if(!connectSignin&&x.form)$(`#connect-add [data-connect="${x.name}"]`)?.click();return}}
- if(!state.manage_url||!Object.keys(SIGNIN_COPY).includes(n))return;
+ if(!known)return;
  connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);
  // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source
  const src=/^(\w+_docs)_/.exec(n)?.[1],docs=src&&connectList?.sources.find(v=>v.hosted_signin===src);
