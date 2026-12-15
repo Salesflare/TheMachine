@@ -112,6 +112,38 @@ try {
   await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, maxSteps: 1, model: scripted([{actions: [act('CLICK', 'e7'), act('TYPE_TEXT', 'e1', 'Ada')], confidence: 0.9}])});
   assert.deepEqual(tab.requests.filter(r => r.path === '/act').map(r => r.body.kind), ['click']);
 
+  // After a click that may change the page, the page is read again until it changed and stopped loading: the next round
+  // sees the new page, not the old one or a spinner
+  const NEXT = plain.replace('Contact us', 'Step 2'), LOADING = '- heading "Step 2" [level=1]\n- status: Loading…';
+  const slow = () => {  // the old page twice, then the spinner twice, then step 2
+    const requests = [];
+    let clicked = false, after = 0;
+    const browser = async request => {
+      requests.push(request);
+      if (request.path === '/act') { clicked = true; return {ok: true}; }
+      const shown = !clicked ? plain : [plain, plain, LOADING, LOADING][after++] ?? NEXT;
+      return {ok: true, url: 'https://example.test/contact', snapshot: shown};
+    };
+    return {browser, requests};
+  };
+  const seen = [];
+  tab = slow();
+  result = await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, model: async ({input}) => {
+    seen.push(JSON.parse(input).page.text);
+    return seen.length === 1 ? {actions: [act('CLICK', 'e7')], confidence: 0.9} : {actions: [act('DONE', null)], confidence: 0.9};
+  }});
+  assert.equal(result.status, 'done');
+  assert.equal(seen.length, 2);
+  assert.match(seen[1], /Step 2/);
+  assert.doesNotMatch(seen[1], /Loading/);
+  assert.equal(result.timings.wasted_rounds, 0);
+  // A page that never changes is given up on after a bounded wait
+  tab = fakeBrowser([FORM]);
+  let at = performance.now();
+  result = await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, model: scripted([{actions: [act('CLICK', 'e7')], confidence: 0.9}])});
+  assert.equal(result.reason, 'no_progress');
+  assert.ok(performance.now() - at < 3 * 1500 + 2000);
+
   assert.deepEqual(firstObject('{"a":"}{"} {"b":1}'), {a: '}{'});
 
   // The step model of the run's sign-in and its effort: the first the owner's allowlist allows
