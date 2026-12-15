@@ -11,8 +11,8 @@ function crKind(s){if(!s||!state.suggestions.includes(s)||closed(s)||s.status===
  return SENDS.includes(a.kind)&&!self.keptMark?.(s,a)&&!a.to_options?.length&&(a.from_options||[]).length<2&&!movedLine(a)&&!(a.to||[]).some(x=>a.bounced?.[String(x).toLowerCase()])?'send':'dialog'}
 const crList=(v,key)=>(v[key]||[]).filter(s=>plainTodo(s)&&crKind(s));
 let crFuv=null;
-function clearHead(key,v){if(key!=='foryou')return '';crFuv=v;const n=crList(v,key).length,min=Math.max(1,Math.ceil(n*(+state?.clear_pace||30)/60));if(!n)return '';
- return html`<span class="clear-time">${t('about {} min',min)}</span>${n>1?html`<button type="button" class="clear-go" data-clear-run="${key}">${t('Go through')}</button>`:''}`}
+function clearHead(key,v){if(key!=='foryou')return '';crFuv=v;const n=crList(v,key).length,min=Math.max(1,Math.ceil(n*(+state?.clear_pace||30)/60));
+ return n>1?html`<button type="button" class="clear-go" data-clear-run="${key}" title="${t('Nothing goes out until you approve it.')}">${t('Go through')}<span class="clear-time">${t('{} min',min)}</span></button>`:''}
 // Go through's dialog loads when first needed (todos-clear-run.js, dashboard_parts.LAZY 'clearrun').
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-clear-run]');if(b){e.stopPropagation();const key=b.dataset.clearRun;lazyRun('clearrun',()=>openClearRun(key))}},true);
 document.addEventListener('keydown',e=>{if(e.target.closest?.('[data-clear-run]')&&(e.key==='Enter'||e.key===' '))e.stopPropagation()},true);

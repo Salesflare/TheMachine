@@ -173,11 +173,11 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice),bo
 .fixed-off-go{display:flex;gap:var(--sp-2);margin-left:auto}.fixed-off-go button{min-height:32px;padding:0 14px}.fixed-off-error:empty{display:none}.fixed-off-error{margin:0;color:var(--orange);font-size:var(--fs-sm)}
 @media(max-width:560px){.fixed-notice>.fixed-ask{margin-left:14px;flex:1 1 auto}.fixed-off{flex-basis:100%;margin-left:0}}
 /* The banners above every view (#banners: a usage limit, Fixed, Needs you) stack into one box with a hairline between, never a pile of cards over the to-dos. */
-.banner-stack:has(>:not([hidden])){margin-bottom:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
+.banner-stack:has(>:not([hidden])){margin-bottom:var(--sp-5);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
 #banners :is(#needs-you,.notice-card){margin:0;padding:8px calc(var(--head-text) - 15px);column-gap:8px;border:0;border-radius:0;background:none;box-shadow:none}
 #banners #fixed-notice{gap:0;margin:0}
 #banners #needs-you>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}  /* each line keeps the amber dot instead */
-#banners #needs-you li{justify-content:flex-start;gap:var(--sp-2);padding:0}#banners #needs-you li>span{flex:1 1 auto;min-width:0}
+#banners #needs-you li{justify-content:flex-start;gap:var(--sp-2);padding:0}#banners #needs-you li>span{flex:1 1 auto;min-width:0}#banners #needs-you .head-link{align-self:center;margin:0}
 #banners #needs-you li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}
 #banners>:not([hidden])~:is(#fixed-notice,#needs-you):not([hidden]),#banners #fixed-notice .notice-card+.notice-card{border-top:1px solid var(--border)}
 body.m-browser .banner-stack{display:none}

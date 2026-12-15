@@ -37,7 +37,6 @@ select{appearance:none;padding-right:34px;background:var(--surface-2) url("data:
 /* Section headings */
 .section-head{display:flex}
 .day-head{margin:14px 0 6px}
-.just-done-head .just-done-seen{margin-left:auto}
 #later-list>summary{display:flex;align-items:baseline;gap:10px;font-size:inherit;color:var(--text)}#later-list>summary::before{align-self:center}
 a.btn-link{flex:0 0 auto;white-space:nowrap;padding:8px 14px}
 a.btn-link[hidden]{display:none}

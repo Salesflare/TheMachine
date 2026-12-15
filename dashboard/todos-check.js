@@ -14,11 +14,12 @@ function checkLine(c){ const last=checkClock(c.reviewed),next=c.waiting&&!c.soon
  return c.waiting?[line,t('{} new (a message)',c.waiting).replace(/ /g,'\u00a0')].filter(Boolean).join(' · '):line}
 // The robot's lines, 2 or 3 per state, one per day (sayToday). The 'ok' ones never repeat the mail check line over
 // the list ("Checked 6 messages at 14:10 · no new to-dos", todos-mail-check.js): no checking, no "no new to-dos".
-const CLEAR_SAY={busy:['Snooping around your messages…','Rummaging through the new stuff…'],ok:['All caught up.','All quiet. Back to my nap.','Clean slate. Time for a nap.'],
+const CLEAR_SAY={busy:['Snooping around your messages…','Rummaging through the new stuff…'],head:['Snooping around…','Rummaging around…'],ok:['All caught up.','All quiet. Back to my nap.','Clean slate. Time for a nap.'],
  late:['Dozed off. Last look at {}.','Overslept a little. Last look at {}.'],failed:['Tripped over something. That check failed.','Oops, that check went sideways.'],first:['Haven’t snooped around yet.']};
 const sayToday=(k,...v)=>{const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);return t(CLEAR_SAY[k][day%CLEAR_SAY[k].length],...v)};
-// While it runs, the head and the robot say the same, in the robot's voice: how many new messages when known.
-function checkBusyLine(c){return c.waiting?t(['Nosing through {} new message…','Nosing through {} new messages…'],c.waiting):sayToday('busy')}
+// While it runs, the head and the robot say the same, in the robot's voice: how many new messages when known. The head's
+// own two (head) are short, so the counters beside them stay on a phone.
+function checkBusyLine(c,k='busy'){return c.waiting?t(['Nosing through {} new message…','Nosing through {} new messages…'],c.waiting):sayToday(k)}
 // The check's state, from state.check alone, so everything that shows it agrees: 'busy' while a check, a review or a
 // first import runs (whoever started it: the button, the usual rhythm, the first look), 'said' for a few seconds after a
 // press ended, 'first' before the first check, 'failed', 'late' (messages wait well past the next check's time), or
@@ -31,17 +32,30 @@ function checkNow(){const c=state?.check;if(!c||shownCached)return null;
  if(!c.reviewed)return {kind:'first',line:checkLine(c)};
  const w=state.review_health?.worker;
  if(w&&!w.review_saved&&!['ok','starting','running','recovering'].includes(w.status))return {kind:'failed',line:t('The last check failed.')};
- if(c.waiting&&c.next_review&&Date.now()-new Date(c.next_review)>LATE)return {kind:'late',line:t('Last checked {}. The next check is late.',checkClock(c.reviewed))};
+ if(c.waiting&&c.next_review&&Date.now()-new Date(c.next_review)>LATE)return {kind:'late',line:t('The next check is late.')};
  return {kind:'ok',line:''}}
 function checkBusy(){return checkNow()?.kind==='busy'}
 // The button: never while a check runs (a press adds nothing then; the line says it runs).
 function checkButton(){return html`<button type="button" class="check-btn quiet" data-check-now>${t('Check now')}</button>`}
-// The head, with to-dos open: one small line only while it runs (no button then: a press adds nothing), just after a
-// press, or when a check failed or is late, with Check now. Otherwise only a quiet Check now on a computer (none on a phone). During the first look its panel says
-// what runs. With nothing open the robot says it instead (clearLine), so the head has none of it.
-function checkHead(){const n=checkNow();if(!n||readsNothing()||$('#suggestions .all-clear .clear-check'))return '';
- const line=['busy','said','failed','late'].includes(n.kind)&&!(n.kind==='busy'&&!state.check.phase&&firstLookInfo(state.review_live||{}))?n.line:'';
- return html`<div class="check-now${line?'':' bare calm'}"><small class="check-line" role="status">${line}</small>${n.kind==='busy'?'':checkButton()}</div>`}
+// The check's place at the end of the head's line, always one short thing, so nothing under it moves: "Checked 10:03",
+// which opens its details (what it read and Check now: todos-mail-check.js), the robot's line while one runs, what a press
+// found for a few seconds, or a failed or late check with Check now beside it. During the first look its panel says what
+// runs; with nothing open the robot says it (clearLine), and only "Checked 10:03" stays here.
+let checkOpen=false;
+const checkedAt=()=>checkClock(state?.check?.reviewed||state?.mail_check?.at);
+function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions .clear-check'),at=checkedAt();if(readsNothing()||shownCached)return '';
+ if(!clear){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
+  if(k==='said')return html`<span>${n.line}</span>`;
+  if(k==='failed'||k==='late')return html`<span class="hc-alert">${n.line}</span>${checkButton()}`;
+  if(k==='first')return checkButton()}
+ return at?html`<button type="button" class="hc-open" data-check-open aria-expanded="${checkOpen}" aria-controls="head-panel"><span>${t('Checked {}',at)}</span>${raw(CHEVRON)}</button>`:''}
+function checkSlot(){const s=$('#head-check'),p=$('#head-panel');if(!s)return;
+ const now=checkHead(),put=(e,h)=>{const v=h.s||'';if(e.drawn!==v){setHTML(e,h);e.drawn=v}};put(s,now);
+ // Read out once per state, not each time the robot's line or its count changes
+ {const k=checkNow()?.kind,w=!now?'':k==='busy'?t('Checking…'):k==='ok'||k==='first'?'':checkNow()?.line||'',e=$('#head-said');if(e.textContent!==w)e.textContent=w}
+ const open=checkOpen&&!!now&&!firstLookInfo(state.review_live||{});p.hidden=!open;
+ if(open)lazyRun('mailcheck',()=>{const e=$('#head-panel');if(e)put(e,mailCheckPanel())})}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-check-open]'))return;checkOpen=!checkOpen;self.mailCheckLess?.();checkSlot();$('[data-check-open]')?.focus()});
 // All clear: the robot and its one line are the check's status, in its own voice. Asleep when all is well; awake and
 // looking while a check runs; what a press found for a few seconds; and for the first check, a failed or a late one a
 // line with a small Check now under it. The wording changes per day, not per render. Before anything was ever read
