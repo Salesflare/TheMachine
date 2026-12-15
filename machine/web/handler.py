@@ -208,7 +208,7 @@ def make_handler(app):
         def setup(self):
             super().setup()
             # looked up as the connection starts, while its other end is there (local_caller.py)
-            self.caller = local_caller.uid_of(self.client_address[:2], self.connection.getsockname()[:2])
+            self.caller = local_caller.uid_of(self.client_address[:2], self.connection.getsockname()[:2]) if local_caller.looks_up(app.config) else None
 
         def log_message(self, *_):
             pass  # Access URLs/searches can contain private information.
@@ -323,8 +323,9 @@ def make_handler(app):
             Tailscale Serve passes custom headers on, so the header alone proves nothing. With data/tailnet-proxy-key
             (serving.proxy_key) it counts only with that key in X-Tailnet-Proxy. A Caddy set up before the key still
             works, but only as Caddy sends it: no login (Caddy strips it) and the same address last in
-            X-Forwarded-For, where Serve puts the caller's real address. On TLS early-data (0-RTT) Caddy leaves the
-            peer empty and still sets X-Forwarded-For itself (it drops untrusted values), so that counts then."""
+            X-Forwarded-For, where Serve puts the caller's real address, and not on an address Serve answers itself.
+            On TLS early-data (0-RTT) Caddy leaves the peer empty and still sets X-Forwarded-For itself (it drops
+            untrusted values), so that counts then."""
             peer = self.headers.get('X-Tailnet-Client')
             if peer is None:
                 return None
@@ -332,7 +333,7 @@ def make_handler(app):
             if key := serving.proxy_key(app.config):
                 if not hmac.compare_digest(self.headers.get('X-Tailnet-Proxy', '').encode(), key.encode()):
                     return None
-            elif 'Tailscale-User-Login' in self.headers or (peer and peer != forwarded):
+            elif 'Tailscale-User-Login' in self.headers or (peer and peer != forwarded) or local_caller.serve_answers(app.config, self.headers.get('Host', '')):
                 return None
             else:
                 serving.older_caddy['at'] = time.time()
@@ -450,7 +451,8 @@ def make_handler(app):
         def do_GET(self):
             path = urllib.parse.urlsplit(self.path)
             if path.path == '/health':
-                self.output(200, {'ok': True})
+                # for assistant doctor: whether this service can look its callers up (local_caller.py)
+                self.output(200, {'ok': True, **({'callers': self.caller is not None} if self.internal() else {})})
                 return
             if path.path in ai_access.PUBLIC_GET:
                 self.ai('GET')
