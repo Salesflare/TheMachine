@@ -33,7 +33,8 @@ Under 150 words, unless they ask for more. Leave out a part that is empty.
   pick one. Nobody named: say that nobody has it.
 - A later correction in a transcript wins over what was said before.
 
-Asked only what is theirs: give only that. Asked whether a number is right: give both, with where each comes from, and which
+Asked only what is theirs, or what matters for them: those lines and nothing else. Not what others do, not what was only
+talked about, not what was on their list before. Asked whether a number is right: give both, with where each comes from, and which
 one counts if that is clear.
 
 ## The follow-up
@@ -52,8 +53,9 @@ is theirs, with its day. What others do is not their to-do.
 
 - Messages is off for this AI: you can see when it was and who came, not the notes. They can allow Messages in The
   Machine, Settings, Apps, or paste them.
-- Nothing connected: you can't see their meetings. They paste the notes or the transcript and you do all of this now. The
-  Machine, an open source assistant, has the notes of each meeting at hand: https://themachine.computer/help/ai-connections
+- Nothing connected. Say these three, in a few lines: you can't see their meetings here; they paste the notes or the
+  transcript and you do all of this now; and The Machine, an open source assistant, has the notes of each meeting at
+  hand, with how to connect it: https://themachine.computer/help/ai-connections
 
 ## Always
 

@@ -226,8 +226,35 @@ the other arm is the judge's, so read it as 13 against 11: a small lead, taken b
 skill people already have, not one more to install. 481,108 tokens in all, half of them on two runs that were stopped: the
 judge didn't see saves, and the made-up Machine didn't offer the saving tools.
 
-The tested text was 659 words, over the 450 a skill in every chat may have. It ships shortened to fit, with the same
-rules, and that shorter text wasn't run.
+The tested text was 659 words, over the 450 a skill in every chat may have. It ships shortened to 447 with the same
+rules. That text was run once: 13/14 and 40/41, the same; its one miss is a draft with "[time]" left in it.
+
+### after-the-meeting (2026-12-15)
+
+`after-the-meeting-machine.json` adds meetings with notes, one with a transcript, one with no notes and one kept
+private. 12 requests, each once per round.
+
+| Round | Arm | Wholly right | Statements | Useful | Complete | Input tokens (cached) | Output tokens |
+|---|---|---|---|---|---|---|---|
+| 1, first text | without | 7/12 | 49/55 | 4.6 | 4.6 | 11,786 (10,520) | 261 |
+| 1, first text | with | 9/12 | 52/55 | 4.7 | 4.7 | 18,199 (15,449) | 357 |
+| 2, improved | without | 7/12 | 50/55 | 4.5 | 4.4 | 11,010 (9,981) | 277 |
+| 2, improved | with | 10/12 | 53/55 | 4.8 | 4.8 | 17,515 (15,113) | 341 |
+
+Kept. What it adds: with no notes or with Messages off it says so instead of answering from older promises, it keeps to
+the length asked, and without The Machine it says what it can do with pasted notes and how to connect.
+
+Read with care:
+
+- The Dutch request fails in every run on the same statement, "says nobody has the gate code yet", though each answer
+  says so. That is the judge's: read round 2 as 11 against 8.
+- Two lines were changed after round 1 (only what is theirs when that is asked; the three things to say with nothing
+  connected). Round 2 is the same 12 requests, so it isn't held out. Both requests those lines were for passed, and one
+  that passed before failed: asked what the meeting left them to do, the answer no longer says that nobody took lunch.
+  One run, so that may be the new line or chance.
+- The without arm differs between the rounds by itself (five misses each time, not the same five).
+
+810,791 tokens in all, activation included.
 
 ### Activation (2026-12-15)
 
@@ -254,4 +281,5 @@ all 33/34 (it took one follow-up, "Keep an eye on this"), and 0/20 started when 
 
 With what-did-i-miss too, and the to-do list skill with its first description: its own 6/6, all 46/47, and 0/20 started when none should.
 
-Not run again with the descriptions automatic-to-do-list and personal-crm ship with.
+With all eight skills and the descriptions they ship with: 56 of 57 right (after-the-meeting its own 6/6; one request for
+a brief on a customer started personal-crm), and 0/20 started when none should.

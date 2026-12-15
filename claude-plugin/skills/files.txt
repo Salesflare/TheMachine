@@ -1,4 +1,5 @@
 the-machine/SKILL.md
+after-the-meeting/SKILL.md
 automatic-to-do-list/SKILL.md
 brief-me-on-anyone/SKILL.md
 make-any-skill-proactive/SKILL.md
