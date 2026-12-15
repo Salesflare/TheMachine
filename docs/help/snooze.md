@@ -10,6 +10,8 @@ order: 3
 
 Press **Snooze** on a to-do. The menu offers a few times, like in 2 hours, tomorrow or in a week. For another moment, pick **Choose date** and **Time**, then **Save time**. The menu names the to-do and when it's due. With a deadline a few days off, it also offers a moment before it, like "Before it's due · Wed 9:00". You can still pick any time, also past the deadline.
 
+On a computer, the menu works from the keyboard: `↑` and `↓` move, Enter picks, and each time has a number key, like `2` for the second. Esc closes it. In **Choose date**, the arrows move by a day or a week and Enter saves.
+
 The message after it says until when, like "Snoozed until tomorrow 08:00". Snoozed by mistake? **Undo** in it brings the to-do right back.
 
 Snoozes of a day or more land at your "Snoozes land at" time, and work to-dos wait for a work day. Set both in [Work hours](work-hours.md).
