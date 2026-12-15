@@ -46,10 +46,11 @@ from pathlib import Path
 import google_pair
 import locale_prefs
 import message_seal
+import models
 import onboarding
 import openclaw_pin
 import service
-from machine import bridge_wait, services, update_watch
+from machine import bridge_wait, claude_signin, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
 
@@ -330,6 +331,63 @@ def allow_install_scripts(npm, command, output, ui):
     return result
 
 
+# OpenClaw's own setup without questions, its model on the Claude Code of this computer. OpenClaw asks `claude auth
+# status` itself and never reads the sign-in. Its health check is ours, after (offer_openclaw).
+ONBOARD_ON_CLAUDE = ('onboard', '--non-interactive', '--accept-risk', '--mode', 'local', '--auth-choice', 'anthropic-cli',
+                     '--install-daemon', '--skip-channels', '--skip-skills', '--skip-search', '--skip-ui', '--skip-health',
+                     '--suppress-gateway-token-output', '--json')
+RISK = ('Your agent works with your own access on this computer: it can read and change your files and run commands.'
+        ' Give it only tools and accounts you trust it with.')
+
+
+def claude_code(fresh=False):
+    """(its program, what `claude auth status` says) of the Claude Code on this computer; (None, None) without one.
+    fresh: ask again, after a sign-in."""
+    if fresh:
+        claude_signin.reset()
+    path = claude_signin.binary({})
+    return (path, claude_signin.read({}, run=run)) if path else (None, None)
+
+
+def offer_claude(ui):
+    """Use the Claude Code on this computer for the Machine's model? Signed in: one yes. Signed out: its own
+    `claude auth login` first. True on a yes with a sign-in that can run it; the sign-in itself is never read."""
+    path, found = claude_code()
+    if not path or not found:
+        return False
+    if not found['signed_in']:
+        if not ui.yes('Claude Code is on this computer, signed out. Sign in and let your Machine use your Claude plan? (runs: claude auth login)', True):
+            return False
+        run([path, 'auth', 'login'], timeout=None, capture_output=False)
+        path, found = claude_code(fresh=True)
+        if not (found and found['signed_in']):
+            ui.say('  Claude Code is still signed out. Run `claude auth login` and rerun ./install.sh, or go on with another model now.')
+            return False
+        said = 'Claude Code is signed in now.'
+    else:
+        said = 'Claude Code is signed in on this computer.'
+    if found['plan'] == 'free':
+        ui.say(f'\n{said} The free Claude plan doesn\'t include it, so your Machine needs another model.')
+        return False
+    plan = f'your Claude {found["plan"].capitalize()} plan' if found['plan'] else 'it'
+    return ui.yes(f'\n{said} Let your Machine use {plan}? Nothing more to sign in to. {RISK}', True)
+
+
+def set_up_on_claude(openclaw, ui):
+    """OpenClaw's setup on this computer's Claude Code, with no more questions. True when it is set up."""
+    folder = str(Path(claude_signin.binary({})).parent)  # OpenClaw looks for it on PATH
+    if folder not in os.environ.get('PATH', '').split(os.pathsep):
+        os.environ['PATH'] = folder + os.pathsep + os.environ.get('PATH', '')
+    ui.say('  Setting up OpenClaw (a minute)...')
+    result = run([openclaw, *ONBOARD_ON_CLAUDE], timeout=600)
+    if result.returncode == 0 and onboarding.openclaw_settings():
+        ui.say('  ✓ OpenClaw is set up and uses Claude Code')
+        return True
+    ui.say(((result.stderr or '') + (result.stdout or '')).strip()[-800:]
+           + '\n  OpenClaw did not set itself up on Claude Code. Its guided setup can do it with you:')
+    return False
+
+
 def offer_openclaw(ui):
     """In a terminal, before the prerequisite check: without OpenClaw, offer to install it; when it was never
     set up, or has no Telegram bot, walk through OpenClaw's own setup with what The Machine needs from it.
@@ -367,6 +425,11 @@ def offer_openclaw(ui):
         ui.say(f'  ✓ OpenClaw {want} installed')
         acted = True
     settings = onboarding.openclaw_settings()
+    if not settings and offer_claude(ui) and set_up_on_claude(openclaw, ui):
+        settings, acted = onboarding.openclaw_settings(), True
+    elif settings and not models.main_model() and offer_claude(ui):  # set up without a model; one that is there stays
+        run([openclaw, 'models', 'auth', 'login', '--provider', 'anthropic', '--method', 'cli', '--set-default'], timeout=None, capture_output=False)
+        acted = True
     if not settings:
         ui.say('\nOpenClaw is not set up yet. Its own guided setup comes next; this is what The Machine needs from it:\n'
                '  1. Model: pick the provider you use and sign in or paste its key. Checks and Do it run on it.\n'
