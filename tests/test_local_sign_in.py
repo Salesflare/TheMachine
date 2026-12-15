@@ -4,12 +4,15 @@ import http.client
 import io
 import json
 import os
+import socket
 import sys
+import threading
 import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import browser_viewer
 import cli
 from machine.web import local_caller, local_sign_in
 from test_owner_boundary import TOKEN, OwnerBoundary as Dashboard
@@ -84,6 +87,23 @@ class Local(Dashboard):
         self.assertEqual(self.ask('POST', '/local/sign-out', {}, Authorization='Bearer ' + TOKEN)[0], 200)
         self.assertEqual(self.ask('GET', '/api/session', Cookie=session)[0], 403)
 
+    def test_signing_out_ends_an_open_view_of_the_browser(self):
+        session, until = self.signed_in(), threading.Event()
+
+        def bridge(rfile, connection, target, headers):
+            connection.sendall(b'HTTP/1.1 101 Switching Protocols\r\n\r\n')
+            rfile.read(1)  # ends when the connection does
+            until.set()
+        self.app.config['browser_vnc'] = '127.0.0.1:1'
+        with mock.patch.object(browser_viewer, 'bridge', bridge), socket.create_connection(('127.0.0.1', self.port), timeout=10) as view:
+            view.sendall((f'GET /browser/websockify HTTP/1.1\r\nHost: {self.here}\r\nCookie: {session}\r\nOrigin: http://{self.here}\r\n'
+                          'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: eA==\r\n\r\n').encode())
+            self.assertIn(b' 101 ', view.recv(100))
+            self.assertFalse(until.is_set())
+            self.assertEqual(self.ask('POST', '/local/sign-out', {}, Authorization='Bearer ' + TOKEN)[0], 200)
+            self.assertTrue(until.wait(5))
+        self.assertEqual(self.local().screens, set())
+
     def test_a_session_counts_only_straight_from_a_browser_here(self):
         session = self.signed_in()
         for extra in ({'X_Forwarded_For': '127.0.0.1'}, {'Forwarded': 'for=1.2.3.4'}, {'Via': '1.1 proxy'}, {'X_Tailnet_Client': ''},
@@ -144,9 +164,11 @@ class Local(Dashboard):
             opened = json.loads(Path(opened).read_text().split('replace(')[1].split(')')[0])
         self.assertTrue(opened.startswith(f'http://{self.here}/open#'))
         self.assertEqual(self.enter(opened.split('#')[1])[0], 200)
-        with mock.patch.object(local_caller, 'looks_up', return_value=False), mock.patch.object(self.local(), 'windows_browser', False):
-            run()
-            self.assertTrue(self.opened.call_args[0][0].endswith('open-dashboard.html'))
+        for uid, windows in ((None, False), (os.getuid(), True)):  # macOS; WSL, where the browser is on Windows
+            with mock.patch.object(local_caller, 'looks_up', return_value=uid is not None), mock.patch.object(local_caller, 'uid_of', return_value=uid), \
+                 mock.patch.object(self.local(), 'windows_browser', windows):
+                run()
+                self.assertTrue(self.opened.call_args[0][0].endswith('open-dashboard.html'))
         _, out = run('--link')
         self.opened.assert_not_called()
         session = self.enter(out.split('#')[1].strip())[1]['Set-Cookie'].split(';')[0]

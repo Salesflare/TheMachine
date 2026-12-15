@@ -91,19 +91,21 @@ test grant and its Activity in a disposable snapshot and leaves the input databa
 Machine runs on, without Tailscale (`machine/web/local_sign_in.py`). Self-hosted Machines only.
 
 - **The link** works once, for 2 minutes. The CLI gets it from the service with the service's own token. Its secret comes
-  after the `#`, so no request or log has it. Where the service can't tell which account a connection comes from (macOS),
+  after the `#`, so no request or log has it. Where the service can't tell which account a connection comes from (macOS, WSL),
   the link goes to the browser through a file only you can read, because other accounts can see a program's arguments.
 - **The session** is a cookie no script can read (HttpOnly, SameSite=Strict), for 30 days after its last use.
-  `data/local-sessions.json` (0600, in no export) keeps only digests. `assistant open --sign-out` ends them all.
+  `data/local-sessions.json` (0600, in no export) keeps only digests. `assistant open --sign-out` ends them all,
+  and any open view of the Machine's browser with them.
 - **Only this computer.** The address must be exactly `127.0.0.1:<port>`. A request that a proxy passed on, or that another
   page sends, never counts, and a Tailscale login means nothing here. On Linux, other accounts' connections are refused
   too. On WSL they aren't checked, because the browser is on Windows; on macOS they can't be, so there the cookie alone
   decides.
 - **By number, not `localhost`.** A browser tries `::1` for that name first, where another account on the computer could
   answer instead. `http://localhost:<port>` only forwards to the number.
-- **Known limit.** Your browser also sends this cookie to any other page you open on `127.0.0.1`, so on a Mac you share with
-  others, don't open a page that another account serves there.
-- **macOS** is not tested yet.
+- **Known limit.** Don't use this address on a computer you share with people you don't trust: another account there could
+  answer in the Machine's place while the service is stopped, or get your cookie when you open its own page on `127.0.0.1`
+  and use it where connections can't be checked (macOS, WSL, or a Linux that hides `/proc/net/tcp` from the service).
+- **macOS and WSL** are not tested yet.
 - **Connecting an AI** still happens at the dashboard's https address. The consent page doesn't exist here.
 
 ### On the device

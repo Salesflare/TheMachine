@@ -8,11 +8,13 @@ answer in the Machine's name. http://localhost:<port> only forwards here.
 Only digests are kept: the links in memory, the sessions in data/local-sessions.json (0600, in no export). A session
 lasts 30 days after its last use. Where the system can tell (Linux, local_caller.py), connections of other accounts on
 this computer are refused too. Not on WSL, where the browser is on Windows. Never on a hosted Machine."""
+import contextlib
 import hashlib
 import html
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 import urllib.parse
@@ -21,6 +23,7 @@ from pathlib import Path
 import ai_access
 import i18n
 import locale_prefs
+import service
 from machine.config import LOCAL_SESSIONS_NAME
 from machine.credentials import vault
 from machine.sources import gateway
@@ -53,19 +56,12 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def wsl():
-    try:
-        return 'microsoft' in Path('/proc/sys/kernel/osrelease').read_text().lower()
-    except OSError:
-        return False
-
-
 class LocalSignIn:
     def __init__(self, config):
         self.on = not gateway.hosted(config)
         self.path = Path(config['database']).expanduser().parent / LOCAL_SESSIONS_NAME if config.get('database') else None
-        self.windows_browser = wsl()
-        self.lock, self.links, self.sessions = threading.Lock(), {}, {}
+        self.windows_browser = service.wsl()
+        self.lock, self.links, self.sessions, self.screens = threading.Lock(), {}, {}, set()
         try:
             kept = json.loads(self.path.read_text()) if self.path else {}
             self.sessions = {k: v for k, v in kept.items() if isinstance(v, (int, float))}
@@ -120,6 +116,22 @@ class LocalSignIn:
         with self.lock:
             self.links, self.sessions = {}, {}
             self._save()
+            for connection in self.screens:
+                with contextlib.suppress(OSError):
+                    connection.shutdown(socket.SHUT_RDWR)
+
+    @contextlib.contextmanager
+    def screen(self, headers, connection):
+        """While this session looks at the Machine's browser (browser_viewer.bridge): signing out ends that too."""
+        with self.lock:
+            if self.session(headers) is None:
+                raise ValueError  # signed out since
+            self.screens.add(connection)
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.screens.discard(connection)
 
     def from_here(self, headers, caller):
         """Whether a request comes straight from this account's own browser here, and not through another page."""
@@ -185,7 +197,7 @@ class LocalPages:
                 self.output(200, {})
             else:
                 # checked: another account here could do nothing with the link, so it may show in a program's arguments
-                self.output(200, {'secret': self.local.link(), 'checked': self.caller is not None or self.local.windows_browser})
+                self.output(200, {'secret': self.local.link(), 'checked': self.caller is not None and not self.local.windows_browser})
             return True
         if path == ai_access.AUTHORIZE and self.here():
             self.close_connection = True
@@ -215,7 +227,7 @@ class LocalPages:
 
 
 def file_page(url):
-    """A page that goes to the link, for a system where the link must stay out of a program's arguments (macOS)."""
+    """A page that goes to the link, for a system where the link must stay out of a program's arguments (macOS, WSL)."""
     parts = urllib.parse.urlsplit(url)
     assert parts.scheme == 'http' and parts.hostname == '127.0.0.1'
     return f'<!doctype html><meta charset="utf-8"><title>The Machine</title><script>location.replace({json.dumps(url)})</script>\n'

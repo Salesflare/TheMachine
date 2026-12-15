@@ -219,9 +219,11 @@ def open_page(url):
     if not program:
         return False
     try:
+        if program.endswith('explorer.exe') and url.startswith('/'):  # a file here, by the name Windows has for it
+            url = subprocess.run(['wslpath', '-w', url], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
         subprocess.Popen([program, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
-    except OSError:
+    except (OSError, subprocess.SubprocessError):
         return False
     return True
 

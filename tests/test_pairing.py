@@ -9,6 +9,7 @@ import logging
 import stat
 import tempfile
 import threading
+import types
 import unittest
 import urllib.error
 import urllib.parse
@@ -284,6 +285,17 @@ class Terminal(Base):
             with patch.dict(pairing.os.environ, {'DISPLAY': ':0'}):
                 self.assertTrue(pairing.open_page(PAGE))
             self.assertEqual(started.call_args.args[0], ['/usr/bin/xdg-open', PAGE])
+        # WSL without wslview: Windows gets a file by its own name for it
+        only = lambda program: None if program == 'wslview' else here(program)
+        with patch.object(pairing.subprocess, 'Popen') as started, patch.object(pairing.shutil, 'which', side_effect=only), \
+                patch.object(pairing.sys, 'platform', 'linux'), patch.object(pairing.service, 'wsl', return_value=True), \
+                patch.object(pairing.subprocess, 'run', return_value=types.SimpleNamespace(stdout='W:\\open.html\n')) as named:
+            self.assertTrue(pairing.open_page(PAGE))
+            named.assert_not_called()
+            self.assertEqual(started.call_args.args[0], ['/usr/bin/explorer.exe', PAGE])
+            self.assertTrue(pairing.open_page('/home/open.html'))
+            self.assertEqual(named.call_args.args[0], ['wslpath', '-w', '/home/open.html'])
+            self.assertEqual(started.call_args.args[0], ['/usr/bin/explorer.exe', 'W:\\open.html'])
 
 
 class App(Base):

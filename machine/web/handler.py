@@ -1,6 +1,7 @@
 """The dashboard's HTTP handler (refactor PR 20): make_handler(app) returns the Handler class App.serve runs, the same
 class that was nested in App.serve, with `app` the same closure. Every route, the owner and CSRF checks, the CSP and
 the uploads are here. Moved out of assistant.py as is (one indent level less)."""
+import contextlib
 import email.utils
 import hashlib
 import hmac
@@ -1224,7 +1225,8 @@ def make_handler(app):
                 self.output(403, {'error': 'The browser view opens from the dashboard'})
                 return
             try:
-                browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
+                with self.local.screen(self.headers, self.connection) if self.here() else contextlib.nullcontext():
+                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
             except (OSError, ValueError) as error:
                 print(f'browser view: {type(error).__name__}', file=sys.stderr, flush=True)
                 try:
