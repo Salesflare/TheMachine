@@ -23,7 +23,7 @@ const cards=[
  {id:'p1',title:'Decide on the partnership call',body:'They want a call next week.',status:'pending',scope:'work',created_at:now,event_ids:[5]},
  {id:'w2',title:'Renewal at fewer days',body:'Sam proposes fewer days. The scope question went back to Sam.',status:'prepared',scope:'work',created_at:now,event_ids:[8],due:new Date(Date.now()+3*864e5).toISOString().slice(0,10),
   outcome:JSON.stringify({state:'waiting',waiting_on:'Sam to answer the scope question',until:new Date(Date.now()+2*864e5).toISOString()})},
- {id:'w3',title:'Chase the quote',body:'The quote was due last week.',status:'pending',scope:'work',created_at:now,event_ids:[10],outcome:JSON.stringify({state:'still_waiting',waiting_on:'Sam to send the quote'})},
+ {id:'w3',title:'Chase the quote',body:'The quote was due last week.',status:'pending',scope:'work',created_at:now,event_ids:[10],outcome:JSON.stringify({state:'still_waiting',waiting_on:'Sam to send the quote'}),labels:{accept:'Write a nudge'}},
  {id:'w1',title:'Hotfix waiting on review',body:'The hotfix PR is open and waits on review.',status:'prepared',scope:'work',created_at:now,event_ids:[7],outcome:JSON.stringify({state:'waiting',waiting_on:'the hotfix review'})},
  {id:'c9',title:'Send the quote',body:'Sent.',status:'completed',scope:'work',created_at:ago(50),closed_at:ago(2),event_ids:[6]},
  {id:'c10',title:'Send the workshop directions',body:'The guest needs another copy.',status:'completed',scope:'work',created_at:ago(2),closed_at:ago(.25),
@@ -53,7 +53,9 @@ try{
   for(const id of ['d1','d2','h1','h2'])assert.equal(await page.locator('#task-'+id+':not(#finished-list .looks-done)').count(),0,id);
   assert.equal(await page.locator('#badge-inbox').textContent(),'3');
   // One that waited on someone and came back by itself says so: an open to-do again
-  assert.equal(await page.locator('#task-w3 .status-line').textContent(),'Still waiting on: Sam to send the quote.');
+  assert.equal(await page.locator('#task-w3 .status-line').textContent(),'Still waiting on: Sam to send the quote. A short nudge may help now.');
+  // Its step is the nudge, never a bare Do it with nothing to do
+  assert.equal((await page.locator('#task-w3 .actions button.primary').first().innerText()).trim(),'Write a nudge');
   assert.equal(await page.locator('#task-r1 .chip').filter({hasText:'Overdue'}).count(),1);  // real work can still be late
   // A step still open on someone else's side: nothing is ready for them, so its own folded group, not counted
   assert.equal(await page.locator('#section-foryou #task-w1, #suggestions>.section-head~#task-w1').count(),0);

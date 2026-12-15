@@ -548,7 +548,7 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 // (needs_owner). Not a step they do themselves (owner_step: Mark done leads). Same rule as result_ask() in machine/cards.py.
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
 // Do it, named for what its steps write, else Do it: never a verb that sounds done by itself (it only prepares: DO_TIP)
-const DO_TIP='Prepares it. You check it before anything is sent.',DO_LABELS=['Do it','Write reply','Write email','Write message','Write it'];
+const DO_TIP='Prepares it. You check it before anything is sent.',NUDGE='Write a nudge',DO_LABELS=['Do it',NUDGE,'Write reply','Write email','Write message','Write it'];
 const doVerb=s=>{const v=new Set(taskActions(s).filter(a=>a.kind!='open').map(a=>a.kind=='doc_write'?'Write it':!SENDS.includes(a.kind)&&a.kind!='email_demo'?'Do it':a.in_reply_to||a.thread_id||a.thread||a.quote||a.reply_to||/^(intercom|doc_reply)$/.test(a.kind)?'Write reply':/^email/.test(a.kind)?'Write email':'Write message'));return v.size==1?[...v][0]:'Do it'};
 // A draft's Send opens the preview first: the button says so.
 const sendLabel=a=>a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
@@ -676,7 +676,7 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  // rows left by hand
  if(cleanupSettled(s)){const n=s.cleanup.items.filter(i=>i.state==='yours').length;return line(n?t(s.cleanup.kind==='spam'?'Done, except {} to mark as spam yourself.':'Done, except {} to unsubscribe by hand.',n):'Finished. Mark it done if it looks right.',' outcome done')}
  // Back by itself after waiting on someone (return_waiting): why it is here again
- if(!hint&&stillWaiting(s))return line(stillWaiting(s),' outcome');
+ if(!hint&&stillWaiting(s))return line(stillWaiting(s)+(s.labels?.accept===NUDGE?' '+t('A short nudge may help now.'):''),' outcome');
  if(hint)return line((handled.fleet?'Done: ':'Looks handled: ')+hint,' handled');
  if(ask&&s.preparation_status==='blocked')return askLine(s,ask);
  // Not started yet: its wait line (preparationNote) is the one line

@@ -39,7 +39,7 @@ function crDraw(error=''){const d=crDialog(),s=crNow();
   crPut(d,html`<div class="cr-end"><p class="cr-done">${cr.sent?t(['{} reply out in {}','{} replies out in {}'],cr.sent,took):done?t(['{} to-do cleared in {}','{} to-dos cleared in {}'],done,took):prep||t('Nothing cleared.')}</p>${prep&&(cr.sent||done)?html`<p>${prep}</p>`:''}<button type="button" class="primary" data-cr="close">${t('Back to the list')}</button></div>`);
   d.querySelector('[data-cr="close"]').focus();return}
  const kind=crKind(s),w=cr.w.get(s.id),redo=crRedo(s.id),a=!redo&&/se|di/.test(kind)&&crDraft(s),q=a?a.still_owed&&s.needs_owner:needsAsk(s)||s.needs_owner;
- const go=redo?t('Next'):kind==='do'?t(doVerb(s)):a&&t(SENDS.includes(a.kind)?'Send':sendLabel(a)),ask=t(q?'Answer':'Ask for changes');
+ const go=redo?t('Next'):kind==='do'?t(s.labels?.accept||doVerb(s)):a&&t(SENDS.includes(a.kind)?'Send':sendLabel(a)),ask=t(q?'Answer':'Ask for changes');
  const b=(c,l,v,p,x='')=>html`<button type="button"${p?html` class="primary"`:''} data-cr="${c}"${x}><span>${l}</span><kbd class="cr-key" aria-hidden="true">${v}</kbd></button>`;
  crPut(d,html`<div class="cr-top"><span class="cr-pos">${crAt()}${crNew(w)}</span><button type="button" class="cr-x" data-cr="close" aria-label="${t('Close')}">×</button></div>
  <div class="cr-main"><h2 class="cr-title" translate="no">${s.title}</h2>${redo?html`<div class="cr-draft">${crRedoBox(w)}</div>`:html`${q?html`<p class="draft-why">${q}</p>`:''}${a?html`<div class="cr-draft">${draftBox(s,a,'')}</div>`:html`<div class="cr-body" translate="no">${format(bodyAfterTitle(s.title,s.body))}</div>`}`}</div>
