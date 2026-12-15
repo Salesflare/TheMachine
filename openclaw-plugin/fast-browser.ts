@@ -183,7 +183,12 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
   const look = async () => {
     const at = performance.now();
     try {
-      const found = await browser({method: 'GET', path: '/snapshot', query: {profile: PROFILE, targetId, format: 'ai'}});
+      let found: any;
+      // a page that navigates while it's read fails the snapshot with "retry": read it again once it has moved on
+      for (let tries = 0; ; tries++) {
+        try { found = await browser({method: 'GET', path: '/snapshot', query: {profile: PROFILE, targetId, format: 'ai'}}); break; }
+        catch (err: any) { if (tries >= 2 || !/retry/i.test(String(err?.message || err))) throw err; await new Promise(r => setTimeout(r, POLL_MS)); }
+      }
       dialog = !!found?.blockedByDialog;
       obs = observe(found?.snapshot || '', String(found?.url || ''));
     } finally { time.read(performance.now() - at); }
