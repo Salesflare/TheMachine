@@ -600,6 +600,25 @@ class VoicesStore:
         picked.sort(key=lambda p: (p[0], p[1]))
         return [p[2] for p in picked[:limit]]
 
+    def own_among(self, rows, limit=VOICE_EXAMPLES):
+        """Of these messages (events, in their order), what the owner wrote themselves, as own_examples takes it: without
+        quoted history, a mail sent on, a lone photo, or what The Machine wrote for them. [(the event, its text)]."""
+        kinds = sorted({r['kind'] for r in rows} & set(EVENT_CHANNELS))
+        with self.connect() as db:
+            sent, own = authorship.MachineSent.load(db), set()
+            for kind in kinds:
+                predicate, params = own_predicate(kind, sorted(self.owner_user_ids))
+                own |= {r[0] for r in db.execute(f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND id IN (SELECT value FROM json_each(?))',
+                                                 (kind, *params, json.dumps([r['id'] for r in rows])))}
+        out = []
+        for r in rows:
+            text = own_text(r['body']) if r['id'] in own else ''
+            if len(text.split()) > 1 and not PROFILE_SKIP.match(text) and not sent.wrote(r, unquoted(r['body'])):
+                out.append((r, text))
+                if len(out) == limit:
+                    break
+        return out
+
     def reply_length(self, suggestion_id, scan=400):
         """How long the owner's own messages are on a chat to-do's channel, for its draft to match: {'channel',
         'median', 'high' (9 in 10 are no longer), 'count', 'here' (counted in this conversation)}, from their last

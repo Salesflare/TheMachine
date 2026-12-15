@@ -325,6 +325,10 @@ TOOLS = {
                               "how they work, and how they write on each channel (their voice). Read it before you draft anything "
                               "for the owner.", {
         'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'A topic or words to find; left out: all of them, used last first'},
+                                         'person': {**_NODE, 'description': 'Before you write to this person (an id from search_graph): also how the '
+                                                                            'owner wrote to them lately, in their own messages. Needs Messages turned on'},
+                                         'channel': {'type': 'string', 'enum': list(CHANNELS), 'description': 'The channel you write for: also the '
+                                                                            "owner's own latest messages there. Needs Messages turned on"},
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}}),
     'get_brief': ('read', "A short brief from The Machine. Give topic, the owner's request in their words, to get only the "
                           "rules, facts and promises about it, or a line that it has nothing specific. Without topic: who the "
