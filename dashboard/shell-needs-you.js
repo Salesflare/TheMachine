@@ -9,7 +9,7 @@ const SETUP_LINE='Reading your mail, first to-dos in a few minutes';
 const aiConnecting=()=>{const live=state.review_live;return state.manage_url&&state.reviews_on===false&&live?.first_look?.why==='model'&&live.ai_connecting?.name||null};
 const setupLine=()=>{const ai=aiConnecting();return ai?t('Connecting {}…',ai):t(SETUP_LINE)};
 const setupStep=()=>{const why=state.manage_url&&state.reviews_on===false&&state.review_live?.first_look?.why,mail=(state.connectors||[]).some(c=>['gmail','outlook','imap'].includes(c.service));
- if(why==='model'&&aiConnecting())return null;
+ if(why==='model'&&(aiConnecting()||state.review_live.first_look.starting))return null;
  if(why&&aiFailed(state.review_live.first_look))return state.review_live.first_look.limit==='limit'&&!state.review_live.first_look.free_tier?null:{url:state.manage_url+'#model',action:'Pick your AI',text:aiFailedText(state.review_live.first_look)};
  return why==='model'?{url:state.manage_url+'#model',action:'Pick your AI',text:'Pick your AI to get your first to-dos.'}:(why==='sources'||startsByItself())&&!mail?{url:state.manage_url+'#google',action:'Connect mail',text:'Connect your mail to get your first to-dos.'}:null};
 // A key whose limits are too low (model_check.free_tier: a free-tier key, its check and reviews stopped at the limit):

@@ -43,7 +43,7 @@ FIRST_DIG_CARDS, FIRST_DIG_USAGE, FIRST_DIG_SIGNALS = 3, 60, 300
 # The dashboard's bar while it digs (App.first_dig_live): one count over the whole week. The count is what its batches
 # saved; between two saves only the bar moves, a signal's width at a time at the pace this install's first batches took
 # (this many seconds per signal before one finished)
-FIRST_DIG_PACE_SECONDS = 6
+FIRST_DIG_PACE_SECONDS = 2
 FIRST_DIG_HOURS = 24  # a first review that started longer ago than this digs no more (an install from before it dug)
 # The first look's ending on the dashboard (App.first_look_done): shown this long after it stopped digging. What its
 # reviewer sorted each signal into, by meaning (finish_analysis read), for a summary in counts only.
@@ -119,6 +119,12 @@ def signal_family(kind):
     return 'other'
 
 
+def signal_unit(config):
+    """'email' when every non-system source is a mailbox, else 'message', for first-look counts."""
+    services = {a.get('service') for a in (config or {}).get('accounts', []) if a.get('service') not in SYSTEM_SERVICES}
+    return 'email' if services and services <= set(MAIL_SERVICES) else 'message'
+
+
 class FirstLookApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
@@ -157,32 +163,41 @@ class FirstLookApp:
         settling, mail, retry; a retry with `failing`: Store.reviews_failing).
         wait=False (the dashboard's live view): whether the model can run is the last reading of `models status`, never
         a new one on the request (that goes on beside it): on a busy Machine one took 20 s or more, and the page said
-        the Machine was slow. Before the first reading for a main model it says `model`, as while it connects."""
+        the Machine was slow. Before the first reading for a main model it says `model` with `starting: True`, as while
+        the Gateway starts. Also reported when `review_worker.enabled` is already on (hosted setup turns reviews on
+        right after install), until the first look ends, so the dashboard and setup report keep its waiting state."""
         settings = self.config.get('review_worker') or {}
-        if settings.get('enabled') or settings.get('first_look') is False:
+        if settings.get('first_look') is False:
             return None
-        runs = [dict(r) for r in db.execute('SELECT status,auto,finished_at,error,window_hours FROM review_runs ORDER BY started_at')]
+        enabled = settings.get('enabled')
+        if enabled and self.first_look_over(db):
+            return None
+        runs = [dict(r) for r in db.execute('SELECT status,auto,finished_at,error,window_hours,promising FROM review_runs ORDER BY started_at')]
         quick_runs = [r for r in runs if r['window_hours']]
-        if any(not r['auto'] for r in runs):
+        if any(not (r['auto'] or enabled and r['promising']) for r in runs):
             return None  # the owner ran their own preview
         if any(r['status'] in ('starting', 'running', 'recovering') for r in runs):
             return None
         current = current or dt.datetime.fromisoformat(now())
-        dig = self.first_dig(db, current)
-        if (dig and 'done' in dig) or (not dig and any(r['status'] == 'ok' for r in runs)):
+        dig = self.first_dig(db, current) if not enabled else None
+        if (dig and 'done' in dig) or (not enabled and not dig and any(r['status'] == 'ok' for r in runs)):
             return None  # the first look found enough, looked through the week or used its share; or reviewed before
-        digging = bool(dig)
+        digging = bool(quick_runs if enabled else dig)
         quick_done = any(r['status'] == 'ok' for r in quick_runs) or first_look_spent(quick_runs)
         sources = [a['id'] for a in self.config.get('accounts', []) if a.get('service') not in SYSTEM_SERVICES]
         since = (current - dt.timedelta(days=PREVIEW_DAYS)).isoformat()
         marks = ','.join('?' for _ in sources)
         waiting, newest = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? '
                                      f'AND account_id IN ({marks})', (SET_ASIDE_AFTER, since, *sources)).fetchone() if sources else (0, None)
-        out = {'waiting': min(waiting, RUN_SIGNAL_BUDGET), 'days': PREVIEW_DAYS}
-        mail = self.mail_backfill(db)
-        if not has_model(self.config, wait=wait, unknown=wait):  # not read yet for a new main model: still connecting
-            return {**out, 'state': 'waiting', 'why': 'model'}
-        if not has_model(self.config, wait=wait, answered=db):
+        batch = min(waiting, QUICK_LOOK_SIGNALS if not quick_done else first_look_batch(waiting))
+        out = {'waiting': min(waiting, RUN_SIGNAL_BUDGET), 'total': min(waiting, FIRST_DIG_SIGNALS), 'batch': batch,
+               'days': PREVIEW_DAYS, 'unit': signal_unit(self.config)}
+        # With reviews on, model_check_kick already refreshes model readiness. Reporting it must not request a read.
+        model_wait = None if enabled else wait
+        ready = has_model(self.config, wait=model_wait, unknown=True if wait and model_wait is not None else None)
+        if not ready:  # not read yet for a new main model: still connecting (or Gateway starting)
+            return {**out, 'state': 'waiting', 'why': 'model', **({'starting': True} if ready is None else {})}
+        if not has_model(self.config, wait=model_wait, answered=db):
             # Signed in, but the AI hasn't answered its real check yet (model_check.py): still checking, or it failed,
             # with the provider's own error for Details, and a usage limit or no credits said as such (model_check.limit_note,
             # kept with the check: the health report says the same to the setup page)
@@ -194,14 +209,16 @@ class FirstLookApp:
                         **({'limit': found['limit']} if found.get('limit') else {}), **({'free_tier': True} if found.get('free_tier') else {}),
                         **({'key_refused': True} if found.get('key_refused') else {}),
                         **model_check.plan_note(found, status)} if failed else {})}
+        mail = self.mail_backfill(db)
         if not quick_done and sources:
-            recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
-                                (SET_ASIDE_AFTER, (current - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat(), *sources)).fetchone()[0]
+            recent = self.quick_first_review(db) if enabled else db.execute(
+                f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
+                (SET_ASIDE_AFTER, (current - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat(), *sources)).fetchone()[0]
             # A mailbox still on its first page: its newest mail is what the quick look is for, wait for it
             first_page = mail['filling'] and not db.execute('SELECT 1 FROM events WHERE account_id IN (' + ','.join('?' for _ in mail['filling'])
                                                              + ') LIMIT 1', mail['filling']).fetchone()
-            if recent and not first_page:
-                quick = {**out, 'waiting': min(recent, QUICK_LOOK_SIGNALS), 'quick': True, 'hours': QUICK_LOOK_HOURS}
+            if recent and (enabled or not first_page):
+                quick = {**out, 'waiting': min(recent, QUICK_LOOK_SIGNALS), 'batch': min(recent, QUICK_LOOK_SIGNALS), 'quick': True, 'hours': QUICK_LOOK_HOURS}
                 retry = first_look_retry_at(runs, current)
                 return {**quick, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)} if retry else {**quick, 'state': 'due'}
             if first_page:
@@ -214,7 +231,8 @@ class FirstLookApp:
             return None if any(r['status'] == 'ok' for r in quick_runs) else {**out, 'state': 'waiting', 'why': 'sources'}
         if (waiting < RUN_SIGNAL_BUDGET and not mail['fresh'] and not digging and
                 newest > (current - dt.timedelta(seconds=FIRST_LOOK_SETTLE_SECONDS)).isoformat()):
-            return {**out, 'state': 'waiting', 'why': 'settling'}
+            return {**out, 'state': 'waiting', 'why': 'settling',
+                    'starts_at': (dt.datetime.fromisoformat(newest) + dt.timedelta(seconds=FIRST_LOOK_SETTLE_SECONDS)).isoformat()}
         retry = first_look_retry_at(runs, current)  # also after a failed quick look: a rate limit holds for both
         if retry:
             return {**out, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)}
@@ -465,9 +483,8 @@ class FirstLookApp:
         start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
         first = db.execute('SELECT id,title FROM suggestions WHERE created_at>=? AND ' + activity.SHOWN + ' ORDER BY created_at LIMIT 1',
                            (start, now())).fetchone() if dig['cards'] else None
-        services = {a.get('service') for a in self.config.get('accounts', []) if a.get('service') not in SYSTEM_SERVICES}
         return {'read': read, 'total': total, 'todos': dig['cards'], 'goal': FIRST_DIG_CARDS, 'days': PREVIEW_DAYS, 'pace': pace,
-                'unit': 'email' if services and services <= set(MAIL_SERVICES) else 'message', 'names': self.store.first_look_names(db, runs, self.config.get('owner_name')),
+                'unit': signal_unit(self.config), 'names': self.store.first_look_names(db, runs, self.config.get('owner_name')),
                 'first': {'id': first['id'], 'title': first['title']} if first else None, 'failing': self.store.reviews_failing(db)}
 
     def first_look_done(self, current=None):

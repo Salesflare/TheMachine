@@ -1653,11 +1653,13 @@ class AiApp:
         todos = self.ai_tool_list_todos(connection, {'limit': 1})[0]['total']  # open ones, in this connection's area
         with self.store.connect() as db:
             look, dig, over = self.first_look(db, wait=False), self.first_dig_live(db), self.first_look_over(db)
-            run = db.execute("SELECT run_id,planned,started_at FROM review_runs WHERE status IN ('starting','running','recovering') "
+            run = db.execute("SELECT run_id,planned,started_at,window_hours,preview,promising FROM review_runs WHERE status IN ('starting','running','recovering') "
                              'ORDER BY started_at DESC LIMIT 1').fetchone()
-            run = run and {'planned': run['planned'] or 0, 'started_at': run['started_at'], 'done': sum(
+            run = run and {'planned': run['planned'] or 0, 'started_at': run['started_at'],
+                           'regular': not (run['window_hours'] or run['preview'] or run['promising']), 'done': sum(
                 len(json.loads(r[0] or '[]')) for r in db.execute("SELECT items FROM analyses WHERE owner_run=? AND status='complete'", (run['run_id'],)))}
             queue = None if run else self.review_queue(db)
+            eta = None if todos or over else first_eta_minutes(run, look, queue, db=db)
             check = model_check.last(db) or {}
             unticked = {a.get('service', 'gmail') for a in self.config.get('accounts', []) for r in db.execute(
                 'SELECT error FROM checkpoints WHERE account_id=?', (a['id'],)) if 'not_granted' in str(r[0] or '')}
@@ -1682,8 +1684,7 @@ class AiApp:
             phase = 'check_model'
         else:
             phase = 'starting'
-        eta = first_eta_minutes(run if run and not over else None, look, queue) if phase in ('looking', 'starting', 'retrying') and not todos else None
-        if eta:
+        if eta and phase in ('looking', 'starting', 'retrying'):
             out['eta_minutes'] = eta
         out.update(started_text(phase, out))
         return {'phase': phase, **out}, ''

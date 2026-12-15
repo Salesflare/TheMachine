@@ -61,7 +61,7 @@ class FirstLook(unittest.TestCase):
             self.assertEqual(self.state(10)['why'], 'model')
         self.store.commit_page('work', {}, [signal(f'm{n}', days_ago=3) for n in range(30)] + [signal('old', days_ago=20)])
         # The quick look takes the week's most promising at once, whatever their age within the week
-        self.assertEqual(self.state(), {'state': 'due', 'quick': True, 'waiting': a.QUICK_LOOK_SIGNALS, 'hours': 168, 'days': 7})
+        self.assertEqual(self.state(), {'state': 'due', 'quick': True, 'waiting': a.QUICK_LOOK_SIGNALS, 'total': 30, 'batch': a.QUICK_LOOK_SIGNALS, 'hours': 168, 'days': 7, 'unit': 'email'})
         runner = Runner('admitted')
         with self.later(4):
             self.assertEqual(self.app.review_step(runner), 'admitted')
