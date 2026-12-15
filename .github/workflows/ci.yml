@@ -10,6 +10,7 @@ on:
   # repository-wide check needs (ALWAYS in scripts/test_select.py) and the ones the group's changes need, one Linux run.
   pull_request:
   merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
     tags: ['release-*']
@@ -34,21 +35,21 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request or main cancels the run still going: only the newest commit can be merged, and on main
-# the next run tests everything changed since the last full run that passed, so a canceled run leaves nothing
-# untested. The nightly, weekly and manual runs have their own groups and are never canceled: a full run is what the
-# next pushes build on, and what scripts/release.py needs on the commit it cuts (release.py cut --full-run starts one).
+# Only a new pull request run cancels the one still going for that pull request. On main, the active run finishes;
+# GitHub keeps only the newest push pending. That push tests everything changed since the last full run that passed.
+# Merge groups use their own temporary refs and never share a group with PRs or pushes. The nightly, weekly and
+# manual runs have separate groups; scripts/release.py still needs a full pass on the exact commit it cuts.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('-{0}', github.event.schedule || 'manual') || '' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  group: ci-${{ github.event_name == 'merge_group' && 'merge-group-' || '' }}${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('-{0}', github.event.schedule || 'manual') || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Pull requests, pushes to main and the nightly run run on our own runner (Hetzner servers, one fresh runner per job;
-# the themachine-cloud repo's docs/operations.md, CI runner), so they cost no Actions minutes. The weekly and manual
-# runs stay on GitHub's (a manual run with own_runner on ours).
-# To fall back to GitHub's runners for pull requests too, set the repository variable CI_PR_RUNNER to "ubuntu-24.04"
-# (with the quotes); unset it to go back.
+# Our own runner has one fresh runner per job (see themachine-cloud's CI runner docs). Pushes, merge groups and
+# manual runs with own_runner use CI_PRIORITY_RUNNER when set, otherwise CI_PR_RUNNER or the shared labels below.
+# Reserve slots by giving them the priority label instead of the shared label, so PR jobs cannot take them.
+# The weekly and ordinary manual runs stay on GitHub's runners. Set a runner variable to "ubuntu-24.04"
+# (with the quotes) to use GitHub's runners for that pool instead.
 # A contrib/ branch (a connector shared from a hosted Machine, opened by The Machine's cloud from its contributions fork)
-# is model-written code nobody reviewed yet: after its fork approval it runs on GitHub's runners, never ours.
+# is model-written code nobody reviewed yet: its pull request run uses GitHub's runners after fork approval.
 jobs:
   plan:
     # Which test files run, in how many jobs. A pull request runs the tests its change needs (scripts/test_select.py):
@@ -64,11 +65,18 @@ jobs:
     # same shards: as one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
     # Each run on main's commits names what it tested in an artifact (tested-full, tested-since-<sha>): what
     # scripts/ci_runs.py and scripts/release.py read.
-    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
+    runs-on: &linux-runner >-
+      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner)
+          && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
+          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || github.event.schedule == '23 1 * * *')
+          && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
+          || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read  # the test-impact map from main's last full run (scripts/test_impact.py fetch)
+    env:
+      CHANGE_BASE: &change-base ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha }}
     outputs:
       full: ${{ steps.split.outputs.full }}
       shards: ${{ steps.split.outputs.shards }}
@@ -80,16 +88,14 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
           persist-credentials: false
       - name: Check whitespace
-        # A pull request's own changes (its merge commit and main under it). Without two commits to compare, git diff
-        # looks at a clean checkout and finds nothing.
+        # Check the same diff as the selector: the PR's merge commit or the whole group on top of its base.
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-        run: git diff --check HEAD^1 HEAD
+        run: git diff --check "${CHANGE_BASE:?Missing merge-group base SHA}" HEAD
       - name: Choose the tests and split them into shards
         id: split
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           SHARDS: ${{ vars.CI_SHARDS || '4' }}
           PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}
         run: |
@@ -98,12 +104,8 @@ jobs:
           echo ALL > "$picked"
           marker=tested-full
           # anything that goes wrong here runs every test, a choice that takes over 3 minutes too (the job stops at 5)
-          if [ "$EVENT" = pull_request ]; then
-            git diff --name-only HEAD^1 HEAD > "$changed" && [ -s "$changed" ] && timeout 180 python3 scripts/test_select.py --impact "$map" --base HEAD^1 "$changed" > "$picked" || echo ALL > "$picked"
-          elif [ "$EVENT" = merge_group ]; then
-            # the group's pull requests, one squashed commit each on main: every line any of them changed is in the
-            # diff from main, so this picks what each one's own selection would, together (and ALWAYS)
-            git diff --name-only "$QUEUE_BASE" HEAD > "$changed" && [ -s "$changed" ] && timeout 180 python3 scripts/test_select.py --impact "$map" --base "$QUEUE_BASE" "$changed" > "$picked" || echo ALL > "$picked"
+          if [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; then
+            git diff --name-only "$CHANGE_BASE" HEAD > "$changed" && [ -s "$changed" ] && timeout 180 python3 scripts/test_select.py --impact "$map" --base "$CHANGE_BASE" "$changed" > "$picked" || echo ALL > "$picked"
           elif [ "$EVENT" = push ]; then
             base="$(python3 scripts/ci_runs.py base HEAD)" || base=
             if [ "$base" = "$(git rev-parse HEAD)" ]; then
@@ -144,7 +146,8 @@ jobs:
       - name: Help translation stamps move only with a new translation
         # A translation's translated: stamp says which English it was made from. A pull request that changes a stamp
         # but not the article's text hides a stale translation from the daily translator, so it fails. The translator's
-        # own pull requests (github-actions[bot], .github/workflows/translate.yml) are left out.
+        # own pull requests (github-actions[bot], .github/workflows/translate.yml) are left out. This guard needs
+        # the individual PR author, which is not in a merge-group payload.
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'github-actions[bot]'
         run: python3 scripts/help_check.py --stamps HEAD^1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -161,7 +164,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.shards != '[]' && (inputs.portable_only || 'none') == 'none'
     name: tests (${{ matrix.versions.python }}, ${{ matrix.versions.node }}, ${{ matrix.versions.openclaw }}, shard ${{ matrix.shard }})
-    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
+    runs-on: *linux-runner
     # 45, not 30: with several PRs on our runner at once a full run takes 28 to 32 minutes (a pull request's that needs
     # every test is one job), and a run cut at 30 with no failure has to start over, which costs more than the extra minutes.
     timeout-minutes: 45
@@ -323,10 +326,12 @@ jobs:
       - name: The Claude plugin as Claude reads it (shard 1, when it changed)
         # claude plugin validate: the manifests, every skill's frontmatter and part of what Anthropic's directory checks
         # (tests/test_skill_package.py checks the rest, for every marketplace). It reads files only: no account, no model.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.checks.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.checks.outcome == 'success' }}
         timeout-minutes: 5
+        env:
+          CHANGE_BASE: *change-base
         run: |
-          if git diff --quiet HEAD^1 HEAD -- claude-plugin .claude-plugin; then echo "The plugin didn't change"; exit 0; fi
+          if git diff --quiet "$CHANGE_BASE" HEAD -- claude-plugin .claude-plugin; then echo "The plugin didn't change"; exit 0; fi
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" @anthropic-ai/claude-code@2.1.347
           for what in claude-plugin .; do "$RUNNER_TEMP/claude/node_modules/.bin/claude" plugin validate "$what" --strict; done
 
@@ -339,7 +344,7 @@ jobs:
     needs: [plan, tests]
     if: always()
     name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || 'portable only (no Linux tests)' }}
-    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
+    runs-on: *linux-runner
     timeout-minutes: 5
     permissions:
       contents: read
@@ -367,7 +372,7 @@ jobs:
     permissions:
       contents: read
       actions: read  # the shards' parts in this run
-    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
+    runs-on: *linux-runner
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

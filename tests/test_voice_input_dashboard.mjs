@@ -154,8 +154,11 @@ try{
    await page.waitForFunction(()=>/Kept until you’re back online/.test(document.querySelector('.chat-compose .mic-hint')?.textContent||''));
    await page.waitForSelector('#chat-offline:not([hidden]) [data-net-retry]');
    assert.ok(await page.locator('#chat-offline [data-net-retry]').isVisible(),'the offline bar shows in the chat');
-   await shot('5-offline');down=false;
-   await tap('#chat-offline [data-net-retry]');await page.waitForFunction(()=>document.querySelector('#chat-input').value.length>0);
+   await shot('5-offline');
+   // The Machine answers from the tap on, not before: the app's own retry would otherwise take the bar away first
+   const back=page.waitForEvent('console',m=>m.text()==='try now').then(()=>{down=false});
+   await page.evaluate(()=>document.querySelector('#chat-offline [data-net-retry]').addEventListener('click',()=>console.log('try now'),{once:true}));
+   await tap('#chat-offline [data-net-retry]');await back;await page.waitForFunction(()=>document.querySelector('#chat-input').value.length>0);
    await page.waitForSelector('#chat-offline[hidden]',{state:'attached'});
    assert.equal(await page.locator('#chat-input').inputValue(),said);
 

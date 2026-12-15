@@ -4,6 +4,7 @@ would make, and a push to main builds on the newest commit under it whose full r
 import gzip
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -120,11 +121,14 @@ class Base(unittest.TestCase):
         self.assertEqual(ci.tested(runs[1], self.api(runs, artifacts)), a)
         self.assertEqual(ci.tested(runs[4], self.api(runs, artifacts)), 'full')  # a run from before the names
 
-    def test_a_pull_requests_run_proves_no_commit_of_main(self):
+    def test_a_pull_request_or_a_merge_group_proves_no_full_run_on_main(self):
         a = 'a' * 40
-        runs = [self.ci_run(1, a, event='pull_request')]
-        self.assertIsNone(ci.base(a, api=self.api(runs, {1: ['tested-full']}), ancestor=lambda old, new: True))
-        self.assertFalse(ci.passed_full(a, api=self.api(runs, {1: ['tested-full']})))
+        for event in ('pull_request', 'merge_group'):
+            for markers in ([], ['tested-full']):
+                with self.subTest(event=event, markers=markers):
+                    api = self.api([self.ci_run(1, a, event=event)], {1: markers})
+                    self.assertIsNone(ci.base(a, api=api, ancestor=lambda old, new: True))
+                    self.assertFalse(ci.passed_full(a, api=api))
 
     def test_a_portable_only_run_is_not_a_full_one(self):
         # a manual macOS or Windows run alone ran every file there, but no Linux tests: never a base or a release's proof
@@ -186,9 +190,8 @@ class Gate(unittest.TestCase):
         self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.10"', text)
 
 
-class PortableOnly(unittest.TestCase):
-    """A manual run with portable_only runs the plan and the macOS or Windows shards it names, nothing else; every other
-    run starts the jobs it did before. The jobs' if: expressions, evaluated for each kind of run."""
+class Workflow(unittest.TestCase):
+    """Evaluate the workflow expressions that choose concurrency groups, jobs, and runners."""
 
     WORKFLOW = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
     TOKEN = re.compile(r"\s*('(?:[^']|'')*'|&&|\|\||==|!=|!|\(|\)|,|[A-Za-z_][\w.]*)")
@@ -206,11 +209,16 @@ class PortableOnly(unittest.TestCase):
                 out.append({'&&': ' and ', '||': ' or ', '!': ' not '}[token])
             elif token in ('==', '!=', '(', ')', ','):
                 out.append(f' {token} ')
-            elif token in ('always', 'fromJSON'):
+            elif token in ('always', 'cancelled', 'format', 'fromJSON', 'startsWith'):
                 out.append(token)
             else:
                 out.append(f'context.get({token!r})')
-        return eval(''.join(out), {'always': lambda: True, 'fromJSON': json.loads, 'context': context})  # noqa: S307
+        return eval(''.join(out), {'always': lambda: True, 'cancelled': lambda: False, 'format': str.format,
+                                   'fromJSON': json.loads, 'startsWith': lambda s, prefix: (s or '').startswith(prefix),
+                                   'context': context})  # noqa: S307
+
+    def render(self, value, context):
+        return re.sub(r'\$\{\{ (.*?) \}\}', lambda m: str(self.evaluate(m[1], context)), value)
 
     def job(self, name):
         start = self.WORKFLOW.index(f'\n  {name}:\n')
@@ -265,6 +273,94 @@ class PortableOnly(unittest.TestCase):
                 ({**dispatch(portable_only='macos'), 'needs.plan.outputs.shards': '[]'}, {'plan': None, 'gate': apart})):
             with self.subTest(context=context):
                 self.assertEqual(self.jobs_for(**context), expected)
+
+    def test_only_a_new_run_of_the_same_pull_request_cancels_the_active_run(self):
+        group = re.search(r'^  group: (.*)$', self.WORKFLOW, re.M)[1]
+        cancel = re.search(r'^  cancel-in-progress: \$\{\{ (.*) \}\}$', self.WORKFLOW, re.M)[1]
+        refs = [
+            ('push', 'refs/heads/main', None, None, 'ci-refs/heads/main'),
+            ('push', 'refs/tags/release-example', None, None, 'ci-refs/tags/release-example'),
+            ('pull_request', 'refs/pull/42/merge', 42, None, 'ci-42'),
+            ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-42-abc', None, None,
+             'ci-merge-group-refs/heads/gh-readonly-queue/main/pr-42-abc'),
+            ('schedule', 'refs/heads/main', None, '23 1 * * *', 'ci-refs/heads/main-23 1 * * *'),
+            ('workflow_dispatch', 'refs/heads/main', None, None, 'ci-refs/heads/main-manual'),
+            ('workflow_dispatch', 'refs/heads/full-run/abc', None, None, 'ci-refs/heads/full-run/abc-manual'),
+        ]
+        for event, ref, pr, schedule, expected in refs:
+            with self.subTest(event=event, ref=ref):
+                context = {'github.event_name': event, 'github.ref': ref, 'github.event.pull_request.number': pr,
+                           'github.event.schedule': schedule}
+                self.assertEqual(self.render(group, context), expected)
+                self.assertEqual(self.evaluate(cancel, context), event == 'pull_request')
+
+    def test_the_priority_pool_keeps_prs_off_its_slots_and_falls_back(self):
+        plan = self.job('plan')
+        expression = ' '.join(re.search(r'\$\{\{ (.*?) \}\}', plan[plan.index('runs-on:'):], re.S)[1].split())
+        for job in ('tests', 'gate', 'impact'):
+            self.assertIn('runs-on: *linux-runner', self.job(job))
+        self.assertIn('runs-on: &linux-runner', plan)
+        shared, priority = ['self-hosted', 'linux', 'themachine-ci'], ['self-hosted', 'linux', 'themachine-ci-main']
+        for event, ref, head, own, schedule, lane in (
+            ('push', 'refs/heads/main', None, False, None, priority),
+            ('push', 'refs/tags/release-example', None, False, None, priority),
+            ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-42-abc', None, False, None, priority),
+            ('workflow_dispatch', 'refs/heads/full-run/abc', None, True, None, priority),
+            ('workflow_dispatch', 'refs/heads/topic', None, True, None, priority),
+            ('workflow_dispatch', 'refs/heads/topic', None, False, None, 'ubuntu-24.04'),
+            ('pull_request', 'refs/pull/42/merge', 'topic', False, None, shared),
+            ('pull_request', 'refs/pull/43/merge', 'contrib/new', False, None, 'ubuntu-24.04'),
+            ('schedule', 'refs/heads/main', None, False, '23 1 * * *', shared),
+            ('schedule', 'refs/heads/main', None, False, '17 5 * * 1', 'ubuntu-24.04'),
+        ):
+            with self.subTest(event=event, ref=ref, schedule=schedule):
+                context = {'github.event_name': event, 'github.ref': ref, 'github.head_ref': head,
+                           'inputs.own_runner': own, 'github.event.schedule': schedule}
+                self.assertEqual(self.evaluate(expression, context), shared if lane == priority else lane)
+                # The existing CI_PR_RUNNER override still controls both pools until the priority variable is set.
+                context['vars.CI_PR_RUNNER'] = '"ubuntu-24.04"'
+                self.assertEqual(self.evaluate(expression, context), 'ubuntu-24.04')
+                context['vars.CI_PRIORITY_RUNNER'] = json.dumps(priority)
+                self.assertEqual(self.evaluate(expression, context), priority if lane == priority else 'ubuntu-24.04')
+                del context['vars.CI_PR_RUNNER']
+                self.assertEqual(self.evaluate(expression, context), lane)
+
+    def test_group_selection_and_guards_use_the_whole_group_diff(self):
+        plan, tests = self.job('plan'), self.job('tests')
+        self.assertRegex(self.WORKFLOW, r'\n  merge_group:\n    types: \[checks_requested\]')
+        self.assertIn('git diff --name-only "$CHANGE_BASE" HEAD', plan)
+        self.assertIn('--base "$CHANGE_BASE"', plan)
+        self.assertIn('git diff --quiet "$CHANGE_BASE" HEAD -- claude-plugin .claude-plugin', tests)
+        self.assertIn('CHANGE_BASE: *change-base', tests)
+        expression = re.search(r'^ +CHANGE_BASE: &change-base \$\{\{ (.*) \}\}$', plan, re.M)[1]
+        context = {'github.event_name': 'merge_group', 'steps.checks.outcome': 'success'}
+        self.assertEqual(self.evaluate(expression, {**context, 'github.event.merge_group.base_sha': 'a' * 40}), 'a' * 40)
+        self.assertEqual(self.evaluate(expression, {'github.event_name': 'pull_request'}), 'HEAD^1')
+        plugin_if = re.search(r'The Claude plugin as Claude reads it[^\n]*\n(?: *#[^\n]*\n)+ *if: \$\{\{ (.*) \}\}', tests)[1]
+        self.assertTrue(self.evaluate(plugin_if, context))
+
+    def test_whitespace_in_an_earlier_group_commit_fails_the_plan(self):
+        plan = self.job('plan')
+        whitespace = re.search(r'Check whitespace\n(?: *#[^\n]*\n)+ *if: (.*)\n *run: (.*)', plan)
+        self.assertTrue(self.evaluate(whitespace[1], {'github.event_name': 'merge_group'}))
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                                                *args], cwd=folder, text=True).strip()
+
+            git('init', '-q')
+            git('commit', '-qm', 'base', '--allow-empty')
+            base = git('rev-parse', 'HEAD')
+            for name, line in (('earlier.txt', 'trailing \n'), ('later.txt', 'clean\n')):
+                Path(folder, name).write_text(line, encoding='utf-8')
+                git('add', name)
+                git('commit', '-qm', name)
+            for change_base, should_pass in ((base, False), ('HEAD^1', True)):
+                result = subprocess.run(['bash', '-eo', 'pipefail', '-c', whitespace[2]], cwd=folder,
+                                        env={**os.environ, 'CHANGE_BASE': change_base}, capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, should_pass, result.stdout + result.stderr)
+                if not should_pass:
+                    self.assertIn('earlier.txt:1: trailing whitespace.', result.stdout)
 
     def test_the_plan_lists_every_file_but_names_no_full_run(self):
         job = self.job('plan')

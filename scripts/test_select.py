@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which test files a change needs, for pull requests (main, release tags and the weekly run always run everything).
+"""Which test files a change needs, for pull requests, merge groups and pushes.
 
 Given the changed paths, it follows what depends on them, from the files in this checkout:
 - a Python file: every file that imports it, again and again up the chain (so a change to a module a test reaches through
@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # A change to these runs everything: the way tests run, what they run on, and this selection itself.
 FULL = {
-    'scripts/test.py', 'scripts/test_select.py', '.github/workflows/ci.yml', 'package.json', 'package-lock.json',
+    'scripts/test.py', 'scripts/test_select.py', 'scripts/ci_runs.py', '.github/workflows/ci.yml', 'package.json', 'package-lock.json',
     'openclaw-pin.json', 'openclaw-root.mjs', 'tests/test-env.mjs', 'tests/seams.py', 'tests/browser.mjs',
 }
 # Folders whose files no test reads: a change there that nothing names runs only ALWAYS. Everything else that nothing

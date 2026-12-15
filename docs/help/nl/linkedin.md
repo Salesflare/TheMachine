@@ -1,135 +1,139 @@
 ---
 title: LinkedIn
 area: connections
-summary: Je LinkedIn-berichten, gelezen in de eigen browser van je Machine, waar je bent ingelogd. Antwoorden worden pas verstuurd nadat je ze hebt goedgekeurd.
+summary: Je LinkedIn-berichten, gelezen in de eigen browser van je Machine, waar je bent ingelogd. Je Machine antwoordt pas nadat je dat hebt goedgekeurd.
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 00be4c664004ad20
+translated: 872f6de61a76c8b5
 ---
 ## Wat er wordt gelezen
 
-Je LinkedIn-berichten. Je Machine leest ze af en toe, tijdens je actieve uren, in zijn eigen browser waarin je bent ingelogd. Hij markeert niets als gelezen. Ook antwoorden in gesprekken die je hebt gearchiveerd en berichtverzoeken komen binnen. Spam blijft buiten beeld.
+Je LinkedIn-berichten. Je Machine leest ze af en toe overdag in zijn eigen browser, waar je bent ingelogd. Hij markeert niets als gelezen. Ook antwoorden in gearchiveerde gesprekken en berichtverzoeken komen binnen. Spam blijft buiten beeld.
 
-In de [Inbox](inbox.md) geeft **Gelezen** aan welk laatste bericht LinkedIn als gelezen meldt. The Machine gebruikt alleen leesbevestigingen die LinkedIn tijdens de gewone synchronisatie doorgeeft. Als LinkedIn geen leesbevestiging doorgeeft, wordt **Gelezen** niet weergegeven.
+In de [Inbox](inbox.md) geeft **Gelezen** aan welk laatste bericht LinkedIn als gelezen meldt. Je Machine gebruikt alleen leesbevestigingen die LinkedIn tijdens de normale synchronisatie doorgeeft. Als LinkedIn geen bevestiging doorgeeft, verschijnt er geen markering **Gelezen**.
 
 ## Functies en bedrijven
 
-Ook houdt hij de functies en bedrijven van je LinkedIn-connecties in je **Graph** up-to-date, voor de mensen die al in je Graph staan en op je lijst met connecties voorkomen. Hij opent hun profielen niet en voegt geen nieuwe mensen toe. Als iemands functie of bedrijf verandert, zie je dat op de tijdlijn, bijvoorbeeld: "Nu Head of Sales bij Acme, was Sales Lead bij Acme".
+Je Machine houdt ook de functies en bedrijven van je LinkedIn-connecties in je Connections-lijst bij voor mensen die al in je Graph staan. Hij bekijkt hun profielen niet en voegt geen nieuwe mensen toe. Als iemands functie of bedrijf verandert, zie je dat in de tijdlijn, bijvoorbeeld: "Nu hoofd Verkoop bij Acme, was verkoopmanager bij Acme".
 
-De functie komt uit iemands kopregel, zoals "Head of Sales bij Acme" of "VP Sales and Strategy", en is nooit een slogan. Hij vindt mensen via hun profiellink, of op basis van hun naam en bedrijf. Als er geen bedrijf is om mee te vergelijken, is een volledige naam genoeg, zolang die maar bij één persoon in je Graph hoort. Op hun pagina staat ook sinds wanneer je met ze verbonden bent.
+De functie komt uit de kopregel van iemands profiel, zoals "Hoofd Verkoop bij Acme" of "VP Verkoop en Strategie", en nooit uit een slogan. Je Machine vindt iemand via de profiellink, of via de naam en het bedrijf. Als er geen bedrijf is om te vergelijken, is een volledige naam genoeg als die maar bij één persoon in je Graph hoort. Op de profielpagina staat ook hoelang je al verbonden bent.
 
-Hij leest heel langzaam: één pagina tegelijk, met minuten ertussen, een paar dozijn pagina's per dag, alleen overdag. Voor ongeveer 3.000 connecties zijn zo'n vier dagen nodig. Als LinkedIn tegenwerkt, stopt hij tot de volgende dag.
+Je Machine leest heel langzaam: één pagina tegelijk, met minuten ertussen, een paar dozijn pagina's per dag en alleen overdag. Zo'n 3.000 connecties doornemen duurt ongeveer vier dagen. Als LinkedIn bezwaar maakt, stopt hij tot de volgende dag.
 
-## Wat er kan worden verstuurd
+## Wat je Machine kan versturen
 
-Een antwoord in de [Inbox](inbox.md), of een bericht dat je goedkeurt via een to-do. Een antwoord wordt gestart zodra je op **Versturen** drukt, vanuit de Inbox of een to-do. Antwoorden worden op volgorde verstuurd via de browser van je Machine waarin je bent ingelogd. Antwoorden kunnen op de achtergrond hetzelfde tabblad gebruiken terwijl je Machine oudere berichten leest. Als LinkedIn een antwoord niet bevestigt, controleert je Machine of het is verstuurd, zonder het opnieuw te versturen.
+Een antwoord in de [Inbox](inbox.md), of een bericht dat je goedkeurt bij een to-do. Een antwoord wordt verstuurd zodra je op **Versturen** drukt, vanuit de Inbox of een to-do. Antwoorden worden op volgorde verstuurd met de browser van je Machine, waar je bent ingelogd. Je Machine kan daarvoor op de achtergrond een tabblad hergebruiken terwijl hij oudere berichten leest. Als LinkedIn een antwoord niet bevestigt, controleert je Machine of het is verstuurd zonder het nog een keer te versturen.
 
-Als een concept aan een profiel is gericht, bevat het verzendvoorbeeld een link naar de openbare gebruikersnaam van de ontvanger. Is die gebruikersnaam onbekend, dan zie je **LinkedIn-profiel**.
+Als een concept voor een profiel bedoeld is, bevat het verzendvoorbeeld een link naar de openbare gebruikersnaam van de ontvanger, of de melding **LinkedIn-profiel** als de gebruikersnaam onbekend is.
 
-De LinkedIn-welkomstberichten hieronder volgen hun eigen schema nadat je de teksten hebt goedgekeurd.
+De LinkedIn-welkomstberichten hieronder worden volgens hun eigen schema verstuurd nadat je de teksten hebt goedgekeurd.
 
-LinkedIn biedt hier geen officiële manier voor. Lezen en af en toe een bericht versturen dat je hebt goedgekeurd, levert zeer waarschijnlijk geen problemen op. Met massaal of automatisch versturen kan een account worden geblokkeerd.
+LinkedIn biedt hier geen officiële manier voor. Lezen en af en toe een bericht versturen dat je hebt goedgekeurd, levert waarschijnlijk geen problemen op. Massaal of automatisch berichten versturen kan ervoor zorgen dat een account wordt geblokkeerd.
 
-Reacties worden weergegeven bij het bericht waarop ze zijn geplaatst. Gebruik LinkedIn zelf om op een bericht te reageren. Deze koppeling kan geen reacties versturen.
+Reacties verschijnen bij het bericht waarop ze zijn geplaatst. Gebruik LinkedIn zelf om op een bericht te reageren. Deze koppeling kan geen reacties versturen.
 
 ## LinkedIn-welkomstberichten
 
-Nog niet beschikbaar op elke Machine. Met deze functie verwelkomt hij mensen die door een connectie van jou worden toegevoegd, vergelijkbaar met een aanmeldstap in Zapier: eerst een connectieverzoek met een notitie, daarna een bericht 2 uur nadat ze het verzoek accepteren en nog een bericht 3 dagen later.
+Nog niet beschikbaar op alle Machines. Met deze functie verwelkomt je Machine mensen die door een van je connecties zijn toegevoegd, zoals een aanmeldstap in Zapier: eerst een connectieverzoek met een notitie, dan twee uur nadat ze het verzoek accepteren een bericht, en drie dagen later nog een.
 
-1. Open op de LinkedIn-kaart in **Koppelingen** de optie **LinkedIn-welkomstberichten** en druk op **Instellen**.
-2. Schrijf de notitie en de twee berichten. Zet `first_name` tussen accolades in een van de drie tekstvakken om de voornaam van de persoon in te voegen. De teller voor de notitie schat de lengte op basis van een lange voornaam.
-3. Stel de dagelijkse limiet voor uitnodigingen in. Kies onder **Voegt mensen toe** de sleutel waarmee mensen worden toegevoegd. Heb je geen sleutel met lees- en schrijfrechten, volg dan de stappen bij **Sleutel toevoegen** onder **Instellingen**, **Apps**.
+1. Open op de LinkedIn-kaart in **Koppelingen** **LinkedIn-welkomstberichten** en druk op **Instellen**.
+2. Schrijf de notitie en de twee berichten. Zet in een van de drie tekstvelden `first_name` tussen accolades om de voornaam van iemand in te voegen. De teller voor de notitie schat de lengte met een lange voornaam.
+3. Stel de dagelijkse limiet voor uitnodigingen in. Kies onder **Voegt mensen toe** de sleutel waarmee mensen worden toegevoegd. Heb je geen sleutel met lees- en bewerkingsrechten, volg dan **Sleutel toevoegen** naar **Instellingen** en **Apps**.
 4. Druk op **Goedkeuren en inschakelen**.
 
-Daarna verstuurt hij deze berichten automatisch tijdens je werkuren. Mensen met wie je al verbonden bent of die je al hebt uitgenodigd, worden overgeslagen. Ook stopt hij voor iemand die jou een bericht stuurt of wiens profiel een andere naam heeft. Elke uitnodiging en elk bericht wordt weergegeven bij Activiteit.
+Vanaf dat moment verstuurt je Machine deze berichten automatisch tijdens je werkuren. Hij slaat mensen over met wie je al verbonden bent of die je al hebt uitgenodigd. Als iemand je een bericht stuurt of een andere naam op zijn profiel heeft, stopt je Machine voor die persoon. Elke uitnodiging en elk bericht verschijnt in Activiteit.
 
-Als je een tekst wijzigt, wordt de functie gepauzeerd totdat je opnieuw goedkeurt. Ook voorzichtig gebruik pauzeert de functie. Dat gebeurt ook als LinkedIn je Machine uitlogt of om een beveiligingscontrole vraagt. Op de kaart staat dan bij **LinkedIn-welkomstberichten** dat je actie nodig is en waarom. Je kunt de functie ook **Pauzeren** of **Stoppen**.
+Als je een tekst wijzigt, wordt de reeks gepauzeerd totdat je hem opnieuw goedkeurt. Ook als je Machine voorzichtig wordt, wordt de reeks gepauzeerd. Hetzelfde geldt als LinkedIn je Machine uitlogt of om een beveiligingscontrole vraagt. Op de kaart staat dan bij **LinkedIn-welkomstberichten** dat je actie nodig is, en waarom. Je kunt de reeks ook **Pauzeren** of **Stoppen**.
 
-De sleutel start de functie voor iemand met de tool `start_linkedin_welcome` en geeft die persoon de waarden `name` en `linkedin_url`.
+De sleutel start de reeks voor iemand met de tool `start_linkedin_welcome`, met diens `name` en `linkedin_url`.
 
 ## LinkedIn-reeksen
 
-Nog niet beschikbaar op elke Machine. Als deze functie beschikbaar is, wordt de LinkedIn-welkomstreeks hierboven een van je reeksen, met de teksten, mensen en goedkeuring zoals die waren. Een reeks stuurt de goedgekeurde stappen automatisch naar elke persoon die je toevoegt, binnen de ingestelde limieten.
+Nog niet beschikbaar op alle Machines. Als deze functie beschikbaar is, wordt de LinkedIn-welkomstreeks hierboven een van je reeksen, met de bestaande teksten, mensen en goedkeuring. Een reeks verstuurt automatisch de goedgekeurde stappen naar elke persoon die je toevoegt, binnen de ingestelde limieten.
 
-Open op de LinkedIn-kaart in **Koppelingen** de optie **LinkedIn-reeksen**. Als de lijst is ingeklapt, zie je hoeveel reeksen actief of gepauzeerd zijn en wanneer het volgende bericht wordt verstuurd. De lijst wordt automatisch geopend als een reeks je aandacht nodig heeft. Anders blijft de lijst zoals je die hebt achtergelaten.
+Open op de LinkedIn-kaart in **Koppelingen** **LinkedIn-reeksen**. Als de lijst is ingeklapt, zie je hoeveel reeksen actief of gepauzeerd zijn en wanneer de volgende wordt verstuurd. De lijst wordt vanzelf geopend als een reeks je aandacht nodig heeft. Anders blijft hij zoals je hem hebt achtergelaten.
 
 Druk op **Nieuwe reeks** en kies een van de drie opties:
 
-- **Bestaande connecties een bericht sturen (2 berichten)**: een bericht, gevolgd door een tweede bericht later.
-- **Connectieverzoek of bericht sturen, bedanken na acceptatie**: een bericht als je al verbonden bent; anders een connectieverzoek met een notitie en een bedankje binnen een uur nadat het verzoek is geaccepteerd.
-- **Nieuwe aanmeldingen verwelkomen**: de LinkedIn-welkomstberichten.
+- **Bestaande connecties een bericht sturen (2 berichten)**: een bericht, gevolgd door een tweede bericht.
+- **Connectieverzoek of bericht sturen, bedanken na acceptatie**: een stap **Bericht of uitnodiging** en een bedankje binnen een uur nadat iemand het verzoek accepteert.
+- **Nieuwe aanmeldingen verwelkomen**: de LinkedIn-welkomstreeks.
 
-Elke stap is een uitnodiging, een connectieverzoek met optionele notitie, of een bericht. Elke stap kan naar iedereen worden gestuurd, alleen naar mensen met wie je verbonden bent of alleen naar mensen met wie je niet verbonden bent. Je kunt de stap meteen laten versturen, of een aantal minuten, uren of dagen na de vorige stap of nadat het verzoek is geaccepteerd. Je kunt stappen toevoegen, verwijderen en verplaatsen.
+Elke stap is een uitnodiging, een connectieverzoek met een optionele notitie of een bericht. Een stap **Bericht of uitnodiging** heeft één tekst: die wordt als bericht verstuurd naar iemand met wie je verbonden bent en als notitie bij het connectieverzoek naar iemand anders. Daarom laat de teller eronder zien hoeveel ruimte er is voor de notitie. Je Machine bepaalt bij het versturen welke van de twee het wordt. Als iemand intussen met jou verbonden is, krijgt diegene het bericht.
 
-Zet `first_name`, `name`, `company` of `personal_line` tussen accolades om ze in te vullen. Iemand voor wie een waarde ontbreekt, wordt overgeslagen. De reden staat in de lijst.
+Een stap die volgt op het accepteren van een verzoek, wordt vanzelf daarna uitgevoerd. Elke andere stap kan naar iedereen gaan, alleen naar mensen met wie je verbonden bent of alleen naar mensen met wie je niet verbonden bent. Je kunt instellen dat de stap meteen wordt uitgevoerd, een aantal minuten, uren of dagen na de vorige stap, of nadat iemand het verzoek accepteert. Je kunt stappen toevoegen, verwijderen en verplaatsen.
 
-Druk op **Goedkeuren en inschakelen**. De reeks wordt eerst opgeslagen. Als iets inschakelen in de weg staat, zie je in het venster wat je moet aanpassen en bij welk veld. Je teksten blijven opgeslagen. Een tijdelijke aanduiding moet accolades hebben: `first_name` zonder accolades zou als woord worden verstuurd en wordt daarom niet geaccepteerd. Als je het venster sluit terwijl er niet-opgeslagen wijzigingen zijn, wordt eerst om bevestiging gevraagd.
+Zet `first_name`, `name`, `company` of `personal_line` tussen accolades om ze in te vullen. Mensen voor wie een waarde niet bekend is, worden overgeslagen. De reden staat in de lijst.
 
-Als je een tekst of stap wijzigt, wordt de reeks gepauzeerd totdat je opnieuw goedkeurt.
+Druk op **Goedkeuren en inschakelen**. De reeks wordt eerst opgeslagen. Als er iets is waardoor de reeks niet kan worden ingeschakeld, zie je in het venster wat je moet aanpassen, bij het betreffende veld. Je teksten blijven opgeslagen. Een tijdelijke aanduiding moet tussen accolades staan: `first_name` zonder accolades zou als dat woord worden verstuurd en wordt daarom niet geaccepteerd. Als je het venster sluit terwijl er niet-opgeslagen wijzigingen zijn, wordt eerst om bevestiging gevraagd.
 
-Een limiet boven die van je account wordt niet geaccepteerd. Verhoog de limiet eerst via **Limieten** op de LinkedIn-kaart.
+Als je een tekst of stap wijzigt, wordt de reeks gepauzeerd totdat je hem opnieuw goedkeurt.
 
-Druk onder **Mensen** op **Mensen toevoegen** en plak LinkedIn-profiellinks, één per regel. Je kunt ook **Een CSV uploaden** met per regel een link, naam en bedrijf. Je kunt maximaal 500 mensen tegelijk toevoegen. In de lijst zie je de stap en status van elke persoon. Met **Stoppen** beëindig je de reeks voor iemand. Met **Verwijderen** haal je iemand uit de reeks.
+Een limiet die hoger is dan de limiet van je account, wordt niet geaccepteerd. Verhoog eerst de limiet met **Limieten** op de LinkedIn-kaart.
 
-De reeks voor iemand stopt als die persoon jou een bericht stuurt, al is uitgenodigd, niet kan worden gevonden, een andere naam op het profiel heeft of als je op **Stoppen** drukt.
+Druk onder **Mensen** op **Mensen toevoegen** en plak LinkedIn-profiellinks, één per regel, of **Een CSV uploaden** met per regel een link, naam en bedrijf. Je kunt maximaal 500 mensen tegelijk toevoegen. In de lijst zie je de stap en status van elke persoon. Met **Stoppen** beëindig je de reeks voor iemand. Met **Verwijderen** haal je iemand uit de reeks.
 
-Een verkorte voornaam telt als dezelfde naam, zoals Alex voor Alexander of Bob voor Robert. In berichten wordt de naam gebruikt waarmee iemand is toegevoegd. Is iemand gestopt omdat de naam op het profiel anders is, voeg die persoon dan opnieuw toe met de naam op het profiel. De reeks gaat verder vanaf het punt waar die is gestopt. Eerder verstuurde berichten worden niet opnieuw verstuurd.
+In de lijst staat wanneer een stap is overgeslagen omdat de voorwaarde niet van toepassing was, bijvoorbeeld "Stap 1 overgeslagen: niet verbonden". Er is dan niets verstuurd. Als de berichten van iemand een persoonlijke regel nodig hebben maar die ontbreekt, verschijnt meteen **Geen persoonlijke regel: voeg er een toe om te versturen**.
+
+Je Machine stopt voor iemand als diegene je een bericht stuurt, al is uitgenodigd, niet wordt gevonden, een andere naam op het profiel heeft of als je op **Stoppen** drukt.
+
+Een verkorte voornaam telt als dezelfde naam, zoals Alex voor Alexander of Bob voor Robert. In berichten wordt de naam gebruikt waarmee iemand is toegevoegd. Als een reeks voor iemand is gestopt omdat diegene een andere naam op het profiel heeft, voeg die persoon dan opnieuw toe met de naam op het profiel. De reeks gaat verder vanaf het punt waar hij stopte. Eerder verstuurde berichten worden niet opnieuw verstuurd.
 
 ### Een persoonlijke regel
 
-Zet `personal_line` tussen accolades in een uitnodigingsnotitie of bericht om voor elke persoon iets anders te schrijven. Onder de notitie zie je in het venster hoeveel tekens je nog kunt gebruiken.
+Zet `personal_line` tussen accolades in een notitie bij een uitnodiging of in een bericht om voor elke persoon iets anders te zeggen. Onder de notitie laat het venster zien hoeveel tekens er nog over zijn.
 
-Degene die de persoon toevoegt, schrijft de regel: jij, in een CSV met de koptekst `link,name,company,personal_line`, of een sleutel, samen met elke persoon. Je keurt de teksten eromheen één keer goed. De regel zelf wordt precies zo verstuurd als die is geschreven, zonder aparte goedkeuring.
+Degene die de persoon toevoegt, schrijft de regel: jij, in een CSV met de koptekst `link,name,company,personal_line`, of een sleutel die voor elke persoon een regel meestuurt. Je keurt de teksten eromheen één keer goed. De regel zelf wordt verstuurd zoals die is geschreven, zonder aparte goedkeuring.
 
-Bij **Mensen** zie je de berichten voor elke persoon zoals ze worden verstuurd, met hun regel vetgedrukt. Bovenaan staat wie als eerste een regel nodig heeft, daarna wie aan de beurt is. Druk verderop op **Berichten weergeven**. Met **Regel bewerken** wijzig je de regel totdat die is verstuurd. De reeks loopt ondertussen door. Met **Stoppen** beëindig je de reeks voor die persoon. Iemand zonder regel wordt overgeslagen. Druk op **Regel schrijven** om de reeks voor die persoon voort te zetten. Activiteit laat zien wat er is verstuurd.
+Bij **Mensen** zie je hoe de berichten van elke persoon worden verstuurd, met hun regel vetgedrukt. Eerst staan de mensen die een regel nodig hebben, daarna de anderen. Druk verderop op **Berichten weergeven**. Met **Regel bewerken** wijzig je een regel totdat die is verstuurd. De reeks loopt ondertussen door. Met **Stoppen** beëindig je de reeks voor die persoon. Mensen zonder regel worden overgeslagen. Druk op **Regel schrijven** om hun reeks te hervatten. In Activiteit zie je wat er is verstuurd.
 
-Een regel bestaat uit één regel gewone tekst van maximaal 300 tekens, zonder tijdelijke aanduidingen of links. In een uitnodigingsnotitie moet de regel samen met de rest binnen de limiet van 200 tekens van LinkedIn passen. Dit wordt gecontroleerd wanneer je de regel toevoegt.
+Een regel is één regel gewone tekst van maximaal 300 tekens, zonder tijdelijke aanduidingen of links. In een notitie bij een uitnodiging moet de regel samen met de rest binnen LinkedIns limiet van 200 tekens passen. Dat wordt gecontroleerd wanneer je de regel toevoegt.
 
 ### Limieten en verzendtijden
 
-De **Limieten** in de lijst met reeksen gelden voor je hele LinkedIn-account en dus voor alle reeksen. Antwoorden vanuit de Inbox tellen mee:
+**Limieten** in de lijst met reeksen gelden voor je hele LinkedIn-account, voor alle reeksen samen. Antwoorden vanuit de Inbox tellen ook mee:
 
 - Connectieverzoeken: 20 per dag, 5 per uur
 - Berichten: 50 per dag, 10 per uur
 
-Elke reeks heeft ook een eigen dagelijkse en uurlijkse limiet voor nieuwe mensen. Deze limieten zijn nooit hoger dan die van je account.
+Elke reeks heeft ook een eigen dagelijkse en uurlijkse limiet voor nieuwe mensen. Die kan nooit hoger zijn dan de limiet voor je account.
 
-Een reeks verstuurt berichten tijdens de ingestelde verzendtijden. Standaard zijn dat je werkuren, tenzij je andere tijden kiest. De berichten worden gelijkmatig over die uren verspreid, zodat ze nooit in korte tijd achter elkaar worden verstuurd. Ook een stap die meteen moet worden verstuurd, wacht tot de verzendtijden beginnen. Buiten die tijden zie je bij iemand "Wordt om 09:00 verstuurd". Bij een overschreden limiet zie je "Wacht op de uurlimiet" of "Wacht op de limiet van morgen". Er wordt niets overgeslagen. Elke reeks laat zien wanneer het volgende bericht is gepland.
+Een reeks verstuurt berichten tijdens de ingestelde verzendtijden. Standaard zijn dat je werkuren, maar je kunt andere tijden kiezen. De berichten worden gelijkmatig over die uren verspreid, zodat ze nooit in één keer worden verstuurd. Ook een stap die meteen moet worden uitgevoerd, wacht tot de verzendtijden. Buiten die tijden zie je bij iemand bijvoorbeeld "Wordt verstuurd om 09:00". Bij een overschreden limiet zie je "Wacht op de uurlimiet" of "Wacht op de limiet van morgen". Er gaat niets verloren. Elke reeks toont wanneer het volgende bericht volgens de planning wordt verstuurd.
 
 ### Mensen toevoegen met je API-sleutel
 
-Zapier, Make of je eigen script kan mensen toevoegen met een sleutel met lees- en schrijfrechten. Maak een sleutel aan via **Instellingen**, **Apps**, vink de sleutel aan onder **Mensen toevoegen met je API-sleutel** in de reeks en keur de reeks opnieuw goed. Verstuur daarna één verzoek per persoon:
+Zapier, Make of je eigen script kan mensen toevoegen met een sleutel met lees- en bewerkingsrechten. Druk in de reeks onder **Wie mensen kan toevoegen** op **Nieuwe sleutel**. Er wordt een sleutel met lees- en bewerkingsrechten aangemaakt, genoemd naar de reeks, die een jaar geldig is. Het selectievakje wordt aangevinkt. Kopieer de sleutel meteen: hij wordt maar één keer getoond. Sla de reeks op, of keur hem opnieuw goed als hij actief is. Een sleutel die je hebt gemaakt via **Instellingen** en **Apps**, staat ook in dezelfde lijst. Stuur daarna één verzoek per persoon:
 
 - `POST` naar het `/mcp`-adres van je Machine, met de header `Authorization: Bearer` en je sleutel, en `Content-Type: application/json`.
-- De inhoud: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
-- `name`, `company` en `personal_line` zijn optioneel. Laat `personal_line` weg als de teksten deze niet gebruiken. Als de teksten die wel gebruiken, wordt iemand bij wie die ontbreekt overgeslagen. Het antwoord vermeldt dat.
-- Iemand twee keer toevoegen heeft geen effect, net als diens regel.
-- Een sleutel kan maximaal 500 mensen per dag toevoegen. Iemand die al in de reeks staat, telt niet mee. Als je dit aantal overschrijdt, staat in het antwoord wanneer je weer mensen kunt toevoegen.
+- De hoofdtekst: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
+- `name`, `company` en `personal_line` zijn optioneel. Laat `personal_line` weg als de teksten die niet gebruiken. Zo wel, dan wordt iemand voor wie die waarde ontbreekt overgeslagen en staat dat in het antwoord.
+- Iemand twee keer toevoegen verandert niets, ook de persoonlijke regel niet.
+- Een sleutel kan maximaal 500 mensen per dag toevoegen. Mensen die al in de reeks staan, tellen niet mee. Daarna vermeldt het antwoord wanneer je weer mensen kunt toevoegen.
 
-`list_linkedin_sequences` geeft de namen van je reeksen en `needs_personal_line` geeft die van een reeks waarvan de teksten deze gebruiken. Een gekoppelde AI in Ask kan dezelfde twee tools gebruiken.
+`list_linkedin_sequences` geeft de namen van je reeksen. `needs_personal_line` geeft de namen van reeksen waarvan de teksten die gebruiken. Een gekoppelde AI in Ask kan dezelfde twee tools gebruiken. AI's die zijn gekoppeld met lees- en bewerkingsrechten, zoals ChatGPT of Claude, staan ook onder **Wie mensen kan toevoegen**. Als het selectievakje is aangevinkt, kunnen ze op dezelfde manier mensen toevoegen.
 
 ## Koppelen
 
-1. Open in het dashboard **Koppelingen**, ga naar **Chat** en kies LinkedIn.
-2. Kies **Werk** (met het bijbehorende bedrijf) of **Privé** en druk op **Koppelen**.
-3. Druk op **Inloggen bij LinkedIn** en log in via de browser van je Machine. De koppeling wordt automatisch gemaakt zodra je bent ingelogd.
+1. Open in het dashboard **Koppelingen**, dan **Chat**, en kies LinkedIn.
+2. Kies **Werk** (met je bedrijf) of **Privé**, en druk daarna op **Koppelen**.
+3. Druk op **Inloggen bij LinkedIn** en log in via de browser van je Machine. Zodra je bent ingelogd, wordt LinkedIn automatisch gekoppeld.
 
-Op een gehoste Machine kun je ook naar app.themachine.computer/setup gaan. Open **Meer bronnen**, kies LinkedIn en log in wanneer daarom wordt gevraagd. Druk daarna op **Koppelen**. Op je eigen computer doet `assistant connect linkedin` hetzelfde in een terminal.
+Op een gehoste Machine kun je ook naar je installatiepagina op app.themachine.computer/setup gaan: open **Meer bronnen**, kies LinkedIn en log in wanneer daarom wordt gevraagd. Druk daarna op **Koppelen**. Op je eigen computer doet `assistant connect linkedin` hetzelfde in een terminal.
 
-Een tweede LinkedIn-account krijgt een eigen browser. Als LinkedIn je Machine uitlogt, bekijk dan [Uitgelogd bij een site](signed-out.md).
+Een tweede LinkedIn-account krijgt een eigen browser. Als LinkedIn je Machine uitlogt, lees dan [Uitgelogd bij een site](signed-out.md).
 
 ## Als LinkedIn om een code vraagt
 
-De eerste keer dat je Machine inlogt, stuurt LinkedIn vaak een code per e-mail. Typ die in het inlogvenster onder **Code** en druk op **Inloggen**. De pagina blijft staan terwijl je de code invoert.
+De eerste keer dat je Machine inlogt, stuurt LinkedIn vaak een code via e-mail. Typ die in het inlogvenster onder **Code** en druk op **Inloggen**. De pagina blijft open terwijl je de code invoert.
 
-Als LinkedIn teruggaat naar het begin of er na twee minuten niets gebeurt, wacht dan een minuut en druk op **Opnieuw proberen**. Als LinkedIn een robotcontrole weergeeft, rond die dan af in de browser van je Machine.
+Als LinkedIn teruggaat naar het begin of er na twee minuten niets gebeurt, wacht dan een minuut en druk op **Opnieuw proberen**. Als LinkedIn een robotcontrole toont, voltooi die dan in de browser van je Machine.
 
-## De koppeling verwijderen
+## Koppeling verwijderen
 
-- In het dashboard: open **Koppelingen**, kies LinkedIn en ga naar **Details**. Druk daarna op **Ontkoppelen**. Je Machine stopt met lezen. Alles wat al is binnengehaald, blijft staan.
-- Op een gehoste Machine kun je ook op **Verwijderen** drukken naast LinkedIn op je installatiepagina.
+- In het dashboard: open **Koppelingen**, kies LinkedIn, **Details** en daarna **Ontkoppelen**. Je Machine stopt met lezen. Wat hij al heeft binnengehaald, blijft staan.
+- Op een gehoste Machine kun je ook op **Verwijderen** naast LinkedIn op je installatiepagina drukken.
 
-## Uitloggen op LinkedIn
+## Uitloggen bij LinkedIn
 
-Open in LinkedIn Instellingen, Inloggen en beveiliging, Waar je bent ingelogd. Log daar uit bij de sessie van de browser van je Machine.
+Open in LinkedIn Instellingen, Inloggen en beveiliging, Waar je bent ingelogd en log uit bij de sessie van de browser van je Machine.

@@ -37,7 +37,7 @@ Uma aba sem conteúdo fica oculta.
 
 A versão em execução na sua Machine. As atualizações são instaladas automaticamente. Quando uma versão mais recente fica pronta em uma Machine hospedada, **Atualizar agora** instala a atualização na hora. Isso leva alguns minutos e seus dados são mantidos.
 
-No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Instale no seu próprio computador](self-hosted-setup.md).
+No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Use no seu próprio computador](self-hosted-setup.md).
 
 ## Busca por significado
 
