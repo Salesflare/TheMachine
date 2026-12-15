@@ -2,6 +2,25 @@
 
 Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUTING.md)). To look at the dashboard and click through it without a real install, use the sandbox. The look (colors, type, components) is described in [design.md](design.md).
 
+## Continuous integration
+
+- A pull request tests its changes and cancels any older run for that PR. A `merge_group` run tests the combined
+  changes from the queue's base to its proposed head, including the repository checks. It has its own concurrency
+  group. The plan and all Linux shards must pass for `tests (3.12, 24.22.1, 2026.11.2)` to pass. The check name stays
+  fixed when the tool versions change. The Aikido GitHub App reports `Aikido Security: check code` separately.
+- On a push to main, the active run finishes and GitHub keeps just the newest push pending. That run tests all
+  changes since the last full pass, or runs every test if there is no such pass. A merge group does not replace that
+  coverage: it tests from a different base and can select fewer tests. A release still requires a full pass on the
+  exact commit. `scripts/release.py cut --full-run` starts one with `own_runner` when needed.
+- Set the Actions repository variable `CI_PRIORITY_RUNNER` to `["self-hosted","linux","themachine-ci-main"]`
+  after those slots are online. It routes the plan, Linux shards, gate and map job for main and release tag pushes,
+  merge groups and manual `own_runner` runs (including `full-run/*`). Reserved slots carry `themachine-ci-main`
+  instead of `themachine-ci`, so ordinary PR jobs cannot use them. Priority runs can still wait for each other.
+- With `CI_PRIORITY_RUNNER` unset, these runs use `CI_PR_RUNNER` or the shared `themachine-ci` labels as before.
+  Ordinary PRs and the nightly run keep using the shared pool; `contrib/` PRs, weekly tests and ordinary manual tests
+  stay on GitHub's runners. To send both pools to GitHub during an outage, unset `CI_PRIORITY_RUNNER` and set
+  `CI_PR_RUNNER` to `"ubuntu-24.04"` (including the quotes).
+
 ## The sandbox
 
 The sandbox runs the real app and dashboard from your checkout on made-up data, with a stand-in Network. It is meant for people and agents who want to see the interface, try interactions and catch layout problems.
