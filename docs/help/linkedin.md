@@ -59,7 +59,9 @@ On the LinkedIn card in **Connections**, under **LinkedIn sequences**, press **N
 
 Each step is an invite, a connection request with an optional note, or a message. Each goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps. Put `first_name`, `name` or `company` in curly braces to fill them in. Someone with no known value for one is skipped, with the reason in the list.
 
-Press **Approve and turn on**. Changing a text or a step pauses it until you approve again.
+Press **Approve and turn on**. It saves first. If something keeps it from turning on, the window shows what to fix, at the field it's about, and your texts stay saved. A placeholder needs its curly braces: `first_name` without them would go out as that word, so it isn't accepted. Closing the window with unsaved changes asks first.
+
+Changing a text or a step pauses it until you approve again.
 
 Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
 

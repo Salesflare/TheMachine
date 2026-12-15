@@ -81,4 +81,4 @@ class LinkedInSequencesApp:
                     (seq.stop_person if do == 'stop' else seq.remove_person)(db, sid, person)
                 return seq.detail(db, sid, self.linkedin_sequences_connections(db))
         except ValueError as error:
-            raise OwnerError(str(error)) from None
+            raise OwnerError(str(error), field=getattr(error, 'field', None)) from None

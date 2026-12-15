@@ -1,5 +1,5 @@
 // LinkedIn sequences on the LinkedIn card (flag linkedin_sequences): the list, the editor of a "Connect or message,
-// thank on accept" sequence and its people, at 390 and 1440 in both themes. Made-up data only.
+// thank on accept" sequence and its people, at 390 and 1280 in both themes. Made-up data only.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
@@ -39,6 +39,8 @@ const detail={id:2,name:'Partner outreach',area:'work',preset:'connect',steps,ca
   person(3,'Riley Brook','Contoso',{wait:'pace',wait_at:soon(0.3),step:'c3',step_no:3}),
   person(4,'Casey Moor',null,{state:'done'}),
   person(5,'Morgan Vale','Tailspin',{state:'stopped',why:'They wrote back'})]};
+// what the next call of an action answers instead: {status, body, wait} (an error, or one that takes a while)
+const next={},posts=[];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://fixture.invalid').pathname;
  res.setHeader('Content-Type',path==='/'?'text/html':'application/json');
@@ -51,7 +53,11 @@ const server=createServer(async(req,res)=>{
  if(path==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],decisions:[],connectors:[connector],suggestion_counts:{}}));return}
  if(path==='/api/action'){
   let body='';for await(const chunk of req)body+=chunk;
-  const {action}=JSON.parse(body);
+  const {action,args}=JSON.parse(body);posts.push([action,args]);
+  const said=next[action];delete next[action];if(said?.wait)await said.wait;
+  if(said?.error){res.statusCode=400;res.end(JSON.stringify(said));return}
+  if(action==='linkedin_sequence_save'){res.end(JSON.stringify({...detail,...args,approved:false,state:'paused',revision:4}));return}
+  if(action==='linkedin_sequence_approve'){res.end(JSON.stringify({...detail,revision:4}));return}
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({sequences:true}));return}
   if(action==='linkedin_sequences_view'){res.end(JSON.stringify(overview));return}
   if(action==='linkedin_sequence_get'){res.end(JSON.stringify(detail));return}
@@ -65,11 +71,12 @@ const inside=async(page,sel)=>page.evaluate(s=>[...document.querySelectorAll(s)]
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of [[390,844],[1440,900]])for(const colorScheme of ['light','dark']){
+ for(const [width,height] of [[390,844],[1280,800]])for(const colorScheme of ['light','dark']){
   const mobile=width===390,context=await browser.newContext({viewport:{width,height},colorScheme,
    isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce',deviceScaleFactor:Number(process.env.SHOT_SCALE)||1}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   page.on('pageerror',err=>errors.push(err.message));
+  const asked=[];let yes=true;page.on('dialog',d=>{asked.push(d.message());yes?d.accept():d.dismiss()});
   const tag=`${width}-${colorScheme}`,shot=async name=>{if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:join(shots,`${name}-${tag}.png`)})}};
   await page.goto(origin+'/#connections=chat');
   const row=page.locator('[data-conn-open="linkedin"]');
@@ -102,6 +109,7 @@ try{
   await dialog.locator('.lsq-step').nth(1).locator('[data-lsqf="up"]').click();
   assert.deepEqual(await dialog.locator('.lsq-step [name=type]').evaluateAll(es=>es.map(e=>e.value)),['invite','message','message']);
   await dialog.locator('.snooze-heading button').click();
+  assert.deepEqual(asked.splice(0),[text('Close without saving your changes?')]);
   // its people
   await list.locator('[data-lsq="people"][data-id="2"]').click();
   await dialog.locator('#lsq-people').waitFor();await quiet(page);
@@ -111,6 +119,48 @@ try{
   assert.ok(lines[4].includes('They wrote back'),lines[4]);
   assert.ok(await inside(page,'#lsq-people .head-link'),`${tag}: Stop and Remove stay in the dialog`);
   await shot('people');
+  // ---- what is refused shows in the window, and nothing typed is lost
+  const error=dialog.locator('#lsq-error'),approve=dialog.locator('[data-lsqf="approve"]'),close=dialog.locator('.snooze-heading button'),
+   seen=l=>l.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=Math.max(0,d.top)&&r.bottom<=Math.min(innerHeight,d.bottom)&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
+  await dialog.locator('#lsq-people textarea').fill('https://www.linkedin.com/in/avery-stone/');
+  next.linkedin_sequence_people={error:'Paste LinkedIn profile links, one per line.'};
+  await dialog.locator('[data-lsqp="add"]').click();await error.waitFor();
+  assert.ok(await seen(error),`${tag}: a refused Add says so by its button`);
+  assert.equal(await dialog.locator('#lsq-people textarea').inputValue(),'https://www.linkedin.com/in/avery-stone/');
+  await close.click();assert.equal(await dialog.evaluate(d=>d.open),false);
+  assert.deepEqual(asked.splice(0),[text('Close without saving your changes?')]);
+  const edit=async()=>{await list.locator('[data-lsq="edit"][data-id="2"]').click();await dialog.locator('#lsq-form').waitFor()};
+  await edit();
+  const cap=dialog.locator('[name=cap]'),message=dialog.locator('.lsq-step').nth(1).locator('textarea');
+  // a limit above the account's: at its field, in view and focused, with what was typed
+  await cap.fill('40');next.linkedin_sequence_save={error:'The account allows at most 20 a day.',field:'cap'};
+  posts.length=0;await approve.click();await error.waitFor();
+  assert.equal(await error.textContent(),'The account allows at most 20 a day.');assert.equal(await error.getAttribute('role'),'alert');
+  assert.ok(await seen(error)&&await seen(cap),`${tag}: the limit and what is wrong with it are in view`);
+  assert.ok(await cap.evaluate(e=>e===document.activeElement&&e.getAttribute('aria-describedby')==='lsq-error'&&e.getAttribute('aria-invalid')==='true'));
+  assert.equal(await cap.inputValue(),'40');assert.deepEqual(posts.map(p=>p[0]),['linkedin_sequence_save'],'not saved: not approved either');
+  await shot('error-field');
+  await cap.fill('15');assert.equal(await error.count(),0,'typing clears it');
+  // slow, then refused without a field (a busy Machine): the button says so meanwhile, the reason shows by the buttons
+  await message.fill('Hi first_name, good to meet you.');
+  let go;next.linkedin_sequence_save={error:'The Machine is busy. Try again.',wait:new Promise(r=>go=r)};
+  await approve.click();await dialog.getByRole('button',{name:text('Saving…')}).or(approve.filter({hasText:text('Saving…')})).first().waitFor();
+  assert.equal(await approve.textContent(),text('Saving…'));assert.ok(await dialog.locator('#lsq-form').evaluate(f=>f.inert),'no typing that would be lost');
+  await shot('saving');go();await error.waitFor();
+  assert.equal(await approve.textContent(),text('Approve and turn on'));assert.ok(await seen(error)&&await seen(approve),`${tag}: the reason is by the buttons`);
+  await shot('error-buttons');
+  // saved, not turned on: what was saved stays, the reason at the step it is about
+  next.linkedin_sequence_approve={error:'Type {first_name} with the curly braces. Without them, that word goes out as it is.',field:'step:1:text'};
+  asked.length=posts.length=0;await approve.click();await page.waitForFunction(()=>document.querySelector('#lsq-error')?.textContent.startsWith('Saved'));
+  assert.equal(await error.textContent(),'Saved, but not turned on: Type {first_name} with the curly braces. Without them, that word goes out as it is.');
+  assert.deepEqual(posts.map(p=>p[0]).slice(0,2),['linkedin_sequence_save','linkedin_sequence_approve']);
+  assert.equal(await message.inputValue(),'Hi first_name, good to meet you.');assert.ok(await message.evaluate(e=>e===document.activeElement));
+  assert.ok(await seen(error),`${tag}: the reason is in view`);await shot('error-saved');
+  // saved already: it closes without asking. Unsaved typing: the cross and Esc ask, and No keeps the window and the words
+  asked.length=0;await close.click();assert.equal(await dialog.evaluate(d=>d.open),false);assert.deepEqual(asked,[]);
+  await edit();yes=false;await message.fill('Something new.');await close.click();await message.press('Escape');
+  assert.equal(asked.length,2);assert.ok(await dialog.evaluate(d=>d.open));assert.equal(await message.inputValue(),'Something new.');
+  yes=true;await close.click();assert.equal(await dialog.evaluate(d=>d.open),false);
   await context.close();
  }
  assert.deepEqual(errors,[]);

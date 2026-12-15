@@ -54,6 +54,8 @@ CHECK_MINUTES = 30   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
 VARS = ('first_name', 'name', 'company')
+# A placeholder typed without its braces would go out as that word. name and company are words of their own: not told apart.
+BARE = re.compile(r'(?<!\w)(' + '|'.join(v for v in VARS if '_' in v) + r'|personal_line)(?!\w)', re.I)
 LONG = {'first_name': 'Maximiliana', 'name': 'Maximiliana Oppenheimer-Llewellyn', 'company': 'Northwind Consolidated'}
 UNITS = {'minutes': 1, 'hours': 60, 'days': 1440}
 # Account-wide limits (linkedin_limits), conservative by default: LinkedIn is strictest with invites
@@ -201,16 +203,16 @@ def clean_steps(raw, before=()):
     if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
         raise OwnerError('A sequence has 1 to 10 steps.')
     known, out = {s['key'] for s in before}, []
-    for r in raw:
+    for i, r in enumerate(raw):
         if not isinstance(r, dict) or r.get('type') not in ('invite', 'message') or r.get('when', 'always') not in ('always', 'connected', 'not-connected') \
                 or r.get('unit', 'minutes') not in UNITS or r.get('from', 'previous') not in ('previous', 'accept'):
             raise OwnerError('Each step needs a type, a condition and a timing.')
         after = r.get('after', 0)
         if not isinstance(after, int) or isinstance(after, bool) or not 0 <= after <= 999:
-            raise OwnerError('A wait is 0 to 999.')
+            raise OwnerError('A wait is 0 to 999.', field=f'step:{i}:after')
         text = str(r.get('text') or '').strip()
         if len(text) > TEXT_MAX:
-            raise OwnerError('Keep each message under 2000 characters.')
+            raise OwnerError('Keep each message under 2000 characters.', field=f'step:{i}:text')
         key = r.get('key') if r.get('key') in known else None
         out.append(_step_def(r['type'], text, r.get('when', 'always'), after, r.get('unit', 'minutes'), r.get('from', 'previous'), key))
     return out
@@ -223,7 +225,7 @@ def clean_hours(raw):
     try:
         checked = timeutil.work_hours({**(raw if isinstance(raw, dict) else {'days': 'x'}), 'morning': '08:00'})
     except ValueError as error:
-        raise ValueError(str(error)) from None
+        raise OwnerError(str(error), field='day' if 'day' in str(error) else 'start') from None
     return {k: checked[k] for k in ('days', 'start', 'end')}
 
 
@@ -249,14 +251,14 @@ def save(db, sid, changes, at=None, by='owner', check=True):
         if k in changes:
             v = changes[k]
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
-                raise ValueError('A limit is a whole number from 1.')
+                raise OwnerError('A limit is a whole number from 1.', field=k)
             new[k] = v
     if check and ('cap' in changes or 'hourly' in changes):
         top_day, top_hour = allowed(new, lim)
         if new['cap'] > top_day:
-            raise OwnerError(i18n.t('The account allows at most {} a day.', top_day))
+            raise OwnerError(i18n.t('The account allows at most {} a day.', top_day), field='cap')
         if new['hourly'] > top_hour:
-            raise OwnerError(i18n.t('The account allows at most {} an hour.', top_hour))
+            raise OwnerError(i18n.t('The account allows at most {} an hour.', top_hour), field='hourly')
     if new == s:
         return s
     if [_strip(x) for x in new['steps']] != [_strip(x) for x in s['steps']] or new['sources'] != s['sources']:
@@ -300,21 +302,26 @@ def fill(text, person):
 
 
 def problem(s):
-    """Why this sequence's steps can't be approved, or None."""
+    """Why this sequence's steps can't be approved, as an OwnerError with the field it is about, or None."""
     steps = s['steps']
     if not steps:
-        return 'Add a step first.'
+        return OwnerError('Add a step first.')
     for i, x in enumerate(steps):
-        if x['type'] == 'message' and not x['text']:
-            return 'Write every message first.'
-        if any(v not in VARS for v in variables(x['text'])) or '_FN_' in x['text']:  # another tool's placeholder would go out as is
-            return i18n.t('Use only {} in the texts.', ', '.join('{' + v + '}' for v in VARS))
-        if x['type'] == 'invite' and x['text'] and len(fill(x['text'], LONG)[0]) > NOTE_MAX:
-            return 'The invite note is longer than LinkedIn allows (200 characters).'
+        text, at = x['text'], f'step:{i}:'
+        if x['type'] == 'message' and not text:
+            return OwnerError('Write every message first.', field=at + 'text')
+        rest = re.sub('|'.join(r'\{' + v + r'\}' for v in VARS), ' ', text)  # what goes out as it is written
+        bare = BARE.search(rest)
+        if bare and bare[1].lower() in VARS and '{' not in rest and '}' not in rest:
+            return OwnerError(i18n.t('Type {} with the curly braces. Without them, that word goes out as it is.', '{' + bare[1].lower() + '}'), field=at + 'text')
+        if bare or '{' in rest or '}' in rest or '_FN_' in rest:  # another tool's placeholder, or half of one, would go out as is
+            return OwnerError(i18n.t('Use only {} in the texts.', ', '.join('{' + v + '}' for v in VARS)), field=at + 'text')
+        if x['type'] == 'invite' and text and len(fill(text, LONG)[0]) > NOTE_MAX:
+            return OwnerError('The invite note is longer than LinkedIn allows (200 characters).', field=at + 'text')
         if x['type'] == 'invite' and x['when'] == 'connected' or x['type'] == 'message' and x['when'] == 'not-connected':
-            return 'An invite goes only to people not connected, a message only to connections.'
+            return OwnerError('An invite goes only to people not connected, a message only to connections.', field=at + 'when')
         if x['from'] == 'accept' and not any(y['type'] == 'invite' for y in steps[:i]):
-            return 'A step after they accept needs an invite before it.'
+            return OwnerError('A step after they accept needs an invite before it.', field=at + 'from')
     return None
 
 
@@ -326,7 +333,7 @@ def approve(db, sid, revision, at=None, by='owner', account=None):
         raise OwnerError('These texts changed since you looked. Check them again.')
     why = problem(s)
     if why:
-        raise OwnerError(why)
+        raise why
     s.update(approved=s['revision'], state='on', why=None, account=account or s['account'])
     _put(db, s, at or now_iso(), by)
     return approved_hash(s)

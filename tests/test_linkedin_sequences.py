@@ -332,6 +332,32 @@ class Dashboard(Base):
         with self.assertRaises(OwnerError):
             self.app.linkedin_sequences_action('linkedin_sequences_view', {}, owner_dashboard=False)
 
+    def refused(self, action, **args):
+        with self.assertRaises(OwnerError) as said:
+            self.act(action, **args)
+        return str(said.exception), said.exception.field
+
+    def test_a_refusal_names_its_field_and_approve_keeps_what_was_saved(self):
+        self.app.config['linkedin_sequences'] = True
+        s = self.act('linkedin_sequence_create', name='Partners', preset='existing')
+        save = lambda *texts, **more: self.act('linkedin_sequence_save', id=s['id'], steps=[{**x, 'text': t} for x, t in zip(s['steps'], texts)], **more)  # noqa: E731
+        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], cap=51), ('The account allows at most 50 a day.', 'cap'))
+        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], hourly=0)[1], 'hourly')
+        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], hours={'days': [], 'start': '09:00', 'end': '17:00'})[1], 'day')
+        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], steps=[s['steps'][0], {**s['steps'][1], 'after': 1000}])[1], 'step:1:after')
+        for text, said in (('Hi first_name, hello.', 'Type {first_name} with the curly braces'), ('Hi FIRST_NAME.', 'Type {first_name} with the curly braces'),
+                           ('Hi {first_name}. personal_line', 'Use only {first_name}, {name}, {company}'), ('Hi {first_name.', 'Use only {first_name}'),
+                           ('Hi {nickname}.', 'Use only {first_name}'), ('', 'Write every message first.')):
+            with self.subTest(text=text):
+                v = save('Hello.', text)
+                got, field = self.refused('linkedin_sequence_approve', id=s['id'], revision=v['revision'])
+                self.assertIn(said, got)
+                self.assertEqual(field, 'step:1:text')
+                now = self.act('linkedin_sequence_get', id=s['id'])
+                self.assertEqual((now['steps'][1]['text'], now['state']), (text, 'off'))  # saved, not turned on
+        v = save('Hi {first_name}, the name of the company.', 'https://example.com/my_first_names')  # words of their own
+        self.assertEqual(self.act('linkedin_sequence_approve', id=s['id'], revision=v['revision'])['state'], 'on')
+
     def test_a_connected_ai_lists_and_adds_by_name_only_where_allowed(self):
         self.app.config['linkedin_sequences'] = True
         self.assertIn('add_to_linkedin_sequence', ai_access.flags_on(self.app.config))

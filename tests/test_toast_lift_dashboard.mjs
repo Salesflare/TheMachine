@@ -71,6 +71,13 @@ try{
   if(phone){assert.equal(Math.round(d.width),width,'full width');assert.ok(Math.abs(d.bottom-844)<2,'at the bottom')}
   else assert.ok(d.width<width-100,'desktop: a centered dialog');
   if(shots)await page.screenshot({path:`${shots}/send-sheet-${width}.png`});
+  // Over an open window the toast is on top of it, not behind it; once that closes, at its usual place again
+  await page.evaluate(()=>toast('That draft changed.',true));await shown(page);
+  const over=await page.evaluate(()=>{const t=document.querySelector('#toast'),r=t.getBoundingClientRect();return {open:t.matches(':popover-open'),top:r.top,mid:(r.left+r.right)/2,width:innerWidth}});
+  assert.ok(over.open&&over.top>=0&&over.top<40&&Math.abs(over.mid-over.width/2)<10,`${width}: the toast shows over the dialog ${JSON.stringify(over)}`);
+  if(shots)await page.screenshot({path:`${shots}/toast-dialog-${width}.png`});
+  await page.evaluate(()=>{document.querySelector('#send-dialog').close();toast('Saved.')});await shown(page);
+  assert.ok(await page.evaluate(()=>{const t=document.querySelector('#toast');return !t.popover&&t.getBoundingClientRect().top>innerHeight/2}),`${width}: and at the bottom without one`);
   await context.close();
  }
  assert.deepEqual(errors,[]);
