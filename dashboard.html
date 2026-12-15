@@ -104,6 +104,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/calendar-view.css*/
 /*@include dashboard/routines-page.css*/
 /*@include dashboard/inbox-view.css*/
+/*@include dashboard/inbox-views.css*/
 /*@include dashboard/inbox-actions.css*/
 /*@include dashboard/inbox-swipe.css*/
 /*@include dashboard/inbox-split.css*/
@@ -157,10 +158,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <aside class="app-side" id="app-side" aria-label="The Machine"><header><div class="brand"><img class="avatar refresh-tap" role="button" tabindex="0" title="Refresh" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="68" height="68"><div><h1>The Machine</h1
 ><p id="tagline">A few useful things to do next.</p></div
 ><button type="button" class="side-toggle" id="side-toggle" aria-label="Collapse the sidebar" title="Collapse the sidebar" aria-expanded="true" aria-controls="app-side"><svg class="ic-panel" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg><svg class="ic-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="head-side"
-><button type="button" class="head-link settings-link update-ready" id="update-ready" data-update-ready hidden title="Load the new version" aria-label="Update ready, load the new version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4"/></svg><span class="lbl">Update ready</span></button
-><a class="head-link settings-link" id="open-browser" hidden target="_blank" rel="noopener" title="The Machine’s browser" aria-label="Browser"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg><span class="lbl">Browser</span></a
-><button type="button" class="head-link settings-link" id="open-help" aria-label="Help" title="Help" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/><circle cx="12" cy="16.9" r=".4" fill="currentColor"/></svg><span class="lbl">Help</span></button
-><button type="button" class="head-link settings-link" id="open-settings" aria-label="Settings" title="Settings" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" class="teeth"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.4"/></svg><span class="lbl">Settings</span></button
+<!--@include dashboard/shell-head-links.html-->
 ><small class="live mono refresh-tap" id="live" role="button" tabindex="0" title="Refresh"
 ><span id="updated">Connecting…</span></small></div></header
 <!--@include dashboard/shell-sidebar.html-->
@@ -344,6 +342,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/routines-more.js*/
 /*@include dashboard/inbox-view.js*/
 /*@include dashboard/inbox-actions.js*/
+/*@include dashboard/inbox-views.js*/
 /*@include dashboard/inbox-save.js*/
 /*@include dashboard/inbox-swipe.js*/
 /*@include dashboard/inbox-split.js*/

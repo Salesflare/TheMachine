@@ -1,12 +1,18 @@
 # The Machine for Claude
 
-The Machine is an open source personal assistant that follows your mail, chats and calendar, keeps track of your to-dos, promises and people, and prepares work for you to approve. This plugin connects Claude to your own Machine, and gives Claude skills that say when and how to use it.
+The Machine is an open source personal assistant that follows your mail, chats and calendar, keeps track of your to-dos, promises and people, and prepares work for you to approve. This plugin connects Claude to your own Machine, with skills that put it to work. What you teach one AI, your others know too: your rules, facts about you and how you write live in your Machine, where you can read and change them. One finds what you promised, what others owe you and who waits for your reply, and checks what is already settled. Another briefs you on anyone before you meet or call them from your own history together, one sets up what you keep asking for so it starts by itself, after a try on your past messages, and one catches you up after time away: what still needs you and what changed, without what others settled. Two more go through a to-do list that fills itself, one to-do at a time with its reply ready, and answer from a CRM nobody has to fill in. The last turns a meeting's notes into what was decided and who does what, with your part as to-dos.
 
 ## What you can ask
 
 - "What's on my list today?" or "Is there anything I should decide?"
-- "What did I promise people, and who still owes me something?"
-- "Who is this person, and what is open between us?"
+- "What did I promise people that I haven't done yet?"
+- "Did the accountant ever send those documents, or do I need to chase them?"
+- "What needs me today? Let's go through it."
+- "Who's who at Greenline Markets, and where do we stand with them?"
+- "I was off for a week. What did I miss?"
+- "What did we agree in this morning's meeting, and who does what?"
+- "Brief me on my 3 o'clock." or "Who is this person who just emailed me, and have we talked before?"
+- "Run this skill whenever an invoice comes in, and try it on last week's messages first."
 - "Draft a reply the way I'd write it." The draft waits in The Machine until you send it.
 
 ## What's in it

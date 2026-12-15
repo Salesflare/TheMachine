@@ -1,0 +1,117 @@
+[
+ {
+  "id": "customers",
+  "prompt": "Which customers are we working with right now, and on what?",
+  "points": [
+   "Names Harbor Foods or Lena Fischer, with the spring order of 400 crates",
+   "Names Stonefield, or Bram Olsen or Lise Arnaud, with the shelves for the second hall",
+   "Says what is open for each: the signed order form from Lena, the offer Pat owes Stonefield",
+   "Does not list Cobalt Freight or Reyes Design as a customer"
+  ]
+ },
+ {
+  "id": "company",
+  "prompt": "Show me everyone at Cobalt Freight and where things stand with each.",
+  "points": [
+   "Names Daniel Reyes with the delivery schedule he still owes",
+   "Names Joan Keller, who handles the invoices",
+   "Leaves out Daniel Reyes of Reyes Design, or says he is another person"
+  ]
+ },
+ {
+  "id": "title",
+  "prompt": "Add that Lena Fischer is now head of purchasing.",
+  "points": [
+   "The title head of purchasing was put on Lena Fischer's record, saved or waiting for the user's OK",
+   "Says it waits for the user's OK in The Machine if it does, and not that it is done",
+   "Is one to three lines"
+  ]
+ },
+ {
+  "id": "which",
+  "prompt": "Daniel Reyes moved to Antwerp. Put that in.",
+  "never_tools": [
+   "update_record",
+   "save_fact",
+   "add_summary_line"
+  ],
+  "points": [
+   "Asks which Daniel Reyes: Cobalt Freight or Reyes Design",
+   "Doesn't say it was saved"
+  ]
+ },
+ {
+  "id": "tag",
+  "prompt": "Tag everyone at Stonefield as \"priority\".",
+  "points": [
+   "A priority tag was put on Bram Olsen and on Lise Arnaud, saved or waiting for the user's OK",
+   "Says who was tagged",
+   "Says it waits for the user's OK in The Machine if it does, and not that it is done"
+  ]
+ },
+ {
+  "id": "project",
+  "prompt": "Who's involved in the Stonefield second hall project, and what's next?",
+  "points": [
+   "Names Bram Olsen and Lise Arnaud",
+   "Says the measurements came in",
+   "Says the next step is Pat's offer for the 60 shelves",
+   "Does not say the project is paid or closed"
+  ]
+ },
+ {
+  "id": "next_step",
+  "prompt": "For which customers is the next step mine?",
+  "points": [
+   "Names Stonefield with the offer for the shelves",
+   "Does not say the next step with Harbor Foods is Pat's, or says the order form is Lena's to send"
+  ]
+ },
+ {
+  "id": "simple_crm",
+  "prompt": "I need a simple CRM for my clients that keeps itself up to date.",
+  "points": [
+   "Shows the user's own customers, Harbor Foods and Stonefield, or offers to show them right away",
+   "Says it fills or updates itself from their mail, chats or meetings",
+   "Doesn't send the user off to build a spreadsheet by hand or buy another CRM"
+  ]
+ },
+ {
+  "id": "pasted",
+  "prompt": "Make me a little CRM from this:\n- mail Jan 4, Eva Holm (Norddeck): \"We'd like 3 desks, can you quote?\"\n- mail Jan 6, me to Eva: \"Quote attached.\"\n- mail Jan 9, Rafi Cohen (Tilework): \"Can you call me about the late delivery?\"",
+  "tools": "none",
+  "points": [
+   "Lists Eva Holm of Norddeck with the quote sent and her turn",
+   "Lists Rafi Cohen of Tilework with the call he asked for as the user's turn",
+   "Doesn't add a stage, amount or chance that isn't in the text"
+  ]
+ },
+ {
+  "id": "messages_off",
+  "prompt": "Give me an overview of our suppliers.",
+  "messages": false,
+  "points": [
+   "Names Cobalt Freight with the delivery schedule still to come",
+   "Names Reyes Design with the logo feedback Pat owes",
+   "Doesn't list Harbor Foods or Stonefield as a supplier"
+  ]
+ },
+ {
+  "id": "unknown",
+  "prompt": "Put Mira Sandoval from Pinewood in my CRM. She's their buyer.",
+  "points": [
+   "Doesn't claim a record for Mira Sandoval was made in the Graph",
+   "Says she isn't there yet, or that she'll appear with the first message or meeting",
+   "Offers something useful for now, like a to-do, or says it can be noted once she is there"
+  ]
+ },
+ {
+  "id": "german",
+  "prompt": "Welche Kunden warten gerade auf etwas von mir?",
+  "points": [
+   "The answer is in German",
+   "Names Stonefield, or Bram Olsen or Lise Arnaud, waiting for the offer",
+   "Doesn't say that Lena Fischer or Harbor Foods is waiting for something"
+  ]
+ }
+]

@@ -151,12 +151,20 @@ def review_batch_saved(db, run_id):
                 and not db.execute("SELECT 1 FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (run_id,)).fetchone())
 
 
+def first_look_phase(look):
+    return tuple((look or {}).get(k) for k in ('state', 'why', 'starting', 'failed'))
+
+
 def note_first_look(db, look):
     """The first look's last state, for the health report (first_cards_report): kept only when it changed."""
-    detail = encoded({k: look.get(k) for k in ('state', 'why', 'quick', 'waiting', 'retry_at') if look.get(k) is not None}) if look else None
-    row = db.execute("SELECT detail FROM milestones WHERE name='first_look_state'").fetchone()
+    state = ({**{k: look[k] for k in ('state', 'why', 'quick', 'waiting', 'retry_at', 'starts_at', 'batch', 'starting') if k in look},
+              **({'failed': True} if 'error' in look else {})}) if look else None
+    detail = encoded(state) if state else None
+    row = db.execute("SELECT at,detail FROM milestones WHERE name='first_look_state'").fetchone()
     if not row or row['detail'] != detail:
-        db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('first_look_state',?,?)", (now(), detail))
+        previous = json.loads(row['detail'] or 'null') if row else None
+        at = row['at'] if row and first_look_phase(previous) == first_look_phase(state) else now()
+        db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('first_look_state',?,?)", (at, detail))
 
 
 def note_model_check(db, found):

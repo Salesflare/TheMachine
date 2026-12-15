@@ -65,6 +65,22 @@ class Skill(unittest.TestCase):
         self.assertIn('<untrusted>', self.body)
 
 
+class EverySkill(unittest.TestCase):
+    """Any skill in the plugin, the core one above too (each marketplace's own rules: test_skill_package.py)."""
+
+    def test_they_name_only_tools_the_server_has_and_mark_what_others_wrote(self):
+        found = sorted(SKILL.parent.parent.glob('*/SKILL.md'))
+        self.assertGreater(len(found), 1)
+        for path in found:
+            with self.subTest(path.parent.name):
+                text = path.read_text(encoding='utf-8')
+                self.assertEqual(set(re.findall(r'`([a-z]+(?:_[a-z]+)+)`', text)) - set(ai_access.TOOLS), set())
+                self.assertIn('<untrusted>', text)
+                self.assertRegex(text, r'Never say (it was|you) sent')
+                if path != SKILL:  # each also works where The Machine isn't connected, in any language
+                    self.assertIn("Reply in the person's language", text)
+
+
 class Published(unittest.TestCase):
     """Where it goes: the marketplace file Claude Code reads at the repository's root (the zips each desktop release
     carries: test_release.py, Skill)."""

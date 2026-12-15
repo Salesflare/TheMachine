@@ -10,8 +10,11 @@ use std::{collections::BTreeMap, fs, io, path::{Path, PathBuf}};
 #[serde(default)]
 pub struct Saved {
     pub machine: Option<String>,
-    /// A hosted Machine's session cookie, from the account's app sign-in. Empty for a self-hosted one.
+    /// A hosted Machine's session cookie, from the account's app sign-in, or that of a Machine on this computer
+    /// (here.rs). Empty for a self-hosted one at its own address.
     pub cookie: Option<String>,
+    /// The person signed out: a Machine on this computer is not signed in to by itself at the next start (here.rs).
+    pub signed_out: bool,
     pub monitor: Option<String>,
     pub places: BTreeMap<String, Corner>,
     /// It was told once where a hidden robot is.

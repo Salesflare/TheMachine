@@ -4,6 +4,7 @@ their timing constants and step names. Moved out of assistant.App as is. A mixin
 import collections
 import datetime as dt
 import json
+import math
 import re
 import sqlite3
 import threading
@@ -30,7 +31,6 @@ from machine.app.first_look import (
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
     FIRST_LOOK_RETRY_SECONDS,
-    FIRST_LOOK_SETTLE_SECONDS,
     QUICK_LOOK_HOURS,
     QUICK_LOOK_SIGNALS,
     review_max_wait,
@@ -54,7 +54,7 @@ from machine.store import ahead_budget, review_backoff, review_pause, review_spl
 from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
-from machine.store.first_look import FIRST_ACTIONS, first_action, first_useful, first_value
+from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_phase, first_useful, first_value
 from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
@@ -84,38 +84,84 @@ REVIEW_PROBE_SECONDS = 120  # the same for a review: old enough to be past the G
 RESTART_RECOVERY_SECONDS = 180
 
 
-FIRST_LOOK_SIGNAL_SECONDS = 12  # about how long a first look takes per signal, for "first cards in about N min"
+# About how long a first look's batch and the waits before it take, for "First to-dos in about N min."
+# Live measurement (2026-12-15): 20 messages took 30 s and 40 took 34 s (~1 s a signal, ~30 s a batch).
+FIRST_LOOK_SIGNAL_SECONDS = 1
+FIRST_LOOK_BATCH_SECONDS = 30
+FIRST_LOOK_CHECK_SECONDS, FIRST_LOOK_GATEWAY_SECONDS = 45, 60
+REGULAR_FIRST_SIGNAL_SECONDS = 12
 
 
-def first_eta_minutes(run=None, look=None, queue=None, current=None):
-    """About how many minutes until the first to-dos, for the setup page (first_cards_report) and the empty state
-    (App.review_live), so both say the same. run {planned, done}: a first review running now. look: the first look's
-    state (App.first_look). queue (App.review_queue): the first regular review. None when nothing is on its way.
-    A running review's time counts down from its start (run started_at): its done count only moves when a batch saves,
-    so without it the quick look said "about 4 min" all through its one batch (2026-11-09)"""
+def first_batch_seconds(db):
+    """Average seconds this Machine's last five finished review batches took, or None before one saved a batch."""
+    times = []
+    for started, finished in db.execute(
+        "SELECT r.started_at, r.finished_at FROM review_runs r "
+        "WHERE r.finished_at IS NOT NULL AND EXISTS (SELECT 1 FROM analyses a WHERE a.owner_run=r.run_id "
+        "AND a.status='complete' AND a.items NOT IN ('', '[]')) ORDER BY r.started_at DESC LIMIT 5"
+    ):
+        try:
+            seconds = (dt.datetime.fromisoformat(finished) - dt.datetime.fromisoformat(started)).total_seconds()
+        except (TypeError, ValueError):
+            continue
+        if seconds > 0:
+            times.append(min(seconds, 1800))
+    return round(sum(times) / len(times)) if times else None
+
+
+def _iso_seconds(value, current):
+    """Seconds from `current` to ISO timestamp `value` (negative when past), or None when missing or invalid."""
+    try:
+        return (dt.datetime.fromisoformat(value) - current).total_seconds() if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+def first_eta_minutes(run=None, look=None, queue=None, current=None, batch_seconds=None, *, db=None):
+    """About how many minutes until the first to-dos, for the setup page (first_cards_report), get_started and the
+    empty state (App.review_live), so all three say the same. Uses `batch_seconds` (this Machine's finished batches,
+    first_batch_seconds) once any exist, else the quick look's size at a realistic batch time, plus the real waits.
+    Counts down from `started_at`, `retry_at` and `starts_at`, and never jumps up when a run starts."""
     current = current or dt.datetime.fromisoformat(now())
+    if db is not None and (look or run and not run.get('regular')):
+        batch_seconds = first_batch_seconds(db)
+    batch_time = lambda count: batch_seconds if batch_seconds and batch_seconds > 0 else max(FIRST_LOOK_BATCH_SECONDS, count * FIRST_LOOK_SIGNAL_SECONDS)
     if run:
-        left = max((run.get('planned') or 0) - (run.get('done') or 0), 1) * FIRST_LOOK_SIGNAL_SECONDS
-        try:
-            left -= max(0, int((current - dt.datetime.fromisoformat(run['started_at'])).total_seconds())) if run.get('started_at') else 0
-        except (TypeError, ValueError):
-            pass
-        return max(1, -(-left // 60))
+        planned = max(0, run.get('planned') or 0)
+        done = min(max(0, run.get('done') or 0), planned)
+        delta = _iso_seconds(run.get('started_at'), current)
+        if run.get('regular'):
+            return max(1, math.ceil((max(planned - done, 1) * REGULAR_FIRST_SIGNAL_SECONDS + min(0, delta or 0)) / 60))
+        total = batch_time(planned or QUICK_LOOK_SIGNALS)
+        left = total * max(planned - done, 1) / planned if planned and done else total
+        if delta is not None:
+            left = min(left, total - max(0.0, -delta))
+        return max(1, math.ceil(left / 60))
     if look:
-        if not (look.get('state') == 'due' or look.get('why') in ('mail', 'settling', 'retry')):
+        if 'error' in look or look.get('failed'):
             return None
-        eta = 1 + -(-(look.get('waiting') or QUICK_LOOK_SIGNALS) * FIRST_LOOK_SIGNAL_SECONDS // 60)
-        if look.get('why') == 'settling':
-            eta += FIRST_LOOK_SETTLE_SECONDS // 60
-        if look.get('retry_at'):
-            eta += max(0, int((dt.datetime.fromisoformat(look['retry_at']) - current).total_seconds() // 60))
-        return eta
+        why = look.get('why')
+        if look.get('state') == 'due':
+            wait = REVIEW_TICK_SECONDS
+        elif why == 'model' and look.get('starting'):
+            wait = FIRST_LOOK_GATEWAY_SECONDS + FIRST_LOOK_CHECK_SECONDS
+        elif why in ('model_check', 'mail'):
+            wait = FIRST_LOOK_CHECK_SECONDS
+        elif why == 'settling':
+            wait = max(0, _iso_seconds(look.get('starts_at'), current) or 0)
+        elif why == 'retry':
+            wait = max(0, _iso_seconds(look.get('retry_at'), current) or 0)
+        else:
+            return None
+        if db is not None and why not in ('settling', 'retry'):
+            note = db.execute("SELECT at,detail FROM milestones WHERE name='first_look_state'").fetchone()
+            if note and first_look_phase(json.loads(note[1] or 'null')) == first_look_phase(look):
+                wait = max(0, wait + min(0, _iso_seconds(note[0], current) or 0))
+        size = look.get('batch') or min(look.get('waiting') or QUICK_LOOK_SIGNALS, QUICK_LOOK_SIGNALS)
+        return max(1, math.ceil((wait + batch_time(size)) / 60))
     if queue and queue.get('first') and queue.get('planned'):
-        try:
-            wait = max(0, int((dt.datetime.fromisoformat(queue['starts_at']) - current).total_seconds())) if queue.get('starts_at') else 0
-        except (TypeError, ValueError):
-            wait = 0
-        return max(1, -(-(wait + queue['planned'] * FIRST_LOOK_SIGNAL_SECONDS) // 60))
+        wait = max(0.0, _iso_seconds(queue.get('starts_at'), current) or 0)
+        return max(1, math.ceil((wait + queue['planned'] * REGULAR_FIRST_SIGNAL_SECONDS) / 60))
     return None
 
 
@@ -366,10 +412,11 @@ def first_cards_report(db, accounts=(), current=None):
         out['sources'].append({'service': str(account.get('service', 'gmail'))[:40], 'first_page_at': page and page[0], 'first_import_at': done and done[0]})
     # The first look: with reviews off, the auto previews; with reviews on, the quick first review and the regular
     # reviews up to the first that finished well (all from when this was recorded on)
-    looks = rows("SELECT run_id,status,started_at,finished_at,error,window_hours,planned FROM review_runs WHERE preview=1 AND auto=1 "
-                 "OR (preview=0 AND window_hours IS NOT NULL) ORDER BY started_at")
+    columns = 'run_id,status,started_at,finished_at,error,window_hours,planned,preview,promising'
+    looks = rows(f"SELECT {columns} FROM review_runs WHERE preview=1 AND auto=1 "
+                 "OR window_hours IS NOT NULL OR promising=1 ORDER BY started_at")
     regular = []
-    for run in rows('SELECT run_id,status,started_at,finished_at,error,window_hours,planned FROM review_runs WHERE preview=0 AND window_hours IS NULL '
+    for run in rows(f'SELECT {columns} FROM review_runs WHERE preview=0 AND window_hours IS NULL AND promising=0 '
                     'AND started_at>=? ORDER BY started_at', (since,)):
         regular.append(run)
         if run[1] == 'ok':
@@ -414,10 +461,13 @@ def first_cards_report(db, accounts=(), current=None):
     if active:
         done = sum(len(json.loads(items)) for (items,) in rows("SELECT items FROM analyses WHERE owner_run=? AND status='complete'", (active[0],)))
         out['look'] = {'state': 'running', 'quick': bool(active[5]), 'done': done, 'planned': active[6] or 0}
-        eta = first_eta_minutes({'planned': active[6] or 0, 'done': done, 'started_at': active[2]}, None, None, current)
-    elif state:
+        if not out['cards']:
+            eta = first_eta_minutes({'planned': active[6] or 0, 'done': done, 'started_at': active[2],
+                                     'regular': not (active[5] or active[7] or active[8])}, current=current, db=db)
+    elif state and not marks.get('first_dig_done'):
         out['look'] = {k: state.get(k) for k in ('state', 'why', 'quick', 'waiting', 'retry_at')}
-        eta = first_eta_minutes(None, state, None, current)
+        if not out['cards']:
+            eta = first_eta_minutes(look=state, current=current, db=db)
     if eta and not out['cards']:
         out['eta_minutes'] = eta
     return out
@@ -469,10 +519,12 @@ class ReviewApp:
         enabled = settings.get('enabled')
         if enabled:  # reviews just turned on: the first look's cards that want a draft get one
             self.store.prepare_first_look(ahead_budget.cap(self.ahead_per_day()[0]))  # as for a kind with no history yet
-            # The reviews take over from the first look: its last state from before ("due") would stay in the health
-            # report for good, with "first to-dos in about N min" that never come (first_cards_report)
+            # Keep the first look's waiting state up to date for the setup page until its first run starts or it ends;
+            # drop 'sources' so an empty inbox never leaves a stale pending state in first_cards_report.
             with self.store.connect() as db:
-                self.store.note_first_look(db, None)
+                if not db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone():
+                    look = self.first_look(db, wait=False)
+                    self.store.note_first_look(db, None if (look or {}).get('why') == 'sources' else look)
         if not enabled:
             # Reviews off: only a preview runs (and is monitored) here: the owner's, or the first look
             # The Machine starts by itself once a model and a source are there.
@@ -1018,7 +1070,8 @@ class ReviewApp:
             # Before the first to-do ever: about when the first ones come (first_eta_minutes), for the empty state
             eta = None if newest[0] else first_eta_minutes(
                 {'planned': runs[0].get('planned') or runs[0].get('claimed_count') or 0, 'done': runs[0].get('done_count') or 0,
-                 'started_at': runs[0].get('started_at')} if runs else None, look, queue)
+                 'started_at': runs[0]['started_at'],
+                 'regular': not (runs[0]['window_hours'] or runs[0]['preview'] or runs[0]['promising'])} if runs else None, look, queue, db=db)
             return {'runs': runs, 'queue': queue, 'first_look': look, 'first_dig': self.first_dig_live(db),
                     'cards': {'count': newest[0], 'newest': newest[1]}, 'ai_connecting': ai_connecting(self.config), 'first_eta': eta}
 

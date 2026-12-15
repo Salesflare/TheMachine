@@ -125,7 +125,7 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
     Machine's health report uses): its provider has a sign-in or key, and any provider in use without one is only a
     fallback's. None when that can't be read. Cached a short while; a not-ready answer for less long.
 
-    wait=False never runs the command on the caller's thread (a request answering the status poll: one `openclaw`
+    wait=None only reads the cache. wait=False never runs the command on the caller's thread (a request answering the status poll: one `openclaw`
     process takes 20 s or more on a busy Machine): the last reading, even an expired one, or None before the first,
     while one background thread reads it again. That read is background work: it skips while another `openclaw`
     command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again."""
@@ -137,6 +137,8 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
         return hit[1]
     if wait:
         return _read_model_ready(model, config, run)
+    if wait is None:
+        return hit[1] if hit else None
     with _model_lock:
         start = model not in _model_reading
         _model_reading.add(model)
@@ -284,15 +286,16 @@ def _provider_model(config, ref):
 
 def has_model(config=None, wait=True, answered=None, unknown=True):
     """Whether OpenClaw has a main model to review with that can run (model_ready). When that can't be read,
-    a main model set in its config is taken as one (`unknown`). wait=False: a turn the owner waits on never waits for
-    `models status` too (model_ready's last reading). answered: the app's database; then also that the main model
+    a main model set in its config is taken as one (`unknown`; None returns None so callers tell unread apart from
+    signed out in one call). wait=False uses the last reading and refreshes it in the background; wait=None only
+    reads the cache. answered: the app's database; then also that the main model
     answered its real check (model_check.py), or another model the first look can fall back to did, unless the main
     model's key was refused (model_check.key_refused): only the owner fixes that, so the first look waits and says so
     (a new owner's first look once went on and kept failing, with nothing saying the key was bad)."""
     model = main_model()
     ready = model_ready(config, wait=wait) if model else False
     if ready is False or (ready is None and not unknown):
-        return False
+        return None if ready is None and unknown is None else False
     if answered is None:
         return True
     import model_check

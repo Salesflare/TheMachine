@@ -150,6 +150,7 @@ LAZY = {
     'rtmore': ('routines-more.css', 'routines-more.js'),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
+    'ibviews': ('inbox-views.css', 'inbox-views.js'),  # the Inbox's row of views and its ⋯ menu, loaded with 'ibactions' (lazyPeer)
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget
     'ibswipe': ('inbox-swipe.css', 'inbox-swipe.js'),  # a finger's swipe on an Inbox row, loaded by inboxView
     'messages': ('events-list.css', 'events-list.js'),  # the separate Messages results page
@@ -220,7 +221,8 @@ LAZY_WITH = {
     'clearrun': ('clearlive', 'keys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive and keys are in
     'clearlive': ('clearrun',),  # only openClearRun loads it
     'keys': ('clearrun', 'clearlive', 'snooze'),  # each runs only in its own open dialog, once that part is in
-    'inbox': ('ibactions', 'receiptart'),  # the Inbox needs both the controls and the read receipt marks
+    'inbox': ('ibactions', 'ibviews', 'receiptart'),  # the Inbox needs the controls, its views and the read receipt marks
+    'ibviews': ('inbox',),
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),

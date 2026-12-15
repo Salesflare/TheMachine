@@ -32,6 +32,7 @@ mod files;
 mod front;
 mod given;
 mod hangs;
+mod here;
 mod imessage;
 #[cfg(not(target_os = "macos"))]
 mod keys;
@@ -124,6 +125,8 @@ pub struct Shared {
     problem: Mutex<Option<String>>,
     /// How many looks in a row got no answer (machine::quiet).
     missed: AtomicU64,
+    /// A Machine on this computer was asked for a new session since it last answered (here_again).
+    renewed: AtomicBool,
     /// What is in For you, and whether some of it is new since the person last looked (seen.rs).
     now: Mutex<seen::Seen>,
     /// The Machine whose dashboard has a page for one to-do, once that is known, and the one that is open (card.rs).
@@ -244,6 +247,13 @@ fn look(app: &AppHandle) -> Result<(), String> {
     let since = std::time::Instant::now();
     trace!("look: asks the Machine");
     let found = ask_status(app, &shared, &machine);
+    let (machine, found) = match found {
+        Err(error) if error == "notowner" && here::is(&machine.url) => here_again(app, &shared, machine, error),
+        found => (machine, found),
+    };
+    if found.is_ok() {
+        shared.renewed.store(false, Ordering::Relaxed);
+    }
     trace!("look: answered after {} ms, {}", since.elapsed().as_millis(), found.as_ref().err().map_or("ok", |e| e.as_str()));
     if shared.machine().is_none_or(|m| m.url != machine.url) {
         return Ok(()); // signed out meanwhile
@@ -588,6 +598,7 @@ fn chosen(app: &AppHandle, id: &str) {
             {
                 let mut saved = shared.saved.lock().unwrap();
                 (saved.machine, saved.cookie, saved.seen) = (None, None, None);
+                saved.signed_out = true;
             }
             shared.save();
             exit::again();
@@ -631,6 +642,8 @@ fn open(app: &AppHandle) {
 #[derive(Serialize)]
 struct BoxState {
     machine: Option<String>,
+    /// It runs on this same computer (here.rs), so its menu names it without an address.
+    here: bool,
     problem: Option<String>,
     waiting: Waiting,
     menu: bool,
@@ -652,8 +665,10 @@ fn box_state(shared: State<Shared>) -> BoxState {
     let speaks = shared.saved.lock().unwrap().speak;
     let wanted = shared.wanted.lock().unwrap().clone();
     trace!("box state: machine {}, problem {problem:?}, {} to-dos", shared.machine().is_some(), waiting.todos.len());
+    let machine = shared.machine().map(|m| m.url);
     BoxState {
-        machine: shared.machine().map(|m| m.url),
+        here: machine.as_deref().is_some_and(here::is),
+        machine,
         problem,
         waiting,
         menu: shared.menu.swap(false, Ordering::Relaxed),
@@ -758,6 +773,12 @@ fn box_close(app: AppHandle) {
 }
 
 fn signed_in(app: &AppHandle, machine: Machine) -> Result<(), String> {
+    signed_in_when(app, machine, |_| true)
+}
+
+/// `when`: asked of what is saved at the moment it is written. A sign-in nobody pressed (here_at_start) never lands on
+/// one the person made meanwhile.
+fn signed_in_when(app: &AppHandle, machine: Machine, when: impl Fn(&Saved) -> bool) -> Result<(), String> {
     match machine.check() {
         Err(off) if off == machine::OFF && machine.cookie.is_some() => {} // the account signed it in: kept until it is on
         checked => checked?,
@@ -765,7 +786,11 @@ fn signed_in(app: &AppHandle, machine: Machine) -> Result<(), String> {
     let shared = app.state::<Shared>();
     {
         let mut saved = shared.saved.lock().unwrap();
+        if !when(&saved) {
+            return Err("signin".into());
+        }
         (saved.machine, saved.cookie, saved.seen) = (Some(machine.url), machine.cookie, None);
+        saved.signed_out = false;
     }
     shared.save();
     exit::again();
@@ -782,8 +807,53 @@ fn signed_in(app: &AppHandle, machine: Machine) -> Result<(), String> {
 /// A self-hosted Machine's own address.
 #[tauri::command]
 async fn connect(app: AppHandle, address: String) -> Result<(), String> {
+    if here::typed(&address) {
+        return away(move || signed_in(&app, here::enter()?)).await;
+    }
     let url = address::parse(&address).ok_or("address")?;
     away(move || signed_in(&app, Machine { url, cookie: None })).await
+}
+
+/// Nobody is signed in and nobody signed out: a Machine on this same computer is signed in to by itself (here.rs).
+fn here_at_start(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    if shared.machine().is_some() || shared.saved.lock().unwrap().signed_out {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Ok(machine) = here::enter() else { return };
+        if signed_in_when(&app, machine, |saved| saved.machine.is_none() && !saved.signed_out).is_ok() {
+            let _ = app.emit_to("box", "signin", None::<String>);
+            let _ = app.emit_to(dash::LABEL, "signin", None::<String>);
+            later(&app, says_so);
+        }
+    });
+}
+
+/// A Machine on this computer no longer takes the app's session (30 days without it, or `assistant open --sign-out`):
+/// a new one, once until it answers again, and the look again. Being this person on this computer is what lets it in.
+/// It is only kept for the sign-in it was asked for: the person may have signed out or in elsewhere meanwhile.
+fn here_again(app: &AppHandle, shared: &Shared, machine: Machine, error: String) -> (Machine, Result<(Value, Value), String>) {
+    if shared.renewed.swap(true, Ordering::Relaxed) {
+        return (machine, Err(error));
+    }
+    match here::enter() {
+        Ok(new) if new.url == machine.url => {
+            {
+                let mut saved = shared.saved.lock().unwrap();
+                if saved.machine.as_deref() != Some(machine.url.as_str()) || saved.cookie != machine.cookie {
+                    return (machine, Err(error));
+                }
+                saved.cookie = new.cookie.clone();
+            }
+            shared.save();
+            later(app, dash::signed_in);
+            let found = ask_status(app, shared, &new);
+            (new, found)
+        }
+        _ => (machine, Err(error)),
+    }
 }
 
 /// The account's sign-in, in the person's browser. The scheme it may come back on is registered only while it runs.
@@ -1193,7 +1263,8 @@ fn debug(app: &AppHandle) {
 fn way_out(app: &AppHandle) {
     let (asks, told) = (app.clone(), app.clone());
     let on = !app.state::<Shared>().saved.lock().unwrap().no_exit;
-    exit::start(on, move || asks.state::<Shared>().machine(), move || {
+    // Not for a Machine on this same computer (here.rs): its browser is here already
+    exit::start(on, move || asks.state::<Shared>().machine().filter(|m| !here::is(&m.url)), move || {
         let shared = told.state::<Shared>();
         let url = shared.machine().map(|m| m.url).filter(|_| exit::offered());
         let kept = url.is_some_and(|url| {
@@ -1387,6 +1458,7 @@ fn main() {
                 looker: Mutex::default(),
                 problem: Mutex::default(),
                 missed: AtomicU64::new(0),
+                renewed: AtomicBool::new(false),
                 now: Mutex::default(),
                 compact: Mutex::default(),
                 card: Mutex::default(),
@@ -1468,6 +1540,7 @@ fn main() {
             } else if app.state::<Shared>().machine().is_none() {
                 open(app.handle()); // it says what it is, and signs in
             }
+            here_at_start(app.handle());
             watch(app.handle().clone());
             way_out(app.handle());
             #[cfg(not(feature = "store"))]

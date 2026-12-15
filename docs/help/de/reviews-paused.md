@@ -1,50 +1,50 @@
 ---
 title: Keine neue Aufgabe
 area: troubleshooting
-summary: Prüfungen sind deaktiviert, warten oder wurden wegen des Nutzungslimits deines Modells angehalten. So erkennst du den Grund und kannst handeln.
+summary: Prüfungen sind deaktiviert, warten oder wurden wegen des Nutzungslimits deines Modells angehalten. So erkennst du den Grund und weißt, was du tun kannst.
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, model_budget.py, machine/app/ahead_hold.py
 order: 3
-translated: d8a15909ab8164e8
+translated: 8278a00d7cf9890a
 ---
-Aufgaben entstehen durch Prüfungen: Deine Machine prüft, was in den letzten ungefähr 15 Minuten eingegangen ist.
+Aufgaben entstehen durch Prüfungen: Deine Machine prüft, was in den letzten etwa 15 Minuten eingegangen ist.
 
-## Gerade angemeldet
+## Gerade erst angemeldet
 
-Auf einer neuen gehosteten Machine starten die Prüfungen automatisch, sobald deine KI und deine Mail verbunden sind. Während deine Machine deine Mails liest, steht bei „Aufgaben“: „Deine Mails werden gelesen. Die ersten Aufgaben kommen in wenigen Minuten.“ Sobald klar ist, wie viel es zu lesen gibt, steht dort ungefähr, wie lange es dauert: „Die ersten Aufgaben kommen in etwa 10 Min.“ Fehlt ein Schritt, nennt **Braucht dich** den nächsten Schritt, zum Beispiel **Mail verbinden**, und verlinkt ihn.
+Auf einer neuen gehosteten Machine starten die Prüfungen automatisch, sobald deine KI und deine Mail verbunden sind. Unter „Aufgaben“ siehst du beim ersten Durchlauf einen Fortschrittsbalken. Eine Anzahl wird erst angezeigt, wenn das Lesen beginnt. Sobald die Dauer feststeht, siehst du eine ungefähre Zeitangabe, zum Beispiel: „Die ersten Aufgaben in etwa 2 Min.“ Fehlt noch ein Schritt, steht unter „**Braucht dich**“, was zu tun ist, zum Beispiel „**Mail verbinden**“, mit einem Link zu diesem Schritt.
 
-Während des Lesens zeigt „Aufgaben“, wie weit die Machine ist („20 von 132 Nachrichten gelesen. Die nächsten 40 werden gelesen …“), einige der Personen und Organisationen, auf die sie gestoßen ist, und deine erste Aufgabe, sobald sie da ist. Die Zahl gibt an, wie viele Nachrichten bereits gelesen wurden. Der Balken bewegt sich weiter, während die nächsten Nachrichten gelesen werden. Die Namen stammen aus deinen eigenen Mails und sind nur für dich sichtbar.
+Während des Lesens zeigt „Aufgaben“, wie weit die Prüfung ist („20 von 132 Nachrichten gelesen. Die nächsten 40 werden gelesen …“), einige Personen und Organisationen, auf die deine Machine gestoßen ist, und deine erste Aufgabe, sobald sie gefunden wurde. Die Zahl gibt an, wie viele Nachrichten sie vollständig gelesen hat. Der Balken bewegt sich weiter, während sie die nächsten Nachrichten liest. Die Namen stammen aus deinen Mails und sind nur für dich sichtbar.
 
-Wenn die erste Prüfung nichts für dich findet, steht dort, was gelesen wurde, und es werden nächste Schritte vorgeschlagen. Zum Beispiel kannst du einen Dienst verbinden, von dem du oft Mails erhältst, oder fragen, was sich diese Woche geändert hat.
+Wenn beim ersten Durchlauf nichts für dich dabei ist, steht dort, was gelesen wurde, und du bekommst nächste Schritte vorgeschlagen. Du kannst zum Beispiel einen Dienst verbinden, von dem du oft Mails bekommst, oder fragen, was sich diese Woche geändert hat.
 
 ## Prüfungen sind deaktiviert
 
-Oben bei „Aufgaben“ steht: „Prüfungen sind deaktiviert. Deshalb kommen noch keine Aufgaben.“ Auf einer gehosteten Machine kannst du **Prüfungen einschalten**. Auf deinem eigenen Computer führst du `./install.sh --activate` aus.
+Oben unter „Aufgaben“ steht: „Prüfungen sind deaktiviert. Es kommen daher noch keine Aufgaben an.“ Auf einer gehosteten Machine kannst du „**Prüfungen einschalten**“ auswählen. Auf deinem eigenen Computer führst du `./install.sh --activate` aus.
 
-## Nutzungslimit deines Modells
+## Das Nutzungslimit deines Modells
 
-Damit genug Kapazität für deine eigenen Chats bleibt, pausieren die Prüfungen bei ungefähr 65 % des 5-Stunden-Limits und 90 % des Wochenlimits deines KI-Tarifs. Mit einem Backup-Modell in einem anderen Tarif müssen die Prüfungen nicht warten. Weitere Informationen findest du unter [Modell](model.md).
+Damit genug Spielraum für deine eigenen Chats bleibt, pausieren die Prüfungen bei etwa 65 % des 5-Stunden-Limits und bei 90 % des Wochenlimits deines KI-Tarifs. Wenn du ein Ersatzmodell mit einem anderen Tarif hast, müssen die Prüfungen nicht warten. Mehr dazu unter [Modell](model.md).
 
-Während die Prüfungen warten, steht oben im Dashboard, bis wann sie warten, zum Beispiel: „Prüfungen warten bis 07:15, damit dein ChatGPT-Wochenkontingent reicht.“ **Jetzt prüfen** startet trotzdem eine Prüfung. Unter **Einstellungen**, **Modell** siehst du deine Limits.
+Während die Prüfungen warten, steht oben im Dashboard, bis wann, zum Beispiel: „Prüfungen warten bis 07:15, damit dein ChatGPT-Wochenlimit geschont wird.“ „**Jetzt prüfen**“ startet trotzdem eine Prüfung. Unter „**Einstellungen**“ > „**Modell**“ siehst du deine Limits.
 
-Es geht nichts verloren: Sobald es wieder möglich ist, werden die eingegangenen Nachrichten geprüft. Nach einer längeren Wartezeit kommen zuerst die neuesten Nachrichten von Personen dran. Ein Teil jeder Prüfung arbeitet außerdem die ältesten Nachrichten ab.
+Es geht nichts verloren: Sobald es möglich ist, werden die eingegangenen Nachrichten geprüft. Nach einer längeren Wartezeit werden zuerst die neuesten Nachrichten von Personen geprüft. Bei jeder Prüfung wird außerdem ein Teil der ältesten Nachrichten bearbeitet.
 
-Bis alles aufgeholt ist, kommen neue Aufgaben ohne Entwurf. So wird dein Kontingent zuerst für deine Nachrichten genutzt. Die Entwürfe kommen später, dringende Aufgaben warten nicht darauf. Drücke **Ausführen**, um jetzt einen Entwurf zu erhalten.
+Bis alles aufgeholt ist, kommen neue Aufgaben zunächst ohne Entwurf an, damit dein Kontingent zuerst für deine Nachrichten genutzt wird. Die Entwürfe folgen später. Dringende Aufgaben warten nicht darauf. Wähle „**Ausführen**“, um sofort einen Entwurf zu erhalten.
 
 ## Nachts
 
-Von 00:00 bis 06:30 pausieren die Prüfungen und neue Nachrichten warten. Um 06:30 werden sie zusammen geprüft, bevor deine morgendliche Zusammenfassung kommt. Unter **Prüfungen** steht: „Nachts pausiert. Wird um 06:30 nachgeholt.“ Nutze die App, schreibe im Chat oder tippe auf eine Aufgabe. Dann laufen die Prüfungen wieder, bis du eine Stunde lang nicht aktiv warst. **Jetzt prüfen** startet sofort eine Prüfung.
+Von 00:00 bis 06:30 pausieren die Prüfungen und neue Nachrichten warten. Um 06:30 werden sie gemeinsam geprüft, bevor deine morgendliche Zusammenfassung erstellt wird. Unter „**Prüfungen**“ steht: „Nachts pausiert. Aufholen ab 06:30.“ Nutze die App, schreib im Chat oder tippe auf eine Aufgabe, damit die Prüfungen wieder starten. Sie laufen weiter, bis du eine Stunde lang nicht aktiv warst. „**Jetzt prüfen**“ startet sofort eine Prüfung.
 
 ## Ein Durchlauf ist fehlgeschlagen
 
-Unter **Verbindungen**, **Prüfungen** zeigt **Letzte Durchläufe** alle Durchläufe an. Ein fehlgeschlagener Durchlauf wird automatisch erneut gestartet. Wenn deine KI nicht mehr antwortet, zum Beispiel weil deine Anmeldung abgelaufen ist, melde dich wieder unter **Einstellungen**, **Modell** an. Die Prüfungen starten dann sofort wieder.
+Unter „**Verbindungen**“ > „**Prüfungen**“ > „**Letzte Durchläufe**“ siehst du jeden Durchlauf. Fehlgeschlagene Durchläufe werden automatisch erneut gestartet. Wenn deine KI nicht mehr antwortet, zum Beispiel weil deine Anmeldung abgelaufen ist, melde dich wieder unter „**Einstellungen**“ > „**Modell**“ an. Die Prüfungen starten direkt danach wieder.
 
-Bei einem Durchlauf, der wegen des Nutzungslimits deines KI-Tarifs angehalten wurde, steht **Das Nutzungslimit deines KI-Tarifs wurde erreicht.** und wann das Limit zurückgesetzt wird. Das ist eine Pause, kein Fehler. Die Nachrichten warten und werden nach dem Zurücksetzen geprüft. Es wird nichts an [Fehlerberichte](error-reports.md) gesendet.
+Wenn ein Durchlauf wegen des Nutzungslimits deines KI-Tarifs angehalten wurde, steht dort **„Das KI-Nutzungslimit wurde erreicht.“** sowie, wann das Limit wieder aufgehoben wird. Das ist eine Pause, kein Fehler. Die Nachrichten warten und werden nach der Zurücksetzung geprüft. Es wird nichts an die [Fehlerberichte](error-reports.md) gesendet.
 
 ## Beiseitegelegt
 
-Wenn eine Prüfung eine Nachricht zweimal zurückstellt, wird sie beiseitegelegt. Unter **Verbindungen**, **Prüfungen** siehst du, wie viele es sind. Unter **Beiseitegelegt** findest du diese Nachrichten.
+Wenn eine Prüfung eine Nachricht zweimal zurückstellt, wird sie beiseitegelegt. Unter „**Verbindungen**“ > „**Prüfungen**“ siehst du, wie viele es sind. Unter „**Beiseitegelegt**“ findest du diese Nachrichten.
 
-Eine Nachricht, die jeden Durchlauf fehlschlagen lässt, obwohl deine KI funktioniert, wird ebenfalls beiseitegelegt, damit die übrigen Nachrichten geprüft werden.
+Eine Nachricht, wegen der jede Prüfung fehlschlägt, obwohl deine KI funktioniert, wird genauso beiseitegelegt. So können die übrigen Nachrichten geprüft werden.
 
-Eine Nachricht von jemandem, der dir schreibt, den du kennst oder der Kunde ist, wird etwa 3 Tage nach Eingang noch einmal geprüft. Dabei wird eine Aufgabe erstellt oder die Nachricht geschlossen. Was du verworfen oder zurückgestellt hast, bleibt so.
+Bei einer Nachricht von einer Person, die dir schreibt, die du kennst oder die Kundin oder Kunde ist, wird etwa 3 Tage nach Eingang noch einmal geprüft. Dabei wird entweder eine Aufgabe erstellt oder die Nachricht geschlossen. Was du verworfen oder zurückgestellt hast, bleibt so.
