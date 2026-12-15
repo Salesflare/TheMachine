@@ -23,10 +23,8 @@ if(!lead&&!named.plain(text).trim())return proposal;
 const lines=2,rows=named.plain(text).split('\n').reduce((n,l)=>n+(l.trim()?Math.ceil(l.length/30):.6),0);
 if(closed(s)||rows<=lines)return html`<div class="body" translate="no">${body}</div>${proposal}`;const open=expandedBodies.has(s.id),shared=section!=='Chat'&&cardDrafted(s);
 return html`<div class="body${open?'':html` clamp`}" style="--lines:${lines}" data-clamp="${s.id}" translate="no">${body}</div>${shared?'':html`<button type="button" class="more" data-more="${s.id}" aria-expanded="${open}">${open?'Show less':'Show more'}</button>`}${proposal}`}
-// For you says once whether a reply is on its way or prepared work is waiting for approval.
-function sectionNote(key,items){if(key!=='foryou')return '';
- const note=items.some(snoozeChecks)?t('Sending your reply…'):items.some(s=>s?.status==='prepared'&&!s.needs_owner&&!snoozeNeedsAttention(s))?t('Nothing goes out until you approve it.'):'';
- return note?html`<p class="section-note">${note}</p>`:''}
+// For you says when a reply of the owner's is on its way
+const sectionNote=(key,items)=>key==='foryou'&&items.some(snoozeChecks)?html`<p class="section-note">${t('Sending your reply…')}</p>`:'';
 // A ready to-do with a draft to read: its summary and the first 3 lines of the draft, then one Show more for the rest
 // Under 600px, as innerWidth<600 (scrollbar included) without reading innerWidth, which lays the page out again
 // when anything changed since: once per to-do while the list is drawn

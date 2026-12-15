@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Prepared or Needs you: a to-do says Prepared only with a draft or result to approve. One whose run ended needing the
 // owner, with nothing ready (needs_owner in its view, machine/cards.py), says Needs you in amber, with what it needs on
-// its status line (no "Needs you:" again), and the list's "Nothing goes out until you approve it." note leaves it out.
+// its status line (no "Needs you:" again).
 // A Prepared one's line beside its draft is plain: amber and "Needs you" belong to Needs you ones. Work that can't be used
 // before they answer (needs_first true) is a Needs you one too: the question as its line, Answer in front, what it made
 // still on it; work that can go as it is (false) says what is ready before its question, Send in front. With only a holding
@@ -64,7 +64,6 @@ try{
   assert.equal(await page.locator(sel('r')+' .status-line').textContent(),'Check the draft and send it.');
   assert.equal(await page.locator(sel('r')+' .status-line.outcome').count(),0,'a plain line, not amber');
   assert.doesNotMatch(await page.locator(sel('r')).textContent(),/Needs you/);
-  assert.equal(await page.locator('#section-foryou .section-note').count(),1,'one ready draft: the approve note shows');
   // It can't be used before they answer: the question is the line, Answer leads, what it made stays a tap away
   const lead=c=>page.locator(sel(c)+' .actions .primary').allTextContents();
   for(const c of ['f','e','b']){
@@ -100,10 +99,9 @@ try{
   assert.equal(await page.evaluate(id=>crKind(state.suggestions.find(s=>s.id===id)),'c'.repeat(16)),'send');
   if(shots)for(const scheme of ['light','dark']){await page.emulateMedia({colorScheme:scheme});await page.evaluate(async()=>{for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));await Promise.all(document.getAnimations().map(x=>x.finished))});await page.screenshot({path:`${shots}/needs-you-${width}-${scheme}.png`});for(const c of ['f','b','c','d','h'])await page.locator(sel(c)).screenshot({path:`${shots}/todo-${c}-${width}-${scheme}.png`})}
   await page.emulateMedia({colorScheme:'light'});
-  // Only a Needs you one left: nothing to approve, so no approve note
+  // Only a Needs you one left
   ready=false;await page.evaluate(()=>refresh());await page.locator(sel('r')).waitFor({state:'detached'});
   assert.equal(await page.locator(sel('r')).count(),0);
-  assert.equal(await page.locator('#section-foryou .section-note').count(),0,'nothing ready: no approve note');
   await context.close();
  }
  assert.deepEqual(errors,[]);

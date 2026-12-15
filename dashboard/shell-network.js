@@ -231,8 +231,8 @@ function netText(){const n=outbox.items.length;
  return [head,waits].filter(Boolean).join(' ')}
 // A restart is a wait of seconds (it tries again by itself): no Try now, and a calm working dot, not the warning one
 const netRetry=()=>!netRestarting||!netOut;
-const netNodes=()=>[make('span',{class:'offline-text'},netText()),...(TS_GET&&netTs()?[make('a',{class:'link',href:TS_GET,target:'_blank',rel:'noopener','data-ts-open':''},t('Open Tailscale'))]:[]),
- ...(netRetry()?[make('button',{type:'button',class:'link','data-net-retry':''},t('Try now'))]:[])];
+const netNodes=()=>[make('span',{class:'offline-text'},netText()),...(TS_GET&&netTs()?[make('a',{class:'head-link',href:TS_GET,target:'_blank',rel:'noopener','data-ts-open':''},t('Open Tailscale'))]:[]),
+ ...(netRetry()?[make('button',{type:'button',class:'head-link','data-net-retry':''},t('Try now'))]:[])];
 const netHtml=()=>new SafeHTML(netNodes().map(n=>n.outerHTML).join(''));  // the chat's first draw
 // The same bar sits in an open chat too (#chat-offline, above the message box): the chat covers the page's own
 function netPaint(){slowPaint();const show=netShown(),html=show?netText()+'|'+(netRetry()?t('Try now'):'')+netTs():'';for(const n of [$('#live'),$('#stale-note')])n?.classList.toggle('working',netOut&&netRestarting||slowShown);$('#stale-note')?.classList.toggle('covered',show);

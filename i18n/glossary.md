@@ -97,7 +97,7 @@ Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, Th
 | Work Fleet | Werk-Fleet | Fleet Travail, Fleets Travail | Work Fleet | Fleet de trabajo, Fleets de trabajo | Fleet di lavoro | Fleet de Trabalho, Fleets de Trabalho | 工作Fleet | Work Fleet | 업무 Fleet | рабочий Fleet, рабочего Fleet, рабочем Fleet, рабочему Fleet, рабочим Fleet, рабочие Fleet, рабочих Fleet |
 | Family Fleet | Familie-Fleet | Fleet Famille, Fleets Famille | Family Fleet | Fleet familiar, Fleets familiares | Fleet di famiglia | Fleet da Família, Fleets da Família | 家庭Fleet | 家族Fleet | 가족 Fleet | семейный Fleet, семейного Fleet, семейном Fleet, семейному Fleet, семейным Fleet, семейные Fleet, семейных Fleet |
 | team Graph | Team-Graph | Graph d’équipe, Graph de l’équipe | Team Graph | Graph del equipo | Graph del team | Graph da equipe | Team Graph | チームのGraph | 팀 Graph | Graph команды |
-| no new to-dos | geen nieuwe to-do's | aucune nouvelle tâche | keine neue Aufgabe | sin tareas nuevas | niente attività nuove | nenhuma tarefa nova | 没有新的待办 | 新しいToDoはありません | 새 할 일 없음 | нет новых задач |
+| no new to-dos | geen nieuwe to-do's | aucune nouvelle tâche | keine neue Aufgabe | sin tareas nuevas | niente attività nuove | nenhuma tarefa nova | 没有新的待办 | 新しいToDoなし | 새 할 일 없음 | нет новых задач |
 
 ## Exceptions
 

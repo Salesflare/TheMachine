@@ -120,14 +120,21 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **Sub-tabs** (Fleet, Graph, Learning, Connections): a row of round pills under the tabs, the current one tinted, with a count
   (orange when something needs you). It scrolls and fades like the tabs on a phone. Each pane is drawn at once and
   shown one at a time; the choice is kept, and links open one (`#graph=roles`). On the Graph the address follows the pane.
-- **Section heads**: the serif heading and its count as a small pill on one line, a one-line explainer below. On
-  To-dos the head keeps three sizes: the section title in the serif at 26 with its count the same size, faint; body
-  15 (notices, the robot's line); one meta size for everything else (the check's status line, on its own line under
-  the robot's with Check now beside the robot; counters, the Checked line, the time line, buttons, counts): 13.5 on a computer, 12 on a phone. Every word starts on the cards' text edge, glyphs (tick,
-  chevrons, the robot) sit in the gutter on the cards' outer edge. Spacing: 8 within a group, 24 between groups, 12
-  from a head to its first card. Everything that can show above the first card follows it: banners and notices
-  (their dot in the gutter, text at 15), the setup guide, first look, milestone and recurring-offer cards (card
-  styling, text on the same edge, only these three sizes inside).
+- **Section heads**: the serif heading and its count as a small pill on one line, a one-line explainer below.
+- **To-dos' head**: every fact once. One block, the robot and its line (serif 17, as large as the section titles, in the
+  softer text color; a phone has the robot in its top bar instead) and under it one line of facts at the meta size
+  (13.5 on a computer, 12 on a phone): the counters and, last, the check. The check's place always holds one short
+  thing: "Checked 10:03", which opens what it read with Check now, the robot's busy line, what a press found, or a
+  failed or late check with Check now. The line is 20px high and never wraps: counters that don't fit leave from the
+  end, so nothing below moves as the text changes. The robot hangs out to the left, centered on both lines.
+- **To-dos' sections** (For you, Just done, the folds) are one family: serif 17, 56px rows with a hairline between, the
+  chevron in the gutter, the count on the cards' right edge, For you's button with its time before it.
+- **Above the first to-do** everything keeps one left edge, the cards' text edge, with dots, ticks and chevrons in the
+  gutter, and only these sizes: 17 for titles, 15 for body, the meta size for the rest. Spacing: 8 within a group, 24
+  between groups. This holds for banners and notices, the setup guide, first look, milestone and offer cards too.
+- **Notices over the to-dos** (limits, Fixed, Needs you, offline) share one box: 15px text, 10px above and below, the large
+  radius. The dot belongs to the first line, as far from the edge as from the words. What a notice offers sits at the
+  right while the words keep 16em beside it, else under them on their left edge. A command to run is a field with Copy.
 - **Cards**: surface, 1px line, 14px radius; a slim tone mark at the top left for urgency; title in sans 600;
   body in secondary text; actions left to right, one primary.
 - **Buttons**: primary (mint fill), secondary (lifted fill and hairline), quiet (text; on hover a rounded soft tint with room around the text, its negative margin keeping the layout still). Links styled as buttons match the others: no underline, same height, centered.
