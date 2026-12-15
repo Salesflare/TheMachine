@@ -706,6 +706,16 @@ def official(redirect_uri):
     return kind if kind in OFFICIAL_KINDS else None
 
 
+def host_kind(db, connection):
+    """Which AI a connection is, as its app pages need to know (ai_apps.Host): 'claude' or 'chatgpt' when its client
+    sends the owner back there (label: verified), else 'other'. A key has no client: 'other'."""
+    found = client(db, connection.get('client_id')) if connection and connection.get('client_id') else None
+    if not found or not found['redirect_uris']:
+        return 'other'
+    name, verified, _ = label(found, found['redirect_uris'][0])
+    return {'Claude': 'claude', 'ChatGPT': 'chatgpt'}.get(name, 'other') if verified else 'other'
+
+
 def label(found, redirect_uri):
     """(name to show, verified, where it sends back): a known AI by its redirect, else the name it gave, unverified.
     Through the official app: Claude or ChatGPT as the account checked them, else the name given, unverified."""
@@ -1472,8 +1482,9 @@ def flags_on(config):
         bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else config.get(flag) is True))
 
 
-def tool_list(learnings=False, flags=frozenset()):
-    """learnings: the ai_learnings flag is on, so LEARNING_TOOLS are listed too. flags: the FLAGGED tools turned on."""
+def tool_list(learnings=False, flags=frozenset(), resources=()):
+    """learnings: the ai_learnings flag is on, so LEARNING_TOOLS are listed too. flags: the FLAGGED tools turned on.
+    resources: the resource providers this connection has (handle): a tool one of them draws gets its _meta."""
     out = []
     for name, (level, description, schema) in TOOLS.items():
         if (name in LEARNING_TOOLS and not learnings) or (name in FLAGGED and name not in flags):
@@ -1487,7 +1498,62 @@ def tool_list(learnings=False, flags=frozenset()):
         out.append({'name': name, 'title': TITLES[name], 'description': description + marked + needs, 'inputSchema': schema,
                     'annotations': {'title': TITLES[name], 'readOnlyHint': read, 'destructiveHint': name in CHANGES, 'idempotentHint': read or name in IDEMPOTENT,
                                     'openWorldHint': False}})
+        meta = tool_meta(resources, name)
+        if meta:
+            out[-1]['_meta'] = meta
     return out
+
+
+# ------------------------------------------------------------------ resources (MCP resources/list and resources/read)
+# What a connection can read besides tools and prompts: each provider owns one URI scheme (ai_apps.Host: ui://, the
+# apps a host draws tool results with; skills over MCP plugs in skill:// the same way). A provider has
+#   scheme                          the URI scheme it answers, without ://
+#   resources() -> [resource]       what resources/list shows of it
+#   read(uri) -> [content] | None   resources/read's contents for one of its URIs, None for one it doesn't have
+# and may have
+#   tool_meta(name) -> dict | None              a tool's _meta in tools/list (an app's link to the tool it draws)
+#   result_meta(connection, name, result)       extra _meta on that tool's result, never what the AI needs to know
+# With no provider (the flags that bring them are off) the server says nothing of resources, as before they existed.
+RESOURCE_METHODS = ('resources/list', 'resources/read', 'resources/templates/list')
+NOT_FOUND = -32002  # MCP: resource not found
+
+
+def tool_meta(resources, name):
+    meta = {}
+    for provider in resources or ():
+        found = getattr(provider, 'tool_meta', None) and provider.tool_meta(name)
+        if found:
+            meta.update(found)
+    return meta
+
+
+def result_meta(resources, connection, name, result):
+    meta = {}
+    for provider in resources or ():
+        found = getattr(provider, 'result_meta', None) and provider.result_meta(connection, name, result)
+        if found:
+            meta.update(found)
+    return meta
+
+
+def _resources(ident, connection, why, method, params, limiter, resources):
+    """resources/* for a signed-in connection: refused when it is off or expired, or over its rate. A read is no
+    Activity line: what a provider serves here is the same for every owner (an app's page), never their data."""
+    if why:
+        return _error(ident, -32000, refusal(why))
+    if not limiter.allow(connection['id']):
+        return _error(ident, -32000, refusal('rate'))
+    if method == 'resources/templates/list':
+        return _ok(ident, {'resourceTemplates': []})
+    if method == 'resources/list':
+        return _ok(ident, {'resources': [r for provider in resources for r in provider.resources()]})
+    uri = params.get('uri')
+    scheme = uri.split('://', 1)[0] if isinstance(uri, str) and '://' in uri else None
+    provider = next((p for p in resources if p.scheme == scheme), None)
+    contents = provider.read(uri) if provider else None
+    if not contents:
+        return _error(ident, NOT_FOUND, 'Resource not found')
+    return _ok(ident, {'contents': contents})
 
 
 def refusal(why, level=None):
@@ -1516,18 +1582,19 @@ def refusal(why, level=None):
     return where
 
 
-def handle(db_open, message, connection, why, answer, limiter, brief=None, events=None, flags=frozenset()):
+def handle(db_open, message, connection, why, answer, limiter, brief=None, events=None, flags=frozenset(), resources=()):
     """One JSON-RPC message from a signed-in connection (why: None, 'off' or 'expired'), its reply out (None for a
     notification). answer(connection, tool, args, again) -> (result, summary) does the tool's work; again: the to-do the
     same add made a moment ago, whose result it gives once more. brief(connection) -> text: the ai_learnings flag is on,
     so initialize's instructions end with the brief and LEARNING_TOOLS are there; None: off. events: the transport for
     MCP Events' callbacks (ai_events.Transport), so initialize says events and the events/* methods answer. flags:
-    the FLAGGED tools this Machine turned on (flags_on); the others are unknown.
+    the FLAGGED tools this Machine turned on (flags_on); the others are unknown. resources: the resource providers
+    this connection has (see RESOURCE_METHODS); none, and initialize says nothing of resources.
     Both eras on one endpoint: a request naming MCP 2.0 in its _meta (era) gets server/discover, and every other method
     answers exactly as after initialize, its result marked complete and signed with the server's name."""
     version = era(message)
     if version is None:
-        return _handle(db_open, message, connection, why, answer, limiter, brief, events, flags)
+        return _handle(db_open, message, connection, why, answer, limiter, brief, events, flags, resources)
     ident, method = message.get('id'), message.get('method')
     if ident is None:
         return None
@@ -1536,10 +1603,10 @@ def handle(db_open, message, connection, why, answer, limiter, brief=None, event
         refused['error']['data'] = {'supported': [*MODERN, *PROTOCOLS], 'requested': version[:40]}
         return refused
     if method == 'server/discover':
-        reply = _ok(ident, {'supportedVersions': list(MODERN), 'capabilities': _capabilities(events),
+        reply = _ok(ident, {'supportedVersions': list(MODERN), 'capabilities': _capabilities(events, resources),
                             'instructions': _instructions(connection, why, brief, flags)})
     else:
-        reply = _handle(db_open, message, connection, why, answer, limiter, brief, events, flags)
+        reply = _handle(db_open, message, connection, why, answer, limiter, brief, events, flags, resources)
     if reply and isinstance(reply.get('result'), dict):
         result = reply['result']
         reply['result'] = {'resultType': 'complete', **result, '_meta': {**result.get('_meta', {}), META_SERVER: SERVER}}
@@ -1614,8 +1681,9 @@ def _decoded(value):
     return value
 
 
-def _capabilities(events):
-    return {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, **({'events': {}} if events else {})}
+def _capabilities(events, resources=()):
+    return {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, **({'resources': {'listChanged': False}} if resources else {}),
+            **({'events': {}} if events else {})}
 
 
 def _instructions(connection, why, brief, flags=frozenset()):
@@ -1627,7 +1695,7 @@ def _instructions(connection, why, brief, flags=frozenset()):
     return text + ('\n\n' + said if said else '')
 
 
-def _handle(db_open, message, connection, why, answer, limiter, brief, events, flags=frozenset()):
+def _handle(db_open, message, connection, why, answer, limiter, brief, events, flags=frozenset(), resources=()):
     if not isinstance(message, dict) or message.get('jsonrpc') != '2.0':
         return _error(None, -32600, 'Invalid request')
     method, ident, params = message.get('method'), message.get('id'), message.get('params')
@@ -1637,17 +1705,19 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
     if method == 'initialize':
         asked = params.get('protocolVersion')
         return _ok(ident, {'protocolVersion': asked if asked in PROTOCOLS else PROTOCOLS[0],
-                           'capabilities': _capabilities(events), 'serverInfo': dict(SERVER),
+                           'capabilities': _capabilities(events, resources), 'serverInfo': dict(SERVER),
                            'instructions': _instructions(connection, why, brief, flags)})
     if method == 'ping':
         return _ok(ident, {})
     if method == 'tools/list':
-        return _ok(ident, {'tools': tool_list(learnings=bool(brief), flags=flags)})
+        return _ok(ident, {'tools': tool_list(learnings=bool(brief), flags=flags, resources=resources)})
     if method in ('prompts/list', 'prompts/get'):
         blocked = _admit(db_open, ident, connection['id'], method, why, limiter, prompt=True)
         return blocked or _prompts(db_open, ident, connection, method, params, answer)
     if events and method in EVENT_METHODS:
         return _events(db_open, ident, connection, why, method, params, limiter, events)
+    if resources and method in RESOURCE_METHODS:
+        return _resources(ident, connection, why, method, params, limiter, resources)
     if method != 'tools/call':
         return _error(ident, -32601, 'Method not found')
     name = params.get('name')
@@ -1665,7 +1735,7 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
         _activity(db_open, connection['id'], name, 'error', wrong)
         return _tool_error(ident, wrong)
     with ADDING if name in ADDS else contextlib.nullcontext():  # a retry waits for the first try, then finds what it made
-        return _call(db_open, ident, connection, name, args, answer)
+        return _call(db_open, ident, connection, name, args, answer, resources)
 
 
 def _activity(db_open, cid, name, outcome, detail='', *, touch=True, **extra):
@@ -1752,7 +1822,7 @@ ADDING = threading.Lock()
 ERROR_CHARS = 1000  # of a call's error, to the AI; its line in Activity keeps 200
 
 
-def _call(db_open, ident, connection, name, args, answer):
+def _call(db_open, ident, connection, name, args, answer, resources=()):
     """One admitted tools/call whose arguments fit, its reply out."""
     again, refused, key = None, None, args_key(args) if name in ADDS else None
     if TOOLS[name][0] == 'draft':
@@ -1788,6 +1858,10 @@ def _call(db_open, ident, connection, name, args, answer):
     reply = {'content': [{'type': 'text', 'text': json.dumps(result, ensure_ascii=False)}], 'isError': False}
     if isinstance(result, dict):
         reply['structuredContent'] = result
+        # what only an app's page uses (its words, its buttons): content and structuredContent stay whole without it
+        meta = result_meta(resources, connection, name, result)
+        if meta:
+            reply['_meta'] = meta
     return _ok(ident, reply)
 
 

@@ -486,6 +486,37 @@ never wakes it.
 
 **Kept.** Secrets and queued bodies are sealed at rest (`message_seal.DERIVED`); sent and failed rows go after 7 days.
 
+## Apps
+
+The Machine's own cards drawn inside Claude and ChatGPT, with the open MCP Apps standard (`io.modelcontextprotocol/ui`,
+spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, off unless true:** with it off,
+`initialize`, `tools/list` and every result are exactly as before and `resources/*` are unknown methods.
+
+- **Resources.** With the flag on, `initialize` (and `server/discover`) say `resources: {listChanged: false}`, and
+  `resources/list`, `resources/read` and `resources/templates/list` answer. They go by URI scheme to the connection's
+  providers (`ai_access.RESOURCE_METHODS`): `ui://` is the apps', and skills over MCP plug in `skill://` the same way. A
+  read is refused when the connection is off or expired, counts toward its 120 calls a minute, and is no Activity line:
+  an app's page is the same for every owner, never their data.
+- **Pages.** Each app is one self-contained HTML page (`text/html;profile=mcp-app`), assembled from `apps/` and the
+  dashboard's own parts (its design tokens as they are), the way `dashboard_parts.py` assembles the dashboard: inline
+  styles and one inline script, no outside URL, no fetch, no token. Its URI carries a hash of the page
+  (`ui://the-machine/todos.<hash>.html`), so a host that keeps the page sees a release as a new one. Each page has a size
+  budget in `dashboard/budgets.json` (`apps`), at most 40 KB.
+- **The link.** A tool whose result an app draws gets `_meta.ui.resourceUri` in `tools/list`, plus ChatGPT's alias
+  `openai/outputTemplate`, `openai/widgetAccessible` and its two short status lines. The page's `_meta.ui` asks for a
+  border and names no domains in its CSP (the standard's default: nothing loads). Its frame's domain is the AI's: for
+  Claude the first 32 hex characters of the SHA-256 of the address the AI used, then `.claudemcpcontent.com`; for
+  ChatGPT `https://themachine.computer`, with the dashboard as its only redirect domain; none for any other AI.
+- **Results.** `content` stays the whole JSON, for hosts that draw nothing, and `structuredContent` the same object as
+  before. What only a page uses goes in the result's `_meta`, which no answer needs.
+- **The bridge** (`apps/bridge.js`): the standard's JSON-RPC over `postMessage` with the parent frame only
+  (`ui/initialize`, the tool result, `size-changed` as the page grows, `host-context-changed` for the theme and the
+  host's own style variables), and ChatGPT's `window.openai` when `ui/initialize` gets no answer within 1.5 s. A
+  button's tool call goes to the host, which calls the Machine on the same connection: the same level, area, limits,
+  Activity line and Undo as when the AI calls it.
+- **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the
+  strict CSP, as each host, failing on any request or CSP violation.
+
 ## Graph changes and Undo
 
 A Graph change applies at once and is a line in Activity (kind `ai`, the AI's name as `where`) with **Undo**. Each change
@@ -559,7 +590,8 @@ now and Activity as any connection.
 
 `POST /mcp` is MCP over Streamable HTTP: JSON-RPC in, JSON out, no sessions and no server-sent events (`GET` and `DELETE`
 answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `prompts/get`, `events/list`,
-`events/subscribe`, and `events/unsubscribe` (Events above).
+`events/subscribe`, and `events/unsubscribe` (Events above), and with the `ai_apps` flag on `resources/list`,
+`resources/read` and `resources/templates/list` (Apps above).
 
 - Both MCP eras on the same endpoint (`ai_access.handle`, `era`). Legacy (2025-03-26 to 2025-11-25): `initialize`
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
@@ -673,6 +705,7 @@ with **Download** under Add in Claude, which links the first.
   account signs in and routes, but the Machine still issues and checks every token and holds the data.
 - Self-hosted Machines reach cloud AIs through TLS passthrough, never a proxy that reads the calls.
 - Tools never send. Sending after the owner approves is the owner's Send on the to-do, not a tool.
+- Apps draw tool results; they add no new reach. Every button is one of the tools, on the same connection.
 - Events wake an AI, they don't widen it: off per event until the owner turns it on, only what the connection can
   already read, and webhook delivery only.
 - MCP 2.0 next to the legacy era, not instead of it: ChatGPT's plugin scan asks `server/discover` first, and a

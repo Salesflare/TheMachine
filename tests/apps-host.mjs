@@ -1,0 +1,112 @@
+// A fake host for the apps connected AIs draw (ai_apps.py): it loads an assembled page the way Claude and ChatGPT do,
+// in a sandboxed frame on an origin of its own with the standard's strict CSP, and plays either host:
+//   'mcp'     MCP Apps' bridge (JSON-RPC over postMessage): answers ui/initialize, sends the tool result, takes calls
+//   'openai'  ChatGPT's window.openai, put in the page before it runs, with no answer to ui/initialize
+// Every request other than the two pages fails the test (seen.blocked), and so does a CSP violation (seen.csp).
+// Chromium comes from the fenced tests/browser.mjs, so nothing here can open an app on the computer.
+import {execFileSync} from 'node:child_process';
+import {chromium} from './browser.mjs';
+
+const HOST = 'http://host.test/', APP = 'http://app.test/app.html';
+// the standard's default CSP for an app with no domains (ai_apps.Host.ui_meta)
+export const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+// {app: [uri, page]}, assembled by ai_apps.py as the server serves them
+export function builtApps() {
+  return JSON.parse(execFileSync('python3', ['-c', 'import ai_apps,json;print(json.dumps(ai_apps.built()))'], {encoding: 'utf8'}));
+}
+
+const hostPage = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#888}
+iframe{display:block;width:100%;height:80px;border:0}</style></head><body>
+<iframe sandbox="allow-scripts" src="${APP}"></iframe><script>
+const frame=document.querySelector('iframe');
+window.send=m=>frame.contentWindow.postMessage(m,'*');
+addEventListener('message',async e=>{if(e.source!==frame.contentWindow)return;const m=e.data;
+ if(m&&m.method==='ui/notifications/size-changed'&&m.params?.height)frame.style.height=m.params.height+'px';
+ if(m&&m.openai==='notifyIntrinsicHeight')frame.style.height=m.args+'px';
+ const out=await window.hostSaw(m);
+ if(out&&m.openai)frame.contentWindow.postMessage({openaiReply:m.id,...out},'*');
+ else if(out&&m.id!=null)frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,...out},'*')});
+</script></body></html>`;
+
+// window.openai as ChatGPT gives it, each call sent to the host page and answered there
+const openaiShim = globals => `<script>(()=>{let n=0;const waits=new Map();
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.openaiReply!=null&&waits.has(e.data.openaiReply)){const w=waits.get(e.data.openaiReply);waits.delete(e.data.openaiReply);w(e.data.result)}});
+const ask=(name,args)=>new Promise(ok=>{const id=++n;waits.set(id,ok);parent.postMessage({openai:name,id,args},'*')});
+window.openai={...${JSON.stringify(globals)},widgetState:null,
+ callTool:(name,args)=>ask('callTool',{name,arguments:args}),
+ openExternal:x=>ask('openExternal',x),requestDisplayMode:x=>ask('requestDisplayMode',x),
+ notifyIntrinsicHeight:h=>parent.postMessage({openai:'notifyIntrinsicHeight',args:h},'*'),
+ setWidgetState:s=>{window.openai.widgetState=s;parent.postMessage({openai:'setWidgetState',args:s},'*')}};})()</script>`;
+
+export async function launch() {
+  return chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
+}
+
+// Opens a page in the fake host. options: host ('mcp' or 'openai'), theme, width, height, locale, result (the tool's
+// result to draw first), answer(name, args) -> a tool's result for the page's calls. Returns {page, frame, seen,
+// send(result), context(ctx), close()}. seen.messages: everything the page sent; seen.calls: its tool calls.
+export async function openApp(browser, html, options = {}) {
+  const {host = 'mcp', theme = 'light', width = 390, height = 800, locale = 'en-US', result = null, answer = () => ({content: [], structuredContent: {}})} = options;
+  const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: options.scale || 1, colorScheme: theme});
+  const seen = {messages: [], calls: [], blocked: [], csp: [], opened: [], said: [], modes: []};
+  await context.route('**/*', route => {
+    const url = route.request().url();
+    if (url === HOST) return route.fulfill({contentType: 'text/html', body: hostPage});
+    if (url === APP) {
+      const shim = host === 'openai' ? openaiShim({theme, locale, displayMode: 'inline', maxHeight: height,
+        toolOutput: result?.structuredContent ?? null, toolResponseMetadata: result?._meta ?? null}) : '';
+      return route.fulfill({contentType: 'text/html', headers: {'Content-Security-Policy': CSP}, body: html.replace('<head>', '<head>' + shim)});
+    }
+    seen.blocked.push(url);
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on('console', m => { if (/Content.Security.Policy|Refused to/i.test(m.text())) seen.csp.push(m.text()); });
+  page.on('pageerror', e => seen.csp.push('error: ' + e.message));
+  const hostContext = {theme, locale, timeZone: 'Europe/Brussels', platform: width < 600 ? 'mobile' : 'web', displayMode: 'inline',
+    availableDisplayModes: ['inline', 'fullscreen'], containerDimensions: {maxHeight: height}};
+  let started;
+  const initialized = new Promise(ok => { started = ok; });
+  await page.exposeBinding('hostSaw', async (_, m) => {
+    seen.messages.push(m);
+    if (m?.openai) {
+      if (m.openai === 'callTool') {
+        seen.calls.push({name: m.args.name, arguments: m.args.arguments});
+        return {result: await answer(m.args.name, m.args.arguments)};
+      }
+      if (m.openai === 'openExternal') seen.opened.push(m.args.href);
+      if (m.openai === 'requestDisplayMode') seen.modes.push(m.args.mode);
+      if (m.openai === 'setWidgetState') seen.said.push(m.args?.said);
+      return m.id != null ? {result: {}} : undefined;
+    }
+    if (!m || m.jsonrpc !== '2.0') return undefined;
+    if (m.method === 'ui/notifications/initialized') started();
+    if (m.id == null) return undefined;
+    if (m.method === 'ui/initialize') {
+      if (host === 'openai') return undefined;  // ChatGPT's own bridge: the page falls back to window.openai
+      return {result: {protocolVersion: '2026-01-26', hostInfo: {name: 'fake-host', version: '1'}, hostCapabilities: {openLinks: {}, serverTools: {}}, hostContext}};
+    }
+    if (m.method === 'tools/call') {
+      seen.calls.push(m.params);
+      return {result: await answer(m.params.name, m.params.arguments)};
+    }
+    if (m.method === 'ui/open-link') seen.opened.push(m.params.url);
+    if (m.method === 'ui/update-model-context') seen.said.push(m.params.content?.[0]?.text);
+    if (m.method === 'ui/request-display-mode') { seen.modes.push(m.params.mode); return {result: {mode: m.params.mode}}; }
+    return {result: {}};
+  });
+  await page.goto(HOST);
+  const frame = await (await page.waitForSelector('iframe')).contentFrame();
+  await frame.waitForLoadState();
+  const send = async r => page.evaluate(r => window.send({jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: r}), r);
+  if (host === 'mcp') {
+    await initialized;
+    if (result) await send(result);
+  }
+  return {
+    page, frame, seen, send, initialized,
+    context: async ctx => page.evaluate(c => window.send({jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: c}), ctx),
+    close: () => context.close(),
+  };
+}
