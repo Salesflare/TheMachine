@@ -88,6 +88,20 @@ node tests/click-speed.mjs --baseline                        # make these median
 
 `tests/test_click_speed_dashboard.mjs` fails when a click is clearly slower than `tests/click-speed-baseline.json`: more than twice its baseline and 60 ms over it, after scaling to how fast the computer is at that moment (a fixed piece of work timed alongside). On a busy computer, use `--compare`: both pages are slowed alike.
 
+## Fast browser speed
+
+Each fast browser step (`openclaw-plugin/fast-browser.ts`) returns `timings`: its rounds, model calls (retries too), wasted rounds (only a wait, a control the page didn't offer, or actions that changed nothing), the time spent reading the page, in the step model and in actions, per round and in all, and the tokens. The Gateway log gets one line per step with the same numbers, never the goal or the page.
+
+`tests/fast-browser-bench.mjs` times steps on four tasks served from loopback: a contact form, a three-page checkout up to its review page, a search and its result, and a settings page that loads slowly. Chromium comes fenced from `tests/browser.mjs`; Playwright's AI snapshot and its refs stand in for the browser tool, with 100 ms per call for the Gateway. The step model is real, on an OpenAI-compatible Responses API (`OPENAI_BASE_URL`, `OPENAI_API_KEY`), so a run costs tokens: about 8,500 per pass through the four tasks on GPT-6.1 Terra.
+
+```bash
+node tests/fast-browser-bench.mjs                                 # 5 runs per task on GPT-6.1 Terra, medians per task
+node tests/fast-browser-bench.mjs --model gpt-6.2-sol --effort low --only wizard,search --json out.json
+node tests/fast-browser-bench.mjs --variant before,after          # runs taking turns, runStep gets each as `variant`
+```
+
+A change to the step loop keeps only what is measured faster with no fewer tasks done, the variants' runs taking turns so a slow minute on the model's side lands on both.
+
 ## Model bias corrections
 
 Some prompt lines only counter a habit of today's models. They live in `machine/prompts/bias.py`, apart from the prompts that include them, so they are easy to change or drop when models change.

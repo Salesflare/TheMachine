@@ -10,7 +10,7 @@ const folder = await mkdtemp(join(tmpdir(), 'fast-browser-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, DANGER, SECRET, TOOL} = await import('../openclaw-plugin/fast-browser.ts');
+  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, DANGER, SECRET, TOOL, USAGE} = await import('../openclaw-plugin/fast-browser.ts');
 
   const FORM = `- heading "Contact us" [level=1]
 - textbox "Full name" [ref=e1]
@@ -74,6 +74,13 @@ try {
   assert.ok(tab.requests.every(r => r.query.profile === 'openclaw'));
   assert.ok(tab.requests.filter(r => r.path === '/snapshot').every(r => r.query.targetId === 'T1'));
   assert.equal(result.page.url, 'https://example.test/contact');
+  // Where the time went: a round per model answer with its snapshot, model and action time, none wasted
+  assert.equal(result.timings.rounds, 2);
+  assert.equal(result.timings.model_calls, 2);
+  assert.equal(result.timings.wasted_rounds, 0);
+  assert.equal(result.timings.per_round.length, 2);
+  assert.ok(result.timings.per_round.every(r => r.length === 3 && r.every(ms => Number.isInteger(ms) && ms >= 0)));
+  assert.deepEqual(Object.keys(result.timings).sort(), ['action_ms', 'model_calls', 'model_ms', 'per_round', 'rounds', 'snapshot_ms', 'tokens', 'wasted_rounds']);
 
   // Hands back without acting: a risky click, a password, doubt, a ref the page never offered, a dialog
   const handsBack = async (answers, reason, extra) => {
@@ -90,11 +97,16 @@ try {
   assert.deepEqual(await handsBack([{actions: [act('TYPE_TEXT', 'e1', null)], confidence: 0.9}], 'no_text'), []);
   assert.deepEqual(await handsBack([{actions: [act('CLICK', 'e7')], confidence: 0.9}], 'dialog', {blockedByDialog: true}), []);
   assert.deepEqual(await handsBack([{actions: [act('DONE', null)], confidence: 0.9}], 'secret_field'), []);  // a password field still empty
-  // A page that never changes: no progress after 3 rounds; a model that keeps failing: decision_failed
-  assert.equal((await handsBack([{actions: [act('CLICK', 'e7')], confidence: 0.9}], 'no_progress')).length, 3);
+  // A page that never changes: no progress after 3 rounds, each one wasted; a model that keeps failing: decision_failed
+  const still = fakeBrowser([FORM]);
+  result = await runStep({goal: 'g', targetId: 'T1', browser: still.browser, model: scripted([{actions: [act('CLICK', 'e7')], confidence: 0.9}])});
+  assert.equal(result.reason, 'no_progress');
+  assert.equal(still.requests.filter(r => r.path === '/act').length, 3);
+  assert.equal(result.timings.wasted_rounds, 3);
   const failing = fakeBrowser([FORM]);
   result = await runStep({goal: 'g', targetId: 'T1', browser: failing.browser, model: async () => { throw new Error('busy'); }});
   assert.equal(result.reason, 'decision_failed');
+  assert.equal(result.timings.model_calls, 2);  // the retry counts too
   // A click that leaves the page ends the batch: the rest was decided on the page before
   tab = fakeBrowser([FORM, FORM.replace('Contact us', 'Step 2')]);
   await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, maxSteps: 1, model: scripted([{actions: [act('CLICK', 'e7'), act('TYPE_TEXT', 'e1', 'Ada')], confidence: 0.9}])});
@@ -121,11 +133,13 @@ try {
     prepareSimpleCompletionModelForAgent: async params => ({model: {api: 'openai-responses', ref: params.modelRef}, auth: {}}),
     completeWithPreparedSimpleCompletionModel: async params => {
       payloads.push(params.options.onPayload({model: 'm', input: []}));
-      return {stopReason: 'stop', content: [{type: 'text', text: '{"actions":[],"confidence":1}'}]};
+      return {stopReason: 'stop', content: [{type: 'text', text: '{"actions":[],"confidence":1}'}], usage: {input: 900, output: 40}};
     },
   });
   const model = stepModelCall(api, 'openai/gpt-6.2-sol', 'low', sdk);
-  assert.deepEqual(await model({system: 's', input: 'i', schema: {type: 'object'}, attempt: 0}), {actions: [], confidence: 1});
+  const answered = await model({system: 's', input: 'i', schema: {type: 'object'}, attempt: 0});
+  assert.deepEqual(JSON.parse(JSON.stringify(answered)), {actions: [], confidence: 1});
+  assert.deepEqual(answered[USAGE], {input: 900, output: 40});  // the tokens, counted in the step's timings
   assert.equal(payloads[0].reasoning.effort, 'low');
   assert.equal(payloads[0].text.format.type, 'json_schema');
   await model({system: 's', input: 'i', schema: {}, attempt: 1});
@@ -134,8 +148,8 @@ try {
   assert.equal(payloads[2].reasoning, undefined);
 
   // Offered only to a to-do's own run, with fast_browser not turned off and a step model
-  const factories = [];
-  registerFastBrowser({...api, registerTool: (factory, options) => factories.push([factory, options])}, key => key.endsWith('-run') ? 'job1' : null,
+  const factories = [], logged = [];
+  registerFastBrowser({...api, logger: {info: line => logged.push(line)}, registerTool: (factory, options) => factories.push([factory, options])}, key => key.endsWith('-run') ? 'job1' : null,
     async () => ({ok: true, snapshot: '', url: ''}), sdk);
   const [[factory, options]] = factories;
   assert.equal(options.name, TOOL);
@@ -152,6 +166,10 @@ try {
   await assert.rejects(tool.execute('c1', {goal: 'g'}), /target_id and goal/);
   const out = JSON.parse((await tool.execute('c1', {goal: 'g', target_id: 'T1'})).content[0].text);
   assert.equal(out.status, 'handed_back');  // the empty page offers nothing: the small model's empty answer is unsure
+  assert.equal(out.timings.tokens.input, 900);
+  // The log line says where the time went, never the goal or the page
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /^fast browser step: unsure in \d+ ms, 1 rounds \(0 wasted\), 1 model calls \(\d+ ms\), snapshots \d+ ms, actions \d+ ms, 900\+40 tokens, openai\/gpt-6\.2-sol$/);
   cfg.agents.defaults.model.primary = 'anthropic/x';
   assert.equal(factory(run), null);  // no step model on this sign-in: the run drives the browser itself
   console.log('fast browser plugin ok');
