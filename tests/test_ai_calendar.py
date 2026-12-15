@@ -172,7 +172,7 @@ class Calendar(Base):
     def test_on_it_comes_after_list_promises_and_the_instructions_say_calendar(self):
         _, tokens = self.signed_in('read')
         _, _, listed = self.call(tokens['access_token'], 'tools/list')
-        self.assertEqual([t['name'] for t in listed['result']['tools']], PLUGIN[:3] + ['list_events'] + PLUGIN[3:])
+        self.assertEqual([t['name'] for t in listed['result']['tools']], PLUGIN[:PLUGIN.index('list_promises') + 1] + ['list_events'] + PLUGIN[PLUGIN.index('list_promises') + 1:])
         _, _, started = self.call(tokens['access_token'], 'initialize', {'protocolVersion': '2025-11-25', 'capabilities': {}})
         self.assertIn('to-dos, promises, calendar, team briefs and people', started['result']['instructions'])
 

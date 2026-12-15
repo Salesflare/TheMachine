@@ -38,6 +38,7 @@ import i18n
 import knowledge
 import locale_prefs
 import meeting_titles
+import model_check
 import next_actions
 import notify
 import pairing
@@ -58,6 +59,9 @@ from machine.store import browsing_refs, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
+from machine import services
+from machine.app.review import first_eta_minutes
+from sources import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
@@ -1320,6 +1324,52 @@ class AiApp:
         topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
         return {'brief': self.ai_brief_text(connection, topic)}, ''
 
+    def ai_tool_get_started(self, connection, args):
+        """How far a new Machine is on its way to its first to-dos, for an AI the owner just added: what the dashboard's
+        empty state and first look show (App.first_look, first_dig_live, first_look_done, first_eta_minutes), as counts
+        and one short text, no model call. Never a message's text, a name or an address. phase: connect_mail (no
+        mailbox), check_model (the AI didn't answer its check), starting, looking, retrying or done."""
+        kinds = [a.get('service', 'gmail') for a in self.config.get('accounts', [])]
+        mail = sorted({s for s in kinds if s in MAIL_SERVICES})
+        calendar = sorted({s for s in kinds if s in CALENDAR_SERVICES})
+        todos = self.ai_tool_list_todos(connection, {'limit': 1})[0]['total']  # open ones, in this connection's area
+        with self.store.connect() as db:
+            look, dig, over = self.first_look(db, wait=False), self.first_dig_live(db), self.first_look_over(db)
+            run = db.execute("SELECT run_id,planned,started_at FROM review_runs WHERE status IN ('starting','running','recovering') "
+                             'ORDER BY started_at DESC LIMIT 1').fetchone()
+            run = run and {'planned': run['planned'] or 0, 'started_at': run['started_at'], 'done': sum(
+                len(json.loads(r[0] or '[]')) for r in db.execute("SELECT items FROM analyses WHERE owner_run=? AND status='complete'", (run['run_id'],)))}
+            queue = None if run else self.review_queue(db)
+            check = model_check.last(db) or {}
+            unticked = {a.get('service', 'gmail') for a in self.config.get('accounts', []) for r in db.execute(
+                'SELECT error FROM checkpoints WHERE account_id=?', (a['id'],)) if 'not_granted' in str(r[0] or '')}
+        ended = self.first_look_done() if over else None
+        if look and look.get('why') in ('model', 'model_check'):
+            model = 'failed' if 'error' in look else 'checking'
+        else:
+            model = 'failed' if check.get('ok') is False and not over else 'ok' if check.get('ok') or over else 'checking'
+        out = {'mail': mail, 'calendar': calendar, 'needs_access': sorted(unticked), 'model': model, 'todos': todos}
+        if not mail:
+            phase = 'connect_mail'
+        elif look and look.get('why') == 'retry' and not run:
+            phase = 'retrying'
+        elif dig or (run and not over):
+            phase = 'looking'
+            out['read'], out['of'] = (dig['read'], dig['total']) if dig else (run['done'], run['planned'])
+        elif over:
+            phase = 'done'
+            if ended:
+                out['read'], out['days'] = sum(ended['kinds'].values()), ended['days']
+        elif model == 'failed':
+            phase = 'check_model'
+        else:
+            phase = 'starting'
+        eta = first_eta_minutes(run if run and not over else None, look, queue) if phase in ('looking', 'starting', 'retrying') and not todos else None
+        if eta:
+            out['eta_minutes'] = eta
+        out.update(started_text(phase, out))
+        return {'phase': phase, **out}, ''
+
     def ai_tool_get_spoken_brief(self, connection, args):
         """The morning digest's own parts (App.digest_parts), in the connection's area, said aloud (notify.spoken): for a
         voice assistant's "read me my brief". Titles only where the digest itself would show them (notify_text), each
@@ -1945,6 +1995,42 @@ class AiReachSide:
 
 def mcp_address(name):
     return f'https://{name}.{MCP_DOMAIN}/mcp'
+
+
+def started_text(phase, facts):
+    """get_started's words: {'text': a few short sentences that stand on their own, for the owner, 'next': the one
+    thing for the AI to do now}. Counts only."""
+    todos, eta = facts['todos'], facts.get('eta_minutes')
+    later = f'Check back in about {eta} min.' if eta else 'Check back in a few minutes.'
+    found = f"{todos} to-do{'s' if todos != 1 else ''}"
+    if phase == 'connect_mail':
+        text, nxt = ("Mail isn't connected yet, so the first look hasn't started. Connect it in The Machine: Connections, Email.",
+                     'Ask the owner to connect their mail in The Machine, then call get_started again.')
+    elif phase == 'check_model':
+        text, nxt = ("The AI model didn't answer its check, so the first look waits. Fix it in The Machine: Settings, Model.",
+                     'Ask the owner to check Settings, Model in The Machine.')
+    elif phase == 'retrying':
+        text, nxt = f"The first look's last try didn't finish. It tries again by itself. {later}", later
+    elif phase == 'starting':
+        first = 'Checking that the AI model answers.' if facts['model'] != 'ok' else 'Mail is coming in.'
+        text, nxt = f'{first} The first look starts by itself. {later}', later
+    elif phase == 'looking':
+        text = f"Taking a first look: {facts['read']} of {facts['of']} messages read, {f'{found} so far' if todos else 'no to-dos yet'}."
+        nxt = 'Call list_todos to show the first ones; more may follow.' if todos else later
+        text += '' if todos else ' ' + later
+    elif todos:
+        text = (f"First look done: read {facts['read']} messages from the last {facts['days']} days. {found} open."
+                if 'read' in facts else f'The Machine checks new mail as it comes in. {found} open.')
+        nxt = 'Call list_todos to show them.'
+    else:
+        text = (f"Looked at {facts['read']} messages from the last {facts['days']} days: nothing needs you right now."
+                if 'read' in facts else 'The Machine checks new mail as it comes in. Nothing needs you right now.')
+        nxt = 'Tell the owner nothing needs them now; new to-dos come as mail arrives.'
+    if phase != 'connect_mail' and not facts['calendar']:
+        text += " Calendar isn't connected."
+    for service in facts['needs_access']:
+        text += f" {services.field('name').get(service, service)} is missing access: connect it again in The Machine."
+    return {'text': text, 'next': nxt}
 
 
 def more_of(total, offset, shown):
