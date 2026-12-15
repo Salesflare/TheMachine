@@ -22,12 +22,16 @@ const words=r=>{const m=r?._meta?.['the-machine/app'];if(m?.i18n){I18N.lang=m.i1
 const btnsOf=id=>S.todos[id]?.buttons||[];
 const sendOf=id=>S.todos[id]?.send||null;
 const btn=(b,id,cls='')=>{const busy=S.busy[id];
+ if(b.kind==='change')return html`<button type="button" class="btn${cls}" data-act="change" data-id="${id}" aria-expanded="${S.more[id]==='change'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
  if(b.kind==='review'&&sendOf(id)&&S.view!=='one')return html`<button type="button" class="btn lead${cls}" data-act="get" data-id="${id}">${reviewSend(b.label)}</button>`;  // to the draft here, where Send is
  if(b.kind==='review'&&sendOf(id))return html`<button type="button" class="btn${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${t('Edit')}</button>`;
  if(b.kind==='review')return html`<button type="button" class="btn lead${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${reviewSend(b.label)}</button>`;
  if(b.kind==='link')return html`<button type="button" class="btn${cls}" data-act="link" data-id="${id}" data-url="${b.url}">${b.label}</button>`;
  if(b.kind==='snooze')return html`<button type="button" class="btn${cls}" data-act="snooze" data-id="${id}" aria-expanded="${S.more[id]==='snooze'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
  return html`<button type="button" class="btn${cls}" data-act="${b.kind}" data-id="${id}"${b.kind==='do'?html` title="${t(DO_TIP)}"`:''}${busy?raw(' disabled'):''}>${b.label}</button>`};
+// Ask for changes: the draft's own change chips (its response_options, as the dashboard shows them), then Something
+// else, which asks in the chat: what the owner types there is theirs to say, and the AI passes it on (ask_for_changes)
+const changeChips=id=>html`<div class="more" role="group" aria-label="${t('Ask for changes')}">${(S.todos[id]?.changes||[]).map(c=>html`<button type="button" class="btn" data-act="change-to" data-id="${id}" data-change="${c}"${S.busy[id]?raw(' disabled'):''}>${c}</button>`)}<button type="button" class="btn" data-act="change-say" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${t('Something else')}</button></div>`;
 const snoozeChips=id=>html`<div class="more" role="group" aria-label="${t('Snooze')}">${(S.todos[id]?.snooze||[]).map(c=>html`<button type="button" class="btn" data-act="snooze-at" data-id="${id}" data-option="${c.option}"${S.busy[id]?raw(' disabled'):''}>${c.label}</button>`)}</div>`;
 const lineOf=id=>{const l=S.line[id];return html`<p class="line${l?.bad?' bad':''}" role="${l?.bad?'alert':'status'}">${l?.text?html`<span>${l.text}</span>`:''}${l?.undo?html`<button type="button" class="btn quiet undo" data-act="undo" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${t('Undo')}</button>`:''}</p>`};
 // What a press sends besides its own arguments: the card's token for this to-do (only in _meta), so the owner's own
@@ -54,7 +58,7 @@ function listHTML(){const shown=S.all||kit.host.displayMode==='fullscreen'?S.lis
 
 function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(id);
  const lead=send?[]:bs.filter(b=>b.kind==='do'||b.kind==='review').slice(0,2),fallback=lead.length||send?null:bs.find(b=>b.kind==='done');
- const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link');
+ const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link').sort((a,b)=>(b.kind==='change')-(a.kind==='change'));  // Ask for changes first in More
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
  ${metaLine(x)}<h1>${unwrap(x.title)}</h1>${x.text?html`<p class="text">${unwrap(x.text)}</p>`:''}
  ${d?html`<section class="draft${send?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
@@ -62,7 +66,7 @@ function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(
  <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
   ${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}
   ${lineOf(id)}<button type="button" class="btn quiet open" data-act="open-app" data-id="${id}">${t('Open in The Machine')}</button></div>
- ${S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>${S.more[id]==='snooze'?snoozeChips(id):''}`:''}
+ ${S.more[id]==='change'?changeChips(id):S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>${S.more[id]==='snooze'?snoozeChips(id):''}`:''}
  </article>`}
 
 function draw(){setHTML(appMain,S.view==='one'&&S.one?oneHTML():listHTML());appMain.removeAttribute('aria-busy');fit()}
@@ -108,6 +112,13 @@ async function send(id){const s=sendOf(id);if(!s)return;S.busy[id]=true;S.line[i
  kit.context('The owner pressed Send on the card: “'+title+'” goes out in '+(d.undo_seconds||10)+' seconds unless they press Undo.');
  const until=m.undo_until?Date.parse(m.undo_until):Date.now()+(d.undo_seconds||10)*1000;
  setTimeout(()=>{if(S.line[id]?.undo&&S.line[id]?.text===t('Sending…')){S.line[id]={text:t('On its way')};draw()}},Math.max(0,until-Date.now())+300)}
+// A change chip: The Machine rewrites the draft's words (ask_for_changes) and the card shows the new one, for the
+// owner's Send; Undo puts the old one back. The chat hears only that it happened, never a chip's words as the owner's
+async function askChange(id,said){S.busy[id]=true;S.line[id]={text:t('Rewriting…')};draw();
+ const r=await call('ask_for_changes',{id,change:said,...pressOf(id)});S.busy[id]=false;S.more[id]=null;
+ if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
+ const undo=!!words(r).todos?.[id]?.undo;take(r);S.line[id]={text:t('Here is the new draft. Nothing is sent.'),undo};draw();
+ kit.context('The draft of to-do '+id+' was rewritten from the card. Nothing was sent; the owner reads the new draft and sends it themselves.')}
 // Undo on the card: this connection's own last change to the to-do goes back (undo_change, Undo in Activity's checks)
 async function undo(id){S.busy[id]=true;draw();
  const r=await call('undo_change',{id,...pressOf(id)});S.busy[id]=false;
@@ -130,5 +141,9 @@ appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data
  else if(act==='do'||act==='done'||act==='dismiss')change(id,act,{});
  else if(act==='undo')undo(id);
  else if(act==='send')send(id);
+ else if(act==='change'){S.more[id]='change';draw();appMain.querySelector('[data-act="change-to"],[data-act="change-say"]')?.focus()}
+ else if(act==='change-to')askChange(id,b.dataset.change);
+ else if(act==='change-say'){S.more[id]=null;S.line[id]={text:t('Say in the chat what to change.')};draw();
+  kit.context('The owner wants changes to the draft of to-do '+id+'. Ask them what to change, then call ask_for_changes with their own words.')}
  else if(act==='review'||act==='link')kit.open(b.dataset.url);
  else if(act==='open-app'){const url=(id&&S.todos[id]?.open)||S.one?.link||S.list[0]?.link?.replace(/#.*$/,'');if(url)kit.open(url)}});
