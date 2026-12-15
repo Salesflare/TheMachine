@@ -419,6 +419,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `machine/web/local_caller.py` (which account's program a connection came from, so Serve's login counts from Serve),
   `machine/web/local_sign_in.py` (the dashboard at this computer's own address: `assistant open`'s link, its sessions and page),
   `machine/web/passkey.py` (passkeys for the address for AIs: `assistant passkey`'s secret, the page there, what is checked and kept),
+  `machine/web/passkey_consent.py` (the consent page there, which takes a passkey instead of the dashboard's sign-in),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
   what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`

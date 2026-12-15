@@ -1,6 +1,6 @@
 """A passkey for a self-hosted Machine's address for AIs, https://<name>.mcp.themachine.computer (ai_reach.py), so an AI
 can be let in from a browser that is not on the owner's Tailscale network (docs/ai-connections.md, "A passkey").
-This module adds one and keeps it; nothing asks for it yet.
+This module adds one, keeps it, and checks what it signs; machine/web/passkey_consent.py asks for it.
 
 Adding is only possible from the computer the Machine runs on. `assistant passkey` asks the service (with the service's
 own token) for a secret that works once, for ten minutes, and opens a page of this computer's own that hands it, in the
@@ -33,8 +33,9 @@ from machine.config import ADD_PASSKEY_NAME, AI_PASSKEYS_NAME
 from machine.credentials import vault
 
 try:
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric import ec, rsa
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
     AVAILABLE = True
 except ImportError:  # as the address itself (ai_reach.AVAILABLE)
     AVAILABLE = False
@@ -46,8 +47,10 @@ FILE_NAME, LAUNCH_NAME = AI_PASSKEYS_NAME, ADD_PASSKEY_NAME
 SECRET_SECONDS = 600
 TRIES = 5          # answers a browser may send back for one secret
 KEPT = 10          # passkeys at most
-PER_MINUTE = 30    # requests to OPTIONS and FINISH, from anyone
+PER_MINUTE = 30    # requests to add a passkey, or to approve with one, from anyone
 BODY_MAX = 16384
+APPROVAL_SECONDS = 300  # from the request to approve to the passkey's answer
+APPROVALS = PER_MINUTE * 5  # such requests open at once: as many as the limit lets in meanwhile, so no one's asking ends another's
 ALGS = (-7, -257)  # ES256, RS256
 PRESENT, VERIFIED, ATTESTED = 0x01, 0x04, 0x40
 
@@ -138,13 +141,54 @@ def new_key(body, host, challenge):
             'added': timeutil.stamp(), 'count': int.from_bytes(data[33:37], 'big')}
 
 
+def proof(body, host, challenge, keys):
+    """(id, count) of the kept passkey that signed a browser's answer to this challenge (WebAuthn get): at this origin,
+    for this address, with the person present and verified, and a signature of that key over it all. A count that
+    does not go up, for a passkey that counts, is a copy. Raises Refused."""
+    if not AVAILABLE:
+        raise Refused  # no cryptography package
+    raw = unb64(body.get('clientDataJSON'))
+    try:
+        client = json.loads(raw)
+    except ValueError:
+        raise Refused from None  # client data
+    if not isinstance(client, dict) or client.get('type') != 'webauthn.get' or client.get('crossOrigin') is True \
+            or client.get('origin') != 'https://' + host or not hmac.compare_digest(str(client.get('challenge')), b64u(challenge)):
+        raise Refused  # not this request
+    data = unb64(body.get('authenticatorData'))
+    if len(data) < 37 or data[:32] != hashlib.sha256(host.encode()).digest():
+        raise Refused  # another address
+    if data[32] & (PRESENT | VERIFIED) != PRESENT | VERIFIED:
+        raise Refused  # not verified
+    key = next((k for k in keys if k['id'] == body.get('id')), None)
+    if not key:
+        raise Refused  # not a passkey kept here
+    try:
+        public = serialization.load_der_public_key(base64.b64decode(key['key']))
+        signed, signature = data + hashlib.sha256(raw).digest(), unb64(body.get('signature'))
+        if key.get('alg') == -7 and isinstance(public, ec.EllipticCurvePublicKey):
+            public.verify(signature, signed, ec.ECDSA(hashes.SHA256()))
+        elif key.get('alg') == -257 and isinstance(public, rsa.RSAPublicKey):
+            public.verify(signature, signed, padding.PKCS1v15(), hashes.SHA256())
+        else:
+            raise Refused  # key type
+    except (InvalidSignature, ValueError, TypeError, KeyError):
+        raise Refused from None  # not signed by it
+    count, before = int.from_bytes(data[33:37], 'big'), key.get('count') if isinstance(key.get('count'), int) else 0
+    if (count or before) and count <= before:
+        raise Refused  # a copy of the authenticator
+    return key['id'], count
+
+
 class Passkeys:
-    """The passkeys on disk, and the one request to add another that is open (in memory: a restart ends it)."""
+    """The passkeys on disk, and in memory (a restart ends them) the one request to add another that is open and the
+    requests to approve something with one."""
 
     def __init__(self, config):
         self.path = Path(config['database']).expanduser().parent / FILE_NAME
         self.lock = threading.Lock()
         self.pending = None  # {'secret': digest, 'until', 'host', 'challenge', 'tries'}
+        self.approvals = {}  # challenge: {'binding', 'until', 'host'}
         self.asked = []
 
     def _read(self):
@@ -163,7 +207,39 @@ class Passkeys:
             had = len(self._read())
             self.path.unlink(missing_ok=True)
             self._close()
+            self.approvals = {}
             return had
+
+    def ask(self, host, binding):
+        """A WebAuthn request for one approval (binding: what it is for), or None without a passkey here."""
+        with self.lock:
+            keys = [k for k in self._read() if k.get('host') == host]
+            if not keys:
+                return None
+            now = time.monotonic()
+            self.approvals = {c: a for c, a in self.approvals.items() if a['until'] > now}
+            while len(self.approvals) >= APPROVALS:
+                del self.approvals[next(iter(self.approvals))]
+            challenge = b64u(secrets.token_bytes(32))
+            self.approvals[challenge] = {'binding': binding, 'until': now + APPROVAL_SECONDS, 'host': host}
+            return {'challenge': challenge, 'rpId': host, 'timeout': 120000, 'userVerification': 'required',
+                    'allowCredentials': [{'type': 'public-key', 'id': k['id']} for k in keys]}
+
+    def approve(self, host, binding, body):
+        """Passes once a kept passkey signed the request made for this very binding, which then works no more (nor
+        after any other answer to it). Raises Refused."""
+        with self.lock:
+            try:
+                named = json.loads(unb64(body.get('clientDataJSON'))).get('challenge')
+            except (ValueError, AttributeError):
+                raise Refused from None  # client data
+            found = self.approvals.pop(named, None) if isinstance(named, str) else None
+            if not found or found['until'] < time.monotonic() or found['host'] != host or not hmac.compare_digest(found['binding'], binding):
+                raise Refused  # not asked, used, old, or for something else
+            keys = self._read()
+            ident, count = proof(body, host, unb64(named), [k for k in keys if k.get('host') == host])
+            if count:
+                self._write([{**k, 'count': count} if k['id'] == ident and k.get('host') == host else k for k in keys])
 
     def _close(self):
         """The open request ends, and the page that carried its secret goes."""
