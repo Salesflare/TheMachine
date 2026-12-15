@@ -17,6 +17,7 @@
     "compose": 9600,
     "connections": 32300,
     "connlink": 1300,
+    "asklink": 2000,
     "digest": 3000,
     "docwrite": 650,
     "filewrite": 1200,

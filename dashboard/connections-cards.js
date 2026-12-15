@@ -98,7 +98,11 @@ async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAdd
 // Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap). A setup that
 // replaces another of the same view (a second Reconnect) still moves to its own source's category.
 let connectGrid=null;
-function connectDraw(box,kind,h,focus){const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
+// The connected AI's ask link being followed, {id, source} (connections-ask.js): that source's start carries its id, until it
+// started. Any other view ends it.
+let askLink=null;const connectNow=()=>connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||'';
+const askArg=n=>askLink?.id&&askLink.source===n?{ask:askLink.id}:{},askGone=()=>lazyRun('asklink',()=>askOver());
+function connectDraw(box,kind,h,focus){if(askLink&&connectNow()!==askLink.source&&!box.querySelector('.picked')){askLink=null;$('#conn-asked')?.remove()}const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
  if(kind==='grid'){const g=connectGrid;connectGrid=null;if(!g||!was)return;const tile=[...box.querySelectorAll('.connect-source')].find(n=>placeSig(n)===g.sig);
   scrollTo(scrollX,g.y);tile?.focus({preventScroll:true});placeNote();return}
  viewTop(box,focus&&box.querySelector(focus))}
@@ -230,7 +234,7 @@ const gbrainClick=e=>{const t=e.target;if(t.closest('[data-gbrain]')){gbrainOpen
 $('#connect-add').addEventListener('change',e=>{if(e.target.matches('[data-gbrain-consent]')){const b=$('[data-gbrain-on]');if(b)b.disabled=!e.target.checked||!connectGbrain?.saveable;return}
  if(e.target.matches('[data-gbrain-work]'))gbrainDo('gbrain_work',{on:e.target.checked})});
 // `name`, not `source`: the dashboard's requests carry their own `source`. With an account: that one signs in again.
-async function connectStart(name,account,form){try{connectRun=await connectPost('connect_start',account?{name,account}:{name,...form});connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
+async function connectStart(name,account,form){try{const r=await connectPost('connect_start',account?{name,account}:{name,...form,...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
 // + Add, one source: everything it asks at once, as the account's setup page does. Its questions and how to get a key
 // come from the Machine (onboarding.web_form); Work or Personal is two choices, the company prefilled. Connect runs the
 // same steps as before, with these answers; anything they leave open is still asked here, one at a time.
@@ -330,7 +334,9 @@ function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.inclu
  const other=copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
-function hostedSigninGo(s,way){const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
+// An ask link is only checked first, not used up: canceled at the provider, it works again until it expires
+async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
+ const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
  if(!s.both&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
  if(SIGNIN_COPY[s.provider]?.many&&s.another)add('another','1');
@@ -395,17 +401,18 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
   if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle()}catch{}signinPoll()},2500)}
-async function signinGo(way){const s=connectSignin;if(!s)return;
+async function signinGo(way,b){const s=connectSignin;if(!s)return;
  if(s.provider==='codex'&&!s.hosted)return codexGo(s);
  // Try again: Work or Personal first
- if(s.hosted){if(s.state==='intro')return hostedSigninGo(s,way);connectSignin={...s,state:'intro',error:''};$('#connect-add').dataset.sig='';return renderConnectSignin()}
+ if(s.hosted){if(s.state==='intro')return hostedSigninGo(s,way,b);connectSignin={...s,state:'intro',error:''};$('#connect-add').dataset.sig='';return renderConnectSignin()}
  // The tab opens only once there is a start link: one the control plane refuses opens no tab, and the other way shows.
  // Still within the click's few seconds of user activation; a browser that blocks it goes there in this tab instead.
- try{const r=await connectPost('connect_signin',{name:s.start||s.source});
+ const ask=askArg(s.source);if(ask.ask)b.disabled=true;
+ try{const r=await connectPost('connect_signin',{name:s.start||s.source,...ask});if(r.gone)return askGone();
   if(r.state==='unavailable'){const x=connectList?.sources?.find(v=>v.name===s.source);if(x)x.signin_off=true;connectSignin={...s,state:'intro',error:'',off:true}}
   // the phone app: in this page, where the app takes it into the phone's sign-in sheet and comes back here when done
   else{const tab=DEV.phoneApp?null:window.open('about:blank','_blank');if(tab){tab.opener=null;tab.location.href=r.url}else location.assign(r.url);
-   connectSignin={source:s.source,provider:s.provider,start:s.start,label:s.label,own:s.own,state:'started'}}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
+   connectSignin={source:s.source,provider:s.provider,start:s.start,label:s.label,own:s.own,state:'started'};if(askLink)askLink.id=''}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
  $('#connect-add').dataset.sig='';renderConnectSignin();signinPoll()}
 // Reconnect on a hosted Machine's card or in Needs you: that provider's sign-in form under + Add, which comes back to it
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hosted-reconnect]');if(!b||!state.manage_url)return;
@@ -481,7 +488,7 @@ const connectClick=async e=>{const t=e.target;
  if(t.closest('[data-codex-signin]')){connectSignin=signinOf(codexSource(),'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
  // a tile still on screen while the list reloads (connectList null: a phone's yes, a Remove): read again first
  const signin=t.closest('[data-connect-signin]');if(signin){const n=signin.dataset.connectSignin;if(!connectList){await connectAdd(true);await connectAddSettled()}const x=connectList?.sources.find(v=>v.name===n);if(!x)return;connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
- if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
+ const go=t.closest('[data-signin-go]');if(go){signinGo(go.dataset.way,go);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
  // connections-phone.js, connections-phone-app.js

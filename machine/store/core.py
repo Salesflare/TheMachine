@@ -41,7 +41,7 @@ from machine.sources import browser_history, imessage, obsidian
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
+from machine.store import ahead_hold, ai_asks, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
 from machine.store.views import CARD_TABLES
 from machine import stamps
@@ -532,6 +532,7 @@ class StoreCore:
             activity.ensure(db)  # daily activity counts for the hosted health report (activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
+            ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)

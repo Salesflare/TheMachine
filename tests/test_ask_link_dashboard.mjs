@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// #ask=<id>, the link a connected AI gives its owner (machine/store/ai_asks.py): a source opens its own form under one line
+// that says who asked, and the form's button sends the link's id with its start; a change shows what it is with one button; any link that
+// no longer works says so. Opening one presses nothing. SHOTS=<folder> saves screenshots.
+const dashboard=await dashboardPage(),ID=c=>c.repeat(32);
+const form=(x={})=>({ask:[],secret:null,scope:true,company:'Acme',...x});
+const src=(name,label,group,x={})=>({name,service:name,label,group,what:'What it brings in.',connected:0,broker:false,form:form(),...x});
+const SOURCES=[src('fireflies','Fireflies','meetings',{form:form({secret:'Fireflies API key'})}),src('slack','Slack','chat',{signin:'slack'})];
+const asked=(x={})=>({by:'Claude',get at(){return new Date(Date.now()-125e3).toISOString()},messages:false,...x});  // now, when asked: a slow run stays 2 minutes
+const ASKS={[ID('p')]:asked({kind:'connect',source:'fireflies',area:'personal'}),[ID('f')]:asked({kind:'connect',source:'fireflies',messages:true}),[ID('s')]:asked({kind:'connect',source:'slack'}),
+ [ID('n')]:asked({kind:'connect',source:'no_such_source'}),
+ [ID('c')]:asked({kind:'change',title:'Move your morning summary?',lines:['Now: 08:00','To: 07:00'],button:'Move it'})};
+let calls=[],used=new Set(),hosted=false,fails=false,went=[];
+const server=createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;went.push(Object.fromEntries(new URLSearchParams(body)));res.setHeader('Content-Type','text/html');res.end('<p>The provider</p>');return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({...(hosted?{manage_url:'https://account.example/'}:{}),suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+  const live=ASKS[args.id]&&!used.has(args.id),gone=args.ask&&used.has(args.ask);let out={};
+  if(action==='connect_sources')out={saveable:true,manage_url:hosted?'https://account.example/':null,paired:true,sources:hosted?SOURCES.map(s=>s.signin?{...s,hosted_signin:s.signin}:s):SOURCES};
+  else if(action==='ai_ask')out=live?ASKS[args.id]:{gone:true};
+  else if(/^ai_ask_/.test(action)){out=live?action==='ai_ask_press'?{done:true}:{dismissed:true}:{gone:true};used.add(args.id)}
+  else if(/^connect_(start|signin)$/.test(action)&&gone)out={gone:true};
+  else if(/^connect_(start|signin)$/.test(action)&&fails){res.statusCode=400;out={error:'Not now'}}
+  else if(action==='connect_start')out={session:'s1',name:'fireflies',source:'fireflies',label:'Fireflies',state:'running',lines:['Checking the key…']};
+  else if(action==='connect_signin')out={state:'waiting',url:'https://example.org/'};
+  res.end(JSON.stringify(out));return}
+ res.end('{}');
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port,shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height] of [[1280,800],[390,844]]){
+  const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage(),box=page.locator('#connect-add'),line=page.locator('#conn-asked'),dialog=page.locator('#ask-dialog');
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  const open=async id=>{used=new Set();calls=[];went=[];fails=false;await page.goto('about:blank');await page.goto(base+'/#ask='+id)};
+  const presses=()=>calls.filter(c=>/^ai_ask_|^connect_(start|signin)$/.test(c.action)).map(c=>c.action);
+  const sent=action=>calls.filter(c=>c.action===action).at(-1).args;
+  const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
+  const shot=async name=>{if(shots){await quiet(page);await page.screenshot({path:`${shots}/ask-${name}-${width}.png`})}};
+  // a source with a key: its form, under who asked; nothing pressed by opening it
+  await open(ID('f'));await box.locator('form[data-connect-setup="fireflies"]').waitFor();
+  assert.match(await line.innerText(),/^Claude asked for this 2 minutes ago\. It also reads your messages\./);
+  assert.equal(new URL(page.url()).hash,'','the address is cleaned up');await fits();await quiet(page);assert.deepEqual(presses(),[]);await shot('key');
+  // its button is the one press: it connects, and the link is used up
+  await box.locator('input[name="secret"]').fill('k');await box.locator('form button.primary').click();
+  await page.waitForFunction(()=>document.querySelector('#connect-add').textContent.includes('Checking the key'));
+  assert.deepEqual(presses(),['connect_start']);assert.equal(sent('connect_start').ask,ID('f'));assert.ok(await line.isVisible());
+  // an AI that sees one area only: that one is picked, and can be changed
+  await open(ID('p'));await line.waitFor();assert.ok(await box.locator('input[name="scope"][value="personal"]').isChecked());assert.ok(await box.locator('.connect-company').isHidden());
+  // a start that fails: the form stays, and its next press carries the same link
+  await open(ID('f'));await line.waitFor();fails=true;await box.locator('input[name="secret"]').fill('k');const go=box.locator('form button.primary');await go.click();await page.getByText('Not now').first().waitFor();
+  fails=false;await go.click();await page.waitForFunction(()=>document.querySelector('#connect-add').textContent.includes('Checking the key'));assert.equal(sent('connect_start').ask,ID('f'));
+  // pressed after the link ended: nothing starts, and it says so
+  await open(ID('f'));await line.waitFor();used.add(ID('f'));await box.locator('input[name="secret"]').fill('k');await go.click();await dialog.getByText('This link no longer works. Ask your AI again.').waitFor();
+  await line.waitFor({state:'detached'});assert.equal(await box.locator('form').count(),0);await dialog.getByRole('button',{name:'Close'}).click();
+  // one that signs in at its provider: its first step, and the press goes with its button
+  await open(ID('s'));await box.getByRole('button',{name:'Sign in with Slack'}).waitFor();assert.match(await line.innerText(),/^Claude asked for this 2 minutes ago\.$/);
+  await quiet(page);assert.deepEqual(presses(),[]);await shot('signin');
+  await context.route('https://example.org/**',r=>r.abort());await box.getByRole('button',{name:'Sign in with Slack'}).click();
+  for(let n=0;n<100&&!presses().length;n++)await new Promise(r=>setTimeout(r,100));
+  assert.deepEqual(presses(),['connect_signin']);assert.equal(sent('connect_signin').ask,ID('s'));
+  // hosted, the account runs the sign-in: the Machine checks the link first, and only then does the page go there
+  hosted=true;for(const late of [false,true]){await open(ID('s'));const b=box.getByRole('button',{name:'Sign in with Slack'});await b.waitFor();await line.waitFor();if(late)used.add(ID('s'));await b.click();
+   assert.deepEqual(presses(),[],'checked, not used up');
+   if(late){await dialog.getByText('This link no longer works. Ask your AI again.').waitFor();assert.deepEqual(went,[])}else{await page.getByText('The provider').waitFor();assert.equal(went[0].source,'slack');
+    // canceled there: the same link works again
+    await page.goto('about:blank');await page.goto(base+'/#ask='+ID('s'));await b.waitFor();await line.waitFor()}}
+  hosted=false;
+  // another source or the list: who asked doesn't stay
+  await open(ID('f'));await line.waitFor();await box.locator('[data-connect-back]').click();await line.waitFor({state:'detached'});assert.deepEqual(presses(),[]);
+  // a change: what exactly, one button; Not now only ends the link
+  await open(ID('c'));await dialog.getByRole('button',{name:'Move it'}).waitFor();
+  assert.equal(await dialog.locator('h2').innerText(),'Move your morning summary?');assert.match(await dialog.innerText(),/Now: 08:00[\s\S]*To: 07:00[\s\S]*Claude asked for this/);
+  await fits();await quiet(page);assert.deepEqual(presses(),[]);await shot('change');
+  await dialog.getByRole('button',{name:'Move it'}).click();await dialog.waitFor({state:'hidden'});assert.deepEqual(presses(),['ai_ask_press']);
+  await open(ID('c'));await dialog.getByRole('button',{name:'Not now'}).click();await dialog.waitFor({state:'hidden'});assert.deepEqual(presses(),['ai_ask_dismiss']);
+  // used, unknown, not a source here, or not an id at all: the same words
+  for(const id of [ID('x'),ID('n'),'abc']){await open(id);await dialog.getByText('This link no longer works. Ask your AI again.').waitFor();assert.deepEqual(presses(),[]);
+   if(id===ID('x'))await shot('gone')}
+  await dialog.getByRole('button',{name:'Close'}).click();await dialog.waitFor({state:'hidden'});
+  // an address that tries more than an id does nothing
+  calls=[];await page.evaluate(()=>{location.hash='#ask=https://evil.example/'});await quiet(page);assert.ok(!calls.some(c=>c.action==='ai_ask'));
+  await context.close()}
+ assert.deepEqual(errors,[]);
+ console.log('ok');
+}finally{await browser?.close();server.close()}
