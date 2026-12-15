@@ -29,16 +29,26 @@ const steps=[
  {key:'a1',type:'message',when:'connected',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to see you at the meetup. Shall we compare notes on {company}?'},
  {key:'b2',type:'invite',when:'not-connected',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup. Happy to connect!'},
  {key:'c3',type:'message',when:'always',after:30,unit:'minutes',from:'accept',text:'Thanks for connecting, {first_name}!'}];
-const person=(id,name,company,extra)=>({id,slug:name.toLowerCase().replace(' ','-'),name,company,step:'a1',state:'waiting',due_at:soon(-1),started_at:soon(-30),
+const person=(id,name,company,extra)=>({id,slug:name.toLowerCase().replace(' ','-'),name,company,step:'a1',state:'waiting',due_at:soon(-1),started_at:soon(-30),personal_line:null,messages:[],
  invited_at:null,accepted_at:null,why:null,wait:null,wait_at:null,step_type:'message',step_no:1,...extra});
 const detail={id:2,name:'Partner outreach',area:'work',preset:'connect',steps,cap:15,hourly:4,hours:null,sources:['zap'],account:'li',revision:3,approved:true,
  state:'on',why:null,counts:{waiting:3,done:1,stopped:1},next_at:soon(2),limits,allowed:[20,5],work_hours:{days:[1,2,3,4,5],start:'09:00',end:'17:30'},
- note_max:200,vars:['first_name','name','company'],connections:[{id:'zap',name:'Signup workflow'}],people:[
+ note_max:200,line_max:300,vars:['first_name','name','company','personal_line'],connections:[{id:'zap',name:'Signup workflow'}],people:[
   person(1,'Avery Stone','Northwind',{wait:'hour',wait_at:soon(0.5)}),
   person(2,'Jordan Lake','Fabrikam',{step:'accept',step_type:null,step_no:null,invited_at:soon(-20)}),
   person(3,'Riley Brook','Contoso',{wait:'pace',wait_at:soon(0.3),step:'c3',step_no:3}),
   person(4,'Casey Moor',null,{state:'done'}),
   person(5,'Morgan Vale','Tailspin',{state:'stopped',why:'They wrote back'})]};
+// the same one with {personal_line} in its note and its first message
+const bees='Your talk on bees made me plant a whole field.',mite='Loved the piece on mites and city hives.',
+ note=line=>`Hi {first}, ${line} Happy to connect!`,hello=line=>`Hi {first}, good to see you at the meetup. ${line}`,
+ says=(first,line)=>[['message',hello(line),'connected'],['invite',note(line),'not-connected']].map(([type,text,when])=>({type,when,text:text.replace('{first}',first)})),
+ ownSteps=[{...steps[0],text:hello('{personal_line}').replace('first}','first_name}')},{...steps[1],text:note('{personal_line}').replace('first}','first_name}')},steps[2]],
+ own={...detail,steps:ownSteps,people:[
+  {...detail.people[0],personal_line:bees,messages:says('Avery',bees)},
+  {...detail.people[4],id:6,name:'Robin Field',slug:'robin-field',why:'No personal line',messages:says('Robin','{personal_line}')},
+  {...detail.people[1],personal_line:mite},detail.people[3]]};
+let shown=detail;
 // what the next call of an action answers instead: {status, body, wait} (an error, or one that takes a while)
 const next={},posts=[];
 const server=createServer(async(req,res)=>{
@@ -60,7 +70,9 @@ const server=createServer(async(req,res)=>{
   if(action==='linkedin_sequence_approve'){res.end(JSON.stringify({...detail,revision:4}));return}
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({sequences:true}));return}
   if(action==='linkedin_sequences_view'){res.end(JSON.stringify(overview));return}
-  if(action==='linkedin_sequence_get'){res.end(JSON.stringify(detail));return}
+  if(action==='linkedin_sequence_get'){res.end(JSON.stringify(shown));return}
+  if(action==='linkedin_sequence_people'){res.end(JSON.stringify({...shown,added:1,no_line:1,given:2}));return}
+  if(action==='linkedin_sequence_person'){res.end(JSON.stringify({...shown,people:shown.people.map(p=>p.id===args.person?{...p,state:'waiting',why:null,step:'a1',personal_line:args.line,messages:says('Robin',args.line)}:p)}));return}
  }
  res.end('{}');
 });
@@ -133,14 +145,15 @@ try{
   await edit();
   const cap=dialog.locator('[name=cap]'),message=dialog.locator('.lsq-step').nth(1).locator('textarea');
   // a limit above the account's: at its field, in view and focused, with what was typed
-  await cap.fill('40');next.linkedin_sequence_save={error:'The account allows at most 20 a day.',field:'cap'};
+  await cap.fill('40');next.linkedin_sequence_save={error:'The account allows at most 20 a day. Raise it with Limits on the LinkedIn card.',field:'cap'};
   posts.length=0;await approve.click();await error.waitFor();
-  assert.equal(await error.textContent(),'The account allows at most 20 a day.');assert.equal(await error.getAttribute('role'),'alert');
+  assert.equal(await error.textContent(),'The account allows at most 20 a day. Raise it with Limits on the LinkedIn card.');
+  assert.equal(await dialog.locator('.lsq-allowed').isVisible(),false,'said once');assert.equal(await error.getAttribute('role'),'alert');
   assert.ok(await seen(error)&&await seen(cap),`${tag}: the limit and what is wrong with it are in view`);
   assert.ok(await cap.evaluate(e=>e===document.activeElement&&e.getAttribute('aria-describedby')==='lsq-error'&&e.getAttribute('aria-invalid')==='true'));
   assert.equal(await cap.inputValue(),'40');assert.deepEqual(posts.map(p=>p[0]),['linkedin_sequence_save'],'not saved: not approved either');
   await shot('error-field');
-  await cap.fill('15');assert.equal(await error.count(),0,'typing clears it');
+  await cap.fill('15');assert.equal(await error.count(),0,'typing clears it');assert.ok(await dialog.locator('.lsq-allowed').isVisible());
   // slow, then refused without a field (a busy Machine): the button says so meanwhile, the reason shows by the buttons
   await message.fill('Hi first_name, good to meet you.');
   let go;next.linkedin_sequence_save={error:'The Machine is busy. Try again.',wait:new Promise(r=>go=r)};
@@ -161,7 +174,43 @@ try{
   await edit();yes=false;await message.fill('Something new.');await close.click();await message.press('Escape');
   assert.equal(asked.length,2);assert.ok(await dialog.evaluate(d=>d.open));assert.equal(await message.inputValue(),'Something new.');
   yes=true;await close.click();assert.equal(await dialog.evaluate(d=>d.open),false);
-  await context.close();
+  // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
+  shown=own;await edit();asked.length=0;
+  const left=200-note('').replace('{first}','Maximiliana').length;
+  assert.equal(await dialog.locator('[data-count]').textContent(),text('{} characters left for the personal line',left));
+  const says1=text('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}');
+  assert.equal(await dialog.locator('#lsq-own').textContent(),says1);
+  await dialog.locator('.lsq-step').nth(1).scrollIntoViewIfNeeded();await shot('line-editor');
+  await dialog.locator('#lsq-own').scrollIntoViewIfNeeded();await approve.scrollIntoViewIfNeeded();await shot('line-approve');
+  yes=false;posts.length=0;await approve.click();assert.ok(asked.at(-1).endsWith(says1));assert.deepEqual(posts,[]);yes=true;
+  await dialog.locator('.lsq-step').nth(0).locator('textarea').fill('Hi.');await message.fill('Hi.');
+  assert.equal(await dialog.locator('#lsq-own').isVisible(),false);assert.equal(await dialog.locator('[data-count]').textContent(),text('{} / {}',3,200));
+  await close.click();
+  // its people: the messages as they go out, their line marked; one without a line gets it here
+  await list.locator('[data-lsq="people"][data-id="2"]').click();await dialog.locator('#lsq-people').waitFor();await quiet(page);
+  const who=dialog.locator('.lsq-person');
+  assert.deepEqual(await who.nth(0).locator('.lsq-says span').allTextContents(),says('Avery',bees).map(m=>m.text));
+  assert.deepEqual(await who.nth(0).locator('mark').allTextContents(),[bees,bees]);
+  assert.deepEqual(await who.nth(0).locator('.lsq-says small').allTextContents(),['Message · If connected','Connection request · If not connected']);
+  assert.ok((await who.nth(2).textContent()).includes(mite),'a line whose message went still shows');
+  assert.ok((await who.nth(1).textContent()).includes('No personal line'));
+  assert.deepEqual(await who.locator('[data-lsqp="write"]').allTextContents(),[text('Edit line'),text('Write line')]);
+  assert.ok(await inside(page,'#lsq-people .head-link, #lsq-people .lsq-says'),`${tag}: the messages stay in the dialog`);
+  await shot('line-people');await who.nth(1).scrollIntoViewIfNeeded();await shot('line-people-none');
+  await who.nth(1).locator('[data-lsqp="write"]').click();const box=dialog.locator('[name=line]');
+  assert.ok(await box.evaluate(e=>e===document.activeElement));await box.fill('Two {words}');
+  next.linkedin_sequence_person={error:'A personal line can’t have placeholders in it.',field:'line'};
+  await who.nth(1).locator('[data-lsqp="line"]').click();await error.waitFor();
+  assert.ok(await seen(error)&&await box.evaluate(e=>e.getAttribute('aria-describedby')==='lsq-error'));assert.equal(await box.inputValue(),'Two {words}');
+  await shot('line-write');
+  yes=false;asked.length=0;await who.nth(0).locator('[data-lsqp="write"]').click();assert.equal(asked.length,1);assert.equal(await box.inputValue(),'Two {words}');yes=true;
+  await box.fill('Your queen was right.');posts.length=0;await who.nth(1).locator('[data-lsqp="line"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#lsq-people [name=line]'));
+  assert.deepEqual(posts[0],['linkedin_sequence_person',{id:2,person:6,do:'line',line:'Your queen was right.'}]);
+  assert.deepEqual(await who.nth(1).locator('mark').allTextContents(),['Your queen was right.','Your queen was right.']);
+  await dialog.locator('#lsq-people textarea').fill('https://www.linkedin.com/in/avery-stone/');await dialog.locator('[data-lsqp="add"]').click();
+  await page.getByText(text('Added {} of {}. Without a personal line: {}.',1,2,1)).waitFor();
+  shown=detail;await context.close();
  }
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

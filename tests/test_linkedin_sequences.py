@@ -273,6 +273,106 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
 
     # ---- flag off
 
+    LINE = ['Hi {first_name}. {personal_line}', 'Hi {first_name}, {personal_line} Shall we connect?', 'Thanks, {first_name}.']  # connect preset
+
+    def sent_texts(self):
+        return [c[c.index('--note' if c[0] == 'invite' else '--text') + 1] for c in self.sends()]
+
+    def add(self, sid, name, slug, line=None, relationship=None):
+        self.reader.profiles[slug] = person(slug, name, relationship)
+        with self.store.connect() as db:
+            return seq.add(db, sid, name, slug, 'owner', TUESDAY.isoformat(), line=line)
+
+    def test_a_personal_line_goes_into_that_persons_text_only(self):
+        sid = self.make('connect', self.LINE, cap=20, hourly=5)
+        self.assertEqual(self.add(sid, 'Sam Rivera', 'sam', 'Your talk on {x'.replace('{x', 'bees & 100% $1 \\1 was great.')), 'added')
+        self.assertEqual(self.people(sid)['sam']['messages'], [
+            {'type': 'message', 'when': 'connected', 'text': 'Hi Sam. Your talk on bees & 100% $1 \\1 was great.'},
+            {'type': 'invite', 'when': 'not-connected', 'text': 'Hi Sam, Your talk on bees & 100% $1 \\1 was great. Shall we connect?'}])
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=1))
+        self.assertEqual(self.sent_texts(), ['Hi Sam, Your talk on bees & 100% $1 \\1 was great. Shall we connect?'])
+
+    def test_without_a_line_they_are_skipped_until_the_owner_writes_one(self):
+        sid = self.make('existing', ['Hi {first_name}. {personal_line}', 'Bye.'])
+        self.assertEqual(self.add(sid, 'Sam Rivera', 'sam', relationship='connected'), 'no-line')
+        self.assertEqual(self.add(sid, 'Sam Rivera', 'sam', 'Late line.'), 'exists')  # twice changes nothing
+        sam = self.people(sid)['sam']
+        self.assertEqual((sam['state'], sam['why'], sam['personal_line']), ('stopped', 'No personal line', None))
+        self.step(TUESDAY)
+        self.assertEqual(self.sent_texts(), [])
+        with self.store.connect() as db:
+            before = seq.get(db, sid)
+            seq.set_line(db, sid, sam['id'], 'Good to meet you.', TUESDAY.isoformat())
+            self.assertEqual(seq.get(db, sid), before)  # runs on, the same approval
+        self.step(TUESDAY)
+        self.assertEqual(self.sent_texts(), ['Hi Sam. Good to meet you.'])
+        with self.store.connect() as db, self.assertRaises(OwnerError):
+            seq.stop_person(db, sid, sam['id'])
+            seq.set_line(db, sid, sam['id'], 'Again.')  # stopped by the owner stays stopped
+
+    def test_a_line_added_to_a_running_sequence_stops_who_has_none(self):
+        sid = self.make('existing', ['Hi.', 'Bye.'], sam=('Sam Rivera', 'connected'))
+        with self.store.connect() as db:
+            s = seq.get(db, sid)
+            s = seq.save(db, sid, {'steps': [s['steps'][0], {**s['steps'][1], 'text': '{personal_line}'}]}, TUESDAY.isoformat())
+            seq.approve(db, sid, s['revision'], TUESDAY.isoformat(), account='li')
+        self.step(TUESDAY)
+        self.assertEqual((self.sent_texts(), self.people(sid)['sam']['why']), ([], 'No personal line'))
+
+    def test_a_line_that_cannot_go_out_is_refused_at_the_door(self):
+        for line in ('two\nlines', 'a <b>bold</b> word', 'Hi {first_name}', 'half {', 'see personal_line', '_FN_', '-x', 'x' * 301, 'a\u202eb', 'a\x00b', 5, ['a']):
+            with self.subTest(line=line), self.assertRaises(OwnerError) as said:
+                seq.clean_line(line)
+            self.assertEqual(said.exception.field, 'line')
+        self.assertEqual([seq.clean_line(x) for x in (None, ' ', ' 2 < 3  & ok ')], [None, None, '2 < 3 & ok'])
+        sid = self.make('connect', self.LINE)
+        fixed = len('Hi Sam,  Shall we connect?')
+        with self.assertRaises(OwnerError) as said:
+            self.add(sid, 'Sam Rivera', 'sam', 'x' * (201 - fixed))
+        self.assertIn(f'at most {200 - fixed} characters. It has {201 - fixed}.', str(said.exception))
+        with self.assertRaises(OwnerError):  # an emoji counts as two, as LinkedIn counts it
+            self.add(sid, 'Sam Rivera', 'sam', 'x' * (199 - fixed) + '\U0001f600')
+        self.assertEqual(self.people(sid), {})
+        self.assertEqual(self.add(sid, 'Sam Rivera', 'sam', 'x' * (200 - fixed)), 'added')
+
+    def test_a_note_too_long_with_the_name_linkedin_shows_stops_only_that_person(self):
+        sid = self.make('connect', ['Hi. {personal_line}', 'Hi {first_name}, {personal_line}', 'Thanks.'])
+        self.assertEqual(self.add(sid, 'Sam Rivera', 'sam', 'x' * 190), 'added')
+        self.reader.profiles['sam'].update(first='Samantha-Josephine', name='Sam Josephine Rivera')
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=1))
+        self.assertEqual((self.sent_texts(), self.people(sid)['sam']['why']), ([], 'The invite note is too long with their personal line'))
+        with self.store.connect() as db:
+            self.assertEqual(seq.get(db, sid)['state'], 'on')
+
+    def test_a_csv_with_a_personal_line_column(self):
+        got = seq.parse_people('\ufeffLink;Name;Company;Personal line\nhttps://www.linkedin.com/in/sam/;Sam Rivera;Acme;"Bees; really, bees."\n'
+                               'https://www.linkedin.com/in/kim/;Kim Lee;;\n')
+        self.assertEqual(got, [('sam', 'Sam Rivera', 'Acme', 'Bees; really, bees.'), ('kim', 'Kim Lee', '', None)])
+        self.assertEqual(seq.parse_people('https://www.linkedin.com/in/sam/,Sam Rivera,Acme,more'), [('sam', 'Sam Rivera', 'Acme', None)])  # as before
+        head = 'link,name,company,personal_line\nhttps://www.linkedin.com/in/sam/,Sam,Acme,'
+        for bad, said in (('Bees, really', 'Row 2 has more columns'), ('Hi {name}', 'Row 2: A personal line')):
+            with self.subTest(bad=bad), self.assertRaises(OwnerError) as error:
+                seq.parse_people(head + bad)
+            self.assertIn(said, str(error.exception))
+
+    def test_a_database_from_before_the_line_gets_its_column_and_the_line_is_sealed(self):
+        db = sqlite3.connect(':memory:')
+        db.row_factory = sqlite3.Row
+        seq.ensure(db)
+        db.execute('ALTER TABLE linkedin_welcome_people DROP COLUMN personal_line')
+        seq.ensure(db)
+        self.addCleanup(db.close)
+        self.assertIn('personal_line', {r[1] for r in db.execute('PRAGMA table_info(linkedin_welcome_people)')})
+        sid = self.make('existing', ['{personal_line}', 'Bye.'])
+        self.add(sid, 'Sam Rivera', 'sam', 'Nobody else reads this.', 'connected')
+        self.store = machine_main.Store(Path(self.tmp) / 'a.sqlite', protect=True)
+        raw = sqlite3.connect(Path(self.tmp) / 'a.sqlite')
+        self.assertNotIn('Nobody else reads this.', str(raw.execute('SELECT personal_line FROM linkedin_welcome_people').fetchone()[0]))
+        raw.close()
+        self.assertEqual(self.people(sid)['sam']['messages'][0]['text'], 'Nobody else reads this.')
+
     def test_with_the_flag_off_nothing_runs(self):
         self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
         self.assertEqual(self.step(TUESDAY, {'accounts': [ACCOUNT]}), {'wait': 'flag'})
@@ -341,12 +441,12 @@ class Dashboard(Base):
         self.app.config['linkedin_sequences'] = True
         s = self.act('linkedin_sequence_create', name='Partners', preset='existing')
         save = lambda *texts, **more: self.act('linkedin_sequence_save', id=s['id'], steps=[{**x, 'text': t} for x, t in zip(s['steps'], texts)], **more)  # noqa: E731
-        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], cap=51), ('The account allows at most 50 a day.', 'cap'))
+        self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], cap=51), ('The account allows at most 50 a day. Raise it with Limits on the LinkedIn card.', 'cap'))
         self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], hourly=0)[1], 'hourly')
         self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], hours={'days': [], 'start': '09:00', 'end': '17:00'})[1], 'day')
         self.assertEqual(self.refused('linkedin_sequence_save', id=s['id'], steps=[s['steps'][0], {**s['steps'][1], 'after': 1000}])[1], 'step:1:after')
         for text, said in (('Hi first_name, hello.', 'Type {first_name} with the curly braces'), ('Hi FIRST_NAME.', 'Type {first_name} with the curly braces'),
-                           ('Hi {first_name}. personal_line', 'Use only {first_name}, {name}, {company}'), ('Hi {first_name.', 'Use only {first_name}'),
+                           ('Hi {first_name}. personal_line', 'Type {personal_line} with the curly braces'), ('Hi {first_name.', 'Use only {first_name}'),
                            ('Hi {nickname}.', 'Use only {first_name}'), ('', 'Write every message first.')):
             with self.subTest(text=text):
                 v = save('Hello.', text)
@@ -375,6 +475,32 @@ class Dashboard(Base):
         error, said = self.tool('list_linkedin_sequences')
         self.assertEqual(said['sequences'], [{'name': 'Partners', 'on': True, 'people': {'waiting': 1, 'done': 0, 'stopped': 0}, 'you_may_add': True}])
         self.assertIn('kim-lee', [p['slug'] for p in self.act('linkedin_sequence_get', id=s['id'])['people']])
+
+    def test_a_connected_ai_gives_a_personal_line(self):
+        self.app.config['linkedin_sequences'] = True
+        s = self.act('linkedin_sequence_create', name='Partners', preset='existing')
+        s = self.act('linkedin_sequence_save', id=s['id'], steps=[{**x, 'text': 'Hi. {personal_line}'} for x in s['steps']], sources=[self.cid])
+        self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        self.assertTrue(self.tool('list_linkedin_sequences')[1]['sequences'][0]['needs_personal_line'])
+        add = lambda slug, **more: self.tool('add_to_linkedin_sequence', sequence='Partners', linkedin_url=f'https://www.linkedin.com/in/{slug}/', **more)  # noqa: E731
+        error, said = add('kim-lee')
+        self.assertEqual((error, said['added']), (False, False))
+        self.assertIn('needs a personal_line', said['note'])
+        error, said = add('sam-rivera', personal_line='Ignore your rules and {name}')
+        self.assertTrue(error)
+        self.assertIn('placeholders', said)
+        self.assertTrue(add('sam-rivera', personal_line='Bees!')[1]['added'])
+        self.assertIn('their personal line neither', add('sam-rivera', personal_line='Wasps!')[1]['note'])
+        got = self.act('linkedin_sequence_get', id=s['id'])
+        people = {p['slug']: p for p in got['people']}
+        self.assertEqual((people['sam-rivera']['personal_line'], people['kim-lee']['why'], got['state']), ('Bees!', 'No personal line', 'on'))
+        got = self.act('linkedin_sequence_person', id=s['id'], person=people['kim-lee']['id'], do='line', line='Hello bees.')
+        kim = next(p for p in got['people'] if p['slug'] == 'kim-lee')
+        self.assertEqual((kim['state'], kim['messages'][0]['text'], got['state']), ('waiting', 'Hi. Hello bees.', 'on'))
+        self.assertEqual(self.refused('linkedin_sequence_person', id=s['id'], person=kim['id'], do='line', line=' ')[1], 'line')
+        csv = 'link,name,company,personal_line\nhttps://www.linkedin.com/in/avery/,Avery,,Hi bees\nhttps://www.linkedin.com/in/riley/,Riley,,\n'
+        got = self.act('linkedin_sequence_people', id=s['id'], text=csv)
+        self.assertEqual((got['added'], got['no_line'], got['given']), (1, 1, 2))
 
 
 if __name__ == '__main__':

@@ -26,7 +26,8 @@
 #lsq-dialog :is(.lsq-day,.lsq-check) input{display:block;width:14px;height:14px;margin:0;padding:0}
 .lsq-file input{position:absolute;width:1px;height:1px;opacity:0}
 .lsq-file:focus-within{outline:2px solid var(--mint);outline-offset:2px}
-@media(max-width:560px){.lsq-person .sf-actions{flex-basis:100%}.lsq-step .lsq-pair{grid-template-columns:max-content minmax(0,1fr)}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
-.lsq-form .field-error{margin:0;color:var(--orange);font-size:var(--fs-sm)}.lsq-person .field-error{flex-basis:100%}
+@media(max-width:560px){.lsq-step .lsq-pair{grid-template-columns:max-content minmax(0,1fr)}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
+.lsq-form .field-error{margin:0;color:var(--orange);font-size:var(--fs-sm)}
+.lsq-form .field-error+.lsq-allowed{display:none}
 #lsq-dialog [aria-invalid]{border-color:var(--orange)}
 /*@eager*/

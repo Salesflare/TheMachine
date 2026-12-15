@@ -152,6 +152,11 @@ class WhatsNew(unittest.TestCase):
             self.assertEqual(self.morning(5, self.machine(), sol, model=model), ['one'], model)  # Claude, an API key's 6.1, unknown
         for model in ('openai/gpt-6.2-sol', 'openai-codex/GPT-6.2-Sol', 'gpt-6.2-sol'):
             self.assertEqual(self.morning(5, self.machine(), sol, model=model), ['sol', 'one'], model)
+        line = ENTRIES + [{'id': 'line', 'date': '2026-03-05', 'weight': 3, 'flag': 'linkedin_sequences', 'title': 'Line', 'text': 'A line.', 'art': 'chats'}]
+        for config, told in ((None, ['one']), ({'linkedin_sequences': False}, ['one']), ({'linkedin_sequences': True}, ['line', 'one'])):
+            store = self.machine()
+            self.assertEqual(store.whats_new_pick(at(5), line, config=config), told, config)  # only where its flag is on
+        self.assertEqual(whats_new.problems(dict(line[-1], flag='On!')), ["flag: a config key, like 'linkedin_sequences'"])
         self.assertEqual(whats_new.problems(dict(sol[-1], model='openai/gpt-6.2-sol')), ["model: a model's id without its provider, like 'gpt-6.2-sol'"])
 
     def test_the_morning_worker_picks_with_the_main_model(self):

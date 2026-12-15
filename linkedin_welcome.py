@@ -44,6 +44,8 @@ def problem(texts, cap):
         return 'Fill in all three texts first.'
     if any('_FN_' in texts[k] for k in TEXTS):  # another tool's placeholder would go out as is
         return 'Write {first_name} where their first name goes, not _FN_.'
+    if seq.uses_line([{'text': texts[k]} for k in TEXTS]):  # this card and its tool give no line
+        return 'Use only {first_name} in the texts.'
     if len(seq.fill(texts['invite'], seq.LONG)[0] or '') > NOTE_MAX:
         return 'The invite note is longer than LinkedIn allows (200 characters).'
     if not isinstance(cap, int) or not 1 <= cap <= 50:

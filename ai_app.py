@@ -1011,6 +1011,9 @@ class AiApp:
             if s['state'] != 'on' or s['approved'] != s['revision']:
                 raise ValueError('The LinkedIn welcome is not on. The owner turns it on on the LinkedIn card in The Machine.')
             added = linkedin_welcome.add(db, name, slug, connection['id'])
+        if added == 'no-line':
+            return {'started': False, 'note': 'Skipped: the texts need a personal line, which this tool does not take. Nothing goes to them.'}, \
+                i18n.t('{}: no personal line', name[:80])
         if added == 'exists':
             return {'started': False, 'note': 'This person is or was in the LinkedIn welcome already. Nothing more goes to them.'}, \
                 i18n.t('{}: already in it', name[:80])
@@ -1023,12 +1026,14 @@ class AiApp:
         with self.store.connect() as db:
             seq.ensure(db)
             out = [{'name': s['name'], 'on': s['state'] == 'on' and s['approved'] == s['revision'], 'people': seq.counts(db, s['id']),
-                    'you_may_add': connection['id'] in s['sources']} for s in seq.sequences(db)]
+                    'you_may_add': connection['id'] in s['sources'],
+                    **({'needs_personal_line': True} if seq.uses_line(s['steps']) else {})} for s in seq.sequences(db)]
         return {'sequences': out}, i18n.t('{} sequences', len(out))
 
     def ai_tool_add_to_linkedin_sequence(self, connection, args):
         """One person into one LinkedIn sequence by its name: only one that lists this connection among the ones that
-        may add people, and while it runs as approved. Once per profile in that sequence."""
+        may add people, and while it runs as approved. Once per profile in that sequence. personal_line: outside text,
+        checked here (linkedin_sequences.clean_line) and put only in this person's messages."""
         import linkedin_sequences as seq  # noqa: PLC0415
         want = ' '.join(str(args.get('sequence') or '').split()).casefold()
         name = ' '.join(str(args.get('name') or '').split())[:200]
@@ -1045,12 +1050,17 @@ class AiApp:
                 raise ValueError('The owner did not let this connection add people to that sequence. They can in The Machine.')
             if s['state'] != 'on' or s['approved'] != s['revision']:
                 raise ValueError('That sequence is not on. The owner turns it on in The Machine.')
-            added = seq.add(db, s['id'], name or None, slug, connection['id'], company=company)
-        who = name or slug
+            added = seq.add(db, s['id'], name or None, slug, connection['id'], company=company, line=args.get('personal_line'))
+        who, uses = name or slug, seq.uses_line(s['steps'])
+        if added == 'no-line':
+            return {'added': False, 'note': 'Skipped: this sequence needs a personal_line and none was given, so nothing goes to them. '
+                                            'The owner can write one under People in The Machine.'}, i18n.t('{}: no personal line', who[:80])
         if added == 'exists':
-            return {'added': False, 'note': 'This person is or was in that sequence already. Nothing more goes to them.'}, \
+            return {'added': False, 'note': 'This person is or was in that sequence already. Nothing changed'
+                                            + (', their personal line neither.' if args.get('personal_line') else '.')}, \
                 i18n.t('{}: already in it', who[:80])
-        return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'}, \
+        return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'
+                                       + (' Its texts do not use a personal line.' if args.get('personal_line') and not uses else '')}, \
             i18n.t('Added {} to {}', who[:80], s['name'][:80])
 
     def ai_tool_mark_done(self, connection, args):

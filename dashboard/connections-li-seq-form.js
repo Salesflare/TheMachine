@@ -9,7 +9,7 @@ const LSQ_TYPES=[['message','Message'],['invite','Invite']];
 const LSQ_WHEN=[['always','Anyone'],['connected','If connected'],['not-connected','If not connected']];
 const LSQ_FROM=[['previous','after the previous step'],['accept','after they accept']];
 const LSQ_UNITS=[['minutes','minutes'],['hours','hours'],['days','days']];
-const LSQ_LONG={first_name:'Maximiliana',name:'Maximiliana Oppenheimer-Llewellyn',company:'Northwind Consolidated'};  // long values, for the note's length
+const LSQ_LONG={first_name:'Maximiliana',name:'Maximiliana Oppenheimer-Llewellyn',company:'Northwind Consolidated',personal_line:'x'};  // long values, for the note's length
 const lsqIcon=d=>html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 const lsqOpts=(list,v)=>list.map(([k,l])=>html`<option value="${k}"${k===v?html` selected`:''}>${t(l)}</option>`);
 const lsqField=(label,control)=>html`<label class="lsq-field"><span>${t(label)}</span>${control}</label>`;
@@ -50,10 +50,10 @@ function lsqDraw(fresh=true){const s=lsqCur,h=s.hours||s.work_hours,[dayMax,hour
  const day=i=>html`<label class="lsq-day"><input type="checkbox" name="day" value="${i+1}"${h.days.includes(i+1)?html` checked`:''}><span>${localeDate(new Date(2026,0,5+i),DL,{weekday:'short'})}</span></label>`;
  lsqShell(s.name,html`<form id="lsq-form" class="lsq-form"><p class="note">${state}</p>
 <div class="lsq-pair">${lsqField('Name',html`<input name="name" maxlength="80" value="${s.name}">`)}${lsqField('Area',html`<select name="area">${lsqOpts([['work','Work'],['personal','Personal']],s.area)}</select>`)}</div>
-<h3>${t('Steps')}</h3><small class="muted">${t('Use {} in the texts. Wait 0 sends right away.','{first_name}, {name}, {company}')}</small>
+<h3>${t('Steps')}</h3><small class="muted">${t('Use {} in the texts. Wait 0 sends right away.','{first_name}, {name}, {company}, {personal_line}')}</small>
 <div id="lsq-steps">${s.steps.map((x,i)=>lsqStep(x,i,s.steps.length))}</div><div>${btn('add','Add a step')}</div>
 <h3>${t('Limits')}</h3><div class="lsq-pair">${lsqField('People a day',html`<input type="number" name="cap" min="1" max="${dayMax}" value="${s.cap}">`)}${lsqField('People an hour',html`<input type="number" name="hourly" min="1" max="${hourMax}" value="${s.hourly}">`)}</div>
-<small class="muted">${t('At most {} a day and {} an hour, by the account limits.',dayMax,hourMax)}</small>
+<small class="muted lsq-allowed">${t('At most {} a day and {} an hour, by the account limits.',dayMax,hourMax)}</small>
 <h3>${t('Send hours')}</h3><div class="lsq-days">${[0,1,2,3,4,5,6].map(day)}</div>
 <div class="lsq-pair">${lsqField('From',html`<input type="time" name="start" value="${h.start}">`)}${lsqField('Until',html`<input type="time" name="end" value="${h.end}">`)}</div>
 <small class="muted">${t('Sends spread evenly over these hours.')}</small>
@@ -61,15 +61,19 @@ function lsqDraw(fresh=true){const s=lsqCur,h=s.hours||s.work_hours,[dayMax,hour
 ${s.connections.length?html`<div class="lsq-keys">${s.connections.map(c=>html`<label class="lsq-check"><input type="checkbox" name="source" value="${c.id}"${s.sources.includes(c.id)?html` checked`:''}><span>${c.name}</span></label>`)}</div>`:html`<small class="muted">${t('No key with Read & edit yet. Add one in Settings, Apps.')}</small>`}
 <small><a href="https://themachine.computer/help/linkedin#add-people-with-your-api-key" target="_blank" rel="noopener">${t('See the request')}</a></small>
 ${s.state==='on'?html`<p class="fine">${t('Changing the steps or keys pauses it until you approve again.')}</p>`:''}
+<p class="fine" id="lsq-own" hidden>${t('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}')}</p>
 <div class="actions"><button type="button" class="primary" data-lsqf="approve">${t('Approve and turn on')}</button><button type="button" data-lsqf="save">${t('Save')}</button></div>
 <div class="sf-actions">${s.state==='on'?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`,fresh)}
+const lsqOwn=steps=>steps.some(x=>x.text.includes('{personal_line}'));
 const lsqSteps=()=>[...document.querySelectorAll('#lsq-steps .lsq-step')].map(f=>{const v=n=>f.querySelector(`[name=${n}]`).value;
  return {key:f.dataset.key,type:v('type'),when:v('when'),after:+v('after')||0,unit:v('unit'),from:v('from'),text:v('text')}});
 function lsqForm(){const f=$('#lsq-form'),checked=n=>[...f.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);
  return {id:lsqCur.id,name:f.name.value,area:f.area.value,steps:lsqSteps(),cap:+f.cap.value,hourly:+f.hourly.value,
   hours:{days:checked('day').map(Number),start:f.start.value,end:f.end.value},sources:checked('source')}}
 function lsqCount(){for(const f of document.querySelectorAll('#lsq-steps .lsq-step')){const c=f.querySelector('[data-count]');if(!c)continue;
- const text=f.querySelector('textarea').value.replace(/\{(\w+)\}/g,(m,k)=>LSQ_LONG[k]??m).split(/\s+/).join(' ').trim();c.textContent=t('{} / {}',text.length,lsqCur.note_max)}}
+ const raw=f.querySelector('textarea').value,text=raw.replace(/\{(\w+)\}/g,(m,k)=>LSQ_LONG[k]??m).split(/\s+/).join(' ').trim(),room=lsqCur.note_max-text.length+1;
+ c.textContent=lsqOwn([{text:raw}])?t(['{} character left for the personal line','{} characters left for the personal line'],Math.max(room,0)):t('{} / {}',text.length,lsqCur.note_max)}
+ const own=$('#lsq-own');if(own)own.hidden=!lsqOwn(lsqSteps())}
 async function lsqClick(e){const b=e.target.closest('[data-lsqf]');if(!b)return;const act=b.dataset.lsqf;
  if(['up','down','drop','add'].includes(act)){const steps=lsqSteps(),i=[...document.querySelectorAll('#lsq-steps .lsq-step')].indexOf(b.closest('.lsq-step'));
   if(act==='add')steps.push({key:'',type:'message',when:'always',after:1,unit:'days',from:'previous',text:''});
@@ -77,7 +81,7 @@ async function lsqClick(e){const b=e.target.closest('[data-lsqf]');if(!b)return;
   lsqCur={...lsqCur,...lsqForm(),steps};lsqDraw(false);return}
  if(act==='stop'&&!confirm(t('Stop this sequence? Nobody in it gets anything more.')))return;
  if(act==='delete'&&!confirm(t('Delete this sequence? Nobody in it gets anything more.')))return;
- if(act==='approve'&&!confirm(t('Send these steps by themselves to each person added?')))return;
+ if(act==='approve'&&!confirm(t('Send these steps by themselves to each person added?')+(lsqOwn(lsqSteps())?'\n\n'+$('#lsq-own').textContent:'')))return;
  const f=b.closest('form');if(act==='create'&&!f.name.value.trim())return f.name.focus();
  return lsqWork(b,async()=>{
   if(act==='create'){lsqCur=await lsqPost('linkedin_sequence_create',{name:f.name.value,preset:f.preset.value});lsqDraw();lsqRefresh();return}

@@ -57,15 +57,29 @@ On the LinkedIn card in **Connections**, under **LinkedIn sequences**, press **N
 - **Connect or message, thank on accept**: a message if you're connected; otherwise a connection request with a note, and a thank-you within the hour after they accept.
 - **Welcome new sign-ups**: the LinkedIn welcome.
 
-Each step is an invite, a connection request with an optional note, or a message. Each goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps. Put `first_name`, `name` or `company` in curly braces to fill them in. Someone with no known value for one is skipped, with the reason in the list.
+Each step is an invite, a connection request with an optional note, or a message. Each goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps.
+
+Put `first_name`, `name`, `company` or `personal_line` in curly braces to fill them in. Someone with no known value for one is skipped, with the reason in the list.
 
 Press **Approve and turn on**. It saves first. If something keeps it from turning on, the window shows what to fix, at the field it's about, and your texts stay saved. A placeholder needs its curly braces: `first_name` without them would go out as that word, so it isn't accepted. Closing the window with unsaved changes asks first.
 
 Changing a text or a step pauses it until you approve again.
 
-Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
+A limit above your account's isn't accepted: raise it first with **Limits** on the LinkedIn card.
+
+Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. Up to 500 at a time. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
 
 A person stops when they write to you, when they're already invited, when the profile isn't found, or when you press **Stop**.
+
+### A line of their own
+
+Put `personal_line` in curly braces in an invite note or a message to say something different to each person. Under the note, the window shows how many characters are left for it.
+
+Whoever adds the person writes the line: you, in a CSV with the header `link,name,company,personal_line`, or a key, with each person. You approve the texts around it once. The line itself goes out as written, without a separate approval.
+
+**People** shows each person's messages as they will go out, with their line in bold. **Edit line** changes it until it's sent, and the sequence keeps running. **Stop** ends it for that person. Someone without a line is skipped: press **Write line** and they go on. Activity shows what was sent.
+
+A line is one line of plain text, up to 300 characters, without placeholders. In an invite note it has to fit LinkedIn's 200 characters together with the rest, which is checked when you add it.
 
 ### Limits and send hours
 
@@ -83,10 +97,12 @@ A sequence sends in its send hours, your work hours unless you pick others, spre
 Zapier, Make or your own script can add people with a Read & edit key. Create one in **Settings**, **Apps**, tick it under **Add people with your API key** in the sequence, and approve again. Then send one request per person:
 
 - `POST` to your Machine's `/mcp` address, with the header `Authorization: Bearer` and your key, and `Content-Type: application/json`.
-- The body: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company"}}}`
-- `name` and `company` are optional. Adding someone twice changes nothing.
+- The body: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
+- `name`, `company` and `personal_line` are optional. Leave out `personal_line` when the texts don't use it. When they do, someone without one is skipped, and the answer says so.
+- Adding someone twice changes nothing, their line neither.
+- A key can add up to 500 people a day. Past that, the answer says when it works again.
 
-`list_linkedin_sequences` gives the names of your sequences. A connected AI in Ask can use the same two tools.
+`list_linkedin_sequences` gives the names of your sequences, and `needs_personal_line` on one whose texts use it. A connected AI in Ask can use the same two tools.
 
 ## Connect it
 

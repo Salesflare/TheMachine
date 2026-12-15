@@ -109,7 +109,8 @@ LAZY = {
     'liwform': ('connections-li-welcome.css', 'connections-li-welcome-form.js'),  # its editor opens on Set up
     'lsq': ('connections-li-seq.css', 'connections-li-seq.js'),  # LinkedIn sequences on the LinkedIn card, while their flag is on: the list
     # a sequence's editor and people, and the limits: their window, on a click in the list
-    'lsqform': ('connections-li-seq-form.css', 'connections-li-seq-form.js', 'connections-li-seq-people.js'),
+    'lsqform': ('connections-li-seq-form.css', 'connections-li-seq-form.js'),
+    'lsqpeople': ('connections-li-seq-people.css', 'connections-li-seq-people.js'),  # its people, in the same window
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetshare': ('fleet-intercom.js',),
@@ -197,6 +198,7 @@ LAZY_WITH = {
     'liwform': ('liwelcome',),
     'lsq': ('connections',),
     'lsqform': ('lsq',),  # opened only by a click in the list
+    'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
     'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
