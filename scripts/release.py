@@ -15,6 +15,8 @@ that is already installed (deploy/release-signers), so a pushed commit alone nev
                                         (a first ./install.sh does this step by itself: first_install)
                                         (--install: only when nothing runs, and runs ./install.sh itself; the daily
                                         update timer that install.sh sets up calls this)
+  python3 scripts/release.py minimum   move the oldest release scripts/get-machine.sh installs on to the newest signed
+                                        one (the daily translation job runs this and adds it to its pull request)
 
 The private key is read from $THE_MACHINE_RELEASE_KEY, else ~/.config/the-machine-release/signing-key."""
 from __future__ import annotations
@@ -250,6 +252,17 @@ def verify(tag=None, signers=None):
         raise Refused('there is no release yet')
     raw = git('cat-file', 'tag', f'refs/tags/{tag}', raw=True).stdout
     return tag, signed_commit(raw, tag, signers if signers is not None else SIGNERS.read_text())
+
+
+def minimum():
+    """Moves MINIMUM in scripts/get-machine.sh on to the newest release, its signature checked; never back. The release."""
+    tag, _ = verify()
+    script = ROOT / 'scripts' / 'get-machine.sh'
+    text = script.read_text()
+    found = re.search(r"^MINIMUM='(.*)'$", text, re.M)
+    if tag > found.group(1):
+        script.write_text(text[:found.start(1)] + tag + text[found.end(1):])
+    return max(tag, found.group(1))
 
 
 WHATS_NEW = 'machine/store/whats_new.py'
@@ -670,10 +683,13 @@ def main(argv=None):
     u = sub.add_parser('update', help='move this checkout to the newest signed release')
     u.add_argument('--tag', help='a specific release instead of the newest')
     u.add_argument('--install', action='store_true', help='only when nothing runs; then run ./install.sh --non-interactive')
+    sub.add_parser('minimum', help='move the oldest release scripts/get-machine.sh installs on to the newest signed one')
     args = parser.parse_args(argv)
     try:
         if args.command == 'cut':
             cut(args)
+        elif args.command == 'minimum':
+            print(f'scripts/get-machine.sh installs {minimum()} or newer')
         elif args.command == 'verify':
             tag, sha = verify(args.tag)
             print(f'{tag}: signed with the release key, commit {sha}')
