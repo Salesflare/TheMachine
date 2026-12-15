@@ -2514,3 +2514,49 @@ class Eras(Base):
         status, reply = self.post(bearer, [{**call, 'params': {'name': 'list_todos', 'arguments': {}}}], {'MCP-Protocol-Version': '2025-06-18'})
         self.assertEqual(status, 200, reply)  # a legacy batch works as before
         self.assertNotIn('error', reply[0])
+
+
+class Missing(Base):
+    """A Machine without mail or a calendar: initialize's instructions add one short line saying what is missing and
+    where the owner connects it (the dashboard's Connections), to mention at most once per conversation. Gone once both
+    are connected or the owner put that step away on the dashboard: then the instructions are exactly INSTRUCTIONS."""
+
+    def setUp(self):
+        super().setUp()
+        self.app.config['ai_learnings'] = False  # no brief after it, so the text is all the instructions say
+        _, tokens = self.signed_in('read')
+        self.bearer = tokens['access_token']
+
+    def instructions(self, accounts):
+        self.app.config['accounts'] = accounts
+        _, _, reply = self.call(self.bearer, 'initialize')
+        return reply['result']['instructions']
+
+    def test_the_line_says_what_is_missing_and_where(self):
+        url = f'https://{HOST}/#connections=add'
+        cal = {'id': 'c', 'boundary': 'personal:pat@home.example', 'service': 'calendar', 'email': 'pat@home.example'}
+        self.assertEqual(self.instructions([dict(x) for x in ACCOUNTS]), ai_access.INSTRUCTIONS + '\n\n' + (
+            "The calendar isn't connected to The Machine yet. The owner can connect it in Connections in The Machine: "
+            f'{url}. Mention this to the owner at most once per conversation.'))
+        self.assertEqual(self.instructions([cal]).split('\n\n')[1],
+                         f"Mail isn't connected to The Machine yet. The owner can connect it in Connections in The Machine: {url}. "
+                         'Mention this to the owner at most once per conversation.')
+        self.assertTrue(self.instructions([{'id': 'wa', 'service': 'whatsapp'}]).endswith(
+            "\n\nMail and calendar aren't connected to The Machine yet. The owner can connect them in Connections in The Machine: "
+            f'{url}. Mention this to the owner at most once per conversation.'))
+
+    def test_complete_or_put_away_the_instructions_are_exactly_as_before(self):
+        cal = {'id': 'c', 'boundary': 'personal:pat@home.example', 'service': 'calendar', 'email': 'pat@home.example'}
+        self.assertEqual(self.instructions([*(dict(x) for x in ACCOUNTS), cal]), ai_access.INSTRUCTIONS)
+        self.store.setup_closed('calendar')  # its × on the dashboard: the owner chose to work without it
+        self.assertEqual(self.instructions([dict(x) for x in ACCOUNTS]), ai_access.INSTRUCTIONS)
+
+    def test_an_off_connection_gets_no_line(self):
+        with self.db() as db:
+            db.execute("UPDATE ai_connections SET level='off'")
+        self.assertEqual(self.instructions([]), ai_access.INSTRUCTIONS)
+
+    def test_missing_line_without_a_dashboard_address(self):
+        self.assertEqual(ai_access.missing_line(()), '')
+        self.assertEqual(ai_access.missing_line(('calendar',)), "The calendar isn't connected to The Machine yet. The owner can "
+                         'connect it in Connections in The Machine. Mention this to the owner at most once per conversation.')

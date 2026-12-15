@@ -89,6 +89,25 @@ class SetupCard(unittest.TestCase):
         self.assertTrue(machine_app_setup_card.setup_card(other, self.config)['closed'])
         self.assertNotIn('card', machine_app_setup_card.setup_card(other, self.config)['dismissed'])
 
+    def test_what_is_missing_until_connected_or_put_away_for_good(self):
+        # the card's first step (setupFirst) and a connected AI's line (ai_access.missing_line) read the same
+        missing = lambda accounts: machine_app_setup_card.setup_missing(self.store, dict(self.config, accounts=accounts))  # noqa: E731
+        self.assertEqual(missing([]), ('mail', 'calendar'))
+        self.assertEqual(missing([{'id': 'wa', 'service': 'whatsapp'}]), ('mail', 'calendar'))  # only chats: mail still missing
+        self.assertEqual(missing([{'id': 'f', 'service': 'ics'}]), ('mail',))
+        self.assertEqual(missing([{'id': 'me-gmail', 'service': 'gmail'}]), ('calendar',))
+        self.assertEqual(missing(self.config['accounts']), ())
+        self.assertEqual(missing([{'id': 'g', 'service': 'gmail', 'shared': True}]), ('mail', 'calendar'))  # a team's is not the owner's
+        # its × puts it away on the Machine, so every device (and the AI) stops asking; Undo brings it back
+        self.assertEqual(machine_app_setup_card.setup_dismiss(self.store, self.config, 'mail')['setup_card']['dismissed'], ['mail'])
+        self.assertEqual(missing([]), ('calendar',))
+        machine_app_setup_card.setup_dismiss(self.store, self.config, 'calendar')
+        other = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
+        self.assertEqual(machine_app_setup_card.setup_card(other, self.config)['dismissed'], ['calendar', 'mail'])
+        self.assertEqual(missing([]), ())
+        machine_app_setup_card.setup_restore(self.store, self.config, 'mail')
+        self.assertEqual(missing([]), ('mail',))
+
     def test_only_known_steps_are_kept(self):
         for bad in ('', 'tour', 'hint-', 'hint-UPPER', 'setup:card', 'phone x', None):
             with self.assertRaises(ValueError, msg=bad):

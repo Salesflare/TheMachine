@@ -52,6 +52,8 @@ class Learnings(Taught):
         for name in ai_access.LEARNING_TOOLS:
             _, _, reply = self.call(tokens['access_token'], params={'name': name, 'arguments': {}})
             self.assertEqual(reply['error']['message'], 'Unknown tool')
+        # mail and a calendar in, so no line for what is missing (test_ai_access.Missing)
+        self.app.config['accounts'].append({'id': 'c', 'boundary': 'personal:pat@home.example', 'service': 'calendar', 'email': 'pat@home.example'})
         _, _, reply = self.call(tokens['access_token'], 'initialize')
         self.assertEqual(reply['result']['instructions'], ai_access.INSTRUCTIONS)
         self.assertNotIn('brief', [r['tool'] for r in self.activity()])
