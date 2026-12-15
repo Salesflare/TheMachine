@@ -7,7 +7,7 @@
 const I18N={lang:'en',cat:null,en:{}};
 const appMain=document.getElementById('app');
 const INLINE=5;  // rows inline; the rest in fullscreen (All {})
-const S={view:'list',list:[],total:0,todos:{},one:null,fromList:false,all:false,more:{},line:{},busy:{},tight:{},back:null};
+const S={view:'list',list:[],total:0,todos:{},one:null,fromList:false,all:false,more:{},line:{},busy:{},tight:{},back:null,gone:{}};  // gone: to-dos a press took off the count (Undo puts them back)
 const unwrap=s=>String(s??'').replace(/<\/?untrusted(?:\s[^>]*)?>/g,'');
 // The state get_todo and list_todos say, as the dashboard's chip says it (todos-kit.js label and tone)
 const STATE={'needs you':'pending','prepared':'prepared','preparing':'accepted','waiting on others':'accepted','snoozed':'snoozed','looks done':'completed','done':'completed','dismissed':'rejected'};
@@ -25,7 +25,10 @@ const btn=(b,id,cls='')=>{const busy=S.busy[id];
  if(b.kind==='snooze')return html`<button type="button" class="btn${cls}" data-act="snooze" data-id="${id}" aria-expanded="${S.more[id]==='snooze'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
  return html`<button type="button" class="btn${cls}" data-act="${b.kind}" data-id="${id}"${b.kind==='do'?html` title="${t(DO_TIP)}"`:''}${busy?raw(' disabled'):''}>${b.label}</button>`};
 const snoozeChips=id=>html`<div class="more" role="group" aria-label="${t('Snooze')}">${(S.todos[id]?.snooze||[]).map(c=>html`<button type="button" class="btn" data-act="snooze-at" data-id="${id}" data-option="${c.option}"${S.busy[id]?raw(' disabled'):''}>${c.label}</button>`)}</div>`;
-const lineOf=id=>{const l=S.line[id];return html`<p class="line${l?.bad?' bad':''}" role="${l?.bad?'alert':'status'}">${l?.text||''}</p>`};
+const lineOf=id=>{const l=S.line[id];return html`<p class="line${l?.bad?' bad':''}" role="${l?.bad?'alert':'status'}">${l?.text?html`<span>${l.text}</span>`:''}${l?.undo?html`<button type="button" class="btn quiet undo" data-act="undo" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${t('Undo')}</button>`:''}</p>`};
+// What a press sends besides its own arguments: the card's token for this to-do (only in _meta), so the owner's own
+// presses never run into the limits set for what the AI does by itself (ai_access.PRESSABLE)
+const pressOf=id=>S.todos[id]?.press?{press:S.todos[id].press}:{};
 const metaLine=x=>{const bits=[x.area==='work'?t('Work'):x.area==='personal'?t('Personal'):'',dueText(x.due),x.project?unwrap(x.project):''].filter(Boolean);
  return html`<div class="meta">${stateChip(x.status)}${bits.map(b=>html`<span>${b}</span>`)}</div>`};
 
@@ -38,10 +41,11 @@ function rowHTML(x){const id=x.id,all=btnsOf(id),lead=all.find(b=>b.kind==='do'|
  ${bs.length?html`<div class="acts">${shown.map(b=>btn(b,id,b===lead?' lead':''))}${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}</div>`:''}
  ${tight&&S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>`:''}${S.more[id]==='snooze'?snoozeChips(id):''}${lineOf(id)}</li>`}
 
+// All counts the rows it shows: a to-do pressed done here stays a row (with its Undo) though the header no longer counts it
 function listHTML(){const shown=S.all||kit.host.displayMode==='fullscreen'?S.list:S.list.slice(0,INLINE),rest=S.list.length-shown.length;
  return html`<header class="head"><h1>${t('To-dos')}</h1><span class="count">${S.total}</span></header>
  ${S.list.length?html`<ul class="rows">${shown.map(rowHTML)}</ul>`:html`<p class="empty">${t('Nothing here needs you now.')}</p>`}
- <div class="foot">${rest>0?html`<button type="button" class="btn quiet" data-act="all">${t('All {}',S.total)}</button>`:html`<span></span>`}
+ <div class="foot">${rest>0?html`<button type="button" class="btn quiet" data-act="all">${t('All {}',S.total+Object.values(S.gone).filter(Boolean).length)}</button>`:html`<span></span>`}
  <button type="button" class="btn quiet" data-act="open-app">${t('Open in The Machine')}</button></div>`}
 
 function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id);
@@ -76,17 +80,31 @@ kit.on('data',take);
 kit.on('host',()=>{if(S.list.length||S.one)draw()});
 
 const SAID={done:['Marked it done','done'],dismiss:['Marked it not needed','dismissed'],snooze:['Snoozed it','snoozed']};
+const failed=r=>unwrap(r?.content?.[0]?.text)||t('Try again');
+const titleOf=id=>unwrap((S.one?.id===id?S.one:S.list.find(x=>x.id===id))?.title);
+async function call(tool,args){try{return await kit.call(tool,args)}catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}}
 async function change(id,act,args){S.busy[id]=true;S.line[id]=null;draw();
- let r;try{r=await kit.call(act==='do'?'do_todo':act==='done'?'mark_done':act==='dismiss'?'dismiss_todo':'snooze_todo',{id,...args})}catch(e){r={isError:true,content:[{type:'text',text:e.message}]}}
+ const r=await call(act==='do'?'do_todo':act==='done'?'mark_done':act==='dismiss'?'dismiss_todo':'snooze_todo',{id,...args,...pressOf(id)});
  S.busy[id]=false;S.more[id]=null;
- if(r?.isError){S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw();return}
- const d=r?.structuredContent||{};words(r);
- if(act==='do'){S.line[id]={text:t('The Machine is working on it. Nothing is sent until you check it.')};take(r);kit.context('Started “'+unwrap(d.title)+'”: The Machine is preparing it. Nothing was sent; the owner checks it in The Machine first.');return}
+ if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
+ const d=r?.structuredContent||{},undo=!!words(r).todos?.[id]?.undo;
+ if(act==='do'){S.line[id]={text:t('The Machine is working on it. Nothing is sent until you check it.'),undo};take(r);kit.context('Started “'+unwrap(d.title)+'”: The Machine is preparing it. Nothing was sent; the owner checks it in The Machine first.');return}
  const [said,status]=SAID[act],until=act==='snooze'&&d.until?fmt(d.until,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
  for(const x of [S.one,...S.list])if(x&&x.id===id)x.status=status;
- S.line[id]=act==='snooze'&&until?{text:t('Snoozed until {}',until)}:null;
- const title=unwrap((S.one?.id===id?S.one:S.list.find(x=>x.id===id))?.title);
- kit.context(said+(title?' “'+title+'”':'')+(act==='snooze'&&d.until?' until '+d.until:'')+'. The owner can undo it in The Machine.');draw()}
+ if(!S.gone[id]&&S.list.some(x=>x.id===id)){S.gone[id]=true;S.total=Math.max(0,S.total-1)}  // the header follows: it left the to-dos that need the owner
+ S.line[id]={text:act==='snooze'&&until?t('Snoozed until {}',until):'',undo};
+ const title=titleOf(id);
+ kit.context(said+(title?' “'+title+'”':'')+(act==='snooze'&&d.until?' until '+d.until:'')+'. The owner can undo it here or in The Machine.');draw()}
+// Undo on the card: this connection's own last change to the to-do goes back (undo_change, Undo in Activity's checks)
+async function undo(id){S.busy[id]=true;draw();
+ const r=await call('undo_change',{id,...pressOf(id)});S.busy[id]=false;
+ if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
+ const d=r?.structuredContent||{};words(r);
+ for(const x of [S.one,...S.list])if(x&&x.id===id)x.status=d.status??x.status;
+ if(S.one?.id===id)S.one={...S.one,...d};
+ if(S.gone[id]){S.gone[id]=false;S.total+=1}
+ S.line[id]=null;const title=titleOf(id);
+ kit.context('Undid the last change'+(title?' to “'+title+'”':'')+': it is back as it was.');draw();(appMain.querySelector(`.title[data-id="${CSS.escape(id)}"]`)||appMain.querySelector('.one .acts .btn'))?.focus()}
 
 appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const id=b.dataset.id,act=b.dataset.act;
  if(act==='get'){S.busy[id]=true;try{const r=await kit.call('get_todo',{id});if(!r?.isError){S.fromList=true;take(r);S.fromList=true;draw();appMain.querySelector('.back')?.focus()}else{S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw()}}finally{S.busy[id]=false}}
@@ -96,5 +114,6 @@ appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data
  else if(act==='snooze'){S.more[id]=S.more[id]==='snooze'?(S.view==='one'||S.tight[id]?'more':null):'snooze';draw()}
  else if(act==='snooze-at')change(id,'snooze',{option:b.dataset.option});
  else if(act==='do'||act==='done'||act==='dismiss')change(id,act,{});
+ else if(act==='undo')undo(id);
  else if(act==='review'||act==='link')kit.open(b.dataset.url);
  else if(act==='open-app'){const url=(id&&S.todos[id]?.open)||S.one?.link||S.list[0]?.link?.replace(/#.*$/,'');if(url)kit.open(url)}});

@@ -43,6 +43,8 @@ Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, 
 
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
+After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
+
 This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
 ## What it learns from you

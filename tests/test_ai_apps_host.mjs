@@ -12,7 +12,7 @@ const F = todoFixtures();
 const until = async (p, check) => { for (let i = 0; i < 300 && !check(); i++) await p.evaluate(() => new Promise(ok => requestAnimationFrame(ok))); };
 const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === 'do_todo' ? F.started(args.id)
   : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
-  : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
+  : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
 const tap = async (frame, sel) => { await frame.click(sel); };
 const browser = await launch();
@@ -31,6 +31,8 @@ try {
   assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6']);
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Write reply', 'Mark done', 'Snooze'], 'its own main action first');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'Mark done', 'Snooze']);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a2"] .btn'), ['Do it', 'Mark done', 'Snooze'], 'a to-do with nothing to write: Do it');
+  assert.deepEqual(await texts(app.frame, '.head .count'), ['6']);
   await app.page.evaluate(() => { document.querySelector('iframe').style.width = '340px'; });
   await app.frame.waitForFunction(() => document.querySelectorAll('.row[data-row="a3"] .acts .btn').length === 2);
   assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'More'], 'buttons that would wrap: the main action and More');
@@ -44,16 +46,30 @@ try {
   // Mark done: its tool, then the state it answered, and a line for the AI
   await tap(app.frame, '.row[data-row="a1"] [data-act="done"]');
   await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Done');
-  assert.deepEqual(app.seen.calls.at(-1), {name: 'mark_done', arguments: {id: 'a1'}});
-  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), [], 'a closed one has no buttons here');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'mark_done', arguments: {id: 'a1', press: 'p-a1'}}, 'the press carries its token');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .acts .btn'), [], 'a closed one has no buttons here');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .line .btn'), ['Undo'], 'but Undo, right there');
+  assert.deepEqual(await texts(app.frame, '.head .count'), ['5'], 'the count follows');
+  assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6'], 'All counts the rows, the done one too');
   await until(app.page, () => app.seen.said.length);
   assert.match(app.seen.said[0], /^Marked it done “Reply to Sam about the Q3 contract”/);
+  // Undo: its tool, the to-do back as it was, the count too
+  await tap(app.frame, '.row[data-row="a1"] [data-act="undo"]');
+  await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Needs you');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'undo_change', arguments: {id: 'a1', press: 'p-a1'}});
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .acts .btn'), ['Write reply', 'Mark done', 'Snooze']);
+  assert.deepEqual(await texts(app.frame, '.head .count'), ['6']);
+  assert.equal(await app.frame.evaluate(() => document.activeElement.dataset.id), 'a1', 'focus back on its title');
+  await until(app.page, () => app.seen.said.some(s => s.startsWith('Undid')));
+  await tap(app.frame, '.row[data-row="a1"] [data-act="done"]');
+  await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Done');
   // Snooze: its choices as chips, then the one picked
   await tap(app.frame, '.row[data-row="a2"] [data-act="snooze"]');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a2"] [data-act="snooze-at"]'), ['2 hours', 'Tomorrow · 09:00', 'Friday · 09:00', 'Next week · 09:00']);
   await tap(app.frame, '.row[data-row="a2"] [data-option="tomorrow"]');
   await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a2"] .line')?.textContent.startsWith('Snoozed until'));
-  assert.deepEqual(app.seen.calls.at(-1), {name: 'snooze_todo', arguments: {id: 'a2', option: 'tomorrow'}});
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'snooze_todo', arguments: {id: 'a2', option: 'tomorrow', press: 'p-a2'}});
+  assert.deepEqual(await texts(app.frame, '.head .count'), ['4']);
   // All 6 asks for fullscreen and shows them all
   await tap(app.frame, '[data-act="all"]');
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
@@ -72,7 +88,8 @@ try {
   assert.deepEqual(await texts(app.frame, '.one .more .btn'), ['Mark done', 'Snooze', 'Not needed']);
   await tap(app.frame, '.one .more [data-act="dismiss"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Not needed');
-  assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3'}});
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3', press: 'p-a3'}});
+  assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo']);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
@@ -82,9 +99,10 @@ try {
   assert.equal(await app.frame.$eval('[data-act="do"]', b => b.title), 'Prepares it. You check it before anything is sent.');
   await tap(app.frame, '[data-act="do"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Preparing');
-  assert.deepEqual(app.seen.calls.at(-1), {name: 'do_todo', arguments: {id: 'a1'}});
-  assert.deepEqual(await texts(app.frame, '.one .line'), ['The Machine is working on it. Nothing is sent until you check it.']);
-  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Mark done', 'More', 'Open in The Machine']);
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'do_todo', arguments: {id: 'a1', press: 'p-a1'}});
+  assert.deepEqual(await texts(app.frame, '.one .line span'), ['The Machine is working on it. Nothing is sent until you check it.']);
+  assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo'], 'Undo stops it while it runs');
+  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Mark done', 'More', 'Undo', 'Open in The Machine']);
   await until(app.page, () => app.seen.said.some(s => s.startsWith('Started')));
   // Open in The Machine
   await tap(app.frame, '[data-act="open-app"]');
@@ -118,7 +136,7 @@ try {
   assert.equal(await gpt.frame.evaluate(() => [kit.host.via, document.documentElement.dataset.theme].join()), 'openai,dark');
   await tap(gpt.frame, '.row[data-row="a1"] [data-act="done"]');
   await gpt.frame.waitForFunction(() => document.querySelector('.row[data-row="a1"] .chip')?.textContent === 'Done');
-  assert.deepEqual(gpt.seen.calls, [{name: 'mark_done', arguments: {id: 'a1'}}]);
+  assert.deepEqual(gpt.seen.calls, [{name: 'mark_done', arguments: {id: 'a1', press: 'p-a1'}}]);
   await until(gpt.page, () => gpt.seen.said.length);
   await gpt.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 200);
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);

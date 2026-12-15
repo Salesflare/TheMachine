@@ -485,6 +485,8 @@ class AiApp:
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
                 todos[row['id']] = {'status': row['status'], 'buttons': ai_apps.buttons(controls(row, root), row, root),
+                                    'press': ai_access.press_token(connection['id'], row['id']),
+                                    'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
                                     'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(self.is_work(row.get('account_ids')))],
                                     'open': self.ai_link(row['id'])}
         return {'todos': todos}
@@ -1156,6 +1158,29 @@ class AiApp:
             item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_tool_undo_change(self, connection, args):
+        """Undo on the card in the chat (ai_apps.py), or asked of the AI: this connection's own last Do it, Mark done,
+        Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
+        checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
+        as get_todo does, as it is now."""
+        tid = str(args.get('id') or '')
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            self.ai_todo_row(db, tid, ids, want, refuse=True)
+            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('do_todo','mark_done','snooze_todo','dismiss_todo') "
+                              'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], tid)).fetchone()
+        if not last:
+            raise ValueError('This connection made no change to that to-do that Undo could take back.')
+        try:
+            self.ai_undo({'id': last['id']})
+        except OwnerError as error:
+            raise ValueError(str(error)) from None
+        with self.store.connect() as db:
+            now = self.ai_todo_row(db, tid, ids, want)
+            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+        item['undone'] = True
+        return item, i18n.t('“{}”', now['title'][:80])
 
     def ai_decide(self, connection, tool, args):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
