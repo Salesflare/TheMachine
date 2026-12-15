@@ -3,7 +3,7 @@ title: 받은편지함
 area: getting-started
 summary: 이메일과 채팅을 읽고 답장하고, 누가 누구의 답장을 기다리는지 확인해요.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 translated: eb30630a2d8ab3b5

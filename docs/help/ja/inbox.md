@@ -3,7 +3,7 @@ title: 受信トレイ
 area: getting-started
 summary: メールやチャットを読んで返信し、誰が誰の対応を待っているかを確認できます。
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 translated: eb30630a2d8ab3b5
