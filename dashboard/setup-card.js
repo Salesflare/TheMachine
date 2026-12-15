@@ -1,5 +1,6 @@
-// The setup to-do at the top of To-dos, "Get more out of The Machine": one small card with a row per step, in this order:
-// the calendar (once mail is connected), importing what another AI knows (memoryImportOpen), the phone app, the desktop
+// The setup to-do at the top of To-dos, "Get more out of The Machine", once mail and a calendar are in or put away
+// (before that, the one first step for them: setupFirst): one small card with a row per step, in this order:
+// the calendar (once mail is connected, if it ever comes back with Show hidden), importing what another AI knows (memoryImportOpen), the phone app, the desktop
 // app (deskGet), notifications, WhatsApp, the dashboard
 // installed from the browser (only on a computer with no desktop app, like a Chromebook), another mail account, more connections, then what
 // setup left out once it is relevant (state.setup_hints). At most SETUP_MAX rows; each has one button that does the step
@@ -79,18 +80,28 @@ function setupQRHTML(){const p=state?.phone_app_store||{},rows=v=>Array.isArray(
   each.length?html`<div class="setup-codes">${each.map(([q,b])=>html`<div class="setup-code">${qrSvg(rows(q))}${b}</div>`)}</div>`:'';
  // no code at all (a Machine from before): the two store links alone
  return html`<div class="setup-qr">${codes||html`<div class="setup-codes">${ios}${android}</div>`}${codes?html`<small>Scan with your phone’s camera.</small>`:''}</div>`}
-// A Machine without mail reads nothing and makes no to-dos, so before anything else the card is one first step: "Connect
-// your mail to get your first to-dos.", with Gmail and Outlook, each straight to its own sign-in in Connections, + Add
-// (connectOpen: Sign in with Google or Microsoft, or pairing first on a self-hosted Machine that isn't paired). No ×: it
-// stays until a mailbox is connected, unless a chat already brings messages in (SETUP_CHATS: then it reads something).
-// Not in the site's demo or a frame, and not while a hosted Machine's Needs you line already says it (setupStep: its
-// setup page). While it shows, the empty state under it (the robot, its line and Check now) hides: with no mail there is
-// nothing to check, and the card says what to do. Its calendar comes next, as the first row of the card above.
+// What the Machine is missing to make its to-dos leads the card, before anything else (setupFirst): no mail and no
+// calendar, "Connect your mail and calendar to get your first to-dos."; no mail, "Connect your mail to get your first
+// to-dos."; both with Gmail, Outlook and Other email, each straight to its own sign-in in Connections (connectOpen: Sign
+// in with Google or Microsoft, or pairing first on a self-hosted Machine that isn't paired). Mail but no calendar
+// (setup_card.calendar), "Connect your calendar", with Connect to the calendar of the mail they have. It shows also when
+// only chats bring messages in (SETUP_CHATS), and on Machines from before, until it is done or put away for good with
+// its × (setup_dismiss 'mail' and 'calendar', kept on the Machine like a row's, so every device agrees; Connections keeps
+// the way to connect). Not in the site's demo or a frame, and not while a hosted Machine's Needs you line already says
+// what to do (setupStep: its setup page). With no mail and no chat the empty state under it (the robot, its line and
+// Check now) hides: there is nothing to check, and the card says what to do.
 const SETUP_MAIL=['gmail','outlook','imap'],SETUP_CHATS=['slack','whatsapp','telegram','signal','teams'];
-const setupMailFirst=()=>{const s=state?.setup_card;if(!s||s.demo||DEV.framed||!state.suggestions)return false;
- if((state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service)||SETUP_CHATS.includes(c.service)))return false;
- return setupStep()?.action!=='Connect mail'};
-const setupMailHTML=()=>html`<div class="setup-head"><strong>${t('Connect your mail to get your first to-dos.')}</strong></div><div class="setup-mail actions"><button type="button" class="primary" data-connect-open="gmail">${t('Gmail')}</button><button type="button" data-connect-open="outlook">${t('Outlook')}</button><button type="button" data-connect-open="imap">${t('Other email')}</button></div>`;
+// 'both', 'mail', 'calendar' or '' (nothing missing, put away, or not here)
+const setupFirst=()=>{const s=state?.setup_card;if(!s||s.demo||DEV.framed||!state.suggestions)return '';
+ const closed=new Set(s.dismissed||[]),mail=(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service));
+ if(!mail)return closed.has('mail')||setupStep()?.action==='Connect mail'?'':s.calendar||closed.has('calendar')?'mail':'both';
+ return s.calendar||closed.has('calendar')||setupStep()?'':'calendar'};
+const SETUP_FIRST_STEPS={both:'mail,calendar',mail:'mail',calendar:'calendar'};
+const setupFirstHTML=k=>{const s=state.setup_card;
+ const head=k==='calendar'?t('Connect your calendar'):k==='both'?t('Connect your mail and calendar to get your first to-dos.'):t('Connect your mail to get your first to-dos.');
+ const go=k==='calendar'?html`<button type="button" class="primary" data-connect-open="${s.add==='microsoft'?'outlook_calendar':'calendar'}">${t('Connect')}</button>`:
+  html`<button type="button" class="primary" data-connect-open="gmail">${t('Gmail')}</button><button type="button" data-connect-open="outlook">${t('Outlook')}</button><button type="button" data-connect-open="imap">${t('Other email')}</button>`;
+ return html`<div class="setup-head"><strong>${head}</strong><button type="button" class="setup-x" data-setup-dismiss="${SETUP_FIRST_STEPS[k]}" aria-label="${t('Dismiss')}" title="${t('Dismiss')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="setup-mail actions">${go}</div>`};
 const SETUP_CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>';
 // On a phone with a known store (setupStore), Get it is a plain link to that store: straight there, no code, no popup.
 // The desktop app's Get it, the same: this system's download, or Linux's help (deskGet).
@@ -110,12 +121,14 @@ let setupShaped=null;
 function setupShape(el){if(!state?.suggestions||shownCached||setupOpen||pushOK&&!devicePush.checked||document.body.classList.contains('chat-open')||$('#inbox').hidden)return;
  const key=el.hidden?'':el.dataset.html+el.className+skeletonBand();if(key===setupShaped)return;setupShaped=key;
  try{localStorage.setItem('skeleton-setup',el.hidden?'':(el.classList.contains('quiet')?'q':'c')+':'+el.offsetHeight+':'+skeletonBand())}catch{}}
-function setupRender(){const s=state?.setup_card,el=setupBox(),first=setupMailFirst();
+function setupRender(){const s=state?.setup_card,el=setupBox(),first=setupFirst();
  // the outline's place until the first answer, and this browser's notifications are known (a row of their own)
  if(el.classList.contains('sk-setup')){if(!state?.suggestions||pushOK&&!devicePush.checked&&performance.now()<8000)return;el.classList.remove('sk-setup');el.style.removeProperty('height')}
- // its empty state hides (setup-card.css)el.setAttribute('aria-label',first?t('Connect mail'):'Get more out of The Machine');
- el.classList.toggle('mail-first',first);for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',first);
- if(first){const h=String(setupMailHTML());if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=false;el.classList.remove('quiet');setupSet(false);setupShape(el);return}
+ el.setAttribute('aria-label',first==='calendar'?t('Connect your calendar'):first?t('Connect mail'):'Get more out of The Machine');
+ // with nothing bringing messages in (no mail, no chat), its empty state hides (setup-card.css)
+ const bare=!!first&&first!=='calendar'&&!(state.connectors||[]).some(c=>SETUP_CHATS.includes(c.service));
+ el.classList.toggle('mail-first',!!first);for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',bare);
+ if(first){const h=String(setupFirstHTML(first));if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=false;el.classList.remove('quiet');setupSet(false);setupShape(el);return}
  const off=!s||settingUp()||(DEV.framed&&!s.demo);
  // Only what is left: a done step leaves the card (its label says what to do, so a ticked "Connect WhatsApp" read as not done)
  const closed=new Set(off?[]:s.dismissed||[]),rows=off||s.closed?[]:setupRows(true).filter(r=>!r.done&&!closed.has(r.id)).slice(0,SETUP_MAX),quiet=!off&&setupQuiet(s);
@@ -129,14 +142,15 @@ const setupPost=(action,step)=>connectPost(action,{step});
 // After a ×: Undo in the toast for a while (the same as other dismissals), and where to find it again once the card is closed
 function setupUndoToast(step){if(step==='card')toastSettings('Hidden. {} can show it again.','settings-setup');else toast('Hidden.');
  $('#toast').append(htmlNodes(html` <button type="button" data-setup-undo="${step}">Undo</button>`));toastFor(10000)}
-async function setupDismiss(step){const s=state.setup_card;if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),step])];setupRender();setupUndoToast(step);
+// step: one, or a few with commas (the first step's mail and calendar, setupFirst), each kept on the Machine
+async function setupDismiss(step){const s=state.setup_card,steps=step.split(',');if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),...steps])];setupRender();setupUndoToast(step);
  if(s.demo)return;
- try{const r=await setupPost('setup_dismiss',step);if(r?.setup_card)state.setup_card=r.setup_card}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
+ try{for(const one of steps){const r=await setupPost('setup_dismiss',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
 // Undo (one row, or the card), Show hidden and Settings' Show again (all): back on the card, on every device
-async function setupRestore(step){const s=state?.setup_card;if(!s)return;
- if(step==='all'){s.closed=false;s.dismissed=[]}else if(step==='card')s.closed=false;else s.dismissed=(s.dismissed||[]).filter(x=>x!==step);setupRender();
+async function setupRestore(step){const s=state?.setup_card;if(!s)return;const steps=step.split(',');
+ if(step==='all'){s.closed=false;s.dismissed=[]}else if(step==='card')s.closed=false;else s.dismissed=(s.dismissed||[]).filter(x=>!steps.includes(x));setupRender();
  if(s.demo)return;
- try{const r=await setupPost('setup_restore',step);if(r?.setup_card)state.setup_card=r.setup_card}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
+ try{for(const one of steps){const r=await setupPost('setup_restore',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
 $('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-setup-undo]');if(!b)return;e.stopPropagation();$('#toast').classList.remove('show');setupRestore(b.dataset.setupUndo)},true);
 async function setupClick(e){const b=e.target.closest('button');if(!b)return;const s=state?.setup_card;if(!s)return;
  if(b.matches('[data-setup-open],[data-setup-fold]')){setupOpen=b.matches('[data-setup-open]');setupRender();$('#setup-card [data-setup-open],#setup-card [data-setup-fold]')?.focus();return}

@@ -50,6 +50,7 @@ import shared_graph
 import todo_areas
 from machine import todo_states
 from machine.app import ai_connections, ask_memory
+from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -348,6 +349,11 @@ class AiApp:
         """The dashboard's own address: where the owner signs in, so the authorization server's."""
         return dashboard_link(self.config).rstrip('/')
 
+    def ai_setup_missing(self):
+        """(missing, url) for a connected AI's instructions: mail or calendar not connected yet (setup_missing), and
+        the dashboard's Connections where the owner connects them ('' on a Machine with no dashboard address)."""
+        return setup_missing(self.store, self.config), dashboard_link(self.config, '#connections=add')
+
     def ai_issuer_for(self, req):
         """The issuer the AI saw (RFC 9207 iss): the mcp host's when it asked for that address, else the dashboard's."""
         mcp = self.ai_mcp_host()
@@ -434,7 +440,8 @@ class AiApp:
 
         def handle(m, current, refused):
             return ai_access.handle(self.store.connect, m, current, refused, self.ai_tool, self.ai_limiter, brief,
-                                    events=self.ai_transport, flags=ai_access.flags_on(self.config), resources=apps)
+                                    events=self.ai_transport, flags=ai_access.flags_on(self.config), resources=apps,
+                                    setup=self.ai_setup_missing)
 
         if isinstance(message, list):
             if refused := ai_access.batch_header_error(headers):

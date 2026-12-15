@@ -71,6 +71,8 @@ For Claude, press **Add in Claude** or open [The Machine in Claude's directory](
 
 Just started your Machine? Ask the AI how it's getting on. It says what is connected, how many messages the first look read so far, and about when your first to-dos are there. An empty list then doesn't mean nothing needs you yet.
 
+If your mail or calendar isn't connected yet, the AI knows, and where you connect it in **Connections**. It mentions it at most once in a conversation. Once both are connected, or you put that step away on the dashboard, it stops.
+
 The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
 
 To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add.

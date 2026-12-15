@@ -37,8 +37,12 @@
 .setup-line .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 8px)}
 .setup-continue{color:var(--text);font-weight:var(--fw-strong)}
 .setup-sep{color:var(--faint)}
-/* No mail yet: the card is one first step, "Connect your mail…", with Gmail and Outlook (setupMailFirst) */
+/* No mail or no calendar yet: the card is one first step, "Connect your mail…", with Gmail and Outlook, or "Connect your
+   calendar" (setupFirst); its × stays level with the first line when the text wraps */
 .setup-card.mail-first{padding-block:12px}
+.setup-card.mail-first .setup-head{align-items:flex-start}
+.setup-card.mail-first .setup-head strong{padding-top:calc((32px - var(--fs-md)*1.35)/2)}
+.setup-card.mail-first .setup-head .setup-x{margin-top:2px}
 #inbox.mail-first #suggestions .all-clear{display:none}  /* nothing to check without mail: the card alone says what to do */
 @media(max-width:1023px){.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)){margin-bottom:0}.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)) .head-line{display:none}}
 .setup-card.mail-first .setup-head strong{white-space:normal}
