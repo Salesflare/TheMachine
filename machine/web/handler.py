@@ -52,6 +52,7 @@ from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
 from machine.web import status_delta
+from machine.web import local_caller
 from machine.web import serving
 from machine.web.serving import (
     compress_body,
@@ -204,6 +205,11 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
     class Handler(http.server.BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            # looked up as the connection starts, while its other end is there (local_caller.py)
+            self.caller = local_caller.uid_of(self.client_address[:2], self.connection.getsockname()[:2])
+
         def log_message(self, *_):
             pass  # Access URLs/searches can contain private information.
 
@@ -338,6 +344,8 @@ def make_handler(app):
             with phase('owner_check'):
                 peer = self.caddy_peer()
                 login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
+                if login and not peer and not local_caller.may_send_login(app.config, self.headers.get('Host', ''), self.caller):
+                    login = ''
             # An empty tailscale_owner names nobody: a request without a login (Funnel, a tagged node, a failed whois,
             # another program on this computer) must not match it. Every real login was already refused then.
             owner = app.config.get('tailscale_owner') or ''
