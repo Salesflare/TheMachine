@@ -8,6 +8,8 @@ const taglinePool=(list,connectors,now=new Date())=>{const on=new Set(Array.isAr
 {const since=()=>{const d=state.started_at?new Date(state.started_at):null;if(!d||isNaN(d))return [];const sameYear=d.getFullYear()===new Date().getFullYear(),day=Math.max(1,Math.floor((Date.now()-d)/864e5)+1);return [`Professionally nosy since ${localeDate(d,DL,sameYear?{month:'long',day:'numeric'}:{month:'long',day:'numeric',year:'numeric'})}.`,...(day>1?[`Day ${day} of reading everything. Still not bored.`]:[])]};
 window.newTagline=()=>{const now=$('#tagline').textContent,rest=[...taglinePool(TAGLINES,state.connectors),...since()].filter(x=>x!==now);$('#tagline').textContent=rest[Math.floor(Math.random()*rest.length)]}}
 let toastTimer,manualBusy=false;
+// How long the toast on show stays from now on
+const toastFor=ms=>{clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),ms)};
 /* At any width the toast never covers buttons (a card's actions, the chat box) or what is pinned at the bottom (the
    page footer, the chat box, the update pill): when its usual place has some, it goes just above them if that is near
    the bottom, else to the top under the bar. Above a bar it keeps the same gap as from the screen's edge (G, the
@@ -21,7 +23,9 @@ const toastEl=$('#toast');new MutationObserver(()=>toastEl.isConnected||toastSta
 function toastStay(){const t=toastEl,on=t.classList.contains('show'),d=on&&modalOpen()&&modals.findLast(d=>d.open)||$('main');t.popover=null;
  if(t.parentNode!==d)d.append(t);if(!on)return;
  if(d.open&&d.id!=='clear-run'){t.popover='manual';t.showPopover?.()}toastLift(t)}
-function toastLift(t){t.style.bottom='';t.style.top='';
+// In a window no wider than what is in it. A button that starts a line of its own starts where the text does
+function toastLift(t){const d=t.parentNode;t.style.bottom=t.style.top='';t.style.maxWidth=d.open?d.clientWidth-2*(parseFloat(getComputedStyle(d).paddingLeft)||16)+'px':'';
+ for(const b of t.querySelectorAll('button')){b.style.margin=0;if(b.offsetLeft<20)b.style.marginLeft='-8px'}
  const vh=innerHeight,vw=innerWidth,h=t.offsetHeight,w=t.offsetWidth,x0=(vw-w)/2,x1=x0+w,G=16,base=parseFloat(getComputedStyle(t).bottom)||G;
  // In the footer or a bar along the bottom edge (in the lower half; fixed, sticky or the last row of a window-high
  // column like the chat's): from the top of the highest box up to that bar that draws an edge, down to the bottom
@@ -43,14 +47,14 @@ function toastLift(t){t.style.bottom='';t.style.top='';
 function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;const t=$('#toast');
  if(undoId)t.append(' ',make('button',{type:'button','data-unsnooze':undoId},'Undo'));
  if(act){const b=document.createElement('button');b.type='button';b.dataset.toastDevice=act.id;b.textContent=act.label;b.onclick=()=>{t.classList.remove('show');deviceRun(act.id)};t.append(' ',b)}
- clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),15000)}
+ toastFor(15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>toastLift(t),700);toastFor(undoId?15000:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));
- clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),8000)}
+ toastFor(8000)}
 // A notice about one to-do (Sent. Moved to Done., Marked done, Snoozed: the ones with Open or Undo for it, or marked
 // with data-about) goes when another to-do opens: it names no to-do, so over another one it would read as being about that one.
 function toastNotAbout(id){const t=$('#toast'),b=t.querySelector('[data-toast-open],[data-undo],[data-unsnooze],[data-quick-undo],[data-move-undo]'),d=b?.dataset,about=t.dataset.about||d&&(d.toastOpen||d.undo||d.unsnooze||d.quickUndo||d.id);
@@ -133,7 +137,7 @@ function toastSwipeReset(t){t.classList.remove('dragging','leaving');t.style.tra
  for(const ev of ['touchstart','touchmove','touchend'])t.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
  const place=(dx,out)=>{const w=t.offsetWidth||1,h=t.offsetHeight||1;t.style.transform=`translate(calc(-50% + ${dx}px),${d.top?-out:out}px)`;
   t.style.opacity=String(Math.max(.15,1-Math.max(Math.abs(dx)/w,Math.max(out,0)/(h*2))))};
- const settle=()=>{toastSwipeReset(t);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),t.querySelector('button')?8000:2500)};
+ const settle=()=>{toastSwipeReset(t);toastFor(t.querySelector('button')?8000:2500)};
  const leave=(dx,out)=>{clearTimeout(toastTimer);t.classList.remove('dragging');t.classList.add('leaving');const r=t.getBoundingClientRect();
   if(Math.abs(dx)>=out)t.style.transform=`translate(calc(-50% + ${Math.sign(dx)*(innerWidth/2+r.width)}px),${d.top?-Math.max(out,0):Math.max(out,0)}px)`;
   else t.style.transform=`translate(calc(-50% + ${dx}px),${d.top?-(r.bottom+16):innerHeight-r.top+16}px)`;
@@ -153,5 +157,5 @@ function toastSwipeReset(t){t.classList.remove('dragging','leaving');t.style.tra
   if(e.type!=='pointercancel'&&(far||flick))leave(g.dx,g.out);else settle();d=null};
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  // a new toast while one is leaving or held shows as usual, in its place
- new MutationObserver(()=>{if(t.classList.contains('leaving')||d?.on){d=null;toastSwipeReset(t)}}).observe(t,{childList:true});
+ new MutationObserver(()=>{if(t.classList.contains('leaving')||d?.on){d=null;toastSwipeReset(t)}toastLift(t)}).observe(t,{childList:true});
  addEventListener('click',e=>{if(swallow&&e.timeStamp-swallow<400){e.stopImmediatePropagation();e.preventDefault()}swallow=0},true)})();

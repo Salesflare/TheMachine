@@ -87,7 +87,7 @@ async function fitsDecide(t,board,ids,add){fitsOpen.add(board);const b=graphBoar
  const n=r.projects||0,done=r.decided??1;
  toastFitUndo((add?(n>1?`Added ${n} projects.`:n===1?'Added to the board.':'Nothing new to add.'):done>1?`Left out ${done}.`:'Left out.')+(r.skipped?` ${r.skipped} could not be decided.`:''),r.undo,board);
  graphMineBoards=null;const y=scrollY;people('',true).then(()=>scrollTo({top:y})).catch(errCaught).finally(()=>{for(const i of ids)fitsGoing.delete(i)})}
-function toastFitUndo(text,token,board){toast(text);if(token){$('#toast').append(htmlNodes(html` <button type="button" data-fit-undo="${token}" data-fit-board="${board}">Undo</button>`));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),10000)}}
+function toastFitUndo(text,token,board){toast(text);if(token){$('#toast').append(htmlNodes(html` <button type="button" data-fit-undo="${token}" data-fit-board="${board}">Undo</button>`));toastFor(10000)}}
 // Share board… and Share with… on a thread: chosen teammates of the Work Fleet get it, sealed to their Machines only.
 // Personal, other companies' accounts and automated mail never go, also on a shared board (shared_graph.Scope.granted).
 let sp=null;

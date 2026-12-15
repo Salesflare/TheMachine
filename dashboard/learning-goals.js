@@ -24,7 +24,7 @@ $('#facts').addEventListener('click',async e=>{const ed=e.target.closest('[data-
  if(e.target.closest('[data-goal-cancel]')){goalEdit=null;goalDraw();return}
  const a=e.target.closest('[data-goal-answer]');if(a){await goalPost('goal_answer',{id:Number(a.dataset.id),step:a.dataset.step,value:a.dataset.goalAnswer},a);return}
  const o=e.target.closest('[data-goal-op]');if(!o)return;const id=Number(o.dataset.id),op=o.dataset.goalOp;if(await goalPost('goal_change',{op,id},o)){if(op==='remove')goalEdit=null,goalDraw();
-  if(op==='done'){toast(t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);clearTimeout(toastTimer);toastTimer=setTimeout(()=>tt.classList.remove('show'),10000)}}});
+  if(op==='done'){toast(t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);toastFor(10000)}}});
 $('#facts').addEventListener('submit',async e=>{const f=e.target.closest('[data-goal-form],[data-goal-success]');if(!f)return;e.preventDefault();const save=f.querySelector('[type=submit]');
  if(f.dataset.goalSuccess){await goalPost('goal_answer',{id:Number(f.dataset.goalSuccess),step:'success',value:f.text.value.trim()},save);return}
  const text=f.text.value.trim();if(!text){f.text.focus();return}const id=f.dataset.goalForm,args={op:id==='new'?'add':'edit',text,area:f.area.value};if(id!=='new')Object.assign(args,{id:Number(id),success:f.success.value.trim()});

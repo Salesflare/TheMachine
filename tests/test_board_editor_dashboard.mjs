@@ -114,8 +114,8 @@ try{
   await page.locator('[data-suggest="8"] [data-suggest-save]').click();await page.locator('.board-title',{hasText:'Reseller pipeline'}).waitFor({state:'attached'});
   data.refuse='Someone changed this board just now. Close it, open it again and delete it there.';await page.evaluate(()=>document.querySelector('[data-board-edit]').click());await page.locator('#board-dialog[open]').waitFor();
   await page.locator('[data-ed-delete]').click();await page.locator('[data-ed-delete]').click();
-  await toastOnTop(page,data.refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/board-${width}.png`);
-  assert.equal(await page.locator('#board-dialog[open]').count(),1);await context.close()}
+  const fit=await toastOnTop(page,data.refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/board-${width}.png`);
+  console.log(width,JSON.stringify(fit));assert.equal(await page.locator('#board-dialog[open]').count(),1);await context.close()}
  data=fresh();calls=[];
  // A phone: the editor is a sheet across the screen; an edit flow by touch; Save stays in reach
  data=fresh();calls=[];

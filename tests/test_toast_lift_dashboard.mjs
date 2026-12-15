@@ -97,9 +97,9 @@ try{
   // an error stays at least 6 s, also a short one
   const stays=await page.evaluate(()=>{const own=window.setTimeout,ms=[];window.setTimeout=(f,n,...a)=>{ms.push(n);return own(f,n,...a)};try{toast('Open it again.',true)}finally{window.setTimeout=own}return Math.max(...ms)});
   assert.ok(stays>=6000,`${width}: an error stays ${stays} ms`);
-  // its button looks the same in every window: no window's own button style reaches it
+  // its button looks the same in every window (that shows: one on a hidden page draws nothing): no window's own button style reaches it
   const looks=await page.evaluate(()=>{const b=()=>{const x=document.querySelector('#toast button'),c=getComputedStyle(x);return ['paddingTop','paddingLeft','marginTop','marginLeft','borderTopWidth','backgroundColor','fontWeight','minHeight','boxShadow','textDecorationLine','display','position'].map(k=>k+': '+c[k]).join('; ')+'; wide: '+(x.offsetWidth>innerWidth/2)};
-   say('Same.',true);const own=b(),other=[];for(const d of document.querySelectorAll('dialog[id]')){d.showModal();const is=b();if(is!==own)other.push(d.id+' '+is);d.close()}return {own,other}});
+   say('Same.',true);const own=b(),other=[];for(const d of document.querySelectorAll('dialog[id]')){d.showModal();const is=b();if(d.offsetWidth&&is!==own)other.push(d.id+' '+is);d.close()}return {own,other}});
   assert.deepEqual(looks.other,[],`${width}: the button's look at home: ${looks.own}`);await home();
   await context.close();
  }

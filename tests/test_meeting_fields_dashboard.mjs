@@ -216,7 +216,7 @@ try{
  for(const [w,h,scheme] of [[390,844,'light'],[1280,900,'dark']]){const {context,page}=await open(w,h,scheme);owned[201].notes={...notes201};
   await view(page,201);refuse='These notes changed. Open the meeting again.';
   await page.locator('#cal-v-notes-remove').click();await page.locator('#cal-v-notes-remove').click();
-  await toastOnTop(page,refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/meeting-${w}-${scheme}.png`);refuse='';
+  const fit=await toastOnTop(page,refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/meeting-${w}-${scheme}.png`);refuse='';console.log(w,JSON.stringify(fit));assert.equal(fit.own,w<600,`${w}: Report a bug wraps on a phone only`);
   assert.ok(await shown(page,'#cal-v-notes-body'));await context.close()}
  assert.deepEqual(errors,[]);
  console.log('ok meeting fields dashboard');

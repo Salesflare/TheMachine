@@ -96,7 +96,7 @@ function keptGone(id,rev){const n=ktNow;if(id){for(const e of ktList)if(e.id===i
 
 // Discard, with Undo; then(e) runs on Undo
 function ktTell(text,label,fn){toast(text);const b=make('button',{type:'button'},label);b.onclick=()=>{$('#toast').classList.remove('show');fn()};
- $('#toast').append(' ',b);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}
+ $('#toast').append(' ',b);toastFor(15000)}
 function ktDrop(k,left,then){const e=ktGet(k);ktWrite(k,()=>left||null);e?ktTell(t('Discarded.'),t('Undo'),()=>{ktWrite(k,()=>({...e,open:false}));ktDraw();then?.(e)}):toast(t('Discarded.'))}
 // Back in its composer. A new email without a mailbox that can send now opens in the mail app, as it does from its address.
 function ktGo(e,quiet){if(e.id){const [s,a]=ktAct(e);if(a)openSend(s.id,a.revision);return}

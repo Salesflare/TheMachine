@@ -60,7 +60,7 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
   const none=()=>{setHTML(rich,'');rich.dispatchEvent(new Event('input'))};none();if(s.forward){s.mode('');none()}shut();
   toast(t('Draft discarded'));const u=make('button',{type:'button'},t('Undo')),T=$('#toast');
   u.onclick=()=>{T.classList.remove('show');if(!d.open)return;go(m);rich.replaceChildren(...keep);rich.dispatchEvent(new Event('input'))};
-  T.append(' ',u);clearTimeout(toastTimer);toastTimer=setTimeout(()=>T.classList.remove('show'),15000)};
+  T.append(' ',u);toastFor(15000)};
  drop.onclick=e=>{e.stopPropagation();discard()};trash.onclick=discard;
  return {go,reading:()=>!open}}
 // An email's rows and page in the compose (replyBox runs it): From, To with the reply mode, Cc, Bcc, the subject, the

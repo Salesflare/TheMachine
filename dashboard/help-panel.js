@@ -157,7 +157,7 @@ $('#bug-form').onsubmit=async e=>{e.preventDefault();const out=$('#bug-error'),w
   const on=access?await supportAccessSet(true).then(()=>saOn(),()=>{toast('Support access didn’t turn on. Report it again with the box ticked.',true);return null}):false;if(on===null)return;
   toast(r?.queued?t('Saved. It goes out by itself at {}.',fmtHM(r.at*1000)):r?.sending?t('Saved. Sending…'):t('Sent, thanks. You’ll see it here when it’s fixed.'));
   if(r?.completed)r.completed.then(({sent,error})=>{if(error)bugUndo(text,shot,diag,error.message);else toast(sent?.queued?t('Saved. It goes out by itself at {}.',fmtHM(sent.at*1000)):t('Sent, thanks. You’ll see it here when it’s fixed.'))});
-  if(on)$('#toast').insertAdjacentHTML('beforeend',`<small class="toast-fine">${esc(t('Support can look until {}.',fmtDHM(saData.until,{weekday:'short',month:'short',day:'numeric'})))}</small>`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
+  if(on)$('#toast').insertAdjacentHTML('beforeend',`<small class="toast-fine">${esc(t('Support can look until {}.',fmtDHM(saData.until,{weekday:'short',month:'short',day:'numeric'})))}</small>`);toastFor(6000)}
  catch(err){errCaught(err);bugUndo(text,shot,diag,err.message)}};
 // A report that didn't go: back in the form, as it was, with why
 function bugUndo(text,shot,diag,why){helpOpen('bug');const w=$('#bug-what');if(!w.value.trim())w.value=text;if(!bugShot){bugShot=shot;bugShotShow()}$('#bug-diag').checked=diag;$('#bug-error').textContent=why||'The report didn’t go out. Email support@themachine.computer.'}

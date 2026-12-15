@@ -75,7 +75,7 @@ function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=
  sentWatch.delete(id);const sent=w.kind!=='finish';
  const text=closed(s)||looksDone(s)?t(sent?'Sent. Moved to Done.':'Finished. Moved to Done.'):s.status==='snoozed'&&s.snoozed_until?t('Sent. Moved to Later until {}.',sentDay(s.snoozed_until)):waitsOnOthers(s)?t('Sent. Moved to Waiting on others.'):sent&&s.status==='pending'?t('Sent. Kept open.'):sent?t('Sent.'):'';
  if(text){toastOpen(text,s.status==='prepared'&&!waitsOnOthers(s)?'':id);$('#toast').dataset.about=id}}}
-function toastOpen(text,id){toast(text);if(!id)return;const b=make('button',{type:'button','data-toast-open':id},t('Open'));$('#toast').append(' ',b);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),8000)}
+function toastOpen(text,id){toast(text);if(!id)return;const b=make('button',{type:'button','data-toast-open':id},t('Open'));$('#toast').append(' ',b);toastFor(8000)}
 $('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-open]');if(!b)return;$('#toast').classList.remove('show');location.hash='#card='+b.dataset.toastOpen});
 // A notification's quick button (sw.js quickKeep, #quick=): Snooze (2 hours, or tomorrow on a reminder) or Mark done on its to-do. A browser's
 // notification can't ask for an unlock first, so it opens here and this does it, with Undo. The button comes from the
@@ -95,7 +95,7 @@ async function quickRun(id,action){const run=QUICK_RUN[action],s=cardOf(id);if(!
  if(!s||closed(s)||s.status==='snoozed'){chatGo(id);return}
  const done=await decideOrWait(id,[{choice:run[0],feedback:'',...(run[1]?{snooze_option:run[1]}:{})}],run[0]);await refresh();if(done?.waiting)return;
  if(run[0]==='complete'){toast(t('Marked done'),false,id);return}
- toast(remindBack(done?.snoozed_until).line);const b=make('button',{type:'button','data-quick-undo':id},t('Undo'));$('#toast').append(' ',b);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}
+ toast(remindBack(done?.snoozed_until).line);const b=make('button',{type:'button','data-quick-undo':id},t('Undo'));$('#toast').append(' ',b);toastFor(15000)}
 // Undo of that snooze: back where it was (Unsnooze). Its own attribute: the Snooze dialog's toast has its own Undo
 $('#toast').addEventListener('click',async e=>{const b=e.target.closest('[data-quick-undo]');if(!b)return;b.disabled=true;
  try{await decidePost(b.dataset.quickUndo,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Unsnoozed it'))}catch(err){errCaught(err);toast(err.message,true)}});

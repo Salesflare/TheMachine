@@ -32,7 +32,7 @@ $('#split-form').addEventListener('submit',async e=>{e.preventDefault();if(!spl|
  const parts=spl.parts.filter(p=>p.items.length);if(parts.some(p=>!p.name.trim())){err.textContent=t('Give each new project a name.');err.hidden=false;return}
  btn.disabled=true;try{const r=await graphPost('project_split',{op:'apply',node_id:spl.node,parts:parts.map(p=>({name:p.name.trim(),about:p.about,items:p.items})),drop:spl.drop});
   $('#split-dialog').close();graphMineBoards=null;await people(graphNode,true);toast(t(['Split into {} project.','Split into {} projects.'],r.projects.length));
-  $('#toast').append(htmlNodes(html` <button type="button" data-split-undo="${r.split_id}">Undo</button>`));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),10000)}
+  $('#toast').append(htmlNodes(html` <button type="button" data-split-undo="${r.split_id}">Undo</button>`));toastFor(10000)}
  catch(x){errCaught(x);err.textContent=x.message;err.hidden=false;btn.disabled=false}});
 $('#split-dialog').addEventListener('close',()=>{spl=null});
 // On the project's page while Undo holds: what it was split into (each a link), or what it was split from
