@@ -4101,6 +4101,7 @@
  "Not confirmed yet: {}": "아직 확인되지 않았어요: {}",
  "Not connected": "연결 안 됨",
  "Not connected.": "연결되지 않았어요.",
+ "Not connected. Try again.": "연결되지 않았어요. 다시 시도해 보세요.",
  "Not delivered yet": "아직 전달되지 않음",
  "Not done yet": "아직 완료되지 않음",
  "Not enough free disk space for this export. It needs about {} free.": "내보내기에 필요한 디스크 여유 공간이 부족해요. 여유 공간이 약 {} 필요해요.",

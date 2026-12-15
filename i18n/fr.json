@@ -4158,6 +4158,7 @@
  "Not confirmed yet: {}": "Pas encore confirmé : {}",
  "Not connected": "Non connecté",
  "Not connected.": "Non connecté.",
+ "Not connected. Try again.": "Non connectée. Réessayez.",
  "Not delivered yet": "Pas encore livré",
  "Not done yet": "Pas encore fait",
  "Not enough free disk space for this export. It needs about {} free.": "Pas assez d’espace disque libre pour cet export. Il faut environ {} libres.",
