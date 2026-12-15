@@ -10320,6 +10320,10 @@
  "{} trip": "{}-Reise",
  "{} turned down a request": "{} hat eine Anfrage abgelehnt",
  "{} unavailable": "{} nicht verfügbar",
+ "{} unsent emails": {
+  "one": "{} ungesendete E-Mail",
+  "other": "{} ungesendete E-Mails"
+ },
  "{} updates to how you write": {
   "one": "{} Anpassung an deinen Schreibstil",
   "other": "{} Anpassungen an deinen Schreibstil"

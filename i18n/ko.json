@@ -10079,6 +10079,9 @@
  "{} trip": "{} 여행",
  "{} turned down a request": "{}가 요청을 거절했어요",
  "{} unavailable": "{} 사용 불가",
+ "{} unsent emails": {
+  "other": "보내지 않은 이메일 {}개"
+ },
  "{} updates to how you write": {
   "other": "글쓰기 방식 업데이트 {}개"
  },

@@ -10079,6 +10079,9 @@
  "{} trip": "{}の旅行",
  "{} turned down a request": "{}がリクエストを拒否しました",
  "{} unavailable": "{}件が利用できません",
+ "{} unsent emails": {
+  "other": "未送信のメール{}件"
+ },
  "{} updates to how you write": {
   "other": "{}件の書き方の更新"
  },

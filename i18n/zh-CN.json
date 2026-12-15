@@ -10079,6 +10079,9 @@
  "{} trip": "{}次旅行",
  "{} turned down a request": "{}拒绝了一个请求",
  "{} unavailable": "{}不可用",
+ "{} unsent emails": {
+  "other": "{}封未发送的邮件"
+ },
  "{} updates to how you write": {
   "other": "{}项写作方式更新"
  },

@@ -1,0 +1,24 @@
+/*@lazy*/
+/* More than three extras over the to-dos: one row that names them (todos-extras.js). #inbox[data-extras] is "row" and the
+   one shown, or "all" */
+.extras{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 var(--sp-3)}
+.extras button{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:0;padding:0 12px 0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:none;color:var(--text);font:400 var(--fs-sm)/1.2 var(--sans);text-align:left;cursor:pointer}
+.extras svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--c-text-3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.extras button:hover{border-color:var(--border-strong)}
+.extras .xr[aria-expanded=true]{border-color:var(--c-text-3);background:var(--tile)}
+.extras .xr-stopped::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.extras .xr-all{margin-left:auto;padding:0 2px 0 8px;border-color:transparent;background:none;color:var(--c-text-3);font-size:var(--head-meta)}
+.extras .xr-all:hover{border-color:transparent;color:var(--text)}
+.extras .xr-all svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.2}
+[data-extras=all] .xr-all{margin-left:0;padding-left:var(--head-text)}
+@media(max-width:560px){.extras .xr{gap:5px;padding:0 10px 0 8px;font-size:var(--head-meta)}}
+#inbox[data-extras^=row]:not([data-extras~=nudge]) #device-nudge,
+#inbox[data-extras^=row]:not([data-extras~=setup]) #setup-card,
+#inbox[data-extras^=row]:not([data-extras~=milestone]) .ms-card,
+#inbox[data-extras^=row]:not([data-extras~=offer]) .repeat-offer,
+#inbox[data-extras^=row]:not([data-extras~=kept]) .kept-rows,
+#inbox[data-extras^=row]:not([data-extras~=reset]) .reset-nudge,
+#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done,
+#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done~article:not(.fu-sending,.section-head~.section-head~*),
+#inbox[data-extras^=row]:not([data-extras~=digest]) .ad-entry,
+#inbox[data-extras^=row]:not([data-extras~=look]) .first-look-note{display:none}
