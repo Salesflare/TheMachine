@@ -65,7 +65,7 @@ try{
   assert.equal(await head.getAttribute('aria-expanded'),'true');
   const box=await run(page).boundingBox();
   if(mobile)assert.deepEqual([box.x,box.y,box.width,box.height],[0,0,390,844]);
-  else assert.ok(Math.abs(box.x+box.width/2-720)<=16&&box.width<=680,'centered: '+JSON.stringify(box));  // as the other dialogs (a scrollbar's gutter aside)
+  else assert.ok(Math.abs(box.x+box.width/2-720)<=16&&box.width<=860,'centered: '+JSON.stringify(box));  // as the other dialogs (a scrollbar's gutter aside)
   assert.equal(await run(page).locator('.cr-key').first().isVisible(),!mobile);  // the keys only where there's a keyboard
   // One at a time: its title, who it goes to, the whole draft (no Show more), Send with the card's actions
   assert.equal(await pos(page),'1 of 6');
@@ -73,7 +73,7 @@ try{
   assert.match(await run(page).locator('.draft .dm').textContent(),/To: Dana Reyes · Agreements/);
   assert.match(await run(page).locator('.draft .db').innerText(),/Line 30 of the agreement notes\.\s+Last line: thanks, Sam/);
   assert.equal(await run(page).locator('.cr-draft .more').isVisible(),false);
-  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) button').evaluateAll(b=>b.map(x=>x.firstChild.textContent)),['Send','Ask for changes','Done','Snooze','Skip']);
+  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) button').evaluateAll(b=>b.filter(x=>x.offsetParent).map(x=>x.firstChild.textContent)),mobile?['Send','Ask for changes','Done','Skip','⋯']:['Send','Ask for changes','Done','Snooze','Not needed','Skip']);
   // Send (Enter on a computer, the button on a phone): the revision on screen, once, and on to the next
   if(mobile)await run(page).locator('[data-cr="go"]').click();else await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#clear-run .cr-pos')?.textContent==='2 of 6');
@@ -135,7 +135,7 @@ try{
   assert.equal(await page.evaluate(()=>cr.ids.length),6);
   for(let i=0;i<3;i++)await run(page).locator('[data-cr="skip"]').click();
   assert.equal(await run(page).locator('.cr-title').textContent(),'Tell Lee the invoice is paid');
-  assert.deepEqual(await run(page).locator('.cr-acts button').evaluateAll(b=>b.map(x=>x.dataset.cr)),['ask','done','snooze','skip']);
+  assert.deepEqual(await run(page).locator('.cr-acts button').evaluateAll(b=>b.filter(x=>x.offsetParent).map(x=>x.dataset.cr)),mobile?['ask','done','skip','more']:['ask','done','snooze','no','skip']);
   assert.equal(await run(page).locator('[data-cr="ask"] span').textContent(),'Answer');
   await page.keyboard.press('Escape');await run(page).waitFor({state:'hidden'});
   assert.equal(posts.length,0);

@@ -42,7 +42,9 @@ LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'palette': ('shell-palette.js',),
     'snooze': ('todos-snooze.js',),
+    'snoozekeys': ('todos-snooze-keys.css', 'todos-snooze-keys.js'),  # the picker from the keyboard; loads with snooze (lazyPeer)
     'compose': ('todos-send.js', 'todos-compose.js'),
+    'sendkeys': ('todos-send-keys.css', 'todos-send-keys.js'),  # the send dialog's Ctrl+Enter; loads with compose (lazyPeer)
     'kept': ('todos-kept.css', 'todos-kept.js'),
     'docwrite': ('todos-send-doc.js',),
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (file_writes.py), drawn through fileW
@@ -98,6 +100,7 @@ LAZY = {
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),
     'clearlive': ('todos-clear-live.css', 'todos-clear-live.js'),  # Go through kept current, its saves behind the screen, Ask for changes' box; not in 'clearrun', which is at its budget
+    'clearkeys': ('todos-clear-keys.css', 'todos-clear-keys.js'),  # Go through from the keyboard, Not needed; loads with clearlive (lazyPeer)
     'connections': ('base-layout.css', 'connections-cards.js'),
     'connlink': ('connections-link.js',),  # a link to a source's form or a sign-in's way back; not in 'connections', which is at its budget
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
@@ -207,8 +210,11 @@ LAZY_WITH = {
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
-    'clearrun': ('clearlive',),  # every use is in Go through's open dialog, which openClearRun opens once clearlive is in
+    'clearrun': ('clearlive', 'clearkeys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive (and its peer clearkeys) is in
     'clearlive': ('clearrun',),  # only openClearRun loads it
+    'snooze': ('snoozekeys',),  # loaded with its peer (lazyPeer)
+    'snoozekeys': ('snooze',),  # the same
+    'clearkeys': ('clearrun', 'clearlive'),  # loaded with clearlive (lazyPeer); drawn only into Go through's open dialog
     'inbox': ('ibactions', 'receiptart'),  # the Inbox needs both the controls and the read receipt marks
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same

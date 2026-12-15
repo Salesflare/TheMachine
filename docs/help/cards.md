@@ -84,9 +84,9 @@ A to-do you moved or placed yourself always stays where you put it. Work or Pers
 
 Such a Personal to-do still replies from the work address its email came in on, and it never shows up in a Work Fleet or the Team Graph.
 
-With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Done**, **Snooze** and **Skip**.
+With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Done**, **Snooze**, **Not needed** and **Skip**. On a phone, Snooze and Not needed are under **⋯**.
 
-Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `C` asks for changes, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The button says how long they take at your pace, like "2 min". Nothing goes out until you approve it.
+Done and Not needed close it and move on, with Undo. On a computer, `O` starts it, Enter sends what's on screen, `C` asks for changes, `D` marks it done, `S` snoozes, `N` marks it not needed, `→` skips, `←` goes back to one you skipped, `Z` undoes and Esc stops. Each button shows its key. The button says how long they take at your pace, like "2 min". Nothing goes out until you approve it.
 
 **Ask for changes** opens a box in place of the buttons. Ctrl+Enter (⌘Enter on a Mac) sends what you typed, and Esc goes back to the to-do. The to-do then shows **Rewriting…** with your words, and Enter moves on while it's rewritten. When the new draft is ready, it comes back at the end of the run, marked **New draft**.
 

@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'go-through-keyboard', 'date': '2026-12-15', 'weight': 2, 'title': 'Go through from the keyboard',
+     'text': 'Go through now has Not needed (N) and Back (←), and Z undoes. Press O to start. Ctrl+Enter sends from the send dialog.',
+     'action': {'label': 'Go through', 'run': 'go-through'}, 'art': 'brief'},
     {'id': 'linkedin-personal-line', 'date': '2026-12-15', 'weight': 1, 'flag': 'linkedin_sequences', 'title': 'A personal line in LinkedIn sequences',
      'text': 'Give each person a line of their own in the invite note or a message. People shows each message as it will go out.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'chats'},

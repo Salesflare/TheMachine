@@ -65,6 +65,7 @@ actionAdd(
 // Actions
 actionAdd(
  {id:'new-card',group:'Actions',label:'New to-do',keywords:'add task todo card create',keys:'n',run:()=>newTodo()},
+ {id:'go-through',group:'Actions',label:'Go through',keywords:'review one by one',keys:'o',when:()=>!!$('[data-clear-run]'),run:()=>$('[data-clear-run]').click()},
  // on the Calendar, T stays Today (it comes first)
  {id:'talk',group:'Actions',label:'Talk',keywords:'talk live voice speak conversation',keys:'t',when:()=>talkOk()||!!talk?.main,run:()=>talkMain()},
  {id:'add-connection',group:'Actions',label:'Add a connection',keywords:'connect source account gmail slack',run:()=>{showTab('health','add');$('#connect-add')?.scrollIntoView({block:'start'})}},
