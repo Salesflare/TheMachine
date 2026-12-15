@@ -8,10 +8,9 @@
 // w (id: {text: the changes asked, on: 1 saved, 2 back with its result}), shown (the to-do on screen)}
 let cr=null,crTimer=0;
 function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'clear-run',class:'clear-run','aria-label':t('Go through'),tabindex:'-1'});document.body.append(d);
- d.addEventListener('close',()=>{cr=null;clearInterval(crTimer);document.body.append(crToast);d.replaceChildren();render()});
+ d.addEventListener('close',()=>{cr=null;clearInterval(crTimer);d.replaceChildren();render()});
  d.addEventListener('click',crUndo,true);d.addEventListener('click',crClick);d.addEventListener('keydown',crKey);return d}
-// The page's toast sits in the dialog while it is open, so its Undo can be seen and pressed over it (outside, the modal
-// dialog covers it). Undo on a to-do marked done here reopens it the same way and brings the run back to it.
+// The page's toast sits in the dialog while it is open (toastStay), so its Undo can be pressed. Undo on a to-do marked done here reopens it the same way and brings the run back to it.
 // On a phone it sits at the top, beside the count (todos-clear.css), off the run's buttons.
 // todos-clear.css holds Go through's dialog (its comments would ship, so they are here). A key badge and its label line
 // up on what is drawn, not on the font's line spacing: the label (a span) and the key are trimmed to cap height and
@@ -21,7 +20,7 @@ function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'cle
 // there too. Ask for changes opens its box in the same action row, its buttons keyed like the rest; the box keeps one
 // height focused or not and grows with what is typed (field-sizing). On touch
 // the next to-do's buttons land under the finger, so no hover look carries over from the tap (hover:none).
-const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast)},crOf=id=>state.suggestions.find(s=>s.id===id);
+const crPut=setHTML,crOf=id=>state.suggestions.find(s=>s.id===id);
 async function crUndo(e){const id=e.target.closest('[data-undo]')?.dataset.undo,i=cr?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();
  try{await saveDecision(id,'undo')}catch(err){toast(err.message,true)}if(cr){cr.w.delete(id);cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}}
 // The run kept current, its saves behind the screen and Ask for changes' box: a part of its own that loads with it

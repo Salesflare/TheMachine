@@ -4,8 +4,12 @@ steps: a connection request (with an optional note) or a message, each with a co
 only if not connected) and a timing (right away, or minutes, hours or days after the step before or after they
 accept). The LinkedIn welcome (linkedin_welcome.py) is one of them: the preset "Welcome new sign-ups".
 
-Nothing is written by a model: each step sends one of the owner's approved texts with only {first_name}, {name} and
-{company} filled in. A person whose text would miss one of them is stopped with that reason, never sent a broken text.
+Nothing is written by a model here: each step sends one of the owner's approved texts with only {first_name}, {name},
+{company} and {personal_line} filled in. A person whose text would miss one of them is stopped with that reason, never
+sent a broken text. The personal line is one line about one person, given by whoever adds them (the owner, or a key or
+connected AI the owner let add people) and sent without an approval of its own, as Approve says. It is outside text:
+checked when it comes in (clean_line), put into that person's texts once and never read as a placeholder or anything
+else. People shows it with the message it makes; the owner can change it until it went, which is no new revision.
 A sequence runs only while the owner's approval holds for exactly these steps and sources (`revision` == `approved`;
 a change pauses it until approved again), its flag is on ("linkedin_sequences", or "linkedin_welcome" for the welcome),
 the security level isn't Careful, the LinkedIn connection may do things, and it is within its send hours. One write per
@@ -27,14 +31,18 @@ the welcome's names; the welcome's own settings table became the first row of li
 LINKEDIN_INBOX_DRY_RUN (config "linkedin_welcome_dry_run": true) runs everything but the writes."""
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import hashlib
+import io
+import itertools
 import json
 import os
 import re
 import secrets
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import abilities
@@ -53,10 +61,16 @@ EXPIRE_DAYS, CAP, HOURLY = 21, 20, 5
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
-VARS = ('first_name', 'name', 'company')
+VARS = ('first_name', 'name', 'company', 'personal_line')
+LINE_MAX = 300       # a personal line, one or two sentences
+# a link in a personal line: a scheme, www., an email address, or a domain or address with something after it. A name that
+# only looks like a domain (Booking.com) is a word
+LINK = re.compile(r'\w://|\bwww\.|\b(?:mailto|tel):|\S@[\w-]+\.\w|(?:[\w-]+\.[^\W\d_]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?:/|[?#:]\w)', re.I)
+LINE_ROOM = 20       # an invite note leaves at least this much for one
 # A placeholder typed without its braces would go out as that word. name and company are words of their own: not told apart.
-BARE = re.compile(r'(?<!\w)(' + '|'.join(v for v in VARS if '_' in v) + r'|personal_line)(?!\w)', re.I)
-LONG = {'first_name': 'Maximiliana', 'name': 'Maximiliana Oppenheimer-Llewellyn', 'company': 'Northwind Consolidated'}
+BARE = re.compile(r'(?<!\w)(' + '|'.join(v for v in VARS if '_' in v) + r')(?!\w)', re.I)
+LONG = {'first_name': 'Maximiliana', 'name': 'Maximiliana Oppenheimer-Llewellyn', 'company': 'Northwind Consolidated',
+        'personal_line': 'x' * LINE_ROOM}
 UNITS = {'minutes': 1, 'hours': 60, 'days': 1440}
 # Account-wide limits (linkedin_limits), conservative by default: LinkedIn is strictest with invites
 LIMITS = {'invites_day': 20, 'invites_hour': 5, 'messages_day': 50, 'messages_hour': 10}
@@ -69,7 +83,7 @@ CREATE TABLE IF NOT EXISTS linkedin_sequences(id INTEGER PRIMARY KEY,name TEXT N
 CREATE TABLE IF NOT EXISTS linkedin_limits(account TEXT PRIMARY KEY,limits TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_people(id INTEGER PRIMARY KEY,sequence INTEGER NOT NULL DEFAULT 1,slug TEXT NOT NULL,name TEXT NOT NULL,
   first_name TEXT,company TEXT,source TEXT,step TEXT NOT NULL,invited_step TEXT,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,
-  invited_at TEXT,accepted_at TEXT,conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL,UNIQUE(sequence,slug));
+  invited_at TEXT,accepted_at TEXT,conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL,personal_line TEXT,UNIQUE(sequence,slug));
 CREATE TABLE IF NOT EXISTS linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
   outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT,kind TEXT)'''
 PEOPLE_COLUMNS = ('id,slug,name,first_name,source,step,state,due_at,started_at,invited_at,accepted_at,conversation,member,token,why,'
@@ -82,7 +96,9 @@ WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another n
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
        'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
        'restored': 'Restored from a backup: sends after it aren’t known here', 'owner': 'Stopped by you',
-       'missing-first_name': 'No first name known', 'missing-name': 'No name known', 'missing-company': 'No company known'}
+       'missing-first_name': 'No first name known', 'missing-name': 'No name known', 'missing-company': 'No company known',
+       'missing-personal_line': 'No personal line', 'note-long': 'The invite note is too long with their personal line'}
+LINE_STOPS = ('missing-personal_line', 'note-long')  # a new line lets them go on (set_line)
 PAUSES = {'signed-out', 'security-check', 'limit', 'failed'}
 
 
@@ -127,6 +143,8 @@ def ensure(db):
     if old_steps:
         db.execute('ALTER TABLE linkedin_welcome_steps ADD COLUMN kind TEXT')
         db.execute("UPDATE linkedin_welcome_steps SET kind=CASE step WHEN 'invite' THEN 'invite' ELSE 'message' END WHERE step IN ('invite','dm1','dm2')")
+    if 'personal_line' not in {r[1] for r in db.execute('PRAGMA table_info(linkedin_welcome_people)')}:
+        db.execute('ALTER TABLE linkedin_welcome_people ADD COLUMN personal_line TEXT')
     db.execute('CREATE INDEX IF NOT EXISTS linkedin_welcome_due ON linkedin_welcome_people(state,due_at)')
     if _has(db, 'linkedin_welcome'):
         _move_welcome(db)
@@ -256,9 +274,9 @@ def save(db, sid, changes, at=None, by='owner', check=True):
     if check and ('cap' in changes or 'hourly' in changes):
         top_day, top_hour = allowed(new, lim)
         if new['cap'] > top_day:
-            raise OwnerError(i18n.t('The account allows at most {} a day.', top_day), field='cap')
+            raise OwnerError(i18n.t('The account allows at most {} a day. Raise it with Limits on the LinkedIn card.', top_day), field='cap')
         if new['hourly'] > top_hour:
-            raise OwnerError(i18n.t('The account allows at most {} an hour.', top_hour), field='hourly')
+            raise OwnerError(i18n.t('The account allows at most {} an hour. Raise it with Limits on the LinkedIn card.', top_hour), field='hourly')
     if new == s:
         return s
     if [_strip(x) for x in new['steps']] != [_strip(x) for x in s['steps']] or new['sources'] != s['sources']:
@@ -291,14 +309,69 @@ def variables(text):
 
 
 def fill(text, person):
-    """The text with {first_name}, {name} and {company} filled in, and the first variable it misses (or None)."""
-    out = str(text)
-    for var in variables(text):
-        value = ' '.join(str((person or {}).get(var) or '').split())
-        if not value:
-            return None, var
-        out = out.replace('{' + var + '}', value)
+    """The text with its placeholders filled in, and the first one it misses (or None). Each is filled once: what a
+    value says is never read as a placeholder, and one with a brace in it counts as missing."""
+    values = {var: ' '.join(str((person or {}).get(var) or '').split()) for var in variables(text)}
+    missing = next((var for var, v in values.items() if not v or '{' in v or '}' in v), None)
+    if missing is not None:
+        return None, missing
+    out = re.sub(r'\{([^{}]*)\}', lambda m: values[m[1]], str(text))
     return '\n'.join(' '.join(line.split()) for line in out.strip().split('\n')), None
+
+
+def size(text):
+    """A note's length as LinkedIn counts it: an emoji is two."""
+    return len(text.encode('utf-16-le')) // 2
+
+
+def clean_line(raw):
+    """A personal line as it may go out, or None without one: one line of plain text, no placeholder or link in it, at most
+    LINE_MAX characters. It is put in a message as it is, so anything else is refused where it comes in."""
+    line = raw.strip() if isinstance(raw, str) else raw
+    if not line and not isinstance(line, (bool, int, float)):
+        return None
+    plain = isinstance(line, str) and not line.startswith('-') and not re.search(r'</?[a-z!][^<>]*>', line, re.I) and not any(
+        unicodedata.category(c) in ('Cc', 'Cs', 'Zl', 'Zp') or '\u202a' <= c <= '\u202e' or '\u2066' <= c <= '\u2069' for c in line)
+    if not plain:
+        raise OwnerError('A personal line is one line of plain text, and doesn’t start with a dash.', field='line')
+    if '{' in line or '}' in line or '_FN_' in line or BARE.search(line):
+        raise OwnerError('A personal line can’t have placeholders in it.', field='line')
+    if LINK.search(unicodedata.normalize('NFKC', line)):
+        raise OwnerError('A personal line can’t have a link in it.', field='line')
+    line = ' '.join(line.split())
+    if size(line) > LINE_MAX:
+        raise OwnerError(i18n.t('A personal line is at most {} characters. This one has {}.', LINE_MAX, size(line)), field='line')
+    return line
+
+
+def uses_line(steps):
+    return any('personal_line' in variables(x['text']) for x in steps)
+
+
+def ahead(s, row):
+    """The steps this person may still get, the one they are at first."""
+    i = _index(s, row['step'])
+    if row['step'] == 'accept':
+        sent = _index(s, row['invited_step'] or next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None))
+        i = None if sent is None else sent + 1
+    return [] if i is None else s['steps'][i:]
+
+
+def _given(person):
+    """What is known about someone for their texts; their first name from their name until LinkedIn shows it."""
+    got = {k: ' '.join(str(dict(person).get(k) or '').split()) for k in VARS}
+    return {**got, 'first_name': got['first_name'] or got['name'].split(' ')[0]}
+
+
+def _fit(steps, person, line):
+    """Refuse a line that makes an invite note longer than LinkedIn allows: said now, not when it is due."""
+    known = {k: v or LONG[k] for k, v in _given(person).items()}
+    for x in steps:
+        if x['type'] == 'invite' and 'personal_line' in variables(x['text']):
+            over = size(fill(x['text'], {**known, 'personal_line': line})[0]) - NOTE_MAX
+            if over > 0:
+                raise OwnerError(i18n.t('This personal line is too long for the invite note: at most {} characters. It has {}.',
+                                        max(size(line) - over, 0), size(line)), field='line')
 
 
 def problem(s):
@@ -316,6 +389,8 @@ def problem(s):
             return OwnerError(i18n.t('Type {} with the curly braces. Without them, that word goes out as it is.', '{' + bare[1].lower() + '}'), field=at + 'text')
         if bare or '{' in rest or '}' in rest or '_FN_' in rest:  # another tool's placeholder, or half of one, would go out as is
             return OwnerError(i18n.t('Use only {} in the texts.', ', '.join('{' + v + '}' for v in VARS)), field=at + 'text')
+        if x['type'] == 'invite' and 'personal_line' in variables(text) and len(fill(text, LONG)[0]) > NOTE_MAX:
+            return OwnerError('The invite note leaves too little room for a personal line. Make it shorter.', field=at + 'text')
         if x['type'] == 'invite' and text and len(fill(text, LONG)[0]) > NOTE_MAX:
             return OwnerError('The invite note is longer than LinkedIn allows (200 characters).', field=at + 'text')
         if x['type'] == 'invite' and x['when'] == 'connected' or x['type'] == 'message' and x['when'] == 'not-connected':
@@ -536,33 +611,93 @@ def slug_of(url):
 
 def parse_people(text):
     """A pasted list or a CSV file's text: a line per person with their profile link and, beside it (comma, semicolon
-    or tab), their name and company if given. Lines without a profile link (a header) are left out. [(slug, name, company)]"""
+    or tab), their name and company if given. Lines without a profile link (a header) are left out. A CSV whose header
+    names a personal_line column is read by its header. [(slug, name, company, personal line)]"""
+    text = str(text or '').lstrip('\ufeff')
+    header = next((line for line in text.splitlines() if line.strip()), '')
+    if re.search(r'(?:^|[,;\t])\s*"?personal[ _]line"?\s*(?:[,;\t]|$)', header, re.I):
+        return _parse_csv(text, max(',;\t', key=header.count))
     out, seen = [], set()
-    for line in str(text or '').splitlines()[:2000]:
+    for line in text.splitlines()[:2000]:
         cells = [c.strip().strip('"').strip() for c in re.split(r'[,;\t]', line)]
         slug = next((slug_of(c) for c in cells if slug_of(c)), None)
         if not slug or slug.casefold() in seen:
             continue
         seen.add(slug.casefold())
         rest = [c for c in cells if c and not slug_of(c)]
-        out.append((slug, rest[0] if rest else '', rest[1] if len(rest) > 1 else ''))
+        out.append((slug, rest[0] if rest else '', rest[1] if len(rest) > 1 else '', None))
     return out
 
 
-def add(db, sid, name, slug, source, at=None, company=None):
-    """A person into a sequence: 'added', or why not ('exists': they are or were in it already, any state)."""
+def _parse_csv(text, comma):
+    """A CSV file read by its header (name, company and personal_line, the link in any other column). A line that can't
+    go out refuses the file with its row, so nobody is added with half a line."""
+    rows = csv.reader(io.StringIO(text), delimiter=comma)
+    out, seen, head = [], set(), None
+    try:
+        for row in itertools.islice(rows, 2000):
+            cells = [c.strip() for c in row]
+            if not any(cells):
+                continue
+            if head is None:
+                head = [re.sub(r'[ _]+', '_', c.casefold()) for c in cells]
+                continue
+            slug = next((slug_of(c) for k, c in zip(head, cells) if k != 'personal_line' and slug_of(c)), None)
+            if not slug or slug.casefold() in seen:
+                continue
+            if any(cells[len(head):]):
+                raise OwnerError(i18n.t('Row {} has more columns than the header. Put a text with a comma in quotes.', rows.line_num), field='text')
+            seen.add(slug.casefold())
+            cell = dict(zip(head, cells))
+            try:
+                line = clean_line(cell.get('personal_line'))
+            except OwnerError as error:
+                raise OwnerError(i18n.t('Row {}: {}', rows.line_num, error), field='text') from None
+            out.append((slug, cell.get('name') or cell.get('full_name') or '', cell.get('company') or '', line))
+    except csv.Error:
+        raise OwnerError('This CSV file can’t be read.', field='text') from None
+    return out
+
+
+def add(db, sid, name, slug, source, at=None, company=None, line=None):
+    """A person into a sequence: 'added', 'no-line' (in the list but stopped: its texts need a personal line and none
+    was given), or 'exists' (they are or were in it already, any state: nothing changes, their line neither)."""
     at = at or now_iso()
     s = get(db, sid)
     if db.execute('SELECT 1 FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone():
         return 'exists'
-    first = s['steps'][0] if s and s['steps'] else None
+    line, steps = clean_line(line), s['steps'] if s else []
+    name, company = ' '.join(str(name or '').split())[:200], ' '.join(str(company or '').split())[:200] or None
+    if line:
+        _fit(steps, {'name': name, 'company': company}, line)
+    first = steps[0] if steps else None
     due = _utc(_at(at) + dt.timedelta(minutes=first['after'] * UNITS[first['unit']])) if first else at
     # token: the root of their send ids, random, so a later person never gets the send id of one deleted before
-    db.execute("INSERT INTO linkedin_welcome_people(sequence,slug,name,company,source,token,step,state,due_at,started_at,updated_at) "
-               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?)", (sid, slug.casefold(), ' '.join(str(name or '').split())[:200],
-                                                         ' '.join(str(company or '').split())[:200] or None, source, secrets.token_hex(8),
-                                                         first['key'] if first else 'done', due if first else at, at, at))
-    return 'added'
+    db.execute("INSERT INTO linkedin_welcome_people(sequence,slug,name,company,source,token,step,state,due_at,started_at,updated_at,personal_line) "
+               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?,?)", (sid, slug.casefold(), name, company, source, secrets.token_hex(8),
+                                                           first['key'] if first else 'done', due if first else at, at, at, line))
+    if line or not uses_line(steps):
+        return 'added'
+    _end(db, db.execute('SELECT last_insert_rowid()').fetchone()[0], 'stopped', 'missing-personal_line', at)
+    return 'no-line'
+
+
+def set_line(db, sid, person_id, raw, at=None):
+    """The owner writes or changes one person's line, for what still goes to them. It is no change to the sequence, so
+    nothing pauses. Someone stopped for want of one, or for one too long, goes on where they were."""
+    at, s = at or now_iso(), get(db, sid)
+    row = db.execute('SELECT * FROM linkedin_welcome_people WHERE id=? AND sequence=?', (person_id, sid)).fetchone()
+    again = row is not None and row['state'] == 'stopped' and row['why'] in LINE_STOPS
+    if row is None or row['state'] != 'waiting' and not again:
+        raise OwnerError('Nothing more goes to this person.', field='line')
+    line = clean_line(raw)
+    if not line:
+        raise OwnerError('Write their personal line first.', field='line')
+    _fit(ahead(s, row), row, line)
+    db.execute('UPDATE linkedin_welcome_people SET personal_line=?,updated_at=? WHERE id=?', (line, at, person_id))
+    if again:
+        db.execute("UPDATE linkedin_welcome_people SET state='waiting',why=NULL,due_at=MAX(due_at,?) WHERE id=?", (_utc(_at(at)), person_id))
+        _log(db, person_id, 'again', 'waiting', at)
 
 
 def stop_person(db, sid, person_id, at=None):
@@ -826,6 +961,10 @@ def step(connect, config, reader=None, current=None):
             for r in db.execute("SELECT id,source FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall():
                 if r['source'] != 'owner' and r['source'] not in s['sources']:
                     _end(db, r['id'], 'stopped', 'source', at)  # only people added through an approved source are sent anything
+            if uses_line(s['steps']):  # the owner put {personal_line} in after they were added: nothing half goes to them
+                for r in db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall():
+                    if not r['personal_line'] and uses_line(ahead(s, r)):
+                        _end(db, r['id'], 'stopped', 'missing-personal_line', at)
             waiting = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall()
             for person_id in replied(db, waiting):
                 _end(db, person_id, 'stopped', 'replied', at)
@@ -873,15 +1012,16 @@ def step(connect, config, reader=None, current=None):
 
     def still():
         """Right before the write, read again: still on, the same approval, sources and account, that account's Can do
-        things still on, Careful off, in its hours, and this person still waiting at this step. Pause, Stop, an edit or
+        things still on, Careful off, in its hours, and this person still waiting at this step with the same line. Pause, Stop, an edit or
         Delete permanently during the reads before wins."""
         now = _at(now_iso()).astimezone(local_tz()) if current is None else here
         with connect() as db:
-            fresh, person = get(db, s['id']), db.execute('SELECT state,step,source FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
+            fresh, person = get(db, s['id']), db.execute('SELECT state,step,source,personal_line FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
             return fresh is not None and not running(db, fresh, config) and fresh['approved'] == s['approved'] \
                 and fresh['sources'] == s['sources'] and fresh['account'] == s['account'] and not abilities.refuse(config, li['id']) \
                 and in_window(hours_of(fresh), now) and person is not None and person['state'] == 'waiting' \
-                and person['step'] == row['step'] and person['source'] == row['source']
+                and person['step'] == row['step'] and person['source'] == row['source'] \
+                and person['personal_line'] == row['personal_line']
     write = invite if x['type'] == 'invite' else message
     return {**did, **write(connect, readers[s['id']], row, s, x, at, still)}
 
@@ -997,6 +1137,10 @@ def invite(connect, reader, row, s, x, at, still=lambda: True):
     note = _text(connect, row, x, dict(fresh), at) if x['text'] else ''
     if note is None:
         return {'stopped': row['id'], 'why': 'missing'}
+    if size(note) > NOTE_MAX and 'personal_line' in variables(x['text']):  # LinkedIn's name for them is longer: only they stop
+        with connect() as db:
+            _end(db, row['id'], 'stopped', 'note-long', at)
+        return {'stopped': row['id'], 'why': 'note-long'}
     if not still():
         return {'wait': 'changed'}
     code, out, err = reader('invite', '--profile', row['slug'], *(('--note', note) if note else ()), '--send-id', send_id, '--yes', '--json')
@@ -1103,7 +1247,7 @@ def waits(db, s, at=None):
     planned send of the sequence (ISO or None)."""
     at = at or now_iso()
     out, cache, soonest = {}, {}, None
-    rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' ORDER BY due_at,id LIMIT 200",
+    rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' ORDER BY due_at,id LIMIT 1000",
                       (s['id'],)).fetchall()
     for r in rows:
         i = _index(s, r['step'])
@@ -1123,10 +1267,19 @@ def waits(db, s, at=None):
     return out, soonest if s['state'] == 'on' else None
 
 
-def people(db, sid, limit=200):
+def people(db, sid, limit=200, order='started_at DESC,id DESC', values=()):
     """The people in it, newest first: name, step, state, next time, why stopped."""
-    return [dict(r) for r in db.execute('SELECT id,slug,name,company,step,state,due_at,started_at,invited_at,accepted_at,why '
-                                        'FROM linkedin_welcome_people WHERE sequence=? ORDER BY started_at DESC,id DESC LIMIT ?', (sid, limit))]
+    return [dict(r) for r in db.execute('SELECT id,slug,name,first_name,company,step,state,due_at,started_at,invited_at,accepted_at,why,invited_step,personal_line '
+                                        f'FROM linkedin_welcome_people WHERE sequence=? ORDER BY {order} LIMIT ?', (sid, *values, limit))]
+
+
+def in_order(db, sid, limit=1000):
+    """The People window's order: who needs a personal line from the owner, then who goes next (the ones waiting for
+    their accept after them), then who is done or stopped, the last one first."""
+    asks = f"(state='stopped' AND why IN ({','.join('?' * len(LINE_STOPS))}))"
+    return people(db, sid, limit, f"CASE WHEN {asks} THEN 0 WHEN state='waiting' THEN 1 ELSE 2 END,"
+                                  "CASE WHEN state='waiting' THEN step='accept' END,CASE WHEN state='waiting' THEN due_at END,"
+                                  "CASE WHEN state!='waiting' THEN updated_at END DESC,id", LINE_STOPS)
 
 
 def _why(code):
@@ -1145,6 +1298,16 @@ def overview(db, connections=(), account_id=None, at=None):
             'presets': [{'id': k, 'name': i18n.t(v)} for k, v in PRESETS.items()]}
 
 
+def _messages(s, p):
+    """What still goes to this person with their line in it, as it will be sent, for the People list: [{type, when, text}].
+    What isn't known yet (LinkedIn's first name for them) stays in braces. Empty once nothing more goes."""
+    if p['state'] != 'waiting' and p['why'] not in LINE_STOPS:
+        return []
+    known = {k: v or '{' + k + '}' for k, v in _given(p).items()}
+    return [{'type': x['type'], 'when': x['when'], 'text': re.sub(r'\{([^{}]*)\}', lambda m: known.get(m[1], m[0]), x['text'])}
+            for x in ahead(s, p) if 'personal_line' in variables(x['text'])]
+
+
 def detail(db, sid, connections=(), at=None):
     """One sequence for its editor and people list."""
     s = get(db, sid)
@@ -1152,14 +1315,15 @@ def detail(db, sid, connections=(), at=None):
         raise OwnerError('That sequence is gone.')
     held, nxt = waits(db, s, at)
     plist = []
-    for p in people(db, sid):
+    for p in in_order(db, sid):
         wait = held.get(p['id'])
-        plist.append({**p, 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,
+        shown = {k: v for k, v in p.items() if k not in ('first_name', 'invited_step')}
+        plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,
                       'step_type': next((x['type'] for x in s['steps'] if x['key'] == p['step']), None),
                       'step_no': (_index(s, p['step']) or 0) + 1 if _index(s, p['step']) is not None else None})
     return {**s, 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
-            'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'vars': VARS,
+            'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,
             'connections': [{'id': c, 'name': n} for c, n in connections]}
 
 
@@ -1177,7 +1341,9 @@ def activity_lines(db, limit):
         what = i18n.t('LinkedIn invite to {}', who) if r['kind'] == 'invite' else i18n.t('LinkedIn message to {}', who)
         out.append(activity_log._line('messages', f"welcome:{r['id']}", r['at'], what, outcome, status, where='LinkedIn',
                                       by=i18n.t('{}, approved once', r['seq'] or 'LinkedIn welcome'),
-                                      detail=activity_log._clip(r['text'] or '', 160) or None))
+                                      detail=activity_log._clip(r['text'] or '', 160) or None,
+                                      # exactly what went, when the line above cuts it: a personal line may be in it
+                                      **({'sent': {'log': r['text']}} if len(r['text'] or '') > 160 else {})))
     return out
 
 

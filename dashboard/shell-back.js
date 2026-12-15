@@ -7,9 +7,11 @@ function backOpen(el,close){if(DESK.matches||el.ibJump||backLayers.some(l=>l.el=
  history.pushState({layer:backSeq,...s?.graphFrom&&{graphFrom:s.graphFrom,graphAt:s.graphAt+1}},'')}
 const backShut=el=>{backLayers=backLayers.filter(l=>l.el!==el)};
 function backCancel(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true}))&&d.open)d.close();if(d.open)backOpen(d,()=>backCancel(d))}  // as Esc
+// Every modal window opens here; the last one opened is on top: the toast goes into it (shell-toast.js)
+let modals=[];
 {const show=HTMLDialogElement.prototype.showModal;
- HTMLDialogElement.prototype.showModal=function(){const was=this.open;show.call(this);this.removeAttribute('data-line');headLine(this);if(!was&&this.open)backOpen(this,()=>backCancel(this))}}
-document.addEventListener('close',e=>{const d=e.target;if(!d.open)backShut(d)},true);
+ HTMLDialogElement.prototype.showModal=function(){const was=this.open;show.call(this);this.removeAttribute('data-line');headLine(this);if(!was&&this.open)backOpen(this,()=>backCancel(this));modals=[...modals.filter(d=>d!==this),this];toastStay()}}
+document.addEventListener('close',e=>{const d=e.target;if(!d.open)backShut(d);toastStay()},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches('.card .more-actions'))return;
  if(!d.open)backShut(d);else if(matchMedia('(max-width:560px)').matches)backOpen(d,()=>{d.open=false})},true);
 if(history.state?.under)history.replaceState({...history.state,under:0},'');

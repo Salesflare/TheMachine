@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The toast never covers buttons (a card's actions at the bottom of the screen, the chat box), on a phone or a desktop:
@@ -71,13 +72,35 @@ try{
   if(phone){assert.equal(Math.round(d.width),width,'full width');assert.ok(Math.abs(d.bottom-844)<2,'at the bottom')}
   else assert.ok(d.width<width-100,'desktop: a centered dialog');
   if(shots)await page.screenshot({path:`${shots}/send-sheet-${width}.png`});
-  // Over an open window the toast is on top of it, not behind it; once that closes, at its usual place again
-  await page.evaluate(()=>toast('That draft changed.',true));await shown(page);
-  const over=await page.evaluate(()=>{const t=document.querySelector('#toast'),r=t.getBoundingClientRect();return {open:t.matches(':popover-open'),top:r.top,mid:(r.left+r.right)/2,width:innerWidth}});
-  assert.ok(over.open&&over.top>=0&&over.top<40&&Math.abs(over.mid-over.width/2)<10,`${width}: the toast shows over the dialog ${JSON.stringify(over)}`);
-  if(shots)await page.screenshot({path:`${shots}/toast-dialog-${width}.png`});
-  await page.evaluate(()=>{document.querySelector('#send-dialog').close();toast('Saved.')});await shown(page);
-  assert.ok(await page.evaluate(()=>{const t=document.querySelector('#toast');return !t.popover&&t.getBoundingClientRect().top>innerHeight/2}),`${width}: and at the bottom without one`);
+  // Over an open window the toast is on top of it, not behind it, and its button works there: before, during and after
+  // one, over a second one, when the window redraws, and once they close (an Undo is never lost)
+  await page.evaluate(()=>{document.querySelector('#send-dialog').close();window.undone=0;
+   window.say=(text,undo)=>{toast(text);clearTimeout(toastTimer);toastTimer=setTimeout(()=>document.querySelector('#toast').classList.remove('show'),30000);if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{undone++};document.querySelector('#toast').append(' ',b)}};
+   window.win=(id,open)=>{const d=document.querySelector(id);open?d.showModal():d.close()}});
+  const undo=page.locator('#toast button',{hasText:'Undo'}),home=()=>page.waitForFunction(()=>{const t=document.querySelector('#toast');return t.parentNode.matches('main')&&!t.popover}),
+   pressed=async what=>{const n=await page.evaluate(()=>undone);await undo.click({timeout:3000});assert.equal(await page.evaluate(()=>undone),n+1,`${width} ${what}: Undo works`)};
+  for(const act of [true,false]){const seen=async(text,what)=>{await toastOnTop(page,text);assert.equal(await undo.count(),act?1:0);if(act)await pressed(what)};
+   await page.evaluate(act=>{say('Before.',act);win('#send-dialog',true)},act);await seen('Before.','a window opened after it');
+   await page.evaluate(()=>win('#send-dialog',false));await home();await seen('Before.','that window closed');
+   await page.evaluate(act=>{win('#send-dialog',true);say('During.',act)},act);await seen('During.','it came over the window');
+   if(shots&&act)await page.screenshot({path:`${shots}/toast-dialog-${width}.png`});
+   await page.evaluate(()=>win('#snooze-dialog',true));await seen('During.','a second window');
+   await page.evaluate(()=>win('#snooze-dialog',false));await page.waitForFunction(()=>document.querySelector('#toast').parentNode.id==='send-dialog');await seen('During.','the second closed');
+   await page.evaluate(()=>win('#send-dialog',false));await home();await seen('During.','both closed');
+   await page.evaluate(act=>{win('#send-dialog',true);win('#send-dialog',false);say('After.',act)},act);await home();await seen('After.','after one');
+   // a window that draws itself again with the toast in it
+   await page.evaluate(act=>{const d=document.createElement('dialog');d.id='redrawn';document.body.append(d);d.innerHTML='<p>One</p>';d.showModal();say('Kept.',act);d.innerHTML='<p>Two</p>'},act);
+   await seen('Kept.','the window redrew');await page.evaluate(()=>{win('#redrawn',false);document.querySelector('#redrawn').remove()});await home();await seen('Kept.','the redrawn one closed')}
+  // gone by itself while a window is open: nothing of it stays there
+  await page.evaluate(()=>{win('#send-dialog',true);toast('Short.')});await page.waitForFunction(()=>!document.querySelector('#toast').classList.contains('show'));
+  await page.evaluate(()=>win('#send-dialog',false));await home();
+  // an error stays at least 6 s, also a short one
+  const stays=await page.evaluate(()=>{const own=window.setTimeout,ms=[];window.setTimeout=(f,n,...a)=>{ms.push(n);return own(f,n,...a)};try{toast('Open it again.',true)}finally{window.setTimeout=own}return Math.max(...ms)});
+  assert.ok(stays>=6000,`${width}: an error stays ${stays} ms`);
+  // its button looks the same in every window: no window's own button style reaches it
+  const looks=await page.evaluate(()=>{const b=()=>{const x=document.querySelector('#toast button'),c=getComputedStyle(x);return ['paddingTop','paddingLeft','marginTop','marginLeft','borderTopWidth','backgroundColor','fontWeight','minHeight','boxShadow','textDecorationLine','display','position'].map(k=>k+': '+c[k]).join('; ')+'; wide: '+(x.offsetWidth>innerWidth/2)};
+   say('Same.',true);const own=b(),other=[];for(const d of document.querySelectorAll('dialog[id]')){d.showModal();const is=b();if(is!==own)other.push(d.id+' '+is);d.close()}return {own,other}});
+  assert.deepEqual(looks.other,[],`${width}: the button's look at home: ${looks.own}`);await home();
   await context.close();
  }
  assert.deepEqual(errors,[]);

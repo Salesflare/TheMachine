@@ -12,10 +12,16 @@ let toastTimer,manualBusy=false;
    page footer, the chat box, the update pill): when its usual place has some, it goes just above them if that is near
    the bottom, else to the top under the bar. Above a bar it keeps the same gap as from the screen's edge (G, the
    toast's own bottom in the css), measured to the bar's drawn edge (its border or line, else the boxes in it).
-   Over an open window (a modal dialog) it is a popover at the top, or it would sit behind it. What is outside the
-   dialog is inert: the toast has no buttons there and a screen reader may not say it, so an error belongs in the dialog. */
+   Over an open window (a modal dialog) it goes into that window, the last one opened: outside it, it would sit behind it
+   and its buttons would be dead. There it is a popover at the top, so nothing clips it, under the buttons up there (the
+   window's close button); in Go through it keeps that page's own place (todos-clear.css). toastStay puts it where it
+   belongs whenever a window opens or closes (shell-back.js), or redraws or goes with the toast in it, so an Undo is never lost. */
 let toastLiftTimer;
-function toastLift(t){t.style.bottom='';t.style.top='';if(modalOpen())return;
+const toastEl=$('#toast');new MutationObserver(()=>toastEl.isConnected||toastStay()).observe(document.body,{childList:true,subtree:true});
+function toastStay(){const t=toastEl,on=t.classList.contains('show'),d=on&&modalOpen()&&modals.findLast(d=>d.open)||$('main');t.popover=null;
+ if(t.parentNode!==d)d.append(t);if(!on)return;
+ if(d.open&&d.id!=='clear-run'){t.popover='manual';t.showPopover?.()}toastLift(t)}
+function toastLift(t){t.style.bottom='';t.style.top='';
  const vh=innerHeight,vw=innerWidth,h=t.offsetHeight,w=t.offsetWidth,x0=(vw-w)/2,x1=x0+w,G=16,base=parseFloat(getComputedStyle(t).bottom)||G;
  // In the footer or a bar along the bottom edge (in the lower half; fixed, sticky or the last row of a window-high
  // column like the chat's): from the top of the highest box up to that bar that draws an edge, down to the bottom
@@ -23,8 +29,9 @@ function toastLift(t){t.style.bottom='';t.style.top='';if(modalOpen())return;
   if(parseFloat(s.borderTopWidth)||s.backgroundImage!='none')top=Math.min(top,r.top);
   if(a.matches('.site-footer')||r.top>vh/2&&Math.abs(r.bottom-vh)<3)return {top,bottom:vh}}};
  // what of sel shows on screen under the toast's span (in the footer or a bar: that bar)
- const rects=sel=>Array.from(document.querySelectorAll(sel)).flatMap(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&r.right>x0&&r.left<x1&&r.bottom>0&&r.top<vh&&!t.contains(el)&&!el.closest('#topbar,[hidden]')&&getComputedStyle(el).visibility!='hidden'?[r.bottom>vh*.6&&pinned(el,r.top)||r]:[]}),
-  hits=rects('button,a[href],input,textarea,select,[role=button],summary,.site-footer');
+ const rects=sel=>Array.from(document.querySelectorAll(sel)).flatMap(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&r.right>x0&&r.left<x1&&r.bottom>0&&r.top<vh&&!t.contains(el)&&!el.closest('#topbar,[hidden]')&&getComputedStyle(el).visibility!='hidden'?[r.bottom>vh*.6&&pinned(el,r.top)||r]:[]});
+ if(modalOpen()){const up=t.popover?rects('dialog button,dialog [role=button]').filter(r=>r.top<t.offsetTop+h):[];if(up.length)t.style.top=Math.max(...up.map(r=>r.bottom))+8+'px';return}
+ const hits=rects('button,a[href],input,textarea,select,[role=button],summary,.site-footer');
  const under=b=>hits.filter(r=>r.bottom>vh-b-h-6&&r.top<vh-b+G-.5);let u=under(base);if(!u.length)return;
  const up=vh-Math.min(...u.map(r=>r.top))+G;if(up<vh*.3&&!under(up).length){t.style.bottom=up+'px';return}
  // Else near the top, in the first band that covers nothing: no button, no card's header line, no title; failing that,
@@ -39,7 +46,7 @@ function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;cons
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=$('#toast');delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.popover=null;if(modalOpen()&&!t.closest('dialog')){t.popover='manual';t.showPopover()}t.classList.add('show');toastLift(t);clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>{if(t.classList.contains('show'))toastLift(t)},700);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undoId?15000:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));

@@ -1,0 +1,11 @@
+/*@lazy*/
+/* A person's messages as they will be sent, their own line marked, and the box that writes it */
+.lsq-person :is(.field-error,.lsq-says,.lsq-write,.lsq-msgs){flex-basis:100%;min-width:0}
+.lsq-form .lsq-says{display:grid;gap:2px;margin:4px 0 0;padding:8px 12px;border-radius:var(--r-sm);background:var(--sunken);font-size:var(--fs-sm)}
+.lsq-says span{white-space:pre-wrap;overflow-wrap:anywhere}
+.lsq-says mark{background:none;color:inherit;font-weight:600}
+#lsq-people h3 span,#lsq-rest summary span{font-weight:400}
+.lsq-msgs summary{font-size:var(--fs-xs)}#lsq-rest summary{margin:var(--sp-2) 0 8px;font-size:var(--fs-sm);font-weight:600;color:var(--text)}
+.lsq-write{display:grid;gap:8px;margin:4px 0 0}
+@media(max-width:560px){.lsq-person .sf-actions{flex-basis:100%}}
+/*@eager*/

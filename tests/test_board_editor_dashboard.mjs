@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Boards the owner makes: a review's suggestion on Projects ("Start a board for Hiring?") with Save, Edit and Not now,
@@ -31,6 +32,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
     stages:a.stages.map(s=>({name:s.name})).concat(a.side?[{name:'Stalled or declined',side:true}]:[]),projects:a.projects.map(id=>({...tile(+id.split(':')[1],names.find(n=>n.id===id).name,a.stages[0].name),by:null,sorting:true}))};
    data.boards=data.boards.filter(x=>x.id!==b.id).concat(b);res.end(JSON.stringify({board_id:b.id,name:a.name,added:a.projects.length,removed:0,moved:a.board_id?[{from:'Agreed',to:'Contacted',count:2}]:[]}));return}
   if(c.action==='board_dismiss'){data.suggestions=data.suggestions.filter(s=>s.id!==a.suggestion_id);res.end('{"status":"dismissed"}');return}
+  if(c.action==='board_delete'&&data.refuse){res.statusCode=400;res.end(JSON.stringify({error:data.refuse}));return}
   if(c.action==='board_delete'){const b=data.boards.find(x=>x.id===a.board_id);data.boards=data.boards.filter(x=>x!==b);res.end(JSON.stringify({deleted:b.name,projects:b.projects.length}));return}
   res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
@@ -107,6 +109,14 @@ try{
   // Save on the card keeps who sees it
   await page.locator('[data-suggest="8"] [data-suggest-save]').click();await page.locator('.board-title',{hasText:'Reseller pipeline'}).waitFor({state:'attached'});
   assert.equal(calls.at(-1).args.visibility,'team');assert.doesNotMatch(await page.locator('.board-sub').textContent(),/Only you/);await context.close()}
+ // A refused delete says why on top of the editor, which stays open
+ for(const [width,height] of [[390,844],[1280,900]]){data=fresh();calls=[];const {context,page}=await open(width,height);
+  await page.locator('[data-suggest="8"] [data-suggest-save]').click();await page.locator('.board-title',{hasText:'Reseller pipeline'}).waitFor({state:'attached'});
+  data.refuse='Someone changed this board just now. Close it, open it again and delete it there.';await page.evaluate(()=>document.querySelector('[data-board-edit]').click());await page.locator('#board-dialog[open]').waitFor();
+  await page.locator('[data-ed-delete]').click();await page.locator('[data-ed-delete]').click();
+  await toastOnTop(page,data.refuse,process.env.TOAST_SHOT&&`${process.env.TOAST_SHOT}/board-${width}.png`);
+  assert.equal(await page.locator('#board-dialog[open]').count(),1);await context.close()}
+ data=fresh();calls=[];
  // A phone: the editor is a sheet across the screen; an edit flow by touch; Save stays in reach
  data=fresh();calls=[];
  for(const width of [390,360]){const {context,page}=await open(width,780);await fits(page,width+' suggestion');if(process.env.BOARDS_SHOT)await page.screenshot({path:`${process.env.BOARDS_SHOT}/suggest-${width}.png`,fullPage:true});
