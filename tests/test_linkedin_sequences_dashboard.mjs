@@ -36,7 +36,7 @@ const detail={id:2,name:'Partner outreach',area:'work',preset:'connect',steps,ca
  state:'on',why:null,counts:{waiting:3,done:1,stopped:1},next_at:soon(2),limits,allowed:[20,5],work_hours:{days:[1,2,3,4,5],start:'09:00',end:'17:30'},
  note_max:200,line_max:300,vars:['first_name','name','company','personal_line'],connections:[{id:'zap',name:'Signup workflow'}],people:[
   person(1,'Avery Stone','Northwind',{wait:'hour',wait_at:soon(0.5)}),
-  person(2,'Jordan Lake','Fabrikam',{step:'accept',step_type:null,step_no:null,invited_at:soon(-20)}),
+  person(2,'Jordan Lake','Fabrikam',{step:'accept',step_type:null,step_no:null,invited_at:soon(-20),skipped:[{step_no:1,why:'not-connected'}]}),
   person(3,'Riley Brook','Contoso',{wait:'pace',wait_at:soon(0.3),step:'c3',step_no:3}),
   person(4,'Casey Moor',null,{state:'done'}),
   person(5,'Morgan Vale','Tailspin',{state:'stopped',why:'They wrote back'})]};
@@ -77,6 +77,7 @@ const server=createServer(async(req,res)=>{
   if(said?.error){res.statusCode=400;res.end(JSON.stringify(said));return}
   if(action==='linkedin_sequence_save'){res.end(JSON.stringify({...detail,...args,approved:false,state:'paused',revision:4}));return}
   if(action==='linkedin_sequence_approve'){res.end(JSON.stringify({...detail,revision:4}));return}
+  if(action==='ai_key'){res.end(JSON.stringify({connections:[{id:'zap',name:'Signup workflow',kind:'key'},{id:'aic_new',name:args.name,kind:'key'}],made:{id:'aic_new',key:'tm_ai_madeUpKeyForTheTest_0123456789abcdefABCDEF'}}));return}
   if(action==='linkedin_welcome_view'){res.end(JSON.stringify({sequences:true}));return}
   if(action==='linkedin_sequences_view'){res.end(JSON.stringify(overview));return}
   if(action==='linkedin_sequence_get'){res.end(JSON.stringify(shown));return}
@@ -141,8 +142,21 @@ try{
    return es.flatMap(e=>{const st=getComputedStyle(e);c.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;const room=e.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight);
     return [...e.options].filter(o=>c.measureText(o.text).width>room).map(o=>o.text)})});
   assert.deepEqual(cut,[],`${tag}: the step options fit their selects`);
-  await dialog.getByText(text('Add people with your API key (Zapier, Make or your own script)')).waitFor();
+  await dialog.getByText(text('Who can add people')).waitFor();
   await shot('editor');
+  // New key: a Read & edit key named after the sequence, through Settings' own action, shown once and ticked here
+  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  posts.length=0;await dialog.locator('[data-lsqf="key"]').click();const made=dialog.locator('.lsq-made');await made.waitFor();
+  assert.deepEqual(posts.map(p=>p[0]),['ai_key'],'made, nothing saved');
+  assert.deepEqual(posts[0][1],{name:text('{} sequence','Partner outreach'),level:'draft',area:'both',expiry:'1y'});
+  assert.equal(await made.locator('code').textContent(),'tm_ai_madeUpKeyForTheTest_0123456789abcdefABCDEF');
+  assert.ok((await made.textContent()).includes(text('Copy it now. It won’t show again.')));
+  assert.deepEqual(await dialog.locator('[name=source]:checked').evaluateAll(es=>es.map(e=>e.value)),['zap','aic_new'],'ticked for this sequence');
+  assert.equal(await dialog.locator('.lsq-check:has([value=aic_new])').textContent(),'Partner outreach sequence');
+  assert.ok(await inside(page,'#lsq-dialog .lsq-made, #lsq-dialog .lsq-made code, #lsq-dialog .lsq-keyrow > *'),`${tag}: the key and its buttons fit the dialog`);
+  await made.evaluate(e=>e.scrollIntoView({block:'center'}));await shot('key-made');
+  await made.locator('[data-lsqf="copy"]').click();await made.locator('[data-lsqf="copy"]',{hasText:text('Copied.')}).waitFor({timeout:5000});
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'tm_ai_madeUpKeyForTheTest_0123456789abcdefABCDEF');
   await dialog.locator('.lsq-step').nth(2).scrollIntoViewIfNeeded();await shot('editor-steps');
   await dialog.locator('[data-lsqf="approve"]').scrollIntoViewIfNeeded();await shot('editor-end');
   // reorder in the form only: nothing is sent
@@ -159,6 +173,12 @@ try{
   assert.ok(lines[4].includes('They wrote back'),lines[4]);
   assert.ok(await inside(page,'#lsq-people .head-link'),`${tag}: Stop and Remove stay in the dialog`);
   await shot('people');
+  // a step left out because its condition didn't apply says so, never like it went; a missing line shows when they're added
+  const said=p=>page.evaluate(p=>lsqPersonLine(p),{state:'waiting',step_no:2,step_type:'invite',due_at:soon(-1),skipped:[],...p});
+  assert.equal(await said({skipped:[{step_no:1,why:'not-connected'}]}),[text('Step {} skipped: not connected',1),text('Step {}: {}',2,text('connection request')),text('Next in line')].join(' · '));
+  assert.equal(await said({state:'done',skipped:[{step_no:2,why:'connected'}]}),[text('Step {} skipped: connected',2),text('Done')].join(' · '));
+  assert.equal(await said({needs_line:true}),text('No personal line: add one to send'));
+  assert.equal(await said({step_no:1,step_type:'either'}),[text('Step {}: {}',1,text('message or invite')),text('Next in line')].join(' · '));
   // ---- what is refused shows in the window, and nothing typed is lost
   const error=dialog.locator('#lsq-error'),approve=dialog.locator('[data-lsqf="approve"]'),close=dialog.locator('.snooze-heading button'),
    seen=l=>l.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=Math.max(0,d.top)&&r.bottom<=Math.min(innerHeight,d.bottom)&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
@@ -171,6 +191,7 @@ try{
   assert.deepEqual(asked.splice(0),[text('Close without saving your changes?')]);
   const edit=async()=>{await list.locator('[data-lsq="edit"][data-id="2"]').click();await dialog.locator('#lsq-form').waitFor()};
   await edit();
+  assert.equal(await dialog.locator('.lsq-made').count(),0,'the key shows only once');
   const cap=dialog.locator('[name=cap]'),message=dialog.locator('.lsq-step').nth(1).locator('textarea');
   // a limit above the account's: at its field, in view and focused, with what was typed
   await cap.fill('40');next.linkedin_sequence_save={error:'The account allows at most 20 a day. Raise it with Limits on the LinkedIn card.',field:'cap'};
@@ -202,6 +223,16 @@ try{
   await edit();yes=false;await message.fill('Something new.');await close.click();await message.press('Escape');
   assert.equal(asked.length,2);assert.ok(await dialog.evaluate(d=>d.open));assert.equal(await message.inputValue(),'Something new.');
   yes=true;await close.click();assert.equal(await dialog.evaluate(d=>d.open),false);
+  // ---- Message or invite: one step, one text, the note's room counted; saved with both keys
+  shown={...detail,steps:[{key:'a1',pair:'b2',type:'either',when:'always',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup.'},steps[2]]};
+  await edit();const one=dialog.locator('.lsq-step').first();
+  assert.equal(await one.locator('[name=type]').inputValue(),'either');assert.equal(await one.locator('[name=when]').count(),0,'no condition: it is both');
+  assert.equal(await one.locator('[data-count]').textContent(),text('{} / {}','Hi Maximiliana, good to meet you at the meetup.'.length,200));
+  await one.evaluate(e=>e.scrollIntoView({block:'center'}));await shot('either');
+  posts.length=0;await dialog.locator('[data-lsqf="save"]').click();await page.waitForFunction(()=>!document.querySelector('#lsq-dialog')?.open);
+  const sent=posts.find(p=>p[0]==='linkedin_sequence_save')[1].steps;
+  assert.deepEqual(sent[0],{key:'a1',pair:'b2',type:'either',when:'always',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup.'});
+  assert.equal(sent[1].pair,'');shown=detail;
   // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
   shown=own;await edit();asked.length=0;
   const left=200-note('').replace('{first}','Maximiliana').length;

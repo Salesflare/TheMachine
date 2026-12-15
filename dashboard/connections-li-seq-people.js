@@ -8,11 +8,13 @@ const LSQ_OPEN=10;
 let lsqLine=null;  // whose line is being written
 const LSQ_WAIT={hour:'Waits for the hourly limit',day:'Waits for tomorrow’s limit'};
 async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{id});lsqLine=null;lsqPeopleDraw()}catch(e){errCaught(e);toast(e.message,true)}}
-function lsqPersonLine(p){
+const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
+function lsqNow(p){
+ if(p.needs_line)return t('No personal line: add one to send');
  if(p.state==='done')return t('Done');
  if(p.state!=='waiting')return [t(p.state==='expired'?'Expired':'Stopped'),p.why].filter(Boolean).join(': ');
  if(p.step==='accept')return t('Invited, waits for an accept');
- const what=t('Step {}: {}',p.step_no,t(p.step_type==='invite'?'connection request':'message'));
+ const what=t('Step {}: {}',p.step_no,t(p.step_type==='invite'?'connection request':p.step_type==='either'?'message or invite':'message'));
  if(p.wait==='hours'||p.wait==='pace')return [what,t('Sends at {}',lsqWhen(p.wait_at))].join(' · ');
  if(p.wait)return [what,t(LSQ_WAIT[p.wait]||'Next in line')].join(' · ');
  return [what,new Date(p.due_at)>new Date()?t('Sends at {}',lsqWhen(p.due_at)):t('Next in line')].join(' · ')}
@@ -27,7 +29,7 @@ function lsqPeopleDraw(typed=''){const s=lsqCur,c=s.counts,shown=new Set([...doc
  const row=(p,i=LSQ_OPEN)=>html`<li class="lsq-person"><div class="lsq-name"><b>${p.name||p.slug}</b>${p.company?html`<small class="muted">${p.company}</small>`:''}<small class="muted">${lsqPersonLine(p)}</small>${p.personal_line&&!p.messages.length?html`<small class="muted">${t('Personal line')}: <span translate="no">${p.personal_line}</span></small>`:''}</div>
 ${p.state==='waiting'||p.messages.length&&p.id!==lsqLine?html`<div class="sf-actions">${p.messages.length&&p.id!==lsqLine?btn('write',p.personal_line?'Edit line':'Write line',p.id):''}${p.state==='waiting'?btn('stop','Stop',p.id):''}${p.state==='waiting'&&p.step_no===1&&!p.invited_at?btn('remove','Remove',p.id):''}</div>`:''}
 ${p.id===lsqLine?lsqWrite(p):!p.messages.length?'':i<LSQ_OPEN?p.messages.map(m=>lsqSays(p,m)):html`<details class="lsq-msgs" data-id="${p.id}"${shown.has(p.id)?html` open`:''}><summary>${t('Show messages')}</summary>${p.messages.map(m=>lsqSays(p,m))}</details>`}</li>`;
- const asks=s.people.filter(p=>p.state!=='waiting'&&p.messages.length),next=s.people.filter(p=>p.state==='waiting'),rest=s.people.filter(p=>p.state!=='waiting'&&!p.messages.length);
+ const asks=s.people.filter(p=>p.needs_line||p.state!=='waiting'&&p.messages.length),next=s.people.filter(p=>p.state==='waiting'&&!p.needs_line),rest=s.people.filter(p=>p.state!=='waiting'&&!p.messages.length);
  const part=(label,list,open)=>list.length?html`<h3>${t(label)} <span class="muted">${list.length.toLocaleString(DL)}</span></h3><ul class="lsq-list">${list.map((p,i)=>row(p,open?i:LSQ_OPEN))}</ul>`:'';
  lsqShell(s.name,html`<form id="lsq-people" class="lsq-form"><p class="muted">${[lsqState(s),t('{} in progress',c.waiting),t('{} done',c.done),t('{} stopped',c.stopped)].join(' · ')}</p>
 <label class="lsq-field"><span>${t('Add people')}</span><textarea name="text" rows="3" placeholder="${t('One LinkedIn profile link per line, with a name and company after a comma if you like')}">${typed}</textarea></label>
