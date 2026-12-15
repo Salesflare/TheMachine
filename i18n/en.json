@@ -7610,6 +7610,7 @@
  "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.": "This computer already has its own {} chats store in {}. Nothing was imported. Move that folder somewhere else, or disconnect {} here, then import again.",
  "This connection can’t be shared: connect it for the team first": "This connection can’t be shared: connect it for the team first",
  "This connection has one ability. To stop it, disconnect it.": "This connection has one ability. To stop it, disconnect it.",
+ "This connection made no change to that to-do that Undo could take back.": "This connection made no change to that to-do that Undo could take back.",
  "This connection sees only Work or only Personal, so it cannot move to-dos between them": "This connection sees only Work or only Personal, so it cannot move to-dos between them",
  "This conversation has changed.": "This conversation has changed.",
  "This device": "This device",
