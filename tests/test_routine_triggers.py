@@ -13,6 +13,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 import routine_triggers as tr
 import routines as rt
+import skills
 import timeutil
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'},
@@ -102,6 +103,8 @@ class Runs(unittest.TestCase):
                                               'title': title, 'body': title + '.', 'deleted': False,
                                               'metadata': {'from': sender, 'labels': list(labels), 'thread_id': thread or f't{self.n}', **extra}}],
                                history=history)
+        with self.store.connect() as db:
+            return db.execute('SELECT max(id) FROM events').fetchone()[0]
 
     def add(self, words=BUG):
         made = self.app.action('routine_new', {'words': words}, owner_dashboard=True)
@@ -376,6 +379,55 @@ class Runs(unittest.TestCase):
         self.assertTrue(result.startswith('Checked the last 3 messages, back to '), result)
         self.assertIn('Would have run 3 times:', result)
         self.assertNotIn('Bug number 4', result)
+
+    def skill(self, name='Bug triage', status='on'):
+        with self.store.connect() as db:
+            skills.ensure(db)
+            db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at) VALUES(?,?,?,?,?,?,'owner','x','2026-01-01','2026-01-01')",
+                       (name[:3], name.lower().replace(' ', '-'), name, 'For bug reports', 'Check for a duplicate first. Then write a reply.', status))
+        return name[:3]
+
+    def test_a_skill_runs_when_something_happens_and_is_tried_on_a_past_message(self):
+        sid = self.skill()
+        self.skill('Other way')
+        first, second = self.mail('Bug: export fails', ago=60 * 24 * 3), self.mail('Bug: login fails', ago=60 * 24 * 2)
+        rid = self.app.action('routine_try', {'skill': sid, 'words': 'a customer reports a bug'}, owner_dashboard=True)['made']
+        self.step()
+        card = self.app.routines_view()['trying'][0]
+        self.assertEqual((card['name'], card['skill'], card['trigger']['when']), ('Bug triage', {'name': 'Bug triage', 'on': True}, 'a customer reports a bug'))
+        self.assertEqual((card['test']['next'], card['test']['on'], self.sent), (second, None, []))
+        with self.assertRaisesRegex(ValueError, 'against your history'):  # only a message its test found
+            self.app.action('routine_try', {'id': rid, 'on': 99999}, owner_dashboard=True)
+        self.app.action('routine_try', {'id': rid, 'on': second}, owner_dashboard=True)
+        self.step()
+        message = next(x['message'] for x in self.sent if x['action'] == 'start')
+        self.assertIn(f'event_ids [{second}]', message)
+        self.assertIn('Check for a duplicate first', message)  # this skill in full, by its tie, not by its name
+        self.assertIn('It runs on a past message', message)
+        run = self.runs(rid)[-1]
+        self.app.routine_result_action('routine_result', {'_routine_session': 'agent:main:assistant-review-routine-' + run['id'], 'text': 'A reply',
+                                                          'name': 'Renamed', 'draft': {'title': 'Reply to the bug', 'text': 'Hello', 'act': 'send'}}, False)
+        card = self.app.routines_view()['trying'][0]
+        self.assertEqual((card['name'], card['test']['result'], card['test']['on'], card['test']['next']),
+                         ('Bug triage', 'A reply', {'id': second, 'title': 'Bug: login fails'}, first))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # shown, no to-do
+        self.app.action('routine_accept', {'id': rid}, owner_dashboard=True)
+        self.assertEqual(self.runs(rid), [])  # no test is kept as a result
+
+    def test_a_skill_that_is_off_never_runs_and_says_so(self):
+        off = self.skill('Off one', 'off')
+        with self.assertRaisesRegex(ValueError, 'Turn the skill on first'):
+            self.app.action('routine_try', {'skill': off, 'words': 'a customer reports a bug'}, owner_dashboard=True)
+        sid = self.skill()
+        rid = self.app.action('routine_try', {'skill': sid, 'words': 'every Monday at 9, only my open ones'}, owner_dashboard=True)['made']
+        with self.store.connect() as db:
+            self.assertEqual((rt.get(db, rid, ('trying',))['at'], rt.get(db, rid, ('trying',))['trigger']), ('09:00', None))
+            db.execute("UPDATE skills SET status='off' WHERE id=?", (sid,))
+        self.step()
+        card = self.app.routines_view()['trying'][0]
+        self.assertEqual((self.sent, card['test']['state'], card['skill']['on']), ([], 'failed', False))
+        self.assertIn('off or gone', card['test']['why'])
 
 
 if __name__ == '__main__':
