@@ -8,6 +8,8 @@
 ./install.sh                      # interactive install, or upgrade
 ./install.sh --non-interactive    # same, answers from environment variables (below)
 ./install.sh --dry-run            # check prerequisites and show what would be written; changes nothing
+./install.sh --plan --json        # a first install as named steps: what is here, what is missing; changes nothing
+./install.sh --step <name>        # run one of those steps, without questions, and print JSON
 ./install.sh --no-start           # write files/link plugin; do not start service or reload plugin
 ./install.sh --preview            # existing install: one review of the last 7 days, shown only (assistant preview)
 ./install.sh --activate           # existing install: enable AI reviews and Telegram delivery
@@ -39,6 +41,16 @@ What it does, in order:
 10. **Guided setup** (in a terminal, once healthy): connects each source that isn't set up yet (as `assistant connect`, below), restarts the service once and shows the first sync per source; offers `tailscale serve` for the dashboard (and says what is in the way: Serve not enabled on the tailnet yet, or your user not allowed) and a starter `USER.md` when missing or still OpenClaw's template; then `assistant profile` (below) when `USER.md` doesn't say how you write yet; then a preview and, after it, turning on reviews and Telegram. Every question can be answered no. It ends with what is left, if anything.
 
 `--non-interactive` reads: `ASSISTANT_OWNER_NAME`, `ASSISTANT_TELEGRAM_OWNER` (empty: no Telegram), `ASSISTANT_TAILSCALE_OWNER` (required), `ASSISTANT_DASHBOARD_HOST` (required), `ASSISTANT_TIMEZONE`, `ASSISTANT_LOCALE` (like `en-GB`: date order and clock; default none, US dates and 24-hour times), `ASSISTANT_CONNECTORS` (comma list of `gmail,calendar,slack,crm,android,whatsapp,telegram,signal,gateway`, or `none`; default: what is installed or linked here), `ASSISTANT_EMAIL`, `ASSISTANT_GOG_CLIENT`, `ASSISTANT_BOUNDARY` (a company name, `work:<Company>` or `personal`; default: the company in your email address), `ASSISTANT_ANDROID_NODE_ID`, `ASSISTANT_WHATSAPP_STORE`. Tailscale login and host default to what `tailscale status` reports, the Telegram ID to the one OpenClaw already trusts (`commands.ownerAllowFrom`, the Telegram `allowFrom`, or approved pairing senders), the email to the first Google account gog knows. A tagged machine has no Tailscale login of its own, so set `ASSISTANT_TAILSCALE_OWNER` to the login you use on your phone. Non-interactive installs skip the guided setup; run `assistant connect` afterwards.
+
+### One step at a time
+
+For a program without a terminal, such as an AI client that sets The Machine up with you (`setup_steps.py`). The steps, in order: `node`, `openclaw`, `model`, `tailscale`, `settings`, `bridge`, `service`, `pair`. They run the same code as the guided install.
+
+- `./install.sh --plan --json` gives each step's `state`: `done`, `todo` (`--step <name>` does it) or `needs_you` (you do it), with a `detail`, and where it applies the `command` or `link`, what it `runs` and what it `writes`. `terminal` marks a command that needs your own terminal. `next` is the first step that isn't done. It changes nothing.
+- `./install.sh --step <name>` runs one step. It prints JSON on stdout and what the installer says on stderr. The state is then `done`, `needs_you` or `failed`, with the `fix`; only `failed` exits with 1. A step that is done already is left alone, and a step never runs before the ones it needs.
+- No step asks a question, uses sudo or prints a secret. Answers come from the variables above.
+- `--step model` uses the Claude plan you are signed in to only with `--agree`. Its `detail` says what the agent can do on this computer, so read that first.
+- A first install takes the newest signed release here too.
 
 ### Connecting a source
 
