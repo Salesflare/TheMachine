@@ -31,6 +31,7 @@ onboarding._assistant = assistant
 import google_pair  # noqa: E402
 import notify  # noqa: E402
 import office_files  # noqa: E402
+import pairing  # noqa: E402
 import service  # noqa: E402
 import support  # noqa: E402
 from machine import todo_states
@@ -972,6 +973,52 @@ def cmd_fleet_pair(config, args):
           'Restart the service so it joins your Fleet; pick this Machine for a Fleet in your account there.')
 
 
+def cmd_pair(config, args):
+    """Pair with the account from a terminal (pairing.py): its page opens, the person compares the code and confirms
+    there, and this waits. With --json one line per state. The token is never shown."""
+    def tell(state, text, **more):
+        print(json.dumps({'state': state, **more}) if args.json else text, flush=True)
+
+    def paired(text, found):
+        name = str(found.get('username') or '').lower()
+        address = f'https://{name}.mcp.themachine.computer/mcp' if name and not found.get('hosted') else None
+        tell('paired', text + (f' Its address for AIs: {address}' if address else ''), address=address)
+
+    if config.get('manage_url'):
+        return tell('paired', 'A hosted Machine is on your account already.')
+    token = lambda: assistant.credential(config, 'fleet')
+    found = pairing.account(config, token)
+    if found is not None:
+        return paired('This Machine is paired with your account already. Nothing changed.', found)
+    again = 'run assistant pair again'
+    try:
+        made = pairing.start(config, args.label or os.uname().nodename.split('.')[0])
+    except pairing.fleet.Limited:
+        raise CliError(f'Too many tries. Wait a few minutes, then {again}.') from None
+    except (ValueError, OSError) as error:
+        raise CliError(f'{error}\n  fix: check that this computer is online, then {again}') from None
+    opened = pairing.open_page(made['url'])
+    tell('waiting', ('Your account page is open in your browser. If not, open it yourself:' if opened else 'Open this page, on any device:')
+         + f'\n  {made["url"]}\nCheck that it shows this code, then confirm there: {made["code"]}\nWaiting (up to 10 minutes; Ctrl+C stops)...',
+         url=made['url'], code=made['code'], opened=opened)
+    try:
+        got = pairing.wait(config, made)
+    except KeyboardInterrupt:
+        raise CliError(f'Stopped; nothing changed. To pair, {again}.') from None
+    if got['state'] != 'paired':
+        if args.json:
+            tell('gone', '')
+        raise CliError(f'The page was canceled or ran out of time; nothing changed. For a new one, {again}.')
+    pairing.keep(config, args.config, got['token'])
+    found = pairing.account(config, token) or {}
+    if onboarding.service_active(args.config):  # it reads the pairing at its start
+        if service.restart(service.UNIT_NAME, run=onboarding.run).returncode or not onboarding.healthy(config, 30):
+            paired('Paired with your account.', found)
+            raise CliError('The service did not come back.\n  fix: assistant service logs')
+        return paired('Paired with your account.', found)
+    paired('Paired with your account. It is used once the service starts: assistant service start.', found)
+
+
 def cmd_skills(config, args):
     view = call(config, 'status', {}).get('skills') or {'skills': []}
     if args.json:
@@ -1409,6 +1456,8 @@ def parser():
     c.add_argument('code', help='the pairing code, like ABCD-EFGH')
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
     c.add_argument('--network', '--relay', help=argparse.SUPPRESS)  # ignored: commands copied from before the Network was built in
+    c = add('pair', 'Pair this Machine with your account: opens a page there, shows the code to compare and waits for you', cmd_pair)
+    c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',
