@@ -36,6 +36,8 @@ from machine.browser import (
     task_page,
 )
 from machine.cards import (
+    NUDGE,
+    back_to_chase,
     blocker_questions,
     card_draft,
     card_recipients,
@@ -680,6 +682,8 @@ class ViewsStore(ConversationStore):
             act=routine.pop('act')
             extra['routine']=routine
             if act and suggestion.get('status')=='pending':extra['labels']={'accept':ROUTINE_ACT[act]}
+        if back_to_chase(suggestion):
+            extra['labels']={'accept':NUDGE}  # it came back for that: the run drafts it (preparation.py), they send it
         # its kind's part (todo_kinds.py): a cleanup's or Subscriptions' picks per item, the digest's pieces, Facebook's import
         extra.update(todo_kinds.views(db,suggestion['id'],[row['metadata'] for row in rows],pre))
         if meeting_prep.is_briefing(suggestion.get('dedupe_key')):extra['briefing']=True  # a meeting briefing: only for reading (meeting_prep.py)

@@ -458,6 +458,9 @@ OWNER_ACTIONS |= GBRAIN_ACTIONS
 # for how long, Turn off now, and their activity. The owner's own, from the dashboard only; never the agent's.
 AI_ACTIONS = {
     'ai_apply',
+    'ai_ask',
+    'ai_ask_dismiss',
+    'ai_ask_press',
     'ai_change',
     'ai_connections',
     'ai_dismiss',

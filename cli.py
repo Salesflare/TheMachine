@@ -38,6 +38,7 @@ import support  # noqa: E402
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
+from machine.web import local_sign_in
 import timeutil
 
 _spec = importlib.util.spec_from_file_location('moving', Path(__file__).resolve().with_name('moving.py'))
@@ -1049,6 +1050,42 @@ def cmd_unpair(config, args):
         raise CliError('The service did not come back.\n  fix: assistant service logs')
 
 
+def cmd_open(config, args):
+    """The dashboard in this computer's own browser, without Tailscale (machine/web/local_sign_in.py): the service makes
+    a link that works once, for two minutes, and this opens it. --sign-out signs every browser here out."""
+    if config.get('manage_url'):
+        raise CliError('A hosted Machine opens from your account: ' + pairing.fleet.CONTROL)
+
+    def ask(path):
+        request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
+            'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            raise CliError(f'The service did not answer this (HTTP {error.code}).\n  fix: assistant service restart') from None
+        except (OSError, ValueError):
+            raise CliError('The service is not running.\n  fix: assistant service start') from None
+
+    if args.sign_out:
+        ask(local_sign_in.SIGN_OUT)
+        return out_json({'signed_out': True}) if args.json else print(f'Every browser is signed out of http://127.0.0.1:{config["port"]}.')
+    made = ask(local_sign_in.LINK)
+    url = f'http://127.0.0.1:{config["port"]}{local_sign_in.OPEN}#{made["secret"]}'
+    opened = False
+    if not args.link:
+        page = url
+        if not made['checked']:  # other accounts here can read a program's arguments: the link goes through a file of yours
+            path = Path(config['database']).expanduser().parent / 'open-dashboard.html'
+            onboarding.write_private(path, local_sign_in.file_page(url))
+            page = str(path)
+        opened = pairing.open_page(page)
+    if args.json:
+        return out_json({'opened': opened, **({} if opened else {'url': url})})
+    print('Your dashboard opens in your browser. If it doesn\'t: assistant open --link' if opened else
+          f'Open this in a browser on this computer. It works once, for 2 minutes:\n  {url}')
+
+
 def cmd_skills(config, args):
     view = call(config, 'status', {}).get('skills') or {'skills': []}
     if args.json:
@@ -1490,6 +1527,9 @@ def parser():
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
     c = add('unpair', 'Unpair this Machine from your account (asks first)', cmd_unpair)
     c.add_argument('--yes', action='store_true', help='without the question')
+    c = add('open', 'Open your dashboard in this computer\'s browser, without Tailscale', cmd_open)
+    c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
+    c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',

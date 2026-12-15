@@ -1,0 +1,272 @@
+{
+ "cases": [
+  {
+   "id": "ga1",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Iris Blom",
+   "what": "drie maanden gratis geven na haar interview",
+   "todos": [
+    {
+     "title": "Wachten op Iris Blom: het interview doen",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ga2",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Carlos Vega",
+   "what": "fill in the onboarding questionnaire",
+   "todos": [
+    {
+     "title": "Send Carlos the bonus templates for his questionnaire",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ga3",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Wei Zhang",
+   "what": "release the final payment once the site is live",
+   "todos": [
+    {
+     "title": "Waiting on Wei Zhang: Put the new site live",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ga4",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Emma Nowak",
+   "what": "upgrade Emma for free if she shares what she thinks",
+   "todos": [
+    {
+     "title": "Waiting on Emma Nowak: Try the app and share feedback",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": false,
+     "channel": "linkedin",
+     "body": "Will do, after this week I have time!"
+    }
+   ]
+  },
+  {
+   "id": "gs1",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Iris Blom",
+   "what": "haar mening over de app doorsturen",
+   "todos": [
+    {
+     "title": "Wachten op Iris Blom: de app proberen en feedback geven",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "gs2",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Carlos Vega",
+   "what": "tell Carlos which plan fits him",
+   "todos": [
+    {
+     "title": "Advise Carlos on a plan",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "gn1",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Iris Blom",
+   "what": "de tekst nalezen als die klaar is",
+   "todos": [
+    {
+     "title": "De tekst voor Iris schrijven",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn2",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Carlos Vega",
+   "what": "retest the sync after the fix",
+   "todos": [
+    {
+     "title": "Fix the sync problem for Carlos",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn3",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Wei Zhang",
+   "what": "start the build when the designs are in",
+   "todos": [
+    {
+     "title": "Send Wei the final designs",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn4",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Emma Nowak",
+   "what": "sign the order form once she has it",
+   "todos": [
+    {
+     "title": "Send Emma the order form",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn5",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Pavel Novak",
+   "what": "give Pavel access to the folder",
+   "todos": [
+    {
+     "title": "Waiting on Pavel Novak: Sort the photos in the folder",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": [
+    {
+     "own": false,
+     "channel": "slack",
+     "body": "I can sort them as soon as I have access."
+    }
+   ]
+  },
+  {
+   "id": "gn6",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Lena Vogt",
+   "what": "das Protokoll prüfen, sobald es da ist",
+   "todos": [
+    {
+     "title": "Lena das Protokoll schicken",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn7",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Julie Petit",
+   "what": "tester la correction",
+   "todos": [
+    {
+     "title": "Corriger le bug signalé par Julie",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn8",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Emma Nowak",
+   "what": "answer Emma’s question about the export",
+   "todos": [
+    {
+     "title": "Waiting on Emma Nowak: Try the app and share feedback",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn9",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Arjun Rao",
+   "what": "send his flight details",
+   "todos": [
+    {
+     "title": "Waiting on Arjun Rao: Confirm the hotel",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "gn10",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Arjun Rao",
+   "what": "book a table for the first evening",
+   "todos": [
+    {
+     "title": "Waiting on Arjun Rao: Send his flight details",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  }
+ ]
+}

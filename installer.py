@@ -9,6 +9,7 @@
                                      use from yours (noVNC on 127.0.0.1:6080; see browser_viewer.py)
     ./install.sh --uninstall --purge also delete the data directory (config, database, secrets)
     ./install.sh --dry-run           check prerequisites and show what would be written; changes nothing
+    ./install.sh --plan --json       a first install as named steps, and --step <name> to run one (setup_steps.py)
 
 Linux runs the service as a systemd user unit, macOS as a launchd agent (service.py). On Windows, run
 install.ps1: it sets up WSL2 and runs this installer inside it.
@@ -30,6 +31,7 @@ In your OpenClaw workspace it adds memory rules to AGENTS.md once, and later rep
 exactly as it wrote it (see memory_rules).
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -50,6 +52,7 @@ import models
 import onboarding
 import openclaw_pin
 import service
+import setup_steps
 from machine import bridge_wait, claude_signin, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
@@ -388,6 +391,25 @@ def set_up_on_claude(openclaw, ui):
     return False
 
 
+def install_openclaw(npm, command, want, ui):
+    """OpenClaw by npm, only the pinned version and checksum: its program, or None with the reason said."""
+    try:  # the registry must name the checksum pinned in openclaw-pin.json; npm checks the download against it
+        openclaw_pin.check(want)
+    except Exception as error:
+        ui.say(f'  ✗ OpenClaw {want} was not installed: {error}. Nothing changed; try again later or report it.')
+        return None
+    ui.say('  Installing (a few minutes)...')
+    result = run(command, timeout=1800)
+    if result.returncode == 0:
+        result = allow_install_scripts(npm, command, (result.stdout or '') + (result.stderr or ''), ui)
+    else:
+        ui.say(((result.stderr or '') + (result.stdout or '')).strip()[-1500:])
+    openclaw = installed_openclaw(npm, command) if result.returncode == 0 else None
+    ui.say(f'  ✓ OpenClaw {want} installed' if openclaw else
+           f'  ✗ OpenClaw did not install. Run it yourself and rerun ./install.sh:\n    npm {" ".join(command[1:])}')
+    return openclaw
+
+
 def offer_openclaw(ui):
     """In a terminal, before the prerequisite check: without OpenClaw, offer to install it; when it was never
     set up, or has no Telegram bot, walk through OpenClaw's own setup with what The Machine needs from it.
@@ -407,22 +429,9 @@ def offer_openclaw(ui):
                ' It is not installed here.')
         if not ui.yes(f'Install OpenClaw {want} now? (runs: npm {" ".join(command[1:])})', True):
             return
-        try:  # the registry must name the checksum pinned in openclaw-pin.json; npm checks the download against it
-            openclaw_pin.check(want)
-        except Exception as error:
-            ui.say(f'  ✗ OpenClaw {want} was not installed: {error}. Nothing changed; try again later or report it.')
-            return
-        ui.say('  Installing (a few minutes)...')
-        result = run(command, timeout=1800)
-        if result.returncode == 0:
-            result = allow_install_scripts(npm, command, (result.stdout or '') + (result.stderr or ''), ui)
-        else:
-            ui.say(((result.stderr or '') + (result.stdout or '')).strip()[-1500:])
-        openclaw = installed_openclaw(npm, command) if result.returncode == 0 else None
+        openclaw = install_openclaw(npm, command, want, ui)
         if not openclaw:
-            ui.say(f'  ✗ OpenClaw did not install. Run it yourself and rerun ./install.sh:\n    npm {" ".join(command[1:])}')
             return
-        ui.say(f'  ✓ OpenClaw {want} installed')
         acted = True
     settings = onboarding.openclaw_settings()
     if not settings and offer_claude(ui) and set_up_on_claude(openclaw, ui):
@@ -2137,6 +2146,16 @@ def health(config, timeout):
         time.sleep(1)
 
 
+def start_service(config, facts, paths, start, health_timeout):
+    """The service, the nightly update and the rest that runs: (started, healthy, the units that did not restart)."""
+    started = install_unit(config, facts, paths, start=start)
+    install_updates(config, facts, paths, start=start)
+    install_credentials(config, facts, paths, start=start)
+    healthy = started and health(config, health_timeout)
+    # The service restarted on this release above; its other units that run now follow (after its health wait)
+    return started, healthy, restart_machine_units(paths) if started else []
+
+
 def activate(paths):
     config = json.loads(paths.config.read_text())
     config['delivery_enabled'] = True
@@ -2342,32 +2361,6 @@ def browser_viewer_setup(paths, install=None):
     return 0
 
 
-WINDOWS_ROUTE = ('On Windows, The Machine runs inside WSL2 (Linux), next to OpenClaw\'s Gateway. In PowerShell:\n'
-                 '  irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex\n'
-                 'See docs/getting-started.md, "Windows".')
-
-
-def dry_run(paths):
-    """What an install would do here, without writing or starting anything."""
-    if os.name == 'nt':
-        say(WINDOWS_ROUTE)
-        return 0
-    ok, facts = check_prerequisites()
-    manager = service.manager()
-    say(f'\nDry run: nothing written. Service manager: {manager}' + (' (inside WSL2)' if manager == 'systemd' and service.wsl() else ''))
-    say(f'  config      {paths.config}' + (' (kept)' if paths.config.exists() else ' (new)'))
-    say(f'  data        {paths.data} (mode 700; secrets mode 600)')
-    say(f'  CLI         {paths.cli} -> {ROOT / "cli.py"}')
-    say(f'  plugin      openclaw plugins install --link --force --accept-capabilities {ROOT / "openclaw-plugin"}')
-    if manager == 'none':
-        say('  service     none here: start it with `python3 assistant.py serve`')
-    else:
-        text = agent_text({}, facts, paths.config, paths) if manager == 'launchd' else unit_text({}, facts, paths.config)
-        say(f'  service     {paths.unit}:\n' + '\n'.join('    ' + line for line in text.rstrip().splitlines()))
-    say('\nReady to install.' if ok else '\nFix the FAIL items above before installing.')
-    return 0
-
-
 def unattended_run(args, cgroup='/proc/self/cgroup'):
     """Whether this install is the nightly update's: --unattended, or --non-interactive inside its unit (an update
     unit from before --unattended runs a newer release's installer this way)."""
@@ -2392,6 +2385,10 @@ def main(argv=None):
     parser.add_argument('--preview', action='store_true', help='existing install: one check of the last 7 days, shown only (assistant preview)')
     parser.add_argument('--browser-viewer', action='store_true', help='existing install: a browser of its own on a virtual display, viewed in yours (127.0.0.1 only)')
     parser.add_argument('--dry-run', action='store_true', help='check prerequisites and show what would be written; changes nothing')
+    parser.add_argument('--plan', action='store_true', help='first install: each step, what is here and what is missing; changes nothing')
+    parser.add_argument('--json', action='store_true', help='with --plan: as JSON')
+    parser.add_argument('--step', choices=setup_steps.NAMES, help='first install: run this one step without questions and print JSON')
+    parser.add_argument('--agree', action='store_true', help='with --step model: you read what the agent can do here and let it use your Claude plan')
     parser.add_argument('--if-bridge-waits', action='store_true', help='do nothing unless a changed bridge still waits to go into OpenClaw (the nightly update uses this)')
     parser.add_argument('--unattended', action='store_true', help='the nightly update: a changed bridge goes in only on a quiet night, with the Gateway restarted around it')
     parser.add_argument('--from-main', action='store_true', help='first install: this checkout as it is, not the newest signed release')
@@ -2402,9 +2399,11 @@ def main(argv=None):
     if args.if_bridge_waits and not (paths.data / BRIDGE_WAITING).exists():
         return 0
     if args.dry_run:
-        return dry_run(paths)
+        return setup_steps.dry_run(sys.modules[__name__], paths)
+    if args.plan:
+        return setup_steps.plan(sys.modules[__name__], paths, args)
     if os.name == 'nt':
-        say(WINDOWS_ROUTE)
+        say(setup_steps.WINDOWS_ROUTE)
         return 1
     if args.purge and not args.uninstall:
         parser.error('--purge only works with --uninstall')
@@ -2424,11 +2423,16 @@ def main(argv=None):
     if args.uninstall:
         return uninstall(paths, args.purge, interactive)
     if not paths.config.exists() and not (args.from_main or os.environ.get('ASSISTANT_FROM_MAIN') == '1'):
-        moved = to_signed_release()
+        with contextlib.redirect_stdout(sys.stderr if args.step else sys.stdout):  # --step: stdout is its JSON
+            moved = to_signed_release()
         if moved is False:
+            if args.step:
+                print(json.dumps({'step': args.step, 'state': 'failed', 'detail': 'No signed release could be verified. Nothing was installed.'}))
             return 1
         if moved:  # the release's own installer from here on
             os.execv(sys.executable, [sys.executable, str(ROOT / 'installer.py'), *(sys.argv[1:] if argv is None else argv)])
+    if args.step:
+        return setup_steps.step(sys.modules[__name__], paths, args)
     if not paths.config.exists():
         say('Setting up a Machine of your own on this computer.\n')
     if interactive:
@@ -2464,12 +2468,7 @@ def main(argv=None):
     if args.activate:
         config = activate(paths)
     since = onboarding.now()
-    started = install_unit(config, facts, paths, start=not args.no_start)
-    install_updates(config, facts, paths, start=not args.no_start)
-    install_credentials(config, facts, paths, start=not args.no_start)
-    healthy = started and health(config, args.health_timeout)
-    # The service restarted on this release above; its other units that run now follow (after its health wait)
-    not_restarted = restart_machine_units(paths) if started else []
+    started, healthy, not_restarted = start_service(config, facts, paths, not args.no_start, args.health_timeout)
     if interactive and healthy:
         try:
             config = offer_pairing(paths, guided(paths, since))

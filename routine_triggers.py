@@ -63,6 +63,10 @@ LEAD = re.compile(r'^\s*(?:whenever|every\s+time|each\s+time|any\s*time|as\s+soo
 # a comma, ; or : between two digits is part of a number (over 1,000), never the end of the trigger
 SPLIT = re.compile(r'\s*(?:(?<!\d)[,;:]|[,;:](?!\d)|\s-\s|\bthen\b|\bdan\b|\bdann\b|\balors\b|\bentonces\b)\s*', re.I)
 CONDITION = re.compile(r'\b(?:(?:but\s+)?only\s+(?:if|when)|if|unless|alleen\s+als|tenzij|falls|nur\s+wenn|au?sser\s+wenn|sauf\s+si|a\s+menos\s+que)\b', re.I)
+# after the comma of a trigger that stands alone (Change when, Run when on a skill): what narrows it, never something to do
+LIMIT = re.compile(CONDITION.pattern + r'|(?:(?:but|and|maar|aber|mais|pero|ma|mas)\s+)?(?:only|not|except|alleen|niet|behalve|nur|nicht|au(?:ß|ss)er|'
+                   r'seulement|pas|sauf|s[oó]lo|no|excepto|salvo|non|tranne|s[oó]|n[aã]o|exceto)\b', re.I)
+SOFT_LEAD = re.compile(r'^\s*(?:if|als|falls|si|se)\s+', re.I)  # "if a new lead emails me", where only what starts it is asked
 # services a trigger names: only their messages (machine/kinds.py service), by the short name the Add page shows; mail
 # by MAIL_WORDS; a few by other words people use for them
 ALSO = {'x': r'twitter|\bx\s+dm', 'android': r'android|phone\s+notifications?|notifications?\s+on\s+my\s+phone', 'docs': r'google\s+docs?'}
@@ -125,6 +129,8 @@ def read(text, accounts=(), alone=False):
         part = SPLIT.search(instructions, lead_if.end())
         if part:
             cond, instructions = instructions[:part.start()].strip(), instructions[part.end():].strip(' ,.;:-')
+    if alone and not cond and LIMIT.match(instructions):  # "a client asks for a quote, but only above 100 pieces"
+        cond, instructions = instructions, ''
     if (len(instructions) < 4 and not alone) or len(when) < 3:
         raise OwnerError('Say what it should do after a comma, like whenever a customer reports a bug, check GitHub for it')
     trigger = {'words': words[:lead.end() + split.start()].strip()[:WHEN_MAX], 'when': when[:WHEN_MAX], 'if': (cond or '')[:WHEN_MAX] or None}

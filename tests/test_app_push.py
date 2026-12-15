@@ -343,7 +343,7 @@ class AppPush(unittest.TestCase):
         self.assertLessEqual(ids, set(machine_delivery_push.QUICK_OPENS) | set(machine_delivery_push.QUICK_RUNS))
         self.assertEqual({choice for choice, _ in machine_delivery_push.QUICK_RUNS.values()}, {'accept', 'snooze', 'complete'})
         # Prepare (accept) only on a to-do not started yet: on a draft accept is Do it, never a notification button
-        self.assertEqual([k for k, which in machine_delivery_push.QUICK.items() if 'prepare' in which['app'] + which['web']], ['new'])
+        self.assertEqual([k for k, which in machine_delivery_push.QUICK.items() if 'prepare' in which['app'] + which['web']], ['new', 'chase'])
         for which in machine_delivery_push.QUICK.values():
             self.assertLessEqual(len(which['web']), 2)  # what a browser shows
             self.assertLessEqual(len(which['app']), 3)  # what Android and iOS show
@@ -375,6 +375,24 @@ class AppPush(unittest.TestCase):
             notify.app_line_save(db, 'digest', 'Your morning')
         self.assertEqual(machine_delivery_push.app_notice(self.store, self.config, 'digest', version=2)['actions'], [])  # the tap opens it
 
+    def chase(self):
+        return self.card('Waiting on Sam: send feedback', body='Nothing to send for now.', outcome=json.dumps({'state': 'still_waiting', 'waiting_on': 'Sam to send feedback'}))
+
+    def web_of(self, sid):
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone(), reminder=1)
+        machine_delivery_push.push_notify(self.store, self.config, row, self.sender)
+        return self.web[-1]['payload']
+
+    def test_a_to_do_back_to_chase_someone_offers_the_nudge_on_the_phone(self):
+        sid = self.chase()
+        notice = machine_delivery_push.app_notice(self.store, self.config, sid, 'reminder', 2)
+        self.assertEqual((notice['actions'], notice['labels']['prepare']), (['prepare', 'snooze2h', 'done'], 'Write a nudge'))
+        self.assertEqual(notice['body'], 'Still waiting on: Sam to send feedback. A short nudge may help now.')
+        # the iPhone app has one set of words for every notification: never Write a nudge on a new to-do
+        self.assertEqual(machine_delivery_push.app_notice(self.store, self.config, sid, 'reminder', 2, shared_labels=True)['labels']['prepare'], 'Do it')
+        self.assertEqual(machine_delivery_push.app_notice(self.store, self.config, self.card('Answer the school'), None, 2)['labels']['prepare'], 'Do it')
+
     def test_web_push_quick_buttons_by_kind(self):
         self.app.action('push_subscribe', SUB, owner_dashboard=True)
         cards = self.quick_cards()
@@ -389,6 +407,9 @@ class AppPush(unittest.TestCase):
             back = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (cards['new'],)).fetchone(), reminder=1)
         machine_delivery_push.push_notify(self.store, self.config, back, self.sender)
         self.assertEqual([b['action'] for b in self.web[-1]['payload']['actions']], ['done', 'snooze'])
+        # Back because someone hasn't answered: the card's own step, and its line instead of the summary from before
+        self.assertEqual([tuple(b.values()) for b in self.web_of(self.chase())['actions']], [('prepare', 'Write a nudge'), ('snooze', 'Snooze')])
+        self.assertEqual(self.web[-1]['payload']['body'], 'Still waiting on: Sam to send feedback. A short nudge may help now.')
         row = {'id': '0123456789abcdef', 'title': 'Top up Wise', 'body': '', 'status': 'accepted', '_result_notice': True, 'preparation_status': 'blocked',
                'preparation_reason': 'Sign in to Wise.', 'preparation_browser': {'signin_url': 'https://the-machine.example/assistant/browser/signin'}}
         machine_delivery_push.push_notify(self.store, self.config, row, self.sender)

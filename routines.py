@@ -94,8 +94,8 @@ def ensure(db):
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
     # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
-    # a routine that runs when something happens, routine_triggers.py)
-    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch'):
+    # a routine that runs when something happens, routine_triggers.py; skill: the one it follows, Run when on a skill)
+    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill'):
         if column not in have:
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
@@ -494,7 +494,7 @@ def set_state(db, routine_id, state, now_local, stamp):
 
 def running(db):
     """Runs not over yet, oldest first: admitted ones (admitted_at, the Gateway runs their turn) and waiting ones."""
-    return db.execute("SELECT r.*,t.name,t.instructions,t.name_check,t.state AS routine_state,t.recipe AS routine_recipe FROM routine_runs r "
+    return db.execute("SELECT r.*,t.name,t.instructions,t.name_check,t.state AS routine_state,t.recipe AS routine_recipe,t.skill AS routine_skill FROM routine_runs r "
                       "JOIN routines t ON t.id=r.routine_id WHERE r.state='running' ORDER BY r.started_at").fetchall()
 
 
@@ -539,12 +539,14 @@ def _drop(db, routine_id):
     db.execute("DELETE FROM routines WHERE id=? AND state='trying'", (routine_id,))
 
 
-def try_new(db, instructions, rule, anchor, at, now_local, stamp, steps=None, trigger=None):
+def try_new(db, instructions, rule, anchor, at, now_local, stamp, steps=None, trigger=None, skill=None):
     """Add on the page: a new routine's test run first (a trigger's: a test against history). It waits as 'trying' (one
-    at a time) until Add or Cancel."""
+    at a time) until Add or Cancel. skill ({id, name}): the skill it follows, which names it too."""
     for old in db.execute("SELECT id FROM routines WHERE state='trying'").fetchall():
         _drop(db, old['id'])
     rid = create(db, instructions, rule, anchor, at, now_local, stamp, state='trying', steps=steps, trigger=trigger)
+    if skill:
+        db.execute('UPDATE routines SET skill=?,name=?,name_check=? WHERE id=?', (skill['id'], skill['name'][:NAME_MAX], OWNER_NAMED, rid))
     return rid, begin(db, rid, 'test:' + stamp, stamp)
 
 
@@ -567,6 +569,41 @@ def try_words(db, routine_id, instructions, stamp, steps=False):
     db.execute("INSERT INTO routine_runs(id,routine_id,period,version,state,started_at,trial,steps) VALUES(?,?,?,?,'running',?,?,?)",
                (run_id, row['id'], 'test:' + stamp, row['version'], stamp, instructions, kept))
     return run_id
+
+
+def on_message(run):
+    """A trigger's test run on one past message (try_on), where its other test runs only list what would have started it."""
+    return str(run['period']).startswith('test:on:')
+
+
+def try_on(db, routine_id, event_id, stamp):
+    """Try it on a past message: a real run of a trigger routine, shown and never kept, on a message its test against
+    history found. That test's list stays, so the next one can be tried too."""
+    row = get(db, routine_id, OWN + ('trying',))
+    if db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():
+        raise OwnerError('It’s running already')
+    tests = db.execute("SELECT period,events FROM routine_runs WHERE routine_id=? AND period LIKE 'test:%'", (row['id'],)).fetchall()
+    if event_id not in [i for t in tests if not on_message(t) for i in run_events(t)]:
+        raise OwnerError('Test it against your history first')
+    db.execute("DELETE FROM routine_runs WHERE routine_id=? AND period LIKE 'test:on:%'", (row['id'],))
+    run_id = uuid.uuid4().hex
+    db.execute("INSERT INTO routine_runs(id,routine_id,period,version,state,started_at,trial,steps,events) VALUES(?,?,?,?,'running',?,?,?,?)",
+               (run_id, row['id'], 'test:on:' + stamp, row['version'], stamp, row['instructions'], row['steps'], json.dumps([event_id])))
+    return run_id
+
+
+def found(db, run_id, event_ids):
+    """The messages a test against history found, newest first: what Try it can run on (try_on)."""
+    db.execute('UPDATE routine_runs SET events=? WHERE id=?', (json.dumps(event_ids), str(run_id)))
+
+
+def _try_next(tests):
+    """The message Try it runs on next: the newest its test against history found, then the one after the last tried, or
+    the same one when that run failed."""
+    found = next((run_events(t) for t in tests if not on_message(t) and t['state'] == 'ready'), [])
+    tried = run_events(tests[0]) if tests and on_message(tests[0]) else []
+    step = 0 if tests and tests[0]['state'] == 'failed' else 1
+    return found[(found.index(tried[0]) + step) % len(found)] if found and tried and tried[0] in found else next(iter(found), None)
 
 
 def keep_test(db, routine_id, saved=None):
@@ -696,21 +733,26 @@ def view(db, states=LIVE, today=None):
     out = []
     marks = ','.join('?' * len(states))
     for r in db.execute(f'SELECT * FROM routines WHERE state IN ({marks}) ORDER BY created_at', states).fetchall():
-        runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps FROM routine_runs '
-                                            'WHERE routine_id=? ORDER BY started_at DESC LIMIT ?', (r['id'], HISTORY + 1))]
+        runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps,events FROM routine_runs '
+                                            'WHERE routine_id=? ORDER BY started_at DESC LIMIT ?', (r['id'], HISTORY + 2))]
         for x in runs:
             x['used'] = json.loads(x['used']) if x['used'] else []
             x['got'] = bool(steps_of(x).get('get'))  # Get data ran (or runs) for it
             x['steps'] = steps_of(x) if x['trial'] is not None else None
             if x['state'] == 'running':  # a result waiting for its Check shows when the check is done
                 x['result'] = x['why'] = None
-        test = next((x for x in runs if is_test(x)), None)  # a test run is shown on its own, never as a result
+        tests = [x for x in runs if is_test(x)]
+        test = tests[0] if tests else None  # a test run is shown on its own, never as a result
+        if test:
+            test['next'], test['on'] = _try_next(tests), run_events(test)[0] if on_message(test) else None
+        for x in runs:
+            x.pop('events')
         runs = [x for x in runs if not is_test(x)][:HISTORY]
         out.append({'id': r['id'], 'name': r['name'], 'instructions': r['instructions'], 'rule': json.loads(r['rule']),
                     'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'next_due': r['next_due'] if r['state'] == 'on' else None,
                     'origin': r['origin'], 'accepted_at': r['accepted_at'], 'old_job': r['old_job'], 'runs': runs, 'test': test,
                     'why': json.loads(r['why']) if r['why'] else None,
-                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today)})
+                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today), 'skill': r['skill']})
     return out
 
 

@@ -47,6 +47,7 @@ LAZY = {
     'docwrite': ('todos-send-doc.js',),
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
+    'aitools': ('settings-ai-tools.css', 'settings-ai-tools.js'),  # the coding tools' fold in Settings, Apps; not in 'settings', which is at its budget
     'sendlater': ('todos-send-later.js',),
     'redo': ('todos-redo.js',),  # a to-do being changed keeps its card as it was, its draft in sight (status instructions)
     'keptbox': ('todos-kept-box.js',),
@@ -101,6 +102,7 @@ LAZY = {
     'clearlive': ('todos-clear-live.css', 'todos-clear-live.js'),  # Go through kept current, its saves behind the screen, Ask for changes' box; not in 'clearrun', which is at its budget
     'connections': ('base-layout.css', 'connections-cards.js'),
     'connlink': ('connections-link.js',),  # a link to a source's form or a sign-in's way back; not in 'connections', which is at its budget
+    'asklink': ('connections-ask.js',),  # the link a connected AI gives the owner (#ask=), seldom opened
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
@@ -120,6 +122,7 @@ LAZY = {
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
     'brief': ('fleet-brief-todo.css', 'fleet-brief-todo.js'),
+    'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
     'game': ('todos-game.js',),
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
@@ -131,6 +134,7 @@ LAZY = {
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-skills.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
+    'skillwhen': ('settings-skill-when.css', 'settings-skill-when.js'),  # a skill's Run when; not in 'settings', which is at its budget
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
     'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py, off by default)
     'memimport': ('learning-import.css', 'learning-import.js'),
@@ -141,7 +145,7 @@ LAZY = {
     'cheer': ('todos-cheer.css', 'todos-cheer.js'),  # a busy day's celebration, loaded as it starts
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
-    'rtmore': ('routines-more.js',),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
+    'rtmore': ('routines-more.css', 'routines-more.js'),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget
@@ -193,6 +197,7 @@ LAZY_WITH = {
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'connlink': ('connections',),  # openConnectLink waits for both
+    'asklink': ('connlink', 'connections'),  # the same, for all three
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
@@ -270,9 +275,9 @@ def includes(source):
     return [name for line in source.split('\n') if (name := included(line))]
 
 
-def expand(source, folder, kinds=KINDS):
+def expand(source, folder, kinds=KINDS, clean=None):
     """source with every include line replaced by its part from folder (a Path to the dashboard/ folder). kinds: only
-    the parts of these kinds ('js', 'css', 'html'); the other include lines stay."""
+    the parts of these kinds ('js', 'css', 'html'); the other include lines stay. clean: as assemble_split's."""
     if '@include' not in source:
         return source
     out = []
@@ -284,6 +289,7 @@ def expand(source, folder, kinds=KINDS):
         part = (Path(folder) / name).read_text(encoding='utf-8')
         if not part.endswith('\n') or f'@include {FOLDER}/' in part:
             raise ValueError(f'{FOLDER}/{name}: a part ends with a newline and includes no other part')
+        part = clean(name, part) if clean else part
         out.append(part if line.endswith('\n') else part[:-1])
     return ''.join(out)
 
@@ -339,26 +345,29 @@ def files(root=None):
     return [root / PAGE] + [root / FOLDER / name for name in includes((root / PAGE).read_text(encoding='utf-8'))]
 
 
-def assemble_split(root=None):
+def assemble_split(root=None, clean=None):
     """(page, {group: script}): the page's source as assemble() gives it, without the LAZY parts, and each LAZY
     group's parts joined in the source's order. A .css part stays in the page without its lazy runs, in a style
-    element of its own; the group's script starts by putting the whole part in there (see LAZY)."""
+    element of its own; the group's script starts by putting the whole part in there (see LAZY). clean(name, text) is
+    each file's text to use instead, dashboard.html's and every part's: the service leaves the comments out
+    (machine/web/comments.py)."""
     path = Path(root or ROOT) / PAGE
     group_of = {name: group for group, names in LAZY.items() for name in names}
     lazy, styles, out = {group: [] for group in LAZY}, {group: [] for group in LAZY}, []
-    for line in re.split(r'(?<=\n)', path.read_text(encoding='utf-8')):
+    clean = clean or (lambda name, text: text)
+    for line in re.split(r'(?<=\n)', clean(PAGE, path.read_text(encoding='utf-8'))):
         name = included(line.rstrip('\n'))
         if name in group_of and name.endswith('.css'):
-            css = (path.parent / FOLDER / name).read_text(encoding='utf-8')
+            css = clean(name, (path.parent / FOLDER / name).read_text(encoding='utf-8'))
             out.append(f'</style><style data-lazy-css="{name}">\n' + LAZY_RUN.sub('', css) + '</style><style>\n')
             styles[group_of[name]].append([name, FENCE.sub('', css)])
         elif name in group_of:
-            lazy[group_of[name]].append(expand(line if line.endswith('\n') else line + '\n', path.parent / FOLDER))
+            lazy[group_of[name]].append(expand(line if line.endswith('\n') else line + '\n', path.parent / FOLDER, clean=clean))
         else:
             out.append(line)
     for group, css in styles.items():
         if css:
             lazy[group].insert(0, 'for(const [n,c] of ' + json.dumps(css, ensure_ascii=False) + ')'
                                '{const s=document.querySelector(`style[data-lazy-css="${n}"]`);if(s)s.textContent=c}\n')
-    return (expand(''.join(out), path.parent / FOLDER).replace(KINDS_MARK, kinds_json(path.parent), 1),
+    return (expand(''.join(out), path.parent / FOLDER, clean=clean).replace(KINDS_MARK, kinds_json(path.parent), 1),
             {group: ''.join(parts) for group, parts in lazy.items()})

@@ -93,3 +93,4 @@
 .rt-search-line a{color:var(--text);text-decoration:underline;text-decoration-color:var(--c-line-strong);text-underline-offset:3px}
 .rt-search-line button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--c-text-2);font:inherit;text-decoration:underline;text-decoration-color:var(--c-line-strong);text-underline-offset:3px;cursor:pointer}
 .rt-search-line button.link:hover{color:var(--text)}
+.rt-try .actions button{min-height:42px;padding-block:8px}

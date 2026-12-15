@@ -166,6 +166,8 @@ def close_handled(db, row, decision_id, reason, stamp, undo_hours=24, proof=None
     """Close an open to-do that a signal shows done: Done, "Closed by itself: <reason>", with Undo for undo_hours.
     proof: (kind, judged_by, certainty, event ids) for its outcome with the messages behind it (action_outcomes.closed)."""
     from machine.store.decisions import close_by_itself
+    from machine.store.promises import owners_part_next
+    owners_part_next(db, row['id'], stamp)
     close_by_itself(db, row, decision_id, ' '.join(str(reason).split())[:200], 'handled', stamp, undo_hours)
     if proof:
         from machine.store import action_outcomes

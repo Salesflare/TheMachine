@@ -150,7 +150,9 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   the row), then the status chip and meta on one baseline, then the to-do's own main action (primary), Mark done and
   Snooze, beside the title from 560px; a row whose buttons would wrap keeps the main action and More. One primary at
   most; 44px targets on a phone; 16px side padding, every word on that edge; summary and draft at most `--measure`
-  wide. Finish in the card; Open in The Machine sits at the end of the action row, the fallback.
+  wide. Finish in the card; Open in The Machine sits at the end of the action row, the fallback. After a press its
+  line says what happened, with Undo beside it. The chip's ground is the text color at 8% over the host's background, so
+  it lifts the same in light and dark.
 
 ## Checking it
 

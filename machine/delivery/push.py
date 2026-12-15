@@ -14,7 +14,7 @@ import agent_jobs
 import fleet
 import i18n
 import meeting_writer
-from machine.cards import NOT_FOR_OWNER_SQL, ask_question, needs_owner, plain
+from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
 from machine.delivery import desk
 from machine.model_usage import node_bin, node_env, telegram_on
@@ -202,7 +202,7 @@ def push_notify(store, config, row, sender=None):
                        '_line': notify.app_line_text('Notes ready: {}', ready) if text else i18n.t('Notes ready')}
         else:
             payload = {'title': (i18n.t('Reminder: {}', row['title']) if reminder else row['title']) if text else i18n.t('Reminder') if reminder else i18n.t('New to-do'),
-                       'body': plain(row['body']) if text else '', 'url': notify.todo_link(root, row['id'])}
+                       'body': plain(still_line(row) if back_to_chase(row) else row['body']) if text else '', 'url': notify.todo_link(root, row['id'])}
             payload['_line'] = (notify.app_line_text('Reminder: {}' if reminder else 'New to-do: {}', row['title']) if text
                                 else i18n.t('Reminder') if reminder else i18n.t('New to-do'))
         if notify.kind_of(row) == 'result':  # a reminder for a prepared or stuck to-do: ready or needs-you, as a result says
@@ -357,6 +357,7 @@ QUICK = {
     'signin': {'web': ('signin', 'snooze2h'), 'app': ('signin', 'snooze2h', 'done')},
     'preparing': {'web': ('open',), 'app': ('snooze2h', 'done')},
     'reminder': {'web': ('done', 'snooze'), 'app': ('done', 'snooze', 'open')},
+    'chase': {'web': ('prepare', 'snooze'), 'app': ('prepare', 'snooze2h', 'done')},  # back because they haven't answered: Write a nudge, as its card
     'done': {'web': ('open',), 'app': ('open',)},
     'view': {'web': ('open',), 'app': ()},  # the morning, the week, a Fleet update: it only opens (a tap, on a phone)
 }
@@ -392,7 +393,7 @@ QUICK_LABELS = {'open': 'Open', 'draft': 'Open draft', 'answer': 'Answer', 'sign
 
 def quick_kind(row, kind=None, blocked=None, signin=None):
     """Which notification a to-do's is, for its buttons (QUICK): new, draft, ready, question, stuck, signin,
-    preparing, reminder or done. kind (notify.KINDS) says a snooze or a wait came back."""
+    preparing, chase, reminder or done. kind (notify.KINDS) says a snooze or a wait came back."""
     if reported(row):
         return 'done'
     blocked = row.get('preparation_status') == 'blocked' if blocked is None else blocked
@@ -416,13 +417,18 @@ def quick_kind(row, kind=None, blocked=None, signin=None):
         return 'draft' if drafted else 'ready'
     if status in ('accepted', 'instructions', 'local_preparation'):
         return 'preparing'
-    return 'reminder' if kind == 'reminder' else 'new'
+    return 'chase' if back_to_chase(row) else 'reminder' if kind == 'reminder' else 'new'
+
+
+def quick_label(which, action):
+    """A button's words: Do it says Write a nudge on a to-do back to chase someone."""
+    return NUDGE if which == 'chase' and action == 'prepare' else QUICK_LABELS[action]
 
 
 def quick_web(which, t=None):
     """A web push's buttons, [{action, title}], in the owner's language."""
     t = t or i18n.t
-    return [{'action': a, 'title': t(QUICK_LABELS[a])} for a in QUICK[which]['web']]
+    return [{'action': a, 'title': t(quick_label(which, a))} for a in QUICK[which]['web']]
 
 
 APP_BODY = 120
@@ -434,11 +440,12 @@ APP_GONE = todo_states.CLOSED_OR_SNOOZED  # no longer waiting: its phone notific
 APP_EMPTY = 'Tap to open.'  # the body when there is nothing to say under the title, or Text in notifications is off
 
 
-def app_notice(store, config, tag, kind=None, version=1):
+def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
     """What the phone app's notification for a wakeup says (GET /api/notice): {line, title, body, actions, labels,
     events}, or {gone: True} for a to-do no longer waiting (done, snoozed, not needed), whose notification goes.
     An app from version 2 on (it asks with v=2 and the wakeup's kind) gets the quick buttons (QUICK); an older app
-    the three it knows, Do it, Snooze (until tomorrow) and Mark done.
+    the three it knows, Do it, Snooze (until tomorrow) and Mark done. shared_labels: the iPhone app, which keeps one
+    set of button words for all its notifications, so Write a nudge there would also show on new to-dos: Do it instead.
     title is the to-do's title, with its state in front unless it is ready ("Pick a time with Sam", "Preparing: Pay
     the Monizze invoice"): the phone has little room, and the body says what is ready, the next step ("Send to Sam:
     Tuesday 10:00 works for me."). With Text in notifications off (or a Careful work to-do): only the fixed words.
@@ -501,14 +508,15 @@ def app_notice(store, config, tag, kind=None, version=1):
     body = (notify.clip(app_next_step(row, blocked), APP_BODY) if text else '') or t(APP_EMPTY)
     events = {'prepare': t('Preparing it'), 'snooze': t('Snoozed it'), 'done': t('Marked it done'),
               'failed': t('Couldn’t reach your Machine. Open the app to try again.')}
+    which = quick_kind(row, kind, blocked, browser.get('signin_url'))
+    named = None if shared_labels else which
     if version >= 2:
-        which = quick_kind(row, kind, blocked, browser.get('signin_url'))
-        if which == 'reminder':  # a snooze that came back says so, as its web push does
+        if which in ('reminder', 'chase'):  # a snooze that came back says so, as its web push does
             title = notify.app_line_text(leads['Reminder'][0], row['title']) if text else leads['Reminder'][1]
         return {'line': title, 'title': title, 'body': body, 'actions': list(QUICK[which]['app']),
-                'labels': {a: t(label) for a, label in QUICK_LABELS.items()}, 'events': {**events, 'snooze2h': t('Snoozed it')}}
+                'labels': {a: t(quick_label(named, a)) for a in QUICK_LABELS}, 'events': {**events, 'snooze2h': t('Snoozed it')}}
     return {'line': title, 'title': title, 'body': body, 'actions': buttons,
-            'labels': {'prepare': t('Do it'), 'snooze': t('Snooze'), 'done': t('Mark done'), 'open': t('Open')},
+            'labels': {'prepare': t(quick_label(named, 'prepare')), 'snooze': t('Snooze'), 'done': t('Mark done'), 'open': t('Open')},
             'events': events}
 
 
@@ -547,7 +555,7 @@ def app_next_step(row, blocked=False):
                 draft = ''
             return f'{label}: {draft}' if draft else label
         return first_sentence(strip_result_links(row.get('body') or ''))
-    return first_sentence(row.get('body') or '')
+    return plain(still_line(row)) if back_to_chase(row) else first_sentence(row.get('body') or '')
 
 
 def app_draft_lead(text):
