@@ -40,7 +40,8 @@ if(pk&&!pk.isConnected)(pkIn?document.getElementById(pkIn):$('.chat-main'))?.app
 function render(view){
 // What stands over the to-dos (dashboard_parts.LAZY_EARLY: the limit reset line, a milestone, the row for more than three; and an unsent email's row, todos-kept.js) comes with the first
 // drawing: while its file, fetched with the page, is still on its way, the loading outline stays (once, a moment)
-if(!earlyWaited&&!drawnWhole&&!view&&/^(#todos)?$/.test(location.hash)){const wait=['extras',state.done_milestone&&'milestone',state.reset_nudge&&'mailcheck',state.done_tally?.week&&'tally',self.keptOn].filter(g=>g&&!lazyIn(g));
+// The row waits only with two extras known from the status already: Just done and notifications add two at most
+if(!earlyWaited&&!drawnWhole&&!view&&/^(#todos)?$/.test(location.hash)){const wait=[[state.setup_card,state.done_milestone,state.recurring_offer||state.routine_offer,state.reset_nudge,state.digest_row,state.first_look_done,self.keptOn].filter(Boolean)[1]&&'extras',state.done_milestone&&'milestone',state.reset_nudge&&'mailcheck',state.done_tally?.week&&'tally',self.keptOn].filter(g=>g&&!lazyIn(g));
  if(wait.length){earlyWaited=true;Promise.allSettled(wait.map(lazyPart)).then(()=>self.keptRead?.()).then(()=>render());return}}
 const first=!drawnWhole&&!view&&/^(#todos|#chat=[a-f0-9]{16})?$/.test(location.hash),onScreen=first&&plainOpen&&/^(#todos)?$/.test(location.hash);  // a page's first drawing on To-dos (below)
 scopeSync(state.locale);try{talkFromStatus();if(lazyIn('talk'))talkViewPaint()}catch{}applyLocale(state.locale);renderNeedsYou();if(!first&&lazyIn('settings'))renderNotify();fixedLoad();try{palAskShow()}catch{}

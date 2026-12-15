@@ -25,14 +25,14 @@ const BLOCK={...EXTRA_BLOCKS,nudge:null,kept:null},KINDS=Object.keys(BLOCK).filt
 const find=n=>['setup-card','milestone','section-just-done'].includes(n)?'#'+n:'#suggestions>.'+n;
 // what the owner sees: the extras on screen, and the row's names
 const look=page=>page.evaluate(sel=>({shown:sel.filter(([,s])=>{const e=document.querySelector(s);return !!e&&!e.hidden&&e.getClientRects().length>0}).map(([k])=>k),
- just:!!document.querySelector('#section-just-done~#task-'+state.suggestions[0].id)?.getClientRects().length,row:[...document.querySelectorAll('.extras [data-extra]:not([hidden])')].map(b=>b.dataset.extra),all:document.querySelector('.extras .xr-all')?.textContent.replace(/\s+/g,' '),
- open:[...document.querySelectorAll('.extras .xr[aria-expanded=true]')].map(b=>b.dataset.extra),dots:[...document.querySelectorAll('.extras .xr-stopped')].map(b=>b.dataset.extra),focus:document.activeElement?.dataset?.extra}),KINDS.map(k=>[k,find(BLOCK[k])]));
+ just:!!document.querySelector('#section-just-done~#task-'+state.suggestions[0].id)?.getClientRects().length,row:[...document.querySelectorAll('.xr-row [data-extra]:not([hidden])')].map(b=>b.dataset.extra),all:document.querySelector('.xr-row .xr-all')?.textContent.replace(/\s+/g,' '),
+ open:[...document.querySelectorAll('.xr-row .xr[aria-expanded=true]')].map(b=>b.dataset.extra),dots:[...document.querySelectorAll('.xr-row .xr-stopped')].map(b=>b.dataset.extra),focus:document.activeElement?.dataset?.extra}),KINDS.map(k=>[k,find(BLOCK[k])]));
 try{
  for(const width of[390,1280]){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<500,timezoneId:'UTC',locale:'en-US',reducedMotion:'reduce'}),page=await context.newPage();
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(NOW);
-  const press=k=>page.locator(`.extras [data-extra="${k}"]`).click(),open=async is=>{status={...base(),...is};await page.goto(url);await page.locator('#section-foryou').waitFor()};
+  const press=k=>page.locator(`.xr-row [data-extra="${k}"]`).click(),open=async is=>{status={...base(),...is};await page.goto(url);await page.locator('#section-foryou').waitFor()};
   // three: as they are
   await open({done_milestone:E.done_milestone,digest_row:E.digest_row,recurring_offer:E.recurring_offer});
   let m=await look(page);assert.deepEqual([m.shown,m.row],[['milestone','offer','digest'],[]],`${width}: three show as they are`);
@@ -54,12 +54,12 @@ try{
   assert.deepEqual([m.shown,m.row,m.all.trim()],[[],[...ORDER.slice(0,seen.length),'all'],'All '+KINDS.length],`${width}: the row, in order`);
   assert.ok(seen.length>=(width<500?3:KINDS.length),`${width}: ${seen.length} names in sight`);
   // a narrower window fits them again, and back
-  if(width>1000){const fit=hide=>page.waitForFunction(hide=>{const b=document.querySelector('.extras'),a=b.lastChild;return a.offsetTop-b.offsetTop<2*a.offsetHeight&&[...b.querySelectorAll('.xr')].some(n=>n.hidden)===hide},hide);
+  if(width>1000){const fit=hide=>page.waitForFunction(hide=>{const b=document.querySelector('.xr-row'),a=b.lastChild;return a.offsetTop-b.offsetTop<2*a.offsetHeight&&[...b.querySelectorAll('.xr')].some(n=>n.hidden)===hide},hide);
    await page.setViewportSize({width:340,height:900});await fit(true);await page.setViewportSize({width,height:900});await fit(false)}
   assert.deepEqual(m.dots,['reset'],`${width}: a limit that stopped work keeps its dot`);
   // the notices never fold
   for(const s of['#limit-banner','#needs-you'])await page.locator(s).waitFor({timeout:5000});
-  assert.ok((await page.locator('.extras .xr').allTextContents()).every(t=>t.trim().length>2),`${width}: each has words`);
+  assert.ok((await page.locator('.xr-row .xr').allTextContents()).every(t=>t.trim().length>2),`${width}: each has words`);
   for(const k of seen){await press(k);m=await look(page);assert.deepEqual([m.shown,m.open,m.just],[[k],[k],k==='just'],`${width}: ${k} opens alone`);
    // a redraw keeps it
    await page.evaluate(()=>render());assert.deepEqual((await look(page)).shown,[k],`${width}: ${k} stays open through a redraw`)}
@@ -69,13 +69,13 @@ try{
   if(under)await press('');
   m=await look(page);assert.ok(!m.row.includes('offer')&&!m.shown.length,`${width}: answered, its name goes too`);
   // All, and back, from the keyboard
-  await page.locator('.extras [data-extra=all]').focus();await page.keyboard.press('Enter');m=await look(page);
+  await page.locator('.xr-row [data-extra=all]').focus();await page.keyboard.press('Enter');m=await look(page);
   assert.deepEqual([m.shown,m.just,m.row,m.focus],[KINDS.filter(k=>k!=='offer'),true,[''],''],`${width}: All shows them all`);
   await page.keyboard.press('Enter');m=await look(page);assert.deepEqual([m.shown,m.focus],[[],'all'],`${width}: Show less folds them, the focus stays on the row`);
   // a chat has the page to itself, and leaving it brings the row back as it was
   await page.evaluate(()=>{location.hash='#chat='+state.suggestions.find(s=>s.status==='prepared').id});await page.waitForFunction(()=>document.body.classList.contains('chat-open'));
-  assert.equal(await page.locator('.extras').isVisible(),false);
-  await page.goBack();await page.waitForFunction(()=>!document.body.classList.contains('chat-open'));await page.locator('.extras').waitFor();
+  assert.equal(await page.locator('.xr-row').isVisible(),false);
+  await page.goBack();await page.waitForFunction(()=>!document.body.classList.contains('chat-open'));await page.locator('.xr-row').waitFor();
   assert.deepEqual((await look(page)).shown,[]);
   // first mailbox first: that card never folds
   assert.ok(await page.evaluate(()=>{const e=document.querySelector('#setup-card');e.classList.add('mail-first');xrSync();const on=e.getClientRects().length>0;e.classList.remove('mail-first');xrSync();return on||document.querySelector('#inbox').dataset.extras}),`${width}`);
@@ -84,12 +84,12 @@ try{
  // the right end of the last, and the chips one height, on one baseline, 6px apart, inside the list. SHOTS=<folder>
  // saves each, light and dark.
  const NEED=['kept','reset','nudge','setup','milestone','offer','just','digest','look'],fits=[];
- for(const[width,language]of[[390,'de'],[320,'de'],[390,'ru'],[320,'ru'],[1280,'de'],[1280,'ru']])for(const colorScheme of['light','dark']){
+ for(const[width,language]of[[390,'en'],[1280,'en'],[390,'de'],[320,'de'],[390,'ru'],[320,'ru'],[1280,'de'],[1280,'ru']])for(const colorScheme of['light','dark']){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<500,timezoneId:'UTC',locale:'en-US',reducedMotion:'reduce',colorScheme,deviceScaleFactor:SHOTS?2:1}),page=await context.newPage();
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(NOW);status={...base(),...E,locale:{locale:'en-US',region:'US',language,language_set:true,date_locale:language,languages:{en:'English',[language]:language},saveable:true}};
   await page.goto(url);await page.locator('#section-foryou').waitFor();await page.evaluate(async run=>{await document.fonts.ready;(0,eval)(run);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},full.run);
-  const at=`${language} ${width} ${colorScheme}`,m=await page.evaluate(()=>{const box=document.querySelector('.extras'),b=box.getBoundingClientRect(),list=document.querySelector('#inbox').getBoundingClientRect();
+  const at=`${language} ${width} ${colorScheme}`,m=await page.evaluate(()=>{const box=document.querySelector('.xr-row'),b=box.getBoundingClientRect(),list=document.querySelector('#inbox').getBoundingClientRect();
    // where the words stand: a probe of no height on the text's baseline
    const base=e=>{const p=document.createElement('i');p.style.cssText='display:inline-block;height:0;width:0';const w=e.matches('.xr')?e.querySelector('span'):Object.assign(document.createElement('span'),{textContent:e.firstChild.textContent});
     if(w.parentNode!==e)e.firstChild.replaceWith(w);w.append(p);const y=p.getBoundingClientRect().bottom;p.remove();if(!e.matches('.xr'))w.replaceWith(w.textContent);return y};

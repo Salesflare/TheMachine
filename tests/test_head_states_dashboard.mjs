@@ -70,7 +70,7 @@ function notices(){const shown=e=>e.getClientRects().length>0,round=x=>Math.roun
    return {says:x.textContent.slice(0,20),under:b.top>=w.bottom-1,right:round(stop-b.right),left:round(b.left-left)}});
   return out})}
 // Centered by design, or led by the robot: their words don't start on the edge. A to-do's own card has its own sizes
-const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['extras']),SIZES={wide:[12.5,13,13.5,15,17,20,26],phone:[12,12.5,13,13.5,15,17,20,26]};
+const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['xr-row']),SIZES={wide:[12.5,13,13.5,15,17,20,26],phone:[12,12.5,13,13.5,15,17,20,26]};
 const box={},problems=[],seen=new Set(),rows=[];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 async function pass(kind,language,only){const phone=kind==='phone',width=phone?390:1280;

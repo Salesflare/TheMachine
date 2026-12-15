@@ -36,7 +36,7 @@ const PUSH="phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nu
 // Every extra there is, more than can come together: the row that names them when there are more than three (todos-extras.js)
 const EXTRAS={setup_card:{...SETUP,since:iso(5*1440)},done_milestone:{count:1000},recurring_offer:REPEAT,reset_nudge:{...RESET,reached:true},suggestions:JUST(),digest_row:DIGEST,first_look_done:{at:iso(30),todos:3,kinds:{email:120,meeting:8}}};
 export const EXTRA_BLOCKS={nudge:'device-nudge',setup:'setup-card',milestone:'milestone',offer:'repeat-offer',kept:'kept-rows',reset:'reset-nudge',just:'section-just-done',digest:'ad-entry',look:'first-look-note'};
-const extras=(open,has)=>({with:1,is:EXTRAS,run:`${KEPT};${PUSH};render();xrOpen='${open}';xrSync()`,off:"ktList=[];nudgeBox.hidden=true;xrOpen=''",has:['head','extras',...has]});
+const extras=(open,has)=>({with:1,is:EXTRAS,run:`${KEPT};${PUSH};render();xrOpen='${open}';xrSync()`,off:"ktList=[];nudgeBox.hidden=true;xrOpen=''",has:['head','xr-row',...has]});
 const tap=s=>`document.querySelector(${JSON.stringify(s)}).click()`;
 // Offline and slow are said by the page itself, not by the status: any answer from the Machine takes it back (request() in
 // shell-network.js), and the page's own reads keep going (its calendar and theme a few seconds after it opens). So while
@@ -95,7 +95,7 @@ export const STATES={
  'checking, with a notice':{with:1,is:{connectors:SIGNED_OUT,check:{...base().check,reviewing:true,waiting:12}},has:['needs-you','head']},
  'hello, the setup guide and the first look':{with:1,is:{greeting:{name:'Alex',line:{person:'Sam',since:iso(9*1440),card:id('a',3)}},done_tally:tally(0,0,0),setup_card:SETUP,first_look_done:{at:iso(30),todos:3,kinds:{email:120,meeting:8}}},has:['head','setup-card','first-look-note']},
  'as full as it gets':{with:1,is:{model_pause:LIMIT,fixed:FIXED,connectors:SIGNED_OUT,setup_card:{...SETUP,since:iso(5*1440)},done_milestone:{count:1000},recurring_offer:REPEAT,reset_nudge:{...RESET,reached:true},suggestions:JUST(),digest_row:DIGEST,follow_up_progress:SENDING},
-  has:['limit-banner','fixed-notice','needs-you','head','extras','fu-sending']},
+  has:['limit-banner','fixed-notice','needs-you','head','xr-row','fu-sending']},
  'every extra, in the row':extras('',[]),
  ...Object.fromEntries(Object.entries(EXTRA_BLOCKS).map(([k,b])=>[`the row with ${b} open`,extras(k,[b])])),
  'every extra, all shown':extras('all',Object.values(EXTRA_BLOCKS)),
