@@ -74,7 +74,7 @@ class HistoryNotes(unittest.TestCase):
                 for it in items:
                     found = re.search(r'H(\d+) \|[^\n]*\n<<<[^\n]*' + re.escape(it['quote'][:20]), prompt)
                     if found:
-                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], **it})
+                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], 'with_them': 'yes', **it})
                 return json.dumps({'items': out})
             return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
@@ -244,6 +244,23 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'preference', 'text': 'You keep Mondays free.', 'quote': 'I keep Mondays free, the shop is closed', 'holds_for': 'you'},
             {'kind': 'rule', 'text': 'Your crew never works after dark.', 'quote': 'our crew never works after dark', 'holds_for': 'Acme'}]))
         self.assertEqual(sorted(f['scope'] for f in self.facts()), ['with:' + WALTER, 'with:' + WALTER])  # with who heard it, never with the owner's firm
+
+    def test_what_the_owner_tells_an_outsider_about_themselves_is_never_on_that_persons_page(self):
+        """Mail to someone outside: the owner's pitch about their own product or a line about their family is not the
+        recipient's: it is the owner's own, in its area; their price is theirs."""
+        self.mail(100, 'Hi Walter, our app has a desktop version for every platform, and my daughter loves counting games.',
+                  to='Walter Client <walter@client.example>')
+        self.mail(90, 'Walter, for you the yearly plan stays at 300 euros, as agreed.', to='Walter Client <walter@client.example>')
+        self.learn(self.model([
+            {'kind': 'fact', 'text': 'Your app has a desktop version for every platform.', 'quote': 'our app has a desktop version for every platform', 'with_them': 'no'},
+            {'kind': 'fact', 'text': 'Your daughter loves counting games.', 'quote': 'my daughter loves counting games', 'with_them': 'no', 'area': 'personal'},
+            {'kind': 'fact', 'text': 'Walter Client pays 300 euros for the yearly plan.', 'quote': 'for you the yearly plan stays at 300 euros', 'holds_for': 'Walter Client'}]))
+        self.assertEqual(sorted((f['text'], f['scope'], f['side']) for f in self.facts()),
+                         [('Walter Client pays 300 euros for the yearly plan.', 'with:' + WALTER, 'work'),
+                          ('Your app has a desktop version for every platform.', 'area', 'work'),
+                          ('Your daughter loves counting games.', 'area', 'personal')])
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT node_id FROM fact_about WHERE by='history'")], [WALTER])
 
     def test_a_short_english_quote_gets_the_full_check_and_a_long_foreign_one_its_numbers(self):
         self.assertFalse(history_notes.supported(
