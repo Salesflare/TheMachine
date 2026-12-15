@@ -272,6 +272,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
     picks from, the check of what it picks, and what the Machine knows of it (how it is doing in Connections' own words,
     up to when it was read, or not connected).
+  - `machine/app/ai_connections.py`: what a connected AI learns about the owner's sources (`list_connections`): the ones in its
+    area with how each is doing, and the ones + Add lists.
   - `machine/app/connection_state.py`: how one connection is doing (a code, since when, Connections' own words, what it
     means for an answer), for Search's answers and connected AIs. The dashboard's `connectorHealth` says the same: both
     are checked against `tests/fixtures/connection_states.json`.

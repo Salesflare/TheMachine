@@ -37,15 +37,55 @@ class ConnectApp:
                              'connect_signin_state', 'connect_site_signin', 'connect_sources', 'connect_start'),
                             'connect_owner_action')  # CONNECT_ACTIONS
 
-    def connect_action(self, name, args):
-        """Connections, Add: the sources this install can add, and adding one with the same steps as `assistant
-        connect` (onboarding.connect), its questions answered on the dashboard (onboarding.WebUI). One at a time.
-        A hosted machine's control plane signs in Google and Microsoft itself: those link to its account page."""
+    def connect_onboarding(self):
+        """onboarding.py, knowing the running assistant."""
         import onboarding
         if onboarding._assistant is None:
             # assistant.py, the entry that re-exports App (machine/main.py), as loaded already, not a second copy of it
             onboarding._assistant = next((m for m in list(sys.modules.values()) if hasattr(m, 'SourceError')
                                           and isinstance(getattr(m, 'App', None), type) and isinstance(self, m.App)), None)
+        return onboarding
+
+    def connect_catalog(self, waiting=()):
+        """The sources this Machine can add and how each signs in here: what + Add lists (connect_sources) and what a
+        connected AI gets (ai_connections.available). waiting: connections whose sign-in isn't through yet."""
+        sources = self.connect_onboarding().catalog(self.config, waiting=waiting)
+        hosted = str(self.config.get('manage_url') or '').startswith('https://')
+        if hosted:
+            # Google, Microsoft, Zoom, Stripe, Intercom, Docs, GitHub, WhatsApp and the phone: signed in from + Add
+            # itself, by the control plane, which comes back to this form
+            for source in sources:
+                signin = source['service'] if source['service'] in ON_DASHBOARD else fleet.SIGNIN_OF.get(source['service'])
+                signin = 'microsoft_teams' if source['service'] == 'teams' else signin  # its own Microsoft consent
+                if signin in HOSTED_SIGNINS:
+                    source['hosted_signin'] = signin
+            sources = hosted_docs_sources(self.config, sources)
+        if not hosted:
+            # Sign in with <provider> through The Machine's own app (fleet.py connect_start), once this Machine is
+            # paired with an account; pasting a token stays as the fallback. One the control plane has no app for
+            # (fleet.signins) is marked signin_off: the dashboard shows that other way at once.
+            available = self.fleet.signins() if getattr(self, 'fleet', None) is not None else None
+            for source in sources:
+                if fleet.SIGNIN_OF.get(source['service']):
+                    source['signin'] = fleet.SIGNIN_OF[source['service']]
+                    if available is not None and source['signin'] not in available:
+                        source['signin_off'] = True
+            # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
+            # own sign-in for this owner (for everyone, or only the owners it lists)
+            sources = [x for x in sources if x['service'] not in ('google_meet', 'google_tasks')
+                       or (available is not None and x['service'] in available)]
+            # Teams and To Do likewise wait for their own Microsoft consent to be offered here.
+            sources = [x for x in sources if x['service'] not in ('teams', 'ms_todo')
+                       or (available is not None and x['signin'] in available)]
+            # Google Docs through the owner's own Google sign-in, when it already holds Drive: under Docs and files
+            sources += gog_docs_sources(self.config)
+        return sources
+
+    def connect_action(self, name, args):
+        """Connections, Add: the sources this install can add, and adding one with the same steps as `assistant
+        connect` (onboarding.connect), its questions answered on the dashboard (onboarding.WebUI). One at a time.
+        A hosted machine's control plane signs in Google and Microsoft itself: those link to its account page."""
+        onboarding = self.connect_onboarding()
         lock = self.__dict__.setdefault('connect_lock', threading.Lock())
         sessions = self.__dict__.setdefault('connect_sessions', {})
         with lock:
@@ -62,36 +102,9 @@ class ConnectApp:
                 with self.store.connect() as db:
                     waiting = google_accounts.intersection(a for (a,) in db.execute(
                         'SELECT account_id FROM checkpoints WHERE error IN (?,?)', ('gmail' + NOT_SET_UP, 'calendar' + NOT_SET_UP)))
-            found = {'sources': onboarding.catalog(self.config, waiting=waiting), 'manage_url': manage if hosted else None,
+            found = {'sources': self.connect_catalog(waiting), 'manage_url': manage if hosted else None,
                      'saveable': bool(getattr(self, 'config_path', None))}
-            if hosted:
-                # Google, Microsoft, Zoom, Stripe, Intercom, Docs, GitHub, WhatsApp and the phone: signed in from + Add
-                # itself, by the control plane, which comes back to this form
-                for source in found['sources']:
-                    signin = source['service'] if source['service'] in ON_DASHBOARD else fleet.SIGNIN_OF.get(source['service'])
-                    signin = 'microsoft_teams' if source['service'] == 'teams' else signin  # its own Microsoft consent
-                    if signin in HOSTED_SIGNINS:
-                        source['hosted_signin'] = signin
-                found['sources'] = hosted_docs_sources(self.config, found['sources'])
             if not hosted:
-                # Sign in with <provider> through The Machine's own app (fleet.py connect_start), once this Machine is
-                # paired with an account; pasting a token stays as the fallback. One the control plane has no app for
-                # (fleet.signins) is marked signin_off: the dashboard shows that other way at once.
-                available = self.fleet.signins() if getattr(self, 'fleet', None) is not None else None
-                for source in found['sources']:
-                    if fleet.SIGNIN_OF.get(source['service']):
-                        source['signin'] = fleet.SIGNIN_OF[source['service']]
-                        if available is not None and source['signin'] not in available:
-                            source['signin_off'] = True
-                # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
-                # own sign-in for this owner (for everyone, or only the owners it lists)
-                found['sources'] = [x for x in found['sources'] if x['service'] not in ('google_meet', 'google_tasks')
-                                    or (available is not None and x['service'] in available)]
-                # Teams and To Do likewise wait for their own Microsoft consent to be offered here.
-                found['sources'] = [x for x in found['sources'] if x['service'] not in ('teams', 'ms_todo')
-                                    or (available is not None and x['signin'] in available)]
-                # Google Docs through the owner's own Google sign-in, when it already holds Drive: under Docs and files
-                found['sources'] += gog_docs_sources(self.config)
                 found['paired'], found['pair_url'] = getattr(self, 'fleet', None) is not None, fleet.PAIR_PAGE
             if not hosted or gbrain.on(self.config):
                 # GBrain (gbrain.py): one optional tile at the end, on a Machine where the owner can install it
