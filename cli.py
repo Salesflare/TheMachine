@@ -1067,6 +1067,8 @@ def cmd_open(config, args):
         except (OSError, ValueError):
             raise CliError('The service is not running.\n  fix: assistant service start') from None
 
+    if args.if_browser and not pairing.opener():
+        return None  # the installer's: on a server or over SSH there is nothing to open, and no link to print
     if args.sign_out:
         ask(local_sign_in.SIGN_OUT)
         return out_json({'signed_out': True}) if args.json else print(f'Every browser is signed out of http://127.0.0.1:{config["port"]}.')
@@ -1529,6 +1531,7 @@ def parser():
     c.add_argument('--yes', action='store_true', help='without the question')
     c = add('open', 'Open your dashboard in this computer\'s browser, without Tailscale', cmd_open)
     c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
+    c.add_argument('--if-browser', action='store_true', help='do nothing when this computer has no browser to open it in')
     c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '

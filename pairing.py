@@ -207,15 +207,20 @@ def account(config, token):
         return {}
 
 
-def open_page(url):
-    """The page (an address, or a file here) in this computer's browser: False when there is none to open it in (a server, a terminal over SSH)."""
+def opener():
+    """The program that opens a page in this computer's browser; None when there is none (a server, a terminal over SSH)."""
     if sys.platform == 'darwin':
         programs = ('open',)
     elif service.wsl():  # the Windows browser
         programs = ('wslview', 'explorer.exe')
     else:
         programs = ('xdg-open',) if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') else ()
-    program = next(filter(None, map(shutil.which, programs)), None)
+    return next(filter(None, map(shutil.which, programs)), None)
+
+
+def open_page(url):
+    """The page (an address, or a file here) in this computer's browser: False when there is none to open it in (opener)."""
+    program = opener()
     if not program:
         return False
     try:
