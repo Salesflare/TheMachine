@@ -5,8 +5,8 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A ready to-do with a draft is short: its summary and the first 3 lines of the draft (blank lines left out), then one
-// Show more that opens the summary and the draft together. "Nothing goes out until you approve it." is said once, in the
-// Ready header, never on each to-do. Every button stays. At 1440x900 two such to-dos fit a screen, at 390 about one and
+// Show more that opens the summary and the draft together. "Nothing goes out until you approve it." is what Go through
+// in For you says when pointed at, never a line on each to-do. Every button stays. At 1440x900 two such to-dos fit a screen, at 390 about one and
 // a half. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
@@ -35,10 +35,9 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-long1').waitFor();await page.waitForTimeout(300);
   const why=`${width} ${scheme}`;
-  // Said once, in the header
-  assert.equal(await page.locator('#section-foryou .section-note').textContent(),'Nothing goes out until you approve it.',why);
+  // Said once, by Go through
+  assert.equal(await page.locator('#section-foryou .clear-go').getAttribute('title'),'Nothing goes out until you approve it.',why);
   assert.equal(await page.locator('#suggestions .status-line',{hasText:'Nothing goes out'}).count(),0,why+': not on each to-do');
-  assert.equal(await page.locator('#suggestions .section-note').count(),1,why+': only For you says it');
   // The long one: the summary and 3 draft lines, one Show more for both
   const card=page.locator('#task-long1');
   const look=()=>card.evaluate(c=>{const db=c.querySelector('.draft .db'),lh=parseFloat(getComputedStyle(db).lineHeight);

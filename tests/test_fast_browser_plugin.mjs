@@ -99,8 +99,9 @@ try {
       {actions: [act('DONE', null)], confidence: 0.9}])});
   assert.equal(result.status, 'done');
   const acts = tab.requests.filter(r => r.path === '/act');
-  assert.deepEqual(acts.map(r => r.body), [{kind: 'type', ref: 'e1', text: 'Ada', targetId: 'T1'}, {kind: 'select', ref: 'e3', values: ['Billing'], targetId: 'T1'},
-    {kind: 'click', ref: 'e4', targetId: 'T1'}]);
+  // each action with a short timeout: a ref that's gone fails fast instead of waiting out the browser's 8 s
+  assert.deepEqual(acts.map(r => r.body), [{kind: 'type', ref: 'e1', text: 'Ada', timeoutMs: 1500, targetId: 'T1'},
+    {kind: 'select', ref: 'e3', values: ['Billing'], timeoutMs: 1500, targetId: 'T1'}, {kind: 'click', ref: 'e4', timeoutMs: 1500, targetId: 'T1'}]);
   assert.ok(tab.requests.every(r => r.query.profile === 'openclaw'));
   assert.ok(tab.requests.filter(r => r.path === '/snapshot').every(r => r.query.targetId === 'T1'));
   assert.equal(result.page.url, 'https://example.test/contact');

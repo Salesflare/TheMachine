@@ -1466,6 +1466,82 @@ class InstallerTest(unittest.TestCase):
             installer.offer_openclaw(UI([]))
             self.assertEqual((ran, said), ([], []))
 
+    def on_claude(self, answers, status, settings=None, onboard=0):
+        """offer_openclaw with OpenClaw installed and a Claude Code that gives `status`, a list: one per look.
+        (what ran, what was said or asked, openclaw.json after)."""
+        config, ran, said, status = self.tmp / 'claude-run.json', [], [], list(status)
+        config.unlink(missing_ok=True)
+        if settings is not None:
+            config.write_text(json.dumps(settings))
+
+        class UI(installer.onboarding.UI):
+            def say(self, text=''): said.append(text)
+            def yes(self, prompt, default=True):
+                said.append(prompt)
+                return False if 'Telegram bot' in prompt else answers.pop(0)
+
+        def run(args, check=False, **kwargs):
+            ran.append(args[1:])
+            if args[1:3] == ['auth', 'status']:
+                return subprocess.CompletedProcess(args, 0, json.dumps(status.pop(0)), '')
+            if '--non-interactive' in args:
+                if not onboard:
+                    config.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-x'}}}}))
+                return subprocess.CompletedProcess(args, onboard, '', 'why not')
+            return subprocess.CompletedProcess(args, 0, '', '')
+
+        opened = []  # no credentials file is opened: only its time is looked at (claude_signin.stamp)
+        real = Path.read_text
+        installer.claude_signin.reset()
+        self.addCleanup(installer.claude_signin.reset)
+        with mock.patch.dict(os.environ, {'HOME': str(self.home), 'OPENCLAW_CONFIG_PATH': str(config), 'PATH': '/usr/bin'}), \
+             mock.patch.object(installer, 'run', side_effect=run), \
+             mock.patch.object(installer.shutil, 'which', side_effect=lambda name: '/opt/x/' + name if name in ('openclaw', 'claude') else None), \
+             mock.patch.object(installer, 'resolve_tool', side_effect=lambda binary: binary), \
+             mock.patch.object(Path, 'read_text', lambda path, *a, **k: opened.append(str(path)) or real(path, *a, **k)):
+            installer.offer_openclaw(UI())
+        self.assertFalse([path for path in opened if '.claude' in path or 'credentials' in path])
+        self.assertEqual(answers, [])
+        return ran, '\n'.join(said), json.loads(config.read_text()) if config.exists() else None
+
+    def test_a_signed_in_claude_code_runs_the_machine_after_one_yes(self):
+        ran, said, after = self.on_claude([True], [{'loggedIn': True, 'subscriptionType': 'pro'}])
+        self.assertIn('your Claude Pro plan', said)
+        self.assertIn('run commands', said)  # OpenClaw's risk, in our words, before the yes
+        self.assertIn(list(installer.ONBOARD_ON_CLAUDE), ran)
+        self.assertNotIn(['onboard', '--install-daemon'], ran)
+        self.assertEqual(after['agents']['defaults']['model']['primary'], 'anthropic/claude-x')
+
+    def test_no_to_claude_code_or_its_setup_failing_goes_on_to_openclaws_own(self):
+        signed = {'loggedIn': True, 'subscriptionType': 'max'}
+        ran, _, _ = self.on_claude([False, True], [signed])
+        self.assertIn(['onboard', '--install-daemon'], ran)
+        self.assertNotIn(list(installer.ONBOARD_ON_CLAUDE), ran)
+        ran, said, _ = self.on_claude([True, True], [signed], onboard=1)
+        self.assertIn('why not', said)
+        self.assertIn(['onboard', '--install-daemon'], ran)
+
+    def test_a_signed_out_claude_code_offers_its_own_sign_in(self):
+        out, signed = {'loggedIn': False}, {'loggedIn': True, 'subscriptionType': 'pro'}
+        ran, _, _ = self.on_claude([True, True], [out, signed])
+        self.assertLess(ran.index(['auth', 'login']), ran.index(list(installer.ONBOARD_ON_CLAUDE)))
+        ran, said, _ = self.on_claude([True, False], [out, out])  # the sign-in was not finished
+        self.assertIn('still signed out', said)
+        self.assertNotIn(list(installer.ONBOARD_ON_CLAUDE), ran)
+
+    def test_a_free_claude_plan_is_told_and_not_offered(self):
+        ran, said, _ = self.on_claude([False], [{'loggedIn': True, 'subscriptionType': 'free'}])
+        self.assertIn('free Claude plan', said)
+        self.assertNotIn(list(installer.ONBOARD_ON_CLAUDE), ran)
+
+    def test_a_main_model_that_is_there_stays_unasked(self):
+        ran, said, after = self.on_claude([], [], settings={'agents': {'defaults': {'model': 'openai/gpt-x'}}})
+        self.assertNotIn('Claude', said)
+        self.assertEqual(after, {'agents': {'defaults': {'model': 'openai/gpt-x'}}})
+        login = ['models', 'auth', 'login', '--provider', 'anthropic', '--method', 'cli', '--set-default']
+        ran, _, _ = self.on_claude([True], [{'loggedIn': True, 'subscriptionType': 'pro'}], settings={'gateway': {}})
+        self.assertIn(login, ran)  # set up without a model
+
     def test_without_node_it_says_what_to_install_first(self):
         said = []
         ui = installer.onboarding.UI(); ui.say = said.append

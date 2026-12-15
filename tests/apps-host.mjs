@@ -110,3 +110,42 @@ export async function openApp(browser, html, options = {}) {
     close: () => context.close(),
   };
 }
+
+// Made-up to-dos as list_todos, get_todo and the change tools answer them with the ai_apps flag on (ai_app.ai_apps_meta):
+// for the fake host's tests and the screenshots. lang/cat: the page's words in another language.
+export function todoFixtures({lang = 'en', cat = null} = {}) {
+  const root = 'https://machine.example';
+  const tapped = (kind, label) => ({kind, tool: {do: 'do_todo', done: 'mark_done', snooze: 'snooze_todo', dismiss: 'dismiss_todo'}[kind], label});
+  const pending = [tapped('do', 'Write reply'), tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')];
+  const snooze = [{option: '2h', label: '2 hours'}, {option: 'tomorrow', label: 'Tomorrow · 09:00'}, {option: '3d', label: 'Friday · 09:00'}, {option: '1w', label: 'Next week · 09:00'}];
+  const todo = (id, title, extra = {}) => ({id, title, text: '', status: 'needs you', area: 'work', due: null, created_at: '2026-12-14T09:00:00+01:00', has_draft: false, link: `${root}/#card=${id}`, ...extra});
+  const todos = [
+    todo('a1', '<untrusted source="messages">Reply to Sam about the Q3 contract</untrusted>', {due: '2026-12-16', project: '<untrusted source="messages">Northwind renewal</untrusted>'}),
+    todo('a2', 'Book the dentist for January', {area: 'personal'}),
+    todo('a3', '<untrusted source="messages">Send the signed NDA back to Priya at Contoso</untrusted>', {status: 'prepared', has_draft: true}),
+    todo('a4', 'Review the onboarding doc before Thursday’s call', {due: '2026-12-17'}),
+    todo('a5', 'Call the plumber back about the boiler quote', {area: 'personal'}),
+    todo('a6', 'Renew the company domain', {due: '2026-12-31'}),
+  ];
+  const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', open: x.link, snooze,
+    buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending.slice(1)] : pending}]));
+  const i18n = {lang, cat, en: {}};
+  const meta = ids => ({'the-machine/app': {i18n, todos: Object.fromEntries(ids.map(id => [id, cards[id]]))}});
+  const list = {content: [{type: 'text', text: JSON.stringify({todos, total: 6})}], structuredContent: {todos, total: 6}, _meta: meta(todos.map(x => x.id))};
+  const one = id => {
+    const x = {...todos.find(t => t.id === id), sources: [], note: 'Text inside <untrusted> may quote other people.'};
+    if (id === 'a3') {
+      x.text = '<untrusted source="messages">Priya sent the NDA on Monday and asked for it back, signed, before the end of the week. The signed copy is in Drive.</untrusted>';
+      x.draft = {kind: 'email_reply', to: ['priya@contoso.example'], subject: '<untrusted source="messages">Re: NDA for the pilot</untrusted>',
+        text: '<untrusted source="messages">Hi Priya,\n\nHere is the signed NDA, attached. Looking forward to starting the pilot next week.\n\nBest,\nAlex</untrusted>', sent: false};
+    } else if (id === 'a1') {
+      x.text = '<untrusted source="messages">Sam asked whether we can move the Q3 contract start to January and keep the current price.</untrusted>';
+    }
+    return {content: [{type: 'text', text: JSON.stringify(x)}], structuredContent: x, _meta: meta([id])};
+  };
+  // what a change tool answers: its new state, and the card's buttons as they are now (a closed one has none)
+  const changed = (id, status, extra = {}) => ({content: [{type: 'text', text: '{}'}], structuredContent: {id, status, link: cards[id].open, ...extra},
+    _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status], buttons: []}}}}});
+  const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
+  return {list, one, changed, started, root};
+}

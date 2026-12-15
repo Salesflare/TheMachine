@@ -26,7 +26,7 @@ Quando o app não consegue acessar sua Machine, ele avisa e tenta novamente sozi
 
 ## Os links abrem no app
 
-Em uma Machine hospedada, um link para seu painel abre no app quando você toca nele no celular, como **Abrir no The Machine** ou **Chat** em uma tarefa no Todoist, Microsoft To Do ou Google Tasks. O link abre a tarefa ou o chat dela.
+Em uma Machine hospedada, um link para seu painel abre no app quando você toca nele no celular, como **Abrir na The Machine** ou **Chat** em uma tarefa no Todoist, Microsoft To Do ou Google Tasks. O link abre a tarefa ou o chat dela.
 
 Outros links para seu painel, links para a Machine de outra pessoa e qualquer link usado sem o app aberto continuam abrindo no navegador. Os links de uma Machine auto-hospedada continuam abrindo no navegador: um app só pode assumir os endereços para os quais foi criado.
 

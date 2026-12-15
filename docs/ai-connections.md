@@ -194,12 +194,13 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `get_started` | Read | How far a new Machine is on its way to its first to-dos, for an AI the owner just added. Mail and calendar connected (`mail`, `calendar`: services, never addresses), a source that didn't grant all it needs (`needs_access`), the AI model's check (`model`: ok, checking or failed; never the provider's words), the to-dos open in the connection's area (`todos`), and `phase`: `connect_mail`, `check_model`, `starting`, `retrying`, `looking` (with `read` of `of` messages, from `App.first_dig_live` or the running first look) or `done` (with `read` and `days` from `App.first_look_done` while it shows). `eta_minutes` (`first_eta_minutes`, as the dashboard's empty state) while no to-do is there yet. `text`: a few short sentences that stand on their own, an empty look saying what it read ("Looked at 40 messages from the last 7 days: nothing needs you right now"); `next`: one step for the AI (call `list_todos`, check back in about N min, or what the owner connects or fixes). Counts only, no model call. The server's instructions tell the AI to call it first on a new Machine, and not to take an empty `list_todos` for "nothing to do" while the first look runs |
+| `list_connections` | Read | Off until `ai_setup` is true ([Behind a flag](#behind-a-flag)). The owner's own connections in the connection's area (`connected`: `id`, `service`, `name`, `area`, `state`, `says` in Connections' words, `since` the last read when it isn't reading, `progress` as counts) and the sources this Machine can add (`available`: what each `brings`, `how` (signin, key, code, app or address), `can_add`), as + Add lists them (`connect_catalog`). Optional `service` and `group`. The states are `machine/app/connection_state.py`'s, the same for Search's answers. One limited to Work or Personal gets `area` and never hears of the other area's connections, not even as a count; `available` is the same for everyone. Never one shared from a Fleet, Browser history, an error code or a setting |
 | `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
-| `list_promises` | Read | Open promises: who promised what to whom, and by when |
+| `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
-| `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
+| `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises, the last 5 settled ones, the facts kept about it and a person's summary ([how](#settled-promises-and-a-persons-record)) |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
 | `list_skills` | Read | Active skills visible to this connection: `id`, name, one-line description, area, source and MCP prompt name. Optional `area` narrows the list |
 | `get_skill` | Read | The same skill with its full Markdown instructions (`body`), by `id` from `list_skills` |
@@ -208,6 +209,7 @@ who changed a record outlives the 90 days of Undo.
 | `mark_done` | Read & edit | The owner's own Mark done on one open to-do (`id` from `list_todos` or `get_todo`, an optional `note` up to 300 characters), through the dashboard's decision path (`App.decide_action`) with the AI's own source (`ai:<connection id>`, actor and surface `connected_ai` in [decisions](intelligence.md)): the to-do goes to Done and its chat says "Marked done from <AI name>", with the note. Only a to-do `list_todos` would show this connection (its area, not prepared ahead), still open, not mid-run (preparing, or a step, run or agent job working on it: `action_runs.active_work`) and with no Send later waiting (`send_later.waiting`; refused: "has a scheduled send, open it in the app"), all checked in the decision's own transaction, with the connection's grant read again there (`ai_access.held`: its token or key, level and area as they are now). Everything after is the app's Mark done: a shared task page shows it done (`task_pages.card_closed`) and the Fleet sees it done (handoffs, shared done lines), as for the owner's own Mark done. Applies at once, Messages on or off: it is no Graph change, and **Undo** in Activity reverses it as the app's Undo does (Undo within 5 minutes, else Reopen), refused once anything moved the to-do since (its `todo_moves` row is no longer the last). It doesn't take back what a shared task page or the Fleet already saw, as the app's Undo doesn't. Not read-only and not destructive (`idempotentHint` true), so clients ask the owner to confirm each call. The AI's description tells it to ask the owner which to-do when more than one could be meant. Being the AI's row, never the owner's tap, nothing learns from its note as the owner's words (team votes read it without the note); the completion itself counts as the owner's, who asked for it in their AI. Its Activity line and Undo go in the completion's own transaction (`ai_app.ai_done_line`); a retry on a to-do still in Done returns “That to-do is done already” |
 | `snooze_todo` | Read & edit | The owner's own Snooze on one open to-do (`id`; `until`: a date, that morning, or a local date and time; or `option`: 2h, tomorrow, 3d, 1w; tomorrow when neither), through the same path and checks as `mark_done` (`ai_app.ai_decide`, choice snooze, the app's own `snooze_time`: a future time within a year, work to-dos back on a work day). Its chat says "Snoozed from <AI name>". **Undo** in Activity brings it back on the list as Unsnooze does, or back to the snooze it had before while that time is still ahead. Not destructive and not idempotent (2h again is a later time) |
 | `dismiss_todo` | Read & edit | The owner's own Not needed on one open to-do (`id`, an optional `reason` up to 300 characters), through the same path and checks as `mark_done` (choice reject; a reason that says the owner did it already makes it Done, as on the dashboard). Its chat says "Marked not needed from <AI name>", with the reason. **Undo** in Activity is the app's own Undo, for its 5 minutes; after that it says to write in the to-do's chat, the owner's own way back for a dismissed to-do. A dismissed to-do is gone for the AI, as in `list_todos`. Destructive (`destructiveHint`), so clients confirm each call. The learning loop reads only the owner's own Not needed, never this one |
+| `do_todo` | Read & edit | **Behind `ai_apps`.** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day. Not destructive, idempotent |
 | `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
 | `move_todo` | Read & edit | The owner's own Move between Work and Personal on one to-do (`id`, `area`: work or personal), through `Store.move_card` with the AI's source. Only for a connection that sees both areas; with Messages on never into Work, which shares it with the owner's team; with several companies the owner picks one in the app. Its chat says "Moved to Personal in <AI name>". **Undo** in Activity is the move's own Undo, refused once it moved again. Destructive and idempotent |
 | `close_promise` | Read & edit | Done (`outcome` kept) or Not needed (dropped) on one open promise from `list_promises` (`id`, an optional `note` up to 200 characters), through `Store.update_promise_in` with the AI's source (`promise_log` `ai:<connection>`): never counted as the owner's own Not needed. A promise that is a to-do closes on its to-do (`mark_done`, `dismiss_todo`). **Undo** in Activity opens it again with its note (`Store.reopen_promise`, also the dashboard's Undo). Destructive and idempotent |
@@ -297,6 +299,38 @@ AI](intelligence.md#import-from-another-ai)).
 **A summary line** is not an owner's edit. The owner can edit or remove it. The next summary pass gets it as data
 (`ai_lines`, ids A1…) and may keep, revise or drop it; a line citing it keeps the AI's name and area.
 
+### Settled promises and a person's record
+
+`ai_records.py`, no table of its own.
+
+**Settled promises** (`list_promises` with `status` settled, and `settled_promises` on a record) add to what an open one
+has: `outcome` (kept or dropped), `settled_at`, `settled_by` (owner, The Machine, a teammate or a connected AI) and, with
+Messages on, `how`, the reason The Machine kept, with `shown_by`, the messages that showed it (kind, time and the `id` for
+`read_thread`, at most 5). The reason is there only when this connection may read every message kept as evidence for this
+close, so one settled without kept evidence, or whose evidence is private, gone or on another account, has none. A promise
+made in a message held back from the connection says only that it is settled: no `who`, `what` or `due`, and `withheld`
+with why. A promise that had become a to-do is settled when that to-do closes. A double folded into another promise, and
+one whose message was deleted, were never settled and aren't listed.
+
+**A record** (`get_graph_record`) carries up to 20 `facts` (newest first, `facts_total` when there are more) and, for a
+person, the `summary` at the top of their page, each line with who wrote it (`by`) and the messages it rests on (`from`,
+as `shown_by`). A suggested update the owner hasn't taken isn't in it. A promise that is by name another person's on the
+same message isn't on this record, as on its Graph page (`graph_promises.of_others`).
+
+**Limits.** The connection's area decides as it does elsewhere: a promise by `row_sides.promise_side`, a fact by
+`facts.area_facts`, and for one area only summary lines known to be of it. On top of that:
+
+- With Messages off, a record has only what the owner wrote in the Graph or told The Machine: no summary line, fact or
+  reason written from messages or by an AI.
+- What was written from messages needs all of them still there and readable by this connection.
+- A fact taken from the owner's own messages (`history:` in `facts.decision_id`) also needs its subject checked: the owner
+  kept it, or `history_untie.checked` says it is about the record it is on. Its text goes inside `<untrusted>`.
+- A summary line that cites a fact goes out only while that fact is on this record and may go out itself.
+- A record marked Keep private, or an Only you project, has no summary and no facts, and neither does another record for
+  a fact that is about such a one too.
+
+Text written from messages or by an AI goes inside `<untrusted>`; the owner's own words go as they are.
+
 ### Behind a flag
 
 A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
@@ -327,6 +361,10 @@ text or channel.
   voices go out as they are. A connected AI's or an import the owner didn't edit (`facts.ai_fact_by`) goes inside
   `<untrusted source="ai">`, and one the learning loop wrote from what happened (`tune:`, other people's messages among
   it) and the owner didn't edit inside `<untrusted source="messages">`, with `source` on the item.
+
+**Going through to-dos.** The server's instructions tell an AI to start with the first to-do instead of a list when the owner
+wants to go through them, with its whole draft. On 12 made-up requests (2026-12-15, GPT-6.1 Sol) that took an assistant without a skill
+from 8 to 11 right.
 
 **The brief** (`ai_learnings.brief_text`, about 200 words): `initialize`'s instructions end with it, and `get_brief`
 gives the same. It holds:
@@ -365,6 +403,24 @@ someone goes through `save_fact`), through `facts.save_learned`:
 - **Never a voice.** Only `fact` and `rule`.
 - With Messages on, a fact waits too, like every Graph change. One the owner took out of this connection's is not saved
   again; the same text again is said again (`confirmed_at`). It counts toward the 50 changes a day.
+
+## Suggestions
+
+Not shown anywhere yet: the picking and the memory only (`machine/app/offers.py`). After the first look, or when a
+request would be helped by it, The Machine can name one thing worth adding: a source it has evidence for, a mail
+cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here, and no
+model reads anything for it. The AI judges whether it helps with what the owner asked, and the owner decides.
+
+- **One at a time**, and never the same one twice in a conversation. Where an AI's app doesn't say which conversation a
+  call is from, 24 hours count as one.
+- **"No" is final**, in every connected AI and on the dashboard, until the owner brings it up themselves. A no given on
+  the dashboard counts here too, and the other way around (`offers.said`, `offers.tell_dashboard`). Bringing a closed
+  row of the setup to-do back counts as bringing it up.
+- **"Not now"** comes back only with new evidence: at least 3 more signals, and half as many again.
+- **An AI limited to Work or Personal** gets only what that area's accounts say, and no routines.
+- Never Stay in touch.
+
+It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a message's text, a name or an address.
 
 ## Kept experience
 
@@ -548,6 +604,17 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   host's own style variables), and ChatGPT's `window.openai` when `ui/initialize` gets no answer within 1.5 s. A
   button's tool call goes to the host, which calls the Machine on the same connection: the same level, area, limits,
   Activity line and Undo as when the AI calls it.
+- **The to-do app** (`apps/todos.js`) draws `list_todos`, `get_todo` and `do_todo`, and redraws on `mark_done`,
+  `snooze_todo` and `dismiss_todo`: a list of up to 5 rows (All opens the rest in fullscreen), each with its main action, Mark done and
+  Snooze, its title opening the to-do in the card; or one to-do with its text, its draft and its buttons. A press
+  shows its result in the card at once. The buttons are the ones Telegram shows for that to-do (`machine/cards.py`
+  `controls`), mapped to tools (`ai_apps.buttons`): Do it, Mark done, Snooze (the app's own choices), Not needed. A
+  button that needs the owner in The Machine (Review and send, a link) opens it there, never in the frame. The result's
+  `_meta["the-machine/app"]` carries each to-do's buttons, snooze choices and link, and the page's words in the owner's
+  language; the answer itself is unchanged. The page uses the dashboard's own code for its look and words
+  (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
+- **Sending stays in The Machine.** No tool sends. A send button carries the draft's revision
+  (`#send=<id>&revision=<n>`), the seam for a later in-chat Send that needs the owner's own press on a confirmation.
 - **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the
   strict CSP, as each host, failing on any request or CSP violation.
 
@@ -711,30 +778,45 @@ If the Network no longer recognizes a saved self-hosted pairing, **Pair again** 
 The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
 
 The same button pairs from Connections, where a sign-in needs a paired Machine. **Unpair this Machine** in Settings, Account removes the
-credential and its file, stops the Fleet and the dial-back, and drops the certificate. The account keeps the device
-until it is disconnected there.
+credential and its file, stops the Fleet and the dial-back, drops the certificate and disconnects the Machine on the account.
+`assistant unpair` does the same from a terminal and restarts the service. When the account can't be reached, the Machine is
+unpaired here only, and the command says to press Unpair on the account too.
 
-## The skill
+## The skills
 
-`claude-plugin/skills/the-machine/SKILL.md` tells an AI when to use The Machine: read the brief when a chat starts,
-`get_learnings` before drafting for the owner, `search_graph` before answering about someone, `save_learning` or
-`save_fact` when the owner settles something in the chat, never a claim that it sent. `tests/test_ai_skill.py` keeps it
-true to the server. A connection can lack the learning tools (`ai_learnings` off, or ChatGPT's app before OpenAI
-approves them: its daily scan, or Rescan in the plugin's MCPs), so each step also names a tool from that shorter list:
-`list_todos` at the start, `get_graph_record` and the message tools for the voice of a draft.
+`claude-plugin/skills/<name>/SKILL.md` is the one place a skill's text is written: plain instructions, no scripts, no
+`allowed-tools`, and only `name` and `description` in the frontmatter, so the same file works everywhere.
+`the-machine` tells an AI when to use The Machine: read the brief when a chat starts, `get_learnings` before drafting
+for the owner, `search_graph` before answering about someone, `save_learning` or `save_fact` when the owner settles
+something in the chat, never a claim that it sent. `tests/test_ai_skill.py` keeps it true to the server. A connection can
+lack the learning tools (`ai_learnings` off, or ChatGPT's app before OpenAI approves them: its daily scan, or Rescan in
+the plugin's MCPs), so each step also names a tool from that shorter list: `list_todos` at the start, `get_graph_record`
+and the message tools for the voice of a draft.
 
-`claude-plugin/` is a Claude Code plugin: the MCP server (`.mcp.json`, the official address) and the skill.
-`.claude-plugin/marketplace.json` at the repository's root lists it. `scripts/skill_package.py` packs the skill twice, and
-desktop.yml's publish puts both zips on each desktop release, from its tag (`release.py cut` starts that build when
-`claude-plugin/` changed too), so the newest is at `releases/latest/download/`: `the-machine-skill.zip` (the folder,
-for claude.ai) and `the-machine-clawhub.zip` (its files at the top, for ClawHub). Settings, Apps has **Claude skill**
-with **Download** under Add in Claude, which links the first.
+**License.** The skill texts, and only those, are MIT-0 (`claude-plugin/skills/LICENSE`), as ClawHub requires. The rest
+of `claude-plugin/` and the app stay AGPL-3.0-only; `claude-plugin/LICENSE` says which is which. A skill itself names no
+license.
+
+**Packages.** `claude-plugin/` is the Claude plugin: the MCP server (`.mcp.json`, the official address), the skills and
+the README its directory shows. `.claude-plugin/marketplace.json` at the repository's root lists it, so what merges to
+`claude-plugin/` is public there at once. `python3 scripts/skill_package.py <folder> --all` makes every package from it:
+one zip per skill for claude.ai and one for ClawHub, the Claude plugin, and the ChatGPT and Codex plugin (`plugin.json`,
+`mcp.json` with the sign-in addresses, `skills/`). What only one marketplace wants (titles, categories, the listing) is
+in that script (`LISTED`, `OPENAI`). It writes files and publishes nothing. `tests/test_skill_package.py` checks that a
+packaged skill says what the source says, and each marketplace's own rules: no prices or trials in a skill or the
+ChatGPT package, ClawHub's note on the account and cost, what Claude's directory blocks. CI also runs
+`claude plugin validate` when the plugin changed.
+
+Without `--all` it makes the two zips of `the-machine` that desktop.yml's publish puts on each desktop release, from its
+tag (`release.py cut` starts that build when `claude-plugin/` changed too), so the newest is at
+`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps has
+**Claude skill** with **Download** under Add in Claude, which links the first.
 
 | Where | How | State |
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
 | claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. The directory listing (Add in Claude) carries the MCP only | Per person, from Settings, Apps |
-| OpenClaw | `clawhub publish` of the folder (or `the-machine-clawhub.zip`), with the same frontmatter (name, description). Our published `salesflare` skill is the model | Needs the owner's OK |
+| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |
 | ChatGPT | `the-machine-skill.zip` uploaded in ChatGPT's Skills (Business, Enterprise, Edu). Without it, the app's tool descriptions, the MCP `initialize` instructions and the brief say the same in short. The app gets a new tool only once OpenAI approves it | Per person |

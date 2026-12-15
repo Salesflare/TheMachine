@@ -67,7 +67,6 @@ addEventListener('error',e=>errReport(e.error));
 addEventListener('unhandledrejection',e=>errReport(e.reason,e.reason instanceof Error?e.reason.name:''));
 navigator.serviceWorker?.addEventListener('message',e=>errSw(e.data?.swError));
 const $=s=>document.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // An element built from parts, never parsed from markup: text children become text nodes, attributes are set one by
 // one (`class`, or `style` as an object). Empty, null and false children are left out; an array's items are children.
 const make=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs))k==='class'?e.className=v:k==='style'?Object.assign(e.style,v):e.setAttribute(k,v);
@@ -76,16 +75,6 @@ const make=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(cons
 const putOnce=(el,key,nodes)=>{if(el.dataset.shown!==key){el.replaceChildren(...nodes());el.dataset.shown=key}};
 // Puts nodes in el only when they differ from what it shows, so a poll that brings the same thing changes nothing
 const putIfChanged=(el,nodes)=>{const w=make('div',{},nodes);if(el.innerHTML!==w.innerHTML)el.replaceChildren(...w.childNodes)};
-// Markup that escapes by construction: in html`...` every ${} is escaped (as esc() does) unless it is itself an html``
-// result, or raw() of a vetted constant (raw() is for constants in this file only, never for data); an array's items
-// are joined the same way. setHTML is the one innerHTML write for it and takes nothing else, so a forgotten esc() can no
-// longer put someone's text into the page as markup. Escaping doesn't make a link safe: every href and src that comes
-// from data goes through safeHref. htmlT is t() for a sentence whose {} holds markup (a <time>, a button).
-class SafeHTML{constructor(s){this.s=s}toString(){return this.s}}
-const raw=s=>new SafeHTML(String(s));
-const htmlPart=v=>v instanceof SafeHTML?v.s:Array.isArray(v)?v.map(htmlPart).join(''):esc(v);
-const html=(parts,...vals)=>new SafeHTML(parts.reduce((o,p,i)=>o+htmlPart(vals[i-1])+p));
-const setHTML=(el,h)=>{if(h==='')return el.replaceChildren();if(!(h instanceof SafeHTML))throw new TypeError('setHTML takes html`` results only');el.innerHTML=h.s};  // '' empties it
 // A loading line or busy label shows only for an answer that takes a moment: lateShow(fn) runs fn after 120 ms, and
 // the returned function, called when the answer is in, cancels it (what was on screen stays meanwhile).
 const LOADING_MS=120,lateShow=fn=>{const t=setTimeout(fn,LOADING_MS);return ()=>clearTimeout(t)};

@@ -34,7 +34,7 @@ Todoist enthält sowohl Arbeit als auch Privates. Deshalb wird jede Aufgabe je n
 
 Deine offenen Aufgaben erscheinen auch in Todoist, einschließlich zurückgestellter und wartender Aufgaben. Titel und Fälligkeitsdatum werden übernommen. Private Aufgaben kommen in ein Projekt namens **Personal - The Machine**, Arbeitsaufgaben in **Work - The Machine**. Du kannst diese Projekte umbenennen. Eine Aufgabe, deren Bereich noch nicht feststeht, wird Arbeit zugeordnet und verschoben, sobald der Bereich bekannt ist.
 
-Im kostenlosen Todoist-Tarif kommen die Aufgaben in deinen Posteingang, wenn kein Platz für ein weiteres Projekt ist. Das gilt auch, wenn du das Projekt teilst. Jede Aufgabe enthält in der Beschreibung einen Link **The Machine öffnen**. Eine Kopie ohne diesen Link erhält stattdessen das Label **machine**.
+Im kostenlosen Todoist-Tarif kommen die Aufgaben in deinen Posteingang, wenn kein Platz für ein weiteres Projekt ist. Das gilt auch, wenn du das Projekt teilst. Jede Aufgabe enthält in der Beschreibung einen Link **In The Machine öffnen**. Eine Kopie ohne diesen Link erhält stattdessen das Label **machine**.
 
 Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder angezeigt wird. Wartet sie auf andere, wird ihre Kopie auf den Zeitpunkt verschoben, an dem es Zeit ist, nachzufragen. Die ursprüngliche Frist bleibt in The Machine und im Fristfeld von Todoist bei Pro und Business erhalten, sofern du dort nicht bereits eine Frist festgelegt hast.
 

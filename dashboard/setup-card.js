@@ -114,7 +114,7 @@ function setupRender(){const s=state?.setup_card,el=setupBox(),first=setupMailFi
  // the outline's place until the first answer, and this browser's notifications are known (a row of their own)
  if(el.classList.contains('sk-setup')){if(!state?.suggestions||pushOK&&!devicePush.checked&&performance.now()<8000)return;el.classList.remove('sk-setup');el.style.removeProperty('height')}
  // its empty state hides (setup-card.css)el.setAttribute('aria-label',first?t('Connect mail'):'Get more out of The Machine');
- el.classList.toggle('mail-first',first);$('#inbox')?.classList.toggle('mail-first',first);
+ el.classList.toggle('mail-first',first);for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',first);
  if(first){const h=String(setupMailHTML());if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=false;el.classList.remove('quiet');setupSet(false);setupShape(el);return}
  const off=!s||settingUp()||(DEV.framed&&!s.demo);
  // Only what is left: a done step leaves the card (its label says what to do, so a ticked "Connect WhatsApp" read as not done)

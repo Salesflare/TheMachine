@@ -320,6 +320,15 @@ jobs:
             if [ "$(cat "$checks/$name.rc" 2>/dev/null)" != 0 ]; then echo "::error::The $name check failed (its log is above)"; status=1; fi
           done
           exit "$status"
+      - name: The Claude plugin as Claude reads it (shard 1, when it changed)
+        # claude plugin validate: the manifests, every skill's frontmatter and part of what Anthropic's directory checks
+        # (tests/test_skill_package.py checks the rest, for every marketplace). It reads files only: no account, no model.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.checks.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- claude-plugin .claude-plugin; then echo "The plugin didn't change"; exit 0; fi
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" @anthropic-ai/claude-code@2.1.347
+          for what in claude-plugin .; do "$RUNNER_TEMP/claude/node_modules/.bin/claude" plugin validate "$what" --strict; done
 
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every

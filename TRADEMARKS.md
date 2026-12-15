@@ -1,6 +1,6 @@
 # Trademarks
 
-The code in this repository is open source under AGPL-3.0-only (see [LICENSE](LICENSE)). The license covers the code, not the brand:
+The code in this repository is open source under AGPL-3.0-only (see [LICENSE](LICENSE)), and the skill texts in `claude-plugin/skills/` under [MIT-0](claude-plugin/skills/LICENSE). The license covers the code, not the brand:
 
 - the names "The Machine" and "The Fleet",
 - The Machine's logo, icons and robot stickers (the images in brand/; the fonts there keep their own license),

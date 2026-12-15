@@ -266,11 +266,7 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 @keyframes pop{to{scale:1.9;opacity:0}}
 .game-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.game-foot p{margin:0;color:var(--muted)}.game-foot button{flex:none;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#game-field .zz{animation:zz var(--d,3s) linear forwards!important}#game-field .zz.got{animation:none!important;opacity:0}}.all-clear strong{font-size:var(--fs-md);margin-bottom:2px}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list){margin:10px 0 0}
-:is(#older-list,#waiting-list,#later-list,#promises-list)+:is(#waiting-list,#later-list,#promises-list,#finished-list){margin-top:8px}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary .count{margin-left:auto;min-width:24px;padding:2px 8px;border-radius:999px;text-align:center}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)[open]>summary{margin:0;border-bottom:1px solid var(--border)}
+:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)[open]>summary{margin:0;border-radius:0;border-bottom:1px solid var(--border)}
 :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>:not(summary){margin-left:12px;margin-right:12px}
 #later-list>.day-head:first-of-type{margin-top:12px}#later-list>article:last-child,#waiting-list>article:last-child,#older-list>article:last-child,#finished-list>:last-child{margin-bottom:12px}#waiting-list>article:first-of-type{margin-top:12px}
 #finished-list>article:first-of-type,#finished-list>summary+.pager>.pager-rows>:first-child{margin-top:12px}

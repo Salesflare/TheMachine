@@ -1,5 +1,6 @@
 /*@lazy*/
 /* A usage limit reset offered above the to-dos while work is held back (todos-reset-nudge.js): one quiet line */
-.reset-nudge{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:var(--fs-sm);color:var(--muted)}
+.reset-nudge{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-left:var(--head-text);font-size:var(--fs-sm);color:var(--muted)}
 .reset-nudge>span{flex:1;min-width:0}
-.reset-nudge .ghost{flex:none;min-height:32px;padding:4px 12px}
+.reset-nudge [data-model-reset]{flex:none;min-height:32px;margin:0;padding:4px 12px;font-size:var(--head-meta)}
+@media(max-width:560px){.reset-nudge{flex-wrap:wrap}.reset-nudge>span{flex-basis:calc(100% - 44px)}.reset-nudge>:not(span,.fixed-close){order:1}}

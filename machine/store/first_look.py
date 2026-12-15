@@ -245,11 +245,11 @@ def first_look_ended(db, at, why='cards'):
     db.execute("INSERT OR IGNORE INTO milestones(name,at,detail) VALUES('first_dig_done',?,?)", (at, why))
 
 
-def setup_closed(db, step, closed=True):
+def setup_closed(db, step, closed=True, at=None):
     """The setup to-do's row (or card) closed with its ×, or back (closed=False; step 'all': every one), on every device
     (milestones 'setup:<step>'; machine/app/setup_card.py checks the step)."""
     if closed:
-        db.execute('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', ('setup:' + step, now()))
+        db.execute('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', ('setup:' + step, at or now()))
     elif step == 'all':
         db.execute("DELETE FROM milestones WHERE name LIKE 'setup:%'")
     else:

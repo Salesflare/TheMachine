@@ -90,11 +90,11 @@ try{
    assert.ok(Math.abs(r.x-width/2)<=8,  // the page keeps a scrollbar's width free on the right
 `the dialog is in the middle at ${width}: ${JSON.stringify(r)}`);if(width>560)assert.ok(Math.abs(r.y-height/2)<=1,`and from top to bottom: ${JSON.stringify(r)}`)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();
+  const line=page.locator('#page-head [data-check-open]');await line.waitFor();
   assert.deepEqual(asked,[],'nothing is read before a tap');
-  await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
+  await line.click();await page.locator('#head-panel [data-mc-event]').first().waitFor();
   // settled: the viewer's content and, on a phone, the viewer's own slide in (lines measured mid-slide moved apart)
-  const tap=async k=>{asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-dialog').getAnimations({subtree:true}).length)};
+  const tap=async k=>{asked=[];await page.locator('#head-panel [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-dialog').getAnimations({subtree:true}).length)};
   const closed=()=>page.waitForFunction(()=>!document.querySelector('#email-dialog').open);
   // WhatsApp, two new messages: the chat before them, the owner's own between, both new ones marked under one line
   await tap('two');await shot('check-whatsapp');
@@ -120,7 +120,7 @@ try{
   assert.doesNotMatch(await box.innerText(),/Standup|beta build/);await centered();await close();await closed();
   // An email that can be answered: its thread, as Gmail's, Reply under the newest; the opened one open, the others folded
   const win=page.locator('#send-dialog');
-  asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf('mail')).click();await win.locator('#send-thread .reply-last').waitFor();await shot('check-email');
+  asked=[];await page.locator('#head-panel [data-mc-event]').nth(Object.keys(rows).indexOf('mail')).click();await win.locator('#send-thread .reply-last').waitFor();await shot('check-email');
   assert.deepEqual(await win.locator('#send-thread details.reply-near').evaluateAll(l=>l.map(d=>d.open)),[false,false,true],'in thread order, the opened one open');
   assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
   marked(await win.locator('#send-thread .convo-mark').allInnerTexts());  // the same lines in the email's thread, before the opened one

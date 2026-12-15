@@ -168,6 +168,6 @@ Report bugs through a [GitHub issue](https://github.com/Salesflare/TheMachine/is
 
 ## License
 
-Copyright (C) 2026 Salesflare. Open source under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`): [LICENSE](LICENSE).
+Copyright (C) 2026 Salesflare. Open source under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`): [LICENSE](LICENSE). One exception: the skill texts in [claude-plugin/skills/](claude-plugin/skills/), and only those, are MIT No Attribution (`MIT-0`): [their license](claude-plugin/skills/LICENSE).
 
 OpenClaw and other components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Names, branding and the hosted service have separate terms: [TRADEMARKS.md](TRADEMARKS.md).

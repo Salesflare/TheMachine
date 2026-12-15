@@ -28,6 +28,7 @@ _spec = importlib.util.spec_from_file_location('onboarding', Path(__file__).reso
 onboarding = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(onboarding)
 onboarding._assistant = assistant
+import ai_reach  # noqa: E402
 import google_pair  # noqa: E402
 import notify  # noqa: E402
 import office_files  # noqa: E402
@@ -1019,6 +1020,35 @@ def cmd_pair(config, args):
     paired('Paired with your account. It is used once the service starts: assistant service start.', found)
 
 
+def cmd_unpair(config, args):
+    """Undo `assistant pair`, as Unpair this Machine in Settings does: the account lets go of it, and its token, its
+    address's certificate and what used them go here."""
+    def tell(text, **more):
+        print(json.dumps(more) if args.json else text)
+
+    if config.get('manage_url'):
+        raise CliError('A hosted Machine stays on your account.')
+    if not (config.get('credentials') or {}).get('fleet'):
+        return tell('This Machine isn’t paired with an account. Nothing changed.', state='not-paired')
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise CliError('Nothing changed. To unpair without a question: assistant unpair --yes')
+        print('Your Fleet, sign-ins through your account and this Machine’s address for AIs stop until you pair it again.')
+        if input('Unpair this Machine? [y/N] ').strip().lower() not in ('y', 'yes'):
+            return print('Nothing changed.')
+    told = pairing.leave(config, lambda: assistant.credential(config, 'fleet'))
+    pairing.forget(config, args.config)
+    ai_reach.drop(config)
+    back = True
+    if onboarding.service_active(args.config):  # it read the pairing at its start
+        back = not service.restart(service.UNIT_NAME, run=onboarding.run).returncode and onboarding.healthy(config, 30)
+    tell('Unpaired. To pair it again: assistant pair.' if told else
+         'Unpaired here. Your account couldn’t be reached and may still list this Machine: press Unpair there too.\n  '
+         + pairing.fleet.CONTROL + '/account', state='unpaired', account=told)
+    if not back:
+        raise CliError('The service did not come back.\n  fix: assistant service logs')
+
+
 def cmd_skills(config, args):
     view = call(config, 'status', {}).get('skills') or {'skills': []}
     if args.json:
@@ -1458,6 +1488,8 @@ def parser():
     c.add_argument('--network', '--relay', help=argparse.SUPPRESS)  # ignored: commands copied from before the Network was built in
     c = add('pair', 'Pair this Machine with your account: opens a page there, shows the code to compare and waits for you', cmd_pair)
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
+    c = add('unpair', 'Unpair this Machine from your account (asks first)', cmd_unpair)
+    c.add_argument('--yes', action='store_true', help='without the question')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',

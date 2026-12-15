@@ -24,6 +24,8 @@ On Linux or macOS (macOS is in beta):
 
 On Windows (beta), it runs inside WSL2. In PowerShell, run `irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex`. It sets up WSL2 with Ubuntu and everything the app needs, then runs `./install.sh`.
 
+Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again.
+
 The installer finds your accounts, connects them one by one, and shows a preview of last week before anything turns on.
 
 ## After installing
@@ -33,6 +35,6 @@ The installer finds your accounts, connects them one by one, and shows a preview
 - Other sources: **Connections**, then the source's kind. Your own Google client or Entra app: `assistant connect` in a terminal.
 - Check everything with `assistant doctor`. It prints a fix for each problem.
 - It installs the newest signed release, and updates itself each night with signed releases only, when nothing runs. On Linux and Windows that's a system timer, on a Mac a background job; a Mac that slept through the night updates when it wakes. If an update fails, or your Machine hasn't been up to date for a week, a to-do says so. To update by hand instead, set `"auto_update": false` in config.json and run `./install.sh` again.
-- Pair it with your account, and the phone app opens it after you sign in. The installer offers it at the end; later, run `assistant pair`. Unpairing removes that link.
+- Pair it with your account, and the phone app opens it after you sign in. The installer offers it at the end; later, run `assistant pair`. To undo it, run `assistant unpair`.
 
 The full guide is in the repository: [Getting started](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md).

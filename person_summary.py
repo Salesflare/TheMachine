@@ -762,6 +762,12 @@ def prep_lines(db, node_id, sides=None):
     return [line['text'] for line, _ in _usable(db, node_id, sides)]
 
 
+def area_lines(db, node_id, side):
+    """[(line, its sources)] a connected AI may read (ai_records.summary): as prep_lines, and for one area (side) only
+    lines known to be of it. side None: both areas."""
+    return [(line, sources) for line, sources in _usable(db, node_id, [side] if side else ['work', 'personal']) if not side or line.get('sides')]
+
+
 def _usable(db, node_id, sides):
     """[(line, its sources)] that may be used for something in these areas: every source still there, not only closed
     promises."""

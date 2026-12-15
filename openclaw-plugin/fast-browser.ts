@@ -134,6 +134,10 @@ export const SCHEMA = {type: 'object', additionalProperties: false, required: ['
   properties: {actions: {type: 'array', items: ACTION}, confidence: {type: 'number'}}};
 
 // After a click that may change the page: how long to wait for it to change and stop loading, and how often to look
+// An action on a ref of the page just read: a control that is there is found at once. One that is gone because the
+// page drew itself again without navigating (a filter list, a form re-rendered after a toggle) waited out the browser's
+// 8 s; now it fails after ACT_MS, and the next round reads the page again
+const ACT_MS = 1500;
 const SETTLE_MS = 1500, POLL_MS = 150;
 
 // The first JSON object of a reply (a model now and then writes a second one after it)
@@ -239,9 +243,9 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
       if (d.operation === 'CLICK' && !TOGGLES.has(control.role) && DANGER.test(control.name)) return finish('dangerous', `the next click may send, pay, publish or delete: ${describe(control)}; do it yourself if the task allows it`);
       if (d.operation === 'SELECT' && !control.options.includes(d.option)) return finish('unsure', `no option ${JSON.stringify(d.option)} in ${describe(control)}`);
       try {
-        if (d.operation === 'CLICK') await act({kind: 'click', ref: control.ref});
-        else if (d.operation === 'TYPE_TEXT') await act({kind: 'type', ref: control.ref, text: d.text});
-        else if (d.operation === 'SELECT') await act({kind: 'select', ref: control.ref, values: [d.option]});
+        if (d.operation === 'CLICK') await act({kind: 'click', ref: control.ref, timeoutMs: ACT_MS});
+        else if (d.operation === 'TYPE_TEXT') await act({kind: 'type', ref: control.ref, text: d.text, timeoutMs: ACT_MS});
+        else if (d.operation === 'SELECT') await act({kind: 'select', ref: control.ref, values: [d.option], timeoutMs: ACT_MS});
         else await act({kind: 'wait', timeMs: 700});
         failures = 0; steps++; acted = true;
         recent.push(`${d.operation}${control ? ' ' + describe(control).slice(0, 120) : ''}${d.option ? ' -> ' + JSON.stringify(d.option) : ''}${d.text ? ' <- ' + JSON.stringify(d.text) : ''}`);

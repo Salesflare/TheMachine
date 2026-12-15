@@ -97,7 +97,7 @@ Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, Th
 | Work Fleet | Werk-Fleet | Fleet Travail, Fleets Travail | Work Fleet | Fleet de trabajo, Fleets de trabajo | Fleet di lavoro | Fleet de Trabalho, Fleets de Trabalho | 工作Fleet | Work Fleet | 업무 Fleet | рабочий Fleet, рабочего Fleet, рабочем Fleet, рабочему Fleet, рабочим Fleet, рабочие Fleet, рабочих Fleet |
 | Family Fleet | Familie-Fleet | Fleet Famille, Fleets Famille | Family Fleet | Fleet familiar, Fleets familiares | Fleet di famiglia | Fleet da Família, Fleets da Família | 家庭Fleet | 家族Fleet | 가족 Fleet | семейный Fleet, семейного Fleet, семейном Fleet, семейному Fleet, семейным Fleet, семейные Fleet, семейных Fleet |
 | team Graph | Team-Graph | Graph d’équipe, Graph de l’équipe | Team Graph | Graph del equipo | Graph del team | Graph da equipe | Team Graph | チームのGraph | 팀 Graph | Graph команды |
-| no new to-dos | geen nieuwe to-do's | aucune nouvelle tâche | keine neue Aufgabe | sin tareas nuevas | niente attività nuove | nenhuma tarefa nova | 没有新的待办 | 新しいToDoはありません | 새 할 일 없음 | нет новых задач |
+| no new to-dos | geen nieuwe to-do's | aucune nouvelle tâche | keine neue Aufgabe | sin tareas nuevas | niente attività nuove | nenhuma tarefa nova | 没有新的待办 | 新しいToDoなし | 새 할 일 없음 | нет новых задач |
 
 ## Exceptions
 
@@ -141,6 +141,7 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `At {}, {}.` | A sentence of the brief a voice assistant reads aloud: a meeting's start time (like 10:00), then its title as written. Spoken, so plain and short. |
 | `Asked why no to-do` | A line in Settings, Activity: a connected AI asked why no to-do came of a message or thread. Past tense, never a command or an infinitive. |
 | `Read the LinkedIn sequences` | A line in Settings, Activity: a connected AI read the owner's LinkedIn sequences (their names and steps). Past tense, never a command or an infinitive. |
+| `Read the connections` | A line in Settings, Activity: a connected AI read which sources (Gmail, Slack) The Machine reads and how each is doing. Past tense, never a command or an infinitive. |
 | `Read the learnings` | A line in Settings, Activity: a connected AI read what Learning has (the owner's rules, facts and voice). Past tense, never a command or an infinitive. |
 | `Phone notifications` | The notifications The Machine itself sends to the owner's phone (a setting, on or off). Never the ones other apps show on it: those are "Android notifications". |
 | `Desktop` | A kind of device: the owner's computers (the desktop app, or a computer's browser), as a column head in Settings, Notifications beside "Phone". Short, one word where the language allows. Never a desktop background or a desk. |

@@ -26,7 +26,6 @@
 .store-badge{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #ffffff33;border-radius:8px;background:#000;color:#fff;font-size:var(--fs-xs);font-weight:var(--fw-strong);text-decoration:none;white-space:nowrap}
 .store-badge:hover{background:#1f1f1f;color:#fff}
 .store-badge svg{width:15px;height:15px;fill:currentColor}
-@media(max-width:1023px){.setup-card{margin-top:var(--sp-6)}}
 @media(max-width:560px){.setup-card{padding-block:8px 2px}.setup-qr{padding-left:0}}
 /* Show 1 hidden: the closed rows back, a quiet line at the card's foot */
 .setup-card .setup-more{display:block;min-height:0;margin:0 0 6px;padding:6px 0;border:0;background:none;color:var(--muted);font-size:var(--head-meta);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
@@ -38,10 +37,10 @@
 .setup-line .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 8px)}
 .setup-continue{color:var(--text);font-weight:var(--fw-strong)}
 .setup-sep{color:var(--faint)}
-@media(max-width:1023px){.setup-card.quiet{margin-top:var(--sp-2)}}
 /* No mail yet: the card is one first step, "Connect your mail…", with Gmail and Outlook (setupMailFirst) */
 .setup-card.mail-first{padding-block:12px}
 #inbox.mail-first #suggestions .all-clear{display:none}  /* nothing to check without mail: the card alone says what to do */
+@media(max-width:1023px){.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)){margin-bottom:0}.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)) .head-line{display:none}}
 .setup-card.mail-first .setup-head strong{white-space:normal}
 .setup-card .setup-mail{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
-.setup-card .setup-mail button{min-width:104px;height:40px;min-height:0;padding-block:0}
+.setup-card .setup-mail button{min-width:104px;font-size:inherit;height:40px;min-height:0;padding-block:0}

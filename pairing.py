@@ -240,6 +240,20 @@ def keep(config, config_path, token):
     return path
 
 
+def leave(config, token):
+    """The account disconnects this Machine, as Unpair on the dashboard asks (ai_app.ai_unpair). True when it did or no
+    longer knew it; False when it can't be asked now. token: reads the kept one."""
+    home = fleet.settings(config)
+    try:
+        kept = token()
+        fleet.NetworkClient(home['url'], lambda: kept, fleet.endpoints(config)).call('POST', '/ai-reach', {'on': False}, timeout=10)
+    except (FileNotFoundError, KeyError, fleet.NetworkNotPaired):
+        return True
+    except (fleet.Off, fleet.Unavailable, OSError, ValueError):
+        return False
+    return True
+
+
 def forget(config, config_path):
     """Unpair here: the `fleet` credential out of the saved and the running config, and its token file gone."""
     found = (config.get('credentials') or {}).pop('fleet', None)

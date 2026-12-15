@@ -620,12 +620,12 @@ class CardActionsApp:
             return chat_files.save(db, self.config, sid, args.get('name'), args.get('data'), now())
 
     def decide_action(self, name, args, owner_dashboard=False, ai=None, check=None, then=None):
-        """ai: a connected AI's connection id, for its Mark done, Snooze or Not needed (ai_app.ai_decide). Never from a
+        """ai: a connected AI's connection id, for its Do it, Mark done, Snooze or Not needed (ai_app.ai_decide). Never from a
         request: App.action passes only the name, the args and whether it is the owner's dashboard. Its row is the AI's
         (source ai:<id>), so nothing reads it as the owner's own tap or words (the learning loop reads only the owner's).
         check, then: run inside the decision's transaction, before and after it (Store.decide)."""
         if ai is not None:
-            if args.get('choice') not in ('complete', 'snooze', 'reject'):
+            if args.get('choice') not in ('accept', 'complete', 'snooze', 'reject'):
                 raise OwnerError('A connected AI can only mark a to-do done, snooze it or mark it not needed')
             owner_dashboard = False
         if args.get('choice') == 'reopen' and not owner_dashboard:

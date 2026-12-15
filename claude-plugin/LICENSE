@@ -1,0 +1,12 @@
+Two licenses apply in this folder:
+
+1. The skill texts, everything under skills/: MIT No Attribution (MIT-0), in
+   skills/LICENSE. Use, change and share them as you like, no attribution needed.
+
+2. Everything else here (the manifest, the connection settings and the README) is
+   part of The Machine: GNU Affero General Public License v3.0 only (AGPL-3.0-only),
+   https://github.com/Salesflare/TheMachine/blob/main/LICENSE
+
+The Machine's app is AGPL-3.0-only. MIT-0 covers the skill texts only, never the app.
+The name, logo and icon are trademarks and under neither license:
+https://github.com/Salesflare/TheMachine/blob/main/TRADEMARKS.md

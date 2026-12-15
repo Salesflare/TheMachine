@@ -89,3 +89,4 @@ class Switch(Base):
     def test_the_instructions_tell_the_ai(self):
         self.assertIn('several AIs with the same Machine', ai_access.INSTRUCTIONS)
         self.assertIn('runs on the model chosen in The Machine, not on you', ai_access.INSTRUCTIONS)
+        self.assertIn('start with the first one, not with a list', ai_access.INSTRUCTIONS)

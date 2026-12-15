@@ -201,4 +201,5 @@ holder). See [Operations](docs/operations.md#releases).
 For ordinary bugs, include the version, a redacted error category and steps to reproduce with made-up data. Don't
 attach a raw database, environment dump or full service logs. Follow [SECURITY.md](SECURITY.md) for vulnerabilities.
 
-Contributions are accepted under the project license, AGPL-3.0-only (see [LICENSE](LICENSE)).
+Contributions are accepted under the project license, AGPL-3.0-only (see [LICENSE](LICENSE)), and those to the skill texts
+in `claude-plugin/skills/` under theirs, MIT-0 (see [their license](claude-plugin/skills/LICENSE)).

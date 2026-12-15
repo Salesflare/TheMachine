@@ -97,6 +97,23 @@ class Releases(unittest.TestCase):
             release.signed_commit(raw.replace(b'\n\nrelease', b'\n\nchanged'),
                                   'release-20261021-1200', self.signers)
 
+    def test_minimum_moves_the_install_script_on_to_the_newest_signed_release_and_never_back(self):
+        script = self.app / 'scripts' / 'get-machine.sh'
+        script.parent.mkdir()
+        script.write_text("a\nMINIMUM='release-20261020-1200'\nb\n")
+        self.tag('release-20261021-1200')
+        run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
+        release.main(['minimum'])
+        self.assertEqual(script.read_text(), "a\nMINIMUM='release-20261021-1200'\nb\n")
+        self.tag('release-20261021-1300', key=self.other)
+        run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
+        with self.assertRaises(SystemExit):
+            release.main(['minimum'])
+        run('git', 'tag', '-d', 'release-20261021-1300', cwd=self.app)
+        script.write_text("MINIMUM='release-20261022-1200'\n")
+        release.main(['minimum'])
+        self.assertEqual(script.read_text(), "MINIMUM='release-20261022-1200'\n")
+
     def test_update_takes_the_newest_signed_release_and_never_an_unsigned_one(self):
         good = self.commit('two')
         self.tag('release-20261021-1200')
@@ -687,18 +704,19 @@ class Skill(unittest.TestCase):
 
     def test_the_zips_hold_the_skill_as_each_place_reads_it(self):
         with tempfile.TemporaryDirectory() as out:
-            made = skill_package.pack(out)
-            again = {k: Path(v).read_bytes() for k, v in skill_package.pack(Path(out) / 'again').items()}
-            with zipfile.ZipFile(made['claude']) as box:  # claude.ai: one folder, its SKILL.md inside
-                self.assertEqual(box.namelist(), ['the-machine/SKILL.md'])
+            made = {Path(p).name: p for p in skill_package.pack(out)}
+            self.assertEqual(sorted(made), sorted(skill_package.RELEASED.values()))  # the others are never on a release
+            again = [Path(p).read_bytes() for p in skill_package.pack(Path(out) / 'again')]
+            with zipfile.ZipFile(made[skill_package.RELEASED['claude']]) as box:  # claude.ai: one folder, its SKILL.md inside
+                self.assertEqual(box.namelist(), ['the-machine/LICENSE', 'the-machine/SKILL.md'])
                 self.assertEqual(box.read('the-machine/SKILL.md'), HERE.joinpath('claude-plugin/skills/the-machine/SKILL.md').read_bytes())
-            with zipfile.ZipFile(made['clawhub']) as box:  # ClawHub: the folder's files at the top
-                self.assertEqual(box.namelist(), ['SKILL.md'])
-            self.assertEqual({k: Path(v).read_bytes() for k, v in made.items()}, again)  # the same bytes each time
+            with zipfile.ZipFile(made[skill_package.RELEASED['clawhub']]) as box:  # ClawHub: the folder's files at the top
+                self.assertEqual(box.namelist(), ['README.md', 'SKILL.md'])
+            self.assertEqual([Path(p).read_bytes() for p in made.values()], again)  # the same bytes each time
         workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
         self.assertIn('python3 src/scripts/skill_package.py out', workflow)
         settings = HERE.joinpath('dashboard/settings-ai.js').read_text(encoding='utf-8')
-        self.assertIn('releases/latest/download/' + skill_package.NAMES['claude'], settings)
+        self.assertIn('releases/latest/download/' + skill_package.RELEASED['claude'], settings)
 
     def test_each_release_carries_the_browser_extension_zip(self):
         """The Chrome and Edge zip goes on each desktop release, for checking (people install it from the Chrome Web Store)."""

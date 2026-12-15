@@ -17,9 +17,15 @@ Skills stay on your Machine if they came from notes or if their sources are priv
 
 They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
 
+Ask who still owes you something, what you promised, or what got settled lately. Ask about a person and they see the facts and the summary lines you wrote, and the promises on that person's page.
+
+With **Messages** on they also see what your Machine wrote from your messages, like how a promise was settled. A connection for only Work or Personal sees only that part, and what rests on a message you kept private stays out.
+
 With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
+
+Say "let's go through my to-dos" to take them one by one: the most urgent first, with its draft in full. You say what happens with each.
 
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
@@ -30,6 +36,14 @@ Each change shows in **Activity** with **Undo**. Undo on a to-do marked done ope
 As in the app, Undo doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
 A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
+
+## Cards in Claude and ChatGPT
+
+Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
+
+**Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
+
+This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
 ## What it learns from you
 

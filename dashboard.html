@@ -160,10 +160,10 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-sidebar.html-->
 ><div class="side-cards" id="side-cards"></div></aside><main
 ><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div id="banners" class="banner-stack"><div id="limit-banner" class="notice-card limit-banner" role="status" hidden></div><div id="fixed-notice" role="status" hidden></div><div id="needs-you" role="status" hidden></div></div><div class="page-head greet busy" id="page-head"><div class="ph-wait"><p class="page-title">&nbsp;</p><p class="page-sub">&nbsp;</p></div></div>
+<div id="banners" class="banner-stack"><div id="limit-banner" class="notice-card limit-banner" role="status" hidden></div><div id="fixed-notice" role="status" hidden></div><div id="needs-you" role="status" hidden></div></div><div class="page-head greet busy" id="page-head"><div class="ph-wait"><p class="page-title">&nbsp;</p><div class="head-line"></div></div></div>
 <!--@include dashboard/todos-send-dialog.html-->
 <!--@include dashboard/calendar-dialogs.html-->
-><div class="offline-bar" id="offline-bar" role="status" hidden></div
+><div class="notice-card offline-bar" id="offline-bar" role="status" hidden></div
 <!--@include dashboard/shell-main.html-->
 <!--@include dashboard/settings-panels.html-->
 <!--@include dashboard/connections-panels.html-->
@@ -183,15 +183,18 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 <script>const csrf='__CSRF__',UI_VERSION='__UI_VERSION__',CACHE_SCOPE='__CACHE_SCOPE__';</script>
 <script id="source-kinds" type="application/json">__SOURCE_KINDS__</script>
 <script id="i18n">
+/*@include dashboard/shell-kit-i18n.js*/
 /*@include dashboard/shell-i18n.js*/
 </script>
 <script>
+/*@include dashboard/shell-kit-html.js*/
 /*@include dashboard/shell-core.js*/
 /*@include dashboard/todos-for-you.js*/
 /*@include dashboard/shell-place.js*/
 /*@include dashboard/shell-banners.js*/
 /*@include dashboard/settings-models.js*/
 /*@include dashboard/todos-logos.js*/
+/*@include dashboard/todos-kit.js*/
 /*@include dashboard/todos-cards.js*/
 /*@include dashboard/todos-ask.js*/
 /*@include dashboard/todos-repeat.js*/

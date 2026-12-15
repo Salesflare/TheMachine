@@ -16,7 +16,7 @@ Abra **Configurações** pela engrenagem na parte superior. As abas:
 - **Notificações**: o que chega até você e onde, além do seu horário de trabalho. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
 - **Escrita**: assinaturas e seu jeito de escrever. Veja [Escrita](writing.md).
 - **Habilidades**: instruções que sua Machine segue. Veja [Habilidades](skills.md).
-- **Apps**: os apps de The Machine para seu celular e computador, depois Claude, ChatGPT e outras IAs que você conectou, e o que cada uma pode fazer. No computador, a lista inclui o app para Windows, Mac e Linux, com **Baixar** para Windows e Linux e **Mac App Store** para Mac, e indica qual está instalado **Este computador**. Veja [O app para celular](mobile-app.md), [O app para computador](desktop-app.md) e [Conecte outras IAs](ai-connections.md).
+- **Apps**: os apps de The Machine para seu celular e computador, depois Claude, ChatGPT e outras IAs que você conectou, e o que cada uma pode fazer. No computador, a lista inclui o app para Windows, Mac e Linux, com **Baixar** para Windows e Linux e **Mac App Store** para Mac, e indica qual está instalado **Este computador**. Veja [O app para celular](mobile-app.md), [O app para computador](desktop-app.md) e [Conectar outras IAs](ai-connections.md).
 - **Modelo**: a IA que lê e escreve rascunhos para você, e os limites dela. Veja [Modelo](model.md). Também há **Codex e Claude Code**. Veja [Passar para Claude Code ou Codex](hand-to-agent.md). E **Busca por significado**, abaixo.
 
 Uma aba sem conteúdo fica oculta.
@@ -37,7 +37,7 @@ Uma aba sem conteúdo fica oculta.
 
 A versão em execução na sua Machine. As atualizações são instaladas automaticamente. Quando uma versão mais recente fica pronta em uma Machine hospedada, **Atualizar agora** instala a atualização na hora. Isso leva alguns minutos e seus dados são mantidos.
 
-No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Execute no seu próprio computador](self-hosted-setup.md).
+No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Rode no seu próprio computador](self-hosted-setup.md).
 
 ## Busca por significado
 

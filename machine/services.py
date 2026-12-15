@@ -19,6 +19,8 @@ A service's row:
 - last: a catch-all source ("Other email": any other provider), shown after the A to Z rows of its group.
 - signin: the sign-in through the control plane that connects it from the dashboard (fleet.SIGNIN_OF): Google for
   Gmail and Google Calendar together. None for one connected another way.
+- connect: how it is added where no form or sign-in says it: from an app of The Machine's (APP), or with a code or QR
+  code (PAIRED). None for the rest (machine/app/ai_connections.py).
 - transports: the internal tools an account without a `service` of its own names in its `transport` instead
   (names.TRANSPORT_SERVICES): an account with transport 'gog' is Gmail.
 - read_now: its newest messages can be read at any minute by a read of the account, without the shared browser: what
@@ -58,7 +60,9 @@ MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar
 CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex, Linear); WORK is Projects and tasks, any task app
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  # + Add's groups, in the order its list shows them
 
-_NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (), 'history': False,
+APP, PAIRED = 'app', 'code'  # a row's connect
+
+_NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'connect': None, 'transports': (), 'history': False,
        'video': None, 'video_links': (), 'android': (), 'calls': (),
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
        # reads for), Obsidian (Personal until its card says Work), a task app
@@ -96,16 +100,16 @@ SERVICES = {
     'salesflare': {**_NO, 'name': 'Salesflare', 'label': 'Salesflare CRM', 'short': 'Salesflare CRM', 'sharing': 'Salesflare', 'group': CUSTOMERS,
                    'transports': ('salesflare-rest',)},
     'salesforce': {**_NO, 'name': 'Salesforce', 'short': 'Salesforce', 'unit': 'updates', 'group': CUSTOMERS, 'signin': 'salesforce'},
-    'android': {**_NO, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
+    'android': {**_NO, 'connect': APP, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
                 'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed'), 'no_scope': True},
-    'whatsapp': {**_NO, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT, 'own_number': True,
+    'whatsapp': {**_NO, 'connect': PAIRED, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT, 'own_number': True,
                  'transports': ('wacli', 'wacli-local', 'existing_wacli_local_store')},
-    'telegram': {**_NO, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT, 'own_number': True,
+    'telegram': {**_NO, 'connect': PAIRED, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT, 'own_number': True,
                  'transports': ('telegram_mirror', 'telegram_mirror_store')},
-    'signal': {**_NO, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT, 'own_number': True,
+    'signal': {**_NO, 'connect': PAIRED, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT, 'own_number': True,
                'transports': ('signal_mirror', 'signal_mirror_store')},
     # Messages on a Mac: read there, or through The Machine desktop app on it (machine/sources/imessage.py)
-    'imessage': {**_NO, 'name': 'iMessage', 'read_now': True, 'label': 'iMessage (Mac)', 'short': 'iMessage', 'sharing': 'iMessage', 'group': CHAT,
+    'imessage': {**_NO, 'connect': APP, 'name': 'iMessage', 'read_now': True, 'label': 'iMessage (Mac)', 'short': 'iMessage', 'sharing': 'iMessage', 'group': CHAT,
                  'transports': ('imessage-mac', 'imessage-desktop'), 'no_scope': True, 'own_number': True},
     'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',), 'history': True},
     'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',), 'history': True},
@@ -116,7 +120,7 @@ SERVICES = {
     # meetings, work, docs and the rest
     'zoom': {**_NO, 'name': 'Zoom', 'short': 'Zoom', 'group': MEETINGS, 'signin': 'zoom', 'video': 'zoom', 'video_links': ('zoom.us/',)},
     'stripe': {**_NO, 'name': 'Stripe', 'short': 'Stripe', 'unit': 'events', 'group': CUSTOMERS, 'signin': 'stripe'},
-    'github': {**_NO, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': CODE, 'transports': ('gh',)},
+    'github': {**_NO, 'connect': PAIRED, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': CODE, 'transports': ('gh',)},
     'trello': {**_NO, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
     'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
     'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
@@ -135,9 +139,9 @@ SERVICES = {
     'rss': {**_NO, 'name': 'RSS', 'short': 'Feed', 'unit': 'items'},
     'web_page': {**_NO, 'name': 'Web page', 'short': 'Web page', 'unit': 'updates'},
     'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
-    'browser': {**_NO, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
+    'browser': {**_NO, 'connect': APP, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
-    'obsidian': {**_NO, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
+    'obsidian': {**_NO, 'connect': APP, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
                  'transports': ('obsidian-desktop', 'obsidian-folder', 'obsidian-sync'), 'no_scope': True},
     'gateway': {**_NO, 'name': 'Machine health', 'label': 'Machine health', 'short': 'Machine health', 'unit': 'alerts',
                 'transports': ('journald',), 'no_scope': True},

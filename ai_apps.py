@@ -9,13 +9,14 @@ has no token, no address and no network: its CSP is the standard's default with 
 
 Each app is assembled here from its parts into one page, the way dashboard_parts.py assembles the dashboard: styles
 and scripts inlined, nothing fetched. Its URI carries a hash of the page, so a host that keeps the page sees a new
-release as a new URI. The parts the dashboard has too (its design tokens, and in time the html helper, t() and the
-to-do rules) are read from the dashboard's own files, never copied.
+release as a new URI. The parts the dashboard has too (its design tokens, the html`` helper, t() and the to-do's
+status words, Do it and Review and send: dashboard/shell-kit-*.js and todos-kit.js) are read from the dashboard's own
+files, never copied. Which buttons a to-do has is machine/cards.controls(), as on Telegram (buttons below).
 
 Behind the config flag ai_apps (off unless true): with it off, tools/list, initialize and every result are exactly
 as before, and resources/* are unknown methods.
 
-A leaf module apart from i18n: the App (ai_app.py) builds a Host per request and hands it to ai_access.handle."""
+A leaf module apart from i18n and locale_prefs: the App (ai_app.py) builds a Host per request and hands it to ai_access.handle."""
 from __future__ import annotations
 
 import hashlib
@@ -24,6 +25,7 @@ import re
 from pathlib import Path
 
 import i18n
+import locale_prefs
 
 ROOT = Path(__file__).resolve().parent
 FLAG = 'ai_apps'
@@ -38,8 +40,9 @@ APPS = {
     'todos': {
         'title': 'To-dos',
         'description': "Shows the owner's to-dos as The Machine shows them, with its buttons.",
-        'parts': (TOKENS, 'apps/app.css', 'apps/bridge.js', 'apps/todos.js'),
-        'tools': ('list_todos', 'get_todo'),
+        'parts': (TOKENS, 'apps/app.css', 'apps/todos.css', 'dashboard/shell-kit-html.js', 'dashboard/shell-kit-i18n.js',
+                  'dashboard/todos-kit.js', 'apps/bridge.js', 'apps/todos.js'),
+        'tools': ('list_todos', 'get_todo', 'do_todo'),
     },
 }
 
@@ -50,9 +53,65 @@ def invoking(tool):
         return i18n.t('Looking at your to-dos'), i18n.t('Your to-dos')
     if tool == 'get_todo':
         return i18n.t('Opening the to-do'), i18n.t('The to-do')
+    if tool == 'do_todo':
+        return i18n.t('Starting the to-do'), i18n.t('Started the to-do')
     return None
 
 
+# The tools whose results carry the to-do app's extras (Host.result_meta): the ones it draws, and the ones its buttons call
+META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo')
+# controls()' choices (machine/cards.py) the card has a tool for. The rest (Ask for changes, Try again, Answer, Undo,
+# Unsnooze) are on the to-do in The Machine, which Open in The Machine opens.
+VERBS = {'accept': ('do', 'do_todo'), 'complete': ('done', 'mark_done'), 'snooze': ('snooze', 'snooze_todo'),
+         'reject': ('dismiss', 'dismiss_todo')}
+
+
+def buttons(presentation, row, root):
+    """A to-do's buttons on its card in the chat, in controls()' order (presentation: what controls(row, root) gives
+    Telegram): Do it, Mark done, Snooze and Not needed call their tools; a draft's Send is Review and send, which opens
+    the draft in The Machine (kind 'review', with its revision: where an in-chat Send would go, confirmed there by the
+    owner's own press); a link to the dashboard stays a link. Do it only on a to-do that waits (do_todo's own rule)."""
+    out, seen = [], set()
+    for block in (presentation or {}).get('blocks') or ():
+        for b in block.get('buttons') or ():
+            action, label = b.get('action') or {}, str(b.get('label') or '')
+            if action.get('type') == 'url':
+                url = str(action.get('url') or '')
+                if url.startswith('https://') and root and url.startswith(root):
+                    out.append({'kind': 'link', 'label': label, 'url': url})
+                continue
+            choice = str(action.get('value') or '').rpartition(':')[2]
+            revision = re.fullmatch(r'(?:confirm|send)_(.+)', choice)
+            if revision and root:
+                out.append({'kind': 'review', 'label': label, 'revision': revision.group(1),
+                            'url': f"{root}#send={row['id']}&revision={revision.group(1)}"})
+                continue
+            verb = VERBS.get(choice)
+            if not verb or verb[0] in seen or (verb[0] == 'do' and row.get('status') != 'pending'):
+                continue
+            seen.add(verb[0])
+            out.append({'kind': verb[0], 'tool': verb[1], 'label': label})
+    return out
+
+
+def catalog(lang):
+    """The words the pages say (every literal in their scripts that is a catalog key), in lang: {'lang', 'cat', 'en'},
+    as the dashboard's I18N has them (en: English plural forms), plus the whole Review and send labels reviewSend looks
+    up. A few KB, never the whole catalog."""
+    if lang not in _WORDS:
+        en = i18n.catalog('en')
+        keys = sorted({k for _, page in built().values() for k in re.findall(r"'((?:[^'\\\n]|\\.)*)'", page) if k in en}
+                       | {k for k in en if k.startswith('Review and send')})  # reviewSend's whole labels (todos-kit.js)
+        theirs = i18n.catalog(lang) if lang != 'en' else {}
+        _WORDS[lang] = {'lang': lang, 'cat': {k: theirs[k] for k in keys if k in theirs},
+                        'en': {k: en[k] for k in keys if isinstance(en[k], dict)}}
+    return _WORDS[lang]
+
+
+_WORDS = {}
+
+
+APP_META = 'the-machine/app'  # a result's _meta key for what only the page reads
 CLAUDE_DOMAIN = 'claudemcpcontent.com'
 CHATGPT_DOMAIN = 'https://themachine.computer'
 
@@ -111,8 +170,8 @@ class Host:
     domain named after it), open_origin the dashboard's address, where Open in The Machine goes."""
     scheme = SCHEME
 
-    def __init__(self, kind, address, open_origin=None):
-        self.kind, self.address, self.open_origin = kind, address, open_origin
+    def __init__(self, kind, address, open_origin=None, extras=None):
+        self.kind, self.address, self.open_origin, self.extras = kind, address, open_origin, extras
 
     def domain(self):
         if self.kind == 'claude' and self.address:
@@ -164,3 +223,11 @@ class Host:
         if lines:
             meta['openai/toolInvocation/invoking'], meta['openai/toolInvocation/invoked'] = (x[:64] for x in lines)
         return meta
+
+    def result_meta(self, connection, tool, result):
+        """A result's extras for the to-do app, under the-machine/app: the owner's language and the page's words in it
+        (catalog), and each to-do's buttons and links (extras: ai_app.ai_apps_meta). None for any other tool."""
+        if tool not in META_TOOLS:
+            return None
+        found = self.extras(connection, tool, result) if self.extras else None
+        return {APP_META: {'i18n': catalog(locale_prefs.language()), **(found or {})}}
