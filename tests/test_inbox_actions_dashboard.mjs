@@ -255,6 +255,9 @@ if(preview){
    await page.goto(`http://127.0.0.1:${server.address().port}/`);
    await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});await page.locator('#tab-inbox').evaluate(el=>el.click());
    await page.locator('.ib-item').first().waitFor();await page.waitForFunction(()=>document.querySelector('[data-ib-count="me"]')?.textContent==='1234');
+   // a count that grows in place (a fresh load) past the row folds it, as a first drawing does
+   await page.evaluate(()=>{const c=ib.counts;ib.counts={};ib.fold=0;ibBar();ib.counts=c;for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent='1234'});
+   await page.waitForFunction(()=>{const r=document.querySelector('#ib-bar .scope-filter');return r.scrollWidth<=r.clientWidth},null,{timeout:5000});
    for(const view of ['inbox','snoozed']){
     if(view!=='inbox'){await page.locator('#ib-bar .ib-more>summary').click();await page.locator(`[data-ib-show="${view}"]`).click();await page.locator('#ib-bar summary.ib-on').waitFor()}
     const r=await row();assert.ok(r.over<=1&&r.page<=0&&!r.out,`${width} ${view}: ${JSON.stringify(r)}`);
