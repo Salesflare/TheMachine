@@ -1,113 +1,133 @@
 ---
 title: LinkedIn
 area: connections
-summary: Mensagens do LinkedIn, lidas no navegador da sua Machine com a sessão iniciada. As respostas só são enviadas depois da sua aprovação.
+summary: Suas mensagens do LinkedIn, lidas no navegador da sua Machine, com sua sessão iniciada. As respostas só são enviadas depois da sua aprovação.
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: da88eff9942fa35b
+translated: e5172dc8dbd27851
 ---
 ## O que ela lê
 
-Suas mensagens do LinkedIn. Ela as lê de vez em quando, durante o dia, no navegador da sua Machine com a sessão iniciada na sua conta. Ela não marca nada como lido. Também entram conversas arquivadas e solicitações de mensagem; spam fica de fora.
+Suas mensagens do LinkedIn. A sua Machine as lê de vez em quando, durante o dia, no próprio navegador, com a sua sessão iniciada. Ela não marca nada como lido. As conversas arquivadas e as solicitações de mensagem também são incluídas; o spam fica de fora.
 
-Na [Caixa de entrada](inbox.md), **Lida** indica a última mensagem que o LinkedIn informa como lida. A Machine só usa confirmações que o LinkedIn fornece durante a sincronização habitual. Se o LinkedIn não compartilhar uma confirmação, o marcador **Lida** não aparece.
+Na [Caixa de entrada](inbox.md), **Lida** marca a última mensagem que o LinkedIn informa como lida. A Machine usa somente as confirmações que o LinkedIn fornece durante a sincronização normal. Se o LinkedIn não compartilhar uma confirmação, o marcador **Lida** não aparece.
 
 ## Cargos e empresas
 
-Ela também mantém atualizados os cargos e as empresas das suas conexões do LinkedIn que já estão no seu Graph, usando sua lista de Conexões. Ela não abre os perfis nem adiciona pessoas. Quando o cargo ou a empresa de alguém muda, isso aparece na linha do tempo da pessoa, por exemplo: "Agora é Head of Sales na Acme, antes era Sales Lead na Acme".
+A Machine também mantém atualizados os cargos e as empresas das suas conexões do LinkedIn que já estão no seu Graph, com base na sua lista de Conexões. Ela não abre os perfis dessas pessoas nem adiciona novas conexões. Quando o cargo ou a empresa de alguém muda, isso aparece na linha do tempo, como "Agora é Head of Sales na Acme, antes era Sales Lead na Acme".
 
-O cargo vem do título do perfil, como "Head of Sales na Acme" ou "VP Sales and Strategy", nunca de um slogan. Ela encontra a pessoa pelo link do perfil ou pelo nome e pela empresa. Se não houver uma empresa para comparar, basta que o nome completo pertença a uma única pessoa no seu Graph. A página da pessoa também mostra há quanto tempo vocês estão conectados.
+O cargo vem do título do perfil, como "Head of Sales na Acme" ou "VP Sales and Strategy", nunca de um slogan. A Machine encontra a pessoa pelo link do perfil ou pelo nome e pela empresa. Se não houver uma empresa para comparar, basta que o nome completo seja de uma única pessoa no seu Graph. A página da pessoa também mostra desde quando vocês estão conectados.
 
-Ela lê bem devagar: uma página por vez, com alguns minutos de intervalo, algumas dezenas de páginas por dia e só durante o dia. Cerca de 3.000 conexões levam uns quatro dias. Se o LinkedIn bloquear o acesso, ela para até o dia seguinte.
+A leitura é bem lenta: uma página por vez, com alguns minutos de intervalo, algumas dezenas de páginas por dia e somente durante o dia. Cerca de 3.000 conexões levam uns quatro dias. Se o LinkedIn bloquear o acesso, a leitura para até o dia seguinte.
 
 ## O que ela pode enviar
 
-Uma resposta na [Caixa de entrada](inbox.md) ou uma mensagem que você aprova em uma tarefa. A resposta começa a ser enviada quando você pressiona **Enviar**, seja na Caixa de entrada ou em uma tarefa, e as respostas são enviadas em ordem pelo navegador da sua Machine com a sessão iniciada. As respostas podem reutilizar uma aba em segundo plano enquanto sua Machine lê mensagens mais antigas. Se o LinkedIn não confirmar uma resposta, sua Machine verifica se ela foi enviada, sem enviá-la de novo.
+Uma resposta na [Caixa de entrada](inbox.md) ou uma mensagem que você aprova em uma tarefa. A resposta começa quando você pressiona **Enviar**, seja na Caixa de entrada ou em uma tarefa, e as respostas são enviadas em ordem pelo navegador da sua Machine, com a sessão iniciada. As respostas podem reutilizar uma aba em segundo plano enquanto a sua Machine lê mensagens mais antigas. Se o LinkedIn não confirmar uma resposta, a sua Machine verifica se ela foi enviada, sem enviá-la de novo.
 
-Quando um rascunho é endereçado a um perfil, a prévia do envio inclui um link para o identificador público do destinatário ou mostra **Perfil do LinkedIn** se o identificador for desconhecido.
+Quando um rascunho é endereçado a um perfil, a prévia do envio inclui um link para o identificador público da pessoa ou mostra **Perfil do LinkedIn** se o identificador for desconhecido.
 
-A mensagem de boas-vindas do LinkedIn abaixo segue sua própria programação depois que você aprova os textos.
+A Boas-vindas do LinkedIn abaixo segue a própria programação depois que você aprova as mensagens.
 
-O LinkedIn não oferece uma forma oficial de fazer isso. É muito improvável que a leitura e o envio ocasional de uma mensagem aprovada por você causem problemas; envios em massa ou automatizados podem levar ao bloqueio da conta.
+O LinkedIn não oferece uma forma oficial de fazer isso. É muito improvável que a leitura e o envio ocasional de uma mensagem aprovada por você causem problemas; envios em massa ou automatizados podem bloquear uma conta.
 
-As reações aparecem na mensagem correspondente. Para reagir a uma mensagem, use o próprio LinkedIn. Esta conexão não pode enviar reações.
+As reações aparecem na mensagem correspondente. Reaja às mensagens pelo próprio LinkedIn. Esta conexão não pode enviar reações.
 
 ## Boas-vindas do LinkedIn
 
-Ainda não está disponível em todas as Machines. Ela dá as boas-vindas às pessoas adicionadas por uma conexão sua, como uma etapa de cadastro no Zapier: um convite de conexão com uma nota, seguido de uma mensagem 2 horas depois que a pessoa aceita e outra 3 dias depois.
+Ainda não está disponível em todas as Machines. Ela dá as boas-vindas às pessoas adicionadas por uma das suas conexões, como uma etapa de cadastro no Zapier: um convite de conexão com uma nota, depois uma mensagem 2 horas após a aceitação e outra 3 dias depois.
 
-1. No cartão do LinkedIn em **Conexões**, pressione **Configurar**.
-2. Escreva a nota e as duas mensagens. Coloque `first_name` entre chaves em qualquer uma das três caixas para inserir o primeiro nome da pessoa. O contador da nota estima o tamanho considerando um primeiro nome comprido.
-3. Defina o limite diário de convites. Em **Adiciona pessoas**, escolha a chave que adiciona pessoas. Se você não tiver uma chave Read & edit, siga **Adicionar uma chave** até **Configurações**, **Apps**.
+1. No cartão do LinkedIn em **Conexões**, abra **Boas-vindas do LinkedIn** e pressione **Configurar**.
+2. Escreva a nota e as duas mensagens. Coloque `first_name` entre chaves em qualquer um dos três campos para inserir o primeiro nome da pessoa. O contador da nota estima o tamanho do texto considerando um primeiro nome longo.
+3. Defina o limite diário de convites. Em **Adiciona pessoas**, escolha a chave que adiciona pessoas. Se você não tiver uma chave de leitura e edição, siga as instruções em **Adicionar uma chave**, em **Configurações**, **Apps**.
 4. Pressione **Aprove e ative**.
 
-A partir daí, ela envia as mensagens automaticamente durante seu horário de trabalho. Ela ignora pessoas com quem você já está conectado ou para quem já enviou um convite, e para de enviar mensagens para alguém quando essa pessoa escreve para você ou quando o perfil passa a mostrar outro nome. Cada convite e mensagem aparece em Atividade.
+A partir daí, ela envia as mensagens automaticamente durante seu horário de trabalho. Ela ignora quem já está conectado a você ou já recebeu um convite, e para de enviar mensagens para alguém quando essa pessoa escreve para você ou quando o perfil dela mostra outro nome. Cada convite e mensagem aparece em Atividade.
 
-Se você alterar um texto, a sequência será pausada até você aprová-la novamente. Uma ação cuidadosa também pausa a sequência, assim como o LinkedIn desconectar sua Machine ou pedir uma verificação de segurança. O cartão informa o motivo. **Pausar** e **Parar** ficam no cartão.
+Se você alterar uma mensagem, a sequência será pausada até você aprová-la novamente. Uma pausa por precaução também a interrompe, assim como quando o LinkedIn encerra a sessão da sua Machine ou pede uma verificação de segurança. Nesse caso, **Boas-vindas do LinkedIn** no cartão informa que precisa da sua atenção e explica o motivo. Você também pode **Pausar** ou **Parar**.
 
-A chave inicia a sequência para alguém com a ferramenta `start_linkedin_welcome`, fornecendo `name` e `linkedin_url`.
+A chave inicia o processo para alguém usando a ferramenta `start_linkedin_welcome`, com `name` e `linkedin_url` dessa pessoa.
 
 ## Sequências do LinkedIn
 
-Ainda não está disponível em todas as Machines. Quando estiver disponível, a mensagem de boas-vindas do LinkedIn acima se torna uma das suas sequências, com os textos, as pessoas e a aprovação que já estavam configurados. Uma sequência envia automaticamente a cada pessoa adicionada as etapas que você aprovou, respeitando os limites definidos.
+Ainda não está disponível em todas as Machines. Onde estiver disponível, as Boas-vindas do LinkedIn acima passam a ser uma das suas sequências, com as mensagens, as pessoas e a aprovação já definidas. Uma sequência envia automaticamente para cada pessoa adicionada as etapas que você aprovou, dentro dos limites definidos.
 
-No cartão do LinkedIn em **Conexões**, em **Sequências do LinkedIn**, pressione **Nova sequência**. Escolha um dos três modelos:
+No cartão do LinkedIn em **Conexões**, abra **Sequências do LinkedIn**. Quando fechada, ela mostra quantas sequências estão ativas ou pausadas e quando será o próximo envio. Ela abre sozinha quando precisa da sua atenção; caso contrário, permanece como você a deixou.
 
-- **Enviar mensagem para conexões existentes (2 mensagens)**: uma mensagem, seguida de outra mais tarde.
-- **Conectar ou enviar mensagem, agradecer quando aceitar**: uma mensagem se vocês já estiverem conectados; caso contrário, um convite de conexão com uma nota e uma mensagem de agradecimento até uma hora depois que a pessoa aceitar.
-- **Dar boas-vindas a novos cadastros**: a mensagem de boas-vindas do LinkedIn.
+Pressione **Nova sequência** e escolha uma das três opções:
 
-Cada etapa pode ser um convite, uma solicitação de conexão com uma nota opcional ou uma mensagem. Ela pode ser enviada para qualquer pessoa, apenas para quem já está conectado ou apenas para quem ainda não está conectado. O envio pode ser imediato, alguns minutos, horas ou dias depois da etapa anterior ou depois que a pessoa aceitar. Adicione, remova e reordene as etapas. Coloque `first_name`, `name` ou `company` entre chaves para preencher esses dados. Se um dado não for conhecido, a pessoa será ignorada e o motivo aparecerá na lista.
+- **Enviar mensagem para conexões existentes (2 mensagens)**: uma mensagem e outra depois.
+- **Conectar ou enviar mensagem, agradecer quando aceitarem**: uma mensagem se vocês já estiverem conectados; caso contrário, um convite de conexão com uma nota e um agradecimento até uma hora depois que aceitarem.
+- **Dar boas-vindas a novos cadastros**: as Boas-vindas do LinkedIn.
 
-Pressione **Aprove e ative**. Se você alterar um texto ou uma etapa, a sequência será pausada até você aprová-la novamente.
+Cada etapa é um convite, uma solicitação de conexão com uma nota opcional ou uma mensagem. Ela pode ser enviada para qualquer pessoa, somente para quem já está conectado a você ou somente para quem não está. O envio pode ser imediato, alguns minutos, horas ou dias depois da etapa anterior, ou depois que a pessoa aceitar. Adicione, remova e reordene as etapas.
 
-Em **Pessoas**, pressione **Adicionar pessoas** e cole links de perfis do LinkedIn, um por linha, ou pressione **Enviar um CSV** com um link, nome e empresa por linha. A lista mostra a etapa e o status de cada pessoa. **Parar** encerra a sequência de uma pessoa; **Remover** tira a pessoa da lista.
+Coloque `first_name`, `name`, `company` ou `personal_line` entre chaves para preencher esses dados. Se não houver um valor conhecido para alguém, essa pessoa será ignorada e o motivo aparecerá na lista.
 
-A sequência para de enviar mensagens para uma pessoa quando ela escreve para você, quando você já enviou um convite, quando o perfil não é encontrado ou quando você pressiona **Parar**.
+Pressione **Aprove e ative**. As alterações são salvas primeiro. Se algo impedir a ativação, a janela informa o que corrigir no campo correspondente, e suas mensagens continuam salvas. Um marcador precisa estar entre chaves: `first_name` sem as chaves seria enviado como uma palavra, por isso não é aceito. Se você fechar a janela com alterações não salvas, será perguntado se quer mesmo fechar.
+
+Se você alterar uma mensagem ou uma etapa, a sequência será pausada até você aprová-la novamente.
+
+Um limite acima do permitido pela sua conta não será aceito. Primeiro, aumente-o em **Limites**, no cartão do LinkedIn.
+
+Em **Pessoas**, pressione **Adicionar pessoas** e cole links de perfis do LinkedIn, um por linha, ou **Enviar um CSV** com um link, nome e empresa por linha. Você pode adicionar até 500 pessoas por vez. A lista mostra a etapa e o status de cada pessoa. **Parar** encerra a sequência de uma pessoa; **Remover** tira a pessoa da lista.
+
+A sequência de uma pessoa é encerrada quando ela escreve para você, quando já recebeu um convite, quando o perfil não é encontrado ou quando você pressiona **Parar**.
+
+### Uma mensagem personalizada
+
+Coloque `personal_line` entre chaves em uma nota de convite ou mensagem para escrever algo diferente para cada pessoa. A janela mostra abaixo da nota quantos caracteres ainda estão disponíveis.
+
+Quem adiciona a pessoa escreve a mensagem: você, em um CSV com o cabeçalho `link,name,company,personal_line`, ou uma chave, junto com cada pessoa. Você aprova as mensagens ao redor uma vez. A mensagem personalizada é enviada como foi escrita, sem precisar de uma aprovação separada.
+
+**Pessoas** mostra as mensagens de cada pessoa como serão enviadas, com a mensagem personalizada em negrito: primeiro, quem precisa de uma mensagem, depois, quem vem a seguir. Mais abaixo, pressione **Mostrar mensagens**. **Editar linha** permite alterá-la até que seja enviada, sem interromper a sequência. **Parar** encerra a sequência para essa pessoa. Quem não tiver uma mensagem será ignorado. Pressione **Escrever linha** para que a sequência continue para essa pessoa. A atividade mostra o que foi enviado.
+
+A mensagem personalizada precisa ser uma linha de texto simples, com até 300 caracteres e sem marcadores ou links. Em uma nota de convite, ela precisa caber nos 200 caracteres permitidos pelo LinkedIn junto com o restante do texto. Isso é verificado quando você adiciona a mensagem.
 
 ### Limites e horários de envio
 
-Os **Limites** da lista de Sequências valem para toda a sua conta do LinkedIn, em todas as sequências, e incluem as respostas enviadas pela Caixa de entrada:
+Os **Limites** na lista de sequências valem para toda a sua conta do LinkedIn, em todas as sequências. As respostas da Caixa de entrada também entram na contagem:
 
 - Solicitações de conexão: 20 por dia, 5 por hora
 - Mensagens: 50 por dia, 10 por hora
 
-Cada sequência também tem seu próprio limite diário e por hora de novas pessoas, que nunca pode ultrapassar os limites da conta.
+Cada sequência também tem um limite diário e por hora de novas pessoas, que nunca pode ser maior que o limite da conta.
 
-A sequência envia mensagens durante os horários de envio definidos, que por padrão são seu horário de trabalho, mas você pode escolher outros. Os envios são distribuídos igualmente ao longo do período para evitar disparos em sequência. Uma etapa configurada para ser enviada imediatamente também espera por esse horário: fora dele, a pessoa verá "Envia às 09:00". Quando um limite é atingido, a pessoa verá "Aguardando o limite por hora" ou "Aguardando o limite de amanhã". Nenhuma mensagem é descartada. Cada sequência mostra o próximo envio planejado.
+A sequência envia mensagens durante o horário de envio definido, que é seu horário de trabalho, a menos que você escolha outro. Os envios são distribuídos uniformemente ao longo desse período para evitar disparos em massa. Uma etapa configurada para ser enviada imediatamente também espera pelo horário de envio: fora desse horário, aparece "Envia às 09:00". Quando um limite é atingido, aparece "Aguardando o limite por hora" ou "Aguardando o limite de amanhã". Nenhum envio é descartado. Cada sequência mostra o próximo envio planejado.
 
 ### Adicionar pessoas com sua chave de API
 
-O Zapier, o Make ou seu próprio script podem adicionar pessoas com uma chave Read & edit. Crie uma em **Configurações**, **Apps**, marque a opção em **Adicionar pessoas com sua chave de API** na sequência e aprove novamente. Depois, envie uma solicitação por pessoa:
+O Zapier, o Make ou seu próprio script podem adicionar pessoas usando uma chave de leitura e edição. Crie uma em **Configurações**, **Apps**, marque a opção em **Adicionar pessoas** com sua chave de API na sequência e aprove novamente. Depois, envie uma solicitação por pessoa:
 
 - `POST` para o endereço `/mcp` da sua Machine, com o cabeçalho `Authorization: Bearer` e sua chave, e `Content-Type: application/json`.
-- O corpo: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company"}}}`
-- `name` e `company` são opcionais. Adicionar a mesma pessoa duas vezes não muda nada.
+- O corpo: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
+- `name`, `company` e `personal_line` são opcionais. Não inclua `personal_line` se as mensagens não usarem esse dado. Se usarem, quem não tiver um valor será ignorado, e a resposta informará o motivo.
+- Se você adicionar alguém duas vezes, nada muda, nem mesmo a mensagem personalizada.
+- Uma chave pode adicionar até 500 pessoas por dia. Quem já estiver na sequência não entra na contagem. Depois desse limite, a resposta informa quando será possível adicionar pessoas novamente.
 
-`list_linkedin_sequences` retorna os nomes das suas sequências. Uma IA conectada no Ask pode usar as mesmas duas ferramentas.
+`list_linkedin_sequences` retorna os nomes das suas sequências e `needs_personal_line` retorna as pessoas de uma sequência cujas mensagens usam esse dado. Uma IA conectada no Ask pode usar as mesmas duas ferramentas.
 
 ## Conectar
 
-1. No painel, abra **Conexões**, depois **Chat**, e escolha LinkedIn.
-2. Escolha **Trabalho** (com a empresa) ou **Pessoal** e pressione **Conectar**.
-3. Pressione **Entrar no LinkedIn** e entre na sua conta no navegador da sua Machine. A conexão será feita automaticamente assim que você entrar.
+1. No painel, abra **Conexões**, depois **Chat** e escolha LinkedIn.
+2. Escolha **Trabalho** (com a empresa) ou **Pessoal**, depois pressione **Conectar**.
+3. Pressione **Entrar no LinkedIn** e entre pelo navegador da sua Machine. A conexão é feita automaticamente depois que você entrar.
 
-Em uma Machine hospedada, você também pode usar a página de configuração em app.themachine.computer/setup: acesse **Mais fontes**, abra LinkedIn, entre na sua conta quando solicitado e pressione **Conectar**. No seu próprio computador, `assistant connect linkedin` faz o mesmo em um terminal.
+Em uma Machine hospedada, você também pode usar a página de configuração em app.themachine.computer/setup: acesse **Mais fontes**, abra LinkedIn e entre quando solicitado. Depois, pressione **Conectar**. No seu próprio computador, `assistant connect linkedin` faz o mesmo pelo terminal.
 
-Uma segunda conta do LinkedIn terá seu próprio navegador. Se o LinkedIn desconectar sua Machine, consulte [Um site desconectou sua Machine](signed-out.md).
+Uma segunda conta do LinkedIn usa um navegador próprio. Se o LinkedIn encerrar a sessão da sua Machine, consulte [Um site desconectou sua Machine](signed-out.md).
 
 ## Se o LinkedIn pedir um código
 
-Na primeira vez que sua Machine entrar na conta, o LinkedIn costuma enviar um código por e-mail. Digite-o na janela de entrada, em **Código**, e pressione **Entrar**. A página fica aberta enquanto você digita.
+O LinkedIn costuma enviar um código por e-mail na primeira vez que sua Machine entra na conta. Digite-o na janela de entrada, em **Código**, e pressione **Entrar**. A página permanece aberta enquanto você digita.
 
-Se o LinkedIn voltar ao início ou nada acontecer por dois minutos, espere um minuto e pressione **Tentar de novo**. Se o LinkedIn mostrar uma verificação de robô, conclua-a no navegador da sua Machine.
+Se o LinkedIn voltar ao início ou nada acontecer por dois minutos, espere um minuto e pressione **Tentar de novo**. Se o LinkedIn mostrar uma verificação para confirmar que você não é um robô, conclua-a no navegador da sua Machine.
 
 ## Remover
 
-- No painel: abra **Conexões**, escolha LinkedIn, pressione **Detalhes** e depois **Desconectar**. A leitura será interrompida. O que já foi importado continua lá.
-- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado da conexão na página de configuração.
+- No painel: abra **Conexões**, selecione LinkedIn, **Detalhes** e depois **Desconectar**. A leitura será interrompida. O conteúdo que já foi importado permanece.
+- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado do LinkedIn na página de configuração.
 
-## Desconectar sua conta do LinkedIn
+## Encerrar a sessão pelo LinkedIn
 
-No LinkedIn, abra Configurações, Acesso e segurança, Onde você está conectado e encerre a sessão do navegador da sua Machine.
+No LinkedIn, abra Settings, Sign in and security, Where you're signed in e encerre a sessão do navegador da sua Machine.
