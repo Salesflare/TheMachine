@@ -204,7 +204,6 @@ class MessageReads(unittest.TestCase):
         self.assertLessEqual(len(reads.encoded(wide)), reads.ANSWER_CHARS)
 
     def test_talk_and_the_bridge_offer_both_reads(self):
-        import ai_access
         import talk_live
         got = self.app.talk_machine_tool('read_around', {'id': 'event:%d' % self.id('w4'), 'before': 1, 'after': 1})
         self.assertEqual([m['id'] for m in got['found']], ['event:%d' % self.id(s) for s in ('w3', 'w4', 'w5')])
@@ -215,7 +214,7 @@ class MessageReads(unittest.TestCase):
         self.assertEqual(self.app.talk_machine_tool('filter_messages', {'words': 'nothing like this'})['found'], [])
         tools = {t['name']: t for t in talk_live.MAIN_TOOLS}
         channels = tools['filter_messages']['parameters']['properties']['channel']['description']
-        for channel in ai_access.CHANNELS:  # the ones filter_messages takes
+        for channel in set(reads.CHANNEL_KINDS.values()):  # the ones filter_messages takes: a connected AI's search has meeting notes too
             self.assertRegex(channels, r'\b' + channel + r'\b')
         self.assertLessEqual({'read_around', 'filter_messages'}, set(talk_live.MACHINE_TOOLS))
         plugin = (Path(__file__).resolve().parent.parent / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')

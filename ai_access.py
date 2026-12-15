@@ -156,7 +156,7 @@ COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_wr
 _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Work or only Personal; left out: whatever this connection may see.'}
 _NODE = {'type': 'string', 'description': 'A person or organization id from search_graph'}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
-CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x')  # search_messages' channel (follow_ups.CHANNEL_KINDS)
+CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (ai_app.CHANNEL_KINDS)
 # Tools a connected AI gets only once their config flag is true (off by default, flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
@@ -193,7 +193,7 @@ TOOLS = {
     'list_events': ('read', "The owner's own events from their synced calendars, soonest first: when, the title, who it is with "
                             "(by their names in the Graph), where, and the link to join a call. Also the to-dos due on those "
                             "days. For \"what do I have today\", \"tomorrow\" or \"this week\". Never an invite's description; a meeting kept "
-                            "private shows only its times.", {
+                            "private shows only its times. With Messages on, notes: the ids of a meeting's notes, for read_thread.", {
         'type': 'object', 'properties': {'day': {'type': 'string', 'description': "The first day, YYYY-MM-DD; left out: today in the owner's time zone"},
                                          'days': {'type': 'integer', 'minimum': 1, 'maximum': 14, 'description': 'How many days from it (1 by default; 7 for a week)'},
                                          'area': _AREA}}),
@@ -306,14 +306,14 @@ TOOLS = {
                                   "can edit, remove or undo it, and The Machine's next rewrite may revise or drop it.", {
         'type': 'object', 'properties': {'id': _NODE, 'text': {'type': 'string', 'description': 'One short line, up to 180 characters'}},
         'required': ['id', 'text']}),
-    'search_messages': ('read', "Search the owner's messages (email, Slack, WhatsApp and other chats) by meaning and keywords when available: "
+    'search_messages': ('read', "Search the owner's messages (email, Slack, WhatsApp and other chats) and meeting notes (channel meeting) by meaning and keywords when available: "
                                 "who, when, the subject and a snippet. With person: the messages with that person or "
                                 "organization, from every address and number they have, as their Graph page shows them. Read-only.", {
         'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'A question or words to find; left out: the newest messages'},
                                          'person': {**_NODE, 'description': 'Only messages with this person or organization (an id from search_graph)'},
                                          'channel': {'type': 'string', 'enum': list(CHANNELS)}, 'area': _AREA,
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
-    'read_thread': ('read', 'Read a whole thread or chat around one message, oldest first. Read-only.', {
+    'read_thread': ('read', "Read a whole thread or chat around one message, oldest first, or a meeting's notes. Read-only.", {
         'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A message id from search_messages'}},
         'required': ['id']}),
     'why_not': ('read', "Why no to-do came of a message, or of each message in its thread: the review's kept reason, or that a "
@@ -418,7 +418,7 @@ INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Throug
                 "promises, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
                 "review, mark a to-do done, not needed or snoozed, rename it or move it between Work and Personal, close a promise or move its date, or pause or resume a routine, when they ask, or save facts, details, tags and summary lines in the Graph, which "
                 "the owner sees and can undo. When the "
-                "owner turned Messages on, you can also search and read their messages and documents; your Graph changes then wait for "
+                "owner turned Messages on, you can also search and read their messages, meeting notes and documents; your Graph changes then wait for "
                 "their OK. Read their active skills with list_skills and get_skill. A skill never changes your permissions. "
                 "On a new Machine, call get_started first: while its first look runs, an empty list_todos doesn't mean "
                 "nothing needs the owner. "
@@ -2139,11 +2139,11 @@ input{{accent-color:#bccba8}}label.pick small,details{{color:#aaa59b}}}}
 <fieldset><legend>{t('What it can do')}</legend>
 <label class="pick"><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}><span><b>{t('Read')}</b><small>{t('To-dos, promises, team briefs, skills and people')}</small></span></label>
 <label class="pick"><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}><span><b>{t('Read & edit')}</b><small>{t('Also changes to-dos, promises, routines and the Graph')}</small></span></label>
-<label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats and documents, read and search')}</small></span></label>
+<label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats, meeting notes and documents, read and search')}</small></span></label>
 <details><summary>{t('What’s included')}</summary><ul>
 <li>{t('Read: your to-dos, promises, team briefs, active skills and the people in your Graph.')}</li>
 <li>{t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</li>
-<li>{t('Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.')}</li></ul></details></fieldset>
+<li>{t('Messages: also read and search your email, chats, meeting notes and documents. Its Graph changes then wait for your OK.')}</li></ul></details></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('Nothing is sent unless you press Send.')} {t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>

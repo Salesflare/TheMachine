@@ -121,13 +121,15 @@ Teammates' Team Graph records never go to an outside AI.
 
 ## Messages
 
-**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
+**Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, your meeting notes, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
 
 For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. It also finds earlier AI results, marked as such.
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
 The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
+
+Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages. A deleted doc, or one no longer shared with you, is gone too.
 
