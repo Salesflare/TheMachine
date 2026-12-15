@@ -56,7 +56,7 @@ What it does:
 
 1. Installs WSL2 if needed (once as Administrator, then a restart) and Ubuntu 24.04 (it asks for a new Linux user name and password), and turns on systemd.
 2. Installs Git, Python, Node.js 24 and Tailscale inside it. Sign Tailscale in to your tailnet when it shows a link.
-3. Gets The Machine and runs `./install.sh`, which continues as below.
+3. Gets The Machine's newest signed release and runs `./install.sh`, which continues as below. Nothing of The Machine runs before the release's signature checks out, against the key inside `install.ps1`.
 4. Starts WSL when you sign in to Windows, so the service keeps running.
 
 Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do. Running the same command again later updates The Machine to the newest signed release; when no release verifies, it stops and changes nothing.
