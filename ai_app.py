@@ -1482,7 +1482,12 @@ class AiApp:
             facts = ai_learnings.neutral(facts)
             if last and dt.datetime.fromisoformat(last).astimezone(tz).date() >= today:
                 changes = None  # a visit earlier today: nothing to say since then
-        line = lambda p, word: mark(ai_learnings.clip(p['what'], 80), 'messages') + f" ({word} {p['due']})"
+
+        def line(p, word):
+            """What, who promised whom (an AI took someone else's for the owner's without it) and the day."""
+            other = mark(ai_learnings.clip(p['who'], 60), 'messages')
+            who = f'the owner and {other}' if p.get('together') else f'the owner promised {other}' if p['direction'] == 'mine' else f'{other} promised the owner'
+            return mark(ai_learnings.clip(p['what'], 80), 'messages') + f" ({who}, {word} {p['due']})"
         late = [p for p in due if p['due'] < today.isoformat()]
         soon = [p for p in due if p['due'] >= today.isoformat()]
         promises = {'overdue': (len(late), [line(p, 'was due') for p in late[:ai_learnings.BRIEF_PROMISES]]),
