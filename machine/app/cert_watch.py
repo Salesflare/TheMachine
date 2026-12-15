@@ -49,7 +49,10 @@ def strangers(found, host, asked):
 
 def look(app, host, issued=issued, notice=passkey_notice.notice):
     """One look: what is there now goes to Settings, Apps (ai_app.ai_reach), and a new one to the owner's devices."""
+    ai_reach.asked_for(app.config, host)  # from here on, also when no answer comes for days
     found = issued(host)
+    if app.ai_mcp_host() != host:
+        return []  # unpaired, or another name, while it was asked
     asked = ai_reach.asked_for(app.config, host)  # after the answer: one asked for meanwhile is in it
     try:
         odd = strangers(found, host, asked)
@@ -59,9 +62,10 @@ def look(app, host, issued=issued, notice=passkey_notice.notice):
     new = list(dict.fromkeys(c['id'] for c in odd if c['id'] not in asked['told']))
     if new:
         LOG.warning('certificates for the address for AIs not asked for here: %d', len(new))
-        notice(app, TAG, i18n.t('Someone could pose as your address for AIs'),
+        went = notice(app, TAG, i18n.t('Someone could pose as your address for AIs'),
                i18n.t('A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset', host))
-        ai_reach.asked_for(app.config, host, told=new)
+        if went:  # else the next look tells it again
+            ai_reach.asked_for(app.config, host, told=new)
     return new
 
 

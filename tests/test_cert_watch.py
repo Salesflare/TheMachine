@@ -33,10 +33,10 @@ class Watch(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
         self.app = types.SimpleNamespace(config={'database': str(self.dir / 'events.sqlite')}, ai_mcp_host=lambda: HOST)
-        self.told = []
+        self.told, self.went = [], ['push']
 
     def look(self, *found):
-        return cert_watch.look(self.app, HOST, lambda host: list(found), lambda app, tag, title, body: self.told.append((tag, body)))
+        return cert_watch.look(self.app, HOST, lambda host: list(found), lambda app, tag, title, body: self.told.append((tag, body)) or self.went)
 
     def test_its_own_are_never_told_also_when_a_try_was_cut_off(self):
         challenges = {}
@@ -79,6 +79,28 @@ class Watch(unittest.TestCase):
         self.assertIsNone(self.app.ai_cert_strangers)
         self.assertEqual(self.look(listed('e' * 64, ['*.mcp.themachine.computer'])), ['e' * 64])  # a wildcard over it
         self.assertEqual(len(self.told), 2)
+
+    def test_one_that_reached_no_device_is_told_again(self):
+        ai_reach.asked_for(self.app.config, HOST)
+        self.went = []
+        self.look(listed())
+        self.went = ['telegram']
+        self.look(listed())
+        self.look(listed())
+        self.assertEqual(len(self.told), 2)
+
+    def test_it_counts_from_the_first_look_also_without_an_answer_and_stops_at_unpair(self):
+        with self.assertRaises(OSError):
+            cert_watch.look(self.app, HOST, mock.Mock(side_effect=OSError))
+        self.assertTrue((self.dir / 'ai-certificates.json').exists())
+        ai_reach.drop(self.app.config)
+
+        def unpaired(host):
+            ai_reach.drop(self.app.config)
+            self.app.ai_mcp_host = lambda: None
+            return [listed()]
+        self.assertEqual(cert_watch.look(self.app, HOST, unpaired, self.fail), [])
+        self.assertFalse((self.dir / 'ai-certificates.json').exists())
 
     def test_what_is_not_about_this_address_or_from_before_is_left_alone(self):
         self.assertEqual(self.look(listed(hours=-1)), [])  # the first look: what there was already
