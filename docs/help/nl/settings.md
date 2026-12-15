@@ -37,7 +37,7 @@ Een tabblad zonder inhoud wordt verborgen.
 
 De versie waarop je Machine draait. Updates worden automatisch geïnstalleerd. Staat er een nieuwere versie klaar op een gehoste Machine? Met **Nu bijwerken** installeer je die meteen. Dat duurt een paar minuten en je gegevens blijven behouden.
 
-Op je eigen computer installeert een nachtelijke taak elke nieuwe ondertekende release op Linux, Windows en macOS. Je krijgt een to-do als een update mislukt of een week achterloopt. Zie [Gebruik The Machine op je eigen computer](self-hosted-setup.md).
+Op je eigen computer installeert een nachtelijke taak elke nieuwe ondertekende release op Linux, Windows en macOS. Je krijgt een to-do als een update mislukt of een week achterloopt. Zie [The Machine op je eigen computer gebruiken](self-hosted-setup.md).
 
 ## Zoeken op betekenis
 
