@@ -227,7 +227,7 @@ def _basis_line(db, basis):
     if quote:
         return i18n.t('Asked in chat: “{}”', quote)
     return {'todo': i18n.t('Approved in the to-do'), 'telegram': i18n.t('Approved in Telegram'), 'voice': i18n.t('Approved by voice'),
-            'chat': i18n.t('Asked in chat'), 'doit': i18n.t('Do it tapped'), 'follow_up': i18n.t('Follow-up, sent by itself'),
+            'card': i18n.t('Sent from the card in ChatGPT'), 'chat': i18n.t('Asked in chat'), 'doit': i18n.t('Do it tapped'), 'follow_up': i18n.t('Follow-up, sent by itself'),
             'self_doc': i18n.t('New private doc, made by itself'), 'self_fix': i18n.t('Small fix, merged by itself'),
             'ahead': i18n.t('Prepared ahead, by itself')}.get(kind) or i18n.t('No approval recorded')
 

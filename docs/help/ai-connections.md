@@ -45,6 +45,8 @@ Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, 
 
 After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
 
+In ChatGPT, a ready email shows in the card with **Send**. It sends only when you press it, with a few seconds to **Undo**. The AI itself can't send. In Claude, **Review and send** opens the draft in The Machine.
+
 This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
 ## What it learns from you

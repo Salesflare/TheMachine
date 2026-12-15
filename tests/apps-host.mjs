@@ -150,5 +150,10 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', undo: true, buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
   // what undo_change answers: the to-do as it was, its buttons back
   const undone = id => { const r = one(id); r.structuredContent.undone = true; return r; };
-  return {list, one, changed, started, undone, root};
+  // ChatGPT's card: the draft's Send token in _meta (ai_apps.SEND_HOSTS), what send_draft answers, and its Undo
+  const sendable = id => { const r = one(id); r._meta['the-machine/app'].todos[id] = {...cards[id], send: {revision: 'r2', label: 'Send reply', token: `s-${id}`}}; return r; };
+  const sending = id => { const r = one(id); r.structuredContent.sending = true; r.structuredContent.undo_seconds = 10;
+    r._meta['the-machine/app'].todos[id] = {...cards[id], buttons: [], undo: true, undo_until: new Date(Date.now() + 10000).toISOString()}; return r; };
+  const unsent = id => { const r = one(id); r.structuredContent.undone = r.structuredContent.unsent = true; return r; };
+  return {list, one, changed, started, undone, sendable, sending, unsent, root};
 }

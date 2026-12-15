@@ -59,7 +59,7 @@ class Apps(Base):
         bearer = tokens['access_token']
         self.assertEqual(self.rpc(bearer, 'initialize', {})['result']['capabilities']['resources'], {'listChanged': False})
         tools = {t['name']: t for t in self.rpc(bearer, 'tools/list')['result']['tools']}
-        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n in ('do_todo', 'undo_change')])  # Do it and Undo come with the apps
+        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n in ('do_todo', 'undo_change')])  # Do it and Undo come with the apps (Send only to ChatGPT)
         uri = ai_apps.built()['todos'][0]
         self.assertRegex(uri, r'^ui://the-machine/todos\.[0-9a-f]{8}\.html$')
         for name in ('list_todos', 'get_todo', 'do_todo'):
@@ -371,7 +371,7 @@ class Card(Apps):
             self.assertTrue(self.pressed(other, 'mark_done', self.work_card, work)[0])
             with patch('ai_access.time.time', return_value=10 ** 11):
                 self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, work)[0])
-        self.assertNotIn('press', json.dumps(self.rpc(bearer, 'tools/list')['result']['tools']))  # never in a schema
+        self.assertNotIn('press', json.dumps([t['inputSchema'] for t in self.rpc(bearer, 'tools/list')['result']['tools']]))  # never in a schema
 
     def test_a_host_that_cant_prove_the_press_gets_a_higher_limit(self):
         self.flag()
@@ -383,6 +383,81 @@ class Card(Apps):
             error, result = self.pressed(bearer, 'snooze_todo', self.work_card, work, option='tomorrow')
         self.assertTrue(error)
         self.assertIn('Open it in The Machine', result['content'][0]['text'])
+
+
+class Send(Apps):
+    """Send in the card (send_draft): ChatGPT only, whose Apps SDK keeps _meta from its model; only on the owner's press
+    on the very draft the card showed (its token, once, minutes old); held for Undo as a yes by voice is."""
+    DRAFT = {'kind': 'email', 'label': 'Send reply', 'to': ['dana@example.com'], 'to_name': 'Dana Reyes', 'from': 'me@example.com',
+             'subject': 'Re: Offsite', 'body': 'Hi Dana, Thursday works. See you then.', 'revision': 'r1'}
+
+    def ready(self, **change):
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({**self.DRAFT, **change}), self.work_card))
+
+    def card(self, bearer):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'get_todo', 'arguments': {'id': self.work_card}})['result']
+        return reply['_meta'][ai_apps.APP_META]['todos'][self.work_card]
+
+    def send(self, bearer, revision='r1', press=None):
+        result = self.rpc(bearer, 'tools/call', {'name': 'send_draft', 'arguments': {'id': self.work_card, 'revision': revision, 'press': press}})
+        return result.get('result') or result
+
+    def jobs(self):
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT status,source,retry_at FROM action_jobs WHERE suggestion_id=?", (self.work_card,))]
+
+    def test_only_chatgpt_lists_it_and_only_for_the_card(self):
+        self.flag()
+        self.ready()
+        claude = self.signed_in('draft')[1]['access_token']
+        self.assertNotIn('send_draft', [t['name'] for t in self.rpc(claude, 'tools/list')['result']['tools']])
+        self.assertNotIn('send', self.card(claude))  # Review and send opens it in The Machine there
+        self.assertIn('error', self.rpc(claude, 'tools/call', {'name': 'send_draft', 'arguments': {'id': self.work_card, 'revision': 'r1'}}))
+        gpt = self.signed_in_as(CHATGPT)
+        tool = next(t for t in self.rpc(gpt, 'tools/list')['result']['tools'] if t['name'] == 'send_draft')
+        self.assertEqual((tool['_meta']['ui']['visibility'], tool['_meta']['openai/visibility']), (['app'], 'private'))
+        self.assertNotIn('press', json.dumps(tool['inputSchema']))
+        self.assertNotIn('send_draft', self.rpc(gpt, 'initialize', {})['result']['instructions'])
+        self.assertEqual(self.jobs(), [])
+
+    def test_the_press_on_this_draft_sends_it_once_with_undo(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        send = self.card(bearer)['send']
+        self.assertEqual((send['revision'], send['label']), ('r1', 'Send reply'))
+        # the model's own call, a made-up token, or another draft's revision: refused, nothing queued
+        for press, revision in ((None, 'r1'), ('1.2.3', 'r1'), (send['token'], 'r2')):
+            out = self.send(bearer, revision, press)
+            self.assertTrue(out['isError'], out)
+        self.assertEqual(self.jobs(), [])
+        send = self.card(bearer)['send']
+        out = self.send(bearer, 'r1', send['token'])
+        self.assertFalse(out['isError'], out)
+        self.assertTrue(out['_meta'][ai_apps.APP_META]['todos'][self.work_card]['undo'])
+        [job] = self.jobs()
+        self.assertEqual((job['status'], job['source']), ('queued', 'ai_card'))
+        self.assertGreater(job['retry_at'], ai_access.stamp())  # held for Undo
+        self.assertTrue(self.send(bearer, 'r1', send['token'])['isError'])  # once
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertTrue(out['unsent'])
+        self.assertEqual(self.jobs()[0]['status'], 'cancelled')
+
+    def test_a_draft_the_card_cant_show_exactly_has_no_send(self):
+        self.flag()
+        bearer = self.signed_in_as(CHATGPT)
+        for change in ({'cc': ['sam@example.com']}, {'attachments': [{'name': 'a.pdf'}]}, {'body': 'x' * 9000}):
+            self.ready(**change)
+            self.assertNotIn('send', self.card(bearer), change)
+        # a token from before the draft changed is no press on the new one
+        self.ready()
+        token = self.card(bearer)['send']['token']
+        self.ready(body='Hi Dana, Friday works better.', revision='r2')
+        self.assertTrue(self.send(bearer, 'r1', token)['isError'])
+        self.assertTrue(self.send(bearer, 'r2', token)['isError'])
+        self.assertEqual(self.jobs(), [])
 
 
 class Buttons(unittest.TestCase):
