@@ -48,7 +48,10 @@ try{
    assert.ok(b.x>=box.x&&b.x+b.width<=box.x+box.width+1,`${width}: the box stays inside the card`);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll`)};
   // Off
-  assert.match(await card.locator('.crm-sync-line').innerText(),/^Update contact details: off\./);
+  const fold=card.locator('#fold-crm-salesforce-work>summary');
+  assert.equal(await fold.innerText(),'Update contact details · off');
+  if(!await card.locator('.crm-sync-line').isVisible())await fold.click();
+  assert.match(await card.locator('.crm-sync-line').innerText(),/^It can keep job titles/);
   await inside();await shot('off');
   // Show what would change
   await card.locator('[data-crm-sync="preview"]').click();
@@ -62,6 +65,7 @@ try{
   await card.locator('[data-crm-sync="off"]').waitFor();
   assert.equal(lastSync().args.do,'on');
   assert.equal(await card.locator('.crm-sync-line').innerText(),'Updates contact details in Salesforce.');
+  assert.equal(await fold.innerText(),'Update contact details · on · 1 not updated');
   const refused=card.locator('.crm-sync-refused');
   assert.equal(await refused.locator('summary').innerText(),'1 contact not updated: Salesforce refused the change');
   await refused.locator('summary').click();

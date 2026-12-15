@@ -26,7 +26,8 @@ const base='http://127.0.0.1:'+server.address().port+'/';
 const errors=[];let browser;
 const shown=page=>page.evaluate(()=>document.querySelector('#toast').classList.contains('show'));
 const center=page=>page.evaluate(()=>{const r=document.querySelector('#toast').getBoundingClientRect();return {x:r.left+r.width*.3,y:r.top+r.height/2,top:r.top,left:r.left}});
-const say=async(page,top=false)=>{await page.evaluate(([id,top])=>{toast('Marked not needed',false,id);const t=document.querySelector('#toast');if(top){t.style.top='70px';t.style.bottom='auto'}},[A,top]);
+const say=async(page,top=false)=>{await page.evaluate(async([id,top])=>{toast('Marked not needed',false,id);await null;  // it has placed itself
+ const t=document.querySelector('#toast');if(top){t.style.top='70px';t.style.bottom='auto'}},[A,top]);
  await page.waitForFunction(()=>{const t=document.querySelector('#toast');return t.classList.contains('show')&&getComputedStyle(t).opacity==='1'})};
 // A drag in steps, by touch (through the browser's touch input, as a phone sends it) or by mouse; held: stop before letting go
 async function drag(page,cdp,from,dx,dy,{held=false,steps=8}={}){

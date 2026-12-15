@@ -348,9 +348,11 @@ try{
   await new Promise(r=>setTimeout(r,800));
   // requiring something asks the admin to confirm first; Cancel leaves it as it was
   const consent=page.locator('#share-consent');
+  // what the window itself says: a message from just before is inside it too, so it isn't behind it
+  const ownText=w=>w.evaluate(d=>{const t=d.querySelector('#toast'),all=d.innerText.trim(),said=t?.innerText.trim();return said&&all.endsWith(said)?all.slice(0,-said.length).trim():all});
   await pane.locator('[data-graph-require="calendar"]').check();
   await consent.waitFor({state:'visible'});
-  assert.match(await consent.innerText(),/^Require everyone's Work calendar\?[\s\S]*As an admin, you confirm Acme has told its people\.\s+Require it\s+Cancel$/);
+  assert.match(await ownText(consent),/^Require everyone's Work calendar\?[\s\S]*As an admin, you confirm Acme has told its people\.\s+Require it\s+Cancel$/);
   await shot(consent,(process.env.SHOTS||'/tmp')+'/shared-require-consent-'+width+'.png');
   await consent.locator('button[value="cancel"]').click();
   await consent.waitFor({state:'hidden'});
@@ -382,7 +384,7 @@ try{
   // turning it on asks the admin to confirm what goes and that the people were told
   await pane.locator('[data-graph-switch]').click();
   await consent.waitFor({state:'visible'});
-  assert.match(await consent.innerText(),/^Share the Graph in Acme\?[\s\S]*client email threads, with attachments[\s\S]*As an admin, you confirm Acme may share this Work mail and has told its people\.[\s\S]*Turn on\s+Cancel$/);
+  assert.match(await ownText(consent),/^Share the Graph in Acme\?[\s\S]*client email threads, with attachments[\s\S]*As an admin, you confirm Acme may share this Work mail and has told its people\.[\s\S]*Turn on\s+Cancel$/);
   await shot(consent,(process.env.SHOTS||'/tmp')+'/shared-switch-consent-'+width+'.png');
   await consent.locator('#share-consent-ok').click();
   await page.locator('#toast',{hasText:'Sharing is on for everyone.'}).waitFor();

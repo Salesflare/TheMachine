@@ -1,9 +1,10 @@
 """LinkedIn sequences on the LinkedIn connection (linkedin_sequences.py): the list with the account-wide limits, a
 sequence's editor (steps, limits, send hours, who may add people), Approve, Pause, Resume, Stop and Delete, and its
-people (add a pasted list or a CSV file, stop or remove someone). A mixin of assistant.App (APP_MIXINS). Each action is
+people (add a pasted list or a CSV file, write someone's personal line, stop or remove someone). A mixin of assistant.App (APP_MIXINS). Each action is
 the owner's own, on the dashboard, never an agent's or a connected AI's call. Only while the config flag
 "linkedin_sequences" is on; with it off the LinkedIn welcome's own card stays (machine/app/linkedin_welcome.py)."""
 import ai_access
+import i18n
 import linkedin_sequences as seq
 
 from machine.owner_error import OwnerError
@@ -26,6 +27,13 @@ class LinkedInSequencesApp:
         now = ai_access.stamp()
         return {**seq.overview(db, [(r['id'], r['name']) for r in rows], li['id'] if li else None),
                 'has_key': any(r['kind'] == 'key' and r['expires_at'] > now for r in rows), 'connected': bool(li)}
+
+    def _linkedin_person(self, db, sid, slug, name, company, line):
+        """One row of the owner's list into a sequence; a line that can't go out refuses the list, saying whose."""
+        try:
+            return seq.add(db, sid, name, slug, 'owner', company=company, line=line)
+        except OwnerError as error:
+            raise OwnerError(i18n.t('{}: {}', name or slug, error), field='text') from None
 
     def linkedin_sequences_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
@@ -72,13 +80,17 @@ class LinkedInSequencesApp:
                     found = seq.parse_people(args.get('text'))
                     if not found:
                         raise OwnerError('Paste LinkedIn profile links, one per line.')
-                    added = sum(seq.add(db, sid, n, slug, 'owner', company=c) == 'added' for slug, n, c in found[:500])
-                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db)), 'added': added, 'given': len(found)}
+                    got = [self._linkedin_person(db, sid, *p) for p in found[:500]]
+                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db)), 'added': got.count('added'),
+                            'no_line': got.count('no-line'), 'given': len(found)}
                 elif name == 'linkedin_sequence_person':
                     person, do = args.get('person'), args.get('do')
-                    if not isinstance(person, int) or do not in ('stop', 'remove'):
-                        raise OwnerError('Say stop or remove')
-                    (seq.stop_person if do == 'stop' else seq.remove_person)(db, sid, person)
+                    if not isinstance(person, int) or do not in ('stop', 'remove', 'line'):
+                        raise OwnerError('Say stop, remove or line')
+                    if do == 'line':
+                        seq.set_line(db, sid, person, args.get('line'))
+                    else:
+                        (seq.stop_person if do == 'stop' else seq.remove_person)(db, sid, person)
                 return seq.detail(db, sid, self.linkedin_sequences_connections(db))
         except ValueError as error:
-            raise OwnerError(str(error)) from None
+            raise OwnerError(str(error), field=getattr(error, 'field', None)) from None

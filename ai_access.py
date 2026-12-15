@@ -60,6 +60,8 @@ CLIENT_UNUSED_HOURS = 24       # a registration nobody connected with goes after
 REGISTRATIONS_PER_HOUR = 30
 CALLS_PER_MINUTE = 120         # per connection
 CREATES_PER_DAY = 20           # new to-dos (with or without a draft) per connection
+PEOPLE_PER_DAY = 500           # people a connection adds to LinkedIn sequences and the welcome: the sends have their own, lower limits
+PEOPLE_TOOLS = ('start_linkedin_welcome', 'add_to_linkedin_sequence')
 AGAIN_MINUTES = 10             # the same add again within this is a retry: its first result, nothing new
 WRITES_PER_DAY = 50            # Graph changes (facts, details, fields, tags, summary lines) per connection
 DONES_PER_DAY = 20             # to-dos marked done (mark_done) per connection
@@ -355,15 +357,20 @@ TOOLS = {
                                          'linkedin_url': {'type': 'string', 'description': 'Their profile link, linkedin.com/in/...'}},
         'required': ['name', 'linkedin_url']}),
     'list_linkedin_sequences': ('read', "The owner's LinkedIn sequences: each one's name, whether it runs, how many people are in "
-                                        'it, waiting, done or stopped, and whether this connection may add people. Read-only.',
+                                        'it, waiting, done or stopped, whether this connection may add people, and needs_personal_line '
+                                        'when its texts need a line about each person. Read-only.',
                                 {'type': 'object', 'properties': {}}),
     'add_to_linkedin_sequence': ('draft', "Add one person to one of the owner's LinkedIn sequences, by its name: it then sends "
                                           'the steps the owner approved, within its limits and send hours. Only to a sequence '
-                                          'that lets this connection add people, and only while it is on. Once per person.', {
+                                          'that lets this connection add people, and only while it is on. Once per person. A sequence '
+                                          'with needs_personal_line sends a line about this person, as you give it and without '
+                                          'another approval: without one they are skipped.', {
         'type': 'object', 'properties': {'sequence': {'type': 'string', 'description': 'The sequence name, as list_linkedin_sequences gives it'},
                                          'linkedin_url': {'type': 'string', 'description': 'Their profile link, linkedin.com/in/...'},
                                          'name': {'type': 'string', 'description': "The person's full name, as on their LinkedIn profile"},
-                                         'company': {'type': 'string', 'description': 'Where they work, for {company} in the texts'}},
+                                         'company': {'type': 'string', 'description': 'Where they work, for {company} in the texts'},
+                                         'personal_line': {'type': 'string', 'description': 'One line of plain text about this person, at most 300 '
+                                                           'characters and without links, for {personal_line} in the texts. Shorter when it goes in an invite note'}},
         'required': ['sequence', 'linkedin_url']}),
 }
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
@@ -1532,6 +1539,17 @@ def created_today(db, connection_id, tools=('create_todo', 'create_draft')):
                       (connection_id, *tools, since)).fetchone()[0]
 
 
+def people_free_at(db, connection_id):
+    """When this connection may add people to LinkedIn again (the owner's local time), or None while it may now."""
+    since = stamp(_now() - dt.timedelta(days=1))
+    r = db.execute(f"SELECT at FROM ai_activity WHERE connection_id=? AND tool IN ({','.join('?' * len(PEOPLE_TOOLS))}) AND outcome='ok' AND at>? "
+                   'ORDER BY at DESC LIMIT 1 OFFSET ?', (connection_id, *PEOPLE_TOOLS, since, PEOPLE_PER_DAY - 1)).fetchone()
+    if not r:
+        return None
+    free = dt.datetime.fromisoformat(r[0]) + dt.timedelta(days=1, minutes=1)  # a minute on: said to the minute, rounded down
+    return free.astimezone(timeutil.local_tz()).isoformat(timespec='minutes')
+
+
 def args_key(args):
     return digest(json.dumps(args, sort_keys=True))
 
@@ -1710,7 +1728,7 @@ def _resources(ident, connection, why, method, params, limiter, resources):
     return _ok(ident, {'contents': contents})
 
 
-def refusal(why, level=None):
+def refusal(why, again=None):
     """What a refused call says, to the AI (and so to the owner through it): what is wrong and who changes it where."""
     where = 'The owner can change this in The Machine: Settings, Apps, Connected AIs.'
     if why == 'off':
@@ -1732,7 +1750,8 @@ def refusal(why, level=None):
     if why == 'messages':
         return 'This connection cannot read messages: Messages is off. ' + where
     if why == 'welcomes':
-        return f'This connection added {CREATES_PER_DAY} people to LinkedIn welcomes or sequences in the last day, the most it can. Try again tomorrow.'
+        return f'This connection added {PEOPLE_PER_DAY} people to LinkedIn welcomes or sequences in the last day, the most it can.' + (
+            f' Adding works again from {again}.' if again else ' Try again tomorrow.')
     return where
 
 
@@ -1904,10 +1923,10 @@ def _tool_error(ident, message):
     return _ok(ident, {'content': [{'type': 'text', 'text': message}], 'isError': True})
 
 
-def _refuse(db_open, ident, cid, name, why, *, prompt=False, record=True):
+def _refuse(db_open, ident, cid, name, why, *, prompt=False, record=True, again=None):
     if record:
         _activity(db_open, cid, name, 'refused', i18n.t(REFUSED[why]), touch=False)
-    return _error(ident, -32000, refusal(why)) if prompt else _tool_error(ident, refusal(why))
+    return _error(ident, -32000, refusal(why)) if prompt else _tool_error(ident, refusal(why, again=again))
 
 
 def _admit(db_open, ident, cid, name, why, limiter, *, prompt=False):
@@ -1979,7 +1998,7 @@ ERROR_CHARS = 1000  # of a call's error, to the AI; its line in Activity keeps 2
 
 def _call(db_open, ident, connection, name, args, answer, resources=()):
     """One admitted tools/call whose arguments fit, its reply out."""
-    again, refused, key = None, None, args_key(args) if name in ADDS else None
+    again, refused, free, key = None, None, None, args_key(args) if name in ADDS else None
     if TOOLS[name][0] == 'draft':
         with db_open() as db:
             again = added_before(db, connection['id'], name, key) if key else None
@@ -1988,18 +2007,21 @@ def _call(db_open, ident, connection, name, args, answer, resources=()):
             elif name in OWNER_CHANGES:  # each its own count, so a day of snoozes leaves Mark done as it was
                 over = created_today(db, connection['id'], (name,)) >= DONES_PER_DAY
                 refused = ('dones' if name == 'mark_done' else 'todo_changes') if over else None
-            elif name in ('start_linkedin_welcome', 'add_to_linkedin_sequence'):  # the people it starts, at most as many as new to-dos
-                refused = 'welcomes' if created_today(db, connection['id'], ('start_linkedin_welcome', 'add_to_linkedin_sequence')) >= CREATES_PER_DAY else None
+            elif name in PEOPLE_TOOLS:  # a count of their own: a list of people is no list of to-dos
+                free = people_free_at(db, connection['id'])
+                refused = 'welcomes' if free else None
             elif not again and created_today(db, connection['id']) >= CREATES_PER_DAY:
                 refused = 'creates'
     if refused:
-        return _refuse(db_open, ident, connection['id'], name, refused)
+        return _refuse(db_open, ident, connection['id'], name, refused, again=free)
     write_id, said, logged = None, None, False
     try:
         result, summary, *more = answer(connection, name, args, again['todo_id']) if again else answer(connection, name, args)
         write_id = more[0] if more else None
         logged = more[1:] == [LOGGED]  # its line went in with what it did (mark_done: ai_app.ai_done_line)
         outcome, summary = ('again', again['detail']) if again else ('ok', summary)
+        if name in PEOPLE_TOOLS and result.get('already'):  # in it before: nobody was added, so it takes none of the day's
+            outcome = 'again'
     except Refused as error:  # outside its area: refused, in the owner's words in the log, the AI told only what it may know
         result, summary, said, outcome = None, str(error)[:200], error.said, 'refused'
     except ValueError as error:

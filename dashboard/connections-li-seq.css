@@ -1,7 +1,6 @@
 /*@lazy*/
-.lsq-card{margin:10px 0 0;display:grid;gap:8px}
-.lsq-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lsq-head .head-link,.lsq-limits .head-link{margin:0;min-height:32px;padding:0 12px;font:inherit;font-size:.82rem;background:none;cursor:pointer}
+.lsq-card{display:grid;gap:8px}
+:is(.lsq-new,.lsq-limits) .head-link{margin:0;min-height:32px;padding:0 12px;font:inherit;font-size:.82rem;background:none;cursor:pointer}
 .lsq-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 :is(.lsq-row,.lsq-person){display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);min-width:0}
 .lsq-name{display:grid;gap:2px;min-width:0;flex:1 1 220px}
@@ -9,33 +8,7 @@
 .lsq-name small:empty{display:none}
 :is(.lsq-row,.lsq-person) .sf-actions{margin:0;align-items:center}
 :is(.lsq-row,.lsq-person) .head-link{margin:0;align-self:center}
-.lsq-limits{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#lsq-dialog{width:min(640px,calc(100vw - 24px))}
-#lsq-dialog .snooze-heading button{display:grid;place-items:center;width:34px;height:34px;padding:0}
-#lsq-dialog svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lsq-form{display:grid;gap:var(--sp-3);align-content:start}
-.lsq-form :is(p,h3,.actions,input,select,textarea,fieldset){margin:0}
-.lsq-form h3{margin-top:var(--sp-2);font-size:var(--fs-sm)}
-.lsq-form :is(input:not([type=checkbox]):not([type=file]),select,textarea){width:100%;min-width:0;box-sizing:border-box}
-.lsq-form textarea{height:auto;min-height:5.2em;max-height:16em;field-sizing:content;line-height:1.45;resize:vertical}
-.lsq-form small{font-size:var(--fs-xs)}
-.lsq-form :is(.actions,.lsq-add){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.lsq-form :is(.actions,.lsq-add) button{min-height:40px;padding:6px 14px;font-size:inherit}
-.lsq-field{display:grid;gap:6px;min-width:0}
-.lsq-field>span{font-size:var(--fs-sm)}
-.lsq-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3)}
-.lsq-step{display:grid;gap:var(--sp-2);padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);min-width:0}
-#lsq-steps{display:grid;gap:var(--sp-2)}
-.lsq-step-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--fs-sm)}
-.lsq-step-head>span{display:flex;gap:4px}
-.lsq-tool{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px}
-.lsq-timing{display:grid;grid-template-columns:auto 72px minmax(0,1fr) minmax(0,1.6fr);align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
-.lsq-days,.lsq-keys{display:flex;flex-wrap:wrap;gap:6px}
-:is(.lsq-day,.lsq-check){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-sm);cursor:pointer}
-:is(.lsq-day,.lsq-check):has(input:checked){border-color:var(--text);background:var(--sunken)}
-.lsq-file{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:inherit}
-#lsq-dialog :is(.lsq-day,.lsq-check) input{display:block;width:14px;height:14px;margin:0;padding:0}
-.lsq-file input{position:absolute;width:1px;height:1px;opacity:0}
-.lsq-file:focus-within{outline:2px solid var(--mint);outline-offset:2px}
-@media(max-width:560px){.lsq-person .sf-actions{flex-basis:100%}.lsq-step .lsq-pair{grid-template-columns:max-content minmax(0,1fr)}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
+.lsq-list>:first-child{border-top:0}
+.lsq-name>span{font-size:.88rem;color:var(--text)}
+.conn-more .lsq-limits{margin:0;display:flex;align-items:center;gap:12px}.lsq-limits small{flex:1}
 /*@eager*/

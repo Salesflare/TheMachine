@@ -76,7 +76,7 @@ $('#quality').addEventListener('click',async e=>{const o=e.target.closest('[data
  try{const r=await mwPost(id,on?'':b.dataset.mwLabel);if(mwDone(r))return;
   if(r.card&&!r.card.existing){toast(t('Added to your to-dos.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));
    u.onclick=async()=>{u.disabled=true;tt.classList.remove('show');try{mwDone(await mwPost(id,''))}catch(err){errCaught(err);toast(err.message,true)}};
-   tt.append(' ',u);clearTimeout(toastTimer);toastTimer=setTimeout(()=>tt.classList.remove('show'),15000);refresh()}}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+   tt.append(' ',u);toastFor(15000);refresh()}}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 // Long history lists show the latest few; Show more adds ten at a time and survives the refresh.
 const notesN=n=>`${n} note${n===1?'':'s'}`;
 // Open one learning on What I've learned (from a card's chat): its block unfolded, the row in view and lit; with edit, its editor open.

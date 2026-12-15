@@ -128,7 +128,7 @@ const setupSet=on=>{setupOn=on;self.setupSettings?.(on)};
 const setupPost=(action,step)=>connectPost(action,{step});
 // After a ×: Undo in the toast for a while (the same as other dismissals), and where to find it again once the card is closed
 function setupUndoToast(step){if(step==='card')toastSettings('Hidden. {} can show it again.','settings-setup');else toast('Hidden.');
- $('#toast').append(htmlNodes(html` <button type="button" data-setup-undo="${step}">Undo</button>`));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),10000)}
+ $('#toast').append(htmlNodes(html` <button type="button" data-setup-undo="${step}">Undo</button>`));toastFor(10000)}
 async function setupDismiss(step){const s=state.setup_card;if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),step])];setupRender();setupUndoToast(step);
  if(s.demo)return;
  try{const r=await setupPost('setup_dismiss',step);if(r?.setup_card)state.setup_card=r.setup_card}catch(e){errCaught(e);toast(e.message,true)}setupRender()}

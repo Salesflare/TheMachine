@@ -11,6 +11,6 @@ function fbOthers(s,f,main){const left=f.others-f.others_shown.length,names=f.ot
  ${fbActs(fbpBtn(s,'add',t(['Add {} as a personal contact','Add {} as personal contacts'],fbN(f.others)),main))}${fbFine(t('With their birthday. Reminders only come for people you write to.'))}`}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fbp]');if(!b)return;e.preventDefault();b.disabled=true;
  try{const r=await connectPost('birthdays_facebook',{suggestion_id:b.dataset.fbId,step:b.dataset.fbp});
-  if(r?.added!=null){toast(fbAdded(r.added));if(r.added)$('#toast').append(' ',make('button',{type:'button','data-fbp':'undo_add','data-fb-id':b.dataset.fbId},t('Undo')));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}else toast(t('Undone.'));
+  if(r?.added!=null){toast(fbAdded(r.added));if(r.added)$('#toast').append(' ',make('button',{type:'button','data-fbp':'undo_add','data-fb-id':b.dataset.fbId},t('Undo')));toastFor(15000)}else toast(t('Undone.'));
   await refresh()}
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});

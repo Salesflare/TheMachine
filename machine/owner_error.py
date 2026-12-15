@@ -11,4 +11,8 @@ LAYER = 0  # OwnerError: a message for the owner, not a bug (a leaf)
 
 
 class OwnerError(ValueError):
-    """A message for the owner, such as "Handing off to Claude Code or Codex is off on this Machine"."""
+    """A message for the owner, such as "Handing off to Claude Code or Codex is off on this Machine". field: the field of
+    the form it is about, for the dashboard to show it there (machine/web/handler.py sends it along)."""
+    def __init__(self, *args, field=None):
+        super().__init__(*args)
+        self.field = field

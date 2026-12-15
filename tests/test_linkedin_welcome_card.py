@@ -1,9 +1,10 @@
 """The LinkedIn welcome's way in and its card (docs/help/linkedin.md, docs/ai-connections.md): the connected AIs' tool
 start_linkedin_welcome, behind the linkedin_welcome flag, refused but from the connection the owner picked while the
-sequence runs as approved, once per profile, at most CREATES_PER_DAY a day; the owner's own card actions (save,
+sequence runs as approved, once per profile, at most PEOPLE_PER_DAY a day, a count of its own; the owner's own card actions (save,
 approve exactly what was seen, pause, resume, stop), each a standing grant in grant_history with the texts' hash; a
 sent step as a line on the person's page; a restore pauses it. Fake data only: nothing reaches LinkedIn."""
 import json
+from unittest.mock import patch
 
 import ai_access
 import grant_history
@@ -79,16 +80,25 @@ class Card(Base):
         with self.db() as db:
             rows = db.execute('SELECT slug,name,source,step,state FROM linkedin_welcome_people').fetchall()
         self.assertEqual([tuple(r) for r in rows], [('sam-rivera-123', 'Sam Rivera', self.cid, 'invite', 'waiting')])
-        self.assertEqual([r['outcome'] for r in self.activity() if r['tool'] == 'start_linkedin_welcome'], ['ok', 'ok', 'error'])
+        self.assertEqual([r['outcome'] for r in self.activity() if r['tool'] == 'start_linkedin_welcome'], ['ok', 'again', 'error'])
 
-    def test_a_day_holds_at_most_creates_per_day(self):
+    def test_a_day_holds_at_most_people_per_day_and_says_when_it_works_again(self):
         self.turn_on()
-        with self.db() as db:
-            for n in range(ai_access.CREATES_PER_DAY):
-                ai_access.log(db, self.cid, 'start_linkedin_welcome', 'ok', f'Started for person {n}')
-        error, said = self.start(self.bearer, 'Sam Rivera', URL)
-        self.assertTrue(error)
-        self.assertIn('in the last day', said)
+        self.assertEqual(ai_access.PEOPLE_PER_DAY, 500)
+        with self.db() as db, patch.object(ai_access, 'PEOPLE_PER_DAY', 30):
+            for n in range(29):  # more than the to-dos a day, which don't count here
+                ai_access.log(db, self.cid, ai_access.PEOPLE_TOOLS[n % 2], 'ok', f'Started for person {n}')
+            self.assertIsNone(ai_access.people_free_at(db, self.cid))
+        with patch.object(ai_access, 'PEOPLE_PER_DAY', 29):
+            error, said = self.start(self.bearer, 'Sam Rivera', URL)
+            self.assertTrue(error)
+            self.assertRegex(said, r'added 29 people .* Adding works again from \d{4}-\d\d-\d\dT\d\d:\d\d')
+        self.assertFalse(self.start(self.bearer, 'Sam Rivera', URL)[0])
+        with patch.object(ai_access, 'PEOPLE_PER_DAY', 31):  # 30 so far: asking again for someone in it takes no place
+            for _ in range(3):
+                self.assertFalse(self.start(self.bearer, 'Sam Rivera', URL)[0])
+            self.assertTrue(self.start(self.bearer, 'Kim Lee', URL.replace('sam-rivera', 'kim-lee'))[1]['started'])
+            self.assertIn('Adding works again from', self.start(self.bearer, 'Robin Field', URL.replace('sam-rivera', 'robin-field'))[1])
 
     def test_approve_is_for_what_the_owner_saw_and_each_change_is_a_grant(self):
         view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid)
@@ -111,6 +121,12 @@ class Card(Base):
         with self.assertRaises(OwnerError) as said:
             self.act('linkedin_welcome_approve', revision=view['revision'])
         self.assertIn('{first_name}', str(said.exception))
+
+    def test_this_card_takes_no_personal_line(self):
+        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'dm1': 'Hi. {personal_line}'}, cap=20, adds=self.cid)
+        with self.assertRaises(OwnerError) as said:
+            self.act('linkedin_welcome_approve', revision=view['revision'])
+        self.assertIn('Use only {first_name}', str(said.exception))
 
     def test_pause_resume_and_stop(self):
         self.turn_on()
