@@ -291,7 +291,7 @@
     if (!open) return $('panel').classList.remove('crowded');
     const items = [...(machine ? ['dashboard'] : []), ...(connected && rec.can && !rec.on ? ['record'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
     const names = {dashboard: t.dashboard, record: t.recordStart, hide: t.hide, show: t.show, settings: t.settings + '…', signout: t.signOut, quit: t.quit};
-    const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, new URL(machine).host)})] : [];
+    const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, machine.startsWith('http://127.0.0.1:') ? t.onThisComputer : new URL(machine).host)})] : [];
     $('menu').replaceChildren(...where, ...items.map(id => el('li', {}, el('button', {type: 'button', className: 'name', id: 'menu-' + id, textContent: names[id], onclick: () => (id === 'dashboard' ? native.openDashboard().catch(fail) : id === 'record' ? recordStart() : native.menuItem(id))}))));
     if (machine) $('menu-dashboard').parentElement.after(el('li', {id: 'menu-speak', role: 'radiogroup', ariaLabel: t.speak, title: t.speakHint}, el('span', {className: 'where', textContent: t.speak}),
       ...Object.entries(t.speaks).filter(([when]) => when !== 'calm' || !mac).map(([when, name]) => el('button', {type: 'button', className: 'name', id: 'speak-' + when, role: 'radio', onclick: () => setSpeaks(when)}, name, icon('done')))));

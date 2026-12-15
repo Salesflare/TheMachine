@@ -97,6 +97,11 @@ The robot stands in the bottom right corner, and the first time the window opens
   nothing came back after 20 seconds, it says so: **Try again**.
 - **Self-hosted?** takes your Machine's own address. Like the dashboard, it only works where you are its owner: a computer
   on your Tailscale network.
+- **On the same computer as your Machine** (Linux and macOS, not the Mac App Store's build) nobody signs in: at its first
+  start the app asks the Machine's own command for a link that works once (`assistant open --link`, as `assistant open`
+  does for a browser) and gets a session at `http://127.0.0.1:<port>`, without Tailscale. It runs only
+  `~/.local/bin/assistant`, as you. A session that ended is renewed the same way. After **Sign out** it no longer does
+  this by itself: type `localhost` as the address to come back. Not tested on macOS yet.
 
 The box greets you by the first name your Machine knows, by this computer's clock, and says so when nothing needs you; or
 that you aren't signed in, or that your Machine doesn't answer (only after three tries in a row, a few seconds apart, and
@@ -430,7 +435,7 @@ Tauri 2: a small Rust program and the system's own web view. Three parts, each r
 | Obsidian | `src/vault.rs` | Which vault, and what of it the Machine has. Only reads it. |
 | A to-do in the box | `src/card.rs` | Which page it may be, and where its links go. |
 | Pages | `ui/` | What is in them. `robot.js` only clicks and drags; `box.js` asks `native.js` for everything. |
-| The Machine | `src/machine.rs`, `src/signin.rs`, `src/address.rs`, `src/saved.rs` | The same requests and address rules as the phone app (`mobile/`). |
+| The Machine | `src/machine.rs`, `src/signin.rs`, `src/address.rs`, `src/here.rs`, `src/saved.rs` | The same requests and address rules as the phone app (`mobile/`). |
 | A screenshot | `src/snip.rs` | The system's own tool. |
 | The dot | `src/seen.rs` | What was there when the person last looked. |
 | Speaking up | `src/speak.rs`, `ui/bubble.js` | What waits to be said, and whether the system says not to disturb. |

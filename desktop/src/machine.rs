@@ -107,6 +107,20 @@ pub struct Waiting {
 
 /// The account names the computer by its system (Account, Security), and the Mac App Store's build as the store's app,
 /// which it shows nothing to buy.
+/// A Machine on this same computer (here.rs): its link's secret for a session at its own address.
+pub fn enter(port: u16, secret: &str) -> Result<Machine, String> {
+    let origin = format!("http://127.0.0.1:{port}");
+    let answer = agent(20).post(format!("{origin}/open")).header("Origin", origin.as_str())
+        .send_json(json!({"secret": secret})).map_err(|_| UNREACHABLE)?;
+    let cookie = answer.headers().get_all("set-cookie").iter()
+        .filter_map(|c| c.to_str().ok()?.split(';').next().map(str::trim).map(String::from))
+        .find(|c| c.strip_prefix("tm_local=").is_some_and(|v| !v.is_empty()));
+    match (answer.status().as_u16(), cookie) {
+        (200, Some(cookie)) => Ok(Machine { url: format!("{origin}/"), cookie: Some(cookie) }),
+        _ => Err(crate::here::NOT_HERE.into()),
+    }
+}
+
 pub fn user_agent() -> String {
     let store = if cfg!(feature = "store") { " store" } else { "" };
     format!("TheMachineDesktop/{} ({}){store}", crate::version(), std::env::consts::OS)
@@ -595,6 +609,18 @@ mod tests {
 
     const SENT: &str = "302 Found\r\nLocation: https://app.themachine.computer/open";
     const MANIFEST: &str = r#"{"name":"The Machine","start_url":"/","icons":[]}"#;
+
+    #[test]
+    fn a_session_on_this_computer() {
+        let port = |m: &Machine| Url::parse(&m.url).unwrap().port().unwrap();
+        let there = answers(&[("/open", "200 OK\r\nSet-Cookie: tm_local=made-up; Path=/; Max-Age=9; HttpOnly; SameSite=Strict", "{}")]);
+        let got = enter(port(&there), "s").unwrap();
+        assert_eq!((got.url.as_str(), got.cookie.as_deref()), (there.url.as_str(), Some("tm_local=made-up")));
+        let refuses = answers(&[("/open", "403 Forbidden", r#"{"error":"Unauthorized"}"#)]);
+        assert_eq!(enter(port(&refuses), "s").err().as_deref(), Some("nothere"));
+        let another = answers(&[("/open", "200 OK\r\nSet-Cookie: other=1; Path=/", "{}")]);
+        assert_eq!(enter(port(&another), "s").err().as_deref(), Some("nothere"));
+    }
 
     #[test]
     fn asked_of_an_address() {

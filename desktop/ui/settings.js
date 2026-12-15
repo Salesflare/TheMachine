@@ -29,7 +29,7 @@
     $('update').textContent = s.update ? t.setUpdate : t.setGet;
     $('update').hidden = !s.update && !out;
     $('account').hidden = !s.machine;
-    if (s.machine) $('where').textContent = t.signedIn.replace('{}', () => new URL(s.machine).host);
+    if (s.machine) $('where').textContent = t.signedIn.replace('{}', () => s.machine.startsWith('http://127.0.0.1:') ? t.onThisComputer : new URL(s.machine).host);
   }
   async function set(id, on) {
     $('error').textContent = '';

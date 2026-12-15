@@ -32,6 +32,7 @@ mod files;
 mod front;
 mod given;
 mod hangs;
+mod here;
 mod imessage;
 #[cfg(not(target_os = "macos"))]
 mod keys;
@@ -244,6 +245,10 @@ fn look(app: &AppHandle) -> Result<(), String> {
     let since = std::time::Instant::now();
     trace!("look: asks the Machine");
     let found = ask_status(app, &shared, &machine);
+    let (machine, found) = match found {
+        Err(error) if error == "notowner" && here::is(&machine.url) && shared.missed.load(Ordering::Relaxed) == 0 => here_again(app, &shared, machine, error),
+        found => (machine, found),
+    };
     trace!("look: answered after {} ms, {}", since.elapsed().as_millis(), found.as_ref().err().map_or("ok", |e| e.as_str()));
     if shared.machine().is_none_or(|m| m.url != machine.url) {
         return Ok(()); // signed out meanwhile
@@ -588,6 +593,7 @@ fn chosen(app: &AppHandle, id: &str) {
             {
                 let mut saved = shared.saved.lock().unwrap();
                 (saved.machine, saved.cookie, saved.seen) = (None, None, None);
+                saved.signed_out = true;
             }
             shared.save();
             exit::again();
@@ -766,6 +772,7 @@ fn signed_in(app: &AppHandle, machine: Machine) -> Result<(), String> {
     {
         let mut saved = shared.saved.lock().unwrap();
         (saved.machine, saved.cookie, saved.seen) = (Some(machine.url), machine.cookie, None);
+        saved.signed_out = false;
     }
     shared.save();
     exit::again();
@@ -782,8 +789,43 @@ fn signed_in(app: &AppHandle, machine: Machine) -> Result<(), String> {
 /// A self-hosted Machine's own address.
 #[tauri::command]
 async fn connect(app: AppHandle, address: String) -> Result<(), String> {
+    if here::typed(&address) {
+        return away(move || signed_in(&app, here::enter()?)).await;
+    }
     let url = address::parse(&address).ok_or("address")?;
     away(move || signed_in(&app, Machine { url, cookie: None })).await
+}
+
+/// Nobody is signed in and nobody signed out: a Machine on this same computer is signed in to by itself (here.rs).
+fn here_at_start(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    if shared.machine().is_some() || shared.saved.lock().unwrap().signed_out {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Ok(machine) = here::enter() else { return };
+        if app.state::<Shared>().machine().is_none() && signed_in(&app, machine).is_ok() {
+            let _ = app.emit_to("box", "signin", None::<String>);
+            let _ = app.emit_to(dash::LABEL, "signin", None::<String>);
+            later(&app, says_so);
+        }
+    });
+}
+
+/// A Machine on this computer no longer takes the app's session (30 days without it, or `assistant open --sign-out`):
+/// a new one, once, and the look again. Being this person on this computer is what lets it in.
+fn here_again(app: &AppHandle, shared: &Shared, machine: Machine, error: String) -> (Machine, Result<(Value, Value), String>) {
+    match here::enter() {
+        Ok(new) if new.url == machine.url => {
+            shared.saved.lock().unwrap().cookie = new.cookie.clone();
+            shared.save();
+            later(app, dash::signed_in);
+            let found = ask_status(app, shared, &new);
+            (new, found)
+        }
+        _ => (machine, Err(error)),
+    }
 }
 
 /// The account's sign-in, in the person's browser. The scheme it may come back on is registered only while it runs.
@@ -1193,7 +1235,8 @@ fn debug(app: &AppHandle) {
 fn way_out(app: &AppHandle) {
     let (asks, told) = (app.clone(), app.clone());
     let on = !app.state::<Shared>().saved.lock().unwrap().no_exit;
-    exit::start(on, move || asks.state::<Shared>().machine(), move || {
+    // Not for a Machine on this same computer (here.rs): its browser is here already
+    exit::start(on, move || asks.state::<Shared>().machine().filter(|m| !here::is(&m.url)), move || {
         let shared = told.state::<Shared>();
         let url = shared.machine().map(|m| m.url).filter(|_| exit::offered());
         let kept = url.is_some_and(|url| {
@@ -1468,6 +1511,7 @@ fn main() {
             } else if app.state::<Shared>().machine().is_none() {
                 open(app.handle()); // it says what it is, and signs in
             }
+            here_at_start(app.handle());
             watch(app.handle().clone());
             way_out(app.handle());
             #[cfg(not(feature = "store"))]

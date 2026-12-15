@@ -49,6 +49,23 @@ class Local(Dashboard):
         self.assertEqual(status, 200)
         return headers['Set-Cookie'].split(';')[0]
 
+    def test_the_desktop_app_on_this_computer_is_let_in_the_same_way(self):
+        # desktop/src/here.rs: no browser, so no Sec-Fetch-Site; the link's secret, then its session on every request
+        app = {'User_Agent': 'TheMachineDesktop/1.0 (linux)'}
+        status, headers, _ = self.ask('POST', '/open', {'secret': self.link()}, Origin='http://' + self.here, **app)
+        self.assertEqual(status, 200)
+        session = headers['Set-Cookie'].split(';')[0]
+        self.assertTrue(session.startswith('tm_local=') and len(session) > 20)
+        status, _, body = self.ask('GET', '/manifest.webmanifest', Cookie=session, **app)
+        self.assertEqual((status, json.loads(body)['name']), (200, 'The Machine'))
+        status, _, body = self.ask('GET', '/api/session', Cookie=session, **app)
+        self.assertEqual(status, 200)
+        asks = {'Cookie': session, 'Origin': 'http://' + self.here, 'X_CSRF_Token': json.loads(body)['csrf'], **app}
+        self.assertEqual(self.ask('GET', '/api/status?look=1&desk=d&on=linux&none=0&up=0&got=', Cookie=session, **app)[0], 200)  # its look
+        act = {'action': 'inbox_change', 'args': {'choice': 'done', 'event': 9999}}
+        self.assertEqual(self.ask('POST', '/api/action', act, **asks)[0], 400)  # let in: there is no such message
+        self.assertIn(self.ask('GET', '/api/session', **app)[0], (401, 403))  # without it: "notowner", which the app renews
+
     def test_a_link_signs_one_browser_in_once(self):
         secret = self.link()
         status, headers, _ = self.enter(secret)
