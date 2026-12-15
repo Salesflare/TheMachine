@@ -7,35 +7,25 @@ up, and an address of the owner's own is always a mailbox of theirs, never the p
 or name it gives back has to be in the question as typed. Only the owner's own connections count, never one shared
 with them from a Fleet.
 
-What messages can't tell goes to the answer as facts: how the connection is doing in Connections' own words (health, the
-same as connectorHealth in dashboard/connections-shared.js), when it was last read and
+What messages can't tell goes to the answer as facts: how the connection is doing in Connections' own words (health,
+from connection_state.py), when it was last read and
 whether that read got to the end, or that it isn't connected. Never an error code or an id."""
-import datetime as dt
-import json
 import re
 
-import abilities
 import graph
 import i18n
 import own_addresses
 import search_ask
 from machine import names
+from machine.app import connection_state
+from machine.app.connection_state import UNREAD, unfinished
 from machine.kinds import KINDS
-from machine.services import SERVICES
-from timeutil import now
 
 LISTED = 12        # connections the first turn can pick from, mailboxes first
 NAME_CHARS = 60    # of each one's name there
 TOLD = 4           # connections whose state goes to the answer: more than that, only what doesn't read well
 ADDRESS = re.compile(r'[^\s<>"\'(),;:]+@[^\s<>"\'(),;:]+\.[^\s<>"\'(),;:.?!]+')
 MESSAGE_SERVICES = frozenset(own_addresses.MAIL_SERVICES) | {KINDS[k]['service'] for k in graph.MESSAGE_KINDS if KINDS.get(k, {}).get('service')}
-HELP = re.compile(r'(auth|unauthor|forbidden|permission|invalid_grant|signin_expired|not_installed|HTTP_40[13])')
-# what a chat app's own stop says (dashboard/todos-cards.js TELEGRAM_STOP)
-STOPS = {'telegram_logged_out': lambda t: t('Logged out of Telegram'), 'telegram_app_blocked': lambda t: t('Telegram stopped accepting the app ID'),
-         'signal_unlinked': lambda t: t('Signal unlinked this Machine'), 'whatsapp_unlinked': lambda t: t('WhatsApp unlinked this Machine'),
-         'signal_outdated': lambda t: t('Update The Machine for Signal'), 'imessage_no_access': lambda t: t('Needs Full Disk Access on the Mac')}
-FLAKY_FAILURES, FLAKY_HOURS = 6, 3
-UNREAD = 'so anything newer is not known'
 CATCHING_UP = 'that read did not get to the end yet, so some messages of the last hours or days can be missing here'
 
 
@@ -76,17 +66,6 @@ def by_address(db, config, address):
                 if any(own_addresses.clean(e.get('address')) == address and not e.get('other_server') for e in entries)}
         found = [a for a in accounts if a.get('id') in also]
     return found
-
-
-def unfinished(state):
-    """Whether the last read of a connection left messages for the next one: a first or second import, more pages, or
-    messages the service failed to give (its checkpoint's state). A read that ends is still only up to its own time."""
-    try:
-        state = json.loads(state or '{}') if not isinstance(state, dict) else state
-    except ValueError:
-        return False
-    return bool(state.get('page_token') or state.get('catchup') or state.get('waiting') or state.get('coverage_complete') is False
-                or state.get('mode') in ('bootstrap', 'resync'))
 
 
 def _known(config, words):
@@ -157,61 +136,11 @@ def resolve(app, db, plan, found, area, question):
     return {'ids': ids, 'names': [called[i] for i in ids if i in called], 'missing': missing, 'elsewhere': elsewhere, 'other': other, 'outside': outside}
 
 
-def _at(value):
-    try:
-        at = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-    except ValueError:
-        return None
-    return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
-
-
 def health(view, account, t, tz):
     """(Connections' words for how this connection is doing, what that means for an answer or ''), from its row
-    (Store.connector_views): connectorHealth of dashboard/connections-shared.js, which tests/test_search_ask.py holds
-    this against."""
-    error, window, at = view.get('error') or '', view.get('read_window') or {}, _at(now())
-    again = _at(window.get('reads_again_at'))
-    again = again if again and again > at else None
-    service = SERVICES.get(names.account_service(account)) or {}
-    short = service.get('short') or service.get('name') or ''
-    resting = (t('Reads again at {}', again.astimezone(tz).strftime('%H:%M')), 'it only reads in set hours') if again else None
-    fix = f'it can not be read until they fix it on that page, {UNREAD}'
-    crm = view.get('salesflare') or {}
-    if crm.get('stopped'):
-        return t('Stopped'), f'they stopped it, {UNREAD}'
-    if error.endswith('_signed_out'):
-        return f'{t("Signed out of")} {short}', fix
-    if error in STOPS:
-        return STOPS[error](t), fix
-    if error == 'imessage_offline':  # its Mac asleep or off (connectorHealth): it catches up once the Mac wakes
-        return t('Your Mac isn’t connected'), f'its Mac is asleep or off, {UNREAD}'
-    if error.endswith(':not_set_up'):
-        return t('Not set up yet'), fix
-    if error and HELP.search(error):
-        return t('Needs your help'), fix
-    if error:
-        return resting if resting and view.get('last_success') else (t('Reconnecting automatically'), f'reading it fails now and it tries again by itself, {UNREAD}')
-    if crm.get('no_access_all') or crm.get('feed_off'):
-        return t('Needs your help'), fix
-    if not abilities.signals_on(account):
-        return t('Connected'), f'“{t(abilities.labels(account)[abilities.SIGNALS])}” is off for it, so it is not read, {UNREAD}'
-    if view.get('phone_waiting'):  # The Machine app's phones: none heard from yet (phone_app.waiting); kept in step with
-        # connectorHealth, though Ask reads no Android connection today (MESSAGE_SERVICES)
-        return t('Waiting for the phone'), 'no phone has sent anything yet; it comes in once The Machine app on the phone sends'
-    if not view.get('last_success'):
-        return t('Waiting for first sync'), 'it was not read yet'
-    if resting:
-        return resting
-    since = max(filter(None, (_at(view['last_success']), _at(window.get('reads_again_at') or window.get('opened_at')))))
-    if (at - since).total_seconds() > max(900, (view.get('poll_seconds') or 300) * 3):
-        return t('Waiting for a fresh sync'), f'it was not read for a while, {UNREAD}'
-    if view.get('service') == 'slack' and (view.get('conversation_errors') or view.get('deferred_threads')):
-        return t('Connected · some conversations waiting'), 'some conversations were not read yet'
-    failed = view.get('last_failure') or {}
-    if (view.get('failures_24h') or 0) >= FLAKY_FAILURES and failed and (at - (_at(failed.get('at')) or at)).total_seconds() < FLAKY_HOURS * 3600:
-        slow = re.search(r'HTTP_(429|5\d\d)|network|timeout', failed.get('error') or '', re.I)
-        return (t('Connected · {} is slow at times', short) if slow else t('Connected · some syncs fail')), ''
-    return t('Connected'), ''
+    (Store.connector_views): connection_state.of, the same as Connections says it."""
+    state = connection_state.of(view, account, t, tz)
+    return state['words'], state['meaning']
 
 
 def facts(app, db, got, area, lang, tz):
