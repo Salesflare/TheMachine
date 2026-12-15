@@ -55,7 +55,7 @@ A draft with something left to fill in, a file it mentions but doesn't have, or 
 
 Open **Settings**, **Apps**. Below **The Machine apps** come **Add in ChatGPT** and **Add in Claude**. Under **Or add it by address** are the official app's one address for every Machine, `https://mcp.themachine.computer/mcp`, and **Your address**, `https://<your name>.mcp.themachine.computer/mcp`, each with **Copy**.
 
-On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this.
+On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this. In a terminal, `assistant pair` does the same.
 
 When the account supports version 2 of the pairing protocol, it sends your Machine its pairing credential using hybrid post-quantum key exchange (X25519 + ML-KEM-768). Pairing still works with accounts that use version 1.
 
@@ -75,13 +75,13 @@ The official app reaches a hosted Machine, and a Machine on your own computer on
 
 For your private address, or a Machine not on the Network, add a custom MCP server in ChatGPT instead: open chatgpt.com/plugins, press +, then Add custom MCP server. Name it The Machine, paste the address and pick OAuth. Confirm the warning and press Create as a plugin. Your plan or workspace has to allow custom MCP servers.
 
-With the official app, the AI asks you to sign in with your The Machine account. Pick this Machine if you have more than one, then approve it on your Machine's own page. With the private address, the AI comes straight to your Machine.
+With the official app, the AI asks you to sign in with your The Machine account. Pick this Machine if you have more than one, then approve it on your Machine's own page. New here? You pick what Claude or ChatGPT may do on the same page where you start your Machine, and it doesn't ask again. With the private address, the AI comes straight to your Machine.
 
 AIs on a device in your private network (Tailscale), like Claude Code or Cursor, can also use your dashboard's address followed by `/mcp`. **Unpair this Machine**, at the bottom of **Settings**, **Account**, takes a Machine on your own computer off your account again.
 
 Your Machine shows which AI is asking. If it can't tell, it shows where the request came from: connect only if you just started this yourself.
 
-Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year**. Press **Connect**, or **Cancel** to send it back with nothing.
+Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year** (the default). Press **Connect**, or **Cancel** to send it back with nothing.
 
 ## Switch or add an AI
 
@@ -143,7 +143,7 @@ If a search is waiting for results by meaning, or the AI asked for several thing
 
 When you sign in to the same AI again, the new approval replaces the earlier one. Where that AI was already signed in, it stays connected with the new access, unless the earlier one was off, expired or allowed less: then that sign-in ends. An AI you use stays signed in until the end date; one unused for 90 days asks you to sign in again.
 
-An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long, and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
+An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long (1 year unless you pick less), and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
 
 ## Keep it safe
 
