@@ -710,8 +710,9 @@ If the Network no longer recognizes a saved self-hosted pairing, **Pair again** 
 The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
 
 The same button pairs from Connections, where a sign-in needs a paired Machine. **Unpair this Machine** in Settings, Account removes the
-credential and its file, stops the Fleet and the dial-back, and drops the certificate. The account keeps the device
-until it is disconnected there.
+credential and its file, stops the Fleet and the dial-back, drops the certificate and disconnects the Machine on the account.
+`assistant unpair` does the same from a terminal and restarts the service. When the account can't be reached, the Machine is
+unpaired here only, and the command says to press Unpair on the account too.
 
 ## The skill
 

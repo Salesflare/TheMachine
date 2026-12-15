@@ -33,6 +33,6 @@ The installer finds your accounts, connects them one by one, and shows a preview
 - Other sources: **Connections**, then the source's kind. Your own Google client or Entra app: `assistant connect` in a terminal.
 - Check everything with `assistant doctor`. It prints a fix for each problem.
 - It installs the newest signed release, and updates itself each night with signed releases only, when nothing runs. On Linux and Windows that's a system timer, on a Mac a background job; a Mac that slept through the night updates when it wakes. If an update fails, or your Machine hasn't been up to date for a week, a to-do says so. To update by hand instead, set `"auto_update": false` in config.json and run `./install.sh` again.
-- Pair it with your account, and the phone app opens it after you sign in. The installer offers it at the end; later, run `assistant pair`. Unpairing removes that link.
+- Pair it with your account, and the phone app opens it after you sign in. The installer offers it at the end; later, run `assistant pair`. To undo it, run `assistant unpair`.
 
 The full guide is in the repository: [Getting started](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md).

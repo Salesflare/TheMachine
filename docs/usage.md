@@ -555,6 +555,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant export-knowledge` | What The Machine learned, as Markdown, JSONL and CSV files for another AI, in a zip (`--out` picks the folder; `--folder` writes a folder instead; `--messages` adds message text; `--private` adds private and Careful content; `--encrypt` asks for a passphrase). See [Knowledge for another AI](knowledge-export.md) |
 | `assistant import <file>` | Put an export back on a fresh install (asks its export code or passphrase) and list what to connect again; `--force` replaces a setup that already has sources, keeping a copy |
 | `assistant pair` | Pair this Machine with your account, as **Set up** under **Get your address** does: opens the page there, shows the code to compare and waits until you confirm ([Pairing](ai-connections.md#pairing)). Already paired, it says so and changes nothing. `--label` names it there; `--json` prints one line per state |
+| `assistant unpair` | Unpair this Machine from your account, as **Unpair this Machine** in Settings, Account does. It asks first (`--yes` skips the question; `--json` prints the result) |
 | `assistant fleet-pair <code>` | Pair this Machine with your account for a [Fleet](fleet.md), with a code from that account; `--label` names it there |
 | `assistant skills` | Skills your agent follows: yours, proposed and shared ones (edit them in Settings, Skills) |
 | `assistant task-import '<link>'` | Add a task someone sent you by email, from its link (opens your dashboard to confirm) |
