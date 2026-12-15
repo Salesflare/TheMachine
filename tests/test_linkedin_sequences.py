@@ -217,6 +217,22 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertTrue(lines and not any('Step' in x for x in lines), lines)
         self.assertEqual(self.people(sid)['di-example']['state'], 'done')
 
+    def test_a_message_or_invite_made_an_invite_keeps_who_waits_for_an_accept(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks, {first_name}!'], **{'di-example': ('Di Example', None)})
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=5))
+        self.assertEqual(self.people(sid)['di-example']['step'], 'accept')
+        with self.store.connect() as db:
+            invite = seq.get(db, sid)['steps'][1]['key']
+            steps = seq.detail(db, sid)['steps']
+            seq.save(db, sid, {'steps': [{**steps[0], 'type': 'invite', 'when': 'always'}, steps[1]]}, TUESDAY.isoformat())
+            self.assertEqual([x['key'] for x in seq.get(db, sid)['steps']][0], invite)
+            seq.approve(db, sid, seq.get(db, sid)['revision'], TUESDAY.isoformat())
+        accepted = TUESDAY + dt.timedelta(minutes=30)
+        self.reader.connected['di-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
+        self.run_minutes(TUESDAY + dt.timedelta(minutes=10), 180, every=2)
+        self.assertEqual(self.sent_texts(), ['Hi Di.', 'Thanks, Di!'])  # the thanks still goes after the accept
+
     def test_already_invited_stops_it(self):
         sid = self.make('connect', ['Hi {first_name}.', 'Connect?', 'Thanks!'], **{'ed-example': ('Ed Example', 'invited')})
         self.assertEqual(self.step(TUESDAY)['why'], 'already-invited')

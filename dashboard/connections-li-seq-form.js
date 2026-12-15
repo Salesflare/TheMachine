@@ -15,7 +15,7 @@ const lsqOpts=(list,v)=>list.map(([k,l])=>html`<option value="${k}"${k===v?html`
 const lsqField=(label,control)=>html`<label class="lsq-field"><span>${t(label)}</span>${control}</label>`;
 function lsqDialog(){let d=$('#lsq-dialog');if(d)return d;d=document.createElement('dialog');d.id='lsq-dialog';d.setAttribute('aria-labelledby','lsq-title');document.body.append(d);
  d.addEventListener('click',lsqClick);d.addEventListener('input',()=>{lsqClear();lsqCount()});
- d.addEventListener('cancel',lsqLeave);d.addEventListener('submit',lsqLeave);return d}
+ d.addEventListener('close',()=>{lsqMade=null;d.querySelector('.lsq-made')?.remove()});d.addEventListener('cancel',lsqLeave);d.addEventListener('submit',lsqLeave);return d}
 // Closing it (the cross, Esc, a phone's back) asks first when something typed isn't saved
 const lsqRead=()=>JSON.stringify([...document.querySelectorAll('#lsq-dialog [name]')].map(x=>x.type==='checkbox'?x.checked:x.type==='file'?'':x.value));
 function lsqLeave(e){if(lsqRead()!==lsqWas&&!confirm(t('Close without saving your changes?')))e.preventDefault()}
@@ -83,9 +83,9 @@ async function lsqClick(e){const b=e.target.closest('[data-lsqf]');if(!b)return;
  if(act==='stop'&&!confirm(t('Stop this sequence? Nobody in it gets anything more.')))return;
  if(act==='delete'&&!confirm(t('Delete this sequence? Nobody in it gets anything more.')))return;
  if(act==='approve'&&!confirm(t('Send these steps by themselves to each person added?')+(lsqOwn(lsqSteps())?'\n\n'+$('#lsq-own').textContent:'')))return;
- if(act==='copy'){try{await navigator.clipboard.writeText(lsqMade);b.textContent=t('Copied.')}catch{b.closest('.lsq-made').querySelector('code').focus()}return}
- if(act==='key')return lsqWork(b,async()=>{const now=lsqForm(),r=await lsqPost('ai_key',{name:t('{} sequence',now.name.trim().slice(0,48)||lsqCur.name),level:'draft',area:'both',expiry:'1y'}),
-  c=r.connections.find(x=>x.id===r.made.id);lsqMade=r.made.key;lsqCur={...lsqCur,...now,connections:[...lsqCur.connections,{id:c.id,name:c.name}],sources:[...now.sources,c.id]};lsqDraw(false)});
+ if(act==='copy'){try{await navigator.clipboard.writeText(lsqMade);b.textContent=t('Copied.')}catch{$('.lsq-made code').focus()}return}
+ if(act==='key')return lsqWork(b,async()=>{const now=lsqForm(),was=lsqCur,r=await lsqPost('ai_key',{name:t('{} sequence',now.name.trim()||lsqCur.name),level:'draft',area:'both',expiry:'1y'}),
+  c=r.connections.find(x=>x.id===r.made.id);if(lsqCur!==was||!lsqDialog().open)return;lsqMade=r.made.key;lsqCur={...lsqCur,...now,connections:[...lsqCur.connections,c],sources:[...now.sources,c.id]};lsqDraw(false)});
  const f=b.closest('form');if(act==='create'&&!f.name.value.trim())return f.name.focus();
  return lsqWork(b,async()=>{
   if(act==='create'){lsqCur=await lsqPost('linkedin_sequence_create',{name:f.name.value,preset:f.preset.value});lsqDraw();lsqRefresh();return}

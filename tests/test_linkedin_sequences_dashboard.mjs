@@ -157,6 +157,8 @@ try{
   await made.evaluate(e=>e.scrollIntoView({block:'center'}));await shot('key-made');
   await made.locator('[data-lsqf="copy"]').click();await made.locator('[data-lsqf="copy"]',{hasText:text('Copied.')}).waitFor({timeout:5000});
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'tm_ai_madeUpKeyForTheTest_0123456789abcdefABCDEF');
+  await dialog.evaluate(d=>d.dispatchEvent(new Event('close')));
+  assert.equal(await page.evaluate(()=>document.body.innerHTML.includes('tm_ai_madeUpKey')||lsqMade),null,`${tag}: closing drops the key from the page`);
   await dialog.locator('.lsq-step').nth(2).scrollIntoViewIfNeeded();await shot('editor-steps');
   await dialog.locator('[data-lsqf="approve"]').scrollIntoViewIfNeeded();await shot('editor-end');
   // reorder in the form only: nothing is sent

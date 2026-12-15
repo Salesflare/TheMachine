@@ -259,6 +259,8 @@ def clean_steps(raw, before=()):
         if len(text) > TEXT_MAX:
             raise OwnerError('Keep each message under 2000 characters.', field=f'step:{i}:text')
         key = r.get('key') if r.get('key') in known else None
+        if not either and r['type'] == 'invite' and r.get('pair') in known:  # a Message or invite made an Invite: its invite half goes on, with who waits for an accept
+            key = r['pair']
         out.append(_step_def(r['type'], text, r.get('when', 'always'), after, r.get('unit', 'minutes'), r.get('from', 'previous'), key))
         if either:
             pair = known.get(r.get('pair'))
