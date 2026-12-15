@@ -676,6 +676,12 @@ A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing
    fleet-pair` does, which keeps working), and starts the Fleet at once (`App.fleet_live`), no restart.
    `GET /api/fleet/ai-reach` then gives the name for the address.
 
+`assistant pair` does the same from a terminal, without the dashboard, and the installer offers it at the end. It opens
+the page in the computer's browser, or prints it to open on any device, prints the code to compare, picks the token up
+and restarts the service so the Fleet starts. It never prints the token. With a pairing the account still knows, it
+says so and changes nothing; with one the account dropped, it pairs again. `--json` prints one line per state:
+`waiting` (`url`, `code`, `opened`), then `paired` (`address`) or `gone` (exit 1).
+
 If the Network no longer recognizes a saved self-hosted pairing, **Pair again** in **Fleet** starts the same flow.
 The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
 
