@@ -28,6 +28,7 @@ import ai_events
 import ai_experience
 import ai_learnings
 import ai_reach
+import ai_records
 import ai_skills
 import crm_fields
 import embeddings
@@ -56,7 +57,7 @@ from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, row_sides, send_later
+from machine.store import browsing_refs, graph_promises, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
@@ -786,6 +787,14 @@ class AiApp:
         if direction not in (None, '', 'mine', 'theirs'):
             raise ValueError('direction is mine or theirs')
         limit, offset = clamp_int(args.get('limit'), 25, 50), int(args.get('offset') or 0)
+        if args.get('status') not in (None, '', 'open', 'settled'):
+            raise ValueError('status is open or settled')
+        if args.get('status') == 'settled':
+            ids = self.ai_accounts(connection, args.get('area'))[0]
+            with self.store.connect() as db:
+                page, total = ai_records.settled(db, self.ai_rules(db, connection, ids, want), lambda p: self.ai_promise_ok(p, want), direction,
+                                                 limit=limit, offset=offset)
+            return {'promises': page, 'days': ai_records.SETTLED_DAYS, **more_of(total, offset, len(page))}, i18n.t('{} promises', len(page))
         out = []
         for p in self.store.promises():
             if p['state'] not in ('open', 'card') or (direction and p['direction'] != direction):
@@ -922,16 +931,28 @@ class AiApp:
             marks = self.ai_marks(db, todos)
             # still open: one whose to-do is done or dismissed is kept or dropped by now
             promises = db.execute(f"SELECT p.id FROM promises p WHERE p.event_id IN ({events}) AND {person_summary.OPEN_PROMISE}", (node,)).fetchall()
+            elses = graph_promises.of_others(db, node)  # on a message with several people: someone else's, as on its Graph page
+            rules = self.ai_rules(db, connection, ids, want)
+            summary, facts, known = ai_records.record(db, rules, node, self.config.get('accounts', []), view['kind'] == 'person')
+            settled, _ = ai_records.settled(db, rules, lambda p: self.ai_promise_ok(p, want), event_ids=[r[0] for r in db.execute(events, (node,))], skip=elses)
         item = self.ai_node(view)
+        if summary:
+            item['summary'] = summary
+        if facts:
+            item['facts'] = facts
+            if known > len(facts):
+                item['facts_total'] = known
         item['todos'] = [{'id': t['id'], 'title': mark(t['title'], marks[t['id']]['title']) if marks[t['id']]['title'] else t['title'],
                           'status': states[t['id']], 'due': t['due'],
                           **({'snoozed_until': t['snoozed_until']} if t['status'] == todo_states.SNOOZED and t['snoozed_until'] else {})}
                          for t in todos if self.ai_visible(t['account_ids'], ids, want, t['area'])]
         self.ai_first(item, 'todos', 'list_todos')
-        wanted = {p['id'] for p in promises}
+        wanted = {p['id'] for p in promises} - elses
         item['promises'] = [{'id': p['id'], 'direction': p['direction'], 'who': p['who'], 'what': mark(p['what'], 'messages'), 'due': p['due']}
                             for p in self.store.promises() if p['id'] in wanted and self.ai_promise_ok(p, want)]
         self.ai_first(item, 'promises', 'list_promises')
+        if settled:
+            item['settled_promises'] = settled
         return item, i18n.t('“{}”', view['name'][:80])
 
     @staticmethod
