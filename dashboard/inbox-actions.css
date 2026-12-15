@@ -1,4 +1,3 @@
-/*@lazy*/
 /* the views: one row of equal chips that scrolls sideways, fading at the edge that has more (ibViews) */
 #ib-bar>.scope-filter{display:flex;flex:1 1 auto;gap:6px;min-width:0;padding:0;border-radius:0;background:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;white-space:nowrap}
 #ib-bar>.scope-filter::-webkit-scrollbar{display:none}

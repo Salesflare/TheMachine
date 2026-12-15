@@ -263,9 +263,9 @@ def includes(source):
     return [name for line in source.split('\n') if (name := included(line))]
 
 
-def expand(source, folder, kinds=KINDS):
+def expand(source, folder, kinds=KINDS, clean=None):
     """source with every include line replaced by its part from folder (a Path to the dashboard/ folder). kinds: only
-    the parts of these kinds ('js', 'css', 'html'); the other include lines stay."""
+    the parts of these kinds ('js', 'css', 'html'); the other include lines stay. clean: as assemble_split's."""
     if '@include' not in source:
         return source
     out = []
@@ -277,6 +277,7 @@ def expand(source, folder, kinds=KINDS):
         part = (Path(folder) / name).read_text(encoding='utf-8')
         if not part.endswith('\n') or f'@include {FOLDER}/' in part:
             raise ValueError(f'{FOLDER}/{name}: a part ends with a newline and includes no other part')
+        part = clean(name, part) if clean else part
         out.append(part if line.endswith('\n') else part[:-1])
     return ''.join(out)
 
@@ -332,26 +333,29 @@ def files(root=None):
     return [root / PAGE] + [root / FOLDER / name for name in includes((root / PAGE).read_text(encoding='utf-8'))]
 
 
-def assemble_split(root=None):
+def assemble_split(root=None, clean=None):
     """(page, {group: script}): the page's source as assemble() gives it, without the LAZY parts, and each LAZY
     group's parts joined in the source's order. A .css part stays in the page without its lazy runs, in a style
-    element of its own; the group's script starts by putting the whole part in there (see LAZY)."""
+    element of its own; the group's script starts by putting the whole part in there (see LAZY). clean(name, text) is
+    each file's text to use instead, dashboard.html's and every part's: the service leaves the comments out
+    (machine/web/comments.py)."""
     path = Path(root or ROOT) / PAGE
     group_of = {name: group for group, names in LAZY.items() for name in names}
     lazy, styles, out = {group: [] for group in LAZY}, {group: [] for group in LAZY}, []
-    for line in re.split(r'(?<=\n)', path.read_text(encoding='utf-8')):
+    clean = clean or (lambda name, text: text)
+    for line in re.split(r'(?<=\n)', clean(PAGE, path.read_text(encoding='utf-8'))):
         name = included(line.rstrip('\n'))
         if name in group_of and name.endswith('.css'):
-            css = (path.parent / FOLDER / name).read_text(encoding='utf-8')
+            css = clean(name, (path.parent / FOLDER / name).read_text(encoding='utf-8'))
             out.append(f'</style><style data-lazy-css="{name}">\n' + LAZY_RUN.sub('', css) + '</style><style>\n')
             styles[group_of[name]].append([name, FENCE.sub('', css)])
         elif name in group_of:
-            lazy[group_of[name]].append(expand(line if line.endswith('\n') else line + '\n', path.parent / FOLDER))
+            lazy[group_of[name]].append(expand(line if line.endswith('\n') else line + '\n', path.parent / FOLDER, clean=clean))
         else:
             out.append(line)
     for group, css in styles.items():
         if css:
             lazy[group].insert(0, 'for(const [n,c] of ' + json.dumps(css, ensure_ascii=False) + ')'
                                '{const s=document.querySelector(`style[data-lazy-css="${n}"]`);if(s)s.textContent=c}\n')
-    return (expand(''.join(out), path.parent / FOLDER).replace(KINDS_MARK, kinds_json(path.parent), 1),
+    return (expand(''.join(out), path.parent / FOLDER, clean=clean).replace(KINDS_MARK, kinds_json(path.parent), 1),
             {group: ''.join(parts) for group, parts in lazy.items()})

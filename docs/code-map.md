@@ -413,6 +413,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `MachineCardsStore` mixin: The Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
+  `machine/web/comments.py` (what a browser gets, without its comments),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
   `machine/web/local_caller.py` (which account's program a connection came from, so Serve's login counts from Serve),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
@@ -518,6 +519,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   and markup into parts at named anchors, and `verify origin/main` proves the assembled page is byte for byte main's.
 - **Serving the dashboard:** `dashboard_files()` in `machine/web/serving.py` calls `dashboard_parts.assemble_split()`.
   The main script and each lazy bundle are named by their contents and negotiate compression regardless of size.
+  Comments never reach a browser: `machine/web/comments.py` takes them out of the page, its scripts and styles, the
+  service worker and the AI apps (license notices stay), keeps every line on its number, and sends a file it isn't sure
+  of as it was. A new file a browser loads goes through it too; `tests/test_served_comments.mjs` checks what is served.
   The raw `dashboard/` parts are never served. Recovery stays inline so it can offer Try again if the main script
   fails to load, and retry when the device comes back online or the page is visible again.
 - **First load:** keep the Messages page's route and the shared message openers in `events-open.js`; load its results

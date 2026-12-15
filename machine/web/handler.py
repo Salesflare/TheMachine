@@ -51,6 +51,7 @@ from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
+from machine.web import comments
 from machine.web import status_delta
 from machine.web import local_caller
 from machine.web import serving
@@ -528,7 +529,7 @@ def make_handler(app):
             self.output(200, (ROOT / 'manifest.webmanifest').read_text(), 'application/manifest+json')
 
         def get_sw_js(self, path):
-            self.output(200, (ROOT / 'sw.js').read_text(), 'text/javascript')
+            self.output(200, comments.cleaned('sw.js', (ROOT / 'sw.js').read_text(encoding='utf-8')), 'text/javascript')
 
         def get_i18n(self, path):
             self.output(200, (ROOT / 'i18n' / path.path[6:]).read_bytes(), 'application/json')  # the catalogs (i18n.py)
