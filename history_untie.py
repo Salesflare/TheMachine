@@ -82,8 +82,9 @@ def prepare(db, config=None):
     return {'batches': batches, 'asked': len(items)}
 
 
-def parse(reply, ids):
-    """[note id] a reply read as the owner's own; None when it is not the JSON asked."""
+def parse(reply, ids, said='owner'):
+    """[note id] a reply read as the owner's own (said 'them': as about the one it is filed with); None when it is not
+    the JSON asked."""
     found = re.search(r'\{.*\}', str(reply or ''), re.S)
     try:
         picks = json.loads(found[0]) if found else None
@@ -91,7 +92,7 @@ def parse(reply, ids):
         picks = None
     if not isinstance(picks, dict):
         return None
-    return [i for i in ids if str(picks.get(str(i)) or '').strip().casefold() == 'owner']
+    return [i for i in ids if str(picks.get(str(i)) or '').strip().casefold() == said]
 
 
 def read(reply, batch):
@@ -104,7 +105,7 @@ def conclude(db, state, replies):
     """Make what the turns read as the owner's own theirs, all together, or count a failed try. A note changed since
     the read stays as it is now. {'moved': n} or {'error': ...}."""
     learning_loop.ensure(db)
-    ids = []
+    ids, theirs = [], []
     for n, batch in enumerate(state['batches']):
         reply = replies[n] if n < len(replies) else None
         found = read(reply, batch)
@@ -112,6 +113,7 @@ def conclude(db, state, replies):
             learning_loop.state_set(db, DONE + '_tries', str(_tries(db) + 1))
             return {'error': 'no_answer' if not reply else 'bad_answer'}
         ids += found
+        theirs += parse(reply, batch['ids'], 'them')
     still = {r['id']: r for r in kept_with(db)}
     who = fact_links.records(db, {r['node_id'] for r in still.values()})
     moves = []
@@ -123,8 +125,19 @@ def conclude(db, state, replies):
     if moves:
         history_to_owner(db, moves, learning_loop.now())
         learning_loop.record(db, DONE, 'aside', json.dumps(moves), None, str(len(moves)), '')
-    learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'moved': len(moves), 'asked': state['asked']}))
+    learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'moved': len(moves), 'asked': state['asked'], 'them': theirs}))  # them: checked() below
     return {'moved': len(moves)}
+
+
+def checked(db):
+    """A check for one fact from history kept with a record: whether whose it is was established: the owner kept it, it
+    was filed after this pass (EXTRACT asks is_about since), or the pass read it as about them. One it didn't read, was
+    unsure of, or read as the owner's own and had to leave there, isn't; nor is any before the pass ran."""
+    row = db.execute('SELECT value FROM learning_state WHERE key=?', (DONE,)).fetchone() if \
+        db.execute("SELECT 1 FROM sqlite_master WHERE name='learning_state'").fetchone() else None
+    said = json.loads(row['value']) if row else {}
+    theirs, at = set(said.get('them') or ()), said.get('at')
+    return lambda fact: bool(fact['kept_at'] or fact['id'] in theirs or (at and fact['created_at'] > at))
 
 
 def private_side(row, record):
