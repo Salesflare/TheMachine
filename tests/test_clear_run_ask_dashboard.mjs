@@ -3,6 +3,7 @@ import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {rowInk} from './key_centers.mjs';
+import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Go through's Ask for changes, on a slow Machine. C opens the box in the action row (no global key moves: the dialog
@@ -80,6 +81,7 @@ try{
   await page.keyboard.press('Control+Enter');
   await run.locator('.cr-redo').waitFor({timeout:2000});
   assert.match(await run.locator('.cr-redo').innerText(),/^Rewriting…\s+Say 3 pm instead\.$/);
+  await waitForAction(posts,p=>p[1]==='other'); // the page shows it before the request lands here
   assert.deepEqual(posts,[[id(1),'other','Say 3 pm instead.']]);
   assert.equal(await run.locator('[data-cr="go"] span').textContent(),'Next');
   await shot('rewriting');

@@ -81,6 +81,14 @@ hosted Machine with a name, or a paired self-hosted one with a name of its own a
 ChatGPT and Claude show as one muted row, without a button, with one line (ready once this Machine has its address), above **Get
 your address** with **Set up** ([Pairing](#pairing)) or the address's state, which both ways need.
 
+### Several AIs, one Machine
+
+Every connected AI reads and changes the same store, within its own access, area and Messages. So to-dos, people,
+learnings and routines are the same in each, and a new AI inherits no access from another. What changed "since your
+last visit" is counted per connection. Background work runs on the model chosen in The Machine ([models](models.md))
+and asks no connected AI for anything, so removing one leaves it as it was. The server's instructions say so to the AI,
+and `tests/test_ai_switch.py` holds it.
+
 ## Connections
 
 Each AI that connects is one connection, with:
@@ -300,8 +308,8 @@ gives the same. It holds:
 
 - who the owner is (name, time zone, language), up to 4 rules and 3 facts on how they work (preferences), marked as
   above. A fact about their life (health, family, plans) only comes with a topic that is about it;
-- open promises, overdue ones apart from those due within 7 days (up to 3 each). Never one from a sender the owner
-  doesn't know (unverified);
+- open promises, overdue ones apart from those due within 7 days (up to 3 each), each with who promised
+  whom. Never one from a sender the owner doesn't know (unverified);
 - what changed since this connection's last visit on an earlier day, its newest line in Activity (not a settings change
   or a sign-in), or in the last 7 days on a first one: new to-dos (up to 3 titles), new people (first seen since, up to
   5 names), and what Learning took in (new rules and facts, voices updated). Nothing after a visit earlier the same day;
@@ -667,6 +675,12 @@ A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing
    writes it 0600 to `fleet-token` next to the database and into the config as the `fleet` credential (as `cli.py
    fleet-pair` does, which keeps working), and starts the Fleet at once (`App.fleet_live`), no restart.
    `GET /api/fleet/ai-reach` then gives the name for the address.
+
+`assistant pair` does the same from a terminal, without the dashboard, and the installer offers it at the end. It opens
+the page in the computer's browser, or prints it to open on any device, prints the code to compare, picks the token up
+and restarts the service so the Fleet starts. It never prints the token. With a pairing the account still knows, it
+says so and changes nothing; with one the account dropped, it pairs again. `--json` prints one line per state:
+`waiting` (`url`, `code`, `opened`), then `paired` (`address`) or `gone` (exit 1).
 
 If the Network no longer recognizes a saved self-hosted pairing, **Pair again** in **Fleet** starts the same flow.
 The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
