@@ -9,7 +9,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 #snooze-for>:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #snooze-quick,.snooze-presets{display:flex;flex-direction:column;gap:1px}
 #snooze-quick button{width:100%;min-height:0;margin:0;padding:8px 12px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--text);font:500 .92rem/1.35 var(--sans);text-align:left}
-#snooze-quick button:hover,#snooze-quick button:focus-visible{background:var(--tile)}
+#snooze-quick button:hover{background:var(--tile)}
 #snooze-calendar,#snooze-error{padding:0 8px 6px}
 .snooze-time-row{display:flex;align-items:center;gap:12px;margin:12px 0 4px}
 .snooze-time-row input{width:auto;flex:1;min-width:0;margin:0;background:var(--sunken)}

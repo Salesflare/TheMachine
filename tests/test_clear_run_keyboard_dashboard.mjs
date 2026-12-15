@@ -25,7 +25,7 @@ const base=()=>[
  {id:id(5),title:'Pick the venue',body:'Two venues are free that day.',status:'prepared',preparation_status:'done',outcome:JSON.stringify({state:'needs_you',needs:'Which venue should I book?'}),scope:'work',created_at:at(5),event_ids:[5]},
  {id:id(6),title:'Book a table for Friday',body:'Four people.',status:'pending',scope:'personal',created_at:at(6),event_ids:[6]},
  {id:id(7),title:'Water the office plants',body:'Before the weekend.',status:'pending',scope:'work',created_at:at(7),event_ids:[7]}];
-let cards,posts;
+let cards,posts,undoSaved;
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},done_counts:{all:0},clear_pace:45});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  const asset={'/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
@@ -41,6 +41,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    else{c.was=c.status;if(a.choice==='complete'||a.choice==='reject')Object.assign(c,{status:a.choice==='reject'?'rejected':'completed',closed_at:new Date().toISOString()});
     if(a.choice==='snooze')Object.assign(c,{status:'snoozed',snoozed_until:new Date(Date.now()+864e5).toISOString()});
     if(a.choice==='other')Object.assign(c,{status:'instructions',preparation_status:'running',preparation_started_at:new Date().toISOString()})}
+   if(a.choice==='undo')await undoSaved;
    res.end(JSON.stringify({status:c.status,snoozed_until:c.snoozed_until}));return}
   if(r.action==='confirm_action'){posts.push([a.suggestion_id,'send',a.sender||'']);Object.assign(c,{status:'completed',closed_at:new Date().toISOString()});res.end('{}');return}
   res.end(JSON.stringify(r.action==='card_chat'?{session:true,status:'ok',active:false,cursor:'k1',items:[]}:{}));return}
@@ -71,6 +72,10 @@ try{
   assert.match(await page.locator('#send-confirm').getAttribute('data-send-key'),/^(Ctrl\+|⌘)Enter$/);
   assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#send-confirm'),'::after').display),'inline-block','the key shows on a computer');
   assert.equal((await focused(page)).id,'send-rich-body','the message has the focus');
+  // its Ask for changes, and Back: the focus goes to the box and returns to the button, then on to the editor
+  await page.locator('#send-ask-open').focus();await key('Enter');await page.waitForFunction(()=>document.activeElement.id==='send-ask-text');
+  await page.locator('#send-ask-back').focus();await key('Enter');await page.waitForFunction(()=>document.activeElement.id==='send-ask-open');
+  await page.locator('#send-rich-body').focus();
   await key('d');assert.equal(posts.length,0,'a letter typed in the message never acts');
   await key('Control+Enter');await key('Control+Enter');
   await waitForAction(posts,p=>p[1]==='send');await page.locator('#send-dialog').waitFor({state:'hidden'});
@@ -91,13 +96,17 @@ try{
   const ring=await focused(page);assert.ok(ring.ring,'the time has a focus ring');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.snooze),'tomorrow');
   await key('Enter');await waitForAction(posts,p=>p[1]==='snooze');assert.deepEqual(posts.at(-1),[id(3),'snooze','tomorrow']);
+  await page.waitForFunction(()=>/^Snoozed/.test(document.querySelector('#toast.show')?.textContent));
   // 4. Not needed: N, the card's own reject; Z undoes it and the run goes back to it; N again
   await on('Order printer paper');await focusOn('go','the fourth one');
   assert.equal(await run.locator('.cr-opts [data-cr="no"]').textContent(),'Not neededN');
   await key('n');await waitForAction(posts,p=>p[1]==='reject');assert.deepEqual(posts.at(-1),[id(4),'reject','']);
   await page.locator('#clear-run #toast.show [data-undo]').waitFor();
   assert.equal(await page.locator('#toast').evaluate(t=>t.firstChild.textContent),'Marked not needed');
-  await key('z');await waitForAction(posts,p=>p[1]==='undo');await on('Order printer paper');await focusOn('go','back after Undo');
+  // the page's status comes in while the Undo is still saving: the to-do joins the run once, not again at its end
+  let saved;undoSaved=new Promise(r=>saved=r);await page.evaluate(()=>crTick());
+  await key('z');await waitForAction(posts,p=>p[1]==='undo');
+  await page.evaluate(async()=>{await refresh();crTick()});saved();await on('Order printer paper');await focusOn('go','back after Undo');
   await key('n');await waitForAction(posts,p=>p[1]==='reject'&&posts.filter(x=>x[1]==='reject').length===2);
   // 5. a question: Enter opens Answer, Ctrl+Enter sends it, Enter goes on
   await on('Pick the venue');await focusOn('ask','the question');
@@ -113,12 +122,12 @@ try{
   await run.locator('.cr-end').waitFor();assert.equal((await focused(page)).cr,'close');
   await key('ArrowLeft');await on('Book a table for Friday');await focusOn('go','Back');
   // the count and the Back button stay apart as the count ticks
-  await page.waitForTimeout(1600);assert.equal(await run.locator('.cr-top [data-cr="back"]').innerText(),'Back');
+  await page.evaluate(()=>crCount());assert.equal(await run.locator('.cr-top [data-cr="back"]').innerText(),'Back');
   assert.equal(await run.locator('.cr-pos').innerText(),'6 of 7');
   if(shots)await page.screenshot({path:`${shots}/go-through-back-1280-light.png`});
   await key('d');await run.locator('.cr-end').waitFor();await focusOn('close','the end');
   await key('Enter');await run.waitFor({state:'hidden'});
-  await page.waitForFunction(()=>document.activeElement!==document.body&&document.activeElement.isConnected,null,{timeout:3000}).catch(()=>{});const after=await focused(page);assert.ok(after.tag!=='BODY'&&after.shown,'the focus after the run: '+JSON.stringify(after));
+  await page.waitForFunction(()=>document.activeElement!==document.body&&document.activeElement.getClientRects().length>0,null,{timeout:3000}).catch(()=>{});const after=await focused(page);assert.ok(after.tag!=='BODY'&&after.shown,'the focus after the run: '+JSON.stringify(after));
   await context.close()}
  // The row: one line on a computer; on a phone the main button alone, and the rest on one line with ⋯ for Snooze and
  // Not needed: the app's own ⋯ menu (a fact-menu, as the Inbox's), opening above the row, its items plain rows, keyed as the

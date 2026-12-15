@@ -22,7 +22,7 @@ function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'cle
 // the next to-do's buttons land under the finger, so no hover look carries over from the tap (hover:none).
 const crPut=setHTML,crOf=id=>state.suggestions.find(s=>s.id===id);
 async function crUndo(e){const id=e.target.closest('[data-undo]')?.dataset.undo,i=cr?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();
- try{await saveDecision(id,'undo')}catch(err){toast(err.message,true)}if(cr){cr.w.delete(id);cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}}
+ cr.w.delete(id);try{await saveDecision(id,'undo')}catch(err){toast(err.message,true)}if(cr){cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}}
 // The run kept current, its saves behind the screen and Ask for changes' box: a part of its own that loads with it
 // (todos-clear-live.js, dashboard_parts.LAZY 'clearlive'), as do its keys and Not needed (todos-clear-keys.js, 'keys').
 // O opens it, from the palette's actions once this part is in (the page loads it when idle); added after shell-keys.js.
