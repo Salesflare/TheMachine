@@ -1,26 +1,26 @@
 ---
 title: Opzeggen of verwijderen
 area: account
-summary: Zeg op wanneer je wilt. Exporteer eerst als je wilt; je gegevens worden {grace_days} dagen later verwijderd, back-ups inbegrepen.
+summary: Je kunt op elk moment opzeggen. Exporteer eerst je gegevens als je wilt. {grace_days} dagen later worden je gegevens verwijderd, inclusief back-ups.
 covers:
 code: moving.py
-site: Cancel subscription, Keep my subscription, Withdraw from contract here, Wipe everything now, Delete my account
+site: Cancel subscription, Keep my subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: e02f2502bf275cde
+translated: 2823b9f525f39b29
 ---
 ## Opzeggen
 
-1. Druk in **Instellingen** › **Account** op **Abonnement opzeggen** en dan nog eens op **Abonnement opzeggen**.
-2. Bevestig. Het loopt af aan het einde van de maand die je betaald hebt. Zeg je op tijdens de gratis dagen, dan betaal je niets.
+1. Ga naar **Instellingen** › **Account** en kies **Abonnement opzeggen**. Kies daarna **Abonnement opzeggen**.
+2. Bevestig. Je abonnement loopt door tot het einde van de maand waarvoor je hebt betaald. Zeg je tijdens de gratis periode op, dan betaal je niets.
 
-Van gedachten veranderd? **Mijn abonnement behouden** draait het terug. In de EU kun je ook binnen 14 dagen herroepen met **Hier de overeenkomst herroepen**.
+Van gedachten veranderd? Met **Mijn abonnement behouden** maak je de opzegging ongedaan. In de EU kun je ook binnen 14 dagen herroepen via **Herroep hier de overeenkomst**.
 
-## Je gegevens na het opzeggen
+## Je gegevens nadat je hebt opgezegd
 
-Ze worden {grace_days} dagen bewaard zodat je ze kunt exporteren, en daarna verwijderd, back-ups inbegrepen. Wil je ze blijven gebruiken op je eigen computer, zie dan [Verhuizen naar je eigen computer](moving.md).
+Je gegevens worden {grace_days} dagen bewaard, zodat je ze kunt exporteren. Daarna worden ze verwijderd, inclusief back-ups. Tot die tijd kun je het abonnement opnieuw starten via **Opnieuw abonneren** op je accountpagina. Wil je het op je eigen computer blijven gebruiken? Bekijk dan [Verhuizen naar je eigen computer](moving.md).
 
 ## Alles nu verwijderen
 
-Druk in **Instellingen** › **Account** op **Account verwijderen**, typ DELETE of je e-mailadres en druk op **Nu alles wissen**. Dat beëindigt je abonnement, laat je Machine zijn Google- en Microsoft-logins vergeten en verwijdert je Machine, de back-ups en al zijn gegevens. Dit kun je niet ongedaan maken.
+Ga naar **Instellingen** › **Account**, kies **Account verwijderen**, typ DELETE of je e-mailadres en kies **Alles nu wissen**. Je abonnement wordt beëindigd, de Google- en Microsoft-logins van je Machine worden verwijderd en je Machine, de back-ups en alle gegevens worden gewist. Dit kun je niet ongedaan maken.
 
-Zonder gehoste Machine heet de knop **Mijn account verwijderen**. Een Machine op je eigen computer blijft zoals hij is.
+Heb je geen gehoste Machine, dan heet de knop **Mijn account verwijderen**. Een Machine op je eigen computer blijft hetzelfde.
