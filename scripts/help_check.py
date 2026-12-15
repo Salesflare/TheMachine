@@ -23,6 +23,7 @@ It fails when:
   Text the hosted control plane shows (its setup and account pages) goes in `site:`, and its own test checks it
   (also that the article uses each one: the site's daily help sync stops on one it doesn't);
 - the copy breaks the house style: an em dash, a line that starts with "You", a paragraph over 420 characters,
+  a word the site never shows (discount, proration, incl. VAT),
   a summary over 160, a placeholder other than TOKENS (like {price.standard}, which the site fills in), or Markdown
   the site does not render (only ## and ### headings, paragraphs, - and 1. lists,
   **bold**, `code` and links; a link to another article is its file name, like gmail.md, and a #part must be a heading it has);
@@ -246,6 +247,8 @@ def check_copy(name, fields, body, known):
                  set(re.findall(r'\{[^}\s]*\}', body + fields.get('summary', ''))) - TOKENS]
     if len(fields.get('summary', '')) > 160:
         problems.append('summary is over 160 characters')
+    problems += [f'says "{w}": the site shows no discounts, proration or VAT-inclusive prices (its help test fails)'
+                 for w in ('discount', 'prorat', 'incl. vat') if w in (body + fields.get('summary', '')).lower()]
     for paragraph in re.split(r'\n\s*\n', body):
         if len(paragraph) > 420 and not paragraph.lstrip().startswith(('- ', '1. ')):
             problems.append(f'paragraph over 420 characters: {paragraph[:50]}…')
