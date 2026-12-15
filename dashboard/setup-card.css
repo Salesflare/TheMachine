@@ -1,6 +1,7 @@
 /* The setup to-do at the top of To-dos (setup-card.js): one small card, a title with how many steps are done, tight rows of an icon, a short label, one button and an ×. */
 /* Its right padding ends on the ×'s drawn edge, so every × of the card sits on one column with the to-dos' × (Today so
-   far's), 20px in from the card's edge, and a row's line runs from the title's edge to there; folded, the rows keep it */
+   far's), 20px in from the card's edge, and each row's line runs the
+   card's full width (its margin and padding); folded, without a card, the rows end on that column */
 .setup-card{margin:0 0 var(--sp-4);padding:10px 16px 4px calc(var(--head-text) - 1px);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);font-size:var(--fs-sm);line-height:1.35}
 .setup-card[hidden],body.chat-open .setup-card{display:none}
 /* Until the first answer: the card's place as last time (shell-main.html), an outline like the to-dos' (the loading
@@ -17,7 +18,7 @@
 /* The card's own × (its head's, the first step's) on a phone: its press area stays inside the card, 44px */
 @media(max-width:560px){.setup-card .setup-x.setup-main::after{inset:-8px -6px -8px -10px}}
 .setup-rows{margin:0;padding:0;list-style:none}
-.setup-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:7px 0;border-top:1px solid var(--border)}
+.setup-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:0 -16px 0 calc(1px - var(--head-text));padding:7px 16px 7px calc(var(--head-text) - 1px);border-top:1px solid var(--border)}
 .setup-ic{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .setup-label{display:flex;align-items:center;flex:1;min-width:0;min-height:30px;color:var(--text);font-size:var(--fs-md)}
 .setup-card .setup-go{flex:none;min-height:30px;margin:0;padding:0 12px;font-size:var(--head-meta);white-space:nowrap}
@@ -30,7 +31,7 @@
 .setup-card .setup-more:hover{color:var(--text)}
 /* After the first day: the whole to-do is one quiet line above Ready ("2 steps left · Continue"), which opens the card */
 .setup-card.quiet{margin:0 0 var(--sp-3);padding:0;border:0;background:none;box-shadow:none}
-.setup-card.quiet .setup-rows{margin-right:17px}
+.setup-card.quiet .setup-row{margin:0 17px 0 0;padding-inline:0}
 .setup-card .setup-line{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:0 -6px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--head-meta);cursor:pointer}
 .setup-card .setup-line:hover{background:var(--c-hover);color:var(--text)}
 .setup-line .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 8px)}
