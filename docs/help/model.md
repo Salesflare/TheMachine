@@ -8,6 +8,8 @@ order: 5
 ---
 **Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all.
 
+The AIs you chat with, like Claude or ChatGPT connected to your Machine, are separate: adding, switching or removing one changes nothing here. See [Switch or add an AI](ai-connections.md#switch-or-add-an-ai).
+
 ## Included AI or your own
 
 Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. While Included runs, a bar shows how much of this month's use is gone and when it resets.

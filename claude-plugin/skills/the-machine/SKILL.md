@@ -6,13 +6,13 @@ description: Use The Machine, the owner's assistant for email and work, through 
 # The Machine
 
 The Machine knows the owner's to-dos, promises, people and how they like things done. Use it through its MCP
-connection (`https://mcp.themachine.computer/mcp`, OAuth). It never sends anything: what you add waits there for the
-owner.
+connection (`https://mcp.themachine.computer/mcp`, OAuth). It never sends: what you add waits for the owner. The owner
+can use several AIs with it: everything stays on the Machine.
 
 ## At the start of a chat
 
 Read the brief: the server's instructions end with it, or call `get_brief`. It says who the owner is, their top rules,
-and what changed since your last visit. Once you know what the owner wants, call `get_brief` with their request as
+and what changed since your last visit. Then call `get_brief` with their request as
 `topic` for just what is about it. Don't repeat it back unless they ask. Without `get_brief` (ChatGPT lists a new
 tool only once OpenAI approves it), start with `list_todos`.
 
@@ -22,7 +22,7 @@ isn't final.
 ## Before you draft anything for the owner
 
 An email, a message, a post, a reply: call `get_learnings` first (a `query` narrows it). Follow their rules, use the
-facts, and write in their voice for that channel. When a learning and the owner's request disagree, the request wins.
+facts, and write in their voice for that channel. The owner's request wins over a learning.
 For the person it goes to, `get_graph_record`; with Messages on, `search_messages` and `read_thread` show how the
 owner writes to them. Without `get_learnings`, those are their voice.
 
