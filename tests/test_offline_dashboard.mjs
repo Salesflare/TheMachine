@@ -162,7 +162,7 @@ try{
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.locator('#suggestions article[id]').first().waitFor();
   await poll(p,async()=>!!(await localCache.read('status')),null,'kept');
   await p.evaluate(()=>navigator.serviceWorker.ready);await poll(p,async()=>(await (await caches.open('tm-assets-2')).keys()).length>=16,null,'the brand files are kept up front');
-  await p.reload();await until(p,()=>!!navigator.serviceWorker.controller,null,'controlled');await poll(p,async()=>!!(await (await caches.open('tm-shell-2')).match(location.origin+'/')),null,'the page is kept');
+  await p.reload();await until(p,()=>!!navigator.serviceWorker.controller,null,'controlled');await poll(p,async()=>!!(await (await caches.open('tm-shell-3')).match(location.origin+'/')),null,'the page is kept');
   await ctx.setOffline(true);await p.reload();await p.locator('#suggestions article[id]').first().waitFor();
   await until(p,()=>!document.querySelector('#offline-bar').hidden,null,'banner');
   await p.evaluate(id=>document.querySelector(`#task-${id} [data-choice="reject"]`).click(),B);await p.locator(`#task-${B} [data-choice="dismiss-typed"]`).click();

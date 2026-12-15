@@ -2,7 +2,8 @@
 // once. The shell holds no data and never its CSRF token; the last cards, chats and Graph lists are kept by the page,
 // encrypted (docs/architecture.md, "On the device"). Brand images and fonts are kept too, up front (Inter's Cyrillic letters once shown). Nothing else is cached.
 // A new ASSETS name drops the kept brand files once (2: the moods became stickers, not the app icon).
-const SHELL = 'tm-shell-2', ASSETS = 'tm-assets-2', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
+// And SHELL the kept pages (3: they keep the page's security headers).
+const SHELL = 'tm-shell-3', ASSETS = 'tm-assets-2', SHARE = 'tm-share', SHELL_AGE = 7 * 864e5;
 // The server no longer puts the token in the page (api/session has it); an older page still may, and it is taken out.
 const CSRF = /(\bconst csrf=')(?:[0-9a-f]{64})?(')/;
 const scopeUrl = () => new URL(self.registration.scope);
@@ -64,7 +65,8 @@ async function keepShell(response) {
   const text = await response.text();
   if (!CSRF.test(text)) return;
   const headers = {'Content-Type': 'text/html; charset=utf-8', 'X-Shell-At': String(Date.now())};
-  if (response.headers.get('ETag')) headers.ETag = response.headers.get('ETag');
+  // With the page's own policy: without it, another page could put the kept one in a frame
+  for (const name of ['ETag', 'Content-Security-Policy', 'Referrer-Policy']) if (response.headers.get(name)) headers[name] = response.headers.get(name);
   const cache = await caches.open(SHELL);
   await keepScript(cache, text);
   await cache.put(scopeUrl().href, new Response(text.replace(CSRF, '$1$2'), {headers}));

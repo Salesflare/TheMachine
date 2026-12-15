@@ -14,7 +14,7 @@ const {chromium}=await import('./browser.mjs');
 // change waits for api/session, which has it.
 const raw=await dashboardPage(),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
 const CSRF='c'.repeat(64),S1='a1'.repeat(16),S2='b2'.repeat(16),now=new Date().toISOString();
-let scope=S1,mode='ok',cards=null,holdStatus=null,ver='v1',holdPage=null,pageDown=false;
+let policy="frame-ancestors 'none'",scope=S1,mode='ok',cards=null,holdStatus=null,ver='v1',holdPage=null,pageDown=false;
 const card=(n,title)=>({id:String(n).repeat(16),title,body:'Robin asked for the numbers.',status:'pending',scope:'work',created_at:now,event_ids:[n]});
 const full=[card(1,'Reply to Robin about the plan'),card(2,'Book the venue')];
 // Served as the Machine serves it (machine/web/serving.py dashboard_script): its main script a file of its own, named by
@@ -27,7 +27,7 @@ const status=()=>({suggestions:cards??full,promises:[],suggestion_counts:{},deci
 const hits={page:0,notModified:0,status:0,session:0,script:0},posts=[];let graphDown=false;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
  if(url.pathname==='/'){if(holdPage)await holdPage;if(pageDown){req.socket.destroy();return}const html=page(),etag='"'+html.length+scope+ver+'"';if(req.headers['if-none-match']===etag){hits.notModified++;res.writeHead(304,{ETag:etag});res.end();return}
-  hits.page++;res.setHeader('Content-Type','text/html');res.setHeader('ETag',etag);res.end(html);return}
+  hits.page++;if(policy)res.setHeader('Content-Security-Policy',policy);res.setHeader('Content-Type','text/html');res.setHeader('ETag',etag);res.end(html);return}
  if(url.pathname==='/'+scriptName){if(pageDown){req.socket.destroy();return}hits.script++;res.setHeader('Content-Type','text/javascript');res.setHeader('Cache-Control','private, max-age=31536000, immutable');res.end(script);return}
  if(url.pathname==='/sw.js'){res.setHeader('Content-Type','text/javascript');res.end(sw);return}
  if(url.pathname==='/bye'){res.setHeader('Content-Type','text/html');res.end('<p>Signed out</p>');return}
@@ -61,7 +61,7 @@ const kept=p=>p.evaluate(async()=>{const dbs=await indexedDB.databases();if(!dbs
  for(const k of keys){const row=await get('data',k);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:new TextEncoder().encode(meta.scope+'\n'+k)},meta.key,row.ct).then(b=>new TextDecoder().decode(b),()=>null);
   out.rows[k]={rawHasText:new TextDecoder('latin1').decode(row.ct).includes('Robin'),isBuffer:row.ct instanceof ArrayBuffer,plain}}
  return out}finally{db.close()}});
-const shellCopy=p=>p.evaluate(async()=>{const c=await caches.open('tm-shell-2');const r=await c.match(location.origin+'/');return r?await r.text():null});
+const shellCopy=p=>p.evaluate(async()=>{const c=await caches.open('tm-shell-3');const r=await c.match(location.origin+'/');return r?await r.text():null});
 const until=async(p,fn,arg,label)=>{try{await p.waitForFunction(fn,arg,{timeout:15000})}catch{throw Error('timed out: '+label)}};
 // Waits until what the device keeps passes test (it is written a moment after the page shows it), then returns it
 const keptWhen=async(p,test,label)=>{for(const end=Date.now()+30000;;){const k=await kept(p).catch(()=>null);if(test(k))return k;if(Date.now()>end)throw Error('timed out: '+label);await new Promise(r=>setTimeout(r,100))}};
@@ -103,7 +103,7 @@ try{
  let shell;for(const end=Date.now()+30000;!(shell=await shellCopy(tab))&&Date.now()<end;)await new Promise(r=>setTimeout(r,100));
  assert.ok(shell,'the page is kept');assert.ok(!shell.includes(CSRF),'the kept page has no CSRF token');assert.ok(shell.includes("const csrf=''"));
  assert.ok(shell.endsWith('<script src="'+scriptName+'"></script></html>\n'),'the page names its script');
- assert.ok(await tab.evaluate(async n=>!!await (await caches.open('tm-shell-2')).match(location.origin+'/'+n),scriptName),'the script is kept with the page');
+ assert.ok(await tab.evaluate(async n=>!!await (await caches.open('tm-shell-3')).match(location.origin+'/'+n),scriptName),'the script is kept with the page');
 
  // 3. The Machine can't be reached: the app still opens, from the device, with the cards and when they were read
  mode='down';const pages=hits.page;await tab.reload();
@@ -143,7 +143,12 @@ try{
  // The Machine can't be reached at all (no page): the copy opens
  pageDown=true;const scripts=hits.script;await tab.reload();assert.equal(await tab.evaluate(()=>UI_VERSION),'v3','offline: the copy');
  await tab.locator('#suggestions article[id]').first().waitFor();assert.equal(await tab.evaluate(()=>typeof render),'function','its script came from the device');
- assert.equal(hits.script,scripts);pageDown=false;
+ assert.equal(hits.script,scripts);
+ // and the copy keeps the page's own policy: another page can't put it in a frame
+ await tab.goto(base+'bye');
+ assert.equal(await tab.evaluate(async u=>{const f=document.createElement('iframe');f.src=u;await new Promise(r=>{f.onload=r;document.body.append(f)});
+  await new Promise(r=>setTimeout(r,500));try{return !!f.contentDocument?.querySelector('#suggestions')}catch{return false}},base),false,'the kept page opened in a frame');
+ await tab.goto(base);pageDown=false;
  ver='v1';await tab.reload();await tab.locator('#suggestions article[id]').first().waitFor();
 
  // 5. The open card's chat and the Graph's lists open from the device too
@@ -191,7 +196,8 @@ try{
  assert.equal(k?.scope,S2,'the device now keeps for the new owner only');
  assert.ok(!Object.values(k.rows).some(r=>r.plain===null),'nothing of the old owner is left');
 
- // 10. In a frame (the site's demo) nothing is kept
+ // 10. In a frame (the site's demo, whose page allows it) nothing is kept
+ policy='';
  await tab.goto(base+'bye');await tab.evaluate(async()=>{for(const k of await caches.keys())await caches.delete(k);await new Promise(r=>{const q=indexedDB.deleteDatabase('tm-cache');q.onsuccess=q.onerror=q.onblocked=r})});
  const framed=await browser.newContext({viewport:{width:900,height:700},serviceWorkers:'block'});const fp=await framed.newPage();
  await fp.goto(base+'bye');await fp.evaluate(u=>{const f=document.createElement('iframe');f.src=u;f.style.cssText='width:800px;height:600px';document.body.append(f)},base);
