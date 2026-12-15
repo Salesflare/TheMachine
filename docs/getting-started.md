@@ -55,14 +55,14 @@ What it does:
 3. Gets The Machine and runs `./install.sh`, which continues as below.
 4. Starts WSL when you sign in to Windows, so the service keeps running.
 
-Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do.
+Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do. Running the same command again later updates The Machine to the newest signed release; when no release verifies, it stops and changes nothing.
 
 ## 2. Connect your sources
 
 ### Sign in with Google (the short way)
 
 1. Open the dashboard at the address the installer prints ([step 3](#3-open-the-dashboard)).
-2. **Connections**, **Email**, pick Gmail and press **Pair this Machine**. Your account page opens; sign in there (or make an account) and confirm the code it shows. Nothing to copy, no restart.
+2. **Connections**, **Email**, pick Gmail and press **Pair this Machine**. Your account page opens; sign in there (or make an account) and confirm the code it shows. Nothing to copy, no restart. Said yes to pairing in the installer, or ran `assistant pair`? Then this is done already.
 3. Back in the dashboard, press **Sign in with Google** and sign in in the tab that opens. Gmail and Google Calendar connect together. It asks Google for sending too, and sends an email only after you approve it. Outlook works the same with **Sign in with Microsoft**.
 
 Pairing also gives the Machine its address for the phone app and the Network ([Pairing](ai-connections.md#pairing)). Check: Connections shows Gmail with its first sync.
