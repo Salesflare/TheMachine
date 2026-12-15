@@ -17,7 +17,7 @@ from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WI
 from machine.config import LOG
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
-from machine.store.cards import follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
+from machine.store.cards import add_paragraph, follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
 from machine.store.promises import AFTER_THEIRS, fit_title, promise_card as promise_todo, promise_logged, promise_open_card, promise_text, promise_title, promise_who_named
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import encoded
@@ -82,9 +82,7 @@ def join_todo(db, p, todo_id, after):
     if after:
         named = promise_who_named(db, p)
         line = i18n.t('Waiting on {}: {}', named['who'], named['what']) if theirs else i18n.t('After that, your part: {}', named['what'])
-        db.execute("UPDATE suggestions SET body=? WHERE id=?",
-                   ('\n\n'.join(x for x in (db.execute('SELECT body FROM suggestions WHERE id=?', (todo_id,)).fetchone()[0], line) if x), todo_id))
-        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (todo_id,))
+        add_paragraph(db, todo_id, line)
 
 
 def owner_last_word(db, watch, owner_slack_ids=()):
