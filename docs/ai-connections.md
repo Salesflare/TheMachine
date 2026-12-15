@@ -64,6 +64,29 @@ the Machine ([Where it runs](#where-it-runs)). For owners who want nothing reada
 Either way the Machine's own consent and token checks decide. Access, area, expiry, Messages, Activity and Undo work the
 same.
 
+### Chosen on the account's page
+
+Someone without a Machine who adds the official app in Claude or ChatGPT starts the free trial on the account's page
+and picks the access there too (Read or Read & edit, Messages, Work and Personal or one of them, how long), for that
+one sign-in. Once the hosted Machine is up, the account sends them to its consent page with that choice (`level`,
+`area`, `expiry`, `messages`) and `confirm` (`ai_access.consent_mac`): HMAC-SHA256 over the client, return address,
+PKCE challenge, resource and the choice, keyed by the account's own PKCE verifier for this sign-in. The page asks
+nothing again (`ai_access.approve_chosen`) only when all of these hold:
+
+- the account's gate checked the whole handoff (the person's own pending sign-in, this Machine, client, return
+  address, challenge, resource, choice and MAC) and says so in `X-Machine-Consent` (`ai_access.GATE_HEADER`). Only the
+  gate sets it: the control plane's Caddy drops it from every request and adds it from the gate's answer alone, and a
+  link can't carry a header. An account without that check never sends it, so either deployment order falls back to
+  the ordinary page;
+- the Machine is hosted, and the return address is the official app's for Claude or ChatGPT;
+- it is that AI's first connection here (`ai_access.first_connection`): none for its registration or app, on or off.
+
+Then it answers with a code that holds the choice and grants nothing yet. The token exchange claims the code with one
+conditional update (it works once, for 5 minutes), checks that the verifier that passes PKCE makes the same `confirm`,
+and that it is still the first connection; only then is the connection made. Changing, turning off or removing a
+connected AI drops codes still waiting (`ai_access.drop_chosen`), so a late exchange never undoes it. Anything else
+gets the ordinary page with its own defaults: what a link says (access, area, time, Messages) is never filled in there.
+
 ### How the Machine tells them apart
 
 On the consent page (`ai_access.label`), a redirect to the account's callback (`ai_access.OFFICIAL_CALLBACK`,
@@ -103,8 +126,9 @@ Each AI that connects is one connection, with:
   (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
   projects and team briefs only with Work.
 - **Messages**: off until the owner turns it on ([Messages](#messages)).
-- **Expires**: after 1 day, 7 days, 30 days or 1 year. An expired connection is refused (and logged) until the owner
-  extends it or the AI signs in again.
+- **Expires**: after 1 day, 7 days, 30 days or 1 year, the default on the consent page, the account's page and Add a
+  key (`ai_access.EXPIRY_DEFAULT`). An expired connection is refused (and logged) until the owner extends it or the AI
+  signs in again.
 - **Turn off now**: Off, and every token of it revoked at once.
 - **Activity**: every call, refused ones included, with the tool, the time and the outcome ("3 to-dos", "Refused: this
   connection can only read"). Kept 90 days (the nightly retention run, `ai_access.prune`), at most 2000 lines per
@@ -308,8 +332,8 @@ gives the same. It holds:
 
 - who the owner is (name, time zone, language), up to 4 rules and 3 facts on how they work (preferences), marked as
   above. A fact about their life (health, family, plans) only comes with a topic that is about it;
-- open promises, overdue ones apart from those due within 7 days (up to 3 each). Never one from a sender the owner
-  doesn't know (unverified);
+- open promises, overdue ones apart from those due within 7 days (up to 3 each), each with who promised
+  whom. Never one from a sender the owner doesn't know (unverified);
 - what changed since this connection's last visit on an earlier day, its newest line in Activity (not a settings change
   or a sign-in), or in the last 7 days on a first one: new to-dos (up to 3 titles), new people (first seen since, up to
   5 names), and what Learning took in (new rules and facts, voices updated). Nothing after a visit earlier the same day;
@@ -675,6 +699,12 @@ A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing
    writes it 0600 to `fleet-token` next to the database and into the config as the `fleet` credential (as `cli.py
    fleet-pair` does, which keeps working), and starts the Fleet at once (`App.fleet_live`), no restart.
    `GET /api/fleet/ai-reach` then gives the name for the address.
+
+`assistant pair` does the same from a terminal, without the dashboard, and the installer offers it at the end. It opens
+the page in the computer's browser, or prints it to open on any device, prints the code to compare, picks the token up
+and restarts the service so the Fleet starts. It never prints the token. With a pairing the account still knows, it
+says so and changes nothing; with one the account dropped, it pairs again. `--json` prints one line per state:
+`waiting` (`url`, `code`, `opened`), then `paired` (`address`) or `gone` (exit 1).
 
 If the Network no longer recognizes a saved self-hosted pairing, **Pair again** in **Fleet** starts the same flow.
 The saved credential is replaced and the Fleet loop restarts only after the owner confirms and the new token is picked up.
