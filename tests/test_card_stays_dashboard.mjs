@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdir} from 'node:fs/promises';
+import {dashboardPage} from './dashboard-page.mjs';
+import {waitForAction} from './page-calls.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Save changes on a prepared draft keeps the to-do where and as big as it is: the draft it is changing stays in sight,
+// open or folded as it was and faded, what was asked shows read-only under "Making your change…" where the change box
+// was, with no Send, until the new draft takes its place; a change that fails leaves the draft as it was with its short
+// reason. Nothing below it slides up under the pointer. Made-up data. SHOTS=<folder> saves the card before the press,
+// right after Save changes and with the new draft, at 1280 and 390, light and dark.
+const dashboard=await dashboardPage(process.env.PAGE),now=new Date().toISOString();
+const OLD='Hi Noor,\n\nThanks for the quick answer. I read the lease again this morning. Then the second page still says March, so could you fix the date before we both sign it?\n\nBest,\nSam';
+const NEW='Hi Noor,\n\nThanks for the quick answer. I read the lease again this morning.\n\nThen the second page still says March, so could you fix the date before we both sign it?\n\nBest,\nSam';
+const draft=(body,revision)=>[{kind:'email',revision,label:'Send to Noor',to:['noor@example.com'],subject:'Lease date',body}];
+const card={id:'lease',title:'Reply to Noor about the lease',body:'Noor sent the lease back with a question about the start date.',status:'prepared',scope:'work',created_at:now,event_ids:[1],next_actions:draft(OLD,'v1')};
+const below={id:'next',title:'Book the room for Thursday',body:'The team asked for a room for the planning session.',status:'pending',scope:'work',created_at:now,event_ids:[2]};
+let cards,posts=[];
+const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:true,fleets:[]}});
+const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
+ if(url.pathname==='/api/action'&&req.method==='POST'){const call=JSON.parse(body||'{}');posts.push(call);
+  if(call.action==='decide'&&call.args?.choice==='other')cards[0]={...cards[0],status:'instructions',preparation_status:'running',preparation_started_at:new Date().toISOString(),latest_feedback:{feedback:call.args.feedback,created_at:new Date().toISOString()}};
+  res.end(call.action==='decide'?'{"status":"instructions"}':'{}');return}
+ res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[],shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
+const settle=page=>page.evaluate(async()=>{for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));await Promise.all(document.getAnimations().map(x=>x.finished))});
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height] of [[1280,900],[390,844]])for(const scheme of ['light','dark']){
+  cards=[{...card},{...below}];posts=[];
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-lease .draft').waitFor();
+  const box=()=>page.evaluate(()=>{const r=document.querySelector('#task-lease').getBoundingClientRect(),n=document.querySelector('#task-next').getBoundingClientRect();return {top:r.top,height:r.height,next:n.top,scroll:scrollY}});
+  const draftText=()=>page.locator('#task-lease .draft .db').innerText();
+  const draftOpen=()=>page.locator('#task-lease .draft').evaluate(d=>!d.classList.contains('clamp')&&d.scrollHeight<=d.clientHeight+1);
+  // The owner opened the draft in full, then asked for a change
+  await page.locator('#task-lease [data-more]').click();assert.ok(await draftOpen(),'the draft opens in full');
+  await page.locator('#task-lease [data-choice="change"]').evaluate(b=>b.click());
+  await page.locator('#feedback-lease').fill('Start a new paragraph after Then');
+  await page.waitForFunction(()=>lazyIn('redo'));
+  await page.locator('#task-lease').evaluate(c=>c.scrollIntoView({block:'center'}));await settle(page);
+  const before=await box(),shown=await draftText(),row=await page.locator('#task-lease .change-editor .actions').evaluate(r=>r.getBoundingClientRect().height);
+  if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/before-press-${width}-${scheme}.png`});
+  await page.locator('#task-lease [data-choice="other"]').click();
+  const sent=await waitForAction(posts,'decide');
+  assert.deepEqual([sent.args.suggestion_id,sent.args.choice],['lease','other']);
+  await page.locator('#feedback-lease').waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.querySelector('#task-lease')?.dataset.status==='instructions');await settle(page);
+  // Right after the press, and once the page has the new status: the same place and size, the same draft, no Send
+  const after=await box();
+  console.log(`${width} ${scheme}: before top ${before.top.toFixed(1)} height ${before.height.toFixed(1)} (change box buttons row ${row.toFixed(1)}); after Save top ${after.top.toFixed(1)} height ${after.height.toFixed(1)}; next card ${before.next.toFixed(1)} → ${after.next.toFixed(1)}`);
+  if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/after-save-${width}-${scheme}.png`});
+  assert.equal(after.scroll,before.scroll,'the page keeps its scroll');
+  assert.ok(Math.abs(after.top-before.top)<1,`the card keeps its top (${before.top} → ${after.top})`);
+  assert.ok(Math.abs(after.height-before.height)<=row,`the card's height changes by at most the change box's buttons row (${before.height} → ${after.height}, row ${row})`);
+  assert.ok(Math.abs(after.next-before.next)<=row,`the next to-do moves by at most that (${before.next} → ${after.next})`);
+  assert.equal(await draftText(),shown,'the draft being changed stays in sight');
+  assert.ok(await draftOpen(),'an open draft stays open');
+  assert.match(await page.locator('#task-lease .redo-box').innerText(),/Making your change/);
+  assert.equal(await page.locator('#task-lease .redo-box textarea').inputValue(),'Start a new paragraph after Then','what was asked shows, read-only');
+  assert.equal(await page.locator('#task-lease [data-smart]').count(),0,'no Send while it changes');
+  // The new draft takes the old one's place, with its Send back
+  cards[0]={...card,next_actions:draft(NEW,'v2'),latest_feedback:cards[0].latest_feedback};
+  await page.evaluate(()=>refresh());
+  await page.waitForFunction(()=>document.querySelector('#task-lease')?.dataset.status==='prepared');await settle(page);
+  const ready=await box();
+  assert.ok(Math.abs(ready.top-before.top)<1,`the card keeps its top with the new draft (${before.top} → ${ready.top})`);
+  assert.match(await draftText(),/morning\.\n+Then the second page/);
+  assert.equal(await page.locator('#task-lease .redo-box').count(),0);
+  assert.equal(await page.locator('#task-lease [data-smart]').count(),1);
+  console.log(`${width} ${scheme}: new draft top ${ready.top.toFixed(1)} height ${ready.height.toFixed(1)}`);
+  if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/new-draft-${width}-${scheme}.png`});
+  // A change that fails leaves the draft as it was, with its short reason
+  if(width===1280&&scheme==='light'){
+   cards[0]={...cards[0],status:'instructions',preparation_status:'blocked',preparation_reason:'I couldn’t make that change. Try again or say it differently.'};
+   await page.evaluate(()=>refresh());await page.waitForFunction(()=>document.querySelector('#task-lease')?.dataset.status==='instructions');
+   assert.match(await draftText(),/morning\.\n+Then the second page/);
+   assert.match(await page.locator('#task-lease').innerText(),/couldn’t make that change/);
+   assert.equal(await page.locator('#task-lease [data-smart]').count(),0);
+  }
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('card stays ok');
+}finally{await browser?.close();server.close()}
