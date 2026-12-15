@@ -54,6 +54,12 @@ try{
   assert.equal(await page.locator('#badge-inbox').textContent(),'3');
   // One that waited on someone and came back by itself says so: an open to-do again
   assert.equal(await page.locator('#task-w3 .status-line').textContent(),'Still waiting on: Sam to send the quote. A short nudge may help now.');
+  // Its summary is from when the wait began: under Details, not under the line that says what is left
+  assert.equal(await page.locator('#task-w3>.body').count(),0);
+  assert.equal(await page.locator('#task-w3 .card-details .body').isVisible(),false);
+  await page.locator('#task-w3 [data-details]').click();
+  assert.equal((await page.locator('#task-w3 .card-details .body').innerText()).trim(),'The quote was due last week.');
+  await page.locator('#task-w3 [data-details]').click();
   // Its step is the nudge, never a bare Do it with nothing to do
   assert.equal((await page.locator('#task-w3 .actions button.primary').first().innerText()).trim(),'Write a nudge');
   assert.equal(await page.locator('#task-r1 .chip').filter({hasText:'Overdue'}).count(),1);  // real work can still be late

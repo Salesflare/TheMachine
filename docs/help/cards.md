@@ -42,7 +42,7 @@ When a message comes from an address that only looks like someone you know, like
 
 A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others**, folded above Coming back later, until a new message brings it back.
 
-The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, says whom it is still waiting on, and its button is **Write a nudge**: a short draft for you to check and send.
+The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, says whom it is still waiting on, and its button is **Write a nudge**: a short draft for you to check and send. Its summary from before is under **Details**.
 
 When a to-do is for a result someone else delivers, like a signed contract, **Details** shows it as **Done when**. Sending your part doesn't close it: it waits in **Waiting on others** until a message shows the result, then closes by itself with the result and **Undo**. If nothing comes by the time to chase them, it returns with **Write a nudge**. To change what counts as done, tell it in the chat.
 

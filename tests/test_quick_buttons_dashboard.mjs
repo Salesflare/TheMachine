@@ -139,6 +139,14 @@ assert.equal(await page.locator(`#task-${B} .clamp`).count(),0);assert.ok(await 
  await page.goto(base+'#quick='+id);
  await page.waitForFunction(()=>/Marked done/.test(document.querySelector('#toast.show')?.textContent||''));
  assert.deepEqual(decides.at(-1),[A,'complete','']);
+
+ // Write a nudge: only starts the draft, and only on a to-do that is back to chase someone
+ Object.assign(cards[2],{status:'pending',labels:{accept:'Write a nudge'},outcome:JSON.stringify({state:'still_waiting',waiting_on:'Sam to answer'})});cards[0].status='pending';
+ await page.reload();await page.locator('#task-'+C).waitFor();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const drafted=decides.length;await tap(await keep(C,'prepare'));
+ for(let i=0;i<50&&decides.length===drafted;i++)await page.waitForTimeout(100);
+ assert.deepEqual(decides.slice(drafted),[[C,'accept','']]);
+ await tap(await keep(A,'prepare'));assert.equal(await quiet(),drafted+1);
  await context.close();
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
