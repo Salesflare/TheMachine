@@ -63,7 +63,9 @@ def invoking(tool):
 
 
 # The tools whose results carry the to-do app's extras (Host.result_meta): the ones it draws, and the ones its buttons call
-META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change')
+META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change', 'send_draft')
+SEND_TOOLS = ('send_draft',)  # Send in the card (Host.app_tools)
+SEND_HOSTS = ('chatgpt',)     # hosts whose docs say _meta never reaches the model (ai_access.CARD_PROVEN)
 UNDOABLE = ('do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo')  # a change the card offers Undo on, right after it
 # controls()' choices (machine/cards.py) the card has a tool for. The rest (Ask for changes, Try again, Answer, Undo,
 # Unsnooze) are on the to-do in The Machine, which Open in The Machine opens.
@@ -216,6 +218,9 @@ class Host:
 
     def __init__(self, kind, address, open_origin=None, extras=None):
         self.kind, self.address, self.open_origin, self.extras = kind, address, open_origin, extras
+        # the tools only the card calls (ai_access.APP_ONLY): Send on a draft, only where the host keeps _meta (its
+        # token) from its model, as ChatGPT's Apps SDK says it does; elsewhere Send opens the draft in The Machine
+        self.app_tools = SEND_TOOLS if kind in SEND_HOSTS else ()
 
     def domain(self):
         if self.kind == 'claude' and self.address:
@@ -256,7 +261,9 @@ class Host:
 
     def tool_meta(self, tool):
         """A tool's _meta in tools/list: the app that draws its result (the standard's ui.resourceUri, and ChatGPT's
-        alias openai/outputTemplate with its status lines)."""
+        alias openai/outputTemplate with its status lines). A tool only the card calls: visibility app, kept from the model."""
+        if tool in self.app_tools:
+            return {'ui': {'visibility': ['app']}, 'openai/widgetAccessible': True, 'openai/visibility': 'private'}
         name = drawn_by(tool)
         if not name:
             return None
