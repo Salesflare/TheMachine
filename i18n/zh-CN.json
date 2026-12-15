@@ -3493,7 +3493,7 @@
  "Messages nobody answered": "无人回复的消息",
  "Messages off": "消息已关闭",
  "Messages on": "消息已开启",
- "Messages: also read your email and chats. Its Graph changes then wait for your OK.": "消息：还会读取你的邮件和聊天。之后，对Graph的更改会等待你确认。",
+ "Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.": "消息：还可以读取和搜索你的邮件、聊天和文档。Graph中的更改会等你确认。",
  "Messages: off": "消息：关闭",
  "Messages: on": "消息：开启",
  "Meta+B": "Meta+B",
