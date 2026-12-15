@@ -208,7 +208,7 @@ def account(config, token):
 
 
 def open_page(url):
-    """The page in this computer's browser: False when there is none to open it in (a server, a terminal over SSH)."""
+    """The page (an address, or a file here) in this computer's browser: False when there is none to open it in (a server, a terminal over SSH)."""
     if sys.platform == 'darwin':
         programs = ('open',)
     elif service.wsl():  # the Windows browser
