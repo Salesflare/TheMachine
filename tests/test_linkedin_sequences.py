@@ -196,6 +196,12 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=5))['invited'], self.people(sid)['di-example']['id'])
         di = self.people(sid)['di-example']
         self.assertEqual((di['step'], di['skipped']), ('accept', []))  # the message it skipped is the other half of the step: no news
+        self.assertEqual((di['step_no'], di['step_type']), (1, 'invite'))  # numbered as the editor shows it: one step, then the thanks
+        with self.store.connect() as db:
+            thanks = seq.get(db, sid)['steps'][2]['key']
+            db.execute('UPDATE linkedin_welcome_people SET step=? WHERE id=?', (thanks, di['id']))
+            self.assertEqual(seq.detail(db, sid)['people'][0]['step_no'], 2)
+            db.execute("UPDATE linkedin_welcome_people SET step='accept' WHERE id=?", (di['id'],))
         with self.store.connect() as db:
             before = seq.get(db, sid)
             seq.save(db, sid, {'steps': seq.detail(db, sid)['steps']}, TUESDAY.isoformat())
@@ -206,6 +212,9 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.reader.connected['di-example'] = {'connected': True, 'connected_at': int(accepted.timestamp() * 1000)}
         self.run_minutes(TUESDAY + dt.timedelta(minutes=10), 180, every=2)
         self.assertEqual(self.sent_texts(), ['Hi Di.', 'Thanks, Di!'])  # the invite once, the thanks once, no message
+        with self.store.connect() as db:  # Activity names what went, without step numbers that could differ from the editor's
+            lines = [' '.join(str(x[k]) for k in ('what', 'status', 'by', 'detail')) for x in seq.activity_lines(db, 10)]
+        self.assertTrue(lines and not any('Step' in x for x in lines), lines)
         self.assertEqual(self.people(sid)['di-example']['state'], 'done')
 
     def test_already_invited_stops_it(self):
@@ -556,6 +565,8 @@ class Dashboard(Base):
         self.assertEqual(status, 200, reply)
         self.assertFalse(reply['result']['isError'], reply)
         self.assertEqual([p['slug'] for p in self.act('linkedin_sequence_get', id=s['id'])['people']], ['kim-lee'])
+        error, said = self.tool('list_linkedin_sequences')  # names and counts, no steps or step numbers to disagree with the editor
+        self.assertEqual(set(said['sequences'][0]), {'name', 'on', 'people', 'you_may_add'})
 
     def test_a_connected_ai_gives_a_personal_line(self):
         self.app.config['linkedin_sequences'] = True

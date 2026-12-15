@@ -23,6 +23,7 @@
 .lsq-made{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .lsq-made>span{display:grid;gap:4px;flex:1 1 240px;min-width:0}
 .lsq-made code{overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.lsq-hint{align-self:center}
 .lsq-days,.lsq-keys{display:flex;flex-wrap:wrap;gap:6px}
 :is(.lsq-day,.lsq-check){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-sm);cursor:pointer}
 :is(.lsq-day,.lsq-check):has(input:checked){border-color:var(--text);background:var(--sunken)}

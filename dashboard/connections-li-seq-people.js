@@ -13,8 +13,8 @@ function lsqNow(p){
  if(p.needs_line)return t('No personal line: add one to send');
  if(p.state==='done')return t('Done');
  if(p.state!=='waiting')return [t(p.state==='expired'?'Expired':'Stopped'),p.why].filter(Boolean).join(': ');
- if(p.step==='accept')return t('Invited, waits for an accept');
- const what=t('Step {}: {}',p.step_no,t(p.step_type==='invite'?'connection request':p.step_type==='either'?'message or invite':'message'));
+ if(p.step==='accept')return [p.step_no&&t('Step {}: connection request',p.step_no),t('Invited, waits for an accept')].filter(Boolean).join(' · ');
+ const what=t(p.step_type==='invite'?'Step {}: connection request':p.step_type==='either'?'Step {}: message or invite':'Step {}: message',p.step_no);
  if(p.wait==='hours'||p.wait==='pace')return [what,t('Sends at {}',lsqWhen(p.wait_at))].join(' · ');
  if(p.wait)return [what,t(LSQ_WAIT[p.wait]||'Next in line')].join(' · ');
  return [what,new Date(p.due_at)>new Date()?t('Sends at {}',lsqWhen(p.due_at)):t('Next in line')].join(' · ')}

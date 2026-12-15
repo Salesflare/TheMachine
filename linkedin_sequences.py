@@ -380,11 +380,16 @@ def uses_line(steps):
     return any('personal_line' in variables(x['text']) for x in steps)
 
 
+def invited(s, row):
+    """The key of the invite step someone waiting for an accept was sent."""
+    return row['invited_step'] or next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None)
+
+
 def ahead(s, row):
     """The steps this person may still get, the one they are at first."""
     i = _index(s, row['step'])
     if row['step'] == 'accept':
-        sent = _index(s, row['invited_step'] or next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None))
+        sent = _index(s, invited(s, row))
         i = None if sent is None else sent + 1
     return [] if i is None else s['steps'][i:]
 
@@ -1368,8 +1373,8 @@ def detail(db, sid, connections=(), at=None):
         plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,
                       'skipped': skips.get(p['id'], []),
                       'needs_line': p['state'] == 'waiting' and not p['personal_line'] and uses_line(ahead(s, p)),
-                      'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None),
-                      'step_no': no(p['step'])})
+                      **({'step_type': 'invite', 'step_no': no(invited(s, p))} if p['step'] == 'accept' else
+                         {'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None), 'step_no': no(p['step'])})})
     return {**s, 'steps': joined(steps), 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,

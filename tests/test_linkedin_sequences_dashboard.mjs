@@ -172,13 +172,13 @@ try{
   assert.ok(lines[1].includes(text('Invited, waits for an accept')),lines[1]);
   assert.ok(lines[4].includes('They wrote back'),lines[4]);
   assert.ok(await inside(page,'#lsq-people .head-link'),`${tag}: Stop and Remove stay in the dialog`);
-  await shot('people');
+  await shot('people-two-steps');
   // a step left out because its condition didn't apply says so, never like it went; a missing line shows when they're added
   const said=p=>page.evaluate(p=>lsqPersonLine(p),{state:'waiting',step_no:2,step_type:'invite',due_at:soon(-1),skipped:[],...p});
-  assert.equal(await said({skipped:[{step_no:1,why:'not-connected'}]}),[text('Step {} skipped: not connected',1),text('Step {}: {}',2,text('connection request')),text('Next in line')].join(' · '));
+  assert.equal(await said({skipped:[{step_no:1,why:'not-connected'}]}),[text('Step {} skipped: not connected',1),text('Step {}: connection request',2),text('Next in line')].join(' · '));
   assert.equal(await said({state:'done',skipped:[{step_no:2,why:'connected'}]}),[text('Step {} skipped: connected',2),text('Done')].join(' · '));
   assert.equal(await said({needs_line:true}),text('No personal line: add one to send'));
-  assert.equal(await said({step_no:1,step_type:'either'}),[text('Step {}: {}',1,text('message or invite')),text('Next in line')].join(' · '));
+  assert.equal(await said({step_no:1,step_type:'either'}),[text('Step {}: message or invite',1),text('Next in line')].join(' · '));
   // ---- what is refused shows in the window, and nothing typed is lost
   const error=dialog.locator('#lsq-error'),approve=dialog.locator('[data-lsqf="approve"]'),close=dialog.locator('.snooze-heading button'),
    seen=l=>l.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=Math.max(0,d.top)&&r.bottom<=Math.min(innerHeight,d.bottom)&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
@@ -227,12 +227,23 @@ try{
   shown={...detail,steps:[{key:'a1',pair:'b2',type:'either',when:'always',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup.'},steps[2]]};
   await edit();const one=dialog.locator('.lsq-step').first();
   assert.equal(await one.locator('[name=type]').inputValue(),'either');assert.equal(await one.locator('[name=when]').count(),0,'no condition: it is both');
+  const hint=one.locator('.lsq-hint');assert.equal(await hint.textContent(),text('Message if connected, invite if not'));
+  const [typeBox,hintBox]=await Promise.all([one.locator('[name=type]'),hint].map(l=>l.boundingBox()));
+  if(mobile)assert.ok(Math.abs(hintBox.x-typeBox.x)<1,`${tag}: the hint starts at the type box's edge`);
+  else assert.ok(Math.abs(hintBox.y+hintBox.height/2-(typeBox.y+typeBox.height/2))<=1&&hintBox.x>typeBox.x+typeBox.width,`${tag}: the hint sits beside the type box, centered on it`);
   assert.equal(await one.locator('[data-count]').textContent(),text('{} / {}','Hi Maximiliana, good to meet you at the meetup.'.length,200));
   await one.evaluate(e=>e.scrollIntoView({block:'center'}));await shot('either');
   posts.length=0;await dialog.locator('[data-lsqf="save"]').click();await page.waitForFunction(()=>!document.querySelector('#lsq-dialog')?.open);
   const sent=posts.find(p=>p[0]==='linkedin_sequence_save')[1].steps;
   assert.deepEqual(sent[0],{key:'a1',pair:'b2',type:'either',when:'always',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup.'});
-  assert.equal(sent[1].pair,'');shown=detail;
+  assert.equal(sent[1].pair,'');
+  // its people, numbered as the editor shows the steps: the pair is step 1, by what went; nothing said skipped for the other half
+  shown={...shown,people:[detail.people[0],{...detail.people[1],step_no:1,step_type:'invite',skipped:[]},{...detail.people[2],step_no:2},...detail.people.slice(3)]};
+  await list.locator('[data-lsq="people"][data-id="2"]').click();await dialog.locator('#lsq-people').waitFor();await quiet(page);
+  const named=await dialog.locator('.lsq-person').allTextContents();
+  assert.ok(named[1].includes([text('Step {}: connection request',1),text('Invited, waits for an accept')].join(' · '))&&!named[1].includes(text('Step {} skipped: not connected',1)),named[1]);
+  assert.ok(named[2].includes(text('Step {}: message',2)),named[2]);
+  await shot('people');await close.click();shown=detail;
   // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
   shown=own;await edit();asked.length=0;
   const left=200-note('').replace('{first}','Maximiliana').length;
