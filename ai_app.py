@@ -51,13 +51,14 @@ import shared_graph
 import talk_live
 import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connections, ai_gaps, ask_memory
+from machine.app import ai_connections, ai_gaps, ask_memory, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
+from machine.web import passkey
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, graph_promises, row_sides, send_later
@@ -172,7 +173,8 @@ class AiApp:
         return {'hosted': False, 'paired': True, 'name': name, 'address': mcp_address(name) if name else None,
                 'shared': SHARED_ADDRESS if tls == 'ready' else None,
                 'other': bool(found.get('other')), 'away': bool(found.get('away')), 'pairing': pending,
-                'account': fleet.account_url(self.config), 'tls': tls}
+                'account': fleet.account_url(self.config), 'tls': tls,
+                'passkey': max((k.get('added') or '' for k in passkey.of(self).keys(f'{name}.{MCP_DOMAIN}')), default='') if name else ''}
 
     def ai_reach_start(self, stop):
         """A paired self-hosted Machine's own address (ai_reach.py): the dial-back loop and its certificate, until stop
@@ -275,6 +277,7 @@ class AiApp:
         pairing.forget(self.config, getattr(self, 'config_path', None))
         self.fleet_drop()
         ai_reach.drop(self.config)
+        passkey.of(self).reset()  # also a request to add one that is still open
         self.ai_reach_loop = None
         self.ai_pairing = None
         self.ai_reach_kept = None
@@ -2337,7 +2340,12 @@ class AiReachSide:
         return found if isinstance(found, str) and found else None
 
     def handle(self, method, path, headers, body, host):
+        if passkey.allowed(method, path):
+            return passkey.http(passkey.of(self.app), method, path, headers, body, host, self.passkey_added)
         return self.app.ai_http(method, path, headers, body, host)
+
+    def passkey_added(self):
+        passkey_notice.tell(self.app)
 
 
 def mcp_address(name):
