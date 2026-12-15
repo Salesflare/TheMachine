@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A web push's quick buttons (machine/delivery/push.py QUICK): Snooze (2 hours, or tomorrow on a reminder) and Mark done. A browser can't ask for
@@ -144,7 +145,7 @@ assert.equal(await page.locator(`#task-${B} .clamp`).count(),0);assert.ok(await 
  Object.assign(cards[2],{status:'pending',labels:{accept:'Write a nudge'},outcome:JSON.stringify({state:'still_waiting',waiting_on:'Sam to answer'})});cards[0].status='pending';
  await page.reload();await page.locator('#task-'+C).waitFor();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const drafted=decides.length;await tap(await keep(C,'prepare'));
- for(let i=0;i<50&&decides.length===drafted;i++)await page.waitForTimeout(100);
+ await waitForAction(decides,d=>d[0]===C&&d[1]==='accept');
  assert.deepEqual(decides.slice(drafted),[[C,'accept','']]);
  await tap(await keep(A,'prepare'));assert.equal(await quiet(),drafted+1);
  await context.close();

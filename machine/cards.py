@@ -953,14 +953,14 @@ def still_waiting_on(row):
 def back_to_chase(row):
     """A to-do that came back because nothing came by the time to chase them: what is left to do is a nudge. Not one
     whose step only the owner can do, nor one that looks done."""
-    return row['status'] == 'pending' and not row.get('owner_step') and not row.get('handled_hint') and bool(still_waiting_on(row))
+    return row.get('status') == 'pending' and not row.get('owner_step') and not row.get('handled_hint') and bool(still_waiting_on(row))
 
 
 def still_line(row):
     """Why it is back, in one line: whom it still waits on and, when that is the step, that a nudge may help. Its summary
     is from when the wait began ("nothing to send for now"), so this stands in for it: on the dashboard the summary is
     under Details."""
-    still = still_waiting_on(row) if row['status'] == 'pending' else ''
+    still = still_waiting_on(row) if row.get('status') == 'pending' else ''
     return i18n.t('Still waiting on: {}', sentence(still)) + (' ' + i18n.t(NUDGE_NOW) if back_to_chase(row) else '') if still else ''
 
 
