@@ -343,6 +343,58 @@ def promise_text(p):
 
 
 OWED_PREFIX = 'still-owed:'  # the decision that kept a to-do open after a reply that only promised its work
+OWED_PREFIX_END = 'still-owed;'  # exclusive upper bound for range-scanning OWED_PREFIX on decisions.id
+OWED_CHECK_PREFIX = 'still-owed-checked:'  # append-only model judgment of an owed_unsure send: 'owed', 'none' or 'unsure'
+OWED_CHECK_HOURS = 24  # only recent unsure sends are judged in the background (bounded window, no surge on upgrade)
+
+
+def _owed_body(who, stamp, unsure=False):
+    said = locale_prefs.day_text(dt.datetime.fromisoformat(stamp).astimezone(local_tz()))
+    return (i18n.t('Replied to {} on {}. Kept open in case the work is still to do.', who, said) if unsure else
+            i18n.t('Replied to {} on {}. The work is still to do.', who, said))[:700]
+
+
+def _owed_events(db, event_ids):
+    ids = [i for i in json.loads(event_ids or '[]') if isinstance(i, int)]
+    if not ids:
+        return []
+    return [dict(r) for r in db.execute(f"SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0 "
+                                        'ORDER BY occurred_at DESC', ids)]
+
+
+def _parse_json(value):
+    try:
+        parsed = json.loads(value) if isinstance(value, str) else value
+    except (TypeError, ValueError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _record_owed_promise(db, suggestion_id, action, owed, event, events, stamp, digest_at='08:30', single=False, by='review'):
+    """Keep or update one carded 'mine' promise on suggestion_id from a sent reply's still_owed ({what, due}).
+    `what` is sealed with a fresh nonce each time, so matching opens this to-do's own carded rows in Python."""
+    known = [dict(r) for r in db.execute("SELECT id,what FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' ORDER BY id DESC", (suggestion_id,))]
+    check_at = promise_check_at('mine', owed.get('due'), stamp, digest_at)
+    same = next((p for p in known if p['what'] == owed['what']), None)
+    if not same and known and single:
+        same = known[0]  # already a promise of the owner's (a promise to-do): the reply gives it its new date, never a second one
+    if same:
+        if owed.get('due'):
+            change_log.change(db, 'promises', (same['id'],), {'due': owed['due']}, stamp, by)  # the date before, kept first
+            db.execute('UPDATE promises SET due=?,check_at=?,updated_at=? WHERE id=?', (owed['due'], check_at, stamp, same['id']))
+            promise_logged(db, same['id'], 'due', owed['due'])
+        return same['id']
+    who = reply_who(db, action, events)
+    if not event or len(who) < 2:
+        return None  # nothing to tie a promise to: the open to-do with its date carries it
+    cursor = db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,suggestion_id,created_at,updated_at) "
+                        "VALUES('mine',?,?,?,?,?,?,'carded',?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
+                        (who, owed['what'], owed.get('due'), check_at, event['id'],
+                         event['account_id'], suggestion_id, stamp, stamp))
+    if cursor.rowcount:
+        promise_logged(db, cursor.lastrowid, 'carded')
+        return cursor.lastrowid
+    return None
 
 
 def reply_who(db, action, events):
@@ -371,16 +423,10 @@ def keep_owed(db, row, sents, job_id, stamp, digest_at='08:30'):
     owed_sents = [a for a in sents if a.get('still_owed')]
     dues = [a['still_owed']['due'] for a in owed_sents if a['still_owed'].get('due')]
     due = min(dues) if dues else row['due']
-    ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
-    events = [dict(r) for r in db.execute(f"SELECT id,account_id,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0 "
-                                          'ORDER BY occurred_at DESC', ids)] if ids else []
+    events = _owed_events(db, row['event_ids'])
     lead = (owed_sents or [a for a in sents if a.get('owed_unsure')] or sents)[0]
     who = reply_who(db, lead, events)
-    body = row['body']
-    if len(who) >= 2:  # the title says what and the due chip says when, so a moved date never leaves this line stale
-        said = locale_prefs.day_text(dt.datetime.fromisoformat(stamp).astimezone(local_tz()))
-        body = (i18n.t('Replied to {} on {}. The work is still to do.', who, said) if owed_sents else
-                i18n.t('Replied to {} on {}. Kept open in case the work is still to do.', who, said))[:700]
+    body = _owed_body(who, stamp, unsure=not owed_sents) if len(who) >= 2 else row['body']  # the due chip says when, so a moved date never leaves this line stale
     # The draft went out: what it followed (based_on) goes with it, the work left is the to-do's own
     db.execute("UPDATE suggestions SET due_at=CASE WHEN due=? THEN due_at END,due=?,body=?,based_on=NULL,next_action=NULL,outcome=NULL,handled_hint=NULL,early=0,snoozed_until=NULL,"
                'resume_status=NULL,undo_until=NULL,deliver_after=NULL,feedback_until=NULL WHERE id=?', (due, due, body, row['id']))
@@ -388,46 +434,161 @@ def keep_owed(db, row, sents, job_id, stamp, digest_at='08:30'):
     decision_rows.write(db, OWED_PREFIX + job_id, row['id'], 'update', '' if owed_sents else UNSURE, 'assistant', stamp, who=decision_rows.BY_MACHINE, ignore=True)
     db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='queued'", (row['id'],))
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
-    # `what` is sealed with a fresh nonce each time: the same promise is found by opening this to-do's own, never the
-    # UNIQUE constraint, so a second settle of the same sends (a repeated tap, a restart) adds none
-    known = [dict(r) for r in db.execute("SELECT id,what FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' ORDER BY id DESC", (row['id'],))]
     event = events[0] if events else None
     for action in owed_sents:
-        owed = action['still_owed']
-        check_at = promise_check_at('mine', owed.get('due'), stamp, digest_at)
-        same = next((p for p in known if p['what'] == owed['what']), None)
-        if not same and known and len(owed_sents) == 1:
-            same = known[0]  # already a promise of the owner's (a promise to-do): the reply gives it its new date, never a second one
-        if same:
-            if owed.get('due'):
-                change_log.change(db, 'promises', (same['id'],), {'due': owed['due']}, stamp, 'review')  # the date before, kept first
-                db.execute('UPDATE promises SET due=?,check_at=?,updated_at=? WHERE id=?', (owed['due'], check_at, stamp, same['id']))
-                promise_logged(db, same['id'], 'due', owed['due'])
-            continue
-        who = reply_who(db, action, events)
-        if not event or len(who) < 2:
-            continue  # nothing to tie a promise to: the open to-do with its date carries it
-        cursor = db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,suggestion_id,created_at,updated_at) "
-                            "VALUES('mine',?,?,?,?,?,?,'carded',?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
-                            (who, owed['what'], owed.get('due'), check_at, event['id'],
-                             event['account_id'], row['id'], stamp, stamp))
-        if cursor.rowcount:
-            promise_logged(db, cursor.lastrowid, 'carded')
+        _record_owed_promise(db, row['id'], action, action['still_owed'], event, events, stamp, digest_at, single=len(owed_sents) == 1)
 
 
 UNSURE = 'unsure'  # keep_owed's decision for a reply edited after its still_owed was judged: open, nothing promised on record
 
 
+def sent_job_id(event):
+    """The action_jobs id that sent this event, if linked by sent_echo, commit_page or LinkedIn's originToken."""
+    m = _parse_json(event['metadata'])
+    echo = m.get('sent_echo') if isinstance(m.get('sent_echo'), dict) else {}
+    return m.get('sent_job') or echo.get('job') or m.get('linkedin_sent_job') or None
+
+
+def _unchecked_owed_jobs(db, suggestion_id):
+    """Sent action_jobs on suggestion_id whose edited draft carried owed_unsure and have no OWED_CHECK_PREFIX decision yet."""
+    out = []
+    for r in db.execute("SELECT id,suggestion_id,payload,created_at,updated_at FROM action_jobs WHERE suggestion_id=? AND status='sent' ORDER BY updated_at,rowid", (suggestion_id,)):
+        if db.execute('SELECT 1 FROM decisions WHERE id=?', (OWED_CHECK_PREFIX + r['id'],)).fetchone():
+            continue
+        action = _parse_json(r['payload'])
+        if action.get('owed_unsure'):
+            out.append({**dict(r), 'action': action})
+    return out
+
+
+def _sent_event(db, action, job_id, sent_at):
+    """The sent_echo or synced copy of job_id in events, within a small clock window around sent_at; else None."""
+    account = action.get('account_id')
+    if not account or not sent_at:
+        return None
+    at = dt.datetime.fromisoformat(sent_at)
+    low, high = (at - dt.timedelta(minutes=5)).isoformat(), (at + dt.timedelta(minutes=15)).isoformat()
+    for r in db.execute('SELECT id,account_id,kind,metadata FROM events WHERE account_id=? AND deleted=0 AND occurred_at BETWEEN ? AND ? ORDER BY id DESC LIMIT 100',
+                        (account, low, high)):
+        if sent_job_id(r) == job_id:
+            return dict(r)
+    return None
+
+
+def owed_pending(db, since, limit=3, owner_slack_ids=()):
+    """Recent open to-dos kept open unsure after an edited reply (keep_owed, UNSURE) whose owed_unsure send has not
+    been judged yet (no OWED_CHECK_PREFIX decision). Read-only, bounded by `limit` and `since`."""
+    marks = ','.join('?' * len(CARD_OPEN))
+    rows = db.execute(f"SELECT s.id,s.title,s.body,s.due,s.event_ids,max(d.created_at) kept_at FROM decisions d "
+                      f"JOIN suggestions s ON s.id=d.suggestion_id WHERE d.id>=? AND d.id<? AND d.feedback=? "
+                      f"AND d.created_at>=? AND s.status IN ({marks}) GROUP BY s.id ORDER BY kept_at,s.id LIMIT ?",
+                      (OWED_PREFIX, OWED_PREFIX_END, UNSURE, since, *CARD_OPEN, max(int(limit), 1) * 4)).fetchall()
+    out = []
+    for row in rows:
+        jobs = _unchecked_owed_jobs(db, row['id'])
+        if not jobs:
+            continue
+        events = _owed_events(db, row['event_ids'])
+        asked = next((e for e in events if e['kind'] != 'owner.card' and not own_message(e, owner_slack_ids)), events[0] if events else None)
+        for job in jobs:
+            action = job['action']
+            if not action.get('kind') or not action.get('body'):
+                continue
+            files = [str(a['name']) for a in action.get('attachments') or () if isinstance(a, dict) and a.get('name')][:10]
+            out.append({
+                'job_id': job['id'], 'suggestion_id': row['id'], 'title': row['title'] or '',
+                'kind': action['kind'], 'to': reply_who(db, action, events), 'subject': action.get('subject') or '',
+                'body': str(action.get('body') or ''), 'attachments': files,
+                'sent_at': job['updated_at'] or row['kept_at'], 'kept_at': row['kept_at'],
+                'due_before': row['due'], 'action': action,
+                'asked_title': (asked.get('title') or '') if asked else '',
+                'asked_body': (asked.get('body') or '') if asked else '',
+            })
+            if len(out) >= limit:
+                return out
+    return out
+
+
+def settle_owed(db, job, state, owed, stamp, digest_at='08:30'):
+    """Apply the background model's judgment ('owed', 'none' or 'unsure') of one sent owed_unsure reply, inside the
+    caller's transaction. Records an append-only OWED_CHECK_PREFIX decision (BY_MODEL) without overwriting still-owed:.
+    Returns True when recorded, False when already settled or the to-do is no longer open."""
+    if state not in ('owed', 'none', 'unsure'):
+        return False
+    job_id, sid = job['job_id'], job['suggestion_id']
+    if db.execute('SELECT 1 FROM decisions WHERE id=?', (OWED_CHECK_PREFIX + job_id,)).fetchone():
+        return False
+    row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+    if not row or row['status'] not in CARD_OPEN:
+        return False
+    sent = db.execute("SELECT payload,updated_at FROM action_jobs WHERE id=? AND suggestion_id=? AND status='sent'", (job_id, sid)).fetchone()
+    action = _parse_json(sent['payload']) if sent else {}
+    if not action.get('owed_unsure'):
+        return False
+    if state == 'owed' and owed:
+        events = _owed_events(db, row['event_ids'])
+        anchor = _sent_event(db, action, job_id, sent['updated_at'] or job['sent_at']) or (events[0] if events else None)
+        # Count owed_unsure sends in this same settle round so two edited replies keep separate promises, while one
+        # edited reply to an existing promise to-do updates that promise's date instead of duplicating it.
+        prev = db.execute('SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND id>=? AND id<? AND created_at<?',
+                          (sid, OWED_PREFIX, OWED_PREFIX_END, job['kept_at'])).fetchone()[0] or ''
+        in_round = sum(1 for r in db.execute("SELECT payload FROM action_jobs WHERE suggestion_id=? AND status='sent' AND updated_at>? AND updated_at<=?",
+                                             (sid, prev, job['kept_at'])) if _parse_json(r['payload']).get('owed_unsure'))
+        prior_dues = {r[0] for r in db.execute("SELECT due FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' "
+                                               'AND updated_at>=? AND due IS NOT NULL', (sid, job['kept_at']))}
+        _record_owed_promise(db, sid, action, owed, anchor, events, stamp, digest_at, single=in_round <= 1)
+        new_due = row['due']
+        if owed.get('due'):
+            if row['due'] in prior_dues:
+                new_due = min(row['due'], owed['due'])
+            elif row['due'] == job['due_before']:
+                new_due = owed['due']
+        who = reply_who(db, action, events)
+        new_body = _owed_body(who, job['kept_at'], unsure=False) if len(who) >= 2 and row['body'] == _owed_body(who, job['kept_at'], unsure=True) else row['body']
+        if new_due != row['due'] or new_body != row['body']:
+            db.execute('UPDATE suggestions SET due_at=CASE WHEN due=? THEN due_at END,due=?,body=? WHERE id=?', (new_due, new_due, new_body, sid))
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
+    decision_rows.write(db, OWED_CHECK_PREFIX + job_id, sid, 'update', state, 'assistant', stamp, who=decision_rows.BY_MODEL, ignore=True)
+    return True
+
+
+def _owed_settled_promise(db, event):
+    """The carded promise already recorded for this sent message (by settle_owed or an earlier review), or None."""
+    job_id = sent_job_id(event)
+    if not job_id:
+        return None
+    checked = db.execute('SELECT suggestion_id,feedback,created_at FROM decisions WHERE id=?', (OWED_CHECK_PREFIX + job_id,)).fetchone()
+    if not checked:
+        return None
+    return db.execute("SELECT id,status FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' "
+                      "AND (event_id=? OR (?='owed' AND updated_at>=?)) ORDER BY id DESC LIMIT 1",
+                      (checked['suggestion_id'], event['id'], checked['feedback'], checked['created_at'])).fetchone()
+
+
 def owed_unsure_card(db, event):
-    """The open to-do in this message's thread that a reply edited after its judgment kept open (keep_owed, UNSURE),
-    sent before this message was: what that message promises is that to-do's. None otherwise."""
+    """The open to-do that a reply edited after its judgment kept open (keep_owed, UNSURE): matched first by the send's
+    job id (email, chat channels and new threads), else by same_thread_card for unlinked email and Slack-thread copies
+    while an owed_unsure send on that to-do is still unchecked. None otherwise."""
+    job_id = sent_job_id(event)
+    if job_id:
+        job = db.execute("SELECT suggestion_id,payload FROM action_jobs WHERE id=? AND status='sent'", (job_id,)).fetchone()
+        if not job or not _parse_json(job['payload']).get('owed_unsure'):
+            return None
+        card = db.execute('SELECT * FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+        if not card or card['status'] not in CARD_OPEN:
+            return None
+        kept = db.execute('SELECT 1 FROM decisions WHERE suggestion_id=? AND id>=? AND id<? AND feedback=? LIMIT 1',
+                          (card['id'], OWED_PREFIX, OWED_PREFIX_END, UNSURE)).fetchone()
+        return card if kept else None
     card = same_thread_card(db, [event])
     if not card or card['status'] not in CARD_OPEN:
         return None
-    kept = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND id LIKE ? AND feedback=?",
-                      (card['id'], OWED_PREFIX + '%', UNSURE)).fetchone()[0]
+    kept = db.execute('SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND id>=? AND id<? AND feedback=?',
+                      (card['id'], OWED_PREFIX, OWED_PREFIX_END, UNSURE)).fetchone()[0]
     # the send's clock and the mailbox's differ by moments: a message from that minute is the reply itself
-    return card if kept and event['occurred_at'] >= (dt.datetime.fromisoformat(kept) - dt.timedelta(minutes=5)).isoformat() else None
+    if not kept or event['occurred_at'] < (dt.datetime.fromisoformat(kept) - dt.timedelta(minutes=5)).isoformat():
+        return None
+    return card if _unchecked_owed_jobs(db, card['id']) else None
 
 
 def owed_line(feedback=''):
@@ -543,6 +704,9 @@ class PromisesStore:
             if row:
                 place_promise(db, row['id'], area)
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
+            if direction == 'mine' and refund is None and (settled := _owed_settled_promise(db, dict(event))):
+                place_promise(db, settled['id'], area)
+                return {'id': settled['id'], 'status': settled['status'], 'duplicate': True}
             if again:  # the owner said Not needed to this one: read again, in other words too, it stays dropped
                 return {'id': again['id'], 'status': again['status'], 'duplicate': True,
                         'note': SAID_AGAIN}
@@ -573,6 +737,12 @@ class PromisesStore:
                 if due:
                     db.execute('UPDATE suggestions SET due_at=CASE WHEN due=? THEN due_at END,due=? WHERE id=?', (due, due, card['id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (card['id'],))
+                mark = sent_job_id(event)
+                if not mark:
+                    unchecked = _unchecked_owed_jobs(db, card['id'])
+                    mark = unchecked[0]['id'] if len(unchecked) == 1 else None
+                if mark:
+                    decision_rows.write(db, OWED_CHECK_PREFIX + mark, card['id'], 'update', 'owed', 'assistant', stamp, who=decision_rows.BY_MODEL, ignore=True)
                 promise_logged(db, cursor.lastrowid, 'carded')
                 return {'id': cursor.lastrowid, 'status': 'carded', 'suggestion_id': card['id'],
                         'note': 'Recorded with the open to-do its reply came from.'}
