@@ -174,7 +174,7 @@ WAITS = {
     'tests/test_settings_upkeep.mjs': 3,
     'tests/test_settings_views_dashboard.mjs': 4,
     'tests/test_setup_card_dashboard.mjs': 4,
-    'tests/test_setup_mail_first_dashboard.mjs': 3,
+    'tests/test_setup_mail_first_dashboard.mjs': 2,
     'tests/test_setup_quiet_dashboard.mjs': 1,
     'tests/test_setup_restart_dashboard.mjs': 2,
     'tests/test_share_all_dashboard.mjs': 1,
