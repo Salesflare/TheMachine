@@ -1,51 +1,51 @@
 ---
 title: Promesses
 area: cards
-summary: Ce que vous avez dit que vous feriez et ce que les autres vous ont promis. Tout est suivi automatiquement.
+summary: Ce que vous avez promis de faire et ce que les autres vous ont promis. Le suivi se fait automatiquement.
 covers: promises
 code: dashboard.html, assistant.py, refunds.py
 order: 6
-translated: 71fbee94b04d6244
+translated: 48a2a0715e5edde3
 ---
-Suivez ce que vous avez promis et ce que les autres vous ont promis. Votre Machine repère automatiquement les promesses dans vos messages.
+Suivez ce que vous avez promis et ce que les autres vous ont promis. Votre Machine détecte automatiquement les promesses dans vos messages.
 
 ## Où les trouver
 
-Sous **Promesses**, sur la page Tâches :
+Sur la page Tâches, sous **Promesses** :
 
 - Ce que vous avez dit que vous feriez, et pour qui : **Votre promesse**.
 - Ce que les autres ont dit qu’ils feraient : **Vous a été promis**.
 
 Chaque promesse a un menu **⋯** :
 
-- **Faire** pour les vôtres : elle devient une tâche immédiatement, et votre Machine la prépare. **Relancer** pour les leurs : votre Machine rédige un court message de relance à l’endroit où la promesse a été faite, tandis que vous restez dans la liste. Une courte note indique que le message est en préparation, avec **Ouvrir la tâche**, et la promesse affiche « une tâche maintenant ». Rien n’est envoyé avant que vous l’envoyiez. Si la promesse est déjà une tâche, cette option ouvre la tâche.
+- **Faire** pour les vôtres : elles deviennent tout de suite des tâches, que votre Machine prépare. **Relancer** pour les leurs : votre Machine rédige un court message de relance là où la promesse a été faite, sans vous faire quitter la liste. Une courte note indique qu’il va bientôt partir, avec **Ouvrir la tâche**, et la promesse affiche « une tâche maintenant ». Rien n’est envoyé tant que vous ne l’envoyez pas. Si la promesse est déjà une tâche, celle-ci s’ouvre.
 - **Marquer comme fait** : la promesse a été tenue.
-- **N’aura pas lieu** : cela n’arrivera pas, votre Machine arrête donc de suivre la promesse, sans créer de tâche.
+- **N’aura pas lieu** : la promesse ne sera pas tenue, alors votre Machine cesse de la suivre et ne crée pas de tâche.
 
-Une promesse ouverte devient aussi automatiquement une tâche autour de sa date (la vôtre la veille au matin, pour vous laisser une journée pour agir ; la leur le lendemain matin, si elle est toujours ouverte), et apparaît à la date correspondante dans l’[Agenda](calendar.md). Si elle est devenue une tâche, elle y renvoie, et **Marquer comme fait** ou **N’aura pas lieu** clôt aussi cette tâche. Quand votre Machine voit qu’elle est accomplie, les deux éléments sont clôturés et une note l’indique.
+Une promesse ouverte devient aussi automatiquement une tâche à l’approche de sa date : la vôtre, le matin de la veille, pour vous laisser une journée pour la réaliser ; celle de l’autre personne, le matin du lendemain, si elle est toujours ouverte. Elle s’affiche aussi à la date prévue dans [Agenda](calendar.md). Si elle est déjà devenue une tâche, la promesse renvoie vers celle-ci, et **Marquer comme fait** ou **N’aura pas lieu** clôt aussi la tâche. Quand votre Machine voit que la promesse a été tenue, les deux sont clôturées et une ligne l’indique.
 
-Une réponse qui promet seulement de faire le travail, comme « Je vous enverrai les fichiers d’ici mardi », ne termine pas la tâche. La tâche reste ouverte avec cette date, et la promesse y renvoie. L’écran de vérification avant envoi le précise. Si vous modifiez d’abord le texte, l’ancienne promesse et sa date disparaissent : la tâche reste ouverte jusqu’à ce que votre Machine voie que le travail est fait, et toute promesse incluse dans votre message envoyé y est associée.
+Une réponse qui ne fait que promettre de réaliser la tâche, comme « Je vous enverrai les fichiers d’ici mardi », ne termine pas la tâche. Celle-ci reste ouverte avec cette date et la promesse y renvoie. La vérification avant envoi vous le signale. Si vous modifiez le message avant de l’envoyer, l’ancienne promesse et sa date sont supprimées au moment de l’envoi. Votre Machine vérifie alors le texte envoyé et rétablit toute promesse et toute date qui y figurent encore.
 
-Vous avez promis quelque chose en retour, comme un mois gratuit après l’envoi de leurs commentaires ? Cela ne crée qu’une tâche : elle attend qu’ils aient fait leur part et indique que la vôtre vient ensuite. Une fois leur part reçue, c’est à vous de jouer.
+Vous avez promis quelque chose en échange, comme un mois gratuit dès que l’autre personne envoie ses commentaires ? Cela ne crée qu’une tâche : elle attend que l’autre personne fasse sa part et précise que la vôtre vient ensuite. Une fois sa part réalisée, c’est à vous de jouer.
 
-La promesse a déjà été tenue, par exemple avec une réponse que vous avez envoyée ou une réunion qui a permis de régler la question ? Elle est clôturée automatiquement, sans créer de tâche.
+La promesse a déjà été tenue, par exemple dans une réponse que vous avez envoyée ou lors d’une réunion ? Elle est clôturée automatiquement, sans créer de tâche.
 
-Quand quelqu’un répond au sujet d’une promesse qu’il a faite, elle reste ouverte jusqu’à ce que la réponse indique qu’elle a été tenue. Un « Bien sûr » ou une réponse qui ne porte que sur une partie ne suffit pas. Si une relance était en attente d’envoi, elle est annulée et la tâche reste ouverte avec la mention « Cette personne a répondu ». Une réponse automatique d’absence ne change rien.
+Quand une personne répond à une promesse qu’elle a faite, celle-ci reste ouverte jusqu’à ce que la réponse montre qu’elle a été tenue. Un simple « D’accord » ou une réponse qui n’en réalise qu’une partie ne suffit pas. Si une relance était sur le point de partir, elle est annulée et la tâche reste ouverte avec la mention « La personne a répondu à nouveau ». Une réponse d’absence ne change rien.
 
-La personne donne une nouvelle date, plus tard, par exemple « plutôt la semaine prochaine » ? La même promesse est déplacée, ainsi que sa tâche, sans en créer une deuxième. Sa page affiche la nouvelle date et le message le plus récent.
+Une nouvelle date est donnée plus tard, comme « plutôt la semaine prochaine » ? La date de la même promesse est modifiée, ainsi que celle de sa tâche, sans en créer une deuxième. Sa page affiche la nouvelle date et le message le plus récent.
 
-Une promesse sans date reçoit un jour de **relance** : trois jours après que vous l’avez faite, une semaine après que l’autre personne l’a faite. Si elle est toujours ouverte à ce moment-là, elle devient une tâche.
+Une promesse sans date reçoit un jour de **relance** : trois jours après que vous l’avez faite, ou une semaine après que l’autre personne l’a faite. Si elle est toujours ouverte à cette date, elle devient une tâche.
 
 Les promesses venant de Slack affichent le nom de la personne.
 
-Une promesse reçue par e-mail d’une personne à qui vous n’avez jamais écrit est aussi suivie, avec la mention **expéditeur non vérifié** : vous n’avez que sa parole. Sa tâche commence par « Non vérifié : vous ne lui avez jamais écrit. »
+Une promesse reçue par e-mail d’une personne à qui vous n’avez jamais écrit est également suivie, avec la mention **expéditeur non vérifié** : seule sa parole l’atteste. Sa tâche commence par « Non vérifié : vous ne lui avez encore jamais écrit. »
 
 ## Remboursements
 
-Quand un magasin, une compagnie aérienne, un propriétaire ou un assureur vous promet un remboursement, par exemple pour une commande annulée ou une réclamation acceptée, votre Machine conserve le montant, l’identité du payeur et la date à laquelle le paiement doit arriver. Le remboursement apparaît sous **Vous a été promis**. Cela ne se produit que si le message indique clairement les trois éléments.
+Quand un magasin, une compagnie aérienne, un propriétaire ou un assureur vous promet un remboursement, par exemple pour une commande annulée ou une demande d’indemnisation acceptée, votre Machine conserve le montant, l’identité du payeur et la date à laquelle le remboursement doit arriver. La promesse apparaît sous **Vous a été promis**. Votre Machine ne le fait que si le message précise ces trois éléments.
 
-Si l’argent arrive d’abord, par exemple avec un e-mail indiquant que le remboursement a été traité, une notification d’un service de paiement ou une notification de votre application bancaire sur votre téléphone, la promesse est clôturée automatiquement, sans créer de tâche.
+Si l’argent arrive avant la date prévue, par exemple si vous recevez un e-mail indiquant que le remboursement a été traité, une notification du service de paiement ou une notification de votre application bancaire sur votre téléphone, la promesse est clôturée automatiquement, sans créer de tâche.
 
-L’argent n’est pas arrivé à cette date ? Une tâche discrète apparaît : « Relancer pour le remboursement de 42 € auprès de … », avec un court e-mail à envoyer qui mentionne le numéro de commande ou de dossier. Rien n’est envoyé avant que vous l’envoyiez. Si l’argent arrive finalement, la tâche est clôturée automatiquement. **Annuler** la réactive pendant une journée.
+L’argent n’est pas arrivé à la date prévue ? Une tâche discrète apparaît : « Relancer pour le remboursement de 42 € auprès de … », avec un court e-mail qui mentionne le numéro de commande ou de dossier. Rien n’est envoyé tant que vous ne l’envoyez pas. Si l’argent arrive finalement, la tâche est clôturée automatiquement. **Annuler** la fait réapparaître pendant une journée.
 
-Le [récap hebdo](weekly-recap.md) compte les promesses tenues et celles qui sont encore ouvertes. Sur votre propre ordinateur, `assistant promises` les affiche dans un terminal.
+Le [Récap hebdo](weekly-recap.md) compte les promesses tenues et celles qui sont encore ouvertes. Sur votre ordinateur, `assistant promises` les répertorie dans un terminal.
