@@ -213,7 +213,7 @@ class RoutinesApp:
         if not str(words or '').strip():
             raise OwnerError('Say when it should run, like a customer reports a bug or every Monday at 9')
         got = self.routine_trigger_read(words, alone=True) or self.routine_rhythm(words, today) or \
-            self.routine_trigger_read('whenever ' + str(words), alone=True)
+            self.routine_trigger_read('whenever ' + routine_triggers.SOFT_LEAD.sub('', str(words)), alone=True)
         return {**got, 'instructions': got.get('instructions') or i18n.t('Follow the skill {}', skill['name'])}
 
     def routine_edit_action(self, name, args, owner_dashboard):

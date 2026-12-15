@@ -66,6 +66,15 @@ class Words(unittest.TestCase):
         help_example = tr.read('Whenever an invoice comes in, only if it is over 1,000, add it to my expenses sheet')
         self.assertEqual(help_example['trigger']['if'], 'only if it is over 1,000')
 
+    def test_what_narrows_a_trigger_that_stands_alone_is_kept(self):
+        for words, when, cond in (('whenever a client asks for a quote, but only above 100 pieces', 'a client asks for a quote', 'but only above 100 pieces'),
+                                  ('whenever an invoice comes in, only if it is over 1,000', 'an invoice comes in', 'only if it is over 1,000'),
+                                  ('whenever a customer reports a bug, not a wish', 'a customer reports a bug', 'not a wish'),
+                                  ('telkens als een klant een offerte vraagt, maar alleen boven de 100 stuks', 'een klant een offerte vraagt', 'maar alleen boven de 100 stuks')):
+            got = tr.read(words, alone=True)
+            self.assertEqual((got['trigger']['when'], got['trigger']['if'], got['trigger']['judge'], got['instructions']), (when, cond, True, ''))
+        self.assertEqual(tr.read('whenever a bug comes in, check GitHub', alone=True)['instructions'], 'Check GitHub')
+
     def test_areas_named(self):
         self.assertEqual(tr.read('Whenever someone emails me about work, note it', ACCOUNTS)['trigger']['areas'], ['work:acme.example'])
         self.assertEqual(tr.read(BUG, ACCOUNTS)['trigger']['areas'], [])
@@ -412,8 +421,16 @@ class Runs(unittest.TestCase):
                          ('Bug triage', 'A reply', {'id': second, 'title': 'Bug: login fails'}, first))
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # shown, no to-do
+        self.app.action('routine_try', {'id': rid, 'on': first}, owner_dashboard=True)
+        with self.store.connect() as db:
+            rt.finish(db, self.runs(rid)[-1]['id'], 'failed', self.app.routines_stamp(), error='runtime_timeout')
+        self.assertEqual(self.app.routines_view()['trying'][0]['test']['next'], first)  # it failed: the same one again
         self.app.action('routine_accept', {'id': rid}, owner_dashboard=True)
         self.assertEqual(self.runs(rid), [])  # no test is kept as a result
+
+    def test_if_starts_run_when_too(self):
+        got = self.app.routine_skill_when('If a new lead emails me', {'name': 'Leads'}, timeutil.clock().date())
+        self.assertEqual((got['trigger']['when'], got['instructions']), ('a new lead emails me', 'Follow the skill Leads'))
 
     def test_a_skill_that_is_off_never_runs_and_says_so(self):
         off = self.skill('Off one', 'off')

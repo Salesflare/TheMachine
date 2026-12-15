@@ -598,10 +598,12 @@ def found(db, run_id, event_ids):
 
 
 def _try_next(tests):
-    """The message Try it runs on next: the newest its test against history found, then the one after the last tried."""
+    """The message Try it runs on next: the newest its test against history found, then the one after the last tried, or
+    the same one when that run failed."""
     found = next((run_events(t) for t in tests if not on_message(t) and t['state'] == 'ready'), [])
     tried = run_events(tests[0]) if tests and on_message(tests[0]) else []
-    return found[(found.index(tried[0]) + 1) % len(found)] if found and tried and tried[0] in found else next(iter(found), None)
+    step = 0 if tests and tests[0]['state'] == 'failed' else 1
+    return found[(found.index(tried[0]) + step) % len(found)] if found and tried and tried[0] in found else next(iter(found), None)
 
 
 def keep_test(db, routine_id, saved=None):

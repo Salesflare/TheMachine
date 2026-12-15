@@ -20,7 +20,9 @@ Every to-do your Machine prepares gets the skill that fits it, without you askin
 
 Press **Run when…** on a skill and say what starts it, like "a customer reports a bug". A rhythm works too, like "every Monday at 9". Press **Test it** to open it on [Routines](routines.md) with a test against your past messages. There, **Try it on the latest one** follows the skill on one of them and shows what comes out. Nothing is sent or saved.
 
-**Add** keeps it as a routine that always follows this skill. Routines only read and prepare drafts: a skill that ends in sending or posting stops at a draft for you. Turn the skill off and the routine says so instead of running.
+**Add** keeps it as a routine that always follows this skill. Routines only read and prepare drafts: a skill that ends in sending or posting stops at a draft for you.
+
+When it ran by itself, a draft comes as a to-do marked **From your routine**. Any other result is on its card on Routines. To stop it, pick **Pause** or **Stop** in the card's ⋯ menu, or turn the skill off.
 
 ## Use a skill in another AI
 
