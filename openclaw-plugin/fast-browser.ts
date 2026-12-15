@@ -65,11 +65,16 @@ export function stepModel(cfg: any): {ref: string; effort: string} | null {
   return found ? {ref: `${provider}/${found[0]}`, effort: found[1]} : null;
 }
 
+// A snapshot line that Playwright wrote YAML-quoted as a whole, as it does when a name holds ": " (- 'option "Price: low
+// to high"'), back as a plain line: YAML doubles a single quote inside; the name's own escapes stay for LINE
+const QUOTED = /^(\s*)- '((?:[^']|'')*)'(:.*)?$/;
+export const unquote = (line: string) => { const q = QUOTED.exec(line); return q ? `${q[1]}- ${q[2].replace(/''/g, "'")}${q[3] || ''}` : line; };
+
 // The page as the small model sees it: the controls it may use (by ref) and the text around them
 export function observe(snapshot: string, url = '') {
   const nodes: any[] = [], refs: any[] = [];
   for (const text of String(snapshot || '').split('\n')) {
-    const m = LINE.exec(text);
+    const m = LINE.exec(unquote(text));
     if (!m?.groups) continue;
     const {indent = '', role = '', name, attributes = '', value} = m.groups;
     const depth = Math.floor(indent.length / 2);

@@ -139,13 +139,15 @@ CREATE INDEX IF NOT EXISTS ai_ledger_activity ON ai_ledger(activity_id) WHERE ac
 # Added after the tables first shipped: (table, column, its definition)
 COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_writes', 'waiting', 'INTEGER NOT NULL DEFAULT 0'),
            ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"),
-           ('ai_codes', 'chosen', 'TEXT'))
+           ('ai_codes', 'chosen', 'TEXT'), ('ai_tokens', 'ends_by', 'TEXT'))
 # ai_writes.waiting: 0 applied (Undo in Activity), 1 waits for the owner's OK (Apply or Dismiss), -1 dismissed
 # ai_activity.todo_id: the to-do a call read or added (TODO_TOOLS), so its line in Activity links to it
 # ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
 # resource and `confirm`
 # ai_activity.args: an add's arguments as a hash, for AGAIN_MINUTES (added_before); nothing else is kept of them
 # ai_connections.events: the events the owner turned on for it, comma separated (ai_events.py; none to start with)
+# ai_tokens.ends_by: a sign-in that came with a fold (fold) never lasts past the end its own connection had; empty for
+# a sign-in approved on its connection. Carried to each refreshed pair (_issue) and kept by every later expiry change
 
 # The tools: name -> (level it needs, description, input schema). The App answers them (ai_app.AiApp.ai_tool).
 _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Work or only Personal; left out: whatever this connection may see.'}
@@ -965,8 +967,9 @@ def _same_app(db, app):
 def fold(db, connection_id, into_id):
     """An earlier connection of the same official app goes into the one the owner approved last: its activity and Graph
     changes move over (Undo keeps working), and the connection goes. Its sign-ins keep working, now under the kept one
-    and with its access, when it allowed at least as much (_covers): the same app signed in elsewhere too (another
-    account of the AI, another device) stays connected instead of dropping at its next refresh. One that was off,
+    and with its access, when it allowed at least as much (_covers), and never past its own end (ai_tokens.ends_by): the
+    same app signed in elsewhere too (another account of the AI, another device) stays connected instead of dropping at
+    its next refresh. One that was off,
     expired or narrower has its sign-ins and event subscriptions end instead, so a fold never brings a revoked session
     back or gives one more than the owner granted it. Its registration stays while the app has a connection (_drop_unused_clients); its
     unused codes go. What it had is kept in ai_folded first. The kept one's access stays exactly as approved: a fold
@@ -983,10 +986,12 @@ def fold(db, connection_id, into_id):
     db.execute('UPDATE ai_writes SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
     db.execute('UPDATE ai_connections SET used_at=? WHERE id=? AND (used_at IS NULL OR used_at<?)', (row['used_at'], into_id, row['used_at'] or ''))
     if _covers(row, _connection(db, into_id)):
-        db.execute('UPDATE ai_tokens SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
-        ends = db.execute('SELECT expires_at FROM ai_connections WHERE id=?', (into_id,)).fetchone()['expires_at']
-        db.execute("UPDATE ai_tokens SET expires_at=? WHERE connection_id=? AND expires_at>?", (ends, into_id, ends))
-        ai_events.moved(db, row['id'], into_id)  # its event subscriptions go with its sign-ins
+        # its sign-ins keep their own end: never past it, even when the kept one lasts longer or is extended later
+        own = row['expires_at']
+        kept = _connection(db, into_id)['expires_at']
+        db.execute('UPDATE ai_tokens SET connection_id=?, ends_by=min(coalesce(ends_by,?),?), expires_at=min(expires_at,?,?) WHERE connection_id=?',
+                   (into_id, own, own, own, kept, row['id']))
+        ai_events.moved(db, row['id'], into_id, own)  # its event subscriptions go with its sign-ins, also to its end
     else:  # off, expired, or narrower than the kept one: its sign-ins end instead of coming back with more
         _end_sign_ins(db, row['id'])
     for sql in ('DELETE FROM ai_codes WHERE connection_id=?', 'DELETE FROM ai_connections WHERE id=?'):
@@ -1062,15 +1067,17 @@ def _refresh_until(issued, connection_ends):
     return min(stamp(issued + dt.timedelta(days=REFRESH_DAYS)), connection_ends)
 
 
-def _issue(db, connection, client_id, code_hash=None):
+def _issue(db, connection, client_id, code_hash=None, ends_by=None):
+    """A new access and refresh token. ends_by: the sign-in's own end when it came with a fold (ai_tokens.ends_by)."""
     at = _now()
-    ends = dt.datetime.fromisoformat(connection['expires_at'])
+    last = min(connection['expires_at'], ends_by) if ends_by else connection['expires_at']
+    ends = dt.datetime.fromisoformat(last)
     access, refresh = 'tma_' + secrets.token_urlsafe(32), 'tmr_' + secrets.token_urlsafe(32)
     access_until = min(at + dt.timedelta(seconds=ACCESS_SECONDS), ends)
-    db.execute('INSERT INTO ai_tokens(hash,kind,connection_id,client_id,code_hash,expires_at,created_at) VALUES(?,?,?,?,?,?,?)',
-               (digest(access), 'access', connection['id'], client_id, code_hash, stamp(access_until), stamp(at)))
-    db.execute('INSERT INTO ai_tokens(hash,kind,connection_id,client_id,code_hash,expires_at,created_at) VALUES(?,?,?,?,?,?,?)',
-               (digest(refresh), 'refresh', connection['id'], client_id, code_hash, _refresh_until(at, connection['expires_at']), stamp(at)))
+    db.execute('INSERT INTO ai_tokens(hash,kind,connection_id,client_id,code_hash,expires_at,created_at,ends_by) VALUES(?,?,?,?,?,?,?,?)',
+               (digest(access), 'access', connection['id'], client_id, code_hash, stamp(access_until), stamp(at), ends_by))
+    db.execute('INSERT INTO ai_tokens(hash,kind,connection_id,client_id,code_hash,expires_at,created_at,ends_by) VALUES(?,?,?,?,?,?,?,?)',
+               (digest(refresh), 'refresh', connection['id'], client_id, code_hash, _refresh_until(at, last), stamp(at), ends_by))
     return {'access_token': access, 'token_type': 'Bearer', 'expires_in': max(1, int((access_until - at).total_seconds())),
             'refresh_token': refresh, 'scope': SCOPES.get(connection['level'], 'read')}
 
@@ -1119,7 +1126,8 @@ def token(db, form, basic=None):
             "SELECT count(*) FROM ai_tokens WHERE connection_id=? AND client_id=? AND kind='refresh' AND created_at>=? AND hash!=?",
             (row['connection_id'], row['client_id'], row['used_at'], row['hash'])).fetchone()[0] < AGAIN_ANSWERS
         if row['used_at'] and not again:
-            db.execute('DELETE FROM ai_tokens WHERE connection_id=?', (row['connection_id'],))
+            # only that sign-in (its code's chain): the same app signed in elsewhere on this connection stays
+            db.execute('DELETE FROM ai_tokens WHERE connection_id=? AND code_hash IS ?', (row['connection_id'], row['code_hash']))
             log(db, row['connection_id'], 'sign-in', 'refused', i18n.t('An old sign-in was used again, so all its sign-ins were ended'))
             raise OAuthError('invalid_grant', 'Refresh token already used')
         connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (row['connection_id'],)).fetchone()
@@ -1129,7 +1137,7 @@ def token(db, form, basic=None):
             raise OAuthError('invalid_grant', 'This connection is off or expired')
         if not row['used_at']:
             db.execute('UPDATE ai_tokens SET used_at=? WHERE hash=?', (stamp(at), row['hash']))
-        return _issue(db, connection, found['id'], row['code_hash'])
+        return _issue(db, connection, found['id'], row['code_hash'], row['ends_by'])
     raise OAuthError('unsupported_grant_type', 'authorization_code or refresh_token')
 
 
@@ -1154,8 +1162,14 @@ def _credential(db, kind, hashed, at):
     if kind == 'key':
         return db.execute("SELECT * FROM ai_connections WHERE key_hash=? AND kind='key'", (hashed,)).fetchone()
     if kind == 'access':
-        return db.execute("SELECT c.* FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
-                          "WHERE t.hash=? AND t.kind='access' AND t.expires_at>?", (hashed, at)).fetchone()
+        row = db.execute("SELECT c.*, t.ends_by AS token_ends_by FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
+                         "WHERE t.hash=? AND t.kind='access' AND t.expires_at>?", (hashed, at)).fetchone()
+        if not row:
+            return None
+        # a sign-in that came with a fold: the connection as it may use it, to its own end (event subscriptions too)
+        row = dict(row)
+        ends_by = row.pop('token_ends_by')
+        return {**row, 'expires_at': min(row['expires_at'], ends_by)} if ends_by else row
 
 
 def bearer(db, header):
@@ -1322,9 +1336,10 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
             raise ValueError('Unknown expiry')
         until = stamp(_now() + dt.timedelta(days=EXPIRY_DAYS[expiry]))
         db.execute('UPDATE ai_connections SET expires_at=? WHERE id=?', (until, row['id']))
-        for token_row in db.execute("SELECT hash,created_at FROM ai_tokens WHERE connection_id=? AND kind='refresh'", (row['id'],)).fetchall():
+        for token_row in db.execute("SELECT hash,created_at,ends_by FROM ai_tokens WHERE connection_id=? AND kind='refresh'", (row['id'],)).fetchall():
+            last = min(until, token_row['ends_by']) if token_row['ends_by'] else until  # a folded sign-in: never past its own end
             db.execute('UPDATE ai_tokens SET expires_at=? WHERE hash=?',
-                       (_refresh_until(dt.datetime.fromisoformat(token_row['created_at']), until), token_row['hash']))
+                       (_refresh_until(dt.datetime.fromisoformat(token_row['created_at']), last), token_row['hash']))
         said.append(i18n.t('Expires in {}', i18n.t(EXPIRY_WORDS[expiry])))
     if messages is not None:
         if not isinstance(messages, bool):
