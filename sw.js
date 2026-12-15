@@ -229,10 +229,10 @@ self.addEventListener('push', event => {
   }).then(() => shown(data), e => swReport(e, 'push')));
 });
 
-// A to-do's Snooze (2 hours, or tomorrow on a reminder) or Mark done: a browser can't ask for an unlock first, so it never runs from here. The
+// A to-do's Snooze (2 hours, or tomorrow on a reminder), Mark done or Write a nudge (its draft, nothing sent): a browser can't ask for an unlock first, so it never runs from here. The
 // dashboard opens and does it, with Undo (openQuickLink in todos-list.js). It takes the button from this worker only,
 // once and within QUICK_AGE, by a random id (#quick=): a link from anywhere else can't make it do anything.
-const QUICK = ['snooze2h', 'snooze', 'done'], QUICK_ID = /^k_[a-f0-9]{16}$/, QUICK_AGE = 5 * 6e4;
+const QUICK = ['snooze2h', 'snooze', 'done', 'prepare'], QUICK_ID = /^k_[a-f0-9]{16}$/, QUICK_AGE = 5 * 6e4;
 async function quickKeep(tag, action) {
   const id = 'k_' + [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
   await (await caches.open(SHARE)).put(new URL('quick/' + id, scopeUrl()).href,

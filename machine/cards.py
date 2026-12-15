@@ -410,12 +410,7 @@ def card(row):
     # handled replaces the result's own line; a result that found it already done needs no hint.
     outcome = {}
     if row['status'] == 'pending' and row.get('outcome'):  # back by itself after waiting on someone (return_waiting)
-        try:
-            still = json.loads(row['outcome'])
-            if still.get('state') == 'still_waiting' and still.get('waiting_on'):
-                status = t('Still waiting on: {}', sentence(still['waiting_on']))
-        except (ValueError, TypeError, AttributeError):
-            pass
+        status = still_line(row) or status
     if row['status'] == 'prepared' and row.get('outcome'):
         try:
             outcome = json.loads(row['outcome'])
@@ -503,6 +498,8 @@ def card(row):
     source = ' · '.join(x for x in (due, source_kind_shown(source_line_shown(row.get('source_line'))), tag) if x)
     source = ('\n\n' + source) if source else ''
     body = row.get('step_stopped') or row['body']  # a confirmed step that didn't go through: never the earlier "ready" text
+    if back_to_chase(row) and row.get('preparation_status') != 'blocked':  # its line says it (still_line)
+        body, source = '', source.strip()
     return ('**' + title + '**\n\n' + body + source + ('\n\n' + status if status else '')).strip()
 
 
@@ -939,6 +936,32 @@ def outcome_state(row):
 def looks_done(row):
     return row['status'] not in todo_states.CLOSED_OR_SNOOZED and bool(
         row.get('handled_hint') or (row['status'] == 'prepared' and outcome_state(row) == 'already_done'))
+
+
+NUDGE, NUDGE_NOW = 'Write a nudge', 'A short nudge may help now.'  # back_to_chase: its lead button, and its line's end
+
+
+def still_waiting_on(row):
+    """Whom or what a to-do that came back (machine.store.cards.bring_back) still waits on, '' for any other."""
+    try:
+        outcome = json.loads(dict(row).get('outcome') or '{}')  # preparation.py's is the database's own row
+        return str(outcome.get('waiting_on') or '') if outcome.get('state') == 'still_waiting' else ''
+    except (ValueError, TypeError, AttributeError):
+        return ''
+
+
+def back_to_chase(row):
+    """A to-do that came back because nothing came by the time to chase them: what is left to do is a nudge. Not one
+    whose step only the owner can do, nor one that looks done."""
+    return row.get('status') == 'pending' and not row.get('owner_step') and not row.get('handled_hint') and bool(still_waiting_on(row))
+
+
+def still_line(row):
+    """Why it is back, in one line: whom it still waits on and, when that is the step, that a nudge may help. Its summary
+    is from when the wait began ("nothing to send for now"), so this stands in for it: on the dashboard the summary is
+    under Details."""
+    still = still_waiting_on(row) if row.get('status') == 'pending' else ''
+    return i18n.t('Still waiting on: {}', sentence(still)) + (' ' + i18n.t(NUDGE_NOW) if back_to_chase(row) else '') if still else ''
 
 
 def waits_on_others(row):

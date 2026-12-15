@@ -9,7 +9,7 @@ const cardFiles=s=>{const docs=(s.files||[]).filter(f=>!/^image\//.test(f.type||
 const bodyAfterTitle=(title,body)=>{const words=x=>[...String(x||'').matchAll(/[\p{L}\p{N}]+/gu)],head=String(title||'').trim(),text=String(body||'');
  const t=words(head),b=words(text),n=t.length;if(!n||b.length<n||t.some((w,i)=>w[0].toLowerCase()!==b[i][0].toLowerCase()))return text;if(b.length===n)return '';
  const end=b[n-1].index+b[n-1][0].length;return !/…$/.test(head)&&/[\n.!?:;…]/.test(head.slice(-1)+text.slice(end,b[n].index))?text.slice(end).replace(/^[\s.!?:;,…–—-]+/,''):text};
-function cardBody(s,section){const asked=section==='Chat'?'':askedBody(s);if(asked)return asked;const named=resultLinks(s);let text=s.step_stopped||named.text,lead='';
+function cardBody(s,section){const asked=section==='Chat'?'':askedBody(s);if(asked)return asked;if(section!=='Chat'&&chasing(s))return html`${skillProposal(s)}${proposedSkillBox(s)}`;const named=resultLinks(s);let text=s.step_stopped||named.text,lead='';
 if(s.skill_proposal?.related)text=text.split(/\n\s*\n/).filter(p=>!p.trim().startsWith('Related to ')).join('\n\n');const m=text.match(/^\*\*([^*\n]+)\*\*\s*\n([\s\S]+)$/);if(m){lead=m[1];text=m[2].trim()}
 // no body that only repeats the title, only what follows it
 if(!lead&&!s.step_stopped)text=bodyAfterTitle(s.title,text);
@@ -213,6 +213,7 @@ const resultNamed=/\[([^\]\n]*\S[^\]\n]*)\]\((?:\/[^\s<>"\)]*\/workspace\/)?(mem
 const resultBody=(s,link)=>s.body.split('\n').flatMap(line=>{const named=line.replace(resultNamed,(m,words,path)=>link?link(words.trim(),path.replace(/[.,;\]]+$/,'')):words.trim());
  let kept=named.replace(resultLink,'').replace(/  /g,' ').trimEnd();if(kept!==named.trimEnd())kept=kept.replace(danglingPointer,'$1').replace(/([.!?])\s+[.!?](?=\s|$)/g,'$1').trimEnd();return kept!==named.trimEnd()&&(/^[\s·•|,;:()\-–—]*$/.test(kept)||/^\s*[-*•]?\s*[^\s:]+(?: [^\s:]+){0,3}:$/.test(kept))?[]:[kept]}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 // On the card a named result link opens that file like Read result does; one the task doesn't serve stays plain words.
+const waitText=s=>{const n=resultLinks(s);return n.plain(n.text)};
 const resultLinks=s=>{const found=[],r={text:resultBody(s,(words,path)=>{found.push({words,path});return ''+(found.length-1)+''}),
  piece:i=>{const f=found[i];return (s.result_files||[]).some(r=>r.path===f.path)?html`<button type="button" class="link result-link" data-id="${s.id}" data-result="read" data-file="${f.path}" data-file-name="${f.words}">${f.words}</button>`:f.words},
  plain:t=>t.replace(/(\d+)/g,(m,i)=>found[i].words)};
@@ -669,7 +670,7 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  // rows left by hand
  if(cleanupSettled(s)){const n=s.cleanup.items.filter(i=>i.state==='yours').length;return line(n?t(s.cleanup.kind==='spam'?'Done, except {} to mark as spam yourself.':'Done, except {} to unsubscribe by hand.',n):'Finished. Mark it done if it looks right.',' outcome done')}
  // Back by itself after waiting on someone (return_waiting): why it is here again
- if(!hint&&stillWaiting(s))return line(stillWaiting(s),' outcome');
+ if(!hint&&stillWaiting(s))return line(stillWaiting(s)+(chasing(s)?' '+t('A short nudge may help now.'):''),' outcome');
  if(hint)return line((handled.fleet?'Done: ':'Looks handled: ')+hint,' handled');
  if(ask&&s.preparation_status==='blocked')return askLine(s,ask);
  // Not started yet: its wait line (preparationNote) is the one line
@@ -706,7 +707,8 @@ const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAF
 // What only matters on a second look folds behind one Details: a closed to-do's coding agent result and the files it was
 // made with, your note and the source line. The row under it keeps
 // Details, when it comes back and the result links; a closed to-do's Reopen sits on the same row.
-    const panel=html`${section==='Chat'||!briefIn(s)?'':fleetBriefDetails(s)}${section==='Chat'?'':cardFields(s)}${section==='Chat'?'':techPanel(s,ask)}${closed(s)?html`${agentBlock(s)}${cardFiles(s)}`:''}${teamLearningsUsed(s)}${s.latest_feedback?html`<div class="saved-feedback" data-chat-open="${s.id}" title="Open the chat"><div class="row"><strong>${s.latest_feedback.asked?.length?'Your answer':'Your note'}</strong>${time(s.latest_feedback.created_at,true)}<a class="see-chat" href="#chat=${s.id}">See in chat ›</a></div><blockquote>${format(s.latest_feedback.feedback)}</blockquote></div>`:''}${original&&!srcOut?html`<div class="card-source">${original}</div>`:''}`;
+    // Back to chase someone: its line says what is left, so its summary, from when the wait began, is only here
+    const panel=html`${section!=='Chat'&&chasing(s)&&!askedBody(s)?html`<div class="body" translate="no">${format(bodyAfterTitle(s.title,waitText(s)),true)}</div>`:''}${section==='Chat'||!briefIn(s)?'':fleetBriefDetails(s)}${section==='Chat'?'':cardFields(s)}${section==='Chat'?'':techPanel(s,ask)}${closed(s)?html`${agentBlock(s)}${cardFiles(s)}`:''}${teamLearningsUsed(s)}${s.latest_feedback?html`<div class="saved-feedback" data-chat-open="${s.id}" title="Open the chat"><div class="row"><strong>${s.latest_feedback.asked?.length?'Your answer':'Your note'}</strong>${time(s.latest_feedback.created_at,true)}<a class="see-chat" href="#chat=${s.id}">See in chat ›</a></div><blockquote>${format(s.latest_feedback.feedback)}</blockquote></div>`:''}${original&&!srcOut?html`<div class="card-source">${original}</div>`:''}`;
     // a closed one's body is one line until Details opens
     const detailsOpen=expandedDetails.has(s.id),toggle=String(panel)||closed(s)&&section!=='Chat'&&String(s.body||'').length>40;
     // the one Show more of a short ready to-do leads the row

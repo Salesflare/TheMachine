@@ -4,7 +4,7 @@
 const label=v=>({pending:'Needs you',accepted:'Accepted',prepared:'Prepared',rejected:'Not needed',snoozed:'Later',instructions:'Changes requested',completed:'Done'}[v]||v);
 const tone=v=>({pending:'amber',accepted:'lavender',instructions:'lavender',prepared:'mint',snoozed:'lavender',completed:'mint',rejected:'muted'}[v]||'muted');
 // Do it, named for what its steps write, else Do it: never a verb that sounds done by itself (it only prepares: DO_TIP)
-const DO_TIP='Prepares it. You check it before anything is sent.',DO_LABELS=['Do it','Write reply','Write email','Write message','Write it'];
+const DO_TIP='Prepares it. You check it before anything is sent.',NUDGE='Write a nudge',chasing=s=>s.labels?.accept===NUDGE&&s.preparation_status!=='blocked',DO_LABELS=['Do it',NUDGE,'Write reply','Write email','Write message','Write it'];
 // "Send reply" reads "Review and send reply": a known label whole, "to Sam" by its pattern, else the start translated
 function reviewSend(label){const whole=label.replace(/^Send\b/,'Review and send'),rest=label.replace(/^Send\b\s*/,''),to=/^to (.+)$/.exec(rest);
  return !rest?t('Review and send'):I18N.cat?.[whole]!=null||I18N.en[whole]!=null?t(whole):to?t('Review and send to {}',to[1]):t('Review and send')+' '+rest}

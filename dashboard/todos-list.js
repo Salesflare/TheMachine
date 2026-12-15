@@ -77,10 +77,10 @@ function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=
  if(text){toastOpen(text,s.status==='prepared'&&!waitsOnOthers(s)?'':id);$('#toast').dataset.about=id}}}
 function toastOpen(text,id){toast(text);if(!id)return;const b=make('button',{type:'button','data-toast-open':id},t('Open'));$('#toast').append(' ',b);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),8000)}
 $('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-open]');if(!b)return;$('#toast').classList.remove('show');location.hash='#card='+b.dataset.toastOpen});
-// A notification's quick button (sw.js quickKeep, #quick=): Snooze (2 hours, or tomorrow on a reminder) or Mark done on its to-do. A browser's
+// A notification's quick button (sw.js quickKeep, #quick=): Snooze (2 hours, or tomorrow on a reminder), Mark done or Write a nudge on its to-do. A browser's
 // notification can't ask for an unlock first, so it opens here and this does it, with Undo. The button comes from the
 // worker only, once: a #quick= link from anywhere else does nothing. A to-do handled meanwhile opens as it is now.
-const QUICK_RUN={snooze2h:['snooze','2h'],snooze:['snooze','tomorrow'],done:['complete']};let quickBusy=false;
+const QUICK_RUN={snooze2h:['snooze','2h'],snooze:['snooze','tomorrow'],done:['complete'],prepare:['accept']};let quickBusy=false;
 // When a snooze comes back (in this device's time zone; the owner's day starts at 03:00, as Tomorrow means it) and how, said honestly: the server's channels (state.reminders: Telegram, devices with notifications)
 // plus this browser's own subscription. With neither it waits here, and this device is offered notifications when it
 // can have them (iPhone outside the app: Add to Home Screen first, as the device nudge says).
@@ -92,7 +92,8 @@ function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash)
  navigator.serviceWorker.ready.then(r=>new Promise((ok,no)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(Error('timeout')),15000);
   (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(String(d.tag||''),String(d.action||''))).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}
 async function quickRun(id,action){const run=QUICK_RUN[action],s=cardOf(id);if(!run||!/^[a-f0-9]{16}$/.test(id))return;
- if(!s||closed(s)||s.status==='snoozed'){chatGo(id);return}
+ if(!s||closed(s)||s.status==='snoozed'||action==='prepare'&&!chasing(s)){chatGo(id);return}
+ if(action==='prepare'){await saveDecision(id,'accept');return}
  const done=await decideOrWait(id,[{choice:run[0],feedback:'',...(run[1]?{snooze_option:run[1]}:{})}],run[0]);await refresh();if(done?.waiting)return;
  if(run[0]==='complete'){toast(t('Marked done'),false,id);return}
  toast(remindBack(done?.snoozed_until).line);const b=make('button',{type:'button','data-quick-undo':id},t('Undo'));$('#toast').append(' ',b);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}

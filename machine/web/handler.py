@@ -623,7 +623,8 @@ def make_handler(app):
             if key:
                 return self.output(200, {})
             version = 2 if (query.get('v') or [''])[0] == '2' else 1  # an app with the quick buttons (QUICK)
-            self.output(200, app_notice(app.store, app.config, tag, kind if kind in notify.KINDS else None, version))
+            self.output(200, app_notice(app.store, app.config, tag, kind if kind in notify.KINDS else None, version,
+                                        shared_labels='CFNetwork' in (self.headers.get('User-Agent') or '')))  # the iPhone app's own requests
 
         def get_api_status(self, path):
             args = urllib.parse.parse_qs(path.query)

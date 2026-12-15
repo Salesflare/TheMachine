@@ -8,6 +8,7 @@ from machine.store import todo_moves
 import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
+import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
 import machine.chat as machine_chat
 import machine.delivery.deliver as machine_delivery_deliver
@@ -253,7 +254,13 @@ class LookDone(unittest.TestCase):
             self.store.wake_snoozed()
         row = self.row()
         self.assertEqual((row['status'], row['due']), ('pending', '2026-11-12'))
-        self.assertEqual(machine_cards.card(row).splitlines()[-1], 'Still waiting on: Sam to answer the scope question.')  # why it is back
+        self.assertEqual(machine_cards.card(row).splitlines()[-1], 'Still waiting on: Sam to answer the scope question. A short nudge may help now.')  # why it is back
+        # Its step is the nudge: the button says so, on every surface, and the run is told
+        with self.store.connect() as db:
+            self.assertEqual(self.store.suggestion_result(row, db)['labels'], {'accept': 'Write a nudge'})
+            self.assertNotIn('labels', self.store.suggestion_result({**row, 'owner_step': 1}, db))  # a step only the owner can do
+        self.assertEqual(machine_cards.controls({**row, 'labels': {'accept': 'Write a nudge'}})['blocks'][0]['buttons'][0]['label'], 'Write a nudge')
+        self.assertIn('the next step is a short nudge', machine_app_preparation.preparation_prompt({'job_id': 'j', 'suggestion_id': 's', 'chase': machine_cards.still_waiting_on(row)}))
         with self.store.connect() as db:
             self.assertEqual(machine_delivery_push.waiting_count(db), 1)
             self.assertEqual(tuple(db.execute('SELECT status,reminder FROM deliveries').fetchone()), ('queued', 1))
@@ -297,7 +304,7 @@ class LookDone(unittest.TestCase):
             self.store.wake_snoozed()                                              # next morning, to nudge them
         row = self.row()
         self.assertEqual(row['status'], 'pending')
-        self.assertEqual(machine_cards.card(row).splitlines()[-1], 'Still waiting on: Sam to answer the scope question.')
+        self.assertEqual(machine_cards.card(row).splitlines()[-1], 'Still waiting on: Sam to answer the scope question. A short nudge may help now.')
 
     def test_a_wait_due_later_today_comes_back_at_the_deadline(self):
         with self.store.connect() as db:  # the owner's own to-do, due today at 16:00
