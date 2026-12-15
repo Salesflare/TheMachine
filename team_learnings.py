@@ -572,7 +572,7 @@ def evidence(db, quality=None, current=None, accounts=None):
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
     personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts)
     voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
-    edits = _rows(db, 'SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? GROUP BY kind', (start,))
+    edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
                        'GROUP BY fingerprint ORDER BY n DESC LIMIT 15', (week[:10],))
     before = seen(db)
