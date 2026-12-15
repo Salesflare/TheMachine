@@ -100,6 +100,9 @@ class Selection(unittest.TestCase):
             self.assertLess(len(got), 150, path)
             self.assertIn('test_help.py', got)
 
+    def test_a_shell_comment_reads_nothing(self):
+        self.assertEqual(select.code_view('scripts/x.sh', '#!/bin/sh\n  # see docs/x.md\ncat docs/y.md\n'), 'cat docs/y.md\n')
+
     def test_a_deleted_module_runs_its_importers(self):
         repo = select.Repo(REPO.paths, extra_modules=['qr.py'])
         got = select.select(['qr.py'], repo=repo)
