@@ -59,7 +59,7 @@ What it does:
 3. Gets The Machine's newest signed release and runs `./install.sh`, which continues as below. Nothing of The Machine runs before the release's signature checks out, against the key inside `install.ps1`.
 4. Starts WSL when you sign in to Windows, so the service keeps running.
 
-Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do. Running the same command again later updates The Machine to the newest signed release; when no release verifies, it stops and changes nothing.
+Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do. Running the same command again later updates The Machine to the newest signed release; when no release verifies, it stops and changes nothing. An install that ran unreleased code from main goes to the release too, unless you changed something in it.
 
 ## 2. Connect your sources
 

@@ -164,8 +164,10 @@ main "$@"
 
     function In-Wsl([string]$user, [string]$script) {
         # The script goes in base64-encoded, with Linux line ends: no quoting trouble, and stdin stays this terminal.
-        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($script -replace "`r", '') + "`n"))
-        & wsl.exe -d $distro -u $user -- bash -c "echo $encoded | base64 -d > /tmp/the-machine-step.sh && bash /tmp/the-machine-step.sh; s=`$?; rm -f /tmp/the-machine-step.sh; exit `$s"
+        # --exec, and nothing for a shell to fill in on that line: with --, WSL's own shell reads it first, and a failed
+        # step could look like a good one. The script removes its own file.
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("rm -f `"`$0`"`n" + ($script -replace "`r", '') + "`n"))
+        & wsl.exe -d $distro -u $user --exec bash -c "echo $encoded | base64 -d > /tmp/the-machine-step.sh && bash /tmp/the-machine-step.sh"
         if ($LASTEXITCODE -ne 0) { throw "This step failed inside WSL (exit $LASTEXITCODE). See the lines above." }
     }
 
@@ -261,7 +263,7 @@ echo "tailscale: $(tailscale ip -4 2>/dev/null | head -1)"
 
     Step 'Getting The Machine'
     In-Wsl $user ("[ ! -d $app/.git ] || exit 0`nset -- --no-install`n" + $getMachine)
-    In-Wsl $user @"
+    In-Wsl $user ("app=$app`n" + @'
 set -e
 if [ ! -d $app/.git ]; then
   echo 'The Machine is set up here already, in another folder than $app. Nothing changed; it updates itself at night.'
@@ -272,9 +274,17 @@ elif [ -f ~/.local/share/personal-assistant/config.json ]; then
     echo 'The Machine was not updated. Fix what the line above says (often: no internet), then run this command again.'
     exit 1
   }
+  # This installer used to take main as it was. Such a checkout, with nothing of its owner's in it, goes to the release.
+  sha=$(python3 $app/scripts/release.py verify | sed -n 's/^release-.* commit \([0-9a-f]\{40\}\)$/\1/p')
+  [ -n "$sha" ] || { echo 'The newest release could not be checked. Nothing was installed. Run this command again later.'; exit 1; }
+  if ! git -C $app merge-base --is-ancestor HEAD "$sha" && git -C $app merge-base --is-ancestor HEAD origin/main &&
+     [ -z "$(git -C $app status --porcelain)" ]; then
+    git -C $app reset -q --keep "$sha"
+    echo 'It ran unreleased code; it is on the signed release now.'
+  fi
 fi
 git -C $app log -1 --format='The Machine %h (%cd)' --date=short
-"@
+'@)
 
     if (-not $env:THE_MACHINE_NO_AUTOSTART) {
         Step 'Starting WSL at Windows sign-in'
@@ -287,10 +297,10 @@ git -C $app log -1 --format='The Machine %h (%cd)' --date=short
     }
 
     Step 'Running The Machine installer inside WSL'
-    & wsl.exe -d $distro --cd '~' -- bash -lc "cd $app && ./install.sh"
-    $code = $LASTEXITCODE
+    & wsl.exe -d $distro --cd '~' --exec bash -lc "cd $app && ./install.sh"
+    if ($LASTEXITCODE -ne 0) { throw "The Machine's installer stopped (exit $LASTEXITCODE). See the lines above, then run this command again." }
     Say ''
-    Say "Done (installer exit $code). Use The Machine's commands through WSL, for example:"
+    Say "Done. Use The Machine's commands through WSL, for example:"
     Say "  wsl -d $distro -- bash -lc 'assistant doctor'"
     Say "  wsl -d $distro -- bash -lc 'assistant support-bundle'   (logs without secrets, saved on your Desktop)"
 }
