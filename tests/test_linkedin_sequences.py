@@ -418,7 +418,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             self.step(TUESDAY + dt.timedelta(minutes=minutes))
         self.assertEqual(self.sent_texts(), ['Hi Samantha, shall we connect?'])
         sam = self.people(sid)['sam']
-        self.assertEqual((sam['state'], sam['step_type'], sam['name']), ('waiting', None, 'Samantha Brooks'))  # waits for the accept
+        self.assertEqual((sam['state'], sam['step_type'], sam['name']), ('waiting', 'invite', 'Samantha Brooks'))  # waits for the accept of the invite step
 
     def test_resumed_at_a_later_step_nothing_goes_twice(self):
         sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}, shall we connect?', 'Thanks.'])
