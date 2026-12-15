@@ -71,7 +71,9 @@ A limit above your account's isn't accepted: raise it first with **Limits** on t
 
 Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. Up to 500 at a time. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
 
-A person stops when they write to you, when they're already invited, when the profile isn't found, or when you press **Stop**.
+A person stops when they write to you, when they're already invited, when the profile isn't found, when the profile has another name, or when you press **Stop**.
+
+A short form of a first name counts as the same name, like Alex for Alexander or Bob for Robert. Their messages use the name they were added with. If someone stopped because the profile has another name, add them again with the name on their profile. They go on from where they stopped, and nothing already sent goes again.
 
 ### A line of their own
 

@@ -81,7 +81,7 @@ class LinkedInSequencesApp:
                     if not found:
                         raise OwnerError('Paste LinkedIn profile links, one per line.')
                     got = [self._linkedin_person(db, sid, *p) for p in found[:500]]
-                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db)), 'added': got.count('added'),
+                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db)), 'added': got.count('added') + got.count('resumed'),
                             'no_line': got.count('no-line'), 'given': len(found)}
                 elif name == 'linkedin_sequence_person':
                     person, do = args.get('person'), args.get('do')
