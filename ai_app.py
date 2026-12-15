@@ -792,9 +792,9 @@ class AiApp:
         if args.get('status') == 'settled':
             ids = self.ai_accounts(connection, args.get('area'))[0]
             with self.store.connect() as db:
-                out = ai_records.settled(db, self.ai_rules(db, connection, ids, want), lambda p: self.ai_promise_ok(p, want), direction)
-            page = out[offset:offset + limit]
-            return {'promises': page, 'days': ai_records.SETTLED_DAYS, **more_of(len(out), offset, len(page))}, i18n.t('{} promises', len(page))
+                page, total = ai_records.settled(db, self.ai_rules(db, connection, ids, want), lambda p: self.ai_promise_ok(p, want), direction,
+                                                 limit=limit, offset=offset)
+            return {'promises': page, 'days': ai_records.SETTLED_DAYS, **more_of(total, offset, len(page))}, i18n.t('{} promises', len(page))
         out = []
         for p in self.store.promises():
             if p['state'] not in ('open', 'card') or (direction and p['direction'] != direction):
@@ -933,9 +933,8 @@ class AiApp:
             promises = db.execute(f"SELECT p.id FROM promises p WHERE p.event_id IN ({events}) AND {person_summary.OPEN_PROMISE}", (node,)).fetchall()
             elses = graph_promises.of_others(db, node)  # on a message with several people: someone else's, as on its Graph page
             rules = self.ai_rules(db, connection, ids, want)
-            summary = ai_records.summary(db, rules, node) if view['kind'] == 'person' else []
-            facts, known = ai_records.facts(db, rules, node, self.config.get('accounts', []))
-            settled = ai_records.settled(db, rules, lambda p: self.ai_promise_ok(p, want), event_ids=[r[0] for r in db.execute(events, (node,))], skip=elses)
+            summary, facts, known = ai_records.record(db, rules, node, self.config.get('accounts', []), view['kind'] == 'person')
+            settled, _ = ai_records.settled(db, rules, lambda p: self.ai_promise_ok(p, want), event_ids=[r[0] for r in db.execute(events, (node,))], skip=elses)
         item = self.ai_node(view)
         if summary:
             item['summary'] = summary
@@ -953,7 +952,7 @@ class AiApp:
                             for p in self.store.promises() if p['id'] in wanted and self.ai_promise_ok(p, want)]
         self.ai_first(item, 'promises', 'list_promises')
         if settled:
-            item['settled_promises'] = settled[:ai_records.PERSON_SETTLED]
+            item['settled_promises'] = settled
         return item, i18n.t('“{}”', view['name'][:80])
 
     @staticmethod

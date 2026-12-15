@@ -17,7 +17,9 @@ Skills stay on your Machine if they came from notes or if their sources are priv
 
 They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
 
-Ask who still owes you something, what you promised, or what got settled lately and how. Ask about a person and they see the summary, facts and promises on that person's page. A connection for only Work or Personal sees only that part, and what rests on a message you kept private stays out.
+Ask who still owes you something, what you promised, or what got settled lately. Ask about a person and they see the facts and the summary lines you wrote, and the promises on that person's page.
+
+With **Messages** on they also see what your Machine wrote from your messages, like how a promise was settled. A connection for only Work or Personal sees only that part, and what rests on a message you kept private stays out.
 
 With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
 

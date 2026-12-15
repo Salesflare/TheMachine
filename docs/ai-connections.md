@@ -301,10 +301,13 @@ AI](intelligence.md#import-from-another-ai)).
 `ai_records.py`, no table of its own.
 
 **Settled promises** (`list_promises` with `status` settled, and `settled_promises` on a record) add to what an open one
-has: `outcome` (kept or dropped), `settled_at`, `settled_by` (owner, The Machine, a teammate or a connected AI), `how`
-(the kept reason, when it wasn't the owner) and `shown_by`, the messages that showed it: kind and time, plus the `id` for
-`read_thread` with Messages on. A promise that had become a to-do is settled when that to-do closes. A double folded into
-another promise, and one whose message was deleted, were never settled and aren't listed.
+has: `outcome` (kept or dropped), `settled_at`, `settled_by` (owner, The Machine, a teammate or a connected AI) and, with
+Messages on, `how`, the reason The Machine kept, with `shown_by`, the messages that showed it (kind, time and the `id` for
+`read_thread`, at most 5). The reason is there only when this connection may read every message kept as evidence for this
+close, so one settled without kept evidence, or whose evidence is private, gone or on another account, has none. A promise
+made in a message held back from the connection says only that it is settled: no `who`, `what` or `due`, and `withheld`
+with why. A promise that had become a to-do is settled when that to-do closes. A double folded into another promise, and
+one whose message was deleted, were never settled and aren't listed.
 
 **A record** (`get_graph_record`) carries up to 20 `facts` (newest first, `facts_total` when there are more) and, for a
 person, the `summary` at the top of their page, each line with who wrote it (`by`) and the messages it rests on (`from`,
@@ -312,10 +315,18 @@ as `shown_by`). A suggested update the owner hasn't taken isn't in it. A promise
 same message isn't on this record, as on its Graph page (`graph_promises.of_others`).
 
 **Limits.** The connection's area decides as it does elsewhere: a promise by `row_sides.promise_side`, a fact by
-`facts.area_facts`, and for one area only summary lines known to be of it. Words that rest on a message held back from
-the connection (as in [Kept experience](#kept-experience), also when that message is gone since) stay out: the promise
-says `withheld`, the line or fact isn't there. Text written from messages or by an AI goes inside `<untrusted>`; the
-owner's own words go as they are.
+`facts.area_facts`, and for one area only summary lines known to be of it. On top of that:
+
+- With Messages off, a record has only what the owner wrote in the Graph or told The Machine: no summary line, fact or
+  reason written from messages or by an AI.
+- What was written from messages needs all of them still there and readable by this connection.
+- A fact taken from the owner's own messages (`history:` in `facts.decision_id`) also needs its subject checked: the owner
+  kept it, or `history_untie.checked` says it is about the record it is on. Its text goes inside `<untrusted>`.
+- A summary line that cites a fact goes out only while that fact is on this record and may go out itself.
+- A record marked Keep private, or an Only you project, has no summary and no facts, and neither does another record for
+  a fact that is about such a one too.
+
+Text written from messages or by an AI goes inside `<untrusted>`; the owner's own words go as they are.
 
 ### Behind a flag
 

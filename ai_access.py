@@ -170,7 +170,7 @@ TOOLS = {
                                          'history': {'type': 'boolean', 'description': 'Also its kept history (off unless true)'}},
         'required': ['id']}),
     'list_promises': ('read', 'Promises the owner made, and promises made to them: the open ones, or with status settled those '
-                              'kept or dropped in the last 30 days, each with when, by whom and how it was settled.', {
+                              'kept or dropped in the last 30 days, each with when and by whom it was settled and, with Messages on, how.', {
         'type': 'object', 'properties': {'direction': {'type': 'string', 'enum': ['mine', 'theirs']},
                                          'status': {'type': 'string', 'enum': ['open', 'settled'], 'description': 'open (default) or settled'}, 'area': _AREA,
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
