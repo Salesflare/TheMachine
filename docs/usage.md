@@ -157,7 +157,7 @@ Graph and Connections have sub-tabs, like Fleet:
 - **Graph:** People, Projects and Organizations.
 - **Connections:** your sources by kind (the groups below: Email, Calendar, Chat, Meetings and so on), then saved **Sign-ins** and **Checks** below a line. On a computer the kinds sit on the left; on a phone they are a list, and a kind opens as its own page with a way back. Each kind lists its accounts as rows (Work or Personal first, then how it's doing and what came in lately); a row opens its full card. A kind with a source that needs you shows how many and opens first.
 
-Links open a tab or sub-tab: `#events`, `#graph`, `#graph=roles` (`people`, `projects`, `orgs`), `#connections`, `#connections=chat` (any kind: `mail`, `calendar`, `meetings`, `docs`, `customers`, `work`, `other`; and `signins`, `reviews`). `#connections=add` opens Email on a computer and the list of kinds on a phone; the old `phone` opens Other. The older `#people` and `#health` still work.
+Links open a tab or sub-tab: `#events`, `#graph`, `#graph=roles` (`people`, `projects`, `orgs`), `#connections`, `#connections=chat` (any kind: `mail`, `calendar`, `meetings`, `docs`, `customers`, `work`, `other`; and `signins`, `reviews`). `#connections=add` opens Email on a computer and the list of kinds on a phone; the old `phone` opens Other. `#connect=<source>` opens one source's form or sign-in there, by its name in `assistant connect` (`#connect=imap`, `#connect=slack`); nothing starts until you press its button, and an unknown name does nothing. The older `#people` and `#health` still work.
 
 ### Adding a source
 
