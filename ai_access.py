@@ -49,6 +49,7 @@ import timeutil
 LEVELS = ('off', 'read', 'draft')
 AREAS = ('both', 'work', 'personal')
 EXPIRY_DAYS = {'1d': 1, '7d': 7, '30d': 30, '1y': 365}
+EXPIRY_DEFAULT = '1y'           # what the consent page, the account's page and Add a key start with
 SCOPES = {'read': 'read', 'draft': 'read draft'}
 ACCESS_SECONDS = 3600          # an access token
 REFRESH_DAYS = 90              # a refresh token unused this long ends; each use gives a new one (never past the connection's end)
@@ -135,9 +136,12 @@ CREATE INDEX IF NOT EXISTS ai_ledger_activity ON ai_ledger(activity_id) WHERE ac
 # activity line while that lasts (NULL once pruned or removed: an id SQLite may hand out again never points elsewhere)
 # Added after the tables first shipped: (table, column, its definition)
 COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_writes', 'waiting', 'INTEGER NOT NULL DEFAULT 0'),
-           ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"))
+           ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"),
+           ('ai_codes', 'chosen', 'TEXT'))
 # ai_writes.waiting: 0 applied (Undo in Activity), 1 waits for the owner's OK (Apply or Dismiss), -1 dismissed
 # ai_activity.todo_id: the to-do a call read or added (TODO_TOOLS), so its line in Activity links to it
+# ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
+# resource and `confirm`
 # ai_activity.args: an add's arguments as a hash, for AGAIN_MINUTES (added_before); nothing else is kept of them
 # ai_connections.events: the events the owner turned on for it, comma separated (ai_events.py; none to start with)
 
@@ -812,6 +816,80 @@ def approve(db, req, level, area, expiry, issuer, messages=False):
     if level not in ('read', 'draft') or area not in AREAS or expiry not in EXPIRY_DAYS:
         raise OwnerError('Pick the access, the area and how long')
     at = _now()
+    cid = _connect(db, req, level, area, expiry, messages, at)
+    code = secrets.token_urlsafe(32)
+    db.execute('INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at) VALUES(?,?,?,?,?,?)',
+               (digest(code), cid, req['client_id'], req['redirect_uri'], req['challenge'], stamp(at + dt.timedelta(seconds=CODE_SECONDS))))
+    return _back(req, issuer, code=code)
+
+
+# ------------------------------------------------------------------ chosen on the account's page (the official app)
+#
+# Someone who starts a hosted Machine from Claude or ChatGPT picks the access on the account's page, together with the
+# free trial (cloud /mcp/connect). Minutes later the Machine is up and the account sends them to this Machine's consent
+# page with that choice and `confirm`: HMAC-SHA256 of the request and the choice, keyed by the account's own PKCE
+# verifier for this sign-in. Then there is nothing to ask again: the page answers with a code at once (approve_chosen),
+# and nothing is granted yet. Only the token exchange grants it, and only when the verifier that passes PKCE also
+# proves `confirm` (token), so the grant is exactly what the account was told the person chose, for this client, return
+# address, PKCE challenge and resource; the code lasts CODE_SECONDS and works once. Only on a hosted Machine (whose
+# owner sign-in is the account's gate, which also lets this page through with `confirm` only for a sign-in it started
+# for that person), and only for Claude or ChatGPT as the account checked them (`official`). Anything else, or a
+# choice that doesn't fit, gets the ordinary page with the choice filled in, and the owner's own Connect.
+
+CHOSEN = ('level', 'area', 'expiry', 'messages')
+
+
+def consent_mac(verifier, client_id, redirect_uri, challenge, resource, level, area, expiry, messages):
+    """`confirm`: what the account proves with its PKCE verifier (the cloud's cloud/mcp_shared.consent_mac, the same)."""
+    text = '\n'.join(('tm-consent/1', client_id, redirect_uri, challenge, resource, level, area, expiry, 'on' if messages else 'off'))
+    raw = hmac.new(str(verifier).encode(), text.encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(raw).rstrip(b'=').decode()
+
+
+def chosen(params):
+    """The choice a consent request carries ({level, area, expiry, messages, confirm}), or None. Well-formed only:
+    whether it may be used is approve_chosen's."""
+    get = lambda k: (params.get(k) or [''])[0] if isinstance(params.get(k), list) else str(params.get(k) or '')
+    choice = {'level': get('level'), 'area': get('area') or 'both', 'expiry': get('expiry'), 'messages': get('messages') == 'on',
+              'confirm': get('confirm')}
+    if choice['level'] not in ('read', 'draft') or choice['area'] not in AREAS or choice['expiry'] not in EXPIRY_DAYS:
+        return None
+    return choice
+
+
+def approve_chosen(db, req, choice, issuer):
+    """The choice made on the account's page, for the official Claude or ChatGPT: a code that grants it at the token
+    exchange (token), once `confirm` is proven there. None when it doesn't apply: the page asks as always."""
+    if req.get('error') or not choice or not re.fullmatch(r'[A-Za-z0-9_-]{43}', choice['confirm']) \
+            or official(req['redirect_uri']) not in ('claude', 'chatgpt') or not req.get('resource'):
+        return None
+    at = _now()
+    code = secrets.token_urlsafe(32)
+    grant = {k: choice[k] for k in (*CHOSEN, 'confirm')} | {'resource': req['resource']}
+    db.execute("INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at,chosen) VALUES(?,'',?,?,?,?,?)",
+               (digest(code), req['client_id'], req['redirect_uri'], req['challenge'], stamp(at + dt.timedelta(seconds=CODE_SECONDS)),
+                json.dumps(grant)))
+    return _back(req, issuer, code=code)
+
+
+def _chosen_grant(db, code, verifier, at):
+    """A code of approve_chosen at its token exchange (PKCE already passed): the connection, made only when `confirm`
+    is what this verifier makes of the request and the choice. Raises OAuthError otherwise, with nothing granted."""
+    grant = json.loads(code['chosen'])
+    mac = consent_mac(verifier, code['client_id'], code['redirect_uri'], code['challenge'], grant['resource'],
+                      grant['level'], grant['area'], grant['expiry'], grant['messages'])
+    if not hmac.compare_digest(mac, str(grant.get('confirm') or '')):
+        raise OAuthError('invalid_grant', 'The choice was not confirmed')
+    found = client(db, code['client_id'])
+    req = {'client_id': code['client_id'], 'redirect_uri': code['redirect_uri'], 'name': found['name'] if found else 'AI'}
+    cid = _connect(db, req, grant['level'], grant['area'], grant['expiry'], grant['messages'], at)
+    db.execute('UPDATE ai_codes SET connection_id=? WHERE hash=?', (cid, code['hash']))
+    return cid
+
+
+def _connect(db, req, level, area, expiry, messages, at):
+    """The owner's grant for this client: its connection, made or updated (one per registration), and any earlier one
+    of the same official app folded into it. Returns its id."""
     until = stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry]))
     name, _, _ = label({'name': req['name']}, req['redirect_uri'])
     row = db.execute("SELECT id FROM ai_connections WHERE client_id=? AND kind='oauth'", (req['client_id'],)).fetchone()
@@ -824,9 +902,6 @@ def approve(db, req, level, area, expiry, issuer, messages=False):
         db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages) VALUES(?,?,'oauth',?,?,?,?,?,?)",
                    (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages))))
     grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (grant_history.py), before a fold's own
-    code = secrets.token_urlsafe(32)
-    db.execute('INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at) VALUES(?,?,?,?,?,?)',
-               (digest(code), cid, req['client_id'], req['redirect_uri'], req['challenge'], stamp(at + dt.timedelta(seconds=CODE_SECONDS))))
     db.execute('UPDATE ai_clients SET used_at=? WHERE id=?', (stamp(at), req['client_id']))
     app = app_key(db, req['client_id'])
     for other in (_same_app(db, app) if app else ()):
@@ -834,7 +909,7 @@ def approve(db, req, level, area, expiry, issuer, messages=False):
             fold(db, other['id'], cid)
     log(db, cid, 'connect', 'ok', ' · '.join(i18n.t(w) for w in (LEVEL_WORDS[level], AREA_WORDS[area], EXPIRY_WORDS[expiry])
                                              + (('Messages: on',) if messages else ())))
-    return _back(req, issuer, code=code)
+    return cid
 
 
 # ------------------------------------------------------------------ one connection per app (the official app)
@@ -982,7 +1057,8 @@ def token(db, form, basic=None):
             raise OAuthError('invalid_grant', 'Unknown code')
         if code['used_at']:  # a code used twice: whoever has it, nothing it gave keeps working
             db.execute('DELETE FROM ai_tokens WHERE code_hash=?', (code['hash'],))
-            log(db, code['connection_id'], 'sign-in', 'refused', i18n.t('A sign-in code was used twice, so its sign-in was ended'))
+            if code['connection_id']:
+                log(db, code['connection_id'], 'sign-in', 'refused', i18n.t('A sign-in code was used twice, so its sign-in was ended'))
             raise OAuthError('invalid_grant', 'Code already used')
         db.execute('UPDATE ai_codes SET used_at=? WHERE hash=?', (stamp(at), code['hash']))
         if code['expires_at'] <= stamp(at):
@@ -990,9 +1066,11 @@ def token(db, form, basic=None):
         if form.get('redirect_uri') and form.get('redirect_uri') != code['redirect_uri']:
             raise OAuthError('invalid_grant', 'redirect_uri does not match')
         if not pkce_ok(form.get('code_verifier'), code['challenge']):
-            log(db, code['connection_id'], 'sign-in', 'refused', i18n.t('Refused: the sign-in check failed'))
+            if code['connection_id']:
+                log(db, code['connection_id'], 'sign-in', 'refused', i18n.t('Refused: the sign-in check failed'))
             raise OAuthError('invalid_grant', 'PKCE check failed')
-        connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (code['connection_id'],)).fetchone()
+        cid = _chosen_grant(db, code, form['code_verifier'], at) if code['chosen'] else code['connection_id']
+        connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (cid,)).fetchone()
         if not _usable(connection, at):
             raise OAuthError('invalid_grant', 'This connection is off or expired')
         return _issue(db, connection, found['id'], code['hash'])
@@ -1873,12 +1951,15 @@ def _call(db_open, ident, connection, name, args, answer, resources=()):
 # ------------------------------------------------------------------ the consent page
 
 
-def consent_page(req, issuer, csrf, areas, lang=None):
-    """GET /oauth/authorize, the owner's own page: who wants in, and what they may do, for how long. Messages is a
-    box of its own, never ticked to start with."""
+def consent_page(req, issuer, csrf, areas, lang=None, choice=None):
+    """GET /oauth/authorize, the owner's own page: who wants in, and what they may do, for how long (EXPIRY_DEFAULT to
+    start with). Messages is a box of its own, never ticked to start with. choice (chosen): what the account's page
+    asked for, filled in; still the owner's Connect."""
     t = lambda text, *a: html.escape(i18n.t(text, *a, lang=lang))
     name, verified, where = label({'name': req['name']}, req['redirect_uri'])
-    level = 'draft' if 'draft' in (req.get('scope') or '').split() else 'read'
+    level = choice['level'] if choice else 'draft' if 'draft' in (req.get('scope') or '').split() else 'read'
+    picked = choice['area'] if choice and choice['area'] in areas else 'both'
+    expiry = choice['expiry'] if choice else EXPIRY_DEFAULT
     hidden = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(str(req.get(v) or ""))}">'
                      for k, v in (('client_id', 'client_id'), ('redirect_uri', 'redirect_uri'), ('state', 'state'),
                                   ('code_challenge', 'challenge'), ('scope', 'scope'), ('resource', 'resource')))
@@ -1886,15 +1967,13 @@ def consent_page(req, issuer, csrf, areas, lang=None):
     area = ''
     if len(areas) > 1:
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
-                f'<label><input type="radio" name="area" value="both" checked> {t("Work and Personal")}</label>'
-                f'<label><input type="radio" name="area" value="work"> {t("Work only")}</label>'
-                f'<label><input type="radio" name="area" value="personal"> {t("Personal only")}</label></fieldset>')
+                + ''.join(f'<label><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}> {t(AREA_WORDS[k])}</label>'
+                          for k in AREAS) + '</fieldset>')
     else:
         area = f'<input type="hidden" name="area" value="{html.escape(areas[0] if areas else "both")}">'
     who = (t('{} wants to connect to your Machine', name) if verified else t('An AI that calls itself “{}” wants to connect to your Machine', name))
     note = '' if verified else f'<p class="warn">{t("The Machine can’t check who this is. Connect only if you just started this yourself.")}</p>'
-    expiries = ''.join(f'<option value="{k}"{" selected" if k == "30d" else ""}>{t(v)}</option>'
-                       for k, v in (('1d', '1 day'), ('7d', '7 days'), ('30d', '30 days'), ('1y', '1 year')))
+    expiries = ''.join(f'<option value="{k}"{" selected" if k == expiry else ""}>{t(v)}</option>' for k, v in EXPIRY_WORDS.items())
     return f"""<!doctype html><html lang="{html.escape(lang or 'en')}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>{t('Connect an AI')}</title><style>
 body{{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#f6f5f2;color:#1d1c1a}}
@@ -1912,7 +1991,7 @@ select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:
 <fieldset><legend>{t('What it can do')}</legend>
 <label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>
 <label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</label>
-<label class="msg"><input type="checkbox" name="messages" value="on"> {t('Messages: also read your email and chats. Its Graph changes then wait for your OK.')}</label></fieldset>
+<label class="msg"><input type="checkbox" name="messages" value="on"{' checked' if choice and choice['messages'] else ''}> {t('Messages: also read your email and chats. Its Graph changes then wait for your OK.')}</label></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>

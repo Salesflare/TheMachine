@@ -64,6 +64,19 @@ the Machine ([Where it runs](#where-it-runs)). For owners who want nothing reada
 Either way the Machine's own consent and token checks decide. Access, area, expiry, Messages, Activity and Undo work the
 same.
 
+### Chosen on the account's page
+
+Someone without a Machine who adds the official app in Claude or ChatGPT starts the free trial on the account's page
+and picks the access there too (Read or Read & edit, Messages, how long). Once the hosted Machine is up, the account
+sends them to its consent page with that choice (`level`, `area`, `expiry`, `messages`) and `confirm`
+(`ai_access.consent_mac`): HMAC-SHA256 over the client, return address, PKCE challenge, resource and the choice, keyed
+by the account's own PKCE verifier for this sign-in. The page then asks nothing and answers with a code at once
+(`ai_access.approve_chosen`), but grants nothing yet. The token exchange grants it, and only when the verifier that
+passes PKCE also makes the same `confirm`, so the grant is exactly what the account was told; a code lasts 5 minutes
+and works once. This applies only on a hosted Machine, whose owner sign-in is the account's own gate (which lets
+`confirm` through only for a sign-in it started for that person), and only for Claude or ChatGPT as the account checked
+them. Otherwise the page shows the choice filled in and waits for the owner's Connect, as always.
+
 ### How the Machine tells them apart
 
 On the consent page (`ai_access.label`), a redirect to the account's callback (`ai_access.OFFICIAL_CALLBACK`,
@@ -95,8 +108,9 @@ Each AI that connects is one connection, with:
   (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
   projects and team briefs only with Work.
 - **Messages**: off until the owner turns it on ([Messages](#messages)).
-- **Expires**: after 1 day, 7 days, 30 days or 1 year. An expired connection is refused (and logged) until the owner
-  extends it or the AI signs in again.
+- **Expires**: after 1 day, 7 days, 30 days or 1 year, the default on the consent page, the account's page and Add a
+  key (`ai_access.EXPIRY_DEFAULT`). An expired connection is refused (and logged) until the owner extends it or the AI
+  signs in again.
 - **Turn off now**: Off, and every token of it revoked at once.
 - **Activity**: every call, refused ones included, with the tool, the time and the outcome ("3 to-dos", "Refused: this
   connection can only read"). Kept 90 days (the nightly retention run, `ai_access.prune`), at most 2000 lines per
