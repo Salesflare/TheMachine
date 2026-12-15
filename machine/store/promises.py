@@ -285,6 +285,15 @@ def promise_who_named(db, p):
     return {**p, 'who': slack_ids_named(db, p['who'], names)} if ids and ids <= names.keys() else p
 
 
+def named_in(who, what):
+    """Whether what was promised already names who it is for: in full, or by their first name ("give Sam a month"). A first
+    name counts only as a name, capitalized inside the sentence, so "mark the invoice paid" isn't taken for Mark."""
+    if who.lower() in what.lower():
+        return True
+    first = who.split()[0] if len(who.split()) > 1 else ''
+    return first[:1].isupper() and bool(re.search(r'(?<=\S\s)' + re.escape(first) + r"(?!\w)", what))
+
+
 def promise_text(p):
     """A promise card's title and body. The title says what was promised; the body adds only who and when, in one
     short line, so the card never says the same thing twice."""
@@ -301,7 +310,7 @@ def promise_text(p):
             return refunds.text(p, refund, said, locale_prefs.day_text(due))
     if p['direction'] == 'mine':
         title = p['what'][:1].upper() + p['what'][1:]
-        title = title if p['who'].lower() in title.lower() or len(title) + len(p['who']) > 84 else title + t(' for {}', p['who'])
+        title = title if named_in(p['who'], p['what']) or len(title) + len(p['who']) > 84 else title + t(' for {}', p['who'])
         body = (t('Promised {} on {} for {}. Nothing shows it done yet.', p['who'], said, by) if by else
                 t('Promised {} on {}. Nothing shows it done yet.', p['who'], said))
     else:
