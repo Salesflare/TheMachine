@@ -2,8 +2,9 @@
 // with the buttons controls() gives each to-do (machine/cards.py, as on Telegram), each calling the tool that does the
 // same through the host (apps/bridge.js): the same checks, limits, Activity line and Undo as the AI's own call.
 // Drawn with the dashboard's own html`` (escapes by construction) and t(); a title or draft can quote anyone, so text
-// from a result is only ever text. After each tap it draws what the tool answered, never a guess. Nothing here sends:
-// a draft's Review and send opens it in The Machine (the seam an in-chat Send would take, with its revision).
+// from a result is only ever text. After each tap it draws what the tool answered, never a guess. Send only where the
+// result's _meta carries a send token (ChatGPT, which keeps _meta from its model: ai_apps.SEND_HOSTS): on the draft
+// shown here, once, held for Undo as a yes by voice is. Elsewhere Review and send opens the draft in The Machine.
 const I18N={lang:'en',cat:null,en:{}};
 const appMain=document.getElementById('app');
 const INLINE=5;  // rows inline; the rest in fullscreen (All {})
@@ -19,7 +20,10 @@ const dueText=d=>{if(!d)return '';const day=String(d).slice(0,10),today=new Date
 const words=r=>{const m=r?._meta?.['the-machine/app'];if(m?.i18n){I18N.lang=m.i18n.lang||'en';I18N.cat=m.i18n.cat||null;I18N.en=m.i18n.en||{};document.documentElement.lang=I18N.lang}
  if(m?.todos)Object.assign(S.todos,m.todos);return m||{}};
 const btnsOf=id=>S.todos[id]?.buttons||[];
+const sendOf=id=>S.todos[id]?.send||null;
 const btn=(b,id,cls='')=>{const busy=S.busy[id];
+ if(b.kind==='review'&&sendOf(id)&&S.view!=='one')return html`<button type="button" class="btn lead${cls}" data-act="get" data-id="${id}">${reviewSend(b.label)}</button>`;  // to the draft here, where Send is
+ if(b.kind==='review'&&sendOf(id))return html`<button type="button" class="btn${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${t('Edit')}</button>`;
  if(b.kind==='review')return html`<button type="button" class="btn lead${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${reviewSend(b.label)}</button>`;
  if(b.kind==='link')return html`<button type="button" class="btn${cls}" data-act="link" data-id="${id}" data-url="${b.url}">${b.label}</button>`;
  if(b.kind==='snooze')return html`<button type="button" class="btn${cls}" data-act="snooze" data-id="${id}" aria-expanded="${S.more[id]==='snooze'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
@@ -48,15 +52,14 @@ function listHTML(){const shown=S.all||kit.host.displayMode==='fullscreen'?S.lis
  <div class="foot">${rest>0?html`<button type="button" class="btn quiet" data-act="all">${t('All {}',S.total+Object.values(S.gone).filter(Boolean).length)}</button>`:html`<span></span>`}
  <button type="button" class="btn quiet" data-act="open-app">${t('Open in The Machine')}</button></div>`}
 
-function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id);
- const lead=bs.filter(b=>b.kind==='do'||b.kind==='review').slice(0,2),fallback=lead.length?null:bs.find(b=>b.kind==='done');
+function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(id);
+ const lead=send?[]:bs.filter(b=>b.kind==='do'||b.kind==='review').slice(0,2),fallback=lead.length||send?null:bs.find(b=>b.kind==='done');
  const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link');
- const d=x.draft;
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
  ${metaLine(x)}<h1>${unwrap(x.title)}</h1>${x.text?html`<p class="text">${unwrap(x.text)}</p>`:''}
- ${d?html`<section class="draft" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
-  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p></section>`:''}
- <div class="acts">${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
+ ${d?html`<section class="draft${send?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
+  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
+ <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
   ${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}
   ${lineOf(id)}<button type="button" class="btn quiet open" data-act="open-app" data-id="${id}">${t('Open in The Machine')}</button></div>
  ${S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>${S.more[id]==='snooze'?snoozeChips(id):''}`:''}
@@ -95,11 +98,22 @@ async function change(id,act,args){S.busy[id]=true;S.line[id]=null;draw();
  S.line[id]={text:act==='snooze'&&until?t('Snoozed until {}',until):'',undo};
  const title=titleOf(id);
  kit.context(said+(title?' “'+title+'”':'')+(act==='snooze'&&d.until?' until '+d.until:'')+'. The owner can undo it here or in The Machine.');draw()}
+// Send on the draft shown: its token (only in _meta, once), then Undo while it waits, as a yes by voice has
+async function send(id){const s=sendOf(id);if(!s)return;S.busy[id]=true;S.line[id]=null;draw();
+ const r=await call('send_draft',{id,revision:s.revision,press:s.token});S.busy[id]=false;S.more[id]=null;
+ if(S.todos[id])S.todos[id].send=null;  // spent: a new look at the draft brings a new one
+ if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
+ const d=r?.structuredContent||{},m=words(r).todos?.[id]||{};
+ S.line[id]={text:t('Sending…'),undo:true};const title=titleOf(id);draw();
+ kit.context('The owner pressed Send on the card: “'+title+'” goes out in '+(d.undo_seconds||10)+' seconds unless they press Undo.');
+ const until=m.undo_until?Date.parse(m.undo_until):Date.now()+(d.undo_seconds||10)*1000;
+ setTimeout(()=>{if(S.line[id]?.undo&&S.line[id]?.text===t('Sending…')){S.line[id]={text:t('On its way')};draw()}},Math.max(0,until-Date.now())+300)}
 // Undo on the card: this connection's own last change to the to-do goes back (undo_change, Undo in Activity's checks)
 async function undo(id){S.busy[id]=true;draw();
  const r=await call('undo_change',{id,...pressOf(id)});S.busy[id]=false;
  if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
  const d=r?.structuredContent||{};words(r);
+ if(d.unsent){S.line[id]={text:t('Not sent')};kit.context('The owner pressed Undo: “'+titleOf(id)+'” was not sent.');draw();return}
  for(const x of [S.one,...S.list])if(x&&x.id===id)x.status=d.status??x.status;
  if(S.one?.id===id)S.one={...S.one,...d};
  if(S.gone[id]){S.gone[id]=false;S.total+=1}
@@ -107,7 +121,7 @@ async function undo(id){S.busy[id]=true;draw();
  kit.context('Undid the last change'+(title?' to “'+title+'”':'')+': it is back as it was.');draw();(appMain.querySelector(`.title[data-id="${CSS.escape(id)}"]`)||appMain.querySelector('.one .acts .btn'))?.focus()}
 
 appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const id=b.dataset.id,act=b.dataset.act;
- if(act==='get'){S.busy[id]=true;try{const r=await kit.call('get_todo',{id});if(!r?.isError){S.fromList=true;take(r);S.fromList=true;draw();appMain.querySelector('.back')?.focus()}else{S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw()}}finally{S.busy[id]=false}}
+ if(act==='get'){S.busy[id]=true;try{const r=await kit.call('get_todo',{id});S.busy[id]=false;if(!r?.isError){S.fromList=true;take(r);S.fromList=true;draw();appMain.querySelector('.back')?.focus()}else{S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw()}}finally{S.busy[id]=false}}
  else if(act==='back'){const from=S.one?.id;S.view='list';S.one=null;draw();appMain.querySelector(`.title[data-id="${CSS.escape(from||'')}"]`)?.focus()}
  else if(act==='all'){S.all=true;kit.mode('fullscreen');draw()}
  else if(act==='more'){S.more[id]=S.more[id]?null:'more';draw()}
@@ -115,5 +129,6 @@ appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data
  else if(act==='snooze-at')change(id,'snooze',{option:b.dataset.option});
  else if(act==='do'||act==='done'||act==='dismiss')change(id,act,{});
  else if(act==='undo')undo(id);
+ else if(act==='send')send(id);
  else if(act==='review'||act==='link')kit.open(b.dataset.url);
  else if(act==='open-app'){const url=(id&&S.todos[id]?.open)||S.one?.link||S.list[0]?.link?.replace(/#.*$/,'');if(url)kit.open(url)}});

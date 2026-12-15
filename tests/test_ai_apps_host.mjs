@@ -131,7 +131,10 @@ try {
   await refused.close();
 
   // 5. ChatGPT's window.openai, when ui/initialize gets no answer
-  const gpt = await openApp(browser, page, {host: 'openai', theme: 'dark', result: F.list, answer});
+  const gptList = structuredClone(F.list);  // on ChatGPT a ready draft carries its Send token (ai_apps.SEND_HOSTS)
+  gptList._meta['the-machine/app'].todos.a3.send = {revision: 'r2', label: 'Send reply', token: 's-a3'};
+  const gpt = await openApp(browser, page, {host: 'openai', theme: 'dark', result: gptList,
+    answer: (n, x) => n === 'get_todo' && x.id === 'a3' ? F.sendable(x.id) : n === 'send_draft' ? F.sending(x.id) : n === 'undo_change' && x.id === 'a3' ? F.unsent(x.id) : answer(n, x)});
   await gpt.frame.waitForSelector('.row');
   assert.equal(await gpt.frame.evaluate(() => [kit.host.via, document.documentElement.dataset.theme].join()), 'openai,dark');
   await tap(gpt.frame, '.row[data-row="a1"] [data-act="done"]');
@@ -139,6 +142,24 @@ try {
   assert.deepEqual(gpt.seen.calls, [{name: 'mark_done', arguments: {id: 'a1', press: 'p-a1'}}]);
   await until(gpt.page, () => gpt.seen.said.length);
   await gpt.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 200);
+  // Send in the card, on ChatGPT only (its token in _meta): the draft's own Send, then Undo while it waits
+  assert.deepEqual(await texts(gpt.frame, '.row[data-row="a3"] [data-act="get"].btn'), ['Review and send reply'], 'the row opens the draft here, where Send is');
+  await tap(gpt.frame, '.row[data-row="a3"] .btn[data-act="get"]');
+  await gpt.frame.waitForSelector('.one [data-act="send"]');
+  assert.deepEqual(await texts(gpt.frame, '.one .acts .btn'), ['Send reply', 'More', 'Open in The Machine']);
+  assert.equal(await gpt.frame.$eval('.one [data-act="send"]', b => b.disabled), false, 'Send works as soon as the draft opens');
+  assert.deepEqual(await texts(gpt.frame, '.one .draft small'), ['+ your signature'], 'what goes under the text');
+  assert.equal(await gpt.frame.$eval('.one .draft p', p => p.scrollHeight <= p.clientHeight + 1), true, 'all of the text it sends');
+  await tap(gpt.frame, '.one [data-act="more"]');
+  assert.deepEqual(await texts(gpt.frame, '.one .more .btn'), ['Edit', 'Mark done', 'Snooze', 'Not needed'], 'Review and send is Edit in The Machine here');
+  await tap(gpt.frame, '.one [data-act="send"]');
+  await gpt.frame.waitForSelector('.one .line [data-act="undo"]');
+  assert.deepEqual(gpt.seen.calls.at(-1), {name: 'send_draft', arguments: {id: 'a3', revision: 'r2', press: 's-a3'}});
+  assert.deepEqual(await texts(gpt.frame, '.one .line span'), ['Sending…']);
+  assert.deepEqual(await texts(gpt.frame, '.one [data-act="send"]'), [], 'once');
+  await tap(gpt.frame, '.one [data-act="undo"]');
+  await gpt.frame.waitForFunction(() => document.querySelector('.one .line')?.textContent === 'Not sent');
+  assert.deepEqual(gpt.seen.calls.at(-1), {name: 'undo_change', arguments: {id: 'a3', press: 'p-a3'}});
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);
   await gpt.close();
 } finally {
