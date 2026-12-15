@@ -22,18 +22,19 @@ const messages=[
  ...(i===3?{mine:true,delivery:'read'}:{})}));
 // INBOX_ACTION_SHOTS=dir saves the Inbox, picker, toasts and open email in both themes.
 const channels=[['email','Email'],['whatsapp','WhatsApp']],shots=process.env.INBOX_ACTION_SHOTS;
-let rows,prior,posted=[];
+let rows,prior,posted=[],big=0;
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid'),q=url.searchParams;
  const json=r=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(Object.hasOwn(scripts,url.pathname.slice(1))){res.setHeader('Content-Type','text/javascript');res.end(scripts[url.pathname.slice(1)]);return}
  if(url.pathname==='/api/status')return json(state);
+ const cat=/^\/i18n\/([\w-]+)\.json$/.exec(url.pathname);if(cat){res.setHeader('Content-Type','application/json');res.end(readFileSync(new URL(`../i18n/${cat[1]}.json`,import.meta.url)));return}
  if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/api/inbox'){if(q.has('event'))return json({row:rows.find(r=>r.id===+q.get('event'))});
   const show=q.get('show'),selected=rows.filter(r=>!q.get('channel')||q.get('channel')===r.channel),open=selected.filter(r=>r.conversation_state==='open');
   const sides=Object.fromEntries(['me','them'].map(k=>[k,open.filter(r=>r.waits.includes(k))])),snoozed=selected.filter(r=>r.conversation_state==='snoozed');
   return json({channels,next:null,items:({inbox:open,...sides,snoozed,done:selected.filter(r=>r.conversation_state==='done'),all:selected})[show]||[],
-   counts:{me:sides.me.length,them:sides.them.length,snoozed:snoozed.length}})}
+   counts:big?{me:1234,them:1234,snoozed:1234}:{me:sides.me.length,them:sides.them.length,snoozed:snoozed.length}})}
  if(url.pathname==='/api/action'&&req.method==='POST'){
   let body='';for await(const part of req)body+=part;const {action,args}=JSON.parse(body);
   if(action==='message_reply'&&args.event===2)return json({kind:'email',from:'owner@example.com',to:`${rows[1].who} <plan@studio.example>`,subject:rows[1].what});
@@ -83,45 +84,63 @@ if(preview){
    await page.screenshot({path:path+'.png',animations:'disabled',scale:'css'});
    if(crop)await crop.screenshot({path:path+'-3x.png',animations:'disabled',scale:'device'})}};
   const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
-  // Every view is a chip (no "…" menu), the same height as the channel, the picked one in sight inside the row (which
-  // scrolls sideways), and a fade only on a side that has more. On a phone the row and the channel share one center line.
-  const fit=()=>page.evaluate(mobile=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select');
-   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),chips=[...row.querySelectorAll('button')].map(c=>c.getBoundingClientRect()),on=row.querySelector('[aria-pressed=true]').getBoundingClientRect();
-   const mid=r=>r.top+r.height/2,max=row.scrollWidth-row.clientWidth;
-   return {ok:(!mobile||a.right<=z.left&&chips.every(c=>Math.abs(mid(c)-mid(z))<0.5))&&z.right<=innerWidth&&chips.every(c=>Math.abs(c.height-z.height)<0.5)&&on.left>=a.left-0.5&&on.right<=a.right+0.5,
-    chips:chips.length,text:row.innerText,start:row.classList.contains('ib-fade-s')===row.scrollLeft>1,end:row.classList.contains('ib-fade-e')===row.scrollLeft<max-1}},mobile);
-  // the row redraws its fades a frame after a size change (a ResizeObserver), so wait for that frame; a fade that
-  // never follows still fails below
-  const settled=()=>page.waitForFunction(()=>{const row=document.querySelector('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return false;
-   const a=row.getBoundingClientRect(),c=on.getBoundingClientRect(),x=row.scrollLeft,k=row.classList;
-   return c.left>=a.left-0.5&&c.right<=a.right+0.5&&k.contains('ib-fade-s')===x>1&&k.contains('ib-fade-e')===x<row.scrollWidth-row.clientWidth-1},null,{timeout:5000}).catch(()=>{});
-  const fits=async()=>{await settled();const f=await fit();assert.ok(f.ok&&f.start&&f.end,JSON.stringify(f));assert.equal(f.chips,6);assert.doesNotMatch(f.text,/…|\.\.\./)};
+  // Inbox, To do and Waiting are chips and the rest sit behind the ⋯ pill (Waiting too when the row is short): the row
+  // never scrolls or spills, every chip the channel's height, and on a phone the row and the channel share one center line
+  const more=()=>page.locator('#ib-bar .ib-more>summary');
+  const fits=async(want=mobile?2:3)=>{const f=await page.evaluate(mobile=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select');
+   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),els=[...row.querySelectorAll(':scope>button,.ib-more>summary')],rs=els.map(c=>c.getBoundingClientRect()),mid=r=>r.top+r.height/2;
+   const apart=(p,q)=>p.right<=q.left+.5||q.right<=p.left+.5||p.bottom<=q.top+.5||q.bottom<=p.top+.5;
+   return {ok:row.scrollWidth<=row.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&rs.every(r=>r.left>=a.left-.5&&r.right<=a.right+.5&&Math.abs(r.height-z.height)<.5&&apart(r,z))&&
+     z.left>=0&&z.right<=innerWidth&&[...els,s].every(e=>e.scrollWidth<=e.clientWidth+1)&&(!mobile||b.matches('.ib-wrap')||rs.every(r=>Math.abs(mid(r)-mid(z))<.5))&&rs.slice(0,-1).every((r,i)=>r.right<=rs[i+1].left),
+    chips:row.querySelectorAll(':scope>button').length,text:row.innerText}},mobile);
+   assert.ok(f.ok,JSON.stringify(f));if(want)assert.equal(f.chips,want,f.text)};
+  // a view from the menu: the pill opens it, and the pick shows on the pill
+  const pick=async id=>{if(!await page.locator(`#ib-bar .scope-filter>[data-ib-show="${id}"]`).count()){await more().click();await page.locator('#ib-bar .ib-more[open]').waitFor()}await chip(id).click()};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
   await page.locator('#tab-inbox').evaluate(el=>el.click());
   await item(1).waitFor();await page.locator('.ib-channel').waitFor();
   await item(4).locator('.msg-tick[data-delivery="read"]').waitFor();
   await fits();
-  // six chips never fit this row (400 px wide on the wide layout, less on a phone): the end fades from the start
-  const views=page.locator('#ib-bar .scope-filter'),fades=()=>views.getAttribute('class');
-  assert.ok(await views.evaluate(r=>r.scrollWidth>r.clientWidth+1),'the views overflow their row');assert.match(await fades(),/ib-fade-e/);
-  // the chips changing size, with no scroll or window resize (as when the wide layout or a font arrives late), redraws the fade
-  await views.evaluate(r=>{for(const c of r.querySelectorAll('[aria-pressed=false]'))c.style.display='none'});await settled();assert.doesNotMatch(await fades(),/ib-fade-e/);
-  await views.evaluate(r=>{for(const c of r.querySelectorAll('[aria-pressed=false]'))c.style.display=''});await fits();assert.match(await fades(),/ib-fade-e/);
+  assert.equal(await more().getAttribute('aria-label'),english('More'));assert.equal(await more().getAttribute('aria-haspopup'),'menu');
   assert.equal(await chip('me').locator('small').textContent(),'2');
   assert.equal(await chip('them').locator('small').textContent(),'1');
-  if(!mobile){const row=page.locator('#ib-bar .scope-filter'),box=await row.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-   await page.mouse.wheel(0,200);await page.waitForFunction(()=>document.querySelector('#ib-bar .scope-filter').scrollLeft>0);
-   assert.match(await row.getAttribute('class'),/ib-fade-s/,'a mouse wheel scrolls the views sideways');await row.evaluate(r=>{r.scrollLeft=0})}
+  // the menu: Snoozed, Done and All, the same as a ⋯ menu elsewhere; a click outside closes it
+  await more().click();const menu=page.locator('#ib-bar .ib-more [role=menu]');await menu.waitFor();
+  const listed=await menu.locator('[role=menuitemradio]').evaluateAll(b=>b.map(x=>x.dataset.ibShow));
+  assert.deepEqual(listed,[...mobile?['them']:[],'snoozed','done','all'],'Waiting too, on a phone');
+  assert.ok(await menu.evaluate(m=>{const r=m.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),'the menu is on screen');
+  await shot('menu');{const b=await page.locator('#ib-list').boundingBox();await page.mouse.click(b.x+b.width/2,page.viewportSize().height*.7)}await menu.waitFor({state:'hidden'});
   await shot('inbox');
   await chip('me').click();await item(3).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),2);await shot('to-do');
-  await chip('them').click();await item(2).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),1);
+  await pick('them');await item(2).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),1);
   assert.equal(await chip('snoozed').locator('small').textContent(),'1');
-  await chip('snoozed').click();await item(5).waitFor();assert.equal(await chip('snoozed').getAttribute('aria-pressed'),'true');
+  // by keyboard: Enter on the pill opens the menu on its first view, the arrows move (and wrap), Escape closes it
+  // back on the pill, an arrow on the pill opens it too, and Enter picks: the pill then names the view and keeps the focus
+  await more().focus();await page.keyboard.press('Enter');await menu.waitFor();
+  const focused=()=>page.evaluate(()=>document.activeElement.dataset.ibShow||document.activeElement.tagName);
+  // (the menu takes the focus as it opens, its toggle event: a moment after the key)
+  const inMenu=()=>page.waitForFunction(()=>document.activeElement.matches('[role=menuitemradio]'));
+  await inMenu();
+  // (the picked view has the focus when it's in the menu: Waiting, where the row is short)
+  const views=await menu.locator('[role=menuitemradio]').evaluateAll(b=>b.map(x=>x.dataset.ibShow)),first=views.find(id=>id==='them')||views[0],last=views.at(-1);
+  assert.equal(await focused(),first);await page.keyboard.press('ArrowDown');assert.equal(await focused(),views[views.indexOf(first)+1]);
+  await page.keyboard.press('End');assert.equal(await focused(),last);await page.keyboard.press('ArrowDown');assert.equal(await focused(),views[0]);
+  await page.keyboard.press('ArrowUp');assert.equal(await focused(),last);await page.keyboard.press('Home');assert.equal(await focused(),views[0]);
+  await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert.equal(await focused(),'SUMMARY');
+  assert.equal(await page.locator('#ib-list .ib-item').count(),1,'Escape in the menu leaves the list as it was');
+  await page.keyboard.press('ArrowDown');await menu.waitFor();await inMenu();assert.equal(await focused(),first);
+  if(first!=='snoozed'){await page.keyboard.press('ArrowDown');assert.equal(await focused(),'snoozed')}
+  await page.keyboard.press('Enter');await item(5).waitFor();
+  assert.equal(await focused(),'SUMMARY');assert.equal((await more().innerText()).replace(/\s+/g,' '),`${english('Snoozed')} 1 ▾`);
+  assert.equal(await more().getAttribute('aria-label'),null);assert.equal(await chip('snoozed').getAttribute('aria-checked'),'true');
+  assert.equal(await page.locator('#ib-bar [aria-pressed=true]').count(),0,'no chip shows as picked');
   assert.equal(await item(5).locator('.ib-event').innerText(),english('Snoozed until {}','today 12:00'));
-  await fits();
+  await fits(0);
   await page.mouse.move(10,100);await shot('snoozed',page.locator('#ib-bar .scope-filter'));
-  await chip('inbox').click();await item(1).waitFor();
+  // opened again, the picked view has the focus
+  await page.keyboard.press('Enter');await menu.waitFor();await inMenu();assert.equal(await focused(),'snoozed');await page.keyboard.press('Escape');
+  await chip('inbox').click();await item(1).waitFor();assert.equal(await more().getAttribute('aria-label'),english('More'));
   if(mobile){
    // A finger swipes a row (inbox-swipe.js), through the phone's real touch path (CDP touches, timed): a scroll,
    // the touch-action and the click a release makes are the browser's own
@@ -203,7 +222,7 @@ if(preview){
   }
   const done=toast('Marked done').getByRole('button',{name:english('Undo')});
   await done.waitFor();await shot('mark-done-toast');
-  await chip('done').click();await item(1).waitFor();await fits();await shot('done');
+  await pick('done');await item(1).waitFor();await fits(0);assert.equal((await more().innerText()).replace(/\s+/g,' '),english('Done')+' ▾');await shot('done');
   await chip('inbox').click();await item(2).waitFor();
   await item(2).locator('.ib-row').click();
   const email=page.locator('#send-dialog[open]');await email.locator('.mg-subject').waitFor();
@@ -220,6 +239,31 @@ if(preview){
   assert.deepEqual(errors,[]);
   await context.close();
  }
+  // German, with four-figure counts: the row still fits at each width (Waiting behind the pill, or the channel on a line
+  // of its own, where it has to), the pill naming a long view too
+  state.locale={...state.locale,locale:'de-DE',language:'de'};big=1;
+  for(const [width,height] of [[1280,800],[1024,768],[390,844]]){
+   rows=structuredClone(messages);rows[4].conversation_state='snoozed';rows[4].snoozed_until=until;
+   const mobile=width<900,context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,locale:'de-DE',timezoneId:'UTC',reducedMotion:'reduce'});
+   await context.clock.setFixedTime(new Date(now));
+   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const row=()=>page.evaluate(()=>{const b=document.querySelector('#ib-bar'),r=b.querySelector('.scope-filter'),a=r.getBoundingClientRect(),z=b.querySelector('select').getBoundingClientRect();
+    return {over:r.scrollWidth-r.clientWidth,page:document.documentElement.scrollWidth-innerWidth,out:[...b.querySelectorAll('.scope-filter>button,summary,select')].filter(e=>{const x=e.getBoundingClientRect(),own=e.tagName==='SELECT';
+     return e.scrollWidth>e.clientWidth+1||x.right>innerWidth||x.left<0||!own&&(x.right>a.right+.5||x.left<a.left-.5||!(x.right<=z.left+.5||z.right<=x.left+.5||x.bottom<=z.top+.5||z.bottom<=x.top+.5))}).length,
+     chips:r.querySelectorAll(':scope>button').length,text:r.innerText.replace(/\s+/g,' ')}});
+   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});await page.locator('#tab-inbox').evaluate(el=>el.click());
+   await page.locator('.ib-item').first().waitFor();await page.waitForFunction(()=>document.querySelector('[data-ib-count="me"]')?.textContent==='1234');
+   // a count that grows in place (a fresh load) past the row folds it, as a first drawing does
+   await page.evaluate(()=>{const c=ib.counts;ib.counts={};ib.fold=0;ibBar();ib.counts=c;for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent='1234'});
+   await page.waitForFunction(()=>{const r=document.querySelector('#ib-bar .scope-filter');return r.scrollWidth<=r.clientWidth},null,{timeout:5000});
+   for(const view of ['inbox','snoozed']){
+    if(view!=='inbox'){await page.locator('#ib-bar .ib-more>summary').click();await page.locator(`[data-ib-show="${view}"]`).click();await page.locator('#ib-bar summary.ib-on').waitFor()}
+    const r=await row();assert.ok(r.over<=1&&r.page<=0&&!r.out,`${width} ${view}: ${JSON.stringify(r)}`);
+    assert.ok(r.chips>=1,`${width}: ${r.text}`)}
+   assert.match(await page.locator("#ib-bar summary").innerText(),/Zurückgestellt\s+1234/);
+   assert.deepEqual(errors,[]);await context.close()}
   console.log('inbox actions dashboard ok');
  }finally{await browser?.close();server.close()}
 }
