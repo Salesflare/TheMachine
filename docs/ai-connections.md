@@ -81,6 +81,14 @@ hosted Machine with a name, or a paired self-hosted one with a name of its own a
 ChatGPT and Claude show as one muted row, without a button, with one line (ready once this Machine has its address), above **Get
 your address** with **Set up** ([Pairing](#pairing)) or the address's state, which both ways need.
 
+### Several AIs, one Machine
+
+Every connected AI reads and changes the same store, within its own access, area and Messages. So to-dos, people,
+learnings and routines are the same in each, and a new AI inherits no access from another. What changed "since your
+last visit" is counted per connection. Background work runs on the model chosen in The Machine ([models](models.md))
+and asks no connected AI for anything, so removing one leaves it as it was. The server's instructions say so to the AI,
+and `tests/test_ai_switch.py` holds it.
+
 ## Connections
 
 Each AI that connects is one connection, with:
