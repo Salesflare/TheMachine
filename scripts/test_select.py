@@ -109,6 +109,8 @@ def code_view(path, text):
     """The text a file names others with where it counts. A test counts wherever it names something. App code counts
     only in its lines that hold a string before any comment: a mention in a comment or a docstring ('see
     docs/architecture.md') reads nothing."""
+    if path.endswith('.sh'):  # a comment there reads nothing either ('# See docs/development.md')
+        return '\n'.join(line for line in text.split('\n') if not line.lstrip().startswith('#'))
     if is_test(path) or not path.endswith(('.py', '.mjs', '.js', '.ts')):
         return text
     comment = '#' if path.endswith('.py') else '//'
