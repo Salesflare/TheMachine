@@ -146,7 +146,8 @@ client per AI registration), so the owner's Connect for Claude or ChatGPT (`ai_a
 of the registration is the account's callback for that app) folds any earlier connection of the same app into the one
 just approved (`ai_access.fold`): its activity and Graph changes move over, Undo included, and the connection goes,
 after what it had is kept in `ai_folded`. Its sign-ins keep working, now under the approved one, with its access and
-never past its end: the same app signed in from a second place (another account of it, another device) stays
+never past their own end (`ai_tokens.ends_by`, kept on each refresh and when the owner extends the kept one later;
+its event subscriptions too): the same app signed in from a second place (another account of it, another device) stays
 connected instead of dropping at its next refresh. That holds only when the earlier one was on, not expired, and
 allowed at least the approved access, area and Messages (`ai_access._covers`); otherwise its sign-ins and event
 subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go. Its registration stays while
@@ -606,7 +607,7 @@ one more client of it.
   tokens last an hour. Refresh tokens rotate on every use; each lasts 90 days (`REFRESH_DAYS`), so an AI used at
   least that often stays signed in until the connection ends, never longer. One sent again within 2 minutes by its own
   client is a retry whose answer got lost (a restart, a dropped line) and gets a new pair, 3 at most; used again later
-  or more often, it revokes the connection's tokens. Tokens are rows in the database, so a restart or an update keeps
+  or more often, it ends that sign-in (its tokens from the same code), not the same app's other sign-ins. Tokens are rows in the database, so a restart or an update keeps
   them. `refresh_token` checks the client too.
 - `POST /oauth/revoke` (RFC 7009).
 
