@@ -58,8 +58,9 @@ try{
   const rows=()=>page.locator('.ib-item');
   const shot=async name=>{if(!shots)return;await quiet(page);await page.evaluate(()=>document.fonts.ready);
    await page.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`,animations:'disabled',scale:'css'})};
-  const show=async(id,count)=>{await chip(id).click();
-   await page.waitForFunction(([id,n])=>document.querySelector(`[data-ib-show="${id}"]`)?.getAttribute('aria-pressed')==='true'&&document.querySelectorAll('.ib-item').length===n,[id,count],{timeout:5000})};
+  // Snoozed, Done and All are in the ⋯ pill's menu (inbox-actions.js)
+  const show=async(id,count)=>{if(!await page.locator(`#ib-bar .scope-filter>[data-ib-show="${id}"]`).count())await page.locator('#ib-bar .ib-more>summary').click();await chip(id).click();
+   await page.waitForFunction(([id,n])=>document.querySelector(`[data-ib-show="${id}"]`)?.matches('[aria-pressed=true],[aria-checked=true]')&&document.querySelectorAll('.ib-item').length===n,[id,count],{timeout:5000})};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
   await page.locator('#tab-inbox').evaluate(el=>el.click());
