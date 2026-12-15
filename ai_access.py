@@ -1015,6 +1015,7 @@ def _connect(db, req, level, area, expiry, messages, at):
         cid = row['id']
         db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=? WHERE id=?',
                    (level, area, until, int(bool(messages)), cid))
+        _drop_codes(db, cid)
     else:
         cid = 'aic_' + secrets.token_hex(8)
         db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages) VALUES(?,?,'oauth',?,?,?,?,?,?)",
@@ -1440,8 +1441,14 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         said.append(i18n.t('Events: {}', ', '.join(i18n.t(ai_events.EVENTS[e][0]) for e in events)) if events else i18n.t('Events: off'))
     if said:  # recorded first, so the line's ledger names the grant it made
         grant_history.note(db, 'ai', 'owner', 'ai_access.change')
+        _drop_codes(db, row['id'])
         drop_chosen(db)  # a choice made before this never grants after it
         log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
+
+
+def _drop_codes(db, connection_id):
+    """Codes not exchanged yet go when what the connection may do changes: each was for what the owner chose then."""
+    db.execute('DELETE FROM ai_codes WHERE connection_id=? AND used_at IS NULL', (connection_id,))
 
 
 def _end_sign_ins(db, connection_id):
@@ -2209,10 +2216,28 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
 # ------------------------------------------------------------------ the consent page
 
 
-def consent_page(req, issuer, csrf, areas, lang=None):
+CONSENT_STYLE = """body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#f6f5f2;color:#1d1c1a}
+main{max-width:30em;margin:2em auto;padding:0 16px}h1{font-size:1.4em;line-height:1.25}
+fieldset{border:1px solid #d8d5ce;border-radius:10px;margin:1em 0;padding:.6em 1em}legend{font-weight:600;padding:0 .3em}
+label{display:block;margin:.35em 0}label.pick{display:flex;gap:.6em;align-items:flex-start;margin:.5em 0}
+input{accent-color:#4e6b34}label.pick input{width:18px;height:18px;flex:none;margin:3px 0 0}label.pick b{display:block;font-weight:600}
+label.pick small{display:block;color:#5d5a54;font-size:.92em;line-height:1.4}details{font-size:.92em;color:#5d5a54;margin:.6em 0 .2em}
+fieldset .only{margin:.35em 0}details summary{cursor:pointer}details ul{margin:.4em 0 0;padding-left:1.2em}details li{margin:.25em 0}.warn{background:#fff3d6;border-radius:8px;padding:.6em .8em}.where{color:#5d5a54;font-size:.92em}
+.row{display:flex;gap:.6em;margin-top:1.4em}button{font:inherit;padding:.6em 1.2em;border-radius:999px;border:1px solid #1d1c1a;background:#fff;cursor:pointer}
+button.go{background:#1d1c1a;color:#fff}select{font:inherit;padding:.3em}
+@media (prefers-color-scheme:dark){body{background:#171614;color:#eeebe4}fieldset,.msg{border-color:#3a3833}.where{color:#aaa59b}
+.warn{background:#3b2f12}button{background:#24221f;color:#eeebe4;border-color:#eeebe4}button.go{background:#eeebe4;color:#171614}
+select{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}
+input{accent-color:#bccba8}label.pick small,details{color:#aaa59b}}
+"""
+
+
+def consent_page(req, issuer, csrf, areas, lang=None, script=''):
     """GET /oauth/authorize, the owner's own page: who wants in, and what they may do, for how long (EXPIRY_DEFAULT to
     start with). Messages is a box of its own, never ticked to start with. Nothing in the request fills it in beyond
-    the scope's Read & edit: a link can't pick Messages, an area or a time for the owner."""
+    the scope's Read & edit: a link can't pick Messages, an area or a time for the owner. script: the page at the
+    address for AIs (machine/web/passkey_consent.py), where that script sends the choice with a passkey and no form
+    is posted."""
     t = lambda text, *a: html.escape(i18n.t(text, *a, lang=lang))
     name, verified, where = label({'name': req['name']}, req['redirect_uri'])
     level = 'draft' if 'draft' in (req.get('scope') or '').split() else 'read'
@@ -2220,33 +2245,22 @@ def consent_page(req, issuer, csrf, areas, lang=None):
     hidden = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(str(req.get(v) or ""))}">'
                      for k, v in (('client_id', 'client_id'), ('redirect_uri', 'redirect_uri'), ('state', 'state'),
                                   ('code_challenge', 'challenge'), ('scope', 'scope'), ('resource', 'resource')))
-    hidden += f'<input type="hidden" name="csrf" value="{html.escape(csrf)}">'
+    hidden += f'<input type="hidden" name="csrf" value="{html.escape(csrf)}">' if not script else ''
+    said = (f'<p class="warn" id="said" hidden data-working="{t("Follow your browser’s steps…")}" data-failed="{t("Not connected. Try again.")}"'
+            f' data-expired="{t("This page expired. Connect again from your AI.")}"></p><script src="{html.escape(script)}"></script>') if script else ''
     area = ''
     if len(areas) > 1:
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
                 + ''.join(f'<label class="pick"><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}><span>{t(AREA_WORDS[k])}</span></label>'
                           for k in AREAS) + '</fieldset>')
-    else:
-        area = f'<input type="hidden" name="area" value="{html.escape(areas[0] if areas else "both")}">'
+    else:  # accounts in one area only: it sees both, also what comes later (ai_app.ai_area_given), so that is said and sent
+        area = (f'<fieldset><legend>{t("What it can see")}</legend><input type="hidden" name="area" value="both">'
+                f'<p class="only">{t(AREA_WORDS["both"])}</p></fieldset>')
     who = (t('{} wants to connect to your Machine', name) if verified else t('An AI that calls itself “{}” wants to connect to your Machine', name))
     note = '' if verified else f'<p class="warn">{t("The Machine can’t check who this is. Connect only if you just started this yourself.")}</p>'
     expiries = ''.join(f'<option value="{k}"{" selected" if k == expiry else ""}>{t(v)}</option>' for k, v in EXPIRY_WORDS.items())
     return f"""<!doctype html><html lang="{html.escape(lang or 'en')}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="same-origin"><title>{t('Connect an AI')}</title><style>
-body{{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#f6f5f2;color:#1d1c1a}}
-main{{max-width:30em;margin:2em auto;padding:0 16px}}h1{{font-size:1.4em;line-height:1.25}}
-fieldset{{border:1px solid #d8d5ce;border-radius:10px;margin:1em 0;padding:.6em 1em}}legend{{font-weight:600;padding:0 .3em}}
-label{{display:block;margin:.35em 0}}label.pick{{display:flex;gap:.6em;align-items:flex-start;margin:.5em 0}}
-input{{accent-color:#4e6b34}}label.pick input{{width:18px;height:18px;flex:none;margin:3px 0 0}}label.pick b{{display:block;font-weight:600}}
-label.pick small{{display:block;color:#5d5a54;font-size:.92em;line-height:1.4}}details{{font-size:.92em;color:#5d5a54;margin:.6em 0 .2em}}
-details summary{{cursor:pointer}}details ul{{margin:.4em 0 0;padding-left:1.2em}}details li{{margin:.25em 0}}.warn{{background:#fff3d6;border-radius:8px;padding:.6em .8em}}.where{{color:#5d5a54;font-size:.92em}}
-.row{{display:flex;gap:.6em;margin-top:1.4em}}button{{font:inherit;padding:.6em 1.2em;border-radius:999px;border:1px solid #1d1c1a;background:#fff;cursor:pointer}}
-button.go{{background:#1d1c1a;color:#fff}}select{{font:inherit;padding:.3em}}
-@media (prefers-color-scheme:dark){{body{{background:#171614;color:#eeebe4}}fieldset,.msg{{border-color:#3a3833}}.where{{color:#aaa59b}}
-.warn{{background:#3b2f12}}button{{background:#24221f;color:#eeebe4;border-color:#eeebe4}}button.go{{background:#eeebe4;color:#171614}}
-select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}}
-input{{accent-color:#bccba8}}label.pick small,details{{color:#aaa59b}}}}
-</style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
+<meta name="referrer" content="same-origin"><title>{t('Connect an AI')}</title><style>{CONSENT_STYLE}</style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
 <fieldset><legend>{t('What it can do')}</legend>
 <label class="pick"><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}><span><b>{t('Read')}</b><small>{t('To-dos, promises, team briefs, skills and people')}</small></span></label>
@@ -2259,7 +2273,7 @@ input{{accent-color:#bccba8}}label.pick small,details{{color:#aaa59b}}}}
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('Nothing is sent unless you press Send.')} {t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>
-</form></main></html>"""
+</form>{said}</main></html>"""
 
 
 PAGE_REFUSED = {'signin': 'Open this in a browser where your Machine knows it’s you, then connect again from your AI.',

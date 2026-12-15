@@ -58,7 +58,7 @@ from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
-from machine.web import passkey
+from machine.web import passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, graph_promises, row_sides, send_later
@@ -346,7 +346,7 @@ class AiApp:
         area = area or 'both'
         if area != 'both' and area not in self.ai_areas():
             raise OwnerError(i18n.t('No account here is {}', i18n.t('Work' if area == 'work' else 'Personal')))
-        return area if len(self.ai_areas()) > 1 else 'both'
+        return area  # as the owner saw it, also with accounts in that area only
 
     # ------------------------------------------------------------------ addresses
 
@@ -391,8 +391,11 @@ class AiApp:
             return self.ai_json(404, {'error': 'not_available', 'error_description': 'This Machine has no dashboard address'})
         authorize = None
         mcp = self.ai_mcp_host()
-        if mcp and str(host or '').split(':', 1)[0].lower() == mcp:  # the address for AIs: its own issuer, sign-in on the dashboard
-            authorize, issuer = issuer, f'https://{mcp}'
+        if mcp and str(host or '').split(':', 1)[0].lower() == mcp:
+            # The address for AIs: its own issuer. The owner signs in on the dashboard, or with a passkey kept for
+            # this address at the address itself (machine/web/passkey_consent.py; never on a hosted Machine)
+            authorize = None if not self.config.get('manage_url') and passkey.of(self).keys(mcp) else issuer
+            issuer = f'https://{mcp}'
             resource = issuer + '/mcp'
         if path.startswith('/.well-known/oauth-protected-resource'):
             return self.ai_json(200, ai_access.resource_metadata(issuer, resource), cache=True)
@@ -2340,8 +2343,11 @@ class AiReachSide:
         return found if isinstance(found, str) and found else None
 
     def handle(self, method, path, headers, body, host):
+        path, _, query = path.partition('?')
         if passkey.allowed(method, path):
             return passkey.http(passkey.of(self.app), method, path, headers, body, host, self.passkey_added)
+        if passkey_consent.allowed(method, path):
+            return passkey_consent.http(self.app, method, path, query, headers, body, host)
         return self.app.ai_http(method, path, headers, body, host)
 
     def passkey_added(self):
