@@ -113,7 +113,8 @@ def running(db, config):
 
 
 def add(db, name, slug, source, at=None):
-    """A person to welcome: 'added', or why not ('exists': they are or were in it already, any state)."""
+    """A person to welcome: 'added', 'resumed' (stopped for another name on their profile: on again with this one), or
+    why not ('exists': they are or were in it already)."""
     s = _welcome(db) or seq.create(db, 'LinkedIn welcome', 'welcome', at=at)  # off until approved, as before
     return seq.add(db, s['id'], name, slug, source, at)
 

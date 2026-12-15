@@ -175,6 +175,15 @@ try {
   assert.equal(result.reason, 'no_progress');
   assert.ok(performance.now() - at < 3 * 1500 + 2000);
 
+  // A page read while it navigates ("Frame changed ... retry") is read again
+  let reads = 0;
+  result = await runStep({goal: 'g', targetId: 'T1', model: scripted([{actions: [act('DONE', null)], confidence: 0.9}]), browser: async request => {
+    if (request.path === '/snapshot' && reads++ === 0) throw new Error('Frame changed while its browser snapshot was being captured; retry.');
+    return {ok: true, url: 'https://example.test/contact', snapshot: plain};
+  }});
+  assert.equal(result.status, 'done');
+  assert.equal(reads, 2);
+
   assert.deepEqual(firstObject('{"a":"}{"} {"b":1}'), {a: '}{'});
 
   // The step model of the run's sign-in and its effort: the first the owner's allowlist allows
