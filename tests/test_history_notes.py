@@ -253,16 +253,16 @@ class HistoryNotes(unittest.TestCase):
         self.mail(100, 'Hi Walter, our app has a desktop version for every platform, and my daughter loves counting games.',
                   to='Walter Client <walter@client.example>')
         self.mail(90, 'Walter, for you the yearly plan stays at 300 euros, as agreed, and the setup fee is waived.', to='Walter Client <walter@client.example>')
-        self.learn(self.model([
+        found = self.learn(self.model([
             {'kind': 'fact', 'text': 'Your app has a desktop version for every platform.', 'quote': 'our app has a desktop version for every platform', 'is_about': 'owner'},
             {'kind': 'fact', 'text': 'Your daughter loves counting games.', 'quote': 'my daughter loves counting games', 'is_about': 'owner', 'area': 'personal'},
             {'kind': 'fact', 'text': 'Walter Client pays 300 euros for the yearly plan.', 'quote': 'for you the yearly plan stays at 300 euros', 'holds_for': 'Walter Client', 'is_about': None},
-            {'kind': 'fact', 'text': 'Walter Client pays no setup fee.', 'quote': 'the setup fee is waived', 'holds_for': 'Walter Client', 'is_about': 'oui'}]))
+            {'kind': 'fact', 'text': 'Walter Client has the setup fee waived.', 'quote': 'the setup fee is waived', 'holds_for': 'Walter Client', 'is_about': 'oui'}]))
         self.assertEqual(sorted((f['text'], f['scope'], f['side']) for f in self.facts()),
-                         [('Walter Client pays 300 euros for the yearly plan.', 'with:' + WALTER, 'work'),
-                          ('Walter Client pays no setup fee.', 'with:' + WALTER, 'work'),
+                         [('Walter Client has the setup fee waived.', 'with:' + WALTER, 'work'),
+                          ('Walter Client pays 300 euros for the yearly plan.', 'with:' + WALTER, 'work'),
                           ('Your app has a desktop version for every platform.', 'area', 'work'),
-                          ('Your daughter loves counting games.', 'area', 'personal')])
+                          ('Your daughter loves counting games.', 'area', 'personal')], found)
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute("SELECT node_id FROM fact_about WHERE by='history'")], [WALTER, WALTER])
 

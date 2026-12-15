@@ -173,8 +173,9 @@ class ReviewArea(unittest.TestCase):
         self.app = object.__new__(machine_main.App)
         self.app.store = self.store
         with self.store.connect() as db:
-            for text, side in (('You sing in a choir on Wednesdays.', 'personal'), ('You invoice on the first working day.', 'work')):
-                db.execute("INSERT INTO facts(text,kind,side,scope,created_at) VALUES(?,'fact',?,'area',?)", (text, side, NOW.isoformat()))
+            for n, (text, quote, side) in enumerate((('You sing in a choir on Wednesdays.', 'I sing in a choir on Wednesdays', 'personal'),
+                                                     ('You invoice on the first working day.', 'we invoice on the first working day', 'work'))):
+                history_fact(db, text, False, False, 9100 + n, '2026-10-01', quote, side, None, 'history:email')
 
     def test_work_only_review_leaves_personal_facts_out(self):
         self.app.config = self.store.config = CONFIG
