@@ -16,7 +16,8 @@ files, never copied. Which buttons a to-do has is machine/cards.controls(), as o
 Behind the config flag ai_apps (off unless true): with it off, tools/list, initialize and every result are exactly
 as before, and resources/* are unknown methods.
 
-A leaf module apart from i18n and locale_prefs: the App (ai_app.py) builds a Host per request and hands it to ai_access.handle."""
+A leaf module apart from i18n, locale_prefs and the comment scanner (the pages go out without comments): the App
+(ai_app.py) builds a Host per request and hands it to ai_access.handle."""
 from __future__ import annotations
 
 import hashlib
@@ -28,6 +29,7 @@ from pathlib import Path
 import i18n
 import locale_prefs
 from machine import kinds
+from machine.web import comments
 
 ROOT = Path(__file__).resolve().parent
 FLAG = 'ai_apps'
@@ -181,7 +183,7 @@ def _page(name, app):
         closing = '</style' if kind == 'css' else '</script'
         if closing in text.lower():  # would end the inlined element early: a part never says it
             raise RuntimeError(part, closing)
-        (styles if kind == 'css' else scripts).append(text)
+        (styles if kind == 'css' else scripts).append(comments.clean(f'app.{kind}', text))
     return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{html.escape(app["title"])}</title>\n<style>\n{"".join(styles)}</style></head>\n'
