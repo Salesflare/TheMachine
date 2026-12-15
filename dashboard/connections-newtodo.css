@@ -3,13 +3,8 @@
 .logins-head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px}.logins-head p{margin:0;grid-column:1/-1}.logins-head p span{display:block}.logins-import{min-height:0;padding:6px 14px;font-size:var(--fs-sm)}
 .saved-logins>.saved-login{flex-wrap:nowrap;gap:14px;padding:14px 12px 14px 16px}
 .login-mark{flex:none;width:36px;height:36px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--sunken);color:var(--muted);font:var(--fw-strong) var(--fs-md)/1 var(--sans)}
-.saved-login .grow{min-width:0;display:flex;flex-direction:column;gap:1px}
 .saved-login strong,.login-user{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.saved-login strong{font-size:var(--fs-md);font-weight:var(--fw-strong);color:var(--text)}
 .login-user{font-size:var(--fs-sm);color:var(--muted)}
-.login-pass{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:var(--fs-xs);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.login-pass svg{width:12px;height:12px;flex:none}.login-pass span{overflow:hidden;text-overflow:ellipsis}
-.saved-login>button{flex:none;font-size:var(--fs-sm);color:var(--faint)}
 .saved-logins.empty{display:block;padding:var(--sp-5)}
 .saved-logins.empty>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0}
 .saved-logins.empty span{font-size:var(--fs-sm)}
@@ -118,12 +113,8 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice),bo
   #new-card .nc-keys{display:none}
 }
 @keyframes nc-up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
-.nc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
-.nc-chips button{display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong,var(--border));border-radius:999px;background:none;box-shadow:none;color:var(--muted);font:500 .85rem/1.2 var(--sans);cursor:pointer}
-.nc-chips button:hover{color:var(--text)}
 .nc-chips button[aria-pressed="true"],.nc-chips button.set{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--text)}
 .nc-chips .x{margin-right:-4px;color:var(--muted);font-size:1rem;line-height:1}
-.nc-pick{margin:10px 0 0}
 .nc-pick input{margin:0}.nc-due-row{display:flex;gap:8px;align-items:stretch}.nc-due-row #nc-find{flex:1 1 auto;min-width:0}.nc-cal{position:relative;flex:0 0 auto;display:grid;place-items:center;width:44px;border:1px solid var(--border);border-radius:12px;color:var(--muted);cursor:pointer}.nc-cal:hover{color:var(--text)}.nc-cal svg{width:20px;height:20px}.nc-cal{background:none;min-height:44px;padding:0}.nc-cal[aria-expanded="true"]{color:var(--text);border-color:var(--text)}.nc-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nc-quick button,.nc-date-pick{font:inherit;font-size:.88rem;min-height:36px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:none;color:var(--text);cursor:pointer}.nc-date-pick{position:relative;display:inline-flex;align-items:center}.nc-date-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}.nc-ico{width:14px;height:14px}.nc-read .link{font:inherit;color:var(--text);font-weight:600;padding:0;min-height:0;border:0;background:none;box-shadow:none;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .nc-pick .nc-read{margin:6px 2px 0;color:var(--muted);font-size:.85rem}
 .nc-hits{display:flex;flex-direction:column;gap:1px;margin:6px 0 0;padding:0;list-style:none}
@@ -132,9 +123,6 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice),bo
 .nc-hits small{margin-left:8px;color:var(--muted)}
 /* A message hit: its subject or first words, then where it came from, who sent it and the day */
 .nc-hits .nc-msg{display:grid;gap:2px;padding:7px 10px}.nc-msg-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nc-hits .nc-msg small{display:flex;align-items:center;gap:6px;min-width:0;margin:0;font-size:.8rem;overflow:hidden;white-space:nowrap}.nc-src{flex:0 0 auto;padding:0 6px;border:1px solid var(--c-line-strong,var(--border));border-radius:999px;font-size:.72rem;line-height:1.5;color:var(--text)}.nc-msg-meta{overflow:hidden;text-overflow:ellipsis}.nc-msg-meta+.nc-msg-meta{flex:0 0 auto}.nc-msg-meta+.nc-msg-meta::before{content:'·';margin-right:6px;color:var(--muted)}
-.nc-foot{display:flex;justify-content:space-between;gap:12px;margin:12px 2px 0;color:var(--muted);font-size:.8rem}
-.nc-error{margin:10px 2px 0;color:var(--c-orange,var(--orange));font-size:.88rem}
-.nc-error:empty{display:none}
 /* New to-do's files: the chat composer's tray and paperclip; a drop on the form outlines its box */
 #new-card .nc-tray{margin:0 0 8px}#new-card .nc-tray[hidden]{display:none}
 .nc-drop-hint{display:none}#new-card.nc-drop .nc-drop-hint{display:block;margin:0 0 8px;font-size:.82rem;color:var(--c-accent,var(--mint));font-weight:600;text-align:center}
@@ -186,10 +174,10 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice),bo
 @media(max-width:560px){.fixed-notice>.fixed-ask{margin-left:14px;flex:1 1 auto}.fixed-off{flex-basis:100%;margin-left:0}}
 /* The banners above every view (#banners: a usage limit, Fixed, Needs you) stack into one box with a hairline between, never a pile of cards over the to-dos. */
 .banner-stack:has(>:not([hidden])){margin-bottom:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
-#banners :is(#needs-you,.notice-card){margin:0;padding:8px var(--sp-4);border:0;border-radius:0;background:none;box-shadow:none}
+#banners :is(#needs-you,.notice-card){margin:0;padding:8px calc(var(--head-text) - 15px);column-gap:8px;border:0;border-radius:0;background:none;box-shadow:none}
 #banners #fixed-notice{gap:0;margin:0}
 #banners #needs-you>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}  /* each line keeps the amber dot instead */
-#banners #needs-you li{justify-content:flex-start;gap:var(--sp-3);padding:0}#banners #needs-you li>span{flex:1 1 auto;min-width:0}
+#banners #needs-you li{justify-content:flex-start;gap:var(--sp-2);padding:0}#banners #needs-you li>span{flex:1 1 auto;min-width:0}
 #banners #needs-you li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}
 #banners>:not([hidden])~:is(#fixed-notice,#needs-you):not([hidden]),#banners #fixed-notice .notice-card+.notice-card{border-top:1px solid var(--border)}
 body.m-browser .banner-stack{display:none}
@@ -201,16 +189,23 @@ body.m-browser .banner-stack{display:none}
 .nudge-act button{min-height:0;margin:0;padding:6px 14px}
 /* The phone app's notifications off: one line, Turn on and a round X (44px to tap) beside it, also on a phone */
 .device-nudge[data-kind=app-push]{flex-wrap:nowrap;align-items:center}
-.device-nudge[data-kind=app-push] .nudge-text{flex:1 1 auto}.device-nudge[data-kind=app-push] .nudge-text strong{margin:0;font-size:var(--fs-sm)}
+.device-nudge[data-kind=app-push] .nudge-text{flex:1 1 auto}.device-nudge[data-kind=app-push] .nudge-text strong{margin:0;font-size:var(--fs-md)}
 .device-nudge[data-kind=app-push] .nudge-act{width:auto;margin-right:-8px}
 .nudge-act .nudge-x{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted);cursor:pointer;position:relative}
 .nudge-act .nudge-x::after{content:'';position:absolute;inset:-4px}.nudge-act .nudge-x:hover{background:var(--c-hover);color:var(--text)}
 .nudge-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* Under the phone top bar: the same room above it as the first section heading gets (its margin collapses there). */
 @media(max-width:1023px){.device-nudge{margin-top:var(--sp-6)}}
-@media(max-width:560px){.device-nudge{align-items:flex-start;padding:12px}.nudge-text{flex-basis:calc(100% - 50px)}.nudge-act{width:100%;justify-content:flex-end}.device-nudge[data-kind=app-push]{align-items:center}.device-nudge[data-kind=app-push] .nudge-text{flex-basis:auto}.device-nudge[data-kind=app-push] .nudge-act{width:auto}}
+@media(max-width:560px){.device-nudge{align-items:flex-start;padding-block:12px}.nudge-text{flex-basis:calc(100% - 50px)}.nudge-act{width:100%;justify-content:flex-end}.device-nudge[data-kind=app-push]{align-items:center}.device-nudge[data-kind=app-push] .nudge-text{flex-basis:auto}.device-nudge[data-kind=app-push] .nudge-act{width:auto}}
 .device-act{display:flex;align-items:center;gap:6px;flex:none}.device-act button,#device-push #push-test{min-height:0;margin:0;padding:6px 12px}
 #device-push #push-test{flex:none}
 .device-done{color:var(--c-accent);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
 .settings-list small.device-blocked{color:var(--c-text-2)}
 .settings-list small .ios-share{width:15px;height:15px}
+.nc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.nc-chips button{display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong,var(--border));border-radius:999px;background:none;box-shadow:none;color:var(--muted);font:500 .85rem/1.2 var(--sans);cursor:pointer}
+.nc-chips button:hover{color:var(--text)}
+.nc-pick{margin:10px 0 0}
+.nc-foot{display:flex;justify-content:space-between;gap:12px;margin:12px 2px 0;color:var(--muted);font-size:.8rem}
+.nc-error{margin:10px 2px 0;color:var(--c-orange,var(--orange));font-size:.88rem}
+.nc-error:empty{display:none}

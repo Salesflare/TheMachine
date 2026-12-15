@@ -114,13 +114,13 @@ LAZY = {
     'fleetshare': ('fleet-intercom.js',),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
-    'brief': ('fleet-brief-todo.js',),
+    'brief': ('fleet-brief-todo.css', 'fleet-brief-todo.js'),
     'game': ('todos-game.js',),
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-notes.js'),
     'fudialog': ('graph-followups-dialog.js',),
-    'help': ('help-panel.js',),
+    'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
     'crop': ('graph-crop.js',),  # the Picture dialog's crop step, loaded as a picture is picked (picCrop)
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-skills.js', 'settings-ai.js',
@@ -141,7 +141,7 @@ LAZY = {
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget
     'ibswipe': ('inbox-swipe.css', 'inbox-swipe.js'),  # a finger's swipe on an Inbox row, loaded by inboxView
-    'messages': ('events-list.js',),  # the separate Messages results page
+    'messages': ('events-list.css', 'events-list.js'),  # the separate Messages results page
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
     'ibdock': ('inbox-dock.css', 'inbox-dock.js'),  # the always visible info panel on the widest Inbox layout

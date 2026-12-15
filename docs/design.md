@@ -120,7 +120,14 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **Sub-tabs** (Fleet, Graph, Learning, Connections): a row of round pills under the tabs, the current one tinted, with a count
   (orange when something needs you). It scrolls and fades like the tabs on a phone. Each pane is drawn at once and
   shown one at a time; the choice is kept, and links open one (`#graph=roles`). On the Graph the address follows the pane.
-- **Section heads**: the serif heading and its count as a small pill on one line, a one-line explainer below.
+- **Section heads**: the serif heading and its count as a small pill on one line, a one-line explainer below. On
+  To-dos the head keeps three sizes: the section title in the serif at 26 with its count the same size, faint; body
+  15 (notices, the robot's line); one meta size for everything else (the check's status line, on its own line under
+  the robot's with Check now beside the robot; counters, the Checked line, the time line, buttons, counts): 13.5 on a computer, 12 on a phone. Every word starts on the cards' text edge, glyphs (tick,
+  chevrons, the robot) sit in the gutter on the cards' outer edge. Spacing: 8 within a group, 24 between groups, 12
+  from a head to its first card. Everything that can show above the first card follows it: banners and notices
+  (their dot in the gutter, text at 15), the setup guide, first look, milestone and recurring-offer cards (card
+  styling, text on the same edge, only these three sizes inside).
 - **Cards**: surface, 1px line, 14px radius; a slim tone mark at the top left for urgency; title in sans 600;
   body in secondary text; actions left to right, one primary.
 - **Buttons**: primary (mint fill), secondary (lifted fill and hairline), quiet (text; on hover a rounded soft tint with room around the text, its negative margin keeping the layout still). Links styled as buttons match the others: no underline, same height, centered.

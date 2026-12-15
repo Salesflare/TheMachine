@@ -30,25 +30,25 @@ textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 .empty img{width:52px;height:52px;object-fit:contain;flex:none;opacity:.9}
 .empty img.sleepy{width:88px;height:88px;opacity:1}
 .empty strong{display:block}
-.first-look{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 14px;padding:10px 16px;border:1px solid var(--border);font-size:.9rem;color:var(--muted)}
+.first-look{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 var(--sp-4);padding:10px 16px 10px calc(var(--head-text) - 1px);border:1px solid var(--border);font-size:var(--fs-md);color:var(--muted)}
 .first-look strong{color:var(--cream);font-weight:650}
 .fl-bar{display:block;flex:1 1 120px;max-width:240px;height:6px;border-radius:6px;background:var(--tile);overflow:hidden}
 .fl-bar i{display:block;height:100%;background:var(--mint);border-radius:6px;transition:width .4s ease}
-.fl-count{font-size:.85rem}
+.fl-count,.first-look small{font-size:var(--head-meta)}
 /* While a batch is being read: a light sweeps the track and the bar shows from its first second, so the line reads as at work before its number moves */
 .fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear infinite}
 .fl-bar.fl-on i{min-width:6px}
 @keyframes fl-sweep{from{background-position:100% 0}to{background-position:0 0}}
-.fl-names{font-size:.85rem;color:var(--cream);text-wrap:balance;animation:fl-in .4s ease}
+.fl-names{font-size:var(--head-meta);color:var(--cream);text-wrap:balance;animation:fl-in .4s ease}
 .first-look .fl-names{flex-basis:100%;color:var(--muted)}
 .first-look .fl-first{color:var(--cream);font-weight:600;animation:fl-in .4s ease}
 .all-clear.first-look-empty .fl-names{display:block;margin-top:6px}
-.all-clear.first-look-empty .fl-import{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:20px;font-size:var(--fs-xs)}  /* While you wait: import (flImport) */
+.all-clear.first-look-empty .fl-import{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:20px;font-size:var(--head-meta)}  /* While you wait: import (flImport) */
 @keyframes fl-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.fl-names,.fl-bar.fl-on{animation:none}}
 .all-clear.first-look-empty .fl-bar{width:220px;max-width:70vw;margin:10px auto 4px}
 .all-clear.first-look-empty small{display:block;margin-top:6px}
-.fl-detail{flex-basis:100%;font-size:.8rem;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.fl-detail p{margin:4px 0 0}
+.fl-detail{flex-basis:100%;font-size:var(--head-meta);color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.fl-detail p{margin:4px 0 0}
 
 /* Collapsibles */
 details{margin-top:10px}
@@ -70,9 +70,6 @@ pre{white-space:pre-wrap;font:.76rem/1.5 var(--mono);color:var(--muted);border:1
 .search{display:grid;grid-template-columns:minmax(180px,240px) 1fr auto;gap:8px;padding:8px;border:1px solid var(--border);margin-bottom:18px}
 .search input,.search select{background:var(--sunken)}
 .search>*{min-width:0;max-width:100%;box-sizing:border-box} /* a long account name must not push the fields past the panel */
-.event-head{display:flex;align-items:flex-start;gap:12px}
-.event-head>div{min-width:0;flex:1}
-.event-head small{display:block;margin-top:2px}.event-head small>span{white-space:nowrap}
 .event .open{display:inline-flex;margin-top:10px;font-size:.88rem}
 .read-original{display:inline-flex;align-items:center;gap:6px;margin:10px 8px 0 0;background:transparent;border:1px solid var(--border);border-radius:8px;padding:4px 10px;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer}.read-original::before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center/contain no-repeat}.read-original:hover{color:var(--text);border-color:var(--border-strong)}
 #email-dialog{width:min(820px,calc(100vw - 24px));max-height:90dvh;padding:20px;overflow:auto}:is(#email-content,#send-ctx) .email{margin:0 0 18px}.email-meta{margin:0 0 10px}.email-from{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.email-from time{color:var(--muted);font-size:.85rem}.email-subject{color:var(--muted);font-size:.9rem;margin-top:2px}.email-headers{font-size:.82rem;color:var(--muted);margin-top:4px}.email-headers summary{cursor:pointer}.email-headers>div{display:flex;gap:10px;margin-top:2px;overflow-wrap:anywhere}.email-headers>div>span{color:var(--faint);flex:0 0 5.5em}.email-tech{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;margin:6px 0 0}
@@ -81,16 +78,12 @@ pre{white-space:pre-wrap;font:.76rem/1.5 var(--mono);color:var(--muted);border:1
    app and state, the text in paragraphs, code that scrolls inside the dialog, long bodies folded */
 #email-title{overflow-wrap:anywhere}.email-who{min-width:0;overflow-wrap:anywhere}.email-addr{color:var(--muted);font-size:.86rem}.email-to{color:var(--muted);font-size:.86rem;margin-top:2px;overflow-wrap:anywhere}
 .msg-app{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.msg-app .icon{flex:none;width:18px;height:18px;color:var(--muted)}.msg-app .icon svg{width:18px;height:18px}
-.msg-state{flex:none;padding:1px 8px;border-radius:999px;border:1px solid var(--border-strong);font-size:.75rem;color:var(--muted)}.msg-state.msg-open{color:var(--mint);border-color:var(--mint)}.msg-state.msg-merged{color:var(--lavender);border-color:var(--lavender)}
 .msg-why{color:var(--faint);font-size:.82rem;margin-top:2px}.msg-bot,.msg-via{display:inline-block;margin-left:2px;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:.72rem;font-weight:400;vertical-align:1px}
-.msg-note-title{font-weight:var(--fw-medium);margin-top:6px}
 .email-text p{margin:0 0 .85em;white-space:pre-wrap}.email-text p:last-child{margin-bottom:0}.email-text .email-quiet{color:var(--muted);font-size:.92rem}
-.msg-md{line-height:1.6;overflow-wrap:anywhere}.msg-md p,.msg-md ul,.msg-md ol{margin:0 0 .85em}.msg-md>:last-child{margin-bottom:0}.msg-md ul,.msg-md ol{padding-left:1.4em}
 :is(#email-content,#send-ctx) code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;padding:1px 5px;border-radius:5px;background:var(--surface-2);overflow-wrap:anywhere}
 :is(#email-content,#send-ctx) pre.md-code{max-width:100%;overflow-x:auto;margin:0 0 .85em;padding:10px 12px;border-radius:8px;background:var(--surface-2)}:is(#email-content,#send-ctx) pre.md-code code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
 :is(#email-content,#send-ctx) .emo-raw{color:var(--faint)}
 .email-body.msg-folded{max-height:22em;overflow:hidden;-webkit-mask:linear-gradient(#000 75%,transparent);mask:linear-gradient(#000 75%,transparent)}.msg-more{margin-top:6px}
-.msg-context{margin-top:14px;font-size:.92rem;color:var(--muted)}.msg-context>summary{cursor:pointer}.msg-context .msg-md{margin-top:8px}
 /* Every kind's "Open in" sits left, under what it opens */
 :is(#email-content,#send-ctx) .convo-source.read-original{align-self:flex-start}
 .email-open .read-original[class*='via-']::before,:is(#email-content,#send-ctx) .convo-source.read-original[class*='via-']::before{-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}

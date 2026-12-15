@@ -1,0 +1,4 @@
+/*@lazy*/
+/* A teammate's brief to-do (fleet-brief-todo.js), with it */
+.fleet-brief-why a,.fleet-brief-details a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:2px}.fleet-brief-why a:hover,.fleet-brief-details a:hover{text-decoration-color:currentColor}
+.fleet-brief-asked{margin:6px 0 0}.fleet-brief-asked p{margin:0}.fleet-brief-asked ul,.fleet-brief-mail{list-style:none;margin:2px 0 0;padding:0}.fleet-brief-asked li,.fleet-brief-mail li{margin:2px 0;overflow-wrap:anywhere}.fleet-brief-asked li strong{margin-right:4px}
