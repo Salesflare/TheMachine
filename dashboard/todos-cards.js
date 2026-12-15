@@ -110,8 +110,6 @@ return /HTTP_4\d\d$/.test(v)?t('{} turned down a request',who):t('Couldn’t rea
 // data reads as nothing, and the line says the source instead (the same list as machine/names.py INTERNAL)
 const INTERNAL_NAME=/^(?:gog(?:cli)?|wacli|himalaya|msgraph(?:[-_]cli)?|openclaw|codex[-_]cli|gh|journald|maton|broker|api|rest|existing_\w+|[a-z]+[-_](?:feed|local|inbox|rest|store|mirror))(?:[-_][\w-]*)?$/i;
 const service=v=>SERVICE_NAMES[v]||(INTERNAL_NAME.test(String(v||'').trim())?'':v);
-const label=v=>({pending:'Needs you',accepted:'Accepted',prepared:'Prepared',rejected:'Not needed',snoozed:'Later',instructions:'Changes requested',completed:'Done'}[v]||v);
-const tone=v=>({pending:'amber',accepted:'lavender',instructions:'lavender',prepared:'mint',snoozed:'lavender',completed:'mint',rejected:'muted'}[v]||'muted');
 // A blocker waiting on the owner (a sign-in in the kept tab) resumes with Continue; same rule as the service.
 const retryLabel=r=>/\b(?:sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|signed out|2fa|two-factor|authenticator|passkey|tap continue)\b/i.test(r||'')&&!/try again/i.test(r||'')?'Continue':'Try again';
 // One calm line at the top of a page, in a quiet card; with a button when there is somewhere to go (data: its data-* attributes).
@@ -547,14 +545,9 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 // A result that waits on what the owner says, not on a tap: a question, or any need with nothing on it that settles it
 // (needs_owner). Not a step they do themselves (owner_step: Mark done leads). Same rule as result_ask() in machine/cards.py.
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
-// Do it, named for what its steps write, else Do it: never a verb that sounds done by itself (it only prepares: DO_TIP)
-const DO_TIP='Prepares it. You check it before anything is sent.',DO_LABELS=['Do it','Write reply','Write email','Write message','Write it'];
 const doVerb=s=>{const v=new Set(taskActions(s).filter(a=>a.kind!='open').map(a=>a.kind=='doc_write'?'Write it':!SENDS.includes(a.kind)&&a.kind!='email_demo'?'Do it':a.in_reply_to||a.thread_id||a.thread||a.quote||a.reply_to||/^(intercom|doc_reply)$/.test(a.kind)?'Write reply':/^email/.test(a.kind)?'Write email':'Write message'));return v.size==1?[...v][0]:'Do it'};
 // A draft's Send opens the preview first: the button says so.
 const sendLabel=a=>a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
-// "Send reply" reads "Review and send reply": a known label whole, "to Sam" by its pattern, else the start translated
-function reviewSend(label){const whole=label.replace(/^Send\b/,'Review and send'),rest=label.replace(/^Send\b\s*/,''),to=/^to (.+)$/.exec(rest);
- return !rest?t('Review and send'):I18N.cat?.[whole]!=null||I18N.en[whole]!=null?t(whole):to?t('Review and send to {}',to[1]):t('Review and send')+' '+rest}
 // A step only the owner can do (a visit, a pickup; the review's owner_step): Mark done leads, and Plan it is what The Machine
 // can do around it (a calendar slot, directions, a message if plans change). Never Do it. Same rule as controls() in assistant.py.
 const ownerStep=s=>!!s.owner_step&&!closed(s)&&s.status!=='snoozed';

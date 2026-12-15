@@ -465,7 +465,27 @@ class AiApp:
             return ()
         with self.store.connect() as db:
             kind = ai_access.host_kind(db, connection)
-        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer()),)
+        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta),)
+
+    def ai_apps_meta(self, connection, tool, result):
+        """What only the to-do app's page reads on a result (ai_apps.Host.result_meta): for each to-do in it, its buttons
+        as controls() in machine/cards.py gives them on Telegram, mapped to the tools that do the same (ai_apps.buttons),
+        its snooze choices and where Open in The Machine goes. Never what the AI needs: content and structuredContent stay
+        whole without it."""
+        from machine.cards import controls, snooze_choices
+        from machine.delivery.deliver import CARD_ROWS, shown_rows
+        if tool not in ai_apps.META_TOOLS or not isinstance(result, dict):
+            return None
+        ids = [str(x.get('id')) for x in result.get('todos') or () if isinstance(x, dict)] or ([str(result['id'])] if result.get('id') else [])
+        root, todos = self.ai_issuer() or '', {}
+        with self.store.connect() as db:
+            for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
+                row = dict(row)
+                row.update(self.store.suggestion_result(row, db))
+                todos[row['id']] = {'status': row['status'], 'buttons': ai_apps.buttons(controls(row, root), row, root),
+                                    'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(self.is_work(row.get('account_ids')))],
+                                    'open': self.ai_link(row['id'])}
+        return {'todos': todos}
 
     def ai_batch_reply(self, message, checked, reply, current, refused):
         """A later call can wait while the owner changes access. Check buffered replies without running any calls again."""
@@ -1089,6 +1109,21 @@ class AiApp:
                 + ' The owner sees it in The Machine and can undo it for 5 minutes.'}, \
             i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
+    def ai_tool_do_todo(self, connection, args):
+        """The owner's own Do it, asked through a connected AI or tapped on its card in the chat (ai_apps.py): as
+        ai_tool_mark_done, choice accept, so The Machine prepares it as from the dashboard (Store._decide queues the
+        run). Only a to-do that waits for the owner (pending), and never a briefing or a kind whose picks are on the
+        to-do (decide_action refuses those). It never sends: what it prepares waits for the owner's Send in The Machine.
+        Undo in Activity stops its run while it still runs (the chat's Stop); once prepared there is nothing to take
+        back, and Not needed sets it aside. Returns the to-do as get_todo does, now preparing."""
+        r, write = self.ai_decide(connection, 'do_todo', {'suggestion_id': str(args.get('id') or ''), 'choice': 'accept', 'feedback': ''})
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            now = self.ai_todo_row(db, r['id'], ids, want)
+            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+        item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
+        return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
     def ai_decide(self, connection, tool, args):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
         through a connected AI: the to-do moves as from the dashboard, its row the AI's (source ai:<connection>), its chat
@@ -1113,6 +1148,8 @@ class AiApp:
                 raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
+            if args['choice'] == 'accept' and r['status'] != todo_states.PENDING:  # Do it starts a to-do that waits; never Unsnooze or a second run
+                raise ValueError('Only a to-do that waits for the owner can be started. Open it in The Machine.')
             found['todo'] = r
 
         def then(db, result):
@@ -1905,6 +1942,14 @@ class AiApp:
             return done
 
         decided = ('mark_done', 'dismiss_todo', 'snooze_todo')
+        with self.store.connect() as db:
+            done = usable(db)
+        if done['tool'] == 'do_todo':  # its run stops while it still runs (the chat's Stop); prepared, nothing went out
+            if not self.chat_stop(done['node_id']).get('stopped'):
+                raise OwnerError(i18n.t('It is prepared already, and nothing was sent. Not needed on the to-do sets it aside.'))
+            with self.store.connect() as db:
+                ai_access.mark_undone(db, done['id'])
+            return {'undone': True}
         with self.store.connect() as db:
             done = usable(db)
             if done['tool'] == 'rename_todo':  # its title back while it is still the one the AI gave (rename_in, as Rename does)

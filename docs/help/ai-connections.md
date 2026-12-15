@@ -31,6 +31,14 @@ As in the app, Undo doesn't take back what a shared task page or your Fleet alre
 
 A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
 
+## Cards in Claude and ChatGPT
+
+Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
+
+**Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
+
+This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
+
 ## What it learns from you
 
 When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel.
