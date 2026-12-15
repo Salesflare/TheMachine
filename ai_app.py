@@ -53,6 +53,7 @@ from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
+from machine.sources import gateway
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, row_sides, send_later
@@ -507,17 +508,25 @@ class AiApp:
 
     # ------------------------------------------------------------------ the consent page (the owner's own)
 
-    def ai_consent_page(self, query, csrf):
-        """GET /oauth/authorize, behind the owner's sign-in: (status, html)."""
+    def ai_consent_page(self, query, csrf, gate=''):
+        """GET /oauth/authorize, behind the owner's sign-in: (status, html). gate: the account's gate's word on a choice
+        made with the trial (ai_access.GATE_HEADER)."""
         issuer = self.ai_issuer()
+        params = urllib.parse.parse_qs(query)
         with self.store.connect() as db:
             try:
-                req = ai_access.authorize_request(db, urllib.parse.parse_qs(query), self.ai_resources(''))
+                req = ai_access.authorize_request(db, params, self.ai_resources(''))
             except ai_access.OAuthError as error:
                 return 400, ai_access.error_page(error.description)
-        issuer = self.ai_issuer_for(req)
-        if req.get('error'):  # the client's own mistake: back to it, as OAuth says
-            return 303, ai_access.deny(req, issuer)
+            issuer = self.ai_issuer_for(req)
+            if req.get('error'):  # the client's own mistake: back to it, as OAuth says
+                return 303, ai_access.deny(req, issuer)
+            # Chosen on the account's page with the trial (ai_access.approve_chosen): only a hosted Machine, whose
+            # owner sign-in is the account's own gate, and only with that gate's word on this very request
+            choice = ai_access.chosen(params, gate) if gateway.hosted(self.config) else None
+            where = ai_access.approve_chosen(db, req, choice, issuer)
+        if where:
+            return 303, where
         return 200, ai_access.consent_page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
 
     def ai_consent_post(self, form):
@@ -1485,7 +1494,12 @@ class AiApp:
             facts = ai_learnings.neutral(facts)
             if last and dt.datetime.fromisoformat(last).astimezone(tz).date() >= today:
                 changes = None  # a visit earlier today: nothing to say since then
-        line = lambda p, word: mark(ai_learnings.clip(p['what'], 80), 'messages') + f" ({word} {p['due']})"
+
+        def line(p, word):
+            """What, who promised whom (an AI took someone else's for the owner's without it) and the day."""
+            other = mark(ai_learnings.clip(p['who'], 60), 'messages')
+            who = f'the owner and {other}' if p.get('together') else f'the owner promised {other}' if p['direction'] == 'mine' else f'{other} promised the owner'
+            return mark(ai_learnings.clip(p['what'], 80), 'messages') + f" ({who}, {word} {p['due']})"
         late = [p for p in due if p['due'] < today.isoformat()]
         soon = [p for p in due if p['due'] >= today.isoformat()]
         promises = {'overdue': (len(late), [line(p, 'was due') for p in late[:ai_learnings.BRIEF_PROMISES]]),
