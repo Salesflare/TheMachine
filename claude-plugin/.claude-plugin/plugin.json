@@ -1,6 +1,6 @@
 {
   "name": "the-machine",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Connects Claude to your own Machine, with skills that say when and how to use it: your to-dos, promises, people and how you write.",
   "author": {
     "name": "The Machine"

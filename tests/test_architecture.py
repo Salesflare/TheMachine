@@ -379,13 +379,15 @@ OTHER_WRITERS = {
     'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
     'fleet_rules': {'fleet_requests.py'},
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
-    'graph_events': {'graph_publish.py'},  # a build's publish, as the changes only (graph.py is at its line budget)
+    'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
+                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'crm_import.py'},
     'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'crm.py', 'crm_import.py'},
     'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
-                    'evals/skill-reads/run.py'},  # and the organizations its made-up to-dos are about
+                    'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
+                    'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},

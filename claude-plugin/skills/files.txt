@@ -1,1 +1,7 @@
 the-machine/SKILL.md
+automatic-to-do-list/SKILL.md
+brief-me-on-anyone/SKILL.md
+make-any-skill-proactive/SKILL.md
+never-miss-a-follow-up/SKILL.md
+personal-crm/SKILL.md
+what-did-i-miss/SKILL.md
