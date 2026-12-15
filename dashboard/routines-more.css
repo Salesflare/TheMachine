@@ -1,0 +1,2 @@
+/*@lazy*/
+.rt .actions button.ghost.rt-on{border-color:var(--c-line-strong)}.rt .actions:has(.rt-on){flex-wrap:wrap;row-gap:8px}

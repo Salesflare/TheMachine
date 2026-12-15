@@ -378,6 +378,77 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             seq.stop_person(db, sid, sam['id'])
             seq.set_line(db, sid, sam['id'], 'Again.')  # stopped by the owner stays stopped
 
+    # ---- the name LinkedIn shows
+
+    def test_a_short_form_of_the_first_name_is_the_same_person(self):
+        for given, shown in (('Alex Rivers', 'Alexander Rivers'), ('Rod Jackman', 'Rodney Jackman'), ('Chris Doe', 'Christopher Doe'),
+                             ('Ben Doe', 'Benjamin Doe'), ('Bob Doe', 'Robert Doe'), ('Bill Doe', 'William Doe'), ('Jim Doe', 'James Doe'),
+                             ('Liz Doe', 'Elizabeth Doe'), ('Sasha Doe', 'Alexander Doe'), ('Hans Doe', 'Johannes Doe'),
+                             ('Robert Doe', 'Bob Doe'), ('Alexander Rivers', 'Alex Rivers'), ('Éva Doe', 'Eva Doe'),
+                             ('Dan Doe', 'Daniela Doe'), ('Alex Rivers', 'Alexander M. Rivers'), ('Sam Rivera', 'Sam Rivera')):
+            self.assertTrue(seq.same_person(given, shown), (given, shown))
+        for given, shown in (('Alex Smith', 'Alexandra Jones'), ('Al Rivers', 'Alexander Rivers'), ('Bob Doe', 'Richard Doe'),
+                             ('Sam Rivera', 'Samantha Brooks'), ('Riv Rivers', 'Alexander Rivers'), ('', 'Sam Rivera'), ('Sam Rivera', '')):
+            self.assertFalse(seq.same_person(given, shown), (given, shown))
+
+    def test_their_texts_use_the_short_first_name_they_were_added_with(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}, shall we connect?', 'Thanks.'])
+        self.reader.profiles['alex'] = {**person('alex', 'Alexander Rivers', 'connected'), 'first': 'Alexander'}
+        self.reader.profiles['sam'] = person('sam', 'Samuel Rivera', 'connected')
+        with self.store.connect() as db:
+            for name, slug in (('Alex Rivers', 'alex'), ('Samuel Rivera', 'sam')):
+                self.assertEqual(seq.add(db, sid, name, slug, 'owner', TUESDAY.isoformat()), 'added')
+        self.run_minutes(TUESDAY, 90, every=5)
+        self.assertEqual(sorted(self.sent_texts()), ['Hi Alex.', 'Hi Samuel.'])
+        with self.store.connect() as db:
+            got = {r['slug']: (r['name'], r['first_name']) for r in db.execute('SELECT * FROM linkedin_welcome_people')}
+        self.assertEqual(got, {'alex': ('Alexander Rivers', 'Alex'), 'sam': ('Samuel Rivera', 'Samuel')})  # LinkedIn's full name kept
+
+    def test_added_again_with_the_name_linkedin_shows_they_go_on(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}, shall we connect?', 'Thanks.'])
+        self.reader.profiles['sam'] = person('sam', 'Samantha Brooks')
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Sam Rivera', 'sam', 'owner', TUESDAY.isoformat()), 'added')
+        self.assertEqual(self.step(TUESDAY)['why'], 'name')
+        self.assertEqual(self.sends(), [])
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Samantha Brooks', 'sam', 'owner', TUESDAY.isoformat()), 'resumed')
+            self.assertEqual(seq.add(db, sid, 'Samantha Brooks', 'sam', 'owner', TUESDAY.isoformat()), 'exists')  # waiting: as before
+        for minutes in (1, 20):
+            self.step(TUESDAY + dt.timedelta(minutes=minutes))
+        self.assertEqual(self.sent_texts(), ['Hi Samantha, shall we connect?'])
+        sam = self.people(sid)['sam']
+        self.assertEqual((sam['state'], sam['step_type'], sam['name']), ('waiting', None, 'Samantha Brooks'))  # waits for the accept
+
+    def test_resumed_at_a_later_step_nothing_goes_twice(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}, shall we connect?', 'Thanks.'])
+        self.reader.profiles['pat'] = person('pat', 'Pat Doe')
+        with self.store.connect() as db:
+            seq.add(db, sid, 'Pat Doe', 'pat', 'owner', TUESDAY.isoformat())
+        self.step(TUESDAY)
+        self.step(TUESDAY + dt.timedelta(minutes=1))
+        self.reader.connected['pat'] = {'connected': True}
+        self.reader.profiles['pat'] = {**self.reader.profiles['pat'], 'name': 'Patricia Moreau'}  # renamed on LinkedIn, same member
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=1)).get('why'), 'name')  # the accept, then the thanks' check
+        self.assertEqual(self.sent_texts(), ['Hi Pat, shall we connect?'])
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Patricia Moreau', 'pat', 'owner', (TUESDAY + dt.timedelta(hours=2)).isoformat()), 'resumed')
+        for minutes in range(0, 120, 20):
+            self.step(TUESDAY + dt.timedelta(hours=2, minutes=minutes))
+        self.assertEqual(self.sent_texts(), ['Hi Pat, shall we connect?', 'Thanks.'])
+        ids = [c[c.index('--send-id') + 1] for c in self.sends()]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertEqual(self.people(sid)['pat']['state'], 'done')
+
+    def test_only_a_name_stop_goes_on_when_added_again(self):
+        sid = self.make('existing', ['Hi.', 'Bye.'], sam=('Sam Rivera', 'connected'))
+        with self.store.connect() as db:
+            sam = self.people(sid)['sam']
+            seq.stop_person(db, sid, sam['id'])
+            self.assertEqual(seq.add(db, sid, 'Sam Rivera', 'sam', 'owner'), 'exists')  # stopped by the owner stays stopped
+        self.step(TUESDAY)
+        self.assertEqual(self.sends(), [])
+
     def test_people_come_in_the_order_they_need_a_look(self):
         sid = self.make('connect', self.LINE)
         with self.store.connect() as db:

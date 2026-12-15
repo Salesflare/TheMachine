@@ -25,3 +25,5 @@ lazyRun('kept',()=>ktReady.then(()=>{
   for(;b&&!k;b=b.parentElement)k=b.querySelector('[data-keep]')?.dataset.keep;
   if(k&&ktGet(k))ktDrop(k)},true);
  document.addEventListener('close',e=>{if(!e.target.open)for(const {dataset:{keep:k}} of ktBoxes(e.target))if(ktGet(k))ktTell(k==='new'?t('Kept, not added.'):t('Kept, not sent.'),t('Discard'),()=>{ktDrop(k);ktDraw()})},true)}));
+// A to-do whose change box is typed in may be changed next: its card's part (todos-redo.js) comes along
+lazyPart('redo').catch(()=>{});

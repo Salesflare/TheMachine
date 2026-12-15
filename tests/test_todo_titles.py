@@ -81,7 +81,7 @@ class PromiseTitles(unittest.TestCase):
                                                        'what': 'mark the two apps as trusted clients'})['status'], 'open')
 
     def test_a_long_promise_gets_a_whole_title(self):
-        mine, theirs = self.stored('mine', LONG_MINE), self.stored('theirs', LONG_THEIRS)
+        mine, theirs = self.stored('mine', LONG_MINE), self.stored('theirs', LONG_THEIRS, who='Sam Smith')  # one person a pass
         self.app().promise_step()
         titles = self.titles()
         self.assertEqual(titles[f'promise:{mine}'], 'Mark the Acme Sync and Beta Bridge apps as trusted clients…')

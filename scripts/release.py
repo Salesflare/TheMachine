@@ -255,13 +255,14 @@ def verify(tag=None, signers=None):
 
 
 def minimum():
-    """Moves MINIMUM in scripts/get-machine.sh on to the newest release, its signature checked; never back. The release."""
+    """Moves MINIMUM in scripts/get-machine.sh, and in the copy install.ps1 carries, on to the newest release, its
+    signature checked; never back. The release."""
     tag, _ = verify()
-    script = ROOT / 'scripts' / 'get-machine.sh'
-    text = script.read_text()
-    found = re.search(r"^MINIMUM='(.*)'$", text, re.M)
-    if tag > found.group(1):
-        script.write_text(text[:found.start(1)] + tag + text[found.end(1):])
+    for script in (ROOT / 'install.ps1', ROOT / 'scripts' / 'get-machine.sh'):
+        text = script.read_text(encoding='utf-8')
+        found = re.search(r"^MINIMUM='(.*)'$", text, re.M)
+        if tag > found.group(1):
+            script.write_text(text[:found.start(1)] + tag + text[found.end(1):], encoding='utf-8')
     return max(tag, found.group(1))
 
 

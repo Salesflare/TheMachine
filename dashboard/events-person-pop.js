@@ -49,6 +49,5 @@ document.head.append(make('style', {}, `
 .cp-pop small{display:block;margin-top:2px}
 .cp-pop>hr{margin:3px 0;border:0;border-top:1px solid var(--border)}
 .cp-pop>:is(a,button){white-space:normal;overflow-wrap:anywhere}
-/* Center the bubble next to the label's descender. */
 .cp-pop>a>svg{translate:0 1px}
 `));

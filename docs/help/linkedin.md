@@ -75,7 +75,9 @@ Under **People**, press **Add people** and paste LinkedIn profile links, one per
 
 The list says when a step was skipped because its condition didn't apply, like "Step 1 skipped: not connected": nothing was sent for it. Someone added without a personal line their texts need shows **No personal line: add one to send** right away.
 
-A person stops when they write to you, when they're already invited, when the profile isn't found, or when you press **Stop**.
+A person stops when they write to you, when they're already invited, when the profile isn't found, when the profile has another name, or when you press **Stop**.
+
+A short form of a first name counts as the same name, like Alex for Alexander or Bob for Robert. Their messages use the name they were added with. If someone stopped because the profile has another name, add them again with the name on their profile. They go on from where they stopped, and nothing already sent goes again.
 
 ### A line of their own
 

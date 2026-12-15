@@ -85,11 +85,35 @@ test grant and its Activity in a disposable snapshot and leaves the input databa
 
 **Boundaries.** Every account has an explicit ID and `boundary` (`work:Acme`, `personal:me`, `owner:system`…). Every personal source joins `personal:me` (older ones may keep a source's or a family member's name, as `personal:phone`; only Personal counts). Every read names its accounts explicitly; app names and chat labels never decide which company an item belongs to. A to-do's area follows its accounts (`todo_areas.py`), with one exception toward the safe side: a matter of the owner's own life on a work mailbox (the review's `personal`, or only Family, Friends or relations on it) is Personal from the start, with the Personal area's accounts or, without one, pinned Personal on its own mailbox. Either way no Work Fleet sees it, and its reply goes from the mailbox its thread came in on, also one labeled Work. That is one rule for every to-do (`next_actions.reply_home`): a reply goes where its thread lives, whatever the area, also after a move, so a work matter from a personal mailbox or chat replies there too. Work or Personal decides filtering and sharing, never the reply channel. A to-do the owner adds without an area never lands on the Machine's own source (`owner:system`): it takes their only area, or the one its people point to (`owner_card_area`); otherwise it stays unplaced until the review places it by meaning, the message linked to it does, or its run moves it there by itself (`owner_area_open`). A run may search mailboxes live for older mail (`events` with `mailbox:true`, `App.mailbox_lookup`): read-only, the owner's own mail accounts only, never a Fleet-shared one; what it finds is kept as reviewed context.
 
+### On this computer
+
+`assistant open` opens the dashboard at `http://127.0.0.1:8787` (the service's `port`) in a browser on the computer The
+Machine runs on, without Tailscale (`machine/web/local_sign_in.py`). Self-hosted Machines only.
+
+- **The link** works once, for 2 minutes. The CLI gets it from the service with the service's own token. Its secret comes
+  after the `#`, so no request or log has it. Where the service can't tell which account a connection comes from (macOS, WSL),
+  the link goes to the browser through a file only you can read, because other accounts can see a program's arguments.
+- **The session** is a cookie no script can read (HttpOnly, SameSite=Strict), for 30 days after its last use.
+  `data/local-sessions.json` (0600, in no export) keeps only digests. `assistant open --sign-out` ends them all,
+  and any open view of the Machine's browser with them.
+- **Only this computer.** The address must be exactly `127.0.0.1:<port>`. A request that a proxy passed on, or that another
+  page sends, never counts, and a Tailscale login means nothing here. On Linux, other accounts' connections are refused
+  too. On WSL they aren't checked, because the browser is on Windows; on macOS they can't be, so there the cookie alone
+  decides.
+- **By number, not `localhost`.** A browser tries `::1` for that name first, where another account on the computer could
+  answer instead. `http://localhost:<port>` only forwards to the number.
+- **Known limit.** Don't use this address on a computer you share with people you don't trust: another account there could
+  answer in the Machine's place while the service is stopped, or get your cookie when you open its own page on `127.0.0.1`
+  and use it where connections can't be checked (macOS, WSL, or a Linux that hides `/proc/net/tcp` from the service).
+- **macOS and WSL** are not tested yet.
+- **Connecting an AI** still happens at the dashboard's https address. The consent page doesn't exist here.
+
 ### On the device
 
 The dashboard opens from the device and then refreshes. Until the first real data is known it shows a quiet outline of the to-dos (as many as last time, never their content). The outline holds the page's shape: the head over the to-dos keeps its place and the footer stays out of sight, and the parts for what can stand over the to-dos (the mail check's line, a milestone) are fetched with the page and in the first drawing. What only some owners have over the to-dos keeps the place it had on the last load on that kind of screen: a new owner's hello, the setup to-do, and Talk and the Fleet in the sidebar (only their sizes and whether they showed are kept in the browser, never their content). So the to-dos don't jump when they come in. Only the very first load in a browser can't know those yet. "All clear" shows only when the Machine itself says there are no to-dos, never from a kept copy.
 
 - **The page.** `sw.js` keeps a copy of the dashboard page (the app shell) and every brand image and font (Inter's Cyrillic letters once a page has shown them), and opens the app from them. It stores all of them as soon as it runs, so offline looks the same as online.
+  - The copy keeps the page's own security headers, so no other page can put it in a frame either.
   - The page never holds the CSRF token: the server leaves it out, and the service worker takes out one an older page still had. The page gets it from `api/session`, and a change waits for it.
   - On each start it first asks the Machine for the page with the copy's ETag and waits up to 1.5 s. A 304 opens the copy. A new page (a release) opens that page and replaces the copy, so a start or reload after an update never shows the old version.
   - Offline, or without an answer in time, it opens the copy at once and the answer replaces it later. The page then sees the new release in `api/status` and loads it as soon as nobody is using it (also in a background window nobody used for 45 s). A new release drops the copy before the page reloads.
@@ -392,6 +416,13 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   the nudge is canceled and the to-do stays open with a "They wrote again" line: it waits for its done when, and the
   review closes it (`looks_handled`) when the reply delivers. At most 5 such to-dos a day. With reviews off (a new install, its first look included) a due promise
   waits: no to-do and nothing prepared until reviews are on.
+- **One matter, one to-do:** the check also reads the open to-dos with the promise's people or project
+  (`promise_alike`), those made from other promises too, and by meaning names the one it goes with: the same thing to
+  do, or an exchange in which the owner's part only comes after theirs ("send your comments and you get a month").
+  `join_todo` then puts both on that to-do. Theirs coming due brings a to-do that only waits back with its nudge. When
+  The Machine closes the wait because theirs came, the owner's part opens again and is due at once
+  (`promises.owners_part_next`). Due promises with one person are read one per pass, so the second sees the first
+  one's to-do. `evals/closing-checks/goes_with.py` measures it.
 - **A reply that only promises the work:** the run marks a message draft that only acknowledges the ask or promises
   the owner's real work for later with `still_owed` (`{what, due}`), judged by meaning when it writes the draft. After
   the send, `settle_sent` keeps that to-do open (`promises.keep_owed`) instead of Done: due the promised day, nothing

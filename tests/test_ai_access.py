@@ -263,9 +263,12 @@ class Authorize(Base):
         _, client = self.register()
         page = self.app.ai_consent_page(urllib.parse.urlencode(self.params(client)), 'csrf')[1]
         edit = page.split('value="draft"', 1)[1].split('</label>', 1)[0]
-        self.assertIn('move to-dos between Work and Personal', edit)
-        self.assertIn('pause or resume routines', edit)
-        self.assertIn('It never sends anything', page)
+        self.assertIn('<b>Read &amp; edit</b><small>Also changes to-dos, promises, routines and the Graph</small>', edit)
+        included = page.split('<details>', 1)[1].split('</details>', 1)[0]  # the full words, one press away
+        self.assertIn('move to-dos between Work and Personal', included)
+        self.assertIn('pause or resume routines', included)
+        self.assertIn('Its Graph changes then wait for your OK.', included)
+        self.assertIn('Nothing is sent unless you press Send.', page)
 
     def test_the_official_app_shows_the_ai_the_account_checked(self):
         for kind, name in (('claude', 'Claude'), ('chatgpt', 'ChatGPT')):

@@ -116,7 +116,8 @@ export async function openApp(browser, html, options = {}) {
 export function todoFixtures({lang = 'en', cat = null} = {}) {
   const root = 'https://machine.example';
   const tapped = (kind, label) => ({kind, tool: {do: 'do_todo', done: 'mark_done', snooze: 'snooze_todo', dismiss: 'dismiss_todo'}[kind], label});
-  const pending = [tapped('do', 'Write reply'), tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')];
+  // Do it says what it will do, as on the dashboard (ai_apps.do_label): a reply to Sam, plain Do it on the others
+  const pending = (verb = 'Do it') => [tapped('do', verb), tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')];
   const snooze = [{option: '2h', label: '2 hours'}, {option: 'tomorrow', label: 'Tomorrow · 09:00'}, {option: '3d', label: 'Friday · 09:00'}, {option: '1w', label: 'Next week · 09:00'}];
   const todo = (id, title, extra = {}) => ({id, title, text: '', status: 'needs you', area: 'work', due: null, created_at: '2026-12-14T09:00:00+01:00', has_draft: false, link: `${root}/#card=${id}`, ...extra});
   const todos = [
@@ -127,8 +128,8 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
     todo('a5', 'Call the plumber back about the boiler quote', {area: 'personal'}),
     todo('a6', 'Renew the company domain', {due: '2026-12-31'}),
   ];
-  const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', open: x.link, snooze,
-    buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending.slice(1)] : pending}]));
+  const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', open: x.link, snooze, press: `p-${x.id}`,
+    buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending().slice(1)] : pending(x.id === 'a1' ? 'Write reply' : 'Do it')}]));
   const i18n = {lang, cat, en: {}};
   const meta = ids => ({'the-machine/app': {i18n, todos: Object.fromEntries(ids.map(id => [id, cards[id]]))}});
   const list = {content: [{type: 'text', text: JSON.stringify({todos, total: 6})}], structuredContent: {todos, total: 6}, _meta: meta(todos.map(x => x.id))};
@@ -145,7 +146,9 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   };
   // what a change tool answers: its new state, and the card's buttons as they are now (a closed one has none)
   const changed = (id, status, extra = {}) => ({content: [{type: 'text', text: '{}'}], structuredContent: {id, status, link: cards[id].open, ...extra},
-    _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status], buttons: []}}}}});
-  const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
-  return {list, one, changed, started, root};
+    _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status], buttons: [], undo: true}}}}});
+  const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', undo: true, buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
+  // what undo_change answers: the to-do as it was, its buttons back
+  const undone = id => { const r = one(id); r.structuredContent.undone = true; return r; };
+  return {list, one, changed, started, undone, root};
 }

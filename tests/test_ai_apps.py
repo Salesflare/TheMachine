@@ -59,7 +59,7 @@ class Apps(Base):
         bearer = tokens['access_token']
         self.assertEqual(self.rpc(bearer, 'initialize', {})['result']['capabilities']['resources'], {'listChanged': False})
         tools = {t['name']: t for t in self.rpc(bearer, 'tools/list')['result']['tools']}
-        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n == 'do_todo'])  # Do it comes with the apps
+        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n in ('do_todo', 'undo_change')])  # Do it and Undo come with the apps
         uri = ai_apps.built()['todos'][0]
         self.assertRegex(uri, r'^ui://the-machine/todos\.[0-9a-f]{8}\.html$')
         for name in ('list_todos', 'get_todo', 'do_todo'):
@@ -307,6 +307,84 @@ class DoIt(Apps):
         self.assertIsNone(ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_promises', {}))
 
 
+class Card(Apps):
+    """Undo on the card (undo_change) and presses in it: the owner's own, never under the AI's daily limits."""
+    def status(self, card):
+        with self.db() as db:
+            return db.execute('SELECT status FROM suggestions WHERE id=?', (card,)).fetchone()[0]
+
+    def press(self, bearer, card):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'get_todo', 'arguments': {'id': card}})['result']
+        return reply['_meta'][ai_apps.APP_META]['todos'][card]['press']
+
+    def pressed(self, bearer, name, card, press, **args):
+        result = self.rpc(bearer, 'tools/call', {'name': name, 'arguments': {'id': card, 'press': press, **args}})['result']
+        return result['isError'], result
+
+    def test_undo_takes_its_own_last_change_back(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']
+        self.assertTrue(self.tool(bearer, 'undo_change', id=self.work_card)[0])  # nothing of its own to take back
+        done = self.rpc(bearer, 'tools/call', {'name': 'mark_done', 'arguments': {'id': self.work_card}})['result']
+        self.assertTrue(done['_meta'][ai_apps.APP_META]['todos'][self.work_card]['undo'])
+        self.assertEqual(self.status(self.work_card), 'completed')
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertEqual((out['id'], out['status'], out['undone']), (self.work_card, 'needs you', True))
+        self.assertEqual(self.status(self.work_card), 'pending')
+        self.assertTrue(self.tool(bearer, 'undo_change', id=self.work_card)[0])  # once
+        # a snooze goes back too, and another connection's change is never its to undo
+        self.assertFalse(self.tool(bearer, 'snooze_todo', id=self.home_card, option='tomorrow')[0])
+        other = self.signed_in('draft')[1]['access_token']
+        self.assertTrue(self.tool(other, 'undo_change', id=self.home_card)[0])
+        self.assertFalse(self.tool(bearer, 'undo_change', id=self.home_card)[0])
+        self.assertEqual(self.status(self.home_card), 'pending')
+        # off: no tool
+        self.flag(False)
+        self.assertNotIn('undo_change', [t['name'] for t in self.rpc(bearer, 'tools/list')['result']['tools']])
+
+    def test_undo_refuses_once_the_owner_changed_it_since(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']
+        self.assertFalse(self.tool(bearer, 'snooze_todo', id=self.work_card, option='tomorrow')[0])
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (self.work_card,))
+        error, text = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertTrue(error)
+        self.assertIn('changed again since', text)
+
+    def test_a_press_in_the_card_is_not_the_ais_daily_limit(self):
+        self.flag()
+        bearer = self.signed_in_as(CHATGPT)
+        work, home = self.press(bearer, self.work_card), self.press(bearer, self.home_card)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0):
+            self.assertTrue(self.tool(bearer, 'mark_done', id=self.work_card)[0])  # the AI's own call: its limit
+            self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, home)[0])  # another to-do's token: the AI's
+            self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, 'x.y')[0])
+            error, result = self.pressed(bearer, 'mark_done', self.work_card, work)
+            self.assertFalse(error, result)
+            self.assertFalse(self.pressed(bearer, 'undo_change', self.work_card, work)[0])
+        self.assertEqual(self.status(self.work_card), 'pending')
+        # the token holds only for this connection, and only for its hours
+        other = self.signed_in_as(CHATGPT)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0):
+            self.assertTrue(self.pressed(other, 'mark_done', self.work_card, work)[0])
+            with patch('ai_access.time.time', return_value=10 ** 11):
+                self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, work)[0])
+        self.assertNotIn('press', json.dumps(self.rpc(bearer, 'tools/list')['result']['tools']))  # never in a schema
+
+    def test_a_host_that_cant_prove_the_press_gets_a_higher_limit(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']  # an AI The Machine can't tell: _meta may reach its model
+        work = self.press(bearer, self.work_card)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0), patch.object(ai_access, 'CARD_PER_DAY', 1):
+            self.assertFalse(self.pressed(bearer, 'snooze_todo', self.work_card, work, option='tomorrow')[0])
+            self.assertFalse(self.pressed(bearer, 'undo_change', self.work_card, work)[0])
+            error, result = self.pressed(bearer, 'snooze_todo', self.work_card, work, option='tomorrow')
+        self.assertTrue(error)
+        self.assertIn('Open it in The Machine', result['content'][0]['text'])
+
+
 class Buttons(unittest.TestCase):
     """ai_apps.buttons: controls()' buttons (machine/cards.py, as Telegram has them) as the card's."""
     def test_a_drafts_send_opens_it_to_review_and_other_choices_stay_in_the_machine(self):
@@ -321,6 +399,15 @@ class Buttons(unittest.TestCase):
                           ('done', None), ('dismiss', None)])  # no Do it once it is not waiting; Ask for changes is M2
         self.assertEqual(out[0]['revision'], 'r2')
         self.assertEqual([b['kind'] for b in ai_apps.buttons(shown, {'id': 'abc', 'status': 'pending'}, '')], ['do', 'done', 'dismiss'])
+
+    def test_do_it_says_what_it_will_do_as_the_dashboard_does(self):
+        do = {'blocks': [{'buttons': [{'label': 'Do it', 'action': {'type': 'callback', 'value': 'assistant:abc:accept'}}]}]}
+        label = lambda **row: ai_apps.buttons(do, {'id': 'abc', 'status': 'pending', **row}, '')[0]['label']
+        self.assertEqual(label(), 'Do it')
+        self.assertEqual(label(next_action=json.dumps({'kind': 'email', 'in_reply_to': 'm1'})), 'Write reply')
+        self.assertEqual(label(next_actions=[{'kind': 'email'}]), 'Write email')
+        self.assertEqual(label(next_action={'kind': 'doc_write'}), 'Write it')
+        self.assertEqual(label(next_actions=[{'kind': 'email'}, {'kind': 'calendar'}]), 'Do it')
 
 
 if __name__ == '__main__':

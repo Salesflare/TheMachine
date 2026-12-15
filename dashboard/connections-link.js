@@ -13,7 +13,9 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
  const known=state.manage_url&&Object.keys(SIGNIN_COPY).includes(n);
  if(!m[2]){let all;connectPicking=true;try{if(known)showTab('health','add');all=(await connectPost('connect_sources').catch(()=>0))?.sources||[]}finally{connectPicking=false}
   const x=all.find(v=>v.hosted_signin===n)||all.find(v=>v.name===n);
-  if(x){connectRun=connectSignin=connectForm=connectGbrain=null;await connectOpenNow(x.name);if(!connectSignin&&x.form)$(`#connect-add [data-connect="${x.name}"]`)?.click();return}}
+  if(x){connectRun=connectSignin=connectForm=connectGbrain=null;await connectOpenNow(x.name);if(!connectSignin&&x.form){$(`#connect-add [data-connect="${x.name}"]`)?.click();
+   // its first field has the focus, as from + Add; on a phone its title, so the keyboard doesn't open by itself
+   if(matchMedia('(pointer:coarse)').matches)viewTop($('#connect-add'))}return}}
  if(!known)return;
  connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);
  // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source

@@ -1,0 +1,618 @@
+{
+ "cases": [
+  {
+   "id": "ea1",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Noor Haddad",
+   "what": "give 20% off the renewal if Noor fills in the survey",
+   "todos": [
+    {
+     "title": "Waiting on Noor Haddad: Fill in the customer survey",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ea2",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Tomas Reyes",
+   "what": "review the beta and send notes",
+   "todos": [
+    {
+     "title": "Add two free seats once Tomas sends his beta notes",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ea3",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Ingrid Solberg",
+   "what": "pay the second half once the murals are finished",
+   "todos": [
+    {
+     "title": "Waiting on Ingrid Solberg: Finish the murals in the hallway",
+     "promise": true
+    },
+    {
+     "title": "Book Ingrid for the spring workshop",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": false,
+     "channel": "whatsapp",
+     "body": "Still on it, the weather is slowing me down."
+    }
+   ]
+  },
+  {
+   "id": "ea4",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Bram Wouters",
+   "what": "een maand extra geven als Bram zijn ervaringen deelt",
+   "todos": [
+    {
+     "title": "Wachten op Bram Wouters: De app proberen en feedback geven",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": false,
+     "channel": "whatsapp",
+     "body": "Druk weekje, ik kijk er snel naar!"
+    }
+   ]
+  },
+  {
+   "id": "ea5",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Claire Martin",
+   "what": "envoyer un témoignage client",
+   "todos": [
+    {
+     "title": "Offrir trois mois gratuits à Claire contre son témoignage",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ea6",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Jonas Keller",
+   "what": "die Lizenz verlängern, sobald Jonas den Testbericht schickt",
+   "todos": [
+    {
+     "title": "Warten auf Jonas Keller: Testbericht schicken",
+     "promise": true
+    },
+    {
+     "title": "Jonas zum Sommerfest einladen",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ea7",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Lucía Romero",
+   "what": "publicar el caso de éxito cuando Lucía apruebe el texto",
+   "todos": [
+    {
+     "title": "Esperando a Lucía Romero: aprobar el texto del caso de éxito",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "ea8",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Hana Sato",
+   "what": "send the gift card after Hana joins the interview",
+   "todos": [
+    {
+     "title": "Share the workshop photos with Hana",
+     "promise": false
+    },
+    {
+     "title": "Waiting on Hana Sato: Pick a time and join the user interview",
+     "promise": true
+    }
+   ],
+   "want": 1,
+   "since": []
+  },
+  {
+   "id": "ea9",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Piotr Zielinski",
+   "what": "test the new import and report back",
+   "todos": [
+    {
+     "title": "Extend Piotr’s trial when he reports on the import",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": true,
+     "channel": "linkedin",
+     "body": "No rush, let me know how the import goes."
+    }
+   ]
+  },
+  {
+   "id": "ea10",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Maya Cohen",
+   "what": "link back to Maya’s article once ours is listed there",
+   "todos": [
+    {
+     "title": "Waiting on Maya Cohen: Add our tool to the comparison article",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "sa1",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Felix Brandt",
+   "what": "send the revised floor plan",
+   "todos": [
+    {
+     "title": "Send Felix the new version of the floor plan",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "sa2",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Aisha Bello",
+   "what": "get back with the venue price",
+   "todos": [
+    {
+     "title": "Waiting on Aisha Bello: Send the quote for the venue",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "sa3",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Pieter Claes",
+   "what": "de sleutels terugbrengen",
+   "todos": [
+    {
+     "title": "Pieter bellen over het dak",
+     "promise": false
+    },
+    {
+     "title": "Sleutels van de garage terug naar Pieter brengen",
+     "promise": false
+    }
+   ],
+   "want": 1,
+   "since": []
+  },
+  {
+   "id": "sa4",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Sofia Conti",
+   "what": "provare la demo e dire cosa ne pensa",
+   "todos": [
+    {
+     "title": "In attesa di Sofia Conti: provare la demo e mandare un parere",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "sa5",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Owen Price",
+   "what": "introduce Owen to the lawyer",
+   "todos": [
+    {
+     "title": "Intro mail: Owen and our lawyer",
+     "promise": false
+    },
+    {
+     "title": "Waiting on Owen Price: Send his company details",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "sa6",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Greta Lind",
+   "what": "confirm whether the Tuesday slot works",
+   "todos": [
+    {
+     "title": "Hear from Greta if Tuesday is fine",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": false,
+     "channel": "slack",
+     "body": "Checking with the team, will tell you."
+    }
+   ]
+  },
+  {
+   "id": "na1",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Noor Haddad",
+   "what": "send Noor the invoice for November",
+   "todos": [
+    {
+     "title": "Waiting on Noor Haddad: Fill in the customer survey",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na2",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Tomas Reyes",
+   "what": "introduce the owner to his cofounder",
+   "todos": [
+    {
+     "title": "Waiting on Tomas Reyes: Review the beta and send notes",
+     "promise": true
+    },
+    {
+     "title": "Add two free seats once Tomas sends his beta notes",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na3",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Ingrid Solberg",
+   "what": "send the hallway measurements",
+   "todos": [
+    {
+     "title": "Waiting on Ingrid Solberg: Finish the murals in the hallway",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": [
+    {
+     "own": false,
+     "channel": "whatsapp",
+     "body": "I can only start once I have the measurements."
+    }
+   ]
+  },
+  {
+   "id": "na4",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Bram Wouters",
+   "what": "het contract tekenen zodra het er is",
+   "todos": [
+    {
+     "title": "Bram het contract sturen",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na5",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Claire Martin",
+   "what": "payer la facture après réception",
+   "todos": [
+    {
+     "title": "Envoyer la facture à Claire",
+     "promise": true
+    },
+    {
+     "title": "Offrir trois mois gratuits à Claire contre son témoignage",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na6",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Jonas Keller",
+   "what": "Jonas beim Umzug helfen",
+   "todos": [
+    {
+     "title": "Warten auf Jonas Keller: Testbericht schicken",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na7",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Lucía Romero",
+   "what": "enviar las fotos del evento",
+   "todos": [
+    {
+     "title": "Esperando a Lucía Romero: aprobar el texto del caso de éxito",
+     "promise": true
+    },
+    {
+     "title": "Publicar el caso de éxito",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na8",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Hana Sato",
+   "what": "fix the login error Hana reported",
+   "todos": [
+    {
+     "title": "Waiting on Hana Sato: Pick a time and join the user interview",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na9",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Piotr Zielinski",
+   "what": "send his feedback on the pricing page",
+   "todos": [
+    {
+     "title": "Waiting on Piotr Zielinski: Send his feedback on the import",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na10",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Maya Cohen",
+   "what": "send Maya the logo and product text for the article",
+   "todos": [
+    {
+     "title": "Waiting on Maya Cohen: Add our tool to the comparison article",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na11",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Felix Brandt",
+   "what": "approve the revised floor plan once he has it",
+   "todos": [
+    {
+     "title": "Send Felix the new version of the floor plan",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na12",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Aisha Bello",
+   "what": "pay the deposit for the caterer",
+   "todos": [
+    {
+     "title": "Waiting on Aisha Bello: Send the quote for the venue",
+     "promise": true
+    },
+    {
+     "title": "Choose a caterer for the party",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na13",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Sofia Conti",
+   "what": "mandare il contratto firmato",
+   "todos": [
+    {
+     "title": "In attesa di Sofia Conti: provare la demo e mandare un parere",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na14",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Owen Price",
+   "what": "review Owen’s pitch deck",
+   "todos": [
+    {
+     "title": "Waiting on Owen Price: Review our pitch deck",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na15",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Greta Lind",
+   "what": "book the train tickets for Thursday",
+   "todos": [
+    {
+     "title": "Book the hotel for the Thursday trip with Greta",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na16",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Samir Aziz",
+   "what": "send the October report",
+   "todos": [
+    {
+     "title": "Send Samir the September report",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na17",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Ellen Moor",
+   "what": "try the mobile app",
+   "todos": [
+    {
+     "title": "Waiting on Ellen Moor: Answer the security questionnaire",
+     "promise": true
+    },
+    {
+     "title": "Give Ellen a demo of the reports",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "na18",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Viktor Holm",
+   "what": "join Viktor’s panel in March",
+   "todos": [
+    {
+     "title": "Waiting on Viktor Holm: Send the sponsor contract",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  }
+ ]
+}

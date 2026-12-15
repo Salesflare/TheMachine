@@ -279,6 +279,14 @@ def follow_up_due(db, suggestion_id, stamp):
     return True
 
 
+def add_paragraph(db, suggestion_id, text):
+    """One more paragraph at the end of a to-do's summary, also in the message already sent for it."""
+    body = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+    db.execute('UPDATE suggestions SET body=? WHERE id=?', ((body or '') + ('\n\n' if body else '') + text, suggestion_id))
+    proposals.note(db, suggestion_id, 'feature')
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+
+
 def bring_back(db, row, stamp, why='chase_time', nudge=False):
     """One to-do waiting on someone else back as an open to-do that says whom it still waits on, with one notification.
     The nudge is one chat tap when it waits for a result (done_when) or when nudge says so."""
