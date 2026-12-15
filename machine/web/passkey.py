@@ -9,7 +9,7 @@ sends back what the browser made. The secret is never printed and in no program'
 
 What is checked of a new passkey (attestation "none": the browser is trusted, as it is with the secret itself): it was
 made for this challenge, at this origin, for this address (the RP ID), with the person present and verified, and the
-public key the browser hands over is the one inside the signed-over authenticator data. ES256 and RS256 only. Only
+public key the browser hands over is the one in the authenticator data's COSE key, field by field. ES256 and RS256 only. Only
 public keys are kept, in ai-passkeys.json next to the address's certificate (0600, in no export). A passkey belongs to
 the address it was made for: after another username it no longer counts. `assistant passkey reset` removes them all
 (connected AIs stay connected); Unpair does too (ai_reach.drop).
@@ -29,7 +29,7 @@ from pathlib import Path
 import i18n
 import locale_prefs
 import timeutil
-from machine.config import AI_PASSKEYS_NAME
+from machine.config import ADD_PASSKEY_NAME, AI_PASSKEYS_NAME
 from machine.credentials import vault
 
 try:
@@ -42,7 +42,7 @@ except ImportError:  # as the address itself (ai_reach.AVAILABLE)
 PAGE, SCRIPT, OPTIONS, FINISH = '/passkey', '/passkey.js', '/passkey/options', '/passkey/finish'
 PUBLIC_GET, PUBLIC_POST = (PAGE, SCRIPT), (OPTIONS, FINISH)
 START, RESET = '/local/passkey', '/local/passkey-reset'  # the CLI's two, with the service's token
-FILE_NAME = AI_PASSKEYS_NAME
+FILE_NAME, LAUNCH_NAME = AI_PASSKEYS_NAME, ADD_PASSKEY_NAME
 SECRET_SECONDS = 600
 TRIES = 5          # answers a browser may send back for one secret
 KEPT = 10          # passkeys at most
@@ -73,6 +73,31 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def _cbor(data, at, inner=False):
+    """(value, where the next starts) for one CBOR item of the kinds a COSE key has: whole numbers, bytes, text, and one
+    map of those."""
+    if at >= len(data):
+        raise Refused  # cut short
+    kind, size = data[at] >> 5, data[at] & 31
+    at += 1
+    if size >= 24:
+        width = {24: 1, 25: 2, 26: 4}.get(size)
+        if not width or at + width > len(data):
+            raise Refused  # a length this has no use for
+        size, at = int.from_bytes(data[at:at + width], 'big'), at + width
+    if kind in (0, 1):
+        return (size if kind == 0 else -1 - size), at
+    if kind in (2, 3) and at + size <= len(data):
+        return bytes(data[at:at + size]), at + size
+    if kind == 5 and not inner:
+        found = {}
+        for _ in range(size):
+            name, at = _cbor(data, at, True)
+            found[name], at = _cbor(data, at, True)
+        return found, at
+    raise Refused  # not in a COSE key
+
+
 def new_key(body, host, challenge):
     """What is kept of the passkey a browser made (the module's text says what is checked). Raises Refused."""
     if not AVAILABLE:
@@ -100,12 +125,14 @@ def new_key(body, host, challenge):
         raise Refused from None  # public key
     if alg == -7 and isinstance(key, ec.EllipticCurvePublicKey) and isinstance(key.curve, ec.SECP256R1):
         numbers = key.public_numbers()
-        parts = (numbers.x.to_bytes(32, 'big'), numbers.y.to_bytes(32, 'big'))
+        same = {1: 2, 3: -7, -1: 1, -2: numbers.x.to_bytes(32, 'big'), -3: numbers.y.to_bytes(32, 'big')}
     elif alg == -257 and isinstance(key, rsa.RSAPublicKey) and key.key_size >= 2048:
-        parts = (key.public_numbers().n.to_bytes(key.key_size // 8, 'big'),)
+        numbers = key.public_numbers()
+        same = {1: 3, 3: -257, -1: numbers.n.to_bytes(key.key_size // 8, 'big'), -2: numbers.e.to_bytes((numbers.e.bit_length() + 7) // 8, 'big')}
     else:
         raise Refused  # key type
-    if not all(part in cose for part in parts):  # the key the authenticator put in what it signs over
+    inside = _cbor(cose, 0)[0]  # the COSE key the authenticator put in what it signs over
+    if not isinstance(inside, dict) or any(inside.get(name) != value for name, value in same.items()):
         raise Refused  # another key
     return {'id': b64u(ident), 'alg': alg, 'key': base64.b64encode(spki).decode(), 'host': host,
             'added': timeutil.stamp(), 'count': int.from_bytes(data[33:37], 'big')}
@@ -135,8 +162,13 @@ class Passkeys:
         with self.lock:
             had = len(self._read())
             self.path.unlink(missing_ok=True)
-            self.pending = None
+            self._close()
             return had
+
+    def _close(self):
+        """The open request ends, and the page that carried its secret goes."""
+        self.pending = None
+        self.path.with_name(LAUNCH_NAME).unlink(missing_ok=True)
 
     def start(self, host):
         """A new secret for one more passkey at this address; one that was open ends."""
@@ -149,15 +181,18 @@ class Passkeys:
         """Whether OPTIONS and FINISH were asked too often this minute (by anyone: the cloud forwards, so no address is known)."""
         with self.lock:
             now = time.monotonic()
-            self.asked = [at for at in self.asked if now - at < 60] + [now]
-            return len(self.asked) > PER_MINUTE
+            self.asked = [at for at in self.asked if now - at < 60]
+            if len(self.asked) >= PER_MINUTE:
+                return True
+            self.asked.append(now)
+            return False
 
     def _open(self, secret, host):
         found = self.pending
         if not found or not isinstance(secret, str) or not hmac.compare_digest(found['secret'], digest(secret)):
             return None
         if found['until'] < time.monotonic() or found['host'] != host:
-            self.pending = None
+            self._close()
             return None
         return found
 
@@ -182,13 +217,13 @@ class Passkeys:
                 raise Refused  # no open request
             found['tries'] += 1
             if found['tries'] > TRIES:
-                self.pending = None
+                self._close()
                 raise Refused  # too many tries
             key = new_key(body, host, found['challenge'])
             kept = [k for k in self._read() if k.get('host') == host and k['id'] != key['id']]
             if len(kept) >= KEPT:
                 raise Refused  # too many passkeys
-            self.pending = None
+            self._close()
             self._write(kept + [key])
             return key
 

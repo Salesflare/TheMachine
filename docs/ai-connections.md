@@ -810,15 +810,18 @@ the authorization endpoint is still the dashboard's.
 - **Adding one** is only possible from the computer the Machine runs on. `assistant passkey` asks the service, with the
   service's own token, for a secret that works once, for 10 minutes, and opens a page of that computer's own which
   hands it to `https://<name>.mcp.themachine.computer/passkey` in the address's fragment. The secret is never printed
-  and is in no program's arguments. The page there has one static script, allows no embedding, and makes the passkey
+  and is in no program's arguments; the request for it goes to the service directly, through no proxy. The opened page
+  (`data/add-passkey.html`, 0600) is in no export or backup, and goes once the secret is used, too old or reset. The page there has one static script, allows no embedding, and makes the passkey
   with the browser (WebAuthn: ES256 or RS256, attestation "none", user verification required).
 - **What is checked**: the passkey was made for this request, at this origin, for this address, with the person
-  present and verified, and the public key the browser hands over is the one inside the authenticator's own data. At
+  present and verified, and the public key the browser hands over matches the COSE key in the authenticator's own data
+  field by field (type, algorithm, curve and coordinates, or modulus and exponent). At
   most 5 answers per secret, 30 requests a minute to the two endpoints, 10 passkeys.
 - **What is kept**: public keys only, in `data/ai-passkeys.json` next to the certificate (0600, in no export).
-- **Removing**: `assistant passkey reset` removes them all, and connected AIs stay connected. Unpair removes them too. A
+- **Removing**: `assistant passkey reset` removes them all, and connected AIs stay connected. Unpair removes them too, and ends a request to add one that is still open. A
   passkey belongs to the address it was made for: after another username, add a new one.
-- **The owner is told** in Telegram, when that is on, each time one is added.
+- **The owner is told** each time one is added: a notification on their phones and computers and a Telegram message,
+  by their choices for Results and questions, and always a line under the address in Settings, Apps.
 - **The limit**: whoever controls the DNS of `themachine.computer` could stand in for the address and get a certificate
   for it, and the passkey ceremony would then run against their page. Tailscale has no such dependency, and it keeps
   working unchanged.

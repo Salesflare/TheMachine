@@ -1050,6 +1050,15 @@ def cmd_unpair(config, args):
         raise CliError('The service did not come back.\n  fix: assistant service logs')
 
 
+class _Straight(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+# For what carries the service's token and brings back a secret: to this computer only, through no proxy, following nothing.
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Straight)
+
+
 def cmd_open(config, args):
     """The dashboard in this computer's own browser, without Tailscale (machine/web/local_sign_in.py): the service makes
     a link that works once, for two minutes, and this opens it. --sign-out signs every browser here out."""
@@ -1060,7 +1069,7 @@ def cmd_open(config, args):
         request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
             'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
+            with DIRECT.open(request, timeout=20) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             raise CliError(f'The service did not answer this (HTTP {error.code}).\n  fix: assistant service restart') from None
@@ -1096,7 +1105,7 @@ def cmd_passkey(config, args):
         request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
             'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with DIRECT.open(request, timeout=30) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             try:
@@ -1115,7 +1124,7 @@ def cmd_passkey(config, args):
         return out_json({'removed': removed}) if args.json else print(
             f'Removed {removed} passkey{"" if removed == 1 else "s"}. Connected AIs stay connected. For a new one: assistant passkey')
     made = ask(passkey.START)
-    path = Path(config['database']).expanduser().parent / 'add-passkey.html'  # the secret stays out of every program's arguments
+    path = Path(config['database']).expanduser().parent / passkey.LAUNCH_NAME  # the secret stays out of every program's arguments
     onboarding.write_private(path, passkey.file_page(made['host'], made['secret']))
     if not pairing.open_page(str(path)):
         path.unlink(missing_ok=True)

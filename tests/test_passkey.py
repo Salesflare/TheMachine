@@ -3,6 +3,7 @@ the browser really made for this address."""
 import base64
 import hashlib
 import json
+import os
 import re
 import tempfile
 import unittest
@@ -17,18 +18,27 @@ try:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec, rsa
 except ImportError:
+    if os.environ.get('CI'):  # CI installs it (ci.yml): there these tests run, never skip
+        raise
     ec = None
 
 HOST = 'ann.mcp.themachine.computer'
 ORIGIN = {'Origin': 'https://' + HOST, 'Sec-Fetch-Site': 'same-origin'}
 
 
-def made(challenge, host=HOST, origin=None, kind='webauthn.create', flags=0x45, key=None, alg=-7, said=None, ident=b'c' * 32):
+def cose(key):
+    """A public key the way an authenticator writes it into its data (RFC 9052/8230)."""
+    numbers = key.public_key().public_numbers()
+    if isinstance(key, rsa.RSAPrivateKey):
+        return b'\xa4\x01\x03\x03\x39\x01\x00\x20\x59\x01\x00' + numbers.n.to_bytes(256, 'big') + b'\x21\x43\x01\x00\x01'
+    return b'\xa5\x01\x02\x03\x26\x20\x01\x21\x58\x20' + numbers.x.to_bytes(32, 'big') + b'\x22\x58\x20' + numbers.y.to_bytes(32, 'big')
+
+
+def made(challenge, host=HOST, origin=None, kind='webauthn.create', flags=0x45, key=None, alg=-7, said=None, ident=b'c' * 32, inside=None):
     """What a browser sends back for a passkey it made: the key inside the authenticator's data, as COSE has it."""
     key = key or ec.generate_private_key(ec.SECP256R1())
-    numbers = key.public_key().public_numbers()
-    inside = (numbers.n.to_bytes(256, 'big') if isinstance(key, rsa.RSAPrivateKey) else numbers.x.to_bytes(32, 'big') + b'\x22\x58\x20' + numbers.y.to_bytes(32, 'big'))
-    data = hashlib.sha256(host.encode()).digest() + bytes([flags]) + (7).to_bytes(4, 'big') + b'\0' * 16 + len(ident).to_bytes(2, 'big') + ident + b'\xa5' + inside
+    data = (hashlib.sha256(host.encode()).digest() + bytes([flags]) + (7).to_bytes(4, 'big') + b'\0' * 16 + len(ident).to_bytes(2, 'big') + ident
+            + (inside(key) if inside else cose(key)))
     client = {'type': kind, 'challenge': challenge, 'origin': origin or 'https://' + HOST, 'crossOrigin': False}
     spki = (said or key).public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
     return {'id': passkey.b64u(ident), 'clientDataJSON': passkey.b64u(json.dumps(client).encode()), 'authenticatorData': passkey.b64u(data),
@@ -58,7 +68,11 @@ class Passkey(unittest.TestCase):
         asked = self.options(secret)
         self.assertEqual((asked['rp']['id'], asked['attestation'], asked['authenticatorSelection']['userVerification']), (HOST, 'none', 'required'))
         self.assertEqual([p['alg'] for p in asked['pubKeyCredParams']], [-7, -257])
+        launch = self.keys.path.with_name(passkey.LAUNCH_NAME)  # the page the command opened, with the secret in it
+        launch.write_text(passkey.file_page(HOST, secret))
+        self.assertIn(launch.name, STAYS_HERE)  # in no export or backup while it is there
         self.assertEqual(self.ask('POST', passkey.FINISH, {'secret': secret, **made(asked['challenge'])})[0], 200)
+        self.assertFalse(launch.exists())
         self.assertEqual(self.told, [1])
         kept = self.keys.keys(HOST)
         self.assertEqual([(k['alg'], k['host'], k['count']) for k in kept], [(-7, HOST, 7)])
@@ -84,10 +98,15 @@ class Passkey(unittest.TestCase):
         for name, change in (('another site', {'origin': 'https://evil.example'}), ('a sign-in, not a new one', {'kind': 'webauthn.get'}),
                              ('another address', {'host': 'bob.mcp.themachine.computer'}), ('not verified', {'flags': 0x41}),
                              ('not present', {'flags': 0x44}), ('no key in it', {'flags': 0x05}), ('a key that is not the one inside', {'said': other}),
-                             ('an algorithm that is not the key', {'alg': -257}), ('a short id', {'ident': b'x' * 8})):
+                             ('an algorithm that is not the key', {'alg': -257}), ('a short id', {'ident': b'x' * 8}),
+                             ('the key only in what follows the COSE key', {'inside': lambda key: cose(other) + cose(key)}),
+                             ('another curve named', {'inside': lambda key: cose(key).replace(b'\x20\x01\x21', b'\x20\x02\x21', 1)}),
+                             ('a COSE key cut short', {'inside': lambda key: cose(key)[:40]}),
+                             ('maps in maps', {'inside': lambda key: b'\xa1' * 4000}), ('no COSE key', {'inside': lambda key: b''})):
             secret = self.keys.start(HOST)
             asked = self.options(secret)
             self.assertEqual(self.ask('POST', passkey.FINISH, {'secret': secret, **made(asked['challenge'], **change)})[0], 403, name)
+            self.keys.asked.clear()  # more cases than a minute's requests
         secret = self.keys.start(HOST)
         first = self.options(secret)['challenge']
         second = self.options(secret)['challenge']
@@ -177,7 +196,37 @@ class Passkey(unittest.TestCase):
             reach.update(change)
             self.assertEqual(ask(passkey.START)[1], (409, {'error': why}))
         self.assertEqual(ask(passkey.RESET)[1], (200, {'removed': 0}))
+        import cli
+        handlers = [type(h).__name__ for h in cli.DIRECT.handlers]  # the token goes to this computer, through no proxy, after no redirect
+        self.assertNotIn('ProxyHandler', handlers)
+        self.assertIn('_Straight', handlers)
+        with mock.patch.dict(os.environ, {'http_proxy': 'http://proxy.example:3128', 'no_proxy': ''}):
+            self.assertNotIn('ProxyHandler', [type(h).__name__ for h in cli.DIRECT.handlers])
+        source = Path(cli.__file__).read_text()
+        self.assertEqual(source.split('def cmd_passkey')[1].split('\ndef ')[0].count('urlopen'), 0)
+        self.assertIn('passkey.of(self).reset()', (Path(cli.__file__).parent / 'ai_app.py').read_text().split('def ai_unpair')[1].split('\n    def ')[0])
         self.assertEqual(passkey.http(passkey.of(app), 'POST', passkey.OPTIONS, ORIGIN, json.dumps({'secret': made['secret']}).encode(), HOST)[0], 403)
+
+    def test_the_owner_is_told_on_phones_computers_and_telegram(self):
+        import types
+        from machine.app import passkey_notice
+        pushed, sent = [], []
+        app = types.SimpleNamespace(config={'telegram_owner': '1'}, store=None, notify_on=lambda kind, channel: (kind, channel) == ('result', 'telegram'))
+        push = lambda store, config, subscriptions, payload, label, **more: pushed.append((payload, label, more)) or [1]
+        with mock.patch.object(passkey_notice, 'push_reach', return_value=(['s'], 0)), mock.patch.object(passkey_notice, 'telegram_on', return_value=True), \
+             mock.patch.object(passkey_notice, 'dashboard_link', return_value='https://machine.example/'):
+            self.assertEqual(passkey_notice.tell(app, push, lambda config, message: sent.append(message)), ['push', 'telegram'])
+        payload, label, more = pushed[0]
+        self.assertEqual((payload['title'], payload['tag'], label, more), ('Passkey added', 'ai-passkey', 'ai-passkey', {'kind': 'result', 'wake': 'result'}))
+        self.assertIn('assistant passkey reset', payload['body'])
+        self.assertIn('assistant passkey reset', sent[0]['text'])
+        # Nothing to reach, Telegram off, or a push that fails: no error, and the dashboard's line is what is left
+        with mock.patch.object(passkey_notice, 'push_reach', return_value=([], 0)), mock.patch.object(passkey_notice, 'telegram_on', return_value=False):
+            self.assertEqual(passkey_notice.tell(app, push, None), [])
+        with mock.patch.object(passkey_notice, 'push_reach', side_effect=OSError), mock.patch.object(passkey_notice, 'telegram_on', side_effect=OSError):
+            self.assertEqual(passkey_notice.tell(app, push, None), [])
+        dashboard = (Path(passkey.__file__).parents[2] / 'dashboard/settings-ai.js').read_text()
+        self.assertIn("r.passkey?`<small>${esc(t('Passkey added {}',aiDay(r.passkey)))}</small>`", dashboard)
 
     def test_only_at_the_address_for_ais_and_gone_on_unpair(self):
         self.assertTrue(ai_reach.allowed('GET', passkey.PAGE) and ai_reach.allowed('POST', passkey.FINISH))
