@@ -43,7 +43,7 @@ function checkButton(){return html`<button type="button" class="check-btn quiet"
 // runs; with nothing open the robot says it (clearLine), and only "Checked 10:03" stays here.
 let checkOpen=false;
 const checkedAt=()=>checkClock(state?.check?.reviewed||state?.mail_check?.at);
-function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions .clear-check'),at=checkedAt();if(readsNothing()||shownCached)return '';
+function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions .clear-check'),at=checkedAt();if(shownCached||readsNothing()&&!state.mail_check)return '';
  if(!clear){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
   if(k==='said')return html`<span>${n.line}</span>`;
   if(k==='failed'||k==='late')return html`<span class="hc-alert">${n.line}</span>${checkButton()}`;

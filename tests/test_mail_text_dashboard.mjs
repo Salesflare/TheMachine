@@ -133,9 +133,9 @@ try{
   const dialog=page.locator('#email-dialog'),box=page.locator('#email-content'),text=box.locator('.email-text');
   const shot=async name=>{if(shots)await page.screenshot({animations:'disabled',path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   const line=page.locator('#page-head [data-check-open]');await line.waitFor();await line.click();await page.locator('#head-panel [data-mc-event]').first().waitFor();
-  if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
+  if(await page.locator('#head-panel [data-mc-all]').count())await page.locator('#head-panel [data-mc-all]').click();
   const open=async k=>{if(await dialog.evaluate(d=>d.open))await dialog.evaluate(d=>d.close());
-   await page.locator(`#suggestions [data-mc-event="${ids[k]}"]`).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await text.first().waitFor()};
+   await page.locator(`#head-panel [data-mc-event="${ids[k]}"]`).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await text.first().waitFor()};
   const shown=async()=>(await text.first().innerText()).trim();
 
   // The long reply chain: the new reply, its links, and one ••• for the quote under it
