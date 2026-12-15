@@ -94,7 +94,7 @@ body main{padding-top:0}
 .all-clear .clear-more:hover{background:none;color:var(--text)}.all-clear .clear-more:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .all-clear .check-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
 .all-clear .check-row button{min-height:30px;padding:2px 10px;font-size:var(--head-meta)}
-@media(max-width:1199px){.page-head .check-now.calm{display:none}.page-head:has(.check-now:not(.bare)){flex-wrap:wrap}.page-head .check-now:not(.bare){flex:1 0 100%;justify-content:space-between;margin:-4px 0 0}.page-head .check-now.bare{align-self:center}.page-head .check-now{align-self:auto}.page-head .check-btn{flex:none}}  /* a phone or a narrow window: its own row under the hello */
+@media(max-width:1199px){.page-head .check-now.calm{display:none}.page-head:has(.check-now:not(.bare)){flex-wrap:wrap}.page-head .check-now:not(.bare){flex:1 0 100%;flex-wrap:wrap;row-gap:var(--sp-2);margin:-4px 0 0}.page-head .check-now.bare{align-self:center}.page-head .check-now{align-self:auto}.page-head .check-line{max-width:100%}.page-head .check-btn{flex:none;margin-left:auto}}  /* a phone or a narrow window: its own row under the hello; a line too long to share it with Check now gets the row, Check now goes under it */
 .page-head.greet .page-avatar{width:22px;height:22px;margin:-1.5px calc(var(--head-text) - 32px) 0 -2px;align-self:flex-start}
 /* A new owner's hello (helloLine): their name as the title, who waits longest on them under it, linked to that to-do */
 .greet.hello .page-avatar{margin-top:4px}.page-head.hello .page-title{font:var(--fw-display) var(--fs-2xl)/30px var(--serif);letter-spacing:-.01em;color:var(--text)}
