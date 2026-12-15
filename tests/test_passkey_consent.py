@@ -213,6 +213,12 @@ class Consent(unittest.TestCase):
         status, headers, _ = self.http('GET', '/oauth/authorize?' + self.query(response_type='token'), headers={})
         self.assertEqual(status, 303)
         self.assertIn('error=unsupported_response_type', headers['Location'])
+        # one nobody checked, and anyone may register: said here, so the Machine's address sends nobody on by itself
+        _, _, data = self.http('POST', '/oauth/register', json.dumps({'redirect_uris': ['https://other.example/cb'], 'client_name': 'Other'}).encode(), {})
+        status, headers, data = self.http('GET', '/oauth/authorize?' + self.query(client_id=json.loads(data)['client_id'], redirect_uri='https://other.example/cb',
+                                                                                  response_type='token'), headers={})
+        self.assertEqual((status, headers.get('Location')), (400, None))
+        self.assertIn('response_type must be code', data.decode())
         status, headers, data = self.http('GET', '/oauth/authorize?' + self.query(client_id='nobody'), headers={})
         self.assertEqual(status, 400)
         self.assertIn('not registered here', data.decode())

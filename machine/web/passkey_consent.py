@@ -108,8 +108,10 @@ def http(app, method, path, query, headers, body, host):
             except ai_access.OAuthError as error:
                 return _page(400, ai_access.error_page(error.description, lang))
         if req.get('error'):  # the client's own mistake: back to it, as OAuth says
-            where = ai_access.deny(req, issuer)
-            return (303, {**HEADERS, 'Location': where}, b'') if ai_access.location_ok(where) else _page(400, ai_access.bad_redirect_page())
+            where, known = ai_access.deny(req, issuer), ai_access.label({'name': req['name']}, req['redirect_uri'])[1]
+            if known and ai_access.location_ok(where):
+                return 303, {**HEADERS, 'Location': where}, b''
+            return _page(400, ai_access.error_page(req['error'][1], lang))  # anyone may register: a link here leads nowhere by itself
         return _page(200, ai_access.consent_page(req, issuer, '', app.ai_areas() or ['both'], lang=lang, script=SCRIPT))
     if method != 'POST' or path not in PUBLIC_POST:
         return _json(404, {'error': 'Not found'})
