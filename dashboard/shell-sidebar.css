@@ -100,7 +100,7 @@ body main{padding-top:0}
 .hc-alert{color:var(--orange)}
 .hc-alert+.check-btn{margin-left:10px}
 .head-line .check-btn,.head-panel .check-btn{color:var(--text);font-weight:var(--fw-medium)}
-.page-head.clear :is(.page-avatar,.ph-say){display:none}  /* nothing open: the big robot below has the line */
+.page-head.clear .page-avatar,.page-head.clear:not(.hello) .ph-say{display:none}  /* nothing open: the big robot below has the line */
 .all-clear .clear-more{display:block;margin:0 auto;padding:2px 6px;min-height:0;border:0;border-radius:8px;background:none;box-shadow:none;color:inherit;font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .all-clear .clear-more:hover{background:none;color:var(--text)}.all-clear .clear-more:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .all-clear .check-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
@@ -261,4 +261,4 @@ body main{padding-top:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important}}
 /* a phone: the check on the cards' right edge, as the counts; counters that don't fit beside it drop from the end, and a check that went wrong takes their place */
-@media(max-width:560px){.head-line{gap:var(--sp-3)}.head-check{margin-left:auto}.head-line:has(.hc-alert) .dt-row{display:none}.head-line:has(.hc-alert) .head-check{margin-left:0}.head-line .head-check::before{content:none!important}.head-line .dt-i+.dt-i::before{width:14px}}
+@media(max-width:560px){.head-line{gap:var(--sp-3)}.head-check{margin-left:auto}.head-line:has(.hc-alert) .dt-row{display:none}.head-line:has(.hc-alert) .head-check,.dt-row[hidden]+.head-check{margin-left:0}.head-line .head-check::before{content:none!important}.head-line .dt-i+.dt-i::before{width:14px}}

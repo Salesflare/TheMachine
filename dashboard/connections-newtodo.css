@@ -195,7 +195,6 @@ body.m-browser .banner-stack{display:none}
 .nudge-act .nudge-x::after{content:'';position:absolute;inset:-4px}.nudge-act .nudge-x:hover{background:var(--c-hover);color:var(--text)}
 .nudge-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* Under the phone top bar: the same room above it as the first section heading gets (its margin collapses there). */
-@media(max-width:1023px){.device-nudge{margin-top:var(--sp-6)}}
 @media(max-width:560px){.device-nudge{align-items:flex-start;padding-block:12px}.nudge-text{flex-basis:calc(100% - 50px)}.nudge-act{width:100%;justify-content:flex-end}.device-nudge[data-kind=app-push]{align-items:center}.device-nudge[data-kind=app-push] .nudge-text{flex-basis:auto}.device-nudge[data-kind=app-push] .nudge-act{width:auto}}
 .device-act{display:flex;align-items:center;gap:6px;flex:none}.device-act button,#device-push #push-test{min-height:0;margin:0;padding:6px 12px}
 #device-push #push-test{flex:none}

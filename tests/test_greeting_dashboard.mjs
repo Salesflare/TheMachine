@@ -29,7 +29,7 @@ const head=async(width=1280)=>{
  const context=await browser.newContext({viewport:{width,height:800},timezoneId:'UTC',locale:'en-US'}),page=await context.newPage();
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  page.on('pageerror',e=>errors.push(e.message));await page.clock.setFixedTime(NOW);await page.goto(base+'/');
- await page.locator('#page-head .page-title').waitFor();if(cards.length)await page.locator('#suggestions article[id^="task-"]').first().waitFor();
+ await page.locator('#page-head .page-title').waitFor({state:'attached'});if(cards.length)await page.locator('#suggestions article[id^="task-"]').first().waitFor();
  const out=await page.evaluate(()=>{const h=document.querySelector('#page-head'),a=h.querySelector('.page-hello a');
   const first=document.querySelector('#suggestions article[id^="task-"]');
   return {first:first?.id.slice(5)||'',firstSection:document.querySelector('#suggestions .section-head h2')?.textContent||'',needsYou:!!document.querySelector('#needs-you li:not([hidden])')&&!document.querySelector('#needs-you').hidden,needs:[...document.querySelectorAll('#needs-you li:not([hidden]) span')].map(x=>x.textContent),reconnects:document.querySelectorAll('#needs-you li:not([hidden]) :is(a,button)').length,fixed:!document.querySelector('#fixed-notice').hidden,

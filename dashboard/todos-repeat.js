@@ -69,7 +69,7 @@ async function repeatFromChat(s,text){if(!REPEAT_SAID.test(text)||closed(s))retu
  catch(err){errCaught(err);toast(err.message,true);return 'kept'}}
 // "Make this a recurring to-do?": asked once, above the list, for what a learned note or a rhythm in done to-dos shows
 const repeatOfferLine=()=>{const o=state.recurring_offer;if(!o||chatOpen())return '';
- return html`<div class="repeat-offer" role="group" aria-label="${t('Make this a recurring to-do?')}"><p>${REPEAT_ICON}<span><b>${t('Make this a recurring to-do?')}</b> <span translate="no">${o.title}</span> · ${repeatText(o.rule,o.anchor)}</span></p><div class="actions"><button type="button" class="ghost" data-rp-offer="yes">${t('Make it recurring')}</button><button type="button" class="quiet" data-rp-offer="no">${t('No thanks')}</button></div></div>`};
+ return html`<div class="repeat-offer" role="group" aria-label="${t('Make this a recurring to-do?')}"><p><span><b>${t('Make this a recurring to-do?')}</b> <span translate="no">${o.title}</span> · ${repeatText(o.rule,o.anchor)}</span></p><div class="actions"><button type="button" data-rp-offer="yes">${t('Make it recurring')}</button><button type="button" class="quiet" data-rp-offer="no">${t('No thanks')}</button></div></div>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp-offer]');const o=state.recurring_offer;if(!b||!o)return;e.preventDefault();b.disabled=true;
  try{const got=await repeatPost('recurring_offer',{key:o.key,choice:b.dataset.rpOffer,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null});state.recurring_offer=null;
   if(got.made){toast(repeatText(o.rule,o.anchor)+'.');await refresh()}else render()}
@@ -79,9 +79,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp-o
 // thanks. Only one offer at a time: a recurring one goes first.
 const RT_OFFER={newsletters:['Turn on Newsletter cleanup?',['{} newsletter this week.','{} newsletters this week.']],
  spam:['Turn on Spam cleanup?',['{} mail moved to spam by hand this week.','{} mails moved to spam by hand this week.']]};
-const MAIL_ICON=html`<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>`;
 const routineOfferLine=()=>{const o=state.routine_offer,w=o&&RT_OFFER[o.key];if(!w||state.recurring_offer||chatOpen())return '';
- return html`<div class="repeat-offer routine-offer" role="group" aria-label="${t(w[0])}"><p>${MAIL_ICON}<span><b>${t(w[0])}</b> ${t(w[1],o.n)} <span class="muted">${o.what}</span></span></p><div class="actions"><button type="button" class="ghost" data-ro-offer="yes">${t('Turn it on')}</button><button type="button" class="quiet" data-ro-offer="no">${t('No thanks')}</button></div></div>`};
+ return html`<div class="repeat-offer routine-offer" role="group" aria-label="${t(w[0])}"><p><span><b>${t(w[0])}</b> ${t(w[1],o.n)} <span class="muted">${o.what}</span></span></p><div class="actions"><button type="button" data-ro-offer="yes">${t('Turn it on')}</button><button type="button" class="quiet" data-ro-offer="no">${t('No thanks')}</button></div></div>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ro-offer]');const o=state.routine_offer;if(!b||!o)return;e.preventDefault();b.disabled=true;
  try{const got=await repeatPost('routine_offer',{key:o.key,choice:b.dataset.roOffer});state.routine_offer=null;
   if(got.added){toast(t('Routine added'));if(typeof routinesAt!=='undefined')routinesAt=0}render()}

@@ -3,8 +3,8 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Go through (dashboard/todos-clear.js), on made-up data: the For you header says "about 5 min" (the owner's
-// pace from the status) and, from two on, offers Go through, prepared and needs-you to-dos in one run, also those that ask the owner something. The run shows one to-do at a time with its title, who it
+// Go through (dashboard/todos-clear.js), on made-up data: Go through in the For you header says "5 min" (the owner's
+// pace from the status) and shows from two on, prepared and needs-you to-dos in one run, also those that ask the owner something. The run shows one to-do at a time with its title, who it
 // goes to and the whole draft; Enter sends exactly the revision on screen through the send dialog's own confirm, → skips
 // (nothing posted), S snoozes, Esc closes. A draft that needs a choice (who gets it) opens the send dialog instead. A
 // send that fails keeps that to-do on screen with the error. A draft that changed after it was shown never goes: the
@@ -54,12 +54,12 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(1)).waitFor();
   // The header: how long, at the owner's pace (6 × 45 s), without saying the count again, and the button; a tap on it doesn't fold the list.
-  // Title, count and Go through on one row, the time and "Nothing goes out" on one line under it, at every width
+  // Title, Go through with its time, and the count on one row, at every width
   const head=page.locator('#section-foryou');
-  assert.equal(await head.locator('.clear-time').textContent(),'about 5 min');
-  for(const key of ['foryou'])assert.deepEqual(await page.locator('#section-'+key).evaluate(h=>{const mid=e=>{const r=e.getBoundingClientRect();return Math.round(r.top+r.height/2)},t=mid(h.querySelector('h2')),go=mid(h.querySelector('.clear-go')),time=mid(h.querySelector('.clear-time')),note=h.querySelector('.section-note');
-   return [Math.abs(go-t)<=6,time>go,!note||mid(note)===time]}),[true,true,true],key+' at '+width);
-  assert.deepEqual(await page.locator('[data-clear-run]').allTextContents(),['Go through'],'one Go through, for For you');
+  assert.equal(await head.locator('.clear-time').textContent(),'5 min');
+  for(const key of ['foryou'])assert.deepEqual(await page.locator('#section-'+key).evaluate(h=>{const mid=e=>{const r=e.getBoundingClientRect();return Math.round(r.top+r.height/2)},t=mid(h.querySelector('h2')),go=mid(h.querySelector('.clear-go')),time=mid(h.querySelector('.clear-time')),count=mid(h.querySelector('.count'));
+   return [go,time,count].map(y=>Math.abs(y-t)<=6)}),[true,true,true],key+' at '+width);
+  assert.deepEqual(await page.locator('[data-clear-run]').allInnerTexts().then(a=>a.map(x=>x.replace(/\s+/g,' '))),['Go through 5 min'],'one Go through, for For you');
   await head.locator('[data-clear-run]').click();
   await run(page).waitFor({state:'visible'});
   assert.equal(await head.getAttribute('aria-expanded'),'true');
@@ -130,7 +130,7 @@ try{
   reset();const ask=JSON.stringify({state:'needs_you',needs:'What is the link to the revised screens?'});cards[3].outcome=ask;
   cards[0].outcome=JSON.stringify({state:'needs_you',needs:'check the draft and send it'});  // the usual line of a ready draft: counts
   await page.evaluate(()=>refresh());
-  await page.waitForFunction(()=>document.querySelector('#section-foryou .clear-time')?.textContent==='about 5 min');
+  await page.waitForFunction(()=>document.querySelector('#section-foryou .clear-time')?.textContent==='5 min');
   await head.locator('[data-clear-run]').click();await run(page).waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>cr.ids.length),6);
   for(let i=0;i<3;i++)await run(page).locator('[data-cr="skip"]').click();

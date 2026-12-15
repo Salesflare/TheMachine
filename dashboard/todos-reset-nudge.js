@@ -8,6 +8,6 @@ const nudgeKey=n=>`${n.window||'limit'}:${n.until||''}`;
 function resetNudgeLine(){const n=state?.reset_nudge,on=safeURL(n?.setup);if(!n?.resets&&!on||chatOpen())return '';let gone='';try{gone=localStorage.getItem('reset-nudge-gone')}catch{}
  if(gone===nudgeKey(n))return '';
  const held=n.reached||!n.window?'':t(n.window==='week'?'{} weekly limit {}% used. Preparing is slowed.':'{} 5-hour limit {}% used. Preparing is slowed.',n.name||'AI',+n.used|0);
- return html`<div class="reset-nudge"><span>${held}${on?'':' '+t(['{} reset left.','{} resets left.'],n.resets)}</span>${on?html`<a class="head-link" href="${on}">${t('Turn on resets')}</a>`:html`<button type="button" class="ghost" data-model-reset>${t('Use a reset')}</button>`}<button type="button" class="fixed-close" data-reset-nudge-x aria-label="${t('Close')}" title="${t('Close')}">×</button></div>`}
+ return html`<div class="reset-nudge"><span>${held}${on?'':' '+t(['{} reset left.','{} resets left.'],n.resets)}</span>${on?html`<a class="head-link" href="${on}">${t('Turn on resets')}</a>`:html`<button type="button" data-model-reset>${t('Use a reset')}</button>`}<button type="button" class="fixed-close" data-reset-nudge-x aria-label="${t('Close')}" title="${t('Close')}">×</button></div>`}
 const mailCheckTop=resetNudgeLine;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-reset-nudge-x]')||!state?.reset_nudge)return;try{localStorage.setItem('reset-nudge-gone',nudgeKey(state.reset_nudge))}catch{}render()});

@@ -1,0 +1,91 @@
+// Everything that can show above the first to-do, one fixture per state, made-up data only. tests/test_head_states_dashboard.mjs
+// draws each one with the real page and measures it, and fails when something new is drawn there without a state here.
+// A state: `is` (added to the base status), `run` (what the page does after it: a tap, a line it says by itself),
+// `has` (the blocks it must show, named as headBlocks() in that test names them), `with` (a real combination, worked out
+// from the conditions in the code, not a single thing).
+export const NOW=Date.UTC(2026,9,28,10,14,0);  // a Wednesday
+const iso=m=>new Date(NOW-m*6e4).toISOString();
+export const id=(p,n)=>(p+n.toString(16)).padEnd(16,'0');
+const DRAFT=n=>({kind:'email',revision:'r'+n,to:['sam@example.com'],subject:'The spring order',body:'Hi Sam,\n\nHere are the dates.\n\nAlex',from:'alex@example.org'});
+export const card=(n,more={})=>({id:id('a',n),title:'Reply to Sam about the spring order',body:'Sam asked on Monday and needs an answer this week.',status:'prepared',preparation_status:'done',scope:'work',
+ created_at:iso(60+n),event_ids:[n+1],next_actions:[DRAFT(n)],...more});
+const done=n=>card(400+n,{status:'completed',closed_at:iso(30+n),decided_at:iso(30+n)});
+const THREADS=[['Jamie Morgan','Landed! Taking the train home','Just letting you know they landed','whatsapp'],['Priya Okonedo','Re: Trial seats for Vantage Rail','Only copied in, Priya already added the seats','email'],
+ ['Tomasz Nowak','Office is closed Friday for the move','Office news for everyone, nothing to do','slack']].map(([from,subject,why,source],i)=>({event:i+1,ids:String(i+1),n:1,from,subject,why,kind:source,source:source==='email'?source:'chat',at:iso(12+i*4)}));
+export const base=()=>({suggestions:[card(1),card(2,{title:'Send Noor the signed contract'}),card(3,{title:'Answer Ria about the proposal'}),done(1),done(2),
+  {...card(5),title:'Check the quote from Teodor',status:'prepared',next_actions:[],outcome:JSON.stringify({state:'waiting',who:'Teodor'})},{...card(6),title:'Book the venue',status:'snoozed',snoozed_until:new Date(NOW+3*864e5).toISOString()}],
+ promises:[{id:1,who:'Noor',what:'the floor plan',direction:'theirs',state:'open',status:'open',made_at:iso(3000),check_at:new Date(NOW+864e5).toISOString(),due:null}],
+ connectors:[{id:'mail',service:'gmail',email:'alex@example.org',display_name:'alex@example.org',status:'ok',state:'ok'},{id:'chat',service:'whatsapp',display_name:'WhatsApp',status:'ok',state:'ok'}],
+ suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]},reviews_on:true,clear_pace:40,done_counts:{all:1245,work:1000,personal:245},
+ review_health:{worker:{status:'ok',review_saved:true},last_completed:iso(11)},check:{reviewed:iso(11),next_review:new Date(NOW+9e5).toISOString(),waiting:0,phase:null},
+ mail_check:{at:iso(11),read:5,todos:0,held:0,held_until:null,more:0,threads:THREADS},
+ done_tally:{day:'2026-10-28',week_of:'2026-10-26',today:1,week:24,one_click:4,cheer:null},digest_row:null,greeting:null,whats_new:null,first_tips:[],owner_name:'Alex Example'});
+const tally=(today,week,one_click)=>({day:'2026-10-28',week_of:'2026-10-26',today,week,one_click,cheer:null});
+const none=()=>base().suggestions.filter(s=>s.status==='completed'),UNTIL=NOW/1000+3*86400;
+const SETUP={closed:false,dismissed:[],phones:0,whatsapp:true,calendar:false,mail_accounts:1,more:true,memory:true};
+const FIXED=[{id:'f1',text:'Fixed: the Projects tab now opens on a phone.'}];
+const SIGNED_OUT=[{id:'mail',service:'gmail',email:'alex@example.org',display_name:'alex@example.org',signed_out:true},{id:'chat',service:'whatsapp',display_name:'WhatsApp',status:'ok',state:'ok'}];
+const DIGEST={kind:'evening',at:iso(16*60),counts:{work:{done:12,open:3},personal:{done:1,open:2}}};
+const REPEAT={key:'k1',title:'Send the team the weekly numbers',rule:{every:'week',days:[0]},anchor:'2026-10-26'};
+const JUST=()=>[{...card(300),title:'Send the visa form',status:'completed',closed_at:iso(20),decided_at:iso(20),done_report:iso(20)},...base().suggestions];
+const LIMIT={window:'week',until:UNTIL,name:'ChatGPT'},RESET={window:'week',used:92,until:UNTIL,name:'ChatGPT',resets:2,reached:false};
+const DIG={runs:[],first_dig:{days:7,total:132,read:60,todos:0,unit:'email',pace:6}};
+const SENDING=[{board:'Partner listings',group:'board:1',batch:'b1',going:true,done:2,total:8,sent:2,held:0,stopped:0}];
+const tap=s=>`document.querySelector(${JSON.stringify(s)}).click()`;
+export const STATES={
+ // the head's one line
+ plain:{has:['head']},
+ 'no counters yet':{is:{done_tally:tally(0,0,0)},has:['head']},
+ 'large counters':{is:{done_tally:tally(128,1864,1203)},has:['head']},
+ 'checked, opened':{run:tap('[data-check-open]'),has:['head','panel']},
+ checking:{is:{check:{...base().check,reviewing:true,waiting:12}},has:['head']},
+ 'checking, no count':{is:{check:{...base().check,reviewing:true}},has:['head']},
+ 'check just ended':{is:{check:{...base().check,found:2}},run:'checkSay()',has:['head']},
+ 'check failed':{is:{review_health:{worker:{status:'failed',review_saved:false}}},has:['head']},
+ 'check late':{is:{check:{...base().check,waiting:3,next_review:iso(60)}},has:['head']},
+ 'before the first check':{is:{check:{reviewed:null,waiting:0},mail_check:null},has:['head']},
+ hello:{is:{greeting:{name:'Alex',line:{person:'Sam',since:iso(9*1440),card:id('a',3)}},done_tally:tally(0,0,0)},has:['head']},
+ // over it
+ 'usage limit':{is:{model_pause:LIMIT},has:['limit-banner','head']},
+ 'usage limit, fallback':{is:{model_pause:{...LIMIT,fallback:true}},has:['limit-banner','head']},
+ 'checks wait for the limit':{is:{review_pause:{...LIMIT,name:'Claude'}},has:['limit-banner','head']},
+ fixed:{is:{fixed:FIXED},has:['fixed-notice','head']},
+ 'needs you':{is:{connectors:SIGNED_OUT},has:['needs-you','head']},
+ 'checks are off':{is:{reviews_on:false},has:['needs-you','head']},
+ // under it, over the list
+ 'a message':{run:"notice('Saved.')",off:"notice('')",has:['head','notice']},
+ 'an error':{run:"notice(t('Can’t reach your account right now. Try again.'),true)",off:"notice('')",has:['head','notice']},
+ slow:{run:'slowSet(true)',off:'slowSet(false)',has:['head'],phone:['head','stale-note']},
+ offline:{run:'netSet(true);netOut=true;netPaint()',off:'netOut=false;netSet(false);netPaint()',has:['head','offline-bar']},
+ 'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
+ 'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
+ 'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},
+ 'connect your mail':{is:{setup_card:SETUP,connectors:[],suggestions:[],mail_check:null,check:null,done_tally:null},has:['head','setup-card']},
+ 'first look, with to-dos':{is:{review_live:DIG},has:['head','first-look']},
+ 'first look, nothing yet':{is:{review_live:DIG,suggestions:[]},has:['head','all-clear']},
+ 'first look ended, nothing':{is:{suggestions:[],first_look_done:{at:iso(30),todos:0,kinds:{email:120,meeting:8},read:{people:14,newsletters:60,notifications:46}}},has:['head','all-clear']},
+ 'first look ended':{is:{first_look_done:{at:iso(30),todos:3,kinds:{email:120,meeting:8}}},has:['head','first-look-note']},
+ milestone:{is:{done_milestone:{count:1000}},has:['head','milestone']},
+ 'make it recurring':{is:{recurring_offer:REPEAT},has:['head','repeat-offer']},
+ 'turn on a routine':{is:{routine_offer:{key:'newsletters',n:14,what:'Design Weekly, Trade News'}},has:['head','repeat-offer']},
+ 'an unsent email':{run:"ktList=[{k:'new|noor@example.com|',id:'',to:'noor@example.com',name:'Noor Haddad',at:Date.now(),by:'',v:{s:'Floor plan',b:'Hi Noor'},o:[]}];render()",off:'ktList=[];render()',has:['head','kept-rows']},
+ 'resets left':{is:{reset_nudge:RESET},has:['head','reset-nudge']},
+ 'just done':{is:{suggestions:JUST()},has:['head','section-just-done']},
+ 'work only':{run:"scopeSet('work')",off:"scopeSet('all')",has:['head','scope-note']},
+ digest:{is:{digest_row:DIGEST},has:['head','ad-entry']},
+ 'follow-ups going out':{is:{follow_up_progress:SENDING},has:['head','fu-sending']},
+ 'sending your reply':{is:{suggestions:[card(1,{next_actions:[{...DRAFT(1),state:{snooze_status:'confirming'}}]}),...base().suggestions.slice(1)]},has:['head']},
+ 'all caught up':{is:{suggestions:none()},has:['head','all-clear']},
+ // what can really come together
+ 'all caught up, checking':{with:1,is:{suggestions:none(),check:{...base().check,reviewing:true,waiting:12}},has:['head','all-clear']},
+ 'all caught up, check failed':{with:1,is:{suggestions:none(),review_health:{worker:{status:'failed',review_saved:false}}},has:['head','all-clear']},
+ 'two notices':{with:1,is:{model_pause:LIMIT,connectors:SIGNED_OUT},has:['limit-banner','needs-you','head']},
+ 'a notice and the setup guide':{with:1,is:{connectors:SIGNED_OUT,setup_card:SETUP},has:['needs-you','head','setup-card']},
+ 'checking, with a notice':{with:1,is:{connectors:SIGNED_OUT,check:{...base().check,reviewing:true,waiting:12}},has:['needs-you','head']},
+ 'hello, the setup guide and the first look':{with:1,is:{greeting:{name:'Alex',line:{person:'Sam',since:iso(9*1440),card:id('a',3)}},done_tally:tally(0,0,0),setup_card:SETUP,first_look_done:{at:iso(30),todos:3,kinds:{email:120,meeting:8}}},has:['head','setup-card','first-look-note']},
+ 'as full as it gets':{with:1,is:{model_pause:LIMIT,fixed:FIXED,connectors:SIGNED_OUT,setup_card:{...SETUP,since:iso(5*1440)},done_milestone:{count:1000},recurring_offer:REPEAT,reset_nudge:{...RESET,reached:true},suggestions:JUST(),digest_row:DIGEST,follow_up_progress:SENDING},
+  has:['limit-banner','fixed-notice','needs-you','head','setup-card','milestone','repeat-offer','reset-nudge','section-just-done','ad-entry','fu-sending']},
+};
+// The other states the code can make that draw the same blocks in the same place, so they need no fixture of their own:
+// Included AI standing in for a limit (shell-standin.js: the limit banner with other words), a source that lost its
+// sign-in or a skill to read (a Needs you line), "Today so far" (the digest row).

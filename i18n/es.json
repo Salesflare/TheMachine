@@ -7306,7 +7306,7 @@
  "The import stopped half way and could not take back all it had put in place. What was there before is kept in {}: put it back from there before you try again.": "La importación se detuvo a mitad y no pudo deshacer todo lo que había puesto en su sitio. Lo que había antes se conserva en {}: restáuralo desde allí antes de volver a intentarlo.",
  "The invite note is longer than LinkedIn allows (200 characters).": "La nota de invitación supera el límite de LinkedIn (200 caracteres).",
  "The last backup didn’t finish. It tries again tonight.": "La última copia de seguridad no terminó. Se volverá a intentar esta noche.",
- "The next check is late.": "La próxima comprobación va con retraso.",
+ "The next check is late.": "La próxima revisión va con retraso.",
  "The last check failed.": "La última revisión falló.",
  "The last sync worked.": "La última sincronización funcionó.",
  "The last tries did not finish. Still trying.": "Los últimos intentos no terminaron. Sigo intentándolo.",

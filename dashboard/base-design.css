@@ -69,7 +69,7 @@ nav button.active .badge,[data-theme="light"] nav button.active .badge{backgroun
 #needs-you>strong::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
 #needs-you li{padding:var(--sp-1) 0}
 #needs-you .head-link{min-height:30px;padding:0 12px}
-@media(max-width:560px){#needs-you li:has(>code){flex-direction:column;align-items:flex-start;gap:6px}#needs-you li>code{max-width:100%;overflow-x:auto}}  /* a command to run goes under its line on a phone */
+@media(max-width:560px){#banners #needs-you li:has(>code){flex-wrap:wrap}#banners #needs-you li:has(>code)>span{flex-basis:calc(100% - 14px)}#needs-you li>code{max-width:calc(100% - 14px);margin-left:14px;padding-left:0;overflow-x:auto}}  /* a command to run goes under its line on a phone */
 .notice-card{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);color:var(--text);font-size:var(--fs-md);line-height:1.45}.nobr{white-space:nowrap}
 .notice-card>span{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
 .notice-card .head-link{flex:0 0 auto;margin:0 0 0 auto;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
@@ -121,6 +121,7 @@ button.stat[aria-expanded="true"]::after{left:40%;right:40%;height:2px;border-ra
 #suggestions .section-head>.section-note{flex:0 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;font:400 var(--head-meta)/20px var(--sans);text-box:normal;color:var(--faint)}
 #suggestions :is(.section-head[data-fold],.sec)::before{content:"";position:absolute;left:0;top:50%;box-sizing:border-box;width:8px;height:8px;margin:-4px 0 0 -2px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .15s}
 #suggestions :is(.section-head[aria-expanded="true"],details[open]>.sec)::before{margin:-6px 0 0 1px;transform:rotate(45deg)}
+@media(max-width:560px){#suggestions .section-head:has(>.section-note)>.clear-go{display:none}#suggestions .section-head:has(>.section-note)>.count{margin-left:auto}}
 #suggestions>:is(article.card,.card-list)+:is(details,.section-head){margin-top:var(--sp-5)}
 .section-head{margin:var(--sp-6) 0 var(--sp-3)}
 .section-head h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
@@ -220,7 +221,7 @@ dialog::backdrop,[data-theme="light"] dialog::backdrop{background:color-mix(in s
 dialog h2,.snooze-heading h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif)}
 .toast,[data-theme="light"] .toast{border-radius:var(--r-md);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}
 .alpha{font:var(--fw-strong) 10.5px/1.6 var(--sans);letter-spacing:.04em;background:color-mix(in srgb,var(--amber) 16%,transparent)}
-#notice,[data-theme="light"] #notice{border-radius:var(--r-md);background:var(--c-accent-tint);border-color:transparent;color:var(--text)}
+#notice,[data-theme="light"] #notice:not(.error){border-radius:var(--r-md);background:var(--c-accent-tint);border-color:transparent;color:var(--text)}
 .site-footer{color:var(--faint);font-size:var(--fs-xs)}
 
 /* Wide screens: buttons at their own width, left to right, More at the end. */

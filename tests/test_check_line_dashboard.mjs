@@ -35,7 +35,7 @@ try{
  assert.deepEqual(await now({waiting:3,next_review:at(14)}),['first','Next check by 21:26 · 3 new']);
  assert.deepEqual(await now({reviewed:at(-30),waiting:0},{status:'error',review_saved:false}),['failed','The last check failed.']);
  assert.deepEqual(await now({reviewed:at(-30),waiting:0},{status:'recovering'}),['ok',''],'a pause that retries by itself is not a failure');
- assert.deepEqual(await now({reviewed:at(-40),waiting:5,next_review:at(-15)}),['late','Last checked 20:32. The next check is late.']);
+ assert.deepEqual(await now({reviewed:at(-40),waiting:5,next_review:at(-15)}),['late','The next check is late.']);
  assert.deepEqual(await now({reviewed:at(-20),waiting:5,next_review:at(-5)}),['ok',''],'a few minutes over is not late');
  assert.deepEqual(errors,[]);
  console.log('ok: the check line says checked, never reviewed');

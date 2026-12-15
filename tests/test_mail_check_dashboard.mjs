@@ -4,9 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// The last check of new messages above the to-dos (dashboard/todos-mail-check.js, state.mail_check, made by check_now.mail_check):
-// "Checked 12 messages at 16:11 · no new to-dos" (this check only: never "nothing needs you" above a to-do that
-// still waits on the list), a to-do held until later, and on a tap one row per thread with
+// The last check of new messages, under the head's "Checked 16:11" once pressed (dashboard/todos-mail-check.js,
+// state.mail_check, made by check_now.mail_check): "12 messages · no new to-dos" (this check only: never "nothing needs you" above a to-do that
+// still waits on the list) with Check now, a to-do held until later, and one row per thread with
 // who, the subject and its to-do or the review's reason. Every source the check read counts, in one total no longer
 // than the email-only line was (one line on a phone in every language); each row has its source's icon and opens its
 // message in the viewer.
@@ -56,42 +56,44 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
- const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();
- assert.equal((await line.innerText()).trim(),'Checked 12 messages at 16:11 · no new to-dos');
- assert.equal(await line.getAttribute('aria-expanded'),'false');
- assert.equal(await page.locator('#suggestions .mc-list').count(),0,'folded until tapped');
+ const opener=page.locator('#page-head [data-check-open]');await opener.waitFor();
+ assert.equal((await opener.innerText()).trim(),'Checked 16:11');
+ assert.equal(await opener.getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('.mc-list:visible').count(),0,'folded until tapped');
  // A tap: one row per thread, its reason or nothing when the check gave none worth showing
- await line.click();await page.locator('#suggestions .mc-list').waitFor();
- assert.equal(await page.locator('#suggestions .mail-check .mc-line').getAttribute('aria-expanded'),'true');
- const rows=()=>page.locator('#suggestions .mc-list li').evaluateAll(n=>n.map(li=>li.innerText.replace(/\s+/g,' ').trim()));
+ await opener.click();await page.locator('#head-panel .mc-list').waitFor();
+ assert.equal(await opener.getAttribute('aria-expanded'),'true');
+ assert.equal((await page.locator('#head-panel .mc-line span').innerText()).trim(),'12 messages · no new to-dos');
+ assert.equal(await page.locator('#head-panel [data-check-now]').count(),1,'Check now with the details');
+ const rows=()=>page.locator('#head-panel .mc-list li').evaluateAll(n=>n.map(li=>li.innerText.replace(/\s+/g,' ').trim()));
  assert.deepEqual(await rows(),['Robin Vale Re: Trial seats Only cc’d, Robin is answering','Yara Oak Re: Coffee next week Coffee already set for Thursday 10:00',
   'Fieldnote Weekly This week in tools','Lee Ash Invoice question Read again in the next check']);
- const box=await page.locator('#suggestions .mail-check').boundingBox();assert.ok(box.x+box.width<=390,'fits a phone');
+ const box=await page.locator('#head-panel .mail-check').boundingBox();assert.ok(box.x+box.width<=390,'fits a phone');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no sideways scroll on a phone');
  // New to-dos, one held for the morning: the line says until when, and so does its row
  mail=busy;await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>/new to-do/.test(document.querySelector('#suggestions .mc-line')?.textContent||''));
- assert.equal((await page.locator('#suggestions .mc-line').innerText()).trim(),'Checked 12 messages at 16:11 · 2 new to-dos · 1 to-do held until tomorrow 08:30');
+ await page.waitForFunction(()=>/new to-do/.test(document.querySelector('#head-panel .mc-line')?.textContent||''));
+ assert.equal((await page.locator('#head-panel .mc-line span').innerText()).trim(),'12 messages · 2 new to-dos · 1 to-do held until tomorrow 08:30');
  assert.deepEqual((await rows()).slice(0,2),['Mila Under Pricing for our team Held until tomorrow 08:30 Send Mila annual pricing','Jonah Kett API limits New to-do Answer Jonah about API limits']);
  assert.equal((await rows()).at(-1),'And 3 more threads');
  // All new to-dos held: the held line alone
  mail={...busy,todos:1,more:0};await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>!/new to-dos/.test(document.querySelector('#suggestions .mc-line')?.textContent||''));
- assert.equal((await page.locator('#suggestions .mc-line').innerText()).trim(),'Checked 12 messages at 16:11 · 1 to-do held until tomorrow 08:30');
+ await page.waitForFunction(()=>!/new to-dos/.test(document.querySelector('#head-panel .mc-line')?.textContent||''));
+ assert.equal((await page.locator('#head-panel .mc-line span').innerText()).trim(),'12 messages · 1 to-do held until tomorrow 08:30');
  // Every source it read: one total, each row with its source's icon (the to-dos' own) and its reason
  mail=mixed;await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>/13 messages/.test(document.querySelector('#suggestions .mc-line')?.textContent||''));
- assert.equal((await page.locator('#suggestions .mc-line').innerText()).trim(),'Checked 13 messages at 16:11 · no new to-dos');
+ await page.waitForFunction(()=>/13 messages/.test(document.querySelector('#head-panel .mc-line')?.textContent||''));
+ assert.equal((await page.locator('#head-panel .mc-line span').innerText()).trim(),'13 messages · no new to-dos');
  assert.deepEqual(await rows(),['Noor Pell Did anyone finish chapter 4? Group chat chatter, nothing asked of you','Rae Fenn Lunch moved to 13:00 Team lunch moved, nothing to do',
   'Yara Oak Re: Coffee next week Coffee already set for Thursday 10:00','Unknown sender']);
  // each row's source by its one-color mark (todos-logos.js), mail by the account it came in on
- const marks=()=>page.locator('#suggestions .mc-list li .mc-src .via-ico').evaluateAll(n=>n.map(i=>[...i.classList].find(c=>c!=='via-ico')));
+ const marks=()=>page.locator('#head-panel .mc-list li .mc-src .via-ico').evaluateAll(n=>n.map(i=>[...i.classList].find(c=>c!=='via-ico')));
  assert.deepEqual(await marks(),['via-whatsapp','via-slack','via-outlook','via-telegram'],'a source mark on every row');
- const mark=await page.locator('#suggestions .mc-list li .mc-src .via-ico').first().evaluate(i=>{const s=getComputedStyle(i);return [s.width,s.maskImage||s.webkitMaskImage]});
+ const mark=await page.locator('#head-panel .mc-list li .mc-src .via-ico').first().evaluate(i=>{const s=getComputedStyle(i);return [s.width,s.maskImage||s.webkitMaskImage]});
  assert.equal(mark[0],'14px');assert.match(mark[1],/brand\/logos\/mono\/whatsapp\.svg/);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no sideways scroll on a phone with icons');
  // A tap on a row opens its message in the viewer
- await page.locator('#suggestions [data-mc-event="21"]').click();
+ await page.locator('#head-panel [data-mc-event="21"]').click();
  await page.locator('#email-dialog[open]').waitFor();
  // the dialog opens before its request reaches this server: check what was asked once the message shows
  await page.waitForFunction(()=>/chapter 4/.test(document.querySelector('#email-content')?.textContent||''));
@@ -99,8 +101,8 @@ try{
  await page.keyboard.press('Escape');await page.locator('#email-dialog[open]').waitFor({state:'detached'});
  // Many sources: still one total, the detail is in the list
  mail=many;await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>/15 messages/.test(document.querySelector('#suggestions .mc-line')?.textContent||''));
- assert.equal((await page.locator('#suggestions .mc-line').innerText()).trim(),'Checked 15 messages at 16:11 · no new to-dos');
+ await page.waitForFunction(()=>/15 messages/.test(document.querySelector('#head-panel .mc-line')?.textContent||''));
+ assert.equal((await page.locator('#head-panel .mc-line span').innerText()).trim(),'15 messages · no new to-dos');
  assert.equal((await rows()).at(-1),'Parcels Parcel: Delivered to your door A delivery notice, the parcel is in');
  // a phone notification by the app that posted it when it's a known brand, else the phone
  assert.deepEqual((await marks()).slice(-2),['via-medium','via-android']);
@@ -114,18 +116,18 @@ try{
   for(const form of Object.keys(was))assert.ok(now[form].length<=was[form].length,`${lang} ${form}: "${now[form]}" is longer than "${was[form]}"`);
   // as the app shows it: the language's words, English until the daily translator has them; a three-digit count too
   const none=typeof cat['no new to-dos']==='string'?cat['no new to-dos']:'no new to-dos';
-  for(const n of [13,113])lines.push([lang,fill(now.other,n,'08:41')+' · '+none]);
+  for(const n of [13,113])lines.push([lang,fill(cat['{} messages'].other,n)+' · '+none]);
  }
  // a face with a unicode-range (Inter's Cyrillic) loads only once its letters show: a Latin page asked for neither file
  assert.deepEqual(fonts.filter(p=>/cyrillic/.test(p)),[],'a Latin page loads no Cyrillic');
  // load each line's faces before measuring, in its language's own page (a language can have its own fonts)
  const faces=await page.evaluate(async lines=>{const html=document.documentElement,kept=html.lang,out=new Set();
-  for(const [lang,text] of lines){html.lang=lang;const s=getComputedStyle(document.querySelector('#suggestions .mc-line span'));
+  for(const [lang,text] of lines){html.lang=lang;const s=getComputedStyle(document.querySelector('#head-panel .mc-line span'));
    for(const f of await document.fonts.load(`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`,text))out.add(f.unicodeRange)}
   html.lang=kept;return [...out]},lines);
  assert.ok(faces.some(r=>/U\+0*400-0*45F/i.test(r)),`Inter's Cyrillic is loaded: ${faces}`);
  await page.evaluate(()=>document.fonts.ready.then(()=>{}));
- const heights=await page.evaluate(lines=>{const span=document.querySelector('#suggestions .mc-line span'),b=span.closest('.mc-line'),kept=span.textContent;
+ const heights=await page.evaluate(lines=>{const span=document.querySelector('#head-panel .mc-line span'),b=span.closest('.mc-line'),kept=span.textContent;
   span.textContent='13';const one=b.getBoundingClientRect().height,html=document.documentElement,keptLang=html.lang;
   const out=lines.map(([lang,text])=>{html.lang=lang;span.textContent=text;return [lang,text,b.getBoundingClientRect().height]});span.textContent=kept;html.lang=keptLang;return out.map(r=>[...r,one])},lines);
  // against a line that surely is one line (a number alone), never against another language's line that may wrap too
@@ -140,27 +142,27 @@ try{
   {from:'LinkedIn',subject:'Ola Brisk sent you a message',source:'notification',kind:'android.notification',event:70,at:at(-60)}]};
  assert.equal(long.threads.reduce((n,r)=>n+(r.n||1),0),long.read,'the fixture adds up');
  mail=long;await page.evaluate(()=>refresh());
- await page.waitForFunction(()=>/16 messages/.test(document.querySelector('#suggestions .mc-line')?.textContent||''));
- assert.equal(await page.locator('#suggestions .mc-list li .mc-row').count(),10,'the first 10');
+ await page.waitForFunction(()=>/16 messages/.test(document.querySelector('#head-panel .mc-line')?.textContent||''));
+ assert.equal(await page.locator('#head-panel .mc-list li .mc-row').count(),10,'the first 10');
  assert.equal((await rows()).at(-1),'Show 4 more');
  assert.equal((await rows())[0],'Slack DM Will check tonight 16:00');
  assert.equal((await rows())[1],'Noor Pell (3) Bringing snacks on Friday 15:55');
  assert.ok(!(await rows()).some(r=>/\bU0[A-Z0-9]{6,}|com\.\w+\.\w+/.test(r)),'never an id or a package name');
- const whoColor=await page.evaluate(()=>{const r=document.querySelector('#suggestions .mc-row');return [getComputedStyle(r.querySelector('.mc-who b')).color,getComputedStyle(r.querySelector('.mc-what')).color]});
+ const whoColor=await page.evaluate(()=>{const r=document.querySelector('#head-panel .mc-row');return [getComputedStyle(r.querySelector('.mc-who b')).color,getComputedStyle(r.querySelector('.mc-what')).color]});
  assert.notEqual(whoColor[0],whoColor[1],'the words are quieter than who');
- await page.locator('#suggestions [data-mc-all]').click();
- await page.waitForFunction(()=>document.querySelectorAll('#suggestions .mc-list li .mc-row').length===14);
+ await page.locator('#head-panel [data-mc-all]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#head-panel .mc-list li .mc-row').length===14);
  assert.equal((await rows()).at(-1),'LinkedIn Ola Brisk sent you a message 15:20');
  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.mcEvent),'58','focus on the first row it showed');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'no sideways scroll with times');
  // folded and opened again: the first 10 again
- await page.locator('#suggestions .mc-line').click();await page.locator('#suggestions .mc-line').click();
- assert.equal(await page.locator('#suggestions .mc-list li .mc-row').count(),10);
- // No check with new messages in the last hours: no line
- mail=null;await page.evaluate(()=>refresh());await page.locator('#suggestions .mail-check').waitFor({state:'detached'});
+ await opener.click();await opener.click();
+ assert.equal(await page.locator('#head-panel .mc-list li .mc-row').count(),10);
+ // No check with new messages in the last hours: no rows
+ mail=null;await page.evaluate(()=>refresh());await page.locator('#head-panel .mc-list').waitFor({state:'detached'});
  // A thread's words are data: markup in them stays text
  mail={...quiet,threads:[{from:'<img src=x onerror="window.__xss=1">',subject:'<b>x</b>',why:'<img src=x onerror="window.__xss=1"> was here'}]};
- await page.evaluate(()=>refresh());await page.locator('#suggestions .mc-list li').waitFor();
+ await page.evaluate(()=>refresh());await page.locator('#head-panel .mc-list li').waitFor();
  assert.equal(await page.evaluate(()=>window.__xss),undefined);
  assert.deepEqual(errors,[]);
  console.log('ok: the last check of new email says what it found and why');

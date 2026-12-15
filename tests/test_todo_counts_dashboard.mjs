@@ -31,12 +31,11 @@ try{
   const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block',locale:'en-US'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   await page.locator('#suggestions #fleet-share-p0').waitFor();await page.locator('#suggestions #fleet-w1').waitFor();
-  await page.waitForFunction(()=>/6 to-dos for you/.test(document.querySelector('.page-sub')?.textContent||''));
-  const counts=await page.evaluate(()=>({header:+/(\d+) to-dos for you/.exec(document.querySelector('.page-sub').textContent)[1],
-   tile:+document.querySelector('#suggestion-stats [data-fold-tile="foryou"] b').textContent,badge:+document.querySelector('#badge-inbox').textContent,section:+document.querySelector('#section-foryou .count').textContent,
+  await page.waitForFunction(()=>document.querySelector('#section-foryou .count')?.textContent==='6');
+  const counts=await page.evaluate(()=>({tile:+document.querySelector('#suggestion-stats [data-fold-tile="foryou"] b').textContent,badge:+document.querySelector('#badge-inbox').textContent,section:+document.querySelector('#section-foryou .count').textContent,
    side:+document.querySelector('#side-cards [data-side-fold="foryou"] .count').textContent,
    rows:[...document.querySelectorAll('#side-cards [data-side-fold="foryou"]~a')].map(a=>a.textContent.trim())}));
-  assert.deepEqual({header:counts.header,tile:counts.tile,section:counts.section,side:counts.side,badge:counts.badge},{header:6,tile:6,section:6,side:6,badge:6},width+': '+JSON.stringify(counts));
+  assert.deepEqual({tile:counts.tile,section:counts.section,side:counts.side,badge:counts.badge},{tile:6,section:6,side:6,badge:6},width+': '+JSON.stringify(counts));
   assert.equal(counts.rows.length,6,JSON.stringify(counts.rows));
   const at=t=>counts.rows.findIndex(r=>r.includes(t));
   assert.ok(Math.max(at('Rae Moss'),at('Robin Vale'))<Math.min(at('Reply to Sam'),at('Pick a date'),at('Approve the new logo'),at('Prepare for the design')),
