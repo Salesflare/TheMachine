@@ -37,6 +37,7 @@ from machine.store import decision_rows, todo_moves
 MAX = 140  # one short line, like a project's condition
 HANDLED = 'handled:'    # a close because a message showed the result (result_seen)
 VERIFIED = 'verified:'  # a close because its page showed it (done_checks.py)
+AFTER_THEIRS = 'after theirs'  # a promise of the owner's on the to-do that waits for theirs: next once theirs came (promise_log)
 BY = ('review', 'run', 'promise', 'project')  # who set it; the run's (and the owner's through it) word stands
 
 
@@ -166,12 +167,26 @@ def close_handled(db, row, decision_id, reason, stamp, undo_hours=24, proof=None
     """Close an open to-do that a signal shows done: Done, "Closed by itself: <reason>", with Undo for undo_hours.
     proof: (kind, judged_by, certainty, event ids) for its outcome with the messages behind it (action_outcomes.closed)."""
     from machine.store.decisions import close_by_itself
+    owners_part_next(db, row['id'], stamp)
     close_by_itself(db, row, decision_id, ' '.join(str(reason).split())[:200], 'handled', stamp, undo_hours)
     if proof:
         from machine.store import action_outcomes
         kind, judged_by, certainty, event_ids = proof
         action_outcomes.closed(db, row['id'], decision_id, kind, judged_by, certainty, event_ids, note=reason, at=stamp)
     db.execute('UPDATE suggestions SET early=0 WHERE id=?', (row['id'],))
+
+
+def after_theirs(db, suggestion_id):
+    """The owner's own open promises that wait on this to-do for the other side's part (promise_checks.join_todo)."""
+    return [r[0] for r in db.execute("SELECT id FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' AND (SELECT detail "
+                                     "FROM promise_log WHERE promise_id=promises.id AND kind='carded' ORDER BY id DESC LIMIT 1)=?", (suggestion_id, AFTER_THEIRS))]
+
+
+def owners_part_next(db, suggestion_id, stamp):
+    """The Machine closes a to-do because theirs came: what the owner promised for it isn't done with that. It is open
+    again and due now, so its check reads what came and it is the owner's next to-do, unless it was done already."""
+    for promise_id in after_theirs(db, suggestion_id):
+        db.execute("UPDATE promises SET status='open',suggestion_id=NULL,check_at=?,updated_at=? WHERE id=?", (stamp, stamp, promise_id))
 
 
 def close_replaced(db, row, decision_id, reason, stamp):

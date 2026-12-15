@@ -17,7 +17,7 @@ import locale_prefs
 import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
-from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
+from machine.store import action_outcomes, decision_rows, graph_identifiers, outcomes, todo_moves
 from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.facts import SAME_ITEM_MAX
@@ -714,7 +714,7 @@ class PromisesStore:
         for row in db.execute("SELECT id,suggestion_id FROM promises WHERE status='carded' AND suggestion_id IS NOT NULL").fetchall():
             card = promise_card(db, row['suggestion_id'])
             line = card_looks_done(card)
-            if not line:
+            if not line or row['id'] in outcomes.after_theirs(db, row['suggestion_id']):
                 continue
             try:
                 seen_at = (json.loads(card['handled_hint'] or 'null') or {}).get('at') or ''
@@ -724,6 +724,7 @@ class PromisesStore:
             if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('reopen','undo','not_done') AND created_at>=?",
                           (card['id'], seen_at)).fetchone():
                 continue
+            outcomes.owners_part_next(db, card['id'], now())  # what the owner promised for it comes next
             self._decide(db, card['id'], 'complete', line, 'promise-seen:' + uuid.uuid4().hex, 'assistant')
             change_log.change(db, 'promises', (row['id'],), {'note': line}, now(), 'machine')  # the note before, kept first
             db.execute('UPDATE promises SET note=?,updated_at=? WHERE id=?', (line, now(), row['id']))

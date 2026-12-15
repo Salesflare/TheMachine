@@ -458,6 +458,7 @@
   "one": "After sending, this to-do waits {} day for {}’s reply; it closes when they answer.",
   "other": "After sending, this to-do waits {} days for {}’s reply; it closes when they answer."
  },
+ "After that, your part: {}": "After that, your part: {}",
  "After the restore": "After the restore",
  "After the restore. Confirm each one.": "After the restore. Confirm each one.",
  "After you choose, you go back to {}.": "After you choose, you go back to {}.",
