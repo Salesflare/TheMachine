@@ -14,6 +14,7 @@ from unittest import mock
 
 import browser_viewer
 import cli
+import models
 from machine.web import local_caller, local_sign_in
 from seams import patch_everywhere
 from test_owner_boundary import TOKEN, OwnerBoundary as Dashboard
@@ -61,7 +62,8 @@ class Local(Dashboard):
         status, _, body = self.ask('GET', '/api/session', Cookie=session, **app)
         self.assertEqual(status, 200)
         asks = {'Cookie': session, 'Origin': 'http://' + self.here, 'X_CSRF_Token': json.loads(body)['csrf'], **app}
-        self.assertEqual(self.ask('GET', '/api/status?look=1&desk=d&on=linux&none=0&up=0&got=', Cookie=session, **app)[0], 200)  # its look
+        with patch_everywhere(models, 'model_ready', return_value=True):  # else it asks this computer's own OpenClaw
+            self.assertEqual(self.ask('GET', '/api/status?look=1&desk=d&on=linux&none=0&up=0&got=', Cookie=session, **app)[0], 200)  # its look
         act = {'action': 'inbox_change', 'args': {'choice': 'done', 'event': 9999}}
         self.assertEqual(self.ask('POST', '/api/action', act, **asks)[0], 400)  # let in: there is no such message
         self.assertIn(self.ask('GET', '/api/session', **app)[0], (401, 403))  # without it: "notowner", which the app renews
