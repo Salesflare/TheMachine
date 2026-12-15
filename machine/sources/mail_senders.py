@@ -19,11 +19,20 @@ def sender_domain_in(sender, domains):
     return bool(host) and any(host == d or host.endswith('.' + d) for d in domains)
 
 
-def mails_from(db, domains, since, enough):
-    """How many mails since `since` came from one of these domains (sender_domain_in), counting up to `enough`."""
+def only_in(accounts):
+    """The SQL and its values that keep a query on events to these account ids (None: every account)."""
+    if accounts is None:
+        return '', ()
+    return f" AND account_id IN ({','.join('?' * len(accounts))})", tuple(sorted(accounts))
+
+
+def mails_from(db, domains, since, enough, accounts=None):
+    """How many mails since `since` came from one of these domains (sender_domain_in), counting up to `enough`; only in
+    these accounts' mail when given."""
+    only, ids = only_in(accounts)
     like = ' OR '.join("lower(json_extract(metadata,'$.from')) LIKE ?" for _ in domains)
     rows = db.execute(f"SELECT json_extract(metadata,'$.from') FROM events WHERE kind IN ('gmail.message','ms_graph.message') AND history=0 "
-                      f"AND occurred_at>=? AND ({like})", (since, *[f'%@%{d}%' for d in domains]))
+                      f"AND occurred_at>=? AND ({like}){only}", (since, *[f'%@%{d}%' for d in domains], *ids))
     found = 0
     for (sender,) in rows:  # the LIKE only narrows: the sender's own domain must be the service's (not x.com in fedex.com)
         found += sender_domain_in(sender, domains)

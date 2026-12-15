@@ -9,7 +9,7 @@ import datetime as dt
 import re
 import timeutil
 
-from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from
+from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, only_in
 from meet import VIDEO_LINKS
 
 SHOWN = 3      # at most this many suggestions
@@ -31,16 +31,18 @@ LINK_RE = {name: re.compile('|'.join(r'https?://(?:[a-z0-9-]+\.)*' + re.escape(h
 MESSAGE_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'slack.message', 'teams.message')
 
 
-def suggestions(db, sources, unfinished=(), now=None):
+def suggestions(db, sources, unfinished=(), now=None, accounts=None):
     """[{name, why, count}] for the + Add tiles in `sources` (onboarding.catalog's, as the dashboard shows them) that
     aren't connected and have a signal: why is 'unfinished' (a setup of it on the dashboard failed: `unfinished` holds
     those tile names), 'meetings' (that many calendar meetings use its video link), 'mail' (that many mails from it in
     DAYS days) or 'links' (that many messages link to it). The strongest signal per tile; a setup that didn't finish
-    first, then the most signals. At most SHOWN; [] when nothing has a signal."""
+    first, then the most signals. At most SHOWN; [] when nothing has a signal. accounts: only what these account ids
+    brought in (a connected AI's area, machine/app/offers.py)."""
     open_ = {s['name']: s for s in sources if isinstance(s, dict) and not s.get('connected')}
     if not open_:
         return []
     since = ((now or timeutil.clock()) - dt.timedelta(days=DAYS)).isoformat()
+    only, ids = only_in(accounts)
     found = {}
 
     def note(name, why, count):
@@ -49,10 +51,10 @@ def suggestions(db, sources, unfinished=(), now=None):
 
     for name, domains in MAIL_DOMAINS.items():
         if name in open_:
-            note(name, 'mail', mails_from(db, domains, since, COUNT_UP_TO))
+            note(name, 'mail', mails_from(db, domains, since, COUNT_UP_TO, accounts))
     meetings = dict.fromkeys(VIDEO_LINKS, 0)
-    rows = db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT 400",
-                      (since,)).fetchall()
+    rows = db.execute(f"SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=?{only} ORDER BY occurred_at DESC LIMIT 400",
+                      (since, *ids)).fetchall()
     for (metadata,) in rows:
         text = str(metadata or '').lower()
         kind = next((k for k, marks in VIDEO_LINKS.items() if any(m in text for m in marks)), None)
@@ -64,8 +66,8 @@ def suggestions(db, sources, unfinished=(), now=None):
     if wanted:
         links = dict.fromkeys(wanted, 0)
         marks = ','.join('?' * len(MESSAGE_KINDS))
-        for (body,) in db.execute(f'SELECT body FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=? '
-                                  'ORDER BY occurred_at DESC LIMIT ?', (*MESSAGE_KINDS, since, MESSAGES_READ)):
+        for (body,) in db.execute(f'SELECT body FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
+                                  'ORDER BY occurred_at DESC LIMIT ?', (*MESSAGE_KINDS, since, *ids, MESSAGES_READ)):
             text = body if isinstance(body, str) else ''
             for name in wanted:
                 if LINK_RE[name].search(text):

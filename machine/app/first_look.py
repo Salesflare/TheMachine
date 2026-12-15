@@ -11,6 +11,7 @@ import activity
 import chat_model
 import graph
 from machine import claude_signin, openclaw_cli
+from machine.app import offers
 from machine.config import LOG
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
@@ -521,7 +522,8 @@ class FirstLookApp:
         if cached and cached[1] == key and time.monotonic() - cached[0] < 600:
             return cached[2]
         with self.store.connect() as db:
-            found = [{'service': s, 'label': label} for s, label in mailing_sources(db, self.config)][:2]
+            no = offers.declined_sources(db)
+            found = [{'service': s, 'label': label} for s, label in mailing_sources(db, self.config) if s not in no][:2]
         self._first_look_connect = (time.monotonic(), key, found)
         return found
 
@@ -530,6 +532,9 @@ class FirstLookApp:
         most every 10 minutes for the same tiles; connecting one, or a setup failing, works it out again at once."""
         if getattr(self, 'store', None) is None:
             return []
+        with self.store.connect() as db:
+            no = offers.declined_sources(db)  # said to a connected AI: no here too
+        sources, unfinished = [s for s in sources if s.get('name') not in no], [u for u in unfinished if u not in no]
         key = (tuple(sorted(str(s.get('name')) for s in sources if not s.get('connected'))), tuple(sorted(set(unfinished))))
         cached = getattr(self, '_connect_suggested', None)
         if cached and cached[1] == key and time.monotonic() - cached[0] < 600:

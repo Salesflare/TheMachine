@@ -7,13 +7,14 @@ import re
 import sqlite3
 import time
 
-from machine.app import setup_nudge
+from machine.app import offers, setup_nudge
 from machine.delivery import desk
 from machine.delivery.push import (
     phone_qr,
 )
 from machine.owner_error import OwnerError
 from shared_connectors import received
+import timeutil
 
 
 class SetupCardApp:
@@ -129,4 +130,6 @@ def setup_restore(store, config, step):
     if step != 'all' and not SETUP_STEP_RE.fullmatch(step):
         raise ValueError('Unknown setup step')
     store.setup_closed(step, closed=False)
+    with store.connect() as db:
+        offers.restored(db, step, timeutil.clock())  # a no said to a connected AI ends with it
     return {'setup_card': setup_card(store, config)}
