@@ -289,10 +289,10 @@ class PromiseChecksApp:
         # a quiet chase to-do with its draft
         refunds_due = [p for p in due if p.get('refund')]
         # One promise per person at a time: the next one is read against the to-do this one becomes (promise_alike)
-        first = {}
+        due, first = [p for p in due if not p.get('refund')], {}
         for p in due:
             first.setdefault(p['who'].casefold(), p['id'])
-        due = [p for p in due if not p.get('refund') and first[p['who'].casefold()] == p['id']]
+        due = [p for p in due if first[p['who'].casefold()] == p['id']]
         came = self.refund_step({p['id'] for p in refunds_due})
         held = self.promise_checks(due) if due else set()
         for promise in due:
