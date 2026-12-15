@@ -136,9 +136,11 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   radius. The dot belongs to the first line, as far from the edge as from the words. What a notice offers sits at the
   right while the words keep 16em beside it, else under them on their left edge. A command to run is a field with Copy.
 - **Extras over the to-dos** (the digest, the setup steps, a milestone, an offer, an unsent email, resets left, Just done, the first
-  look's note, notifications): up to three show as they are. More fold into one row of chips that name them, with an
-  icon each and All at the end (`dashboard/todos-extras.js`); one about something that stopped keeps the amber dot. What
-  went wrong or runs (notices, a first look, follow-ups going out) never folds. A new extra gets its line in `XR_KINDS`.
+  look's note, notifications): up to three show as they are. More fold into a row of chips that name them, with an icon
+  each (`dashboard/todos-extras.js`): what needs the owner most first (an unsent email, a reset that stopped work,
+  notifications, setup), two lines at most (one on a computer when they fit), the rest under All with the number at the
+  right end of the last line. One about something that stopped keeps the amber dot. What went wrong or runs (notices, a
+  first look, follow-ups going out) never folds. A new extra gets its line in `XR_KINDS`.
 - **Cards**: surface, 1px line, 14px radius; a slim tone mark at the top left for urgency; title in sans 600;
   body in secondary text; actions left to right, one primary.
 - **Buttons**: primary (mint fill), secondary (lifted fill and hairline), quiet (text; on hover a rounded soft tint with room around the text, its negative margin keeping the layout still). Links styled as buttons match the others: no underline, same height, centered.
