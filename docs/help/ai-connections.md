@@ -47,7 +47,7 @@ A draft with something left to fill in, a file it mentions but doesn't have, or 
 
 Open **Settings**, **Apps**. Below **The Machine apps** come **Add in ChatGPT** and **Add in Claude**. Under **Or add it by address** are the official app's one address for every Machine, `https://mcp.themachine.computer/mcp`, and **Your address**, `https://<your name>.mcp.themachine.computer/mcp`, each with **Copy**.
 
-On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this.
+On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this. In a terminal, `assistant pair` does the same.
 
 When the account supports version 2 of the pairing protocol, it sends your Machine its pairing credential using hybrid post-quantum key exchange (X25519 + ML-KEM-768). Pairing still works with accounts that use version 1.
 

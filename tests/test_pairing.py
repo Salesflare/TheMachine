@@ -1,8 +1,11 @@
 """One-click pairing (pairing.py) and the address for AIs in Settings, Apps (ai_app.ai_reach): the signed request and
 pickup, the sealed token opened only for this request, the token file 0600 and the config like `cli.py fleet-pair`,
 the Fleet starting live without a restart, and Unpair."""
+import contextlib
+import importlib.util
 import io
 import json
+import logging
 import stat
 import tempfile
 import threading
@@ -16,6 +19,10 @@ import fleet
 import network_crypto as nc
 import pairing
 import machine.main as machine_main
+
+spec = importlib.util.spec_from_file_location('pairing_cli', Path(__file__).parent.parent / 'cli.py')
+cli = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cli)
 
 
 RID = 'R' * 22
@@ -143,6 +150,103 @@ class FakeRelay:
     def call(self, method, path, body=None, timeout=40):
         self.calls.append((method, path, body))
         return self.answer
+
+
+class Terminal(Base):
+    """`assistant pair`: the same flow from a terminal, and what it prints."""
+    TOKEN = 'fd_' + 'x' * 40
+    HEALTH = {'/health': {'ok': True, 'pairing_version': 2}, '/pair-request': {'id': RID, 'url': PAGE, 'expires_in': 600}}
+
+    def pair(self, answers, *argv, opens=True, running=False):
+        """(exit message or None, everything printed and logged)."""
+        out, log = io.StringIO(), io.StringIO()
+        handler, root, code = logging.StreamHandler(log), logging.getLogger(), None
+        root.addHandler(handler)
+        self.addCleanup(root.removeHandler, handler)
+        with self.account({**self.HEALTH, **answers}), patch.object(pairing, 'open_page', return_value=opens) as self.opened, \
+                patch.object(pairing.time, 'sleep'), patch.object(cli.onboarding, 'service_active', return_value=running), \
+                patch.object(cli.onboarding, 'healthy', return_value=True), patch.object(cli.service, 'restart') as self.restart, \
+                contextlib.redirect_stdout(out):
+            self.restart.return_value.returncode = 0
+            try:
+                cli.main(['--config', str(self.config_path), 'pair', *argv])
+            except SystemExit as error:
+                code = str(error)
+        self.assertNotIn(self.TOKEN, out.getvalue() + log.getvalue() + str(code))
+        return code, out.getvalue()
+
+    def saved(self):
+        return json.loads(self.config_path.read_text())['credentials'].get('fleet')
+
+    def test_it_opens_the_page_shows_the_code_and_pairs(self):
+        code, out = self.pair({'/pair-pickup': [{'state': 'waiting'}, {'state': 'paired', 'sealed': self.sealed(self.TOKEN)}],
+                               '/ai-reach': {'username': 'pat'}}, running=True)
+        self.assertIsNone(code)
+        self.opened.assert_called_once_with(PAGE)
+        self.assertIn(PAGE, out)
+        self.assertIn(pairing.code(nc.unb64(self.public['sign'], 32)), out)
+        self.assertIn('https://pat.mcp.themachine.computer/mcp', out)
+        self.assertEqual(Path(self.saved()).read_text().strip(), self.TOKEN)
+        self.restart.assert_called_once()
+
+    def test_without_a_browser_it_says_to_open_the_page_on_any_device(self):
+        code, out = self.pair({'/pair-pickup': {'state': 'gone'}}, opens=False)
+        self.assertIn('Open this page, on any device:\n  ' + PAGE, out)
+        self.assertIn('assistant pair again', code)
+
+    def test_canceled_or_out_of_time_changes_nothing(self):
+        self.assertIn('nothing changed', self.pair({'/pair-pickup': {'state': 'gone'}})[0])
+        times = iter([1000, 1000, 1000, 1001, 1700])  # the request's own, its end, two looks, and past the end
+        with patch.object(pairing.time, 'time', side_effect=lambda: next(times, 1700)):
+            made = {'id': RID, 'version': 1, 'until': 1600}
+            with self.account({'/pair-pickup': {'state': 'waiting'}}):
+                self.assertEqual(pairing.wait(self.config, made, sleep=lambda s: None, clock=pairing.time.time), {'state': 'gone'})
+        self.assertIsNone(self.saved())
+        self.restart.assert_not_called()
+
+    def test_an_account_that_is_away_for_a_moment_is_asked_again(self):
+        answers = {'/pair-pickup': [{'state': 'waiting'}, {'state': 'paired', 'sealed': self.sealed(self.TOKEN)}], '/ai-reach': {}}
+        with patch.object(pairing, 'pickup', side_effect=[OSError('away'), ValueError('busy'), {'state': 'paired', 'token': self.TOKEN}]):
+            self.assertIsNone(self.pair(answers)[0])
+        self.assertTrue(self.saved())
+
+    def test_already_paired_says_so_and_changes_nothing(self):
+        path = pairing.keep(self.config, self.config_path, self.TOKEN)
+        before = self.config_path.read_text()
+        code, out = self.pair({'/ai-reach': {'username': 'pat'}})
+        self.assertIsNone(code)
+        self.assertIn('paired with your account already', out)
+        self.assertEqual((self.config_path.read_text(), path.read_text().strip()), (before, self.TOKEN))
+        self.opened.assert_not_called()
+        self.assertIsNone(self.pair({'/ai-reach': urllib.error.URLError('away')})[0])  # can't ask now: it stays paired
+        self.opened.assert_not_called()
+
+    def test_a_pairing_the_account_dropped_is_made_again(self):
+        pairing.keep(self.config, self.config_path, 'fd_old_fixture')
+        unknown = urllib.error.HTTPError(PAGE, 401, 'no', {}, io.BytesIO(b'{"error": "unknown machine"}'))
+        with patch.object(pairing, 'account', side_effect=[None, {}]):
+            self.assertIsNone(self.pair({'/pair-pickup': {'state': 'paired', 'sealed': self.sealed(self.TOKEN)}})[0])
+        self.assertEqual(Path(self.saved()).read_text().strip(), self.TOKEN)
+        with patch.object(fleet.urllib.request, 'urlopen', side_effect=unknown):
+            self.assertIsNone(pairing.account(json.loads(self.config_path.read_text()), lambda: 'fd_old_fixture'))
+
+    def test_json_gives_one_line_per_state(self):
+        _, out = self.pair({'/pair-pickup': {'state': 'paired', 'sealed': self.sealed(self.TOKEN)}, '/ai-reach': {'username': 'pat'}}, '--json')
+        waiting, paired = map(json.loads, out.splitlines())
+        self.assertEqual((waiting['state'], waiting['url'], waiting['opened']), ('waiting', PAGE, True))
+        self.assertRegex(waiting['code'], r'^[A-Z2-7]{4}-[A-Z2-7]{4}$')
+        self.assertEqual(paired, {'state': 'paired', 'address': 'https://pat.mcp.themachine.computer/mcp'})
+
+    def test_the_page_opens_only_where_a_browser_can(self):
+        here = lambda program: '/usr/bin/' + program
+        with patch.object(pairing.subprocess, 'Popen') as started, patch.object(pairing.shutil, 'which', side_effect=here), \
+                patch.object(pairing.sys, 'platform', 'linux'), patch.object(pairing.service, 'wsl', return_value=False):
+            with patch.dict(pairing.os.environ, {'DISPLAY': '', 'WAYLAND_DISPLAY': ''}):
+                self.assertFalse(pairing.open_page(PAGE))
+            started.assert_not_called()
+            with patch.dict(pairing.os.environ, {'DISPLAY': ':0'}):
+                self.assertTrue(pairing.open_page(PAGE))
+            self.assertEqual(started.call_args.args[0], ['/usr/bin/xdg-open', PAGE])
 
 
 class App(Base):
