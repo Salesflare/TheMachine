@@ -80,6 +80,7 @@ try{
   await page.keyboard.press('Control+Enter');
   await run.locator('.cr-redo').waitFor({timeout:2000});
   assert.match(await run.locator('.cr-redo').innerText(),/^Rewriting…\s+Say 3 pm instead\.$/);
+  for(const until=Date.now()+5000;!posts.length&&Date.now()<until;)await page.waitForTimeout(20);  // the post follows the label
   assert.deepEqual(posts,[[id(1),'other','Say 3 pm instead.']]);
   assert.equal(await run.locator('[data-cr="go"] span').textContent(),'Next');
   await shot('rewriting');
