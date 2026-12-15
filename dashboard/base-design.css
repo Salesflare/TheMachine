@@ -62,17 +62,17 @@ nav button.active .badge,[data-theme="light"] nav button.active .badge{backgroun
 #settings .flash{animation:setting-flash 2.2s ease-out}@keyframes setting-flash{0%,45%{background:color-mix(in srgb,var(--mint) 18%,transparent)}100%{background:transparent}}
 @media(prefers-reduced-motion:reduce){#settings .flash{animation:none}}
 
-/* Needs you: one calm line per item with a small amber dot. A notice card (.notice-card, pageNotice()) is the same quiet
-   card for one line at the top of a page: the text, and its button on the right (below it when the line wraps on a phone). */
-:is(#needs-you,.notice-card){padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--head-text) - 1px);border-radius:var(--r-lg);border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm);margin-bottom:var(--sp-4)}
-#needs-you>strong{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--faint);font:var(--fw-medium) var(--fs-xs)/1.4 var(--sans);letter-spacing:0;text-transform:none;margin:0}
-#needs-you>strong::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
-#needs-you li{padding:var(--sp-1) 0}
-#needs-you .head-link{min-height:30px;padding:0 12px}
-@media(max-width:560px){#needs-you li:has(>code){flex-direction:column;align-items:flex-start;gap:6px}#needs-you li>code{max-width:100%;overflow-x:auto}}  /* a command to run goes under its line on a phone */
-.notice-card{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);color:var(--text);font-size:var(--fs-md);line-height:1.45}.nobr{white-space:nowrap}
-.notice-card>span{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
-.notice-card .head-link{flex:0 0 auto;margin:0 0 0 auto;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
+/* A notice (.notice-card, pageNotice(), each Needs you line, offline): one line of text at the top of a page, led by a dot over
+   the to-dos. The dot is part of the words, so it stays on their first line, as far from the edge as from them. What it
+   offers sits on the right when the words keep 16em beside it, else under them, on their left edge. */
+.notice-card,#needs-you li{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);padding:10px 12px 10px calc(var(--head-text) - 1px);color:var(--text);font-size:var(--fs-md);line-height:1.45}
+.notice-card{margin-bottom:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm)}
+.notice-card>span,#needs-you li>span{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
+.notice-card .head-link,#needs-you .head-link{flex:none;margin:0;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
+:is(.limit-banner,.fixed-notice,.offline-bar)>span:first-child::before,#needs-you li>span::before,.stale-note::before{content:"";display:inline-block;width:6px;height:6px;margin:0 calc((var(--head-text) - 7px)/2) 0 calc((var(--head-text) + 5px)/-2);border-radius:50%;background:var(--amber);vertical-align:2px}
+/* A command to run: a quiet field with Copy */
+.copy-line{display:flex;align-items:center;box-sizing:border-box;max-width:100%;padding-left:10px;border:1px solid var(--border);border-radius:var(--r-md)}.copy-line code{overflow-x:auto;padding:0;background:none;font-size:var(--head-meta);white-space:nowrap}.copy-line button{flex:none;min-height:30px;margin:0;padding:0 10px;font-size:var(--head-meta)}
+.nobr{white-space:nowrap}
 
 /* Share learnings with The Machine team: the quiet card, then exactly what would be sent, one item at a time. */
 .share-ask strong{font-weight:var(--fw-strong)}.share-ask-acts{display:flex;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto}.share-ask .quiet{flex:0 0 auto;min-height:30px;padding:0 10px;font-size:.85rem}
@@ -111,22 +111,20 @@ button.stat[aria-expanded="true"]::after{left:40%;right:40%;height:2px;border-ra
 /* To-dos' head (docs/design.md): words on the cards' text edge, glyphs in that gutter, one meta size */
 :root{--head-text:25px;--head-glyph:14px;--head-meta:var(--fs-sm)}
 @media (max-width:560px){:root{--head-text:17px;--head-glyph:12px;--head-meta:var(--fs-xs)}}
-/* For you, Just done: centered on the title's capitals, so the button never moves it */
-#suggestions .section-head{position:relative;margin:var(--sp-5) 0 var(--sp-3);padding-left:var(--head-text);gap:var(--sp-2) 0;align-items:center}
-#suggestions .mail-check+.section-head{margin-top:0}
-#suggestions .section-head>*{text-box:trim-both cap alphabetic}
-#suggestions .section-head>:is(h2,.count){font:var(--fw-display) var(--fs-2xl)/30px var(--serif);letter-spacing:-.01em}
-#suggestions .section-head .count{flex:none;min-width:0;margin:0 0 0 .3em;padding:0;background:none;color:var(--faint)}
-#suggestions .section-head>:is(.clear-time,.clear-time~p,.section-note){font-size:var(--head-meta);line-height:16px}
-#suggestions .clear-time~p::before{margin:0 0 0 .3em}
-#suggestions .section-head>:is(.clear-go,.just-done-seen){min-height:28px;margin:-14px 0 -14px auto;padding:2px 10px;font:var(--fw-medium) var(--head-meta)/1.2 var(--sans)}
-/* Folds: the chevron in the glyph gutter, the title on the text edge, the count on the cards' right edge */
-#suggestions .section-head[data-fold]::before{position:absolute;left:calc(var(--head-glyph)*.2 - 1.25px);top:calc(9px - var(--head-glyph)/4);box-sizing:border-box;width:calc(var(--head-glyph)*.5);height:calc(var(--head-glyph)*.5);margin:0}
-#suggestions>details>summary{position:relative;padding:14px 0 14px var(--head-text)}#suggestions>details>summary .count{min-width:0;padding:0}
-#suggestions>details>summary::before{position:absolute;left:-3px;top:50%;margin:-4px 0 0}#suggestions>details[open]>summary::before{margin-left:5.5px}
+/* The sections are one family: For you, Just done and the folds share the serif title, the chevron in the gutter, the
+   row's height, and the count on the cards' right edge, with For you's button before it */
+#suggestions :is(.section-head,details>.sec){position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:0 var(--sp-3);box-sizing:border-box;min-height:56px;margin:0;padding:0 0 0 var(--head-text);font:var(--fw-heading) var(--fs-lg)/var(--lh-tight) var(--serif);color:var(--text)}
+#suggestions :is(.section-head,.sec)>:is(h2,span,p){font:inherit;text-box:trim-both cap alphabetic;white-space:nowrap}
+#suggestions :is(.section-head,.sec)>.count{order:3;min-width:0;margin:0 0 0 auto;padding:0;background:none;color:var(--faint);font:var(--fw-medium) var(--head-meta)/1 var(--sans);font-variant-numeric:tabular-nums}
+#suggestions .section-head>:is(.clear-go,.just-done-seen){order:2;min-height:30px;margin:0 0 0 auto;padding:0 12px;font:var(--fw-medium) var(--head-meta)/1 var(--sans);text-box:trim-both cap alphabetic}
+#suggestions .section-head>button~.count,#suggestions .section-head:has(>button)>.count{margin-left:0}
+#suggestions .section-head>.section-note{flex:0 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;font:400 var(--head-meta)/20px var(--sans);text-box:normal;color:var(--faint)}
+#suggestions :is(.section-head[data-fold],.sec)::before{content:"";position:absolute;left:0;top:50%;box-sizing:border-box;width:8px;height:8px;margin:-4px 0 0 -2px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .15s}
+#suggestions :is(.section-head[aria-expanded="true"],details[open]>.sec)::before{margin:-6px 0 0 1px;transform:rotate(45deg)}
+@media(max-width:560px){#suggestions .section-head:has(>.section-note)>.clear-go{display:none}#suggestions .section-head:has(>.section-note)>.count{margin-left:auto}}
+#suggestions>:is(article.card,.card-list)+:is(details,.section-head){margin-top:var(--sp-5)}
 .section-head{margin:var(--sp-6) 0 var(--sp-3)}
 .section-head h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary{font:var(--fw-heading) var(--fs-lg)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
 .section-head p{font-size:var(--fs-sm);color:var(--faint)}
 .day-head{font:var(--fw-medium) var(--fs-xs)/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--faint)}
 
@@ -200,8 +198,8 @@ summary:hover{color:var(--text)}
 .hours-days button[aria-pressed="true"]{background:var(--c-accent-tint);border-color:color-mix(in srgb,var(--mint) 45%,transparent);color:var(--text);font-weight:var(--fw-strong)}
 
 /* Collapsed lists at the end: a hairline above, the serif head, no box. */
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list),[data-theme="light"] :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list){background:transparent;box-shadow:none;border:0;border-top:1px solid var(--border);border-radius:0;padding:var(--sp-4) 0 0;margin-top:var(--sp-4)}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary .count,[data-theme="light"] :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary .count{font:var(--fw-medium) var(--head-meta) var(--sans);background:transparent;color:var(--faint)}
+:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list),[data-theme="light"] :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list){background:transparent;box-shadow:none;border:0;border-top:1px solid var(--border);border-radius:0;padding:0}
+#suggestions>:where(details,.section-head){margin:0}
 
 /* Empty states: the mascot, a short serif line, a muted sentence; no dashed box. */
 .empty{border:1px solid var(--border);border-style:solid;background:transparent;box-shadow:none;border-radius:var(--r-lg);padding:var(--sp-5);gap:var(--sp-4);color:var(--muted)}
@@ -222,7 +220,7 @@ dialog::backdrop,[data-theme="light"] dialog::backdrop{background:color-mix(in s
 dialog h2,.snooze-heading h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif)}
 .toast,[data-theme="light"] .toast{border-radius:var(--r-md);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}
 .alpha{font:var(--fw-strong) 10.5px/1.6 var(--sans);letter-spacing:.04em;background:color-mix(in srgb,var(--amber) 16%,transparent)}
-#notice,[data-theme="light"] #notice{border-radius:var(--r-md);background:var(--c-accent-tint);border-color:transparent;color:var(--text)}
+#notice,[data-theme="light"] #notice:not(.error){border-radius:var(--r-lg);background:var(--c-accent-tint);border-color:transparent;color:var(--text)}
 .site-footer{color:var(--faint);font-size:var(--fs-xs)}
 
 /* Wide screens: buttons at their own width, left to right, More at the end. */

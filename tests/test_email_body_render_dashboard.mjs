@@ -75,11 +75,11 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
-  const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
-  if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
+  const line=page.locator('#page-head [data-check-open]');await line.waitFor();await line.click();await page.locator('#head-panel [data-mc-event]').first().waitFor();
+  if(await page.locator('#head-panel [data-mc-all]').count())await page.locator('#head-panel [data-mc-all]').click();
   const win=page.locator('#send-dialog'),thread=win.locator('#send-thread');
   const open=async event=>{if(await win.evaluate(d=>d.open)){await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open)}
-   await page.locator(`#suggestions [data-mc-event="${event}"]`).click();await thread.locator('.reply-last').waitFor()};
+   await page.locator(`#head-panel [data-mc-event="${event}"]`).click();await thread.locator('.reply-last').waitFor()};
   // a frame's document once drawn and shown, and the part that folds quotes in (it folds on the frame's load, a task later)
   const drawn=async sel=>{const f=page.locator(sel);await f.waitFor();await page.waitForFunction(s=>{const f=document.querySelector(s);return f?.style.visibility===''&&f.contentDocument?.body?.childElementCount&&typeof foldQuotes==='function'},sel);
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return f};
@@ -151,7 +151,7 @@ try{
   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
 
   // The message viewer the same way: a text body that is HTML reads formatted in its frame
-  await page.locator('#suggestions [data-mc-event="4"]').click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);
+  await page.locator('#head-panel [data-mc-event="4"]').click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);
   const viewer='#email-content iframe.email-frame';await drawn(viewer);
   const v=await inFrame(viewer,doc=>({text:doc.body.innerText,h3:doc.querySelectorAll('h3').length}));
   assert.doesNotMatch(v.text,TAGS,`the viewer shows literal markup: ${v.text}`);assert.equal(v.h3,1);

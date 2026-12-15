@@ -193,16 +193,15 @@ try{
   await poll(p,()=>[...document.fonts].some(f=>f.status==='loaded'&&/U\+0*400-0*45F/i.test(f.unicodeRange)),null,'Cyrillic reads in Inter offline');
   await ctx.close()}
 
- // 11. Gone offline under the Check now row (the page drew online first): the banner keeps the header's gap under
- // the row, also on a phone, where the head otherwise has no bottom margin (shell-sidebar.css, .page-head.greet.busy)
+ // 11. Gone offline while a check runs (the page drew online first): the banner keeps the head's gap under its line
  withCheck=true;mode='ok';
  for(const [w,h,scheme] of [[390,844,'dark'],[1440,900,'light']]){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:w<600,colorScheme:scheme});
   await ctx.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));mode='ok';await p.goto(base);await p.locator('#page-head .check-now .check-line').filter({hasText:/Nosing through 13 new messages/}).waitFor();
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));mode='ok';await p.goto(base);await p.locator('#head-check').filter({hasText:/Nosing through 13 new messages/}).waitFor();
   assert.equal(await p.locator('#page-head .check-btn').count(),0,'no Check now while a check runs');
-  mode='down';await p.evaluate(()=>refresh().catch(()=>{}));await until(p,()=>!document.querySelector('#offline-bar').hidden,null,'banner under the Check now row');
-  const g=await p.evaluate(()=>{const b=document.querySelector('#offline-bar').getBoundingClientRect().top;return Math.min(...['#page-head','#page-head .check-line'].map(s=>b-document.querySelector(s).getBoundingClientRect().bottom))});
-  assert.ok(g>=12,`${w}: the offline banner keeps a gap under the Check now row (${g}px)`);
+  mode='down';await p.evaluate(()=>refresh().catch(()=>{}));await until(p,()=>!document.querySelector('#offline-bar').hidden,null,'banner under the head');
+  const g=await p.evaluate(()=>{const b=document.querySelector('#offline-bar').getBoundingClientRect().top;return Math.min(...['#page-head','#head-line'].map(s=>b-document.querySelector(s).getBoundingClientRect().bottom))});
+  assert.ok(g>=12,`${w}: the offline banner keeps a gap under the head (${g}px)`);
   if(shots)await p.screenshot({path:`${shots}/offline-check-${w}-${scheme}.png`});await ctx.close()}
  withCheck=false;mode='ok';
 

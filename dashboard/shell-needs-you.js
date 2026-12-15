@@ -48,7 +48,8 @@ function needsYouReconnect(i){const c=i.hosted||i.reconnect;
  return make('button',{type:'button',class:'head-link',...attrs},i.action||'Reconnect')}
 const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open')
  :i.hosted||i.reconnect?needsYouReconnect(i)
- :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?make('code',{},i.action.replace(/^Run: /,'')):'';
+ :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?needsYouCopy(i.action.replace(/^Run: /,'')):'';
+const needsYouCopy=c=>make('div',{class:'copy-line'},make('code',{},c),make('button',{type:'button',class:'quiet','data-copy-command':c},t('Copy')));
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
 // Settings › Skills); never on every tab, and never stacked over another tab's own notice
 function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab;let n=0;

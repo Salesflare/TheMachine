@@ -5,8 +5,8 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 // The tagline is a quiet line over the cards, not a headline: about body size, muted, on one line where it fits, with
-// the count readable under it
-const quietTagline=async(page,label)=>{const q=await page.evaluate(()=>{const t=document.querySelector('#page-head .page-title'),c=getComputedStyle(t),sub=document.querySelector('#page-head .page-sub');
+// the counters and the last check readable under it
+const quietTagline=async(page,label)=>{const q=await page.evaluate(()=>{const t=document.querySelector('#page-head .page-title'),c=getComputedStyle(t),sub=document.querySelector('#page-head .head-line');
   return {size:parseFloat(c.fontSize),lines:Math.round(t.getBoundingClientRect().height/parseFloat(c.lineHeight)),muted:c.color!==getComputedStyle(document.body).color,sub:sub&&parseFloat(getComputedStyle(sub).fontSize),below:sub&&sub.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-1}});
  assert.ok(q.size<=18,'the tagline is about body size '+label+': '+q.size);assert.equal(q.lines,1,'the tagline is one line '+label);assert.ok(q.muted,'the tagline is muted '+label);
  assert.ok(q.sub>=13&&q.below,'the count is readable under it '+label)};

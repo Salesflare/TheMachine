@@ -47,7 +47,7 @@ function keptMark(s,a){if(!a){a=taskActions(s).find(x=>ktFresh(s,x));if(!a)retur
 const ktBtns=e=>html`<button type="button" class="link" data-kept-go="${e.k}">${t('Continue')}</button><button type="button" class="link" data-kept-drop="${e.k}">${t('Discard')}</button>`;
 function keptText(s,a){const e=ktFresh(s,a);return e?.v&&e.rev===a.revision?e.v.b:null}
 // Above the to-dos: the new emails that weren't sent
-function keptRows(){if(!state?.suggestions)return '';ktPrune();
+function keptRows(){ktPrune();
  const rows=ktList.filter(e=>!e.id&&e.v);return rows.length?html`<div class="kept-rows">${rows.map(e=>html`<p class="kept-row"><span>${t('Unsent email to {}',e.name||e.to)}</span>${ktBtns(e)}</p>`)}</div>`:''}
 
 // The send dialog's fields as they are, and put back
@@ -73,17 +73,17 @@ function keptOpen(){const d=sendDraft,s=d.compose?null:state.suggestions.find(x=
    ktWrite(k,x=>x&&{...x,open:true})}ktShow()};
  ktIn?show():ktReady.then(show)}
 // Out of the composer: it stays kept, unless it was sent or discarded
-function ktLeave(){const n=ktNow;if(!n)return false;ktNow=null;n.free?.();ktWrite(n.k,x=>x&&{...x,open:false});$('#send-dialog').classList.remove('kept-on');return !!ktGet(n.k)}
+function ktLeave(){const n=ktNow;if(!n)return;ktNow=null;n.free?.();ktWrite(n.k,x=>x&&{...x,open:false});$('#send-dialog').classList.remove('kept-on');return !!ktGet(n.k)}
 // Cancel is Discard while there is something typed, and the line about the other version
-function ktShow(){const n=ktNow,on=ktTyped(n),x=n.o[0];$('#send-dialog').classList.toggle('kept-on',on);$('#send-cancel').textContent=on?t('Discard'):t('Cancel');
- let p=$('#kept-note');if(!x){p?.remove();return}if(!p){p=make('p',{id:'kept-note',class:'kept-note',role:'status'});$('.send-top').before(p)}
- const draft=!x.by,back=draft&&ktSame(x.v,n.base);
- setHTML(p,html`<span>${!draft?t('Also edited in another tab.'):back?t('This draft changed. Showing what was typed.'):t('This draft changed. What was typed is kept.')}</span><button type="button" class="link" data-kept-use>${back?t('Show the new draft'):t('Use it')}</button>${back?'':html`<button type="button" class="link" data-kept-lose>${t('Discard')}</button>`}`)}
+function ktShow(){const n=ktNow,x=n.o[0];$('#send-cancel').textContent=$('#send-dialog').classList.toggle('kept-on',ktTyped(n))?t('Discard'):t('Cancel');
+ let p=$('#kept-note');if(!x)return p?.remove();if(!p)$('.send-top').before(p=make('p',{id:'kept-note',class:'kept-note',role:'status'}));
+ const back=!x.by&&ktSame(x.v,n.base);
+ setHTML(p,html`<span>${x.by?t('Also edited in another tab.'):back?t('This draft changed. Showing what was typed.'):t('This draft changed. What was typed is kept.')}</span><button type="button" class="link" data-kept-use>${back?t('Show the new draft'):t('Use it')}</button>${back?'':html`<button type="button" class="link" data-kept-lose>${t('Discard')}</button>`}`)}
 function ktSave(){const n=ktNow,d=n.d,o=n.o.filter(x=>!ktSame(x.v,n.base)),v=ktTyped(n)?n.v:null,seen=n.at,at=n.at=Date.now();
  ktWrite(n.k,x=>{const more=x?.v&&x.by!==ktTab&&x.at!==seen&&!ktSame(x.v,v)&&!o.some(y=>ktSame(y.v,x.v))?[{by:x.by,v:x.v}]:[];
   return v||o.length||more.length?{k:n.k,id:n.id,rev:d.revision||'',at,by:ktTab,open:true,v,o:[...o,...more],q:!!v&&ktSame({...v,a:''},{...n.base,a:''}),
    ...(d.compose?{to:d.to[0],sub:d.subject,name:d.to_name,bb:d.body}:{})}:null})}
-function ktType(){const n=ktNow;if(!n||sendDraft!==n.d||!$('#send-dialog').open||$('#send-editor').hidden)return;const v=ktVals();if(ktSame(v,n.v))return;n.v=v;n.typed=true;ktSave();ktShow()}
+function ktType(){const n=ktNow;if(!n||sendDraft!==n.d||!$('#send-dialog').open||$('#send-editor').hidden)return;const v=ktVals();if(!ktSame(v,n.v)){n.v=v;n.typed=true;ktSave();ktShow()}}
 // Another tab kept or dropped something: an untouched composer follows it, one typed in keeps both
 function ktOther(){const n=ktNow,e=n&&ktGet(n.k);if(e?.v&&e.by!==ktTab&&e.at!==n.at&&!ktSame(e.v,n.v)){
   if(n.typed)n.o=[...n.o.filter(x=>x.by!==e.by),{by:e.by,v:e.v}];else if(n.d.compose||e.rev===n.d.revision){ktFill(e.v);n.at=e.at}ktShow()}
@@ -91,7 +91,7 @@ function ktOther(){const n=ktNow,e=n&&ktGet(n.k);if(e?.v&&e.by!==ktTab&&e.at!==n
 // Sent (its to-do and revision), or saved on the Machine as a new revision (nothing given): no longer kept here
 function keptGone(id,rev){const n=ktNow;if(id){for(const e of ktList)if(e.id===id&&(e.rev===rev||ktAct(e)[1]?.revision===rev))ktWrite(e.k,()=>null);if(n?.d.revision===rev)ktLeave();return}
  if(!n)return;ktWrite(n.k,()=>null);if(sendDraft.compose){ktLeave();return}
- const {body,subject,message,preview}=sendDraft;const a=ktAct(n)[1];if(a)Object.assign(a,JSON.parse(JSON.stringify({revision:sendRevision,body,subject,message,preview})));
+ const {body,subject,message,preview}=sendDraft,a=ktAct(n)[1];if(a)Object.assign(a,JSON.parse(JSON.stringify({revision:sendRevision,body,subject,message,preview})));
  setTimeout(()=>{if(ktNow!==n)return;n.d=sendDraft;n.base=n.v=ktVals();n.o=[];n.typed=false;ktShow()})}
 
 // Discard, with Undo; then(e) runs on Undo
@@ -112,7 +112,7 @@ document.addEventListener('input',e=>{const x=e.target;if(x.closest?.('#send-dia
  else if(x.dataset?.frText){const s=state.suggestions.find(y=>y.id===x.dataset.frText),a=s&&frDraft(s);if(!a)return;const mail=a.kind==='email',same=x.value===plainDraft(draftText(a));
   ktWrite(ktKey(s,a),old=>{const o=old?old.rev!==a.revision&&old.v?[{by:'',v:old.v},...old.o]:old.o:[],v=same?null:{s:a.subject||'',f:'',t:[],a:'',...(old?.rev===a.revision?old.v:{}),b:mail?unplainDraft(x.value,draftText(a)):x.value};
    return v||o.length?{k:ktKey(s,a),id:s.id,rev:a.revision,at:Date.now(),by:ktTab,open:false,v,o}:null});
-  const b=document.querySelector('[data-fr-cancel]');if(b)b.textContent=same?t('Cancel'):t('Discard')}});
+  const b=$('[data-fr-cancel]');if(b)b.textContent=same?t('Cancel'):t('Discard')}});
 // From, To and the formatting tools change without typing
 for(const ev of ['click','keyup']){addEventListener(ev,ktType);document.addEventListener(ev,()=>{if(ktNow)setTimeout(ktType)},true)}
 document.addEventListener('close',e=>{if(e.target.id!=='send-dialog'||e.target.open||!ktNow)return;if(ktLeave())toast(t('Kept, not sent.'));ktDraw()},true);

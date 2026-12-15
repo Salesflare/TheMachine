@@ -16,7 +16,6 @@ const en=await readCatalog('en'),shots=process.env.SHOTS;
 const warning=catalogText(en,'Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.');
 const checking=catalogText(en,'Checking it went out…');
 const sending=catalogText(en,'Sending…'),sendingReply=catalogText(en,'Sending your reply…');
-const approve=catalogText(en,'Nothing goes out until you approve it.');
 const emailSent=catalogText(en,'Email sent at {}.','09:00');
 const until=catalogText(en,'Thread out of your inbox until {}.','Mon, Dec 14, 09:00');
 const id='1234567890abcdef',created_at='2026-12-01T09:00:00Z',today='2026-12-11T09:00:00Z';
@@ -119,7 +118,7 @@ try{
    assert.equal(await page.locator('#send-dialog[open]').count(),0);
    phase='draft';
    await page.evaluate(()=>refresh());
-   assert.equal(await head.locator('.section-note').textContent(),approve);
+   assert.equal(await head.locator('.section-note').count(),0);
    assert.equal(await open.locator(':scope > .actions > [data-choice="change"]:visible').count(),1);
    await open.locator('.first-tip').waitFor();
   }

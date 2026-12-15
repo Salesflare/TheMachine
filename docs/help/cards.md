@@ -88,7 +88,7 @@ Such a Personal to-do still replies from the work address its email came in on, 
 
 With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Done**, **Snooze** and **Skip**.
 
-Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `C` asks for changes, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The header says how long they take at your pace, like "about 2 min".
+Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `C` asks for changes, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The button says how long they take at your pace, like "2 min". Nothing goes out until you approve it.
 
 **Ask for changes** opens a box in place of the buttons. Ctrl+Enter (⌘Enter on a Mac) sends what you typed, and Esc goes back to the to-do. The to-do then shows **Rewriting…** with your words, and Enter moves on while it's rewritten. When the new draft is ready, it comes back at the end of the run, marked **New draft**.
 
@@ -102,7 +102,7 @@ Your Machine reads each source every few minutes, day and night. New WhatsApp, T
 
 At night, from 00:00 until 06:30, checks pause: new messages are still read and kept, and checked together at 06:30, so your to-dos are ready before your morning summary. Checks under Connections says "Paused for the night, catches up at 06:30". Click, type or scroll in the app, write in chat or tap a to-do at night and checks run as usual until you've been away an hour. **Check now** always checks right away.
 
-**Check now** reads every source right away. With nothing open, tap your Machine's line to see it, with **Details**, which opens Checks under Connections. With to-dos open, it's at the top on a computer. A short line there shows only while a check runs, or when one failed or is late. You can also ask in chat.
+**Check now** reads every source right away. With nothing open, tap your Machine's line to see it, with **Details**, which opens Checks under Connections. With to-dos open, tap **Checked 10:03** at the top: it shows what the last check read and what came of it, with **Check now**. That spot also says when a check runs, failed or is late. You can also ask in chat.
 
 LinkedIn, X and Salesflare keep their own pace.
 

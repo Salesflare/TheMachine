@@ -34,7 +34,7 @@ textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 .first-look strong{color:var(--cream);font-weight:650}
 .fl-bar{display:block;flex:1 1 120px;max-width:240px;height:6px;border-radius:6px;background:var(--tile);overflow:hidden}
 .fl-bar i{display:block;height:100%;background:var(--mint);border-radius:6px;transition:width .4s ease}
-.fl-count,.first-look small{font-size:var(--head-meta)}
+.fl-count,:is(.first-look,.all-clear) small{font-size:var(--head-meta)}
 /* While a batch is being read: a light sweeps the track and the bar shows from its first second, so the line reads as at work before its number moves */
 .fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear infinite}
 .fl-bar.fl-on i{min-width:6px}

@@ -8,7 +8,7 @@ const {chromium}=await import('./browser.mjs');
 // An empty list is the robot and one line in its voice, and they are the check's status (state.check, todos-check.js
 // checkNow), so they never disagree with it: asleep with "All caught up." (the wording changes per
 // day, not per render); awake and looking while a check or a review runs, also one the button didn't start; back
-// asleep once it ends. No count line over it and no check line or Check now in the head: a small Check now shows under
+// asleep once it ends. The head keeps its counters and "Checked 10:03", never a second word about the check: a small Check now shows under
 // the line only when the line asks for it (the first check, a failed or a late one) or after a tap on the line, with
 // Details for Connections, Checks. Before any review it says "I’ll add something when it’s useful.". Also in Dutch.
 // SHOTS=<folder> saves screenshots at 1440x900 and 390x844, light and dark, asleep and checking.
@@ -46,8 +46,8 @@ const pose=async page=>{await page.waitForFunction(()=>!document.querySelector('
  return page.locator('#suggestions .all-clear img.sleepy').evaluate(i=>i.getAttribute('src'))};
 const quiet=async(page,why)=>{
  assert.equal(await page.locator('#page-head .page-sub').count(),0,why+': no count line over the robot');
- assert.equal(await page.locator('#page-head .check-now').count(),0,why+': nothing about the check in the head');
- assert.ok(!/Checked|next by|Checking/.test(await page.locator('#page-head').innerText()),why)};
+ assert.equal(await page.locator('#page-head [data-check-now]').count(),0,why+': no Check now in the head');
+ assert.match((await page.locator('#head-check').innerText()).trim(),/^Checked \d\d?:\d\d$/,why+': when it last checked, nothing more')};
 const OK=['All caught up.','All quiet. Back to my nap.','Clean slate. Time for a nap.'],BUSY=['Snooping around your messages…','Rummaging through the new stuff…'];
 const done=(m=52)=>({reviewed:new Date(DAY-m*60000).toISOString(),waiting:0,reviewing:false,reading:false,phase:null});
 try{
