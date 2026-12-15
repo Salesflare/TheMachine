@@ -1,6 +1,6 @@
 .clear-time{margin-left:6px;color:var(--faint);font-weight:400}
 /*@lazy*/
-#clear-run{width:min(680px,calc(100vw - 48px));max-width:none;min-height:min(440px,calc(100dvh - 64px));max-height:min(860px,calc(100dvh - 64px));padding:0;overflow:hidden;flex-direction:column}
+#clear-run{width:min(860px,calc(100vw - 48px));max-width:none;min-height:min(440px,calc(100dvh - 64px));max-height:min(860px,calc(100dvh - 64px));padding:0;overflow:hidden;flex-direction:column}
 #clear-run[open]{display:flex}
 #clear-run:focus{outline:none}
 .cr-top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0}

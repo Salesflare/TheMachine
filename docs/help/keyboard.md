@@ -47,7 +47,7 @@ When no answer comes, it says why: your model is slow to answer right now (try a
 Press `?` for **Keyboard shortcuts**, the full list for your computer.
 
 - Go to a page: `G` then `T` To-dos, `C` Calendar, `R` Routines, `P` People, `O` Organizations, `J` Projects, `F` Fleet, `L` Learning, `N` Connections, `,` Settings. `G` then `E` opens the message search results.
-- `N` adds a new to-do. `T` starts Talk, or ends it while it's live. `J` and `K` (or `↓` and `↑`) move through a list, Enter opens.
+- `N` adds a new to-do. `O` starts [Go through](cards.md). `T` starts Talk, or ends it while it's live. `J` and `K` (or `↓` and `↑`) move through a list, Enter opens.
 - On a to-do: `E` renames it, `S` snoozes it, `D` marks it done, `R` writes in its chat.
 - On the Calendar: `T` goes to today, `J` and `K` (or `→` and `←`) to the next or previous week or month. `A`, `W` and `M` switch to Agenda, Week and Month.
 - On a computer, `⌘B` on a Mac or `Ctrl B` on Windows and Linux folds the sidebar to icons and back.
@@ -64,4 +64,4 @@ Keys don't work while typing in a field.
 
 ## Nothing is sent from a key
 
-No key or palette entry sends, approves or posts anything. Entries like "Review the email" only open the draft, so you can read it, change it and send it with its own button. The one exception is [Go through](cards.md): there Enter sends the draft it shows in full.
+No key or palette entry sends, approves or posts anything. Entries like "Review the email" only open the draft, so you can read it, change it and send it with its own button. The exceptions show the draft in full first: in [Go through](cards.md) Enter sends it, and in the send dialog Ctrl+Enter (⌘Enter on a Mac) presses **Send now**, also while you type in the message.
