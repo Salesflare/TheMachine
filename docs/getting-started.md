@@ -55,7 +55,7 @@ What it does:
 3. Gets The Machine and runs `./install.sh`, which continues as below.
 4. Starts WSL when you sign in to Windows, so the service keeps running.
 
-Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do.
+Already use OpenClaw's Windows Hub with its own `OpenClawGateway` distro? It installs into that one. Run commands through WSL: `wsl -- bash -lc 'assistant doctor'`. Set `THE_MACHINE_DRY_RUN=1` first to only see what it would do. Running the same command again later updates The Machine to the newest signed release; when no release verifies, it stops and changes nothing.
 
 ## 2. Connect your sources
 

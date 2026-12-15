@@ -4,7 +4,8 @@
 #
 # It sets up WSL2 with Ubuntu (or uses the OpenClawGateway distro that OpenClaw's Windows Hub made), turns on
 # systemd there, installs Git, Python, Node.js 24 and Tailscale inside it, gets The Machine and runs its own
-# installer (./install.sh), which offers to install and set up OpenClaw. Rerunning it is safe: it updates.
+# installer (./install.sh), which offers to install and set up OpenClaw. Rerunning it is safe: it updates to the
+# newest signed release, never to unreleased code.
 #
 # Settings (environment variables, since `irm | iex` takes no arguments):
 #   THE_MACHINE_DISTRO=<name>   the WSL distro to use (default: OpenClawGateway if it exists, else Ubuntu-24.04)
@@ -57,7 +58,7 @@ function Install-TheMachine {
         Say '  - turn on systemd in /etc/wsl.conf and restart the distro'
         Say '  - install git, python3, curl and dbus-x11 (apt), Node.js 24 (NodeSource) when missing, and Tailscale'
         Say '  - keep your Linux user''s services running (loginctl enable-linger)'
-        Say "  - get The Machine into $app (git clone, or git pull when it is there) and run ./install.sh"
+        Say "  - get The Machine into $app (git clone; an existing install moves to the newest signed release) and run ./install.sh"
         if (-not $env:THE_MACHINE_NO_AUTOSTART) { Say '  - start WSL at Windows sign-in (a small file in your Startup folder), so The Machine keeps running' }
         return
     }
@@ -113,7 +114,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq git python3 curl ca-certificates dbus-x11 >/dev/null
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { echo 'Python 3.12 or newer is needed; use Ubuntu 24.04 or newer'; exit 1; }
-if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit((a==24&&b>=16)||a>26||(a==26&&b>=1)?0:1)' 2>/dev/null; then
+if ! node -e 'const [a,b,c]=process.versions.node.split(".").map(Number); process.exit((a==24&&(b>22||(b==22&&c>=1)))||a>26||(a==26&&(b>12||(b==12&&c>=1)))?0:1)' 2>/dev/null; then
   curl -fsSL https://deb.nodesource.com/setup_24.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
 fi
@@ -132,7 +133,16 @@ echo "tailscale: $(tailscale ip -4 2>/dev/null | head -1)"
     Step 'Getting The Machine'
     In-Wsl $user @"
 set -e
-if [ -d $app/.git ]; then git -C $app pull --ff-only; else mkdir -p ~/.openclaw/workspace/tools && git clone $repo $app; fi
+if [ ! -d $app/.git ]; then
+  mkdir -p ~/.openclaw/workspace/tools
+  git clone $repo $app
+elif [ -f ~/.local/share/personal-assistant/config.json ]; then
+  # Installed before: only to a release whose signature checks out. Without a config, ./install.sh does that itself.
+  python3 $app/scripts/release.py update || {
+    echo 'The Machine was not updated. Fix what the line above says (often: no internet), then run this command again.'
+    exit 1
+  }
+fi
 git -C $app log -1 --format='The Machine %h (%cd)' --date=short
 "@
 
