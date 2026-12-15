@@ -110,7 +110,7 @@ pub struct Waiting {
 /// A Machine on this same computer (here.rs): its link's secret for a session at its own address.
 pub fn enter(port: u16, secret: &str) -> Result<Machine, String> {
     let origin = format!("http://127.0.0.1:{port}");
-    let answer = agent(20).post(format!("{origin}/open")).header("Origin", origin.as_str())
+    let answer = agent(&origin, 20).post(format!("{origin}/open")).header("Origin", origin.as_str())
         .send_json(json!({"secret": secret})).map_err(|_| UNREACHABLE)?;
     let cookie = answer.headers().get_all("set-cookie").iter()
         .filter_map(|c| c.to_str().ok()?.split(';').next().map(str::trim).map(String::from))
@@ -126,8 +126,12 @@ pub fn user_agent() -> String {
     format!("TheMachineDesktop/{} ({}){store}", crate::version(), std::env::consts::OS)
 }
 
-fn agent(seconds: u64) -> ureq::Agent {
-    let config = ureq::Agent::config_builder()
+/// `to`: where it asks. A Machine on this computer (here.rs) is asked directly, whatever proxy the system names: its
+/// session never leaves this computer.
+fn agent(to: &str, seconds: u64) -> ureq::Agent {
+    let config = ureq::Agent::config_builder();
+    let config = if to.starts_with("http://127.0.0.1:") { config.proxy(None) } else { config };
+    let config = config
         .timeout_global(Some(Duration::from_secs(seconds)))
         .max_redirects(0) // a Machine never sends the app elsewhere
         .http_status_as_error(false)
@@ -192,7 +196,7 @@ fn read(mut answer: ureq::http::Response<ureq::Body>) -> (u16, Value) {
 
 /// Redeems a hosted sign-in (its address has the verifier): the session cookies it answers with.
 pub fn redeem(auth: &str) -> Result<String, String> {
-    let answer = agent(20).get(auth).call().map_err(|_| UNREACHABLE)?;
+    let answer = agent(auth, 20).get(auth).call().map_err(|_| UNREACHABLE)?;
     let cookies: Vec<String> = answer.headers().get_all("set-cookie").iter()
         .filter_map(|c| c.to_str().ok()?.split(';').next().map(str::trim).map(String::from))
         .filter(|c| c.split_once('=').is_some_and(|(_, v)| !v.is_empty()))
@@ -206,7 +210,7 @@ impl Machine {
     }
 
     fn get_within(&self, path: &str, seconds: u64) -> Result<(u16, Value), String> {
-        let mut request = agent(seconds).get(format!("{}{path}", self.url));
+        let mut request = agent(&self.url, seconds).get(format!("{}{path}", self.url));
         if let Some(cookie) = &self.cookie {
             request = request.header("Cookie", cookie);
         }
@@ -217,7 +221,7 @@ impl Machine {
     pub fn save(&self, url: &Url, folder: &Path) -> Result<PathBuf, String> {
         let last = url.path_segments().and_then(|mut s| s.next_back()).unwrap_or_default().to_string();
         let own = url.as_str().strip_prefix(&self.url).is_some_and(|path| path.starts_with("api/"));
-        let mut request = agent(300).get(url.as_str());
+        let mut request = agent(url.as_str(), 300).get(url.as_str());
         if let Some(cookie) = &self.cookie {
             request = request.header("Cookie", cookie);
         }
@@ -282,7 +286,7 @@ impl Machine {
 
     /// upload: the kind of the bigger request the Machine takes for this action (its handler's X-Upload).
     fn posted(&self, name: &str, args: Value, upload: Option<&str>, seconds: u64) -> Result<(u16, Value), String> {
-        let mut request = agent(seconds)
+        let mut request = agent(&self.url, seconds)
             .post(format!("{}api/action", self.url))
             .header("Origin", address::origin(&self.url))
             .header("X-CSRF-Token", self.csrf()?);

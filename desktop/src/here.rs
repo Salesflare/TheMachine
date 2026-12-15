@@ -1,8 +1,9 @@
 //! A Machine that runs on this same computer. The app is let in at its own address (http://127.0.0.1:<port>) the way a
 //! browser there is (the Machine's machine/web/local_sign_in.py): `assistant open --link --json` gives a link that works
 //! once, for two minutes, and its secret becomes a session (machine::enter). Nobody types an address and it needs no
-//! Tailscale. Only the installer's own command is run (~/.local/bin/assistant), as the person, and only what it prints
-//! in that one form is taken. Not on Windows, where the Machine is inside WSL, nor in the Mac App Store's build, which
+//! Tailscale. Only the installer's own command is run (~/.local/bin/assistant, never one found on the PATH), as the
+//! person, when its file is theirs and nobody else may write it (`theirs`), and only what it prints in that one form
+//! is taken. Not on Windows, where the Machine is inside WSL, nor in the Mac App Store's build, which
 //! may start no other program: there the account or the address signs in, as before.
 use crate::machine::Machine;
 use std::io::Read;
@@ -21,12 +22,9 @@ pub fn is(machine: &str) -> bool {
     Url::parse(machine).is_ok_and(|u| u.scheme() == "http" && u.host_str() == Some("127.0.0.1") && u.port().is_some() && u.path() == "/")
 }
 
-/// "This computer" as an address the person typed: localhost or 127.0.0.1. A port is not needed: the command knows it.
+/// "This computer" as the address the person typed: localhost. The command knows the port.
 pub fn typed(text: &str) -> bool {
-    let text = text.trim().to_lowercase();
-    let host = text.strip_prefix("http://").unwrap_or(&text).trim_end_matches('/');
-    let (name, port) = host.split_once(':').unwrap_or((host, "0"));
-    matches!(name, "localhost" | "127.0.0.1") && port.parse::<u16>().is_ok()
+    text.trim().eq_ignore_ascii_case("localhost")
 }
 
 /// The installer's command. A sandbox build never looks for the person's own: smoke/ names a stand-in.
@@ -34,11 +32,26 @@ fn program() -> Option<PathBuf> {
     if cfg!(any(windows, feature = "store")) {
         return None;
     }
+    let home = PathBuf::from(std::env::var_os("HOME")?);
     #[cfg(feature = "sandbox")]
     let at = PathBuf::from(std::env::var_os("MACHINE_SANDBOX_HERE")?);
     #[cfg(not(feature = "sandbox"))]
-    let at = PathBuf::from(std::env::var_os("HOME")?).join(".local/bin/assistant");
-    at.is_file().then_some(at)
+    let at = home.join(".local/bin/assistant");
+    theirs(&at, &home).then_some(at)
+}
+
+/// The file the command leads to (the installer links it to the Machine's cli.py) is a file of the home folder's owner,
+/// or root's, that no group and nobody else may write.
+#[cfg(unix)]
+fn theirs(at: &Path, home: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(owner) = std::fs::metadata(home).map(|m| m.uid()) else { return false };
+    std::fs::canonicalize(at).and_then(std::fs::metadata).is_ok_and(|m| m.is_file() && (m.uid() == owner || m.uid() == 0) && m.mode() & 0o022 == 0)
+}
+
+#[cfg(not(unix))]
+fn theirs(_: &Path, _: &Path) -> bool {
+    false
 }
 
 /// What the command printed, when it ended well and in time.
@@ -88,10 +101,11 @@ mod tests {
 
     #[test]
     fn knows_this_computer() {
-        for typed_as in ["localhost", " LocalHost ", "127.0.0.1", "localhost:8787", "http://127.0.0.1:8787/", "http://localhost"] {
+        for typed_as in ["localhost", " LocalHost "] {
             assert!(typed(typed_as), "{typed_as}");
         }
-        for other in ["", "localhost.example.com", "127.0.0.2", "https://localhost", "localhost:port", "localhost:99999", "my.example.com", "localhost/x"] {
+        // An address stays an address: a sandbox build's http://127.0.0.1:<port> is its made-up Machine (address.rs)
+        for other in ["", "localhost.example.com", "127.0.0.1", "http://127.0.0.1:8787/", "https://localhost", "localhost:8787", "my.example.com", "localhost/x"] {
             assert!(!typed(other), "{other}");
         }
         assert!(is("http://127.0.0.1:8787/"));
@@ -133,6 +147,15 @@ mod tests {
         assert_eq!(printed(&good).and_then(|p| link(&p)), Some((8787, SECRET.to_string())));
         assert_eq!(printed(&script("fails", "echo '{}'; exit 1")), None);
         assert_eq!(printed(&folder.join("none")), None);
+        // Only a file of the folder's owner that nobody else may write, also through a link, is run at all
+        let link = folder.join("link");
+        std::os::unix::fs::symlink(&good, &link).unwrap();
+        assert!(theirs(&good, &folder) && theirs(&link, &folder));
+        assert!(!theirs(&folder.join("none"), &folder) && !theirs(&folder, &folder));
+        for open in [0o720, 0o702] {
+            std::fs::set_permissions(&good, std::fs::Permissions::from_mode(open)).unwrap();
+            assert!(!theirs(&good, &folder) && !theirs(&link, &folder), "{open:o}");
+        }
         let _ = std::fs::remove_dir_all(&folder);
     }
 }
