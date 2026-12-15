@@ -23,6 +23,7 @@ import urllib.parse
 import uuid
 
 import ai_access
+import ai_apps
 import ai_events
 import ai_experience
 import ai_learnings
@@ -423,9 +424,11 @@ class AiApp:
         except ValueError:
             return self.ai_json(400, ai_access._error(None, -32700, 'Parse error'))
         brief = self.ai_brief if ai_learnings.on(self.config) else None
+        apps = self.ai_apps_host(connection, resource)
+
         def handle(m, current, refused):
             return ai_access.handle(self.store.connect, m, current, refused, self.ai_tool, self.ai_limiter, brief,
-                                    events=self.ai_transport, flags=ai_access.flags_on(self.config))
+                                    events=self.ai_transport, flags=ai_access.flags_on(self.config), resources=apps)
 
         if isinstance(message, list):
             if refused := ai_access.batch_header_error(headers):
@@ -451,6 +454,15 @@ class AiApp:
         reply = ai_access.header_error(message, headers) or handle(message, connection, why)
         return self.ai_json(ai_access.http_status(message, reply), reply) if reply else (202, {}, b'')
 
+    def ai_apps_host(self, connection, address):
+        """The resource providers a connection has: the apps (ai_apps.Host) once the ai_apps flag is on, drawn for the AI
+        it is (ai_access.host_kind) at the address it came to; none while it is off, so nothing changes."""
+        if not ai_apps.on(self.config) or not connection:
+            return ()
+        with self.store.connect() as db:
+            kind = ai_access.host_kind(db, connection)
+        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer()),)
+
     def ai_batch_reply(self, message, checked, reply, current, refused):
         """A later call can wait while the owner changes access. Check buffered replies without running any calls again."""
         if checked is None or not isinstance(message, dict):  # a routing or invalid-request error carries no private data
@@ -461,7 +473,7 @@ class AiApp:
         name = params.get('name') if method == 'tools/call' else None
         result = reply.get('result', {}).get('structuredContent')
         if not refused and current['id'] == checked['id']:
-            if method in ('ping', 'tools/list', 'events/list'):
+            if method in ('ping', 'tools/list', 'events/list', *ai_access.RESOURCE_METHODS):  # the same for every owner
                 return reply
             if ai_access._covers(current, checked) and (method != 'events/subscribe' or 'error' in reply
                                                         or params.get('name') in ai_events.enabled(current)):

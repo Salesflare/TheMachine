@@ -1,0 +1,11 @@
+/* Every app's frame (ai_apps.py): the dashboard's design tokens come first, as they are; the host's own look wins
+   where it sends one (apps/bridge.js puts its variables on the page). Fluid from 320px, no scroll inside the card. */
+:root{color-scheme:light dark;--inset-top:0px;--inset-right:0px;--inset-bottom:0px;--inset-left:0px;
+  --app-bg:var(--color-background-primary,var(--c-surface));--app-text:var(--color-text-primary,var(--c-text));
+  --app-text-2:var(--color-text-secondary,var(--c-text-2));--app-line:var(--color-border-primary,var(--c-line));
+  --app-font:var(--font-sans,var(--sans));--app-r:var(--border-radius-md,var(--r-md))}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+html,body{margin:0;background:transparent}
+body{font:var(--fs-md)/var(--lh-body) var(--app-font);color:var(--app-text);-webkit-text-size-adjust:100%}
+main{padding:calc(var(--sp-3) + var(--inset-top)) calc(var(--sp-4) + var(--inset-right)) calc(var(--sp-3) + var(--inset-bottom)) calc(var(--sp-4) + var(--inset-left));min-width:288px;box-sizing:border-box}
