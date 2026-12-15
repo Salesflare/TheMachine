@@ -170,9 +170,9 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never an
-    Intercom reply found there without its files: that one arrived."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and job['error'] != next_actions.IntercomTransport.WITHOUT_FILES
+    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
+    with a receipt (an Intercom reply found there without its files): that one arrived."""
+    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and not job['message_id']
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
@@ -187,6 +187,8 @@ def send_lock(db, suggestion_id, revision, kind):
                 return f'Sent at {at}. This draft already went out.'
             if job['status'] == 'sending':
                 return 'Sending… This draft is going out now.'
+            if job['status'] == 'uncertain' and job['message_id']:
+                return job['error']  # it arrived, and what is off about it
             if job['status'] == 'uncertain' and not send_retry_ok(job, kind):
                 at = locale_prefs.clock_text((dt.datetime.fromisoformat(job['updated_at']) + SEND_RETRY_AFTER).astimezone(local_tz()))
                 return f'I’m still checking whether the last attempt went out, so I won’t send it twice. If it isn’t there by {at}, you can try again.'

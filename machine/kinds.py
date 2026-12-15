@@ -139,7 +139,8 @@ KINDS = {
 # - send_later: it can wait for its time (machine/store/send_later.py): its conversation can be read right before it goes.
 #   Not LinkedIn and X, where that read is the shared browser at that very minute, nor a reply in a doc's comments
 # - files: how many files one reply carries (the reply window's paperclip and camera, message_reply_send): WhatsApp one,
-#   its words the caption; an email or an Intercom reply up to five. 0 where the send path carries text only: Slack
+#   its words the caption; an email or an Intercom reply up to five (the reply window's own cap, as its tray shows
+#   them; a prepared draft takes ten). 0 where the send path carries text only: Slack
 #   (its sign-in has no files:write), Telegram and Signal (their mirrors' outboxes send text), Teams (a file needs a OneDrive upload),
 #   LinkedIn and X (typed in the browser), a doc's comments
 SENDS = {

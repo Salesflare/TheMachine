@@ -13,6 +13,7 @@ from machine.owner_error import OwnerError
 import follow_ups
 import machine.cards as machine_cards
 import machine.main as machine_main
+from machine.store import decisions
 import next_actions as n
 import sources
 import test_intercom_replies as replies
@@ -212,11 +213,20 @@ class Files(replies.Send):
         self.fake.drop = True
         job = self.step()
         self.assertEqual((job['status'], job['error']), ('uncertain', n.IntercomTransport.WITHOUT_FILES))
+        self.assertEqual(job['message_id'], 'intercom:7:p2')  # its receipt: it arrived
         self.due()
         self.assertEqual(self.step()['error'], n.IntercomTransport.WITHOUT_FILES)  # the later check says the same
-        self.due()
-        self.confirm(key='try-again')
-        self.step()
+        for fail in (502, None):  # and a read that fails, or shows nothing, takes none of it back
+            self.fake.fail, self.fake.parts[1:] = fail, [] if fail is None else self.fake.parts[1:]
+            self.due()
+            job = self.step()
+            self.assertEqual((job['status'], job['error'], job['message_id']), ('uncertain', n.IntercomTransport.WITHOUT_FILES, 'intercom:7:p2'))
+            self.due()
+            self.assertFalse(decisions.send_retry_ok(self.job(), 'intercom'))
+            with self.store.connect() as db:
+                self.assertEqual(decisions.send_lock(db, self.sid, job['revision'], 'intercom'), n.IntercomTransport.WITHOUT_FILES)
+            self.confirm(key=f'try-again-{fail}')
+            self.step()
         self.assertEqual(len(self.fake.writes()), 1)
 
     def test_the_owners_later_try_first_looks_for_the_attempt_that_stayed_unclear(self):
@@ -226,9 +236,24 @@ class Files(replies.Send):
         self.fake.lost = False
         self.due()  # nobody could check it meanwhile (Intercom out of reach), and the owner tries again
         self.confirm(key='try-again')
+        job = self.step()  # found: its receipt, and no way to send it again
+        self.assertEqual((job['status'], job['error'], job['message_id']), ('uncertain', n.IntercomTransport.THERE, 'intercom:7:p2'))
+        self.assertFalse(decisions.send_retry_ok({**job, 'updated_at': '2000-01-01T00:00:00+00:00'}, 'intercom'))
+        self.confirm(key='third')
+        self.assertEqual(self.step()['status'], 'sent')  # settled as any send found afterwards
+        self.assertEqual(len(self.fake.writes()), 1)
+
+    def test_a_later_try_that_finds_the_reply_without_its_file_says_so_and_stops(self):
+        self.approved()
+        self.fake.lost = self.fake.drop = True
+        self.step()
+        self.fake.lost = False
+        self.due()
+        self.confirm(key='try-again')
         for key in ('third', 'fourth'):
             job = self.step()
-            self.assertEqual((job['status'], job['error']), ('blocked', 'This reply is already in the Intercom conversation, so I didn’t send it again.'))
+            self.assertEqual((job['status'], job['error'], job['message_id']), ('uncertain', n.IntercomTransport.WITHOUT_FILES, 'intercom:7:p2'))
+            self.due()
             self.confirm(key=key)
         self.assertEqual(len(self.fake.writes()), 1)
 
@@ -268,10 +293,39 @@ class Files(replies.Send):
         self.assertEqual((alone(text), alone(files)), (True, False))
 
     def test_the_email_refusal_says_files_go_there_too(self):
-        action = {'kind': 'email', 'to': ['casey@example.org'], 'cc': []}
+        action = {'kind': 'email', 'to': ['casey@example.org'], 'cc': [], 'bcc': []}
         talks = {'7': {'account_id': 'intercom', 'contact': 'casey@example.org'}}
         with self.assertRaisesRegex(ValueError, r'attachments:\[<paths>\].*calling the reply an email is not that'):
             n.intercom_channel({}, action, {'accounts': self.accounts}, talks)
+
+
+class EmailInstead(unittest.TestCase):
+    """An email never reaches the customer of an Intercom conversation this Machine can reply in, by any field or pick."""
+    MAIL = {'id': 'mail', 'service': 'gmail', 'transport': 'gog', 'email': 'alex@example.com', 'boundary': 'work:Example Support'}
+    TALKS = {'7': {'account_id': 'intercom', 'contact': 'casey@example.org'}}
+
+    def email(self, offered=(), account=replies.ACCOUNT, **fields):
+        config = {'accounts': [dict(account), dict(self.MAIL)]}
+        value = {'kind': 'email', 'account_id': 'mail', 'subject': 'Export question', 'body': 'Here it is.', 'label': 'Send', **fields}
+        return n.validate(value, config, ['mail', 'intercom'], list(offered), intercom_conversations=self.TALKS)
+
+    def test_to_cc_bcc_and_the_picks_at_send_all_count(self):
+        for fields in ({'to': ['casey@example.org']}, {'to': ['sam@example.com'], 'cc': ['casey@example.org']},
+                       {'to': ['sam@example.com'], 'bcc': ['casey@example.org']}, {'to': ['sam@example.com'], 'bcc': ['Casey@Example.org']}):
+            with self.assertRaisesRegex(ValueError, 'conversation is in Intercom: reply there', msg=fields):
+                self.email(**fields)
+            self.assertEqual(self.email(**fields, by_email=True)['kind'], 'email')
+        # nobody verified: the owner picks at Send, and the customer is not among the choices
+        self.assertEqual(self.email(['casey@example.org', 'sam@example.com'])['to_options'], ['sam@example.com'])
+        with self.assertRaisesRegex(ValueError, 'conversation is in Intercom: reply there'):
+            self.email(['casey@example.org'])
+        self.assertEqual(self.email(['casey@example.org', 'sam@example.com'], by_email=True)['to_options'], ['casey@example.org', 'sam@example.com'])
+
+    def test_where_intercom_only_reads_a_pick_at_send_still_says_why(self):
+        reads = {k: v for k, v in replies.ACCOUNT.items() if not k.startswith('reply_')}
+        for fields, offered in (({'to': ['sam@example.com'], 'bcc': ['casey@example.org']}, ()), ({}, ['casey@example.org'])):
+            action = self.email(offered, reads, **fields)
+            self.assertEqual((action['intercom_fallback'], action['label']), ('off', 'Send by email'))
 
 
 if __name__ == '__main__':

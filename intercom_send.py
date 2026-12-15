@@ -19,16 +19,26 @@ def check_types(files):
         raise OwnerError(i18n.t('Intercom doesn’t take files like {}. Use another file type.', blocked))
 
 
+class AlreadyThere(OwnerError):
+    """The reply the owner tries again is in the conversation from the earlier attempt: found (its id) is its receipt."""
+
+    def __init__(self, text, found):
+        super().__init__(text)
+        self.found = found
+
+
 class IntercomTransport:
     """Posts one owner-approved reply into an Intercom conversation from the task's own messages, as the owner's own
     Intercom admin, with their reply token, through the connector's one allowed write (connectors/intercom.py Replier).
     Checks read-only first. Intercom has no idempotency key, so an unclear outcome is looked for in the conversation
     afterwards and never resent. Its files go with the text in that one request, or nothing goes."""
 
-    # The reply went out and Intercom shows it without (all) its files: said, and never sent again (send_retry_ok)
+    # The reply went out and Intercom shows it without (all) its files: said with its receipt, so never sent again
+    # (find's 'found', kept as the job's message_id: send_retry_ok)
     WITHOUT_FILES = 'Your reply is in Intercom, but I don’t see every attachment there. Check the conversation; I won’t send it again.'
     FILE_WAIT = 360  # a reply with files: connecting, sending and the answer, each at most connectors/intercom.py FILE_TIMEOUT
     CHANGED = 'An attachment changed after you reviewed it. Nothing was sent.'
+    THERE = 'This reply is already in the Intercom conversation, so I didn’t send it again.'
 
     REFUSED = {'intercom_replies_shared': 'A token shared through your Fleet only reads. Sign in with Intercom yourself to reply. Nothing was sent.',
                'intercom_replies_off': 'Replies need your own Sign in with Intercom. Nothing was sent.',
@@ -77,8 +87,10 @@ class IntercomTransport:
             raise ValueError(self.REFUSED.get(error.category, 'I couldn’t reach Intercom. Nothing was sent; tap Send again.')) from None
         # The owner tries again after an attempt that stayed unconfirmed (confirm_action keeps its proof): if that one did
         # arrive, this would be the second.
-        if self.dispatched(action) and self.matches(replier, action, detail, self.dispatched(action)):
-            raise OwnerError('This reply is already in the Intercom conversation, so I didn’t send it again.')
+        earlier = self.matches(replier, action, detail, self.dispatched(action)) if self.dispatched(action) else []
+        if earlier:
+            short = earlier[0][1] < len(action.get('attachments') or ())
+            raise AlreadyThere(self.WITHOUT_FILES if short else self.THERE, self.receipt(action, earlier[0][0]))
         action['proof'] = {'intercom_before_ids': [found[0] for found in replier.mine(detail)]}
 
     @staticmethod
@@ -99,8 +111,12 @@ class IntercomTransport:
         if len(found) != 1:
             return {}
         if found[0][1] < len(action.get('attachments') or ()):
-            return {'unclear': self.WITHOUT_FILES}
-        return {'message_id': f"intercom:{action['conversation_id']}:{found[0][0]}"}
+            return {'unclear': self.WITHOUT_FILES, 'found': self.receipt(action, found[0][0])}
+        return {'message_id': self.receipt(action, found[0][0])}
+
+    @staticmethod
+    def receipt(action, part):
+        return f"intercom:{action['conversation_id']}:{part}"
 
     def send(self, action, job):
         replier = self.replier(action)

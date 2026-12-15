@@ -223,13 +223,23 @@ INTERCOM_FALLBACK = {'shared': 'Intercom is shared with you to read only, so thi
                      'missing': 'Intercom isn’t connected on this Machine, so this goes by email.'}
 
 
+def intercom_customers(value, config, conversations):
+    """The customers of the task's Intercom conversations this Machine can reply to there: never offered as an email's
+    recipient to pick at Send, unless the owner asked for email (by_email)."""
+    if value.get('delegate') or value.get('by_email') is True:
+        return set()
+    return {c['contact'] for c in (conversations or {}).values() if c.get('contact') and any(
+        a['id'] == c.get('account_id') and a.get('service') == 'intercom' and intercom_replies_on(a) for a in config['accounts'])}
+
+
 def intercom_channel(value, result, config, conversations):
     """An email to the customer of the task's Intercom conversation: the reply belongs in that conversation. When this
     Machine can reply there, the email is refused (unless the owner asked for email: by_email); when it can't, the email
-    goes ahead marked with why (INTERCOM_FALLBACK), so the card says so. None when the email isn't to that customer."""
+    goes ahead marked with why (INTERCOM_FALLBACK), so the card says so. None when the email isn't to that customer.
+    Every way they could get it counts: To, Cc, Bcc and the addresses offered to pick at Send (to_options)."""
     if value.get('delegate') or not conversations:
         return None
-    to = {a.lower() for a in result['to'] + result['cc']}
+    to = {a.lower() for a in result['to'] + result['cc'] + result['bcc'] + result.get('to_options', [])}
     mine = [(cid, c) for cid, c in conversations.items() if c.get('contact') and c['contact'] in to]
     if not mine:
         return None
@@ -716,18 +726,23 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
                     for a in addresses):
                 raise OwnerError('Recipients must be explicit email addresses')
             result[field] = addresses
+        if not result['to']:
+            # No verified recipient: the owner picks from the thread's own addresses, which the
+            # service supplies. The model cannot add options. Never the customer of an Intercom conversation it can
+            # reply in: that reply belongs there (intercom_channel says so when they were the only one to offer).
+            there = intercom_customers(value, config, intercom_conversations)
+            offered = [a for a in (recipient_options or []) if a not in result['cc'] + result['bcc']]
+            options = [a for a in offered if a.lower() not in there][:6]
+            if not options and len(offered):
+                intercom_channel(value, {**result, 'to_options': offered}, config, intercom_conversations)
+            if not options:
+                raise OwnerError('An email needs a recipient, and the task’s emails have no address to offer instead')
+            result['to_options'] = options
         fallback = intercom_channel(value, result, config, intercom_conversations)
         if fallback:
             result['intercom_fallback'] = fallback
             if 'email' not in result.get('label', '').lower():
                 result['label'] = 'Send by email'  # never a plain Send reply: it doesn't go in the Intercom conversation
-        if not result['to']:
-            # No verified recipient: the owner picks from the thread's own addresses, which the
-            # service supplies. The model cannot add options.
-            options = [a for a in (recipient_options or []) if a not in result['cc'] + result['bcc']][:6]
-            if not options:
-                raise OwnerError('An email needs a recipient, and the task’s emails have no address to offer instead')
-            result['to_options'] = options
         for field, limit in [('subject', 250), ('body', 12000)]:
             text = value.get(field)
             if not isinstance(text, str) or (not text.strip() and not (field == 'body' and text == '' and mail_quotes.forwarding(value))) or len(text) > limit or '\x00' in text:
