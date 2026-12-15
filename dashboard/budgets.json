@@ -121,6 +121,8 @@
     "sendlater": 1500,
     "redo": 1250,
     "settings": 44000,
+    "setupfirst": 1200,
+    "setupqr": 900,
     "skillwhen": 1500,
     "signin": 5100,
     "signinchrome": 460,

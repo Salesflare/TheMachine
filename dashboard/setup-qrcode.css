@@ -1,0 +1,9 @@
+/*@lazy*/
+/* The phone row's QR code and store links (setup-qr.js) */
+.setup-qr{display:grid;gap:8px;flex:1 1 100%;padding:8px 0 6px 30px;color:var(--muted)}
+.setup-qr small{font-size:var(--head-meta)}
+.setup-codes{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.setup-code{display:grid;justify-items:center;gap:8px}
+.setup-badges{display:grid;gap:8px}
+.setup-qr .connect-qr{width:104px;margin:0;padding:6px;border:1px solid var(--border);border-radius:8px}
+@media(max-width:560px){.setup-qr{padding-left:0}}
