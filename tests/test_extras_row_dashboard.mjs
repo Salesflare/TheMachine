@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fi
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;posts.push(JSON.parse(s||'{}'));return send('application/json','{}')}
  if(path==='/api/status')return send('application/json',JSON.stringify(status));
  if(ASSET[path])return send(path.endsWith('png')?'image/png':'font/woff2',await readFile(new URL(ASSET[path],ROOT)));
- if(/^\/i18n\/[\w-]+\.json$/.test(path))return send('application/json',await readFile(new URL(path.slice(1),ROOT)));
+ const lang=path.match(/^\/i18n\/([\w-]+)\.json$/)?.[1];if(lang)return send('application/json',await readFile(new URL(`../i18n/${lang}.json`,import.meta.url)));
  if(/^\/brand\/[\w.-]+$/.test(path))try{return send(path.endsWith('webp')?'image/webp':'image/png',await readFile(new URL(path.slice(1),ROOT)))}catch{}
  send('application/json','{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
