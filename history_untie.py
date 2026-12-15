@@ -2,7 +2,7 @@
 
 history_notes.py keeps a note from the owner's own messages with whoever heard it, unless the owner told it to their
 own colleagues only. That is right for a client's terms ("for you the rate stays at 90 an hour"), but before a pass
-asked whether a note is about them (EXTRACT's with_them), what was only about the owner's own world (their product,
+asked whether a note is about them (EXTRACT's is_about), what was only about the owner's own world (their product,
 tools, habits, home, family) was kept the same way: it showed under Known about on that person's page, worded "You ...".
 A pass now keeps such a note as the owner's own. This pass does the same, once, for the notes kept before:
 
@@ -14,7 +14,9 @@ A pass now keeps such a note as the owner's own. This pass does the same, once, 
   not the JSON asked is a failed try (TRIES at most);
 - all or nothing: the notes the turns read as the owner's own become the owner's, together: off that page (the link's
   removed_at) and in their area like any fact about them (scope 'area'), in Learning, Facts, with one entry under
-  Learning, Changes that puts them back (learning_loop.undo). Words, area and source stay as they were.
+  Learning, Changes that puts them back (learning_loop.undo). The area is the most private of the note's own and its
+  person's (private_side); a note whose privacy isn't known (a company, a person of no known side) stays where it is.
+  Undo puts back only notes still as it left them: one the owner edited since stays. Words and source stay as they were.
 
 Some 100 notes make 4 turns of about 3,000 tokens in and 300 out each, once."""
 from __future__ import annotations
@@ -22,6 +24,8 @@ from __future__ import annotations
 import json
 import re
 
+import fact_links
+import history_notes
 import learning_loop
 from machine.store.facts import history_back, history_to_owner
 
@@ -59,7 +63,7 @@ def _tries(db):
 def kept_with(db):
     """The notes to read: current, from history, kept with one record by the pass itself and never touched since."""
     return db.execute(
-        "SELECT f.id,f.text,f.quote,a.node_id,n.name FROM facts f JOIN fact_about a ON a.fact_id=f.id AND a.by='history' AND a.removed_at IS NULL "
+        "SELECT f.id,f.text,f.quote,f.side,a.node_id,n.name FROM facts f JOIN fact_about a ON a.fact_id=f.id AND a.by='history' AND a.removed_at IS NULL "
         "LEFT JOIN graph_nodes n ON n.id=a.node_id WHERE f.removed_at IS NULL AND f.source LIKE 'history:%' AND f.scope='with:'||a.node_id "
         "AND f.kept_at IS NULL AND NOT EXISTS (SELECT 1 FROM fact_about o WHERE o.fact_id=f.id AND (o.by<>'history' OR o.removed_at IS NOT NULL)) "
         "ORDER BY f.id DESC LIMIT ?", (MAX_NOTES,)).fetchall()
@@ -90,6 +94,12 @@ def parse(reply, ids):
     return [i for i in ids if str(picks.get(str(i)) or '').strip().casefold() == 'owner']
 
 
+def read(reply, batch):
+    """What one batch's reply read as the owner's own (parse), None when it is missing or not the JSON asked: the
+    runner stops there, before paying for the batches after it."""
+    return parse(reply, batch['ids']) if reply else None
+
+
 def conclude(db, state, replies):
     """Make what the turns read as the owner's own theirs, all together, or count a failed try. A note changed since
     the read stays as it is now. {'moved': n} or {'error': ...}."""
@@ -97,20 +107,32 @@ def conclude(db, state, replies):
     ids = []
     for n, batch in enumerate(state['batches']):
         reply = replies[n] if n < len(replies) else None
-        found = parse(reply, batch['ids']) if reply else None
+        found = read(reply, batch)
         if found is None:
             learning_loop.state_set(db, DONE + '_tries', str(_tries(db) + 1))
             return {'error': 'no_answer' if not reply else 'bad_answer'}
         ids += found
-    still = {r['id']: r['node_id'] for r in kept_with(db)}
-    pairs = [[i, still[i]] for i in ids if i in still]
-    if pairs:
-        history_to_owner(db, pairs, learning_loop.now())
-        learning_loop.record(db, DONE, 'aside', json.dumps(pairs), None, str(len(pairs)), '')
-    learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'moved': len(pairs), 'asked': state['asked']}))
-    return {'moved': len(pairs)}
+    still = {r['id']: r for r in kept_with(db)}
+    who = fact_links.records(db, {r['node_id'] for r in still.values()})
+    moves = []
+    for i in ids:
+        row = still.get(i)
+        side = private_side(row, who.get(row['node_id'])) if row else None
+        if side:  # privacy not established: it stays where it is
+            moves.append([i, row['node_id'], row['text'], row['side'], side])
+    if moves:
+        history_to_owner(db, moves, learning_loop.now())
+        learning_loop.record(db, DONE, 'aside', json.dumps(moves), None, str(len(moves)), '')
+    learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'moved': len(moves), 'asked': state['asked']}))
+    return {'moved': len(moves)}
 
 
-def undo(db, pairs):
-    """Learning, Changes, Undo: the notes it moved that are still the owner's go back on the page they were on."""
-    history_back(db, pairs)
+def private_side(row, record):
+    """The area a note keeps as the owner's own (history_notes.private_side); None leaves it where it is."""
+    return history_notes.private_side(row['side'], record)
+
+
+def undo(db, moves):
+    """Learning, Changes, Undo: the notes it moved that are still as it left them go back on the page they were on; one
+    the owner edited since stays as it is now."""
+    history_back(db, moves)

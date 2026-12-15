@@ -430,17 +430,21 @@ def link_named_all(db, config=None):
     return out
 
 
-def history_to_owner(db, pairs, at):
+def history_to_owner(db, moves, at):
     """Notes from history kept with one record that are only about the owner become the owner's own (history_untie.py):
-    off that page (the pass's own link ends) and in their area (scope 'area'). pairs: [fact id, record id]."""
-    db.executemany("UPDATE fact_about SET removed_at=? WHERE fact_id=? AND node_id=? AND by='history'", [(at, int(f), str(n)) for f, n in pairs])
-    db.executemany("UPDATE facts SET scope='area' WHERE id=?", [(int(f),) for f, _ in pairs])
+    off that page (the pass's own link ends), in their area (scope 'area') and as private as it was there (side, set by
+    the caller). moves: [fact id, record id, its text, side before, side after]."""
+    for fact_id, node, _, _, side in moves:
+        db.execute("UPDATE fact_about SET removed_at=? WHERE fact_id=? AND node_id=? AND by='history'", (at, int(fact_id), str(node)))
+        db.execute("UPDATE facts SET scope='area',side=? WHERE id=?", (side, int(fact_id)))
 
 
-def history_back(db, pairs):
-    """Undo of history_to_owner: each note still the owner's own goes back on the page it was on."""
-    for fact_id, node in pairs:
-        if db.execute("UPDATE facts SET scope=? WHERE id=? AND scope='area' AND removed_at IS NULL", ('with:' + str(node), int(fact_id))).rowcount:
+def history_back(db, moves):
+    """Undo of history_to_owner: each note still exactly as it left it (current, its words, area and side, not kept by
+    the owner since) goes back on the page it was on. One the owner edited or moved since stays as it is now."""
+    for fact_id, node, text, before, side in moves:
+        if db.execute("UPDATE facts SET scope=?,side=? WHERE id=? AND scope='area' AND removed_at IS NULL AND kept_at IS NULL AND text=? AND side IS ?",
+                      ('with:' + str(node), before, int(fact_id), text, side)).rowcount:
             db.execute("UPDATE fact_about SET removed_at=NULL WHERE fact_id=? AND node_id=? AND by='history'", (int(fact_id), str(node)))
 
 
@@ -1173,12 +1177,13 @@ class FactsStore:
         ai = [cls.fact_line(f, ids) for f in facts if ai_fact_by(f)]
         return '\n'.join(own + ([AI_FACTS_HEAD, '<<<', *ai, '>>>'] if ai else []))
 
-    def facts_text(self, limit=3000, kind='fact', ids=False):
+    def facts_text(self, limit=3000, kind='fact', ids=False, only=None):
         """Everything learned for a review, up to limit characters: the ones used or said most lately first, so a long
         list leaves out the stalest, not the newest (a review that never saw a new fact saved it again); one marked
         outdated (fact_outdated) last. ids: each line
-        starts with its id ("[12] "), for the review to end one a newer message overturned."""
-        facts = [f for f in self.facts() if f['kind'] == kind]
+        starts with its id ("[12] "), for the review to end one a newer message overturned. only: the fact ids it may
+        hold (a review's area, review_facts.ReviewFacts.in_area), None for all."""
+        facts = [f for f in self.facts() if f['kind'] == kind and (only is None or f['id'] in only)]
         if memory_use.collecting():  # the use log says which records each is about
             with self.connect() as db:
                 with_about(db, facts)

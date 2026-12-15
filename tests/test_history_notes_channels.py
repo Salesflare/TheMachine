@@ -111,7 +111,7 @@ class Channels(unittest.TestCase):
                 for it in items:
                     found = re.search(r'H(\w+) \|[^\n]*\n<<<[^\n]*' + re.escape(it['quote'][:20]), prompt)
                     if found:
-                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': 'everyone', 'because': it['quote'], 'with_them': 'yes', **it})
+                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': 'everyone', 'because': it['quote'], 'is_about': 'them', **it})
                 return json.dumps({'items': out})
             return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
@@ -634,19 +634,20 @@ class Channels(unittest.TestCase):
         """A one-to-one chat on every channel: the owner's words about their own product or home are not the other
         person's: they are the owner's own (once), and only what the model reads as about them is kept on their page."""
         cases = [('wa', 'whatsapp.message'), ('tg', 'telegram.message'), ('sig', 'signal.message'), ('li', 'linkedin.message'), ('x', 'x.dm')]
+        with self.store.connect() as db:  # a Work contact: what moves keeps Work
+            db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({'side': 'work'}), WALTER))
         for n, (account, kind) in enumerate(cases):
             self.chat(account, kind, 30 - n, f'Our product {n} is open source, and I back up my notes to a private repository every night.')
             self.chat(account, kind, 20 - n, f'For you the rate stays at {90 + n} an hour, as agreed when we started.')
         for n, (account, _) in enumerate(cases):
             found = self.learn(account, self.model([
-                {'kind': 'fact', 'text': f'Your product {n} is open source.', 'quote': f'Our product {n} is open source', 'with_them': 'no'},
+                {'kind': 'fact', 'text': f'Your product {n} is open source.', 'quote': f'Our product {n} is open source', 'is_about': 'owner'},
                 {'kind': 'preference', 'text': 'You back up your notes to a private repository every night.',
-                 'quote': 'I back up my notes to a private repository every night', 'with_them': None},
+                 'quote': 'I back up my notes to a private repository every night', 'is_about': 'Owner '},
                 {'kind': 'fact', 'text': f'Walter Client has a rate of {90 + n} an hour.', 'quote': f'the rate stays at {90 + n} an hour'}]))
             self.assertEqual(found['dropped'].get('duplicate'), 1 if n else None, account)  # the owner's own, kept once
         scopes = {f['text']: f['scope'] for f in self.facts()}
         self.assertEqual({t for t, s in scopes.items() if s == 'with:' + WALTER}, {f'Walter Client has a rate of {90 + n} an hour.' for n in range(len(cases))})
-        # an answer that doesn't say (the backup) is not about them either: the owner's own, in its area
         self.assertEqual({t for t, s in scopes.items() if s == 'area'},
                          {f'Your product {n} is open source.' for n in range(len(cases))} | {'You back up your notes to a private repository every night.'})
         with self.store.connect() as db:  # never on Walter's page
@@ -654,11 +655,16 @@ class Channels(unittest.TestCase):
         self.assertEqual(on_page, {f'Walter Client has a rate of {90 + n} an hour.' for n in range(len(cases))})
 
     def test_the_extract_prompt_asks_whether_a_note_is_about_them_and_to_say_it_about_them(self):
-        self.assertIn('"with_them"', history_notes.EXTRACT)
+        self.assertIn('"is_about"', history_notes.EXTRACT)
         self.assertIn("only about the owner's own world", history_notes.EXTRACT)
         self.assertIn('Walter Client pays 50 euros an hour', history_notes.EXTRACT)
-        self.assertTrue(history_notes.theirs({'with_them': 'Yes'}) and history_notes.theirs({'with_them': True}))
-        self.assertFalse(any(history_notes.theirs({'with_them': v}) for v in ('no', '', None, 'maybe')) or history_notes.theirs({}))
+        self.assertTrue(history_notes.owners({'is_about': 'owner'}) and history_notes.owners({'is_about': ' Owner'}))
+        # only the fixed value moves a note off their page: missing, unsure, a yes or no in any language never does
+        self.assertFalse(any(history_notes.owners({'is_about': v}) for v in ('them', 'unsure', '', None, 'no', 'oui', True, False)) or history_notes.owners({}))
+        self.assertEqual([history_notes.private_side(own, rec) for own, rec in [
+            ('work', {'kind': 'person', 'side': 'personal'}), ('personal', {'kind': 'person', 'side': 'work'}), ('work', {'kind': 'person', 'side': 'work'}),
+            ('work', {'kind': 'person'}), ('work', {'kind': 'org', 'side': 'work'}), (None, {'kind': 'person', 'side': 'work'}), ('personal', None)]],
+            ['personal', 'personal', 'work', None, None, None, 'personal'])
 
     def test_a_personal_chat_note_stays_out_of_what_goes_to_the_team(self):
         self.chat('wa', 'whatsapp.message', 10, 'I keep Wednesday evenings free for choir practice, every single week.')

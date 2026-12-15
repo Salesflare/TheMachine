@@ -74,7 +74,7 @@ class HistoryNotes(unittest.TestCase):
                 for it in items:
                     found = re.search(r'H(\d+) \|[^\n]*\n<<<[^\n]*' + re.escape(it['quote'][:20]), prompt)
                     if found:
-                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], 'with_them': 'yes', **it})
+                        out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], 'is_about': 'them', **it})
                 return json.dumps({'items': out})
             return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
@@ -247,20 +247,43 @@ class HistoryNotes(unittest.TestCase):
 
     def test_what_the_owner_tells_an_outsider_about_themselves_is_never_on_that_persons_page(self):
         """Mail to someone outside: the owner's pitch about their own product or a line about their family is not the
-        recipient's: it is the owner's own, in its area; their price is theirs."""
+        recipient's: it is the owner's own, in its area; their price is theirs, also when the answer leaves the filing
+        out or says it in words other than the fixed value (never general then)."""
+        self.side(WALTER, 'work')
         self.mail(100, 'Hi Walter, our app has a desktop version for every platform, and my daughter loves counting games.',
                   to='Walter Client <walter@client.example>')
-        self.mail(90, 'Walter, for you the yearly plan stays at 300 euros, as agreed.', to='Walter Client <walter@client.example>')
+        self.mail(90, 'Walter, for you the yearly plan stays at 300 euros, as agreed, and the setup fee is waived.', to='Walter Client <walter@client.example>')
         self.learn(self.model([
-            {'kind': 'fact', 'text': 'Your app has a desktop version for every platform.', 'quote': 'our app has a desktop version for every platform', 'with_them': 'no'},
-            {'kind': 'fact', 'text': 'Your daughter loves counting games.', 'quote': 'my daughter loves counting games', 'with_them': 'no', 'area': 'personal'},
-            {'kind': 'fact', 'text': 'Walter Client pays 300 euros for the yearly plan.', 'quote': 'for you the yearly plan stays at 300 euros', 'holds_for': 'Walter Client'}]))
+            {'kind': 'fact', 'text': 'Your app has a desktop version for every platform.', 'quote': 'our app has a desktop version for every platform', 'is_about': 'owner'},
+            {'kind': 'fact', 'text': 'Your daughter loves counting games.', 'quote': 'my daughter loves counting games', 'is_about': 'owner', 'area': 'personal'},
+            {'kind': 'fact', 'text': 'Walter Client pays 300 euros for the yearly plan.', 'quote': 'for you the yearly plan stays at 300 euros', 'holds_for': 'Walter Client', 'is_about': None},
+            {'kind': 'fact', 'text': 'Walter Client pays no setup fee.', 'quote': 'the setup fee is waived', 'holds_for': 'Walter Client', 'is_about': 'oui'}]))
         self.assertEqual(sorted((f['text'], f['scope'], f['side']) for f in self.facts()),
                          [('Walter Client pays 300 euros for the yearly plan.', 'with:' + WALTER, 'work'),
+                          ('Walter Client pays no setup fee.', 'with:' + WALTER, 'work'),
                           ('Your app has a desktop version for every platform.', 'area', 'work'),
                           ('Your daughter loves counting games.', 'area', 'personal')])
         with self.store.connect() as db:
-            self.assertEqual([r[0] for r in db.execute("SELECT node_id FROM fact_about WHERE by='history'")], [WALTER])
+            self.assertEqual([r[0] for r in db.execute("SELECT node_id FROM fact_about WHERE by='history'")], [WALTER, WALTER])
+
+    def test_the_owners_own_note_told_to_someone_is_as_private_as_they_are_and_stays_with_them_when_unknown(self):
+        """A work-marked note about the owner told to a Personal person becomes the owner's own Personal fact; told to
+        someone whose side isn't known it stays where it was, never general."""
+        note = [{'kind': 'fact', 'text': 'Your shop opens at nine.', 'quote': 'our shop opens at nine', 'is_about': 'owner'}]
+        self.mail(100, 'Walter, our shop opens at nine, see you there.', to='Walter Client <walter@client.example>')
+        self.learn(self.model(note))
+        self.assertEqual([(f['scope'], f['side']) for f in self.facts()], [('with:' + WALTER, 'work')])  # side not known
+        with self.store.connect() as db:
+            db.execute('DELETE FROM fact_about')
+            db.execute('DELETE FROM facts')
+        self.side(WALTER, 'personal')
+        self.mail(90, 'Walter, our shop opens at nine on Saturdays too.', to='Walter Client <walter@client.example>')
+        self.learn(self.model([{**note[0], 'quote': 'our shop opens at nine on Saturdays'}]))
+        self.assertIn(('area', 'personal'), [(f['scope'], f['side']) for f in self.facts()])
+
+    def side(self, node, side):
+        with self.store.connect() as db:
+            db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({'side': side}), node))
 
     def test_a_short_english_quote_gets_the_full_check_and_a_long_foreign_one_its_numbers(self):
         self.assertFalse(history_notes.supported(

@@ -683,8 +683,8 @@ class WorkersApp:
                         self.config, batch['prompt'], '/'.join(model) if model else None, timeout=pass_.TIMEOUT))
                 except help_chat.Unavailable:
                     replies.append(None)
-                if replies[-1] is None:
-                    break
+                if pass_.read(replies[-1], batch) is None:
+                    break  # a missing or malformed answer ends the try here: conclude counts it, the rest aren't paid for
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 found = pass_.conclude(db, state, replies)
