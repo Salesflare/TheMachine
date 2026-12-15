@@ -412,6 +412,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
+  `machine/web/local_caller.py` (which account's program a connection came from, so Serve's login counts from Serve),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
   what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`
