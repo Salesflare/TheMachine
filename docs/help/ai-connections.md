@@ -4,7 +4,7 @@ area: connections
 summary: Let Claude, ChatGPT, Cursor, Codex or GBrain read your to-dos and Graph, and with Read & edit add, snooze or mark to-dos done and make changes you can undo.
 covers: ai-connections, settings:apps
 code: ai_access.py, ai_app.py, pairing.py, ai_reach.py, machine/app/obsidian.py
-keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth
+keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
 ---
 ## What another AI can do
@@ -74,6 +74,18 @@ AIs on a device in your private network (Tailscale), like Claude Code or Cursor,
 Your Machine shows which AI is asking. If it can't tell, it shows where the request came from: connect only if you just started this yourself.
 
 Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year**. Press **Connect**, or **Cancel** to send it back with nothing.
+
+## Switch or add an AI
+
+Your AI can change. Your Machine stays. Use several AIs at once, or move to another one: connect it as above, and it works with the same Machine.
+
+Your to-dos, promises, Graph, routines, sources and everything in **Learning** stay on your Machine. A fact you save from one AI is there for the next. A rule counts for all of them once you approve it.
+
+For each AI you pick the access, what it can see, **Messages** and how long again. A new AI never takes these over from another one. Its first brief looks back 7 days.
+
+Your chats in Claude or ChatGPT stay in that app. They don't move along.
+
+The AI you chat with and the AI your Machine runs on are two separate things. Background work runs on the model under **Settings**, **Model**, so it goes on when you remove an AI under **Settings**, **Apps**. If you cancel the plan that model uses, background work pauses until you sign in to another one. See [Model](model.md).
 
 ## Official app or private address
 
