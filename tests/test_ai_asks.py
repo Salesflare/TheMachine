@@ -218,9 +218,21 @@ class Asks(AskBase):
             self.addCleanup(raw.close)
             self.assertEqual(raw.execute('SELECT typeof(asked_for),instr(asked_for,?) FROM ai_asks', (b'whatsapp',)).fetchall(), [('blob', 0)])
 
-    def test_no_tool_makes_one(self):
+    def test_only_these_tools_make_an_ask_and_only_with_the_flag(self):
+        self.assertEqual(ai_access.ASKS, ('connect_source', 'decline_suggestion'))
+        flagged = (*ai_access.ASKS, 'propose_routine', 'propose_setting')
+        self.assertEqual({ai_access.FLAGGED[t] for t in flagged}, {'ai_setup'})
         named = [t for t in ai_access.TOOLS if 'ask' in t or t.startswith(('connect', 'propose'))]
-        self.assertEqual(named, ['ask_for_changes'])  # rewrites a draft's words: no ask for a source
+        self.assertCountEqual(named, ['ask_for_changes', 'connect_source', 'propose_routine', 'propose_setting'])
+
+    def test_a_hosted_press_is_noted_and_the_link_still_works(self):
+        ident = self.ask()
+        with self.db() as db:
+            self.assertEqual(ai_asks.went_on(db, self.connection()['id'], 'connect', self.at - dt.timedelta(minutes=1)), [])
+        self.assertEqual(self.act('ai_ask_press', ident), {'done': True})
+        self.assertEqual((self.act('ai_ask', ident)['source'], self.kept()[0]['state']), ('whatsapp', 'open'))
+        with self.db() as db:
+            self.assertEqual(ai_asks.went_on(db, self.connection()['id'], 'connect', self.at - dt.timedelta(minutes=1)), [WHATSAPP])
 
 
 class Starts(AskBase):

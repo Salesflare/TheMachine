@@ -29,13 +29,21 @@ Say "let's go through my to-dos" to take them one by one: the most urgent first,
 
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
-They can also mark a promise done or not needed, move its date, pause or resume a routine, and fix a project's description. Each works like its button in The Machine, at most 20 of each a day. Routines need a connection that sees both Work and Personal. New or changed routines stay in The Machine.
+They can also mark a promise done or not needed, move its date, pause or resume a routine, and fix a project's description. Each works like its button in The Machine, at most 20 of each a day. Routines need a connection that sees both Work and Personal.
 
 Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again, as **Undo** in the app does. Undo on a snooze brings it back, on a rename puts the old title back, and on a move moves it back. Undo on a promise opens it again. Not needed has Undo for 5 minutes, as in the app.
 
 As in the app, Undo doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
 A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
+
+## Help setting up The Machine
+
+This is being tried out and is off unless `ai_setup` is on. An AI with **Read** access can give you a link to connect a source or sign in again. Open the link and use the source's own button. Enter passwords, keys and codes on that page only. When you're done, go back to the chat.
+
+An answer can include one suggestion if your Machine has a reason for it. Say no if you don't want to see it again, or not now if you want it to come back only when there's new evidence.
+
+With **Read & edit**, an AI can propose a routine or a change to a setting such as your work hours or notifications. The link shows what would change; it only takes effect when you press the button. A routine still needs access to both Work and Personal.
 
 ## Cards in Claude and ChatGPT
 

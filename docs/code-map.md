@@ -275,6 +275,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     up to when it was read, or not connected).
   - `machine/app/ai_connections.py`: what a connected AI learns about the owner's sources (`list_connections`): the ones in its
     area with how each is doing, and the ones + Add lists.
+  - `machine/app/ai_connect.py`: `connect_source`: the link for the owner to connect a source or sign one in again, and how it went.
+  - `machine/app/ai_propose.py`: `propose_routine` and `propose_setting`: what the page shows, and the owner's press doing it.
+  - `machine/app/ai_suggest.py`: the one `suggestion` an answer may carry (`offers.py` picks it), and `decline_suggestion`.
   - `machine/app/ai_gaps.py`: the sources an answer to a connected AI may miss something from, with since when (`gaps`).
   - `machine/app/connection_state.py`: how one connection is doing (a code, since when, Connections' own words, what it
     means for an answer), for Search's answers and connected AIs. The dashboard's `connectorHealth` says the same: both

@@ -21,4 +21,5 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
  // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source
  const src=/^(\w+_docs)_/.exec(n)?.[1],docs=src&&connectList?.sources.find(v=>v.hosted_signin===src);
  const x=n==='codex'?connectList?.codex&&codexSource():docs?{...docs,hosted_signin:n}:connectList?.sources.find(v=>v.hosted_signin===n);if(!x||!connectList.manage_url)return;const command=m[2]&&m[2]!=='stopped'?m[2]:'';
- connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'))}
+ connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
+ if(m[2]&&sessionStorage.askFor)lazyRun('asklink',()=>askBack())}  // an AI's link led here: it says when to go back to the chat

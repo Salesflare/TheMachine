@@ -98,11 +98,11 @@ async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAdd
 // Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap). A setup that
 // replaces another of the same view (a second Reconnect) still moves to its own source's category.
 let connectGrid=null;
-// The connected AI's ask link being followed, {id, source} (connections-ask.js): that source's start carries its id, until it
-// started. Any other view ends it.
+// The connected AI's ask link being followed, {id, source, drawn} (connections-ask.js): that source's start carries its id,
+// until it started. drawn: what each new view here does to the line above it.
 let askLink=null;const connectNow=()=>connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||'';
 const askArg=n=>askLink?.id&&askLink.source===n?{ask:askLink.id}:{},askGone=()=>lazyRun('asklink',()=>askOver());
-function connectDraw(box,kind,h,focus){if(askLink&&connectNow()!==askLink.source&&!box.querySelector('.picked')){askLink=null;$('#conn-asked')?.remove()}const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
+function connectDraw(box,kind,h,focus){askLink?.drawn($('#conn-asked'));const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
  if(kind==='grid'){const g=connectGrid;connectGrid=null;if(!g||!was)return;const tile=[...box.querySelectorAll('.connect-source')].find(n=>placeSig(n)===g.sig);
   scrollTo(scrollX,g.y);tile?.focus({preventScroll:true});placeNote();return}
  viewTop(box,focus&&box.querySelector(focus))}
@@ -234,7 +234,7 @@ const gbrainClick=e=>{const t=e.target;if(t.closest('[data-gbrain]')){gbrainOpen
 $('#connect-add').addEventListener('change',e=>{if(e.target.matches('[data-gbrain-consent]')){const b=$('[data-gbrain-on]');if(b)b.disabled=!e.target.checked||!connectGbrain?.saveable;return}
  if(e.target.matches('[data-gbrain-work]'))gbrainDo('gbrain_work',{on:e.target.checked})});
 // `name`, not `source`: the dashboard's requests carry their own `source`. With an account: that one signs in again.
-async function connectStart(name,account,form){try{const r=await connectPost('connect_start',account?{name,account}:{name,...form,...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
+async function connectStart(name,account,form){try{const r=await connectPost('connect_start',{name,...(account?{account}:form),...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
 // + Add, one source: everything it asks at once, as the account's setup page does. Its questions and how to get a key
 // come from the Machine (onboarding.web_form); Work or Personal is two choices, the company prefilled. Connect runs the
 // same steps as before, with these answers; anything they leave open is still asked here, one at a time.
@@ -334,8 +334,8 @@ function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.inclu
  const other=copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
-// An ask link is only checked first, not used up: canceled at the provider, it works again until it expires
-async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
+// An ask link is only checked and noted first, not used up: canceled at the provider, it works again until it expires
+async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask_press',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
  const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
  if(!s.both&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
