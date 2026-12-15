@@ -117,7 +117,7 @@ const humanHM=d=>fmtHM(d);
 const humanTime=v=>{const d=new Date(v);return !v||isNaN(d)?'':humanDay(d)+' '+humanHM(d)};
 const when=e=>{if(e.kind!=='calendar.event')return humanTime(e.occurred_at);if(e.metadata.all_day)return humanDay(new Date(e.metadata.start.date+'T12:00:00'))+' · '+t('All day');const a=new Date(e.occurred_at),b=new Date(e.metadata.end_at);return isNaN(b)?humanTime(e.occurred_at):rangeText(humanTime(e.occurred_at),localDay(a)===localDay(b)?humanHM(b):humanTime(e.metadata.end_at))};
 // Card text: [words](https://...) and bare web addresses become links (a long one shows its domain), only http(s) and
-// mailto; everything else stays escaped text. format also highlights **values**; linkText is for technical text.
+// mailto; everything else stays escaped text. format also highlights **values** and drops `code` marks, as phones do (machine.cards.plain); linkText is for technical text.
 const TEXT_LINK=/\[([^\[\]\n]{1,200})\]\(((?:https?:\/\/|mailto:)[^\s()<>]{1,2000})\)|\bhttps?:\/\/[^\s<>()\[\]"'`]{1,2000}/gi;
 const linkable=u=>{try{return ['https:','http:','mailto:'].includes(new URL(u).protocol)}catch{return false}};
 const shortURL=u=>{if(u.length<=40)return u;try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
@@ -133,7 +133,7 @@ const richText=(v,bold,{br=false,em=false,pieces=null}={})=>{const found=[],mark
  if(br)s=s.replace(/\n/g,()=>mark(RT_BR));
  if(pieces)s=pieces(s,mark);  // more markup over the marked text: card links, result links (todos-cards.js)
  return html`${s.split(/\u0000(\d+)\u0001/).map((x,i)=>i%2?found[x]:x)}`};
-const format=(v,br)=>richText(v,true,{br}),linkText=v=>richText(v,false);
+const format=(v,br)=>richText(String(v??'').replace(/`([^`\n]+)`/g,'$1'),true,{br}),linkText=v=>richText(v,false);
 // Card bodies: a fully bold first line is a small subtitle under the title, blank lines make paragraphs, long bodies fold behind Show more.
 const expandedBodies=new Set(),expandedDetails=new Set();
 // Rows drawn from a list's kept HTML (the Done pages) open again the Details that were open
