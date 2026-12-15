@@ -4,7 +4,7 @@ area: account
 summary: Cancel any time. Export first if you like; your data is deleted {grace_days} days later, backups included.
 covers:
 code: moving.py
-site: Cancel subscription, Keep my subscription, Withdraw from contract here, Wipe everything now, Delete my account
+site: Cancel subscription, Keep my subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
 ---
 ## Cancel
@@ -16,7 +16,7 @@ Changed your mind? **Keep my subscription** takes it back. In the EU you can als
 
 ## Your data after you cancel
 
-It's kept for {grace_days} days so you can export it, then deleted, backups included. To keep using it on your own computer, see [Move to your own computer](moving.md).
+It's kept for {grace_days} days so you can export it, then deleted, backups included. Until then, **Subscribe again** on your account page starts it again. To keep using it on your own computer, see [Move to your own computer](moving.md).
 
 ## Delete everything now
 
