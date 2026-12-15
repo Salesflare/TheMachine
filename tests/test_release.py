@@ -97,6 +97,23 @@ class Releases(unittest.TestCase):
             release.signed_commit(raw.replace(b'\n\nrelease', b'\n\nchanged'),
                                   'release-20261021-1200', self.signers)
 
+    def test_minimum_moves_the_install_script_on_to_the_newest_signed_release_and_never_back(self):
+        script = self.app / 'scripts' / 'get-machine.sh'
+        script.parent.mkdir()
+        script.write_text("a\nMINIMUM='release-20261020-1200'\nb\n")
+        self.tag('release-20261021-1200')
+        run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
+        release.main(['minimum'])
+        self.assertEqual(script.read_text(), "a\nMINIMUM='release-20261021-1200'\nb\n")
+        self.tag('release-20261021-1300', key=self.other)
+        run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
+        with self.assertRaises(SystemExit):
+            release.main(['minimum'])
+        run('git', 'tag', '-d', 'release-20261021-1300', cwd=self.app)
+        script.write_text("MINIMUM='release-20261022-1200'\n")
+        release.main(['minimum'])
+        self.assertEqual(script.read_text(), "MINIMUM='release-20261022-1200'\n")
+
     def test_update_takes_the_newest_signed_release_and_never_an_unsigned_one(self):
         good = self.commit('two')
         self.tag('release-20261021-1200')

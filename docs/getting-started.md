@@ -20,7 +20,11 @@ cd ~/.openclaw/workspace/tools/personal-assistant
 ./install.sh
 ```
 
-The installer first moves the checkout to the newest signed release and checks its signature, so you never run unreleased code from main. Without OpenClaw, it then offers to install it. Then it starts OpenClaw's own setup and tells you what to pick there:
+The installer first moves the checkout to the newest signed release and checks its signature, so you never run unreleased code from main. Without OpenClaw, it then offers to install it.
+
+Signed in to Claude Code on this computer? Then it asks whether your Machine may use it, and sets OpenClaw up by itself: no other model to pick. Signed out, it offers to start `claude auth login` first. This needs a paid Claude plan or an API key in Claude Code. See [Your Claude plan](models.md#your-claude-plan).
+
+Otherwise it starts OpenClaw's own setup and tells you what to pick there:
 
 - your model provider;
 - yes to running the Gateway as a service;

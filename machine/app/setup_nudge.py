@@ -28,7 +28,7 @@ import own_addresses
 from shared_connectors import received
 import timeutil
 from machine import kinds, services
-from machine.sources.mail_senders import HINT_MAILS, sender_domain_in
+from machine.sources.mail_senders import HINT_MAILS, only_in, sender_domain_in
 from machine.sources.suggest import COUNT_UP_TO, suggestions
 
 DAYS = 14             # the owner's first days, and how far back a failed connect and the mail count go
@@ -41,14 +41,19 @@ WHATSAPP_SENDERS = ('whatsapp.com', 'whatsapp.net', 'facebookmail.com', 'faceboo
 # The sources a failed connect may be tried again for, and the setup to-do row the suggestion takes the place of
 REPLACES = {'whatsapp': 'whatsapp', 'account': 'account'}
 SOURCE = re.compile(r'[a-z][a-z0-9_]{1,30}')
-# + Add opens these straight in their own sign-in on a hosted Machine (#connect=<sign-in>); anything else: + Add
+# + Add opens these straight in their own sign-in on a hosted Machine (#connect=<sign-in>); any other source, its form
+# there (#connect=<its name in + Add>)
 SIGNIN_LINK = {**services.field('signin'), 'whatsapp': 'whatsapp'}  # WhatsApp links by its QR code
 # Where an own address was found (own_addresses' sources) that says its mail already comes in through a connected mailbox
 COMES_IN = {'alias', 'received', 'sent', 'sendas'}
 
 
 def link(service, hosted):
-    return f'#connect={SIGNIN_LINK[service]}' if hosted and service in SIGNIN_LINK else '#connections=add'
+    import onboarding
+    name = 'crm' if service == 'salesflare' else service
+    if hosted and service in SIGNIN_LINK:
+        return f'#connect={SIGNIN_LINK[service]}'
+    return f'#connect={name}' if name in onboarding.sources() else '#connections=add'
 
 
 def failed_connects(config, current, dashboard=()):
@@ -79,13 +84,14 @@ def failed_connects(config, current, dashboard=()):
     return found
 
 
-def whatsapp_mails(db, since):
+def whatsapp_mails(db, since, accounts=None):
     """How many emails from people since `since` link to WhatsApp or name it (never one a program sent, a mailing, the
-    owner's own, or WhatsApp's own mail), counting up to COUNT_UP_TO."""
+    owner's own, or WhatsApp's own mail), counting up to COUNT_UP_TO; only in these accounts' mail when given."""
+    only, ids = only_in(accounts)
     marks = ','.join('?' * len(MAIL_KINDS))
     found = 0
-    for title, body, metadata in db.execute(f'SELECT title,body,metadata FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=? '
-                                            'ORDER BY occurred_at DESC LIMIT ?', (*MAIL_KINDS, since, MAILS_READ)):
+    for title, body, metadata in db.execute(f'SELECT title,body,metadata FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
+                                            'ORDER BY occurred_at DESC LIMIT ?', (*MAIL_KINDS, since, *ids, MAILS_READ)):
         try:
             m = json.loads(metadata or '{}')
         except ValueError:

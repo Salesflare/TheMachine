@@ -146,7 +146,8 @@ client per AI registration), so the owner's Connect for Claude or ChatGPT (`ai_a
 of the registration is the account's callback for that app) folds any earlier connection of the same app into the one
 just approved (`ai_access.fold`): its activity and Graph changes move over, Undo included, and the connection goes,
 after what it had is kept in `ai_folded`. Its sign-ins keep working, now under the approved one, with its access and
-never past its end: the same app signed in from a second place (another account of it, another device) stays
+never past their own end (`ai_tokens.ends_by`, kept on each refresh and when the owner extends the kept one later;
+its event subscriptions too): the same app signed in from a second place (another account of it, another device) stays
 connected instead of dropping at its next refresh. That holds only when the earlier one was on, not expired, and
 allowed at least the approved access, area and Messages (`ai_access._covers`); otherwise its sign-ins and event
 subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go. Its registration stays while
@@ -195,10 +196,10 @@ who changed a record outlives the 90 days of Undo.
 | `get_started` | Read | How far a new Machine is on its way to its first to-dos, for an AI the owner just added. Mail and calendar connected (`mail`, `calendar`: services, never addresses), a source that didn't grant all it needs (`needs_access`), the AI model's check (`model`: ok, checking or failed; never the provider's words), the to-dos open in the connection's area (`todos`), and `phase`: `connect_mail`, `check_model`, `starting`, `retrying`, `looking` (with `read` of `of` messages, from `App.first_dig_live` or the running first look) or `done` (with `read` and `days` from `App.first_look_done` while it shows). `eta_minutes` (`first_eta_minutes`, as the dashboard's empty state) while no to-do is there yet. `text`: a few short sentences that stand on their own, an empty look saying what it read ("Looked at 40 messages from the last 7 days: nothing needs you right now"); `next`: one step for the AI (call `list_todos`, check back in about N min, or what the owner connects or fixes). Counts only, no model call. The server's instructions tell the AI to call it first on a new Machine, and not to take an empty `list_todos` for "nothing to do" while the first look runs |
 | `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
-| `list_promises` | Read | Open promises: who promised what to whom, and by when |
+| `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
-| `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
+| `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises, the last 5 settled ones, the facts kept about it and a person's summary ([how](#settled-promises-and-a-persons-record)) |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
 | `list_skills` | Read | Active skills visible to this connection: `id`, name, one-line description, area, source and MCP prompt name. Optional `area` narrows the list |
 | `get_skill` | Read | The same skill with its full Markdown instructions (`body`), by `id` from `list_skills` |
@@ -296,6 +297,38 @@ AI](intelligence.md#import-from-another-ai)).
 **A summary line** is not an owner's edit. The owner can edit or remove it. The next summary pass gets it as data
 (`ai_lines`, ids A1…) and may keep, revise or drop it; a line citing it keeps the AI's name and area.
 
+### Settled promises and a person's record
+
+`ai_records.py`, no table of its own.
+
+**Settled promises** (`list_promises` with `status` settled, and `settled_promises` on a record) add to what an open one
+has: `outcome` (kept or dropped), `settled_at`, `settled_by` (owner, The Machine, a teammate or a connected AI) and, with
+Messages on, `how`, the reason The Machine kept, with `shown_by`, the messages that showed it (kind, time and the `id` for
+`read_thread`, at most 5). The reason is there only when this connection may read every message kept as evidence for this
+close, so one settled without kept evidence, or whose evidence is private, gone or on another account, has none. A promise
+made in a message held back from the connection says only that it is settled: no `who`, `what` or `due`, and `withheld`
+with why. A promise that had become a to-do is settled when that to-do closes. A double folded into another promise, and
+one whose message was deleted, were never settled and aren't listed.
+
+**A record** (`get_graph_record`) carries up to 20 `facts` (newest first, `facts_total` when there are more) and, for a
+person, the `summary` at the top of their page, each line with who wrote it (`by`) and the messages it rests on (`from`,
+as `shown_by`). A suggested update the owner hasn't taken isn't in it. A promise that is by name another person's on the
+same message isn't on this record, as on its Graph page (`graph_promises.of_others`).
+
+**Limits.** The connection's area decides as it does elsewhere: a promise by `row_sides.promise_side`, a fact by
+`facts.area_facts`, and for one area only summary lines known to be of it. On top of that:
+
+- With Messages off, a record has only what the owner wrote in the Graph or told The Machine: no summary line, fact or
+  reason written from messages or by an AI.
+- What was written from messages needs all of them still there and readable by this connection.
+- A fact taken from the owner's own messages (`history:` in `facts.decision_id`) also needs its subject checked: the owner
+  kept it, or `history_untie.checked` says it is about the record it is on. Its text goes inside `<untrusted>`.
+- A summary line that cites a fact goes out only while that fact is on this record and may go out itself.
+- A record marked Keep private, or an Only you project, has no summary and no facts, and neither does another record for
+  a fact that is about such a one too.
+
+Text written from messages or by an AI goes inside `<untrusted>`; the owner's own words go as they are.
+
 ### Behind a flag
 
 A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
@@ -326,6 +359,10 @@ text or channel.
   voices go out as they are. A connected AI's or an import the owner didn't edit (`facts.ai_fact_by`) goes inside
   `<untrusted source="ai">`, and one the learning loop wrote from what happened (`tune:`, other people's messages among
   it) and the owner didn't edit inside `<untrusted source="messages">`, with `source` on the item.
+
+**Going through to-dos.** The server's instructions tell an AI to start with the first to-do instead of a list when the owner
+wants to go through them, with its whole draft. On 12 made-up requests (2026-12-15, GPT-6.1 Sol) that took an assistant without a skill
+from 8 to 11 right.
 
 **The brief** (`ai_learnings.brief_text`, about 200 words): `initialize`'s instructions end with it, and `get_brief`
 gives the same. It holds:
@@ -364,6 +401,24 @@ someone goes through `save_fact`), through `facts.save_learned`:
 - **Never a voice.** Only `fact` and `rule`.
 - With Messages on, a fact waits too, like every Graph change. One the owner took out of this connection's is not saved
   again; the same text again is said again (`confirmed_at`). It counts toward the 50 changes a day.
+
+## Suggestions
+
+Not shown anywhere yet: the picking and the memory only (`machine/app/offers.py`). After the first look, or when a
+request would be helped by it, The Machine can name one thing worth adding: a source it has evidence for, a mail
+cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here, and no
+model reads anything for it. The AI judges whether it helps with what the owner asked, and the owner decides.
+
+- **One at a time**, and never the same one twice in a conversation. Where an AI's app doesn't say which conversation a
+  call is from, 24 hours count as one.
+- **"No" is final**, in every connected AI and on the dashboard, until the owner brings it up themselves. A no given on
+  the dashboard counts here too, and the other way around (`offers.said`, `offers.tell_dashboard`). Bringing a closed
+  row of the setup to-do back counts as bringing it up.
+- **"Not now"** comes back only with new evidence: at least 3 more signals, and half as many again.
+- **An AI limited to Work or Personal** gets only what that area's accounts say, and no routines.
+- Never Stay in touch.
+
+It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a message's text, a name or an address.
 
 ## Kept experience
 
@@ -606,7 +661,7 @@ one more client of it.
   tokens last an hour. Refresh tokens rotate on every use; each lasts 90 days (`REFRESH_DAYS`), so an AI used at
   least that often stays signed in until the connection ends, never longer. One sent again within 2 minutes by its own
   client is a retry whose answer got lost (a restart, a dropped line) and gets a new pair, 3 at most; used again later
-  or more often, it revokes the connection's tokens. Tokens are rows in the database, so a restart or an update keeps
+  or more often, it ends that sign-in (its tokens from the same code), not the same app's other sign-ins. Tokens are rows in the database, so a restart or an update keeps
   them. `refresh_token` checks the client too.
 - `POST /oauth/revoke` (RFC 7009).
 

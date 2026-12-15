@@ -41,6 +41,36 @@ try {
   assert.match(page.text, /Contact us/);
   assert.notEqual(observe(FORM.replace('old@', 'new@'), page.url).fingerprint, page.fingerprint);
 
+  // Lines Playwright writes YAML-quoted, because the name holds ": " (copied from a real ariaSnapshot({mode: 'ai'})):
+  // their controls are seen like any other, in every role, with quotes and backslashes in the name kept
+  const QUOTED = `- generic [active] [ref=e1]:
+  - 'button "Sort: newest first" [ref=e2]'
+  - 'link "Step 2: address" [ref=e3] [cursor=pointer]':
+    - /url: /x
+  - generic [ref=e4]:
+    - text: "Note: optional"
+    - 'textbox "Note: optional" [ref=e5]'
+  - combobox "Sort by" [ref=e6]:
+    - option "Popular" [selected]
+    - 'option "Price: low to high"'
+  - 'button "Say \\"hi\\": now" [ref=e7]'
+  - 'button "Path C:\\\\temp: open" [ref=e8]'
+  - 'button "It''s: fine" [ref=e9]'
+  - button "Plain" [ref=e10]
+  - generic [ref=e11]:
+    - 'checkbox "Remember me: 30 days" [ref=e12]'
+    - text: "Remember me: 30 days"`;
+  const quoted = Object.fromEntries(observe(QUOTED).controls.map(c => [c.ref, [c.role, c.name, c.ops]]));
+  assert.deepEqual(quoted.e2, ['button', 'Sort: newest first', ['CLICK']]);
+  assert.deepEqual(quoted.e3, ['link', 'Step 2: address', ['CLICK']]);
+  assert.deepEqual(quoted.e5, ['textbox', 'Note: optional', ['TYPE_TEXT']]);
+  assert.deepEqual(observe(QUOTED).controls.find(c => c.ref === 'e6').options, ['Popular', 'Price: low to high']);
+  assert.deepEqual(quoted.e7, ['button', 'Say "hi": now', ['CLICK']]);
+  assert.deepEqual(quoted.e8, ['button', 'Path C:\\temp: open', ['CLICK']]);
+  assert.deepEqual(quoted.e9, ['button', "It's: fine", ['CLICK']]);
+  assert.deepEqual(quoted.e10, ['button', 'Plain', ['CLICK']]);
+  assert.deepEqual(quoted.e12[0], 'checkbox');
+
   for (const name of ['Send message', 'Place order', 'Pay now', 'Delete', 'Verstuur', 'Bestellen', 'Envoyer', 'Accept all']) assert.match(name, DANGER, name);
   for (const name of ['Next', 'Add to cart', 'Download CSV export', 'Postal code', 'Search']) assert.doesNotMatch(name, DANGER, name);
   for (const name of ['Password', 'Verification code', 'Wachtwoord', 'CVC', 'Enter the code']) assert.match(name, SECRET, name);
