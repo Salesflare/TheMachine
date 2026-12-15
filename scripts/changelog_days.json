@@ -1,4 +1,196 @@
 {
+ "2026-12-14": {
+  "added": [
+   {
+    "text": "The Machine adds meeting notes with corrected names and facts checked against shared files",
+    "refs": [
+     "o3051"
+    ]
+   },
+   {
+    "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
+    "refs": [
+     "o3052"
+    ]
+   },
+   {
+    "text": "Some to-dos offer a second draft or suggested edits when they fit",
+    "refs": [
+     "o2972"
+    ]
+   },
+   {
+    "text": "Some to-dos explain a choice and link to an earlier message or learned rule",
+    "refs": [
+     "o2970"
+    ]
+   },
+   {
+    "text": "To-dos show completion counts and leave the list more smoothly",
+    "refs": [
+     "o2977"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority",
+    "refs": [
+     "o2975"
+    ]
+   },
+   {
+    "text": "The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow",
+    "refs": [
+     "o2973"
+    ]
+   },
+   {
+    "text": "Slack and Zoom connect directly; Stripe offers updated options, and existing connections keep working",
+    "refs": [
+     "o3033"
+    ]
+   },
+   {
+    "text": "Self-hosted Machines update overnight on Macs and alert owners when updates fail or fall behind",
+    "refs": [
+     "o2982"
+    ]
+   },
+   {
+    "text": "Your Machine can find and build on conclusions from earlier AI work",
+    "refs": [
+     "o2979"
+    ]
+   },
+   {
+    "text": "LinkedIn and X replies from to-dos send faster",
+    "refs": [
+     "o3038"
+    ]
+   },
+   {
+    "text": "The to-do list has fewer already answered chats, team requests, and unsolicited pitches",
+    "refs": [
+     "o2985"
+    ]
+   },
+   {
+    "text": "Hosted setup offers included AI first, with personal plans available now or later",
+    "refs": [
+     "o2995"
+    ]
+   },
+   {
+    "text": "Hosted sign-up offers phone passkeys first and shows other options after cancellation",
+    "refs": [
+     "o2994"
+    ]
+   },
+   {
+    "text": "Daily to-do celebrations are easier to see, with distinct still pictures for reduced motion",
+    "refs": [
+     "o3013"
+    ]
+   },
+   {
+    "text": "The Machine for Chrome always blocks pages on your computer or home network",
+    "refs": [
+     "o3030"
+    ]
+   },
+   {
+    "text": "What's new highlights fewer needless to-dos and a clearer conversation history",
+    "refs": [
+     "o3010"
+    ]
+   },
+   {
+    "text": "To-do counters and activity details align more evenly at the top of the list",
+    "refs": [
+     "o3012"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "The Machine's meeting notes and transcripts include names and numbers checked against shared files",
+    "refs": [
+     "o3051"
+    ]
+   },
+   {
+    "text": "The recipient line clearly identifies group chats before a message is sent",
+    "refs": [
+     "o3039"
+    ]
+   },
+   {
+    "text": "Paired Machines guide Google setup, keep saved documents after sign-in failures, and offer pairing again",
+    "refs": [
+     "o3028"
+    ]
+   },
+   {
+    "text": "Dashboard recovers from stalled phone connections, and queued changes keep moving",
+    "refs": [
+     "o3002",
+     "o3005"
+    ]
+   },
+   {
+    "text": "Task app date updates no longer repeat snoozes, which now share one chat line",
+    "refs": [
+     "o2974"
+    ]
+   },
+   {
+    "text": "Graph Timeline shows each message once and identifies who shared it",
+    "refs": [
+     "o3022"
+    ]
+   },
+   {
+    "text": "Phone notifications can be set up again when their registration is lost",
+    "refs": [
+     "o3026"
+    ]
+   },
+   {
+    "text": "Sign-in explains when another app's browser won't work and offers a link to copy",
+    "refs": [
+     "o3000"
+    ]
+   },
+   {
+    "text": "Toasts stay above the footer and bottom bars",
+    "refs": [
+     "o3049"
+    ]
+   },
+   {
+    "text": "To-dos waiting for the AI stop when their deadline passes",
+    "refs": [
+     "o3044"
+    ]
+   },
+   {
+    "text": "Inbox Back keeps conversation history after opening a profile",
+    "refs": [
+     "o3023"
+    ]
+   },
+   {
+    "text": "Confetti uses brighter colors in light mode",
+    "refs": [
+     "o3009"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "55cd4e20a5981f93fa4c70d1684a9fdd3fe7659a",
+  "release": "release-20261214-2350"
+ },
  "2026-12-13": {
   "added": [
    {
