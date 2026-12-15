@@ -94,7 +94,9 @@ Press Ctrl+Enter or ⌘Enter to send. Esc closes the card and keeps what you wro
 
 On a phone, or after **Pop out**, the back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
 
-To send a file, press the paperclip: inside the WhatsApp field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp and email; other chats send text only. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
+To send a file, press the paperclip: inside the WhatsApp or Intercom field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp, Intercom and email; other chats send text only. Each file shows over the box with an × to remove it.
+
+WhatsApp takes one file a message, and what you type goes under it. An email or an Intercom reply takes up to five and needs some text.
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 

@@ -170,8 +170,9 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS
+    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never an
+    Intercom reply found there without its files: that one arrived."""
+    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and job['error'] != next_actions.IntercomTransport.WITHOUT_FILES
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
@@ -1899,6 +1900,8 @@ class DecisionsStore:
             if action['kind'] in ('prepare','finish') and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Wait for that outcome before changing the result.')
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
+            if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
+                action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
             if later:
                 if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())

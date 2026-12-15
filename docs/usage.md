@@ -623,13 +623,16 @@ The owner presses Send in the conversation or on a to-do draft, never `send_now`
 
 Only from a to-do: the owner's Send, never `send_now`.
 
-- The `intercom` action replies in a conversation from the task's own `intercom.conversation` signals (`conversation_id`), at most 10,000 characters of plain text.
+- The `intercom` action replies in a conversation from the task's own `intercom.conversation` signals (`conversation_id`), at most 10,000 characters of plain text, with files in `attachments` like an email's (at most 10, 18 MB together). File types Intercom blocks in every workspace are refused when the draft is saved.
+- A reply stays in the conversation it answers, files too. An email to that customer is refused unless the owner clearly asked for another channel (`by_email`).
 - It goes as the owner's own Intercom admin, with a reply token in a credential file of its own (`reply_credential`, with `reply_admin_id` and `reply_admin_name`).
 - Only the owner's own Sign in with Intercom sets these: on a hosted Machine's setup page, or on a paired self-hosted one's dashboard (Connections, Customers). `onboarding.enable_replies` checks the token's workspace on `GET /me`.
 - A pasted token only reads, and a token shared through a Fleet only reads, even if its app could write.
-- The connector allows one write: `POST /conversations/<id>/reply` with `type: admin`, `message_type: comment`, the owner's own `admin_id` and the body, and no other field. Notes, assigning, closing and tags are refused before any token is read.
+- The connector allows one write: `POST /conversations/<id>/reply` with `type: admin`, `message_type: comment`, the owner's own `admin_id`, the body and, when the draft has files, `attachment_files`: the bytes inline, exactly the approved ones (name, type, size and SHA-256 each checked again), and no other field. `attachment_urls`, notes, assigning, closing and tags are refused before any token is read.
 - `IntercomTransport` checks first, read-only: the reply token is still that admin in that workspace, and the conversation exists. It then sends once.
-- Intercom has no send token, so an unclear outcome is checked by finding exactly one new comment from that admin with that text. It is never resent.
+- Intercom has no send token, so an unclear outcome is checked by finding exactly one new comment from that admin with that text. It is never resent. A later try by the owner first looks for the earlier one. When the comment is there without its files, the to-do says so and offers no retry.
+- The text and its files go in one request. When Intercom refuses a file, the to-do says so, nothing goes out, and it doesn't switch to email.
+- A follow-up's Intercom reply with files always waits for the owner, also with Send without asking.
 - The to-do's events say "Sent as <name> in Intercom". A customer's answer brings the to-do back.
 
 ### Doc comment replies

@@ -4,10 +4,11 @@ Reading calls only GET /me, GET /conversations/<id>, GET /contacts/<id> and the 
 POST); any other method or path is refused before the token is read. It never assigns, closes, tags or writes a note.
 
 Replies (Replier) are the one write: POST /conversations/<id>/reply with type admin, message_type comment and the
-admin_id of the person who signed in with Intercom for replies, nothing else. They use their own token in their own
+admin_id of the person who signed in with Intercom for replies, plus the files on the approved draft (attachment_files,
+the bytes themselves, never a web address), nothing else. They use their own token in their own
 credential file (reply_credential), set only by enable_replies from that person's own sign-in. A token shared
 through a Fleet (an account with "shared" from a grant) only ever reads. A reply goes out only after the owner
-pressed Send on that exact text (next_actions.IntercomTransport).
+pressed Send on that exact text and those files (intercom_send.IntercomTransport).
 
 Signed in with Intercom: the hosting control plane's Intercom app "The Machine" (its cloud/intercom.py), started on a
 hosted Machine's account page or dashboard, or on a paired self-hosted Machine's dashboard (fleet.py connect_start),
@@ -23,13 +24,17 @@ Coverage: conversations updated in the last `bootstrap_days` (7), read in frozen
 commits with the conversations. Polls overlap six hours, the whole window is reread daily, and an expired
 cursor replays its window. Intercom returns at most 500 parts per conversation. The opening message keeps up
 to 20,000 characters and the latest history fills the rest of a 40,000-character body; anything cut is
-flagged. Attachments aren't collected. Each conversation keeps who it is assigned to (an admin, a team, or nobody):
+flagged. Attachments on received messages aren't collected. Each conversation keeps who it is assigned to (an admin, a
+team, or nobody):
 a to-do comes only from one assigned to the owner or to nobody, and closes when a teammate takes it (assistant.py
 intercom_taken), or when someone on the team closed or answered it after the to-do was made, or before it but read in
 only after it (handled_facts, Store.close_handled_intercom). The first sync after an update rereads the conversations of open to-dos once, so
 those facts are there for them too (REREAD).
 """
+import base64
+import binascii
 import datetime as dt
+import hashlib
 import html
 import http.client
 import json
@@ -73,6 +78,8 @@ CONTACT = re.compile(r'/contacts/[0-9A-Za-z]{1,64}')
 REPLY = re.compile(r'/conversations/([0-9]{1,20})/reply')
 REPLY_FIELDS = {'type', 'admin_id', 'message_type', 'body'}
 REPLY_BODY = 20000
+REPLY_FILES = 10     # Intercom takes at most ten files on a reply
+FILE_TIMEOUT = 120   # seconds a reply with files gets per step: up to 18 MB, a third more as base64
 
 
 def readable(method, path):
@@ -87,12 +94,32 @@ def replies_on(account):
             and re.fullmatch(r'[0-9]{1,20}', str(account.get('reply_admin_id') or '')) is not None)
 
 
-def repliable(method, path, payload, account):
-    """The one write: a comment in one conversation, as the admin who signed in for replies. Never a note, never as
-    someone else, never any other field (assigning, closing, tagging, attachments)."""
+def approved_files(sent, files):
+    """What goes out is exactly the approved files (the draft's attachments: name, type, size, sha256), in their order:
+    each one's bytes are hashed again here. One missing, added, renamed or changed, or any other field, is refused."""
+    if not isinstance(sent, list) or len(sent) != len(files) or len(files) > REPLY_FILES:
+        return False
+    for item, file in zip(sent, files):
+        if (not isinstance(item, dict) or set(item) != {'name', 'content_type', 'data'} or item['name'] != file['name']
+                or item['content_type'] != file['type'] or not isinstance(item['data'], str)):
+            return False
+        try:
+            data = base64.b64decode(item['data'], validate=True)
+        except (ValueError, binascii.Error):
+            return False
+        if len(data) != file['size'] or hashlib.sha256(data).hexdigest() != file['sha256']:
+            return False
+    return True
+
+
+def repliable(method, path, payload, account, files=()):
+    """The one write: a comment in one conversation, as the admin who signed in for replies, with exactly the approved
+    files when the draft has any. Never a note, never as someone else, never any other field (assigning, closing,
+    tagging, attachment_urls)."""
     return (method == 'POST' and REPLY.fullmatch(path) is not None and replies_on(account) and isinstance(payload, dict)
-            and set(payload) == REPLY_FIELDS and payload['type'] == 'admin' and payload['message_type'] == 'comment'
-            and payload['admin_id'] == str(account['reply_admin_id'])
+            and set(payload) == (REPLY_FIELDS | {'attachment_files'} if files else REPLY_FIELDS)
+            and (not files or approved_files(payload['attachment_files'], files)) and payload['type'] == 'admin'
+            and payload['message_type'] == 'comment' and payload['admin_id'] == str(account['reply_admin_id'])
             and isinstance(payload['body'], str) and 0 < len(payload['body']) <= REPLY_BODY)
 
 
@@ -129,7 +156,7 @@ class Source:
             raise SourceError('missing_intercom_credential')
         return secret
 
-    def request(self, method, path, payload=None, region=None):
+    def request(self, method, path, payload=None, region=None, timeout=30):
         SourceError = self.helpers.SourceError
         if not self.allowed(method, path, payload):
             raise SourceError('unsupported_intercom_method')
@@ -141,7 +168,7 @@ class Source:
             headers={'Authorization': 'Bearer ' + self.token(), 'Intercom-Version': VERSION,
                      'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'TheMachine/1'})
         try:
-            with self.opener.open(request, timeout=30) as response:
+            with self.opener.open(request, timeout=timeout) as response:
                 raw = response.read(20_000_001)
             if len(raw) > 20_000_000:
                 raise SourceError('intercom_response_too_large')
@@ -357,17 +384,19 @@ def recipient(source, found, known):
 
 class Replier(Source):
     """Replies as the owner's own Intercom admin, with the reply token alone. Reads (GET /me, the conversation) check
-    the reply token and the conversation first, and find the reply afterwards."""
+    the reply token and the conversation first, and find the reply afterwards. files: the approved draft's attachments,
+    the only ones its reply may carry (approved_files)."""
 
-    def __init__(self, config, account, helpers):
+    def __init__(self, config, account, helpers, files=()):
         super().__init__(config, account, helpers)
+        self.files = tuple(files)
         if received(account):
             raise helpers.SourceError('intercom_replies_shared')
         if not replies_on(account):
             raise helpers.SourceError('intercom_replies_off')
 
     def allowed(self, method, path, payload):
-        return readable(method, path) or repliable(method, path, payload, self.account)
+        return readable(method, path) or repliable(method, path, payload, self.account, self.files)
 
     def token(self):
         return self.read_token(self.account['reply_credential'])
@@ -387,15 +416,20 @@ class Replier(Source):
             raise self.helpers.SourceError('intercom_conversation_identity_mismatch')
         return detail
 
-    def reply(self, cid, body):
-        return self.request('POST', f'/conversations/{cid}/reply', {'type': 'admin', 'admin_id': str(self.account['reply_admin_id']),
-                                                                     'message_type': 'comment', 'body': reply_html(body)})
+    def reply(self, cid, body, data=()):
+        """data: the bytes of each of self.files, in their order. The text and its files go in one request."""
+        payload = {'type': 'admin', 'admin_id': str(self.account['reply_admin_id']), 'message_type': 'comment', 'body': reply_html(body)}
+        if data:
+            payload['attachment_files'] = [{'name': f['name'], 'content_type': f['type'], 'data': base64.b64encode(d).decode()}
+                                           for f, d in zip(self.files, data)]
+        return self.request('POST', f'/conversations/{cid}/reply', payload, timeout=FILE_TIMEOUT if data else 30)
 
     def mine(self, detail):
-        """This admin's comments in the conversation: (part id, created_at, plain text)."""
+        """This admin's comments in the conversation: (part id, created_at, plain text, how many files it has)."""
         container = detail.get('conversation_parts') if isinstance(detail.get('conversation_parts'), dict) else {}
         parts = container.get('conversation_parts') if isinstance(container.get('conversation_parts'), list) else []
-        return [(str(p.get('id')), p.get('created_at'), plain(p.get('body'))) for p in parts if isinstance(p, dict)
+        return [(str(p.get('id')), p.get('created_at'), plain(p.get('body')),
+                 len(p['attachments']) if isinstance(p.get('attachments'), list) else 0) for p in parts if isinstance(p, dict)
                 and p.get('part_type') == 'comment' and isinstance(p.get('author'), dict)
                 and p['author'].get('type') == 'admin' and str(p['author'].get('id')) == str(self.account['reply_admin_id'])]
 
