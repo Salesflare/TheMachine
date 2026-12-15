@@ -38,7 +38,7 @@ class Moving(unittest.TestCase):
         db.close()
         for name, text in (('slack.env', 'SLACK_TOKEN=xoxb-example\n'), ('owner-token', 'owner-example'),
                            ('machine-token', 'hosted-example'), ('events-old.sqlite.bak', 'old copy'),
-                           ('notes.txt', 'kept as data'), ('tailnet-proxy-key', 'caddy-example')):
+                           ('notes.txt', 'kept as data'), ('tailnet-proxy-key', 'caddy-example'), ('local-sessions.json', '{"digest": 1}')):
             (self.data / name).write_text(text)
         self.config = self.data / 'config.json'
         self.config.write_text(json.dumps({
@@ -235,7 +235,7 @@ class Moving(unittest.TestCase):
         config = json.loads(self.config.read_text())
         config['credentials']['caddy'] = str(self.data / 'tailnet-proxy-key')
         self.config.write_text(json.dumps(config))
-        self.assertFalse([p for _, p, _ in moving.plan(self.config, self.space, self.claw) if p.name == 'tailnet-proxy-key'])
+        self.assertFalse([p for _, p, _ in moving.plan(self.config, self.space, self.claw) if p.name in ('tailnet-proxy-key', 'local-sessions.json')])
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_key_database_leaves_only_with_the_keys(self):
@@ -605,6 +605,7 @@ class Moving(unittest.TestCase):
         self.assertIn('123:example', (claw / 'openclaw.json').read_text())
         self.assertFalse((config_path.parent / 'machine-token').exists())
         self.assertFalse((config_path.parent / 'tailnet-proxy-key').exists())  # your own Caddy's key stays where it was
+        self.assertFalse((config_path.parent / 'local-sessions.json').exists())  # and so do the browsers signed in there
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_wrong_passphrase_that_decrypts_to_noise_is_still_a_wrong_passphrase(self):

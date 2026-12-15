@@ -328,7 +328,10 @@ def sync_state_shown(state):
 
 def dashboard_base(config, host):
     """The dashboard's own host serves it at `dashboard_path` (for example / on a custom
-    domain); ts.net aliases keep it under `dashboard_alias_path` (/assistant/)."""
+    domain); ts.net aliases keep it under `dashboard_alias_path` (/assistant/); this computer's own address
+    (local_sign_in.py) has it at /."""
+    if host.startswith('127.0.0.1:') and host != config.get('dashboard_host'):
+        return '/'
     return config.get('dashboard_path', '/') if host == config.get('dashboard_host') else config.get('dashboard_alias_path') or '/assistant/'
 
 
