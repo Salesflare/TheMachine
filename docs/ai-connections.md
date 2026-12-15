@@ -327,6 +327,10 @@ text or channel.
   `<untrusted source="ai">`, and one the learning loop wrote from what happened (`tune:`, other people's messages among
   it) and the owner didn't edit inside `<untrusted source="messages">`, with `source` on the item.
 
+**Going through to-dos.** The server's instructions tell an AI to start with the first to-do instead of a list when the owner
+wants to go through them, with its whole draft. On 12 made-up requests (2026-12-15, GPT-6.1 Sol) that took an assistant without a skill
+from 8 to 11 right.
+
 **The brief** (`ai_learnings.brief_text`, about 200 words): `initialize`'s instructions end with it, and `get_brief`
 gives the same. It holds:
 
