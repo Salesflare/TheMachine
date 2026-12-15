@@ -7,7 +7,7 @@
 // cr: {ids, at, sent, left (ids done with here, not sent), started, busy, asking, prep (counted at the end),
 // w (id: {text: the changes asked, on: 1 saved, 2 back with its result}), shown (the to-do on screen)}
 let cr=null,crTimer=0;
-function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'clear-run',class:'clear-run','aria-label':t('Go through'),tabindex:'-1'});document.body.append(d);
+function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'clear-run',class:'clear-run','aria-label':t('Go through'),tabindex:'-1'});d.toast=true;document.body.append(d);
  d.addEventListener('close',()=>{cr=null;clearInterval(crTimer);d.replaceChildren();render()});
  d.addEventListener('click',crUndo,true);d.addEventListener('click',crClick);d.addEventListener('keydown',crKey);return d}
 // The page's toast sits in the dialog while it is open (toastStay), so its Undo can be pressed. Undo on a to-do marked done here reopens it the same way and brings the run back to it.

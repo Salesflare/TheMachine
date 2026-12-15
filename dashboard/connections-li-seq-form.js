@@ -24,7 +24,7 @@ const lsqClear=()=>{$('#lsq-error')?.remove();for(const x of document.querySelec
 function lsqFail(e,b){const d=$('#lsq-dialog');if(!d?.open)return toast(e.message,true);lsqClear();
  const [kind,n,name]=(e.field||'').split(':'),at=kind&&(kind==='step'?d.querySelectorAll('.lsq-step')[n]?.querySelector(`[name=${name}]`):d.querySelector(`[name=${kind}]`));
  if(!b.isConnected)b=d.querySelector(`[data-lsqf="${b.dataset.lsqf}"]`)||d.querySelector('button.primary');
- const p=make('p',{id:'lsq-error',class:'field-error',role:'alert'},t(e.message)),row=b.closest('.lsq-person');
+ const p=make('p',{id:'lsq-error',class:'field-error',role:'alert'},t(e.message)),row=b.closest('li');
  if(at){at.setAttribute('aria-invalid','true');at.setAttribute('aria-describedby','lsq-error');(at.closest('.lsq-pair,.lsq-timing,.lsq-days')||at).after(p)}
  else if(row)row.append(p);else b.closest('.actions,.sf-actions,.lsq-add').before(p);
  (at||b).focus({preventScroll:true});(at||p).scrollIntoView({block:'center'})}

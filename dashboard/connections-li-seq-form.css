@@ -22,10 +22,7 @@
 .lsq-days,.lsq-keys{display:flex;flex-wrap:wrap;gap:6px}
 :is(.lsq-day,.lsq-check){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-sm);cursor:pointer}
 :is(.lsq-day,.lsq-check):has(input:checked){border-color:var(--text);background:var(--sunken)}
-.lsq-file{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:inherit}
 #lsq-dialog :is(.lsq-day,.lsq-check) input{display:block;width:14px;height:14px;margin:0;padding:0}
-.lsq-file input{position:absolute;width:1px;height:1px;opacity:0}
-.lsq-file:focus-within{outline:2px solid var(--mint);outline-offset:2px}
 @media(max-width:560px){.lsq-step .lsq-pair{grid-template-columns:max-content minmax(0,1fr)}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
 .lsq-form .field-error{margin:0;color:var(--orange);font-size:var(--fs-sm)}
 .lsq-form .field-error+.lsq-allowed{display:none}

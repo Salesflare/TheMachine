@@ -59,7 +59,7 @@ let shown=detail;
 const some=overview.sequences,changed=(i,x)=>({...overview,sequences:some.map((s,n)=>n===i?{...s,...x,next_at:null}:s)}),
  cases={on:overview,paused:changed(1,{state:'paused'}),needs:changed(1,{state:'paused',why:'LinkedIn is signed out in your Machine’s browser'}),none:{...overview,sequences:[]}};
 // what the next call of an action answers instead: {status, body, wait} (an error, or one that takes a while)
-const next={},posts=[];
+const next={},posts=[],reported=[];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://fixture.invalid').pathname;
  res.setHeader('Content-Type',path==='/'?'text/html':'application/json');
@@ -69,10 +69,10 @@ const server=createServer(async(req,res)=>{
   res.setHeader('Content-Type',assetType[path.split('.').at(-1)]||'image/png');
   res.end(await readFile(assets[path]));return
  }
- if(path==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],decisions:[],connectors:[connector],suggestion_counts:{}}));return}
+ if(path==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[connector],suggestion_counts:{}}));return}
  if(path==='/api/action'){
   let body='';for await(const chunk of req)body+=chunk;
-  const {action,args}=JSON.parse(body);posts.push([action,args]);
+  const {action,args}=JSON.parse(body);if(action==='client_error')reported.push(...args.errors);posts.push([action,args]);
   const said=next[action];delete next[action];if(said?.wait)await said.wait;
   if(said?.error){res.statusCode=400;res.end(JSON.stringify(said));return}
   if(action==='linkedin_sequence_save'){res.end(JSON.stringify({...detail,...args,approved:false,state:'paused',revision:4}));return}
@@ -86,7 +86,8 @@ const server=createServer(async(req,res)=>{
  res.end('{}');
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const origin=`http://127.0.0.1:${server.address().port}`,errors=[];
+const origin=`http://127.0.0.1:${server.address().port}`,errors=[];  // errors nothing caught; the ones the page caught and reports itself are in reported
+
 const inside=async(page,sel)=>page.evaluate(s=>[...document.querySelectorAll(s)].every(e=>{const r=e.getBoundingClientRect(),p=e.closest('dialog,.conn-card,body').getBoundingClientRect();
  return r.width===0||r.left>=p.left-1&&r.right<=p.right+1}),sel);
 let browser;
@@ -256,5 +257,5 @@ try{
   await dialog.locator('#lsq-rest summary').click();await dialog.locator('#lsq-rest summary').evaluate(e=>e.scrollIntoView({block:'center'}));await shot('crowd-rest');
   shown=detail;await context.close();
  }
- assert.deepEqual(errors,[]);
+ assert.deepEqual(errors,[]);assert.deepEqual(reported,[],'the page reports no error of its own');
 }finally{await browser?.close();server.close()}

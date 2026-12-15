@@ -1276,10 +1276,11 @@ def people(db, sid, limit=200, order='started_at DESC,id DESC', values=()):
 def in_order(db, sid, limit=1000):
     """The People window's order: who needs a personal line from the owner, then who goes next (the ones waiting for
     their accept after them), then who is done or stopped, the last one first."""
-    asks = f"(state='stopped' AND why IN ({','.join('?' * len(LINE_STOPS))}))"
-    return people(db, sid, limit, f"CASE WHEN {asks} THEN 0 WHEN state='waiting' THEN 1 ELSE 2 END,"
+    asks = [r['id'] for r in db.execute("SELECT id,why FROM linkedin_welcome_people WHERE sequence=? AND state='stopped'", (sid,))
+            if r['why'] in LINE_STOPS]
+    return people(db, sid, limit, "CASE WHEN id IN (SELECT value FROM json_each(?)) THEN 0 WHEN state='waiting' THEN 1 ELSE 2 END,"
                                   "CASE WHEN state='waiting' THEN step='accept' END,CASE WHEN state='waiting' THEN due_at END,"
-                                  "CASE WHEN state!='waiting' THEN updated_at END DESC,id", LINE_STOPS)
+                                  "CASE WHEN state!='waiting' THEN updated_at END DESC,id", (json.dumps(asks),))
 
 
 def _why(code):

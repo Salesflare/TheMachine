@@ -22,7 +22,7 @@ let toastLiftTimer;
 const toastEl=$('#toast');new MutationObserver(()=>toastEl.isConnected||toastStay()).observe(document.body,{childList:true,subtree:true});
 function toastStay(){const t=toastEl,on=t.classList.contains('show'),d=on&&modalOpen()&&modals.findLast(d=>d.open)||$('main');t.popover=null;
  if(t.parentNode!==d)d.append(t);if(!on)return;
- if(d.open&&d.id!=='clear-run'){t.popover='manual';t.showPopover?.()}toastLift(t)}
+ if(d.open&&!d.toast){t.popover='manual';t.showPopover?.()}toastLift(t)}
 // In a window no wider than what is in it. A button that starts a line of its own starts where the text does
 function toastLift(t){const d=t.parentNode;t.style.bottom=t.style.top='';t.style.maxWidth=d.open?d.clientWidth-2*(parseFloat(getComputedStyle(d).paddingLeft)||16)+'px':'';
  for(const b of t.querySelectorAll('button')){b.style.margin=0;if(b.offsetLeft<20)b.style.marginLeft='-8px'}
@@ -50,7 +50,7 @@ function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;cons
  toastFor(15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(undoId||error?text+' ':text,undoId?make('button',{'data-undo':undoId},'Undo'):error?make('button',{type:'button','data-bug-report':''},'Report a bug'):'');t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>toastLift(t),700);toastFor(undoId?15000:text.length>90?9000:error?6000:2500)}
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(text);if(undoId||error)t.append(' ',undoId?make('button',{'data-undo':undoId},'Undo'):make('button',{type:'button','data-bug-report':''},'Report a bug'));t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>toastLift(t),700);toastFor(undoId?15000:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));
