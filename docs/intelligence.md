@@ -518,7 +518,12 @@ the organization's role.
   before this are tied once: by name with no model (`fact_links.py`), then the rest that have real candidates (records
   whose name shares a telling word with the fact, and the records on its own to-do) in one small background turn per
   25 facts (`fact_ties.py`, about 9,000 tokens for 100 facts). Each pass leaves one entry under Learning, Changes,
-  with Undo, and a link you removed stays removed.
+  with Undo, and a link you removed stays removed. Notes from your own messages that were kept with whoever heard
+  them but are only about you (your product, tools, home, family) are read once, 25 to a small background turn, and
+  move off that page into Learning, Facts as yours, in the most private of the note's area and that person's
+  (`history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
+  edited, tied or untied stays as it is, and so does one whose privacy isn't known (a company, a person of no known
+  side). Undo puts back only the notes still as the pass left them; one you edited since stays yours.
 - **The page itself** offers ‹ Inbox when opened from an Inbox conversation, and ‹ People otherwise. This is the same
   on phones and computers. Each page has its own link, `#graph/<node id>`, and the browser's back button works. Its
   events come by day, coming up first.
@@ -1287,7 +1292,9 @@ nothing, and a log write that fails never fails the prompt.
 - A skill in a prompt's list says nothing about its use. When a run saves, each of The Machine's skills it opened, as its
   recorded calls show, is a row of its own (purpose `run`): `opened`, or `failed` for a learned one whose steps it says no longer work
   ([learned skills](skills.md#learned-from-a-task)).
-- A review gets every fact while they fit its cap (3,000 characters). Past it, the same room is shared out
+- A review gets every fact while they fit its cap (3,000 characters), of its area: when every account it reads is in
+  one area, a fact of the other area stays out by the same rule as a preparation (`area_facts`), so a Personal fact
+  never reaches a Work-only review. Past the cap, the same room is shared out
   (`machine/app/review_facts.py`) instead of cut in one order, which left the same facts out of every review:
   - First the standing ones, in a fixed order: facts about no one (tied to no person, organization or project), which
     hold for any batch, and facts the owner wrote or brought back themselves. At most half the room; when they are
@@ -1810,7 +1817,13 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   the one it holds for or was said to (scope `with:<node>`, on their Graph page, found by the source's own id for who
   it was said to, by a name only when one record has it); one the Graph can't place is not kept,
   except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
-  area. A client's terms whose person the Graph can't place are dropped, never everyone's.
+  area. A client's terms whose person the Graph can't place are dropped, never everyone's. A note kept with someone
+  is said about them by name. One EXTRACT files as only about the owner's own world (`is_about` exactly `owner`: their
+  product, tools, home, family) is the owner's own, in its area as private as who heard it (a Personal person keeps
+  it Personal; scope `area`, no `fact_about`), never on that person's page; when that privacy isn't known (a company,
+  a person of no known side) it stays with them; a missing or unsure answer files it with
+  who heard it as before, never general. Notes kept with
+  someone before this are read once (`history_untie.py`, see Known about them).
 - One review turn, at low effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning for the same people

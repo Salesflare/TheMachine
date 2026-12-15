@@ -704,6 +704,7 @@ NAMED = 'facts_named'  # learning_state: the one-time pass that ties facts to th
 ABOUT_LINES = {NAMED: 'Facts that name one person, organization or project: {}',  # Recent changes, per one-time pass
                'facts_tied': 'Facts tied to who they are about: {}',  # fact_ties.py
                'notes_people': 'Facts from your notes put on who they are about: {}'}  # notes_people.py
+ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # history_untie.py
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
 
@@ -775,6 +776,9 @@ def undo(db, change_id, unlink=None):
         if row['run_id'] == 'notes_people':  # facts from notes: their old words come back, the birthdays set go
             import notes_people
             notes_people.undo(db, before)
+    elif row['kind'] == 'aside':  # notes about the owner moved off someone's page (history_untie.py): back on it
+        import history_untie
+        history_untie.undo(db, json.loads(row['target']))
     elif row['kind'] == 'forgot':  # the owner asked their main chat to forget it (Store.forget_fact said): it comes back
         fact = db.execute('SELECT kind,text,removed_at,merged_into FROM facts WHERE id=?', (int(row['target']),)).fetchone()
         if not fact or not fact['removed_at'] or fact['merged_into'] or fact['text'] != row['after']:
@@ -849,6 +853,7 @@ def recent(db, limit=RECENT):
                     'text': r['after'], 'before': (before or {}).get('text'), 'why': r['why'], 'undone': r['status'] == 'undone',
                     **({'line': json.loads(r['target']).get('line')} if r['kind'] == 'source' else {}),
                     **({'line': [ABOUT_LINES.get(r['run_id'], ABOUT_LINES[NAMED]), int(r['after'])]} if r['kind'] == 'about' else {}),
+                    **({'line': [ASIDE_LINE, int(r['after'])]} if r['kind'] == 'aside' else {}),
                     **({'record': before.get('node'), 'name': before.get('name')} if r['kind'] == 'contact' else {}),
                     **({'line': [OUTDATED_SHOWN.get(before.get('effect'), OUTDATED_SHOWN['lowered']), r['after']], 'effect': before.get('effect'), 'before': None}
                        if r['kind'] == 'outdated' else {})})

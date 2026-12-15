@@ -137,6 +137,11 @@ def parse(reply, choices):
     return out
 
 
+def read(reply, batch):
+    """What one batch's reply picked (parse), None when it is missing or not the JSON asked: the runner stops there."""
+    return parse(reply, batch['choices']) if reply else None
+
+
 def conclude(db, state, replies):
     """Write what the turns picked, all together, or count a failed try (a reply missing or not the JSON asked). The
     facts are checked again: one tied, untied or removed since stays as it is now. {'linked': n} or {'error': ...}."""
@@ -144,7 +149,7 @@ def conclude(db, state, replies):
     pairs = []
     for n, batch in enumerate(state['batches']):
         reply = replies[n] if n < len(replies) else None
-        found = parse(reply, batch['choices']) if reply else None
+        found = read(reply, batch)
         if found is None:
             learning_loop.state_set(db, TIED + '_tries', str(_tries(db) + 1))
             return {'error': 'no_answer' if not reply else 'bad_answer'}

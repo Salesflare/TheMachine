@@ -30,7 +30,7 @@ import memory_use
 from machine.config import LOG
 from machine.prompts.review import FACTS_YOU
 from machine.store.events import SET_ASIDE_AFTER
-from machine.store.facts import AI_FACTS_HEAD, FACTS_FLOOR, ai_fact_by, fact_line, fact_weight, note_facts
+from machine.store.facts import AI_FACTS_HEAD, FACTS_FLOOR, ai_fact_by, area_facts, fact_line, fact_weight, note_facts, suggestion_scope, with_about
 from timeutil import now
 
 LIMIT = 3000          # the review's fact cap in characters, as Store.facts_text has it
@@ -148,16 +148,23 @@ def last_seen(db):
     return {r[0]: r[1] for r in db.execute("SELECT row_id,max(at) FROM memory_use WHERE kind='fact' AND purpose='review' GROUP BY row_id")}
 
 
+def review_area(accounts):
+    """The one area all the accounts a review reads are in (suggestion_scope per account), or None when they span both
+    or there are none."""
+    areas = {suggestion_scope([a['id']], accounts) for a in accounts or () if a.get('id')}
+    return next(iter(areas)) if len(areas) == 1 else None
+
+
 class ReviewFacts:
     """One review's facts: standing() is the block where the facts always were, for_batch() the picked one."""
 
     def __init__(self, app, limit=LIMIT):
-        self.app, self.limit, self.parts = app, limit, None
+        self.app, self.limit, self.parts, self.allowed = app, limit, None, None
 
     def chosen(self):
         if self.parts is None:
             store = self.app.store
-            facts = [f for f in store.facts() if f['kind'] == 'fact']
+            facts = self.in_area(store, [f for f in store.facts() if f['kind'] == 'fact'])
             if sum(cost(f) for f in facts) <= self.limit:
                 self.parts = (None, [], {}, {})  # they all fit: the whole list, as before
                 return self.parts
@@ -180,10 +187,21 @@ class ReviewFacts:
             self.parts = (standing, picked, how, scores or {})
         return self.parts
 
+    def in_area(self, store, facts):
+        """The facts a review of these accounts may read: when they are all in one area (review_area), those that may
+        go in work of that area (area_facts: a Personal fact stays out of a Work-only review); else all of them."""
+        accounts = self.app.config.get('accounts', [])
+        area = review_area(accounts)
+        if area:
+            with store.connect() as db:
+                facts = area_facts(db, with_about(db, facts), area, accounts)
+        self.allowed = {f['id'] for f in facts}
+        return facts
+
     def standing(self):
         standing = self.chosen()[0]
         if standing is None:
-            return self.app.store.facts_text(self.limit, ids=True)
+            return self.app.store.facts_text(self.limit, ids=True, only=self.allowed)
         note_facts(standing, 'always', True)
         return self.app.store.facts_block(standing, True)
 
