@@ -70,6 +70,8 @@ The line at the top of the list also switches straight to the other one: under *
 
 The row at the top of the list names your last morning or evening digest and what it counted, like **Yesterday evening’s digest** · 12 done, 3 open. Tap it to read that digest again, with **Copy** to paste it anywhere. Once you open it or tap its **×**, it goes on all your devices until the next digest.
 
+When more than three extras come together up there, like the digest, the setup steps, a milestone, an offer or Just done, they fold into a row with their names, what needs you most first. Tap a name to open that one, or **All** with their number for all of them, also those whose name doesn't fit. Three or fewer show as they are. A usage limit, **Needs you** and other notices never fold.
+
 Without a recent digest it shows **Today so far**: what got done today and what is still open, for Work and Personal, or only the one you filter on.
 
 A to-do on a project shows the project's name under its title. Tap it to open the project. **Project** under **Details** changes it or takes it off. See [a project's to-dos](projects.md#a-project-s-to-dos).

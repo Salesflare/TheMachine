@@ -111,7 +111,7 @@ install ends with it (`assistant open --if-browser`, which does nothing on a com
 
 ### On the device
 
-The dashboard opens from the device and then refreshes. Until the first real data is known it shows a quiet outline of the to-dos (as many as last time, never their content). The outline holds the page's shape: the head over the to-dos keeps its place and the footer stays out of sight, and the parts for what can stand over the to-dos (the mail check's line, a milestone) are fetched with the page and in the first drawing. What only some owners have over the to-dos keeps the place it had on the last load on that kind of screen: a new owner's hello, the setup to-do, and Talk and the Fleet in the sidebar (only their sizes and whether they showed are kept in the browser, never their content). So the to-dos don't jump when they come in. Only the very first load in a browser can't know those yet. "All clear" shows only when the Machine itself says there are no to-dos, never from a kept copy.
+The dashboard opens from the device and then refreshes. Until the first real data is known it shows a quiet outline of the to-dos (as many as last time, never their content). The outline holds the page's shape: the head over the to-dos keeps its place and the footer stays out of sight, and the parts for what can stand over the to-dos (the mail check's line, a milestone, the row that names more than three extras) are fetched with the page and in the first drawing. What only some owners have over the to-dos keeps the place it had on the last load on that kind of screen: a new owner's hello, the setup to-do, and Talk and the Fleet in the sidebar (only their sizes and whether they showed are kept in the browser, never their content). So the to-dos don't jump when they come in. Only the very first load in a browser can't know those yet. "All clear" shows only when the Machine itself says there are no to-dos, never from a kept copy.
 
 - **The page.** `sw.js` keeps a copy of the dashboard page (the app shell) and every brand image and font (Inter's Cyrillic letters once a page has shown them), and opens the app from them. It stores all of them as soon as it runs, so offline looks the same as online.
   - The copy keeps the page's own security headers, so no other page can put it in a frame either.
@@ -431,8 +431,21 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   finds it. A reply that does the work closes the to-do as before. `still_owed` is bound to the words it was judged
   on: `next_actions.revise` drops it when an edit changes the subject or body (spacing aside) and marks the draft
   `owed_unsure`; after that send the to-do stays open with its own due and no promise (decision `still-owed:` with
-  feedback `unsure`), for `handled_check` to close once a message shows the work done, and a promise the review finds
-  in the sent reply joins it when due. `settle_sent` reads every message of the to-do that went out, so each still_owed
+  feedback `unsure`). `action_worker` then runs `owed_step` (`machine/app/promise_checks.py`) in the background (within
+  seconds of the send and once a minute for restarts or retries, bounded to `OWED_CHECK_HOURS`, 24 hours, never
+  blocking the send or the page): one short model call (`model_service.run`, purpose `owed_check`) judges the exact
+  sent words and attachment names by meaning, without seeing the dropped `still_owed`. If the sent reply still promises
+  work for later, `promises.settle_owed` validates it with `next_actions.still_owed`, records the carded promise on the
+  to-do, sets its due day to the promised day when one was said (preserving the soonest day across multiple edited
+  sends and keeping an owner change made during the turn), and updates the body if it still holds the unsure line. If
+  the sent reply does the work, drops the promise, or is ambiguous, the to-do stays open with its own due and no promise
+  (for `handled_check` or the review to settle). Each completed judgment is recorded append-only as decision
+  `still-owed-checked:<job id>` (`owed`, `none`, or `unsure`, `BY_MODEL`); unavailable or unreadable replies leave it
+  unrecorded so today's open state stays and retries stay bounded (`model_reply.waiting`). If the regular signal review
+  records a promise from the sent reply instead, `owed_unsure_card` matches it back to the open to-do by the send's job
+  id (`sent_job`, `sent_echo.job`, or `linkedin_sent_job`, covering chat channels and new threads) before falling back
+  to `same_thread_card` for unlinked email and Slack-thread copies while an unsure send remains unchecked, and marks
+  that job checked; a repeat on the synced copy after `settle_owed` recorded a promise deduplicates against it. `settle_sent` reads every message of the to-do that went out, so each still_owed
   is kept whichever was sent last, and a due promise's to-do closed only by its own send (`sent:`) comes back with it
   (`promise_closed_at(owner=True)`). Until it is sent, a to-do with only such a reply
   ready reads Needs you with the work still to do (`cards.holding_reply`, in `needs_owner`), never Prepared.

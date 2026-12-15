@@ -421,6 +421,7 @@ class ActionRunsApp:
         """A message that went out kept as its conversation's own at once (machine/store/sent_echo.py); never in the way of the send."""
         try:sent_echo.keep(self.store,self.config,action,job,result)
         except Exception as error:loop_failed(LOG,'sent message',error)
+        if action.get('owed_unsure'):self._owed_due=True
 
     def merge_effect(self,job,action,receipt,operation,merge):
         """Durable receipt precedes optional effects; recovery never repeats a Git mutation."""
@@ -494,8 +495,12 @@ class ActionRunsApp:
                 wake.wait(REPLY_RETRY_SECONDS if state=='waiting' else None)
 
     def action_worker(self):
-        promised = styled = followed = handled = held = 0
+        promised = owed = styled = followed = handled = held = 0
         while not self.stop.wait(3):
+            if self.__dict__.get('_owed_due') or time.monotonic() - owed >= 60:
+                owed = time.monotonic()
+                try:self.owed_step()
+                except Exception as error:loop_failed(LOG,'owed check',error)
             if time.monotonic() - held >= 10:
                 held = time.monotonic()
                 try:self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)

@@ -1,0 +1,24 @@
+/*@lazy*/
+/* The row that names the extras over the to-dos (todos-extras.js) */
+.xr-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 var(--sp-3)}
+.xr-row button{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:0;padding:0 12px 0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:none;color:var(--text);font:400 var(--fs-sm)/1.2 var(--sans);cursor:pointer}
+.xr-row svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--c-text-3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.xr-row .xr:hover{border-color:var(--border-strong)}
+.xr-row .xr[aria-expanded=true]{border-color:var(--c-text-3);background:var(--tile)}
+.xr-row .xr-stopped::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.xr-row .xr-all{margin-left:auto;padding:0 2px 0 8px;border-color:transparent;background:none;color:var(--c-text-3);font-size:var(--head-meta)}
+.xr-row .xr-all:hover{color:var(--text)}
+.xr-row .xr-all svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.2}
+[data-extras=all] .xr-all{margin-left:0;padding-left:var(--head-text)}
+[data-extras=all] .xr-all svg{scale:1 -1}
+@media(max-width:560px){.xr-row .xr{gap:5px;padding:0 10px 0 8px;font-size:var(--head-meta)}}
+#inbox[data-extras^=row]:not([data-extras~=nudge]) #device-nudge,
+#inbox[data-extras^=row]:not([data-extras~=setup]) #setup-card:not([class*=sf-]),
+#inbox[data-extras^=row]:not([data-extras~=milestone]) .ms-card,
+#inbox[data-extras^=row]:not([data-extras~=offer]) .repeat-offer,
+#inbox[data-extras^=row]:not([data-extras~=kept]) .kept-rows,
+#inbox[data-extras^=row]:not([data-extras~=reset]) .reset-nudge,
+#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done,
+#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done~article:not(.fu-sending,.section-head~.section-head~*),
+#inbox[data-extras^=row]:not([data-extras~=digest]) .ad-entry,
+#inbox[data-extras^=row]:not([data-extras~=look]) .first-look-note{display:none}

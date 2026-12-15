@@ -51,13 +51,14 @@ import shared_graph
 import talk_live
 import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connections, ai_gaps, ask_memory
+from machine.app import ai_connections, ai_gaps, ask_memory, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
+from machine.web import passkey
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, graph_promises, row_sides, send_later
@@ -172,7 +173,8 @@ class AiApp:
         return {'hosted': False, 'paired': True, 'name': name, 'address': mcp_address(name) if name else None,
                 'shared': SHARED_ADDRESS if tls == 'ready' else None,
                 'other': bool(found.get('other')), 'away': bool(found.get('away')), 'pairing': pending,
-                'account': fleet.account_url(self.config), 'tls': tls}
+                'account': fleet.account_url(self.config), 'tls': tls,
+                'passkey': max((k.get('added') or '' for k in passkey.of(self).keys(f'{name}.{MCP_DOMAIN}')), default='') if name else ''}
 
     def ai_reach_start(self, stop):
         """A paired self-hosted Machine's own address (ai_reach.py): the dial-back loop and its certificate, until stop
@@ -275,6 +277,7 @@ class AiApp:
         pairing.forget(self.config, getattr(self, 'config_path', None))
         self.fleet_drop()
         ai_reach.drop(self.config)
+        passkey.of(self).reset()  # also a request to add one that is still open
         self.ai_reach_loop = None
         self.ai_pairing = None
         self.ai_reach_kept = None
@@ -495,9 +498,12 @@ class AiApp:
             for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
-                todos[row['id']] = {'status': row['status'], 'buttons': ai_apps.buttons(controls(row, root), row, root),
+                changeable = self.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
+                buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not self.ai_hides(changeable))]
+                todos[row['id']] = {'status': row['status'], 'buttons': buttons,
                                     'press': ai_access.press_token(connection['id'], row['id']),
                                     'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
+                                    'changes': ai_apps.change_pills(changeable),  # Ask for changes' chips
                                     'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(self.is_work(row.get('account_ids')))],
                                     'open': self.ai_link(row['id'])}
                 sendable = self.ai_sendable(row) if ai_access.host_kind(db, connection) in ai_apps.SEND_HOSTS else None
@@ -1267,6 +1273,102 @@ class AiApp:
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
+    def ai_changeable(self, row):
+        """The email draft Ask for changes may rewrite (row: the to-do's status and next_action), or None: the very one
+        get_todo and the card show (ai_draft), on a prepared to-do."""
+        found = self.ai_draft_action(row['next_action']) if row['status'] == todo_states.PREPARED else None
+        return found if found and found.get('kind') == 'email' and found.get('revision') and str(found.get('body') or '').strip() else None
+
+    def ai_tool_ask_for_changes(self, connection, args):
+        """The owner's own Ask for changes on a ready email draft, asked through a connected AI or pressed on its card (a
+        change chip). One small turn with no tools (machine/prompts/draft_change.py) sees only the draft's words and the
+        change, and the server puts only its subject and text in the stored draft (Store.revise_draft): recipients,
+        sender, files, thread and the to-do's other steps can't change. No decision and no note: the edit is source
+        'agent', which nothing learns from. The new draft has a new revision, so it waits for the owner's own Send, and a
+        Send token for the old one is dead. Its Activity line has the words asked; Undo puts the old draft back."""
+        from machine.app.action_runs import active_work
+        change = ' '.join(str(args.get('change') or '').split())
+        if not change:
+            raise ValueError('Say what to change, in the owner\'s words')
+        if len(change) > ai_access.CHANGE_CHARS:
+            raise ValueError(f'Keep the change under {ai_access.CHANGE_CHARS} characters')
+        tid = str(args.get('id') or '')
+
+        def ready(db):
+            # its grant as it is now, as ai_decide checks it; asked before the turn and again in the edit's transaction
+            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+            r = self.ai_todo_row(db, tid, ids, want, refuse=True)
+            action = self.ai_changeable(r)
+            if not action:
+                raise ValueError('Only a ready email draft can be changed from here. Open the to-do in The Machine.')
+            if (self.ai_states(db, [r])[r['id']] == 'preparing' or r['id'] in {w['suggestion_id'] for rows in active_work(db).values() for w in rows}
+                    or db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending')", (tid,)).fetchone()):
+                raise ValueError('The Machine is working on that to-do right now. Try again once it is ready.')
+            if send_later.waiting(db, r['id']):
+                raise ValueError('That to-do has a scheduled send. Open it in the app.')
+            if self.ai_hides(action):
+                raise ValueError('That draft has a code or passcode this connection can\'t see. The owner can edit it in The Machine.')
+            return r, action
+        with self.store.connect() as db:
+            r, action = ready(db)
+        tried, saved = [], {}
+
+        def started():
+            with self.store.connect() as db:
+                tried.append(ai_access.start_try(db, connection['id'], 'ask_for_changes', change, ai_access.CHANGE_CHARS, tid))
+
+        def then(db, before, after, edit):
+            saved['write'] = ai_access.note_write(db, connection['id'], 'ask_for_changes', tid, [
+                {'part': 'todo', 'before': {'draft': before}, 'after': {'revision': after['revision'], 'edit': edit}}])
+            ai_access.finish_try(db, tried[0], saved['write'])
+        try:
+            subject, body = self.ai_change_turn(change, action, started)
+            self.store.revise_draft(tid, action['revision'], 'agent', subject, body, by='agent_edit', check=ready, then=then)
+        except ai_access.Refused:
+            raise
+        except (OwnerError, ValueError) as error:
+            raise (ai_access.Tried if tried else ValueError)(str(error)) from None
+        if not saved:
+            raise ai_access.Tried('The draft reads the same after that change. Ask the owner to say it another way.')
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            now = self.ai_todo_row(db, tid, ids, want)
+            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+        item['note'] = 'The Machine rewrote the draft. Nothing is sent: the owner reads the new draft and sends it themselves.'
+        return item, i18n.t('“{}”', r['title'][:80]), saved['write'], ai_access.LOGGED
+
+    @staticmethod
+    def ai_hides(action):
+        """Whether get_todo hides any of this draft's words from a connected AI (ai_draft's own checks: a code, a passcode)."""
+        return any(ai_access.has_code(x) or ai_access.readable(x) != x for x in (str(action.get('subject') or ''), next_actions.draft_text(action)))
+
+    def ai_change_turn(self, change, action, started):
+        """(subject or None, body) of the draft with the change made, from one turn with no tools on the lighter model
+        Draft it for me uses, never asked twice. started: called right before it. A reply keeps its subject."""
+        import help_chat
+        import model_service
+        from machine import model_reply
+        from machine.prompts import bias, draft_change
+        from models import has_model
+        stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
+        if not stand_in and not has_model(self.config, wait=False):
+            raise ValueError('No AI is set up in The Machine to rewrite it. The owner can edit the draft there.')
+        if stand_in:
+            model, turn = None, lambda text: stand_in(self.config, text)
+        else:
+            model, thinking = self.search_ask_model()
+            turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=ai_access.CHANGE_SECONDS)  # noqa: E731
+        fixed = bool(action.get('in_reply_to') or action.get('thread_id'))
+        try:
+            text = draft_change.prompt(change, next_actions.draft_text(action), None if fixed else str(action.get('subject') or ''),
+                                       bias.plain_writing(model), self.store.voice_text(['Email'], ai_access.CHANGE_VOICE))
+            started()
+            subject, body = draft_change.parse(turn(text))
+        except (help_chat.Unavailable, model_reply.Unreadable) as error:
+            logging.getLogger(__name__).info('draft change not written error=%s', type(error).__name__)
+            raise ValueError('The Machine couldn\'t rewrite it just now. The draft is as it was; try again in a moment.') from None
+        return None if fixed else subject, body
+
     def ai_tool_undo_change(self, connection, args):
         """Undo on the card in the chat (ai_apps.py), or asked of the AI: this connection's own last Do it, Mark done,
         Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
@@ -1288,7 +1390,7 @@ class AiApp:
             item.update(undone=True, unsent=True)
             return item, i18n.t('“{}”', now['title'][:80])
         with self.store.connect() as db:
-            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('do_todo','mark_done','snooze_todo','dismiss_todo') "
+            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('do_todo','ask_for_changes','mark_done','snooze_todo','dismiss_todo') "
                               'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], tid)).fetchone()
         if not last:
             raise ValueError('This connection made no change to that to-do that Undo could take back.')
@@ -2138,6 +2240,15 @@ class AiApp:
         decided = ('mark_done', 'dismiss_todo', 'snooze_todo')
         with self.store.connect() as db:
             done = usable(db)
+        if done['tool'] == 'ask_for_changes':  # the draft as it was, while the rewritten one still stands unsent
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                done = usable(db)
+                before, after = done['changes'][0]['before'], done['changes'][0]['after']
+                if not self.store.unrevise_draft(db, done['node_id'], before['draft'], after['revision'], after['edit']):
+                    raise OwnerError(i18n.t('The draft changed since or is on its way, so Undo would overwrite that.'))
+                ai_access.mark_undone(db, done['id'])
+            return {'undone': True}
         if done['tool'] == 'do_todo':  # its run stops while it still runs (the chat's Stop); prepared, nothing went out
             if not self.chat_stop(done['node_id']).get('stopped'):
                 raise OwnerError(i18n.t('It is prepared already, and nothing was sent. Not needed on the to-do sets it aside.'))
@@ -2229,7 +2340,12 @@ class AiReachSide:
         return found if isinstance(found, str) and found else None
 
     def handle(self, method, path, headers, body, host):
+        if passkey.allowed(method, path):
+            return passkey.http(passkey.of(self.app), method, path, headers, body, host, self.passkey_added)
         return self.app.ai_http(method, path, headers, body, host)
+
+    def passkey_added(self):
+        passkey_notice.tell(self.app)
 
 
 def mcp_address(name):

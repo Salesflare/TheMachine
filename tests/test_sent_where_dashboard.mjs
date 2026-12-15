@@ -56,7 +56,10 @@ try{
  for(const [width,height] of [[1440,900],[390,844]]){reset();const mobile=width<600;
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
+  const page=await context.newPage();
+  // Before the app's own listener: a press that finds slideSoon comes 30 ms before the slide starts
+  await page.addInitScript(()=>addEventListener('pointerdown',()=>{if(!self.slideSoon)return;self.slideSoon=false;for(const a of slides){a.effect.updateTiming({delay:230});a.currentTime=200}},true));
+  page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(1)).waitFor();
   // Send: while it goes, the usual line; once it went, where it is now. A reply that does the work says nothing of staying open
   await page.locator(`#task-${id(1)} [data-smart="aa11bb22cc33"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
@@ -107,15 +110,18 @@ try{
   // A press on a to-do while another leaves the list above it: the to-dos wait with their slide until it's let go, so the click lands
   await page.evaluate(()=>{location.hash=''});await page.locator('#task-'+id(7)).waitFor();
   const button=page.locator(`#task-${id(7)} [data-smart="ca11ed0ff1ce"]`);
-  for(const early of [true,false]){  // pressed before the slide starts, and before the to-do above even leaves
+  // pressed before the slide starts, the same with the next frame late (a busy computer), and before the to-do above even leaves
+  for(const when of ['early','late frame','before']){const early=when!=='before';
    await button.evaluate(b=>b.scrollIntoView({block:'center'}));
    const leave=()=>page.evaluate(()=>{const gone=document.createElement('div');gone.style.height='160px';document.querySelector('#suggestions').prepend(gone);self.goneAbove=()=>leaveFlip(()=>gone.remove(),true)});
    await leave();const at=await button.evaluate(b=>{const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
    await page.mouse.move(...at);
-   if(early)await page.evaluate(()=>goneAbove());
+   if(early)await page.evaluate(()=>{goneAbove();slides.forEach(a=>a.effect.updateTiming({delay:1e6}));self.slideSoon=true});  // waits for the press, however slow the runner
+   if(when==='late frame')await page.evaluate(async()=>{const [a]=slides;while(!(a.currentTime>0))await new Promise(requestAnimationFrame);
+    addEventListener('pointerdown',()=>{const end=performance.now()+1400;while(performance.now()<end);},{once:true})});
    await page.mouse.down();
    if(!early)await page.evaluate(()=>goneAbove());
-   await page.evaluate(()=>new Promise(r=>setTimeout(r,600)));  // a slow press: longer than the whole slide
+   await page.evaluate(()=>new Promise(r=>setTimeout(r,1400)));  // a slow press: longer than the whole slide
    await page.mouse.up();
    await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:5000});
    await page.evaluate(()=>document.querySelector('#send-dialog').close());

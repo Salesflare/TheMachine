@@ -19,6 +19,7 @@ import locale_prefs
 import mail_senders
 import memory_use
 from machine import stamps
+from machine.store import action_outcomes
 from machine.store.graph_history import live
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
@@ -632,13 +633,15 @@ class ProfileStore:
             for r in db.execute("SELECT e.*,s.title FROM draft_edits e JOIN suggestions s ON s.id=e.suggestion_id WHERE e.created_at>=? AND e.source NOT IN ('agent','alternative')" + scope + ' ORDER BY e.created_at', (since, *(sorted(accounts) if accounts is not None else []))):
                 first = edits.setdefault(r['suggestion_id'], {'title': r['title'], 'before': r['before_body'], 'before_subject': r['before_subject'], 'at': r['created_at']})
                 first.update(after=r['after_body'], after_subject=r['after_subject'], at=r['created_at'], kind=r['kind'], source=r['source'])
-            edited_revisions = {r[0] for r in db.execute("SELECT new_revision FROM draft_edits WHERE source!='alternative'")}
+            # The last edit not by an agent on the way to the draft that went out: a connected AI's or agent's rewrite is no
+            # owner edit, and one the owner made before or after it still is.
+            edited = lambda sid, revision: next((s for _, s in action_outcomes.edits(db, sid, revision) if s != 'agent'), 'alternative') != 'alternative'  # noqa: E731
             # As is: no edit in the dashboard and no Change or Try again before the send.
             # A note that only said keep going or asked for something else didn't change the draft.
             # The drafting rules last changed: a saved draft rule, or an edit to PREPARATION.md.
             rules_at = db.execute("SELECT max(at) FROM rule_changes WHERE kind IN ('draft_rule','voice') OR (kind='file' AND text='PREPARATION.md edited')").fetchone()[0]
-            sends = [(r['updated_at'], bool(r['revision'] in edited_revisions or r['changed'])) for r in db.execute(
-                "SELECT j.revision,j.updated_at,EXISTS(SELECT 1 FROM decisions d LEFT JOIN note_kinds k ON k.decision_id=d.id WHERE d.suggestion_id=j.suggestion_id AND d.choice='other' "
+            sends = [(r['updated_at'], bool(r['changed'] or edited(r['suggestion_id'], r['revision']))) for r in db.execute(
+                "SELECT j.suggestion_id,j.revision,j.updated_at,EXISTS(SELECT 1 FROM decisions d LEFT JOIN note_kinds k ON k.decision_id=d.id WHERE d.suggestion_id=j.suggestion_id AND d.choice='other' "
                 "AND coalesce(k.kind,'') NOT IN ('continue','new_ask') AND d.source IN ('telegram','dashboard') AND d.created_at<j.created_at) changed "
                 "FROM action_jobs j WHERE j.status='sent' AND j.updated_at>=?", (since,))]
             sent = [changed for _, changed in sends]
