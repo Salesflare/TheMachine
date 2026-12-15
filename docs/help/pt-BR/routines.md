@@ -1,222 +1,226 @@
 ---
 title: Rotinas
 area: cards
-summary: Tarefas que sua Machine faz sozinha, em uma frequência definida, como um resumo das oportunidades em aberto toda segunda-feira. Ela só lê.
+summary: Trabalho que sua Machine faz sozinha, em uma frequência definida, como um resumo das suas negociações em aberto toda segunda-feira. Ela só lê.
 covers: tab:routines
 code: routines.py, routines_app.py, routine_triggers.py, routine_recipe.py, routine_imports.py, routine_patterns.py, routine_changes.py, routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, birthdays.py, birthdays_app.py, birthdays_facebook.py, birthdays_facebook_app.py, reading_digest.py, reading_digest_app.py, subscriptions.py, subscriptions_app.py, stay_in_touch.py, stay_in_touch_app.py, secondhand.py, secondhand_app.py, reorder.py, reorder_app.py, discoveries.py, discoveries_app.py, opportunities.py, connect_dots_app.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: a4464241bbed8708
+translated: c8e833890b9be29a
 ---
 ## Criar uma rotina
 
-Abra **Rotinas** na barra lateral e diga em uma linha o que ela deve fazer e quando: "toda segunda-feira às 9h, resuma minhas oportunidades em aberto" ou "toda manhã de dia útil, liste os e-mails que ainda preciso responder". Depois, **Adicionar**.
+Abra **Rotinas** na barra lateral e diga em uma linha o que ela deve fazer e quando: “toda segunda-feira às 9h, resuma minhas negociações em aberto” ou “todas as manhãs dos dias úteis, liste os e-mails que ainda preciso responder”. Depois, toque em **Adicionar**.
 
-Se você não informar um horário, ela será executada às 8h. O horário segue o relógio da sua Machine. Na primeira execução, ela recebe um nome curto.
+Se você não indicar um horário, ela será executada às 8h. O horário segue o relógio da sua Machine. Na primeira execução, ela recebe um nome curto.
 
-Primeiro, **Adicionar** faz um teste para você ver o resultado antes de manter a rotina. Nada é enviado nem salvo. Depois, **Adicionar** mantém a rotina na frequência definida, **Mudar** testa outras palavras ou um novo nome e **Cancelar** a exclui.
+Ao tocar em **Adicionar**, primeiro é feita uma execução de teste para você ver o resultado antes de manter a rotina. Nada é enviado nem salvo. Depois, **Adicionar** mantém a rotina na frequência definida, **Mudar** testa outras palavras ou um novo nome, e **Cancelar** descarta a rotina.
 
 ## Quando algo acontece
 
-Uma rotina também pode ser executada quando uma mensagem chega. Comece com "sempre que", depois diga o que acontece, uma vírgula e o que fazer: "sempre que um cliente relatar um bug, procure relatos existentes no GitHub e prepare um follow-up". Adicione uma condição com "somente se": "sempre que chegar uma fatura, somente se passar de 1.000, adicione-a à minha planilha".
+Uma rotina também pode ser executada quando uma mensagem chega. Comece com “sempre que”, depois diga o que acontece, uma vírgula e o que fazer: “sempre que um cliente informar um bug, procure relatos existentes no GitHub e prepare um follow-up”. Para adicionar uma condição, use “somente se”: “sempre que chegar uma fatura, somente se for de mais de 1.000, adicione-a à minha planilha”.
 
-O teste é **Testar com base no histórico**: ele lista quais mensagens dos últimos 14 dias teriam iniciado a rotina, sem executar nada. Em uma caixa de entrada movimentada, ele verifica as centenas de mensagens mais recentes e informa até quando conseguiu voltar. Se suas mensagens começarem depois, como em uma caixa de e-mail recém-conectada, ele informa a partir de quando. **Testar com base no histórico**, no cartão da rotina, faz o teste de novo. No cartão, aparecem **Quando** e o que acontece, no lugar da frequência.
+A execução de teste é um **Testar com base no histórico**: ela lista as mensagens dos últimos 14 dias que teriam iniciado a rotina, sem executar nada. Em uma caixa de entrada movimentada, ela verifica as centenas de mensagens mais recentes e informa até que data chegou. Se suas mensagens começarem depois, como no caso de uma caixa de e-mail recém-conectada, ela informa a data da primeira mensagem. **Testar com base no histórico** no cartão da rotina faz isso de novo. No cartão, **Quando** e o que acontece aparecem no lugar da frequência.
 
-A rotina analisa e-mails e chats, a menos que você indique um serviço ("no Slack", "por e-mail") ou reuniões ("um convite para reunião"). Indique um endereço ou domínio ("qualquer pessoa em acme.com") para monitorar apenas essas mensagens. Indique uma empresa, Trabalho ou Pessoal para manter a rotina nessa área.
+**Teste na mais recente** executa a rotina de verdade na mensagem mais recente encontrada e mostra o resultado, incluindo o que ela leu e o que deixou de fora. Nada é enviado nem salvo. **Experimente no próximo** usa outra mensagem.
 
-Ela só analisa mensagens recebidas depois que você a adiciona ou retoma. Nunca é executada para o histórico importado, para o que chega primeiro de uma conta recém-conectada, para suas próprias mensagens ou para qualquer coisa criada pela The Machine, como o rascunho de uma rotina.
+Para executar uma habilidade dessa forma, selecione **Executar quando…** nela em Configurações > Habilidades. O cartão da rotina mostra o nome da habilidade.
 
-Cada execução permanece na área das mensagens que a iniciaram: a rotina lê apenas as mensagens dessa área e usa apenas o que a The Machine aprendeu nela. Os rascunhos ficam em uma tarefa para você, como acontece com qualquer rotina.
+A rotina verifica e-mails e chats, a menos que você especifique um serviço (“no Slack”, “por e-mail”) ou reuniões (“um convite de reunião”). Informe um endereço ou domínio (“qualquer pessoa de acme.com”) para acompanhar apenas essas mensagens. Diga o nome de uma empresa, Trabalho ou Pessoal para manter a rotina nessa área.
 
-Primeiro, são feitas verificações simples: o tipo de mensagem, quem enviou e a área. Um pequeno modelo de IA só lê as mensagens novas quando suas instruções exigem uma avaliação, como "relatar um bug". Ele faz isso em lotes e com um limite diário, para manter o custo baixo.
+Ela só verifica mensagens recebidas depois que você a adiciona ou retoma. Nunca é executada com base no histórico importado, no que chega quando uma conta recém-conectada é sincronizada pela primeira vez, nas suas próprias mensagens ou em qualquer coisa criada pela The Machine, como o rascunho de uma rotina.
 
-Mensagens na mesma conversa iniciam uma única execução, e uma conversa que já iniciou uma execução não inicia outra por 12 horas. Uma mensagem direta no Slack conta como uma conversa; em um canal, cada thread conta como uma conversa. Uma nova resposta de um cliente em uma conversa do Intercom conta como uma nova mensagem, que o pequeno modelo lê. Se uma execução ainda estiver aguardando, ela inclui as novas mensagens.
+Cada execução permanece na área das mensagens que a iniciaram: ela lê apenas as mensagens dessa área e usa somente o que a The Machine aprendeu nela. Os rascunhos ficam em uma tarefa para você, como acontece com qualquer rotina.
 
-O cartão informa quantas execuções a rotina inicia por dia: até 50, a menos que você escolha outro número. Em **Mudar quando**, defina Execuções por dia: 20, 50, 100 ou Sem limite. Quando o limite diário de execuções acabar, o cartão mostrará Pausada por hoje e contará as mensagens que ficaram de fora. Aumentar o limite retoma a rotina imediatamente.
+Primeiro vêm as verificações simples: o tipo de mensagem, quem enviou e a área. Só quando suas instruções exigem uma avaliação, como “informa um bug”, um modelo pequeno de IA lê as mensagens novas, em lotes e com um limite diário, para manter o custo baixo.
 
-Com Sem limite, ainda se aplicam o limite diário de mensagens verificadas pelo pequeno modelo e seu orçamento de uso. Cada rotina também tem seu próprio orçamento diário de uso. Quando ele acaba, a rotina é pausada até o dia seguinte.
+Mensagens de uma mesma conversa iniciam uma única execução, e uma conversa que já iniciou uma execução não inicia outra durante 12 horas. Uma mensagem direta do Slack conta como uma conversa; em um canal, cada thread conta como uma conversa. Uma nova resposta do cliente em uma conversa do Intercom conta como uma nova mensagem, e o modelo pequeno lê essa resposta. Se uma execução ainda estiver aguardando, as novas mensagens são incluídas nela.
 
-**Mudar quando** alterna entre uma frequência definida e instruções do tipo "sempre que...". **Pausar** interrompe a análise. Depois de **Retomar**, a rotina começa com as próximas mensagens recebidas.
+O cartão informa quantas execuções a rotina inicia por dia: até 50, a menos que você escolha outro número. Em Mudar quando, há a opção Execuções por dia: 20, 50, 100 ou Sem limite. Quando as execuções do dia acabam, o cartão informa Pausado por hoje e conta as mensagens que ficaram de fora. Aumentar o limite retoma a rotina na hora.
+
+Com a opção Sem limite, ainda se aplicam o limite diário de mensagens verificadas pelo modelo pequeno e seu orçamento de uso. O mesmo vale para o orçamento diário de uso de cada rotina: quando ele acaba, a rotina é pausada até amanhã.
+
+**Mudar quando** alterna entre uma frequência e instruções do tipo “sempre que...”. **Pausar** interrompe as verificações. Depois de tocar em **Retomar**, a rotina começa a partir das próximas mensagens recebidas.
 
 ## Modelos
 
-Em **Modelos**, no fim de Rotinas, **Adicionar** ativa uma rotina pronta. Ela é executada uma vez imediatamente e, depois, todas as manhãs às 7h30. Limpeza de spam é executada a cada hora, Achados de usados a cada 3 horas, Ligar os pontos e Descobertas uma vez por semana, e Assinaturas e testes uma vez por mês. O cartão mostra as instruções, como em qualquer rotina, e **Editar** permite alterá-las ou mudar o nome.
+Em **Modelos**, na parte inferior de Rotinas, toque em **Adicionar** para ativar uma rotina pronta. Ela é executada uma vez na hora e, depois, todas as manhãs às 7h30. Limpeza de spam é executada a cada hora; Achados de usados, a cada 3 horas; Ligar os pontos e Descobertas, uma vez por semana; e Assinaturas e testes, uma vez por mês. O cartão mostra as instruções, como o de qualquer rotina, e **Editar** permite mudar as instruções ou o nome.
 
-Quando chegam muitas newsletters e Limpeza de newsletters está desativada (25 ou mais em uma semana, de pelo menos 5 remetentes), aparece uma linha acima das tarefas com a quantidade recebida e o que a rotina faria, além das opções **Ativar** e **Não, obrigado**.
+Quando chegam muitos e-mails de newsletters e Limpeza de newsletters está desativada (25 ou mais em uma semana, de pelo menos 5 remetentes), aparece uma mensagem acima das tarefas informando quantas chegaram e o que a rotina faria, com as opções **Ativar** e **Não, obrigado**.
 
-Limpeza de spam é oferecida da mesma forma quando pelo menos 5 e-mails foram movidos manualmente para spam em uma semana. **Ativar** adiciona a rotina, como **Adicionar** faz aqui. Com **Não, obrigado**, ela não será oferecida de novo. Isso também vale para um modelo que você já tinha.
+Limpeza de spam é oferecida da mesma forma quando 5 ou mais e-mails foram movidos manualmente para spam em uma semana. **Ativar** adiciona a rotina, como **Adicionar** faz aqui. Se você tocar em **Não, obrigado**, ela não será oferecida novamente. Isso também vale para um modelo que você já teve.
 
-**Limpeza de newsletters** cria uma tarefa por área (trabalho e pessoal) com as newsletters do último dia. Cada uma tem as opções **Manter** e **Cancelar inscrição**. Para cancelar a inscrição, a rotina usa o link de cancelamento com um clique da lista ou envia um e-mail de cancelamento do seu endereço, se o envio estiver ativado. Caso contrário, a The Machine cancela sua inscrição na página da lista, no próprio navegador. Você cuida de qualquer login, captcha ou escolha na página. A linha informa o motivo e oferece **Abrir página de cancelamento**.
+**Limpeza de newsletters** cria uma tarefa por área (trabalho e pessoal) com as newsletters do último dia. Cada uma tem as opções **Manter** e **Cancelar inscrição**. A opção Cancelar inscrição usa o link de cancelamento com um clique da lista ou envia um e-mail de cancelamento do seu endereço, se o envio estiver ativado. Caso contrário, a The Machine cancela a inscrição na página da lista usando o próprio navegador. Você cuida do login, do captcha ou das opções disponíveis na página. A linha informa o motivo e oferece **Abrir página de cancelamento**.
 
-Se você só não quer tarefas de uma lista, mas quer continuar recebendo os e-mails dela, diga "Esta lista não precisa gerar tarefas" no chat de uma das mensagens.
+Se você só quer evitar tarefas de uma lista e manter os e-mails dela, diga “Nenhuma mensagem desta lista precisa virar uma tarefa” no chat de uma das mensagens.
 
-Recibos, pedidos e avisos de pagamento ficam de fora. E-mails recebidos por um endereço de grupo, como um Google Group, aparecem com o nome de quem escreveu e nunca cancelam sua inscrição no grupo. Se o remetente não tiver uma opção própria de cancelamento, a linha mostrará **Cancelar manualmente**.
+Recibos, pedidos e avisos de pagamento ficam de fora. E-mails recebidos por um endereço de grupo, como um Google Group, são listados com o nome de quem escreveu, e a inscrição no grupo nunca é cancelada. Se o remetente não tiver uma opção própria de cancelamento, a linha mostra **Cancelar manualmente**.
 
-**Limpeza de spam** cria uma tarefa por área com e-mails de remetentes desconhecidos que parecem spam. Cada um tem as opções **Spam** e **Não é spam**. O Outlook move o spam para a pasta Lixo eletrônico, e o Gmail marca como spam. A rotina verifica a cada hora, então o spam geralmente aparece antes de você chegar até ele. Novas mensagens de spam são adicionadas à mesma tarefa enquanto ela estiver aberta.
+**Limpeza de spam** cria uma tarefa por área com e-mails de remetentes desconhecidos que parecem spam. Cada um tem as opções **Spam** e **Não é spam**. O Outlook move o spam para a pasta Lixo Eletrônico, e o Gmail marca como spam. A rotina verifica os e-mails a cada hora, então o spam geralmente já estará lá quando você abrir a tarefa. Novas mensagens de spam são adicionadas à mesma tarefa enquanto ela estiver aberta.
 
-Uma conta do Gmail conectada em modo somente leitura, como em uma Machine hospedada, não pode mover e-mails para spam. Nesse caso, **Spam** mostra um link para marcar a mensagem no Gmail, e a The Machine memoriza o remetente como spam. Se nenhuma conta de e-mail estiver conectada, o modelo mostrará **Conectar e-mail** no lugar de **Adicionar**.
+Uma conta do Gmail conectada com acesso somente para leitura, como em uma Machine hospedada, não consegue mover e-mails para spam. Nesse caso, **Spam** mostra um link para marcar a mensagem no Gmail, e a The Machine memoriza o remetente como spam. Se nenhuma conta de e-mail estiver conectada, o modelo mostra **Conectar e-mail** no lugar de **Adicionar**.
 
-Um remetente é desconhecido se você nunca escreveu para ele. Um "Re:" só conta como conversa em uma thread em que você escreveu. E-mails recebidos por um endereço de grupo, como um Google Group, são associados a quem escreveu, nunca ao grupo.
+Remetentes desconhecidos são aqueles para quem você nunca escreveu. Uma mensagem com “Re:” só conta como conversa em uma thread na qual você escreveu. E-mails recebidos por um endereço de grupo, como um Google Group, são associados a quem escreveu, nunca ao grupo.
 
-Você não receberá outra pergunta sobre um remetente que marcou como **Não é spam** nessa caixa de e-mail. Se uma mensagem de um remetente que você marcou como spam, na tarefa ou na caixa de entrada, chegar de novo nessa caixa, ela será incluída na próxima tarefa como **Já marcado como spam**, com **Spam** selecionado. Um toque confirma a ação.
+A rotina não pergunta de novo sobre um remetente que você marcou como **Não é spam** nessa caixa de e-mail. Se uma mensagem de um remetente que você marcou como spam, na tarefa ou na caixa de e-mail, chegar novamente a essa caixa, ela aparecerá na próxima tarefa como **Já marcado como spam**, com **Spam** já selecionado. Um toque confirma.
 
-**Spam** move apenas aquele e-mail, nunca o resto da conversa. E-mails recebidos por um grupo ou lista de e-mails são analisados do zero a cada vez. O que você mesmo moveu para spam também ajuda a identificar mensagens parecidas.
+**Spam** move somente aquele e-mail, nunca o restante da conversa. E-mails recebidos por um grupo ou lista de distribuição são avaliados do zero a cada vez. O que você mesmo moveu para spam também ajuda a rotina a identificar mensagens parecidas.
 
-Nada muda até você confirmar na tarefa ou responder que sim em [Conversa](talk-live.md). Toque em um remetente para ler o e-mail primeiro: ele continua como não lido e nada muda. Você pode ler uma newsletter enquanto as imagens carregam. Na Limpeza de spam, as imagens da internet não carregam, então o remetente não consegue ver que você abriu a mensagem.
+Nada muda até você confirmar na tarefa ou dizer sim em [Conversa](talk-live.md). Toque em um remetente para ler o e-mail primeiro: ele continua como não lido e nada muda. Você pode ler uma newsletter enquanto as imagens carregam. Na Limpeza de spam, as imagens da internet não carregam, então o remetente não consegue ver que você abriu o e-mail.
 
-Você não receberá outra pergunta sobre remetentes cuja decisão já tomou. Se não houver newsletters ou spam em um dia, nenhuma tarefa será criada. Essas tarefas nunca enviam notificações.
+A rotina não pergunta de novo sobre remetentes que você já avaliou. Se em um dia não houver newsletters nem spam, nenhuma tarefa será criada. Essas tarefas nunca enviam notificações.
 
-Depois que você decidir sobre todos os remetentes, a tarefa indicará que foi concluída e mostrará **Marcar como concluída**.
+Quando você avaliar todos os remetentes, a tarefa indicará que terminou e mostrará **Marcar como concluída**.
 
-**Resumo diário** seleciona, uma vez por dia e em uma única tarefa, algumas partes de newsletters que valem seu tempo. Cada uma explica em uma linha por que é importante para você. Toque para ler o e-mail ou use **Abrir no seu e-mail**. Só entram newsletters: nunca e-mails de pessoas, recibos, mensagens de remetentes cuja inscrição você cancelou ou algo que você já leu. Se nada se destacar, nenhuma tarefa será criada.
+**Resumo diário** seleciona, uma vez por dia, as poucas matérias de newsletters que valem seu tempo e reúne tudo em uma tarefa. Cada item explica em uma linha por que é relevante para você. Toque nele para ler o e-mail ou use **Abrir no seu e-mail**. A rotina considera apenas newsletters, nunca e-mails de pessoas, recibos ou remetentes cuja inscrição você cancelou, e nunca inclui algo que você já leu. Se nada se destacar, nenhuma tarefa será criada.
 
-A rotina aprende o que interessa a você com base no que abre, marca com estrela ou arquiva sem ler, além das opções **Mais assim** e **Menos assim** em cada seleção. Os tópicos usados para fazer as escolhas aparecem no cartão da rotina, em **Mais de** e **Menos de**. Remova um tópico com × ou adicione o seu. Os tópicos com linha tracejada foram aprendidos pela rotina. Um novo resumo substitui o que estiver aberto, e a rotina nunca envia notificações.
+A rotina aprende o que interessa a você com base no que abre, marca com estrela ou arquiva sem ler, e nas opções **Mais assim** e **Menos assim** de cada item. Os temas que ela seleciona aparecem no cartão da rotina, em **Mais de** e **Menos de**. Remova um tema com × ou adicione o seu. Os temas tracejados foram aprendidos pela própria rotina. Um novo resumo substitui o que estiver aberto e nunca envia uma notificação.
 
-A rotina lê apenas o remetente, o assunto e o início de cada newsletter nova, e faz uma pergunta curta à sua IA sobre elas, com um limite diário para manter o custo baixo. **Mudar quando** define o horário. Depois que você mudar as instruções, ela será executada como qualquer rotina, com base no que você escreveu.
+Ela lê somente o remetente, o assunto e o começo de cada nova newsletter e faz uma pergunta curta sobre eles à sua IA, com um limite diário para manter o custo baixo. **Mudar quando** define o horário. Depois que você altera as instruções, a rotina é executada com base nelas, como qualquer outra rotina.
 
-**Aniversários** cria uma tarefa para cada pessoa próxima que faz aniversário hoje: pessoas para quem você escreve, como amigos, familiares e contatos frequentes. Cada tarefa inclui uma saudação curta, preparada no lugar onde você costuma conversar com a pessoa, como o chat dela no WhatsApp ou a conversa por e-mail, no idioma dela. A mensagem só é enviada quando você a envia. Se ninguém fizer aniversário naquele dia, nenhuma tarefa será criada.
+**Aniversários** cria uma tarefa para cada contato próximo que faz aniversário hoje: pessoas para quem você escreve, como amigos, familiares e contatos frequentes. Cada tarefa inclui uma mensagem curta de felicitação, preparada no lugar em que você costuma conversar com a pessoa, como o chat dela no WhatsApp ou sua conversa por e-mail, no idioma dela. A mensagem só é enviada quando você envia. Se ninguém fizer aniversário, nenhuma tarefa será criada.
 
-Os aniversários vêm dos seus calendários (eventos de aniversário do Google e o calendário Birthdays, lidos todas as manhãs mesmo quando não estão sincronizados, e o calendário Birthdays do Outlook), dos seus contatos do Google em uma Machine auto-hospedada e de um campo de data chamado Birthday em uma pessoa no Graph. Se ainda não houver nenhum aniversário, o resultado mostrará **Ainda não há informações de aniversário** e explicará como adicionar os dados.
+Os aniversários vêm dos seus calendários (eventos de aniversário do Google e o calendário Aniversários, lidos todas as manhãs mesmo quando não estão sincronizados, e o calendário Aniversários do Outlook), dos seus contatos do Google em uma Machine auto-hospedada e de um campo de data chamado Birthday de uma pessoa no Graph. Se nenhum deles tiver uma data de aniversário, o resultado mostra **Ainda não há informações de aniversário** e explica como adicionar algumas.
 
-**Importar aniversários do Facebook**: depois que Aniversários estiver ativado, uma tarefa oferecerá a opção de ler a página de aniversários do Facebook. Toque em **Importar**. A The Machine abrirá a página no navegador, rolará até carregar todos os meses e lerá o nome e o aniversário de cada amigo. Ela mostrará quantas pessoas encontrou e quem corresponde a pessoas no seu Graph pelo nome e sobrenome. Nomes que pertencem a mais de uma pessoa são ignorados e listados.
+**Importar aniversários do Facebook**: quando Aniversários estiver ativado, uma tarefa oferecerá a opção de ler a página de aniversários do Facebook. Toque em **Importar** e a The Machine abrirá a página no próprio navegador, rolará até que todos os meses carreguem e lerá o nome e a data de aniversário de cada amigo. Ela mostrará quantos aniversários encontrou e quais pessoas correspondem a alguém no seu Graph, com base no nome e sobrenome. Se mais de uma pessoa tiver o mesmo nome, ela será ignorada e aparecerá na lista.
 
-Só **Salvar** guarda as informações na página de cada pessoa: o aniversário e a foto de perfil do Facebook, caso ela ainda não tenha uma foto. Um aniversário ou uma foto que você definir ali serão mantidos, e uma foto que a pessoa já tenha nunca será substituída. Nada é escrito no Facebook.
+Somente **Salvar** guarda os dados na página de cada pessoa: a data de aniversário e a foto de perfil do Facebook, caso a pessoa ainda não tenha uma foto. Uma data de aniversário ou foto que você já tenha definido permanece, e uma foto que a pessoa já tenha nunca é substituída. Nada é escrito no Facebook.
 
-A rotina nunca importa os dados de novo por conta própria. Para isso, use **Importar de novo** na tarefa. O navegador precisa estar conectado ao Facebook. Se não estiver, toque em **Entrar no Facebook** na tarefa e entre na sua conta. Depois que você entrar, a rotina lerá a página automaticamente. A The Machine nunca entra na sua conta por você.
+A rotina nunca lê a página de novo sozinha. Para isso, toque em **Importar de novo** na tarefa. É preciso estar conectado ao Facebook no navegador. Se não estiver, toque em **Entrar no Facebook** na tarefa e entre na sua conta. Depois que entrar, a rotina lerá a página sozinha. A The Machine nunca entra na sua conta por você.
 
-A tarefa contabiliza amigos que não estão no seu Graph e mostra alguns nomes. **Adicionar … como contatos pessoais** adiciona todos de uma vez, inclusive depois de usar Salvar: cada pessoa é adicionada com o nome e o aniversário, e nunca é compartilhada com um Fleet de Trabalho. Nomes de pessoas que já estão no seu Graph ou que pertenciam a alguém que você excluiu permanentemente são ignorados. Os lembretes de aniversário continuam sendo criados apenas para pessoas com quem você conversa.
+Os amigos que não estão no seu Graph são contabilizados, e alguns nomes são mostrados. **Adicionar … como contatos pessoais** adiciona todos de uma vez, inclusive depois de tocar em **Salvar**. Cada pessoa é adicionada com nome e data de aniversário, e nunca é compartilhada com um Fleet de Trabalho. Pessoas cujo nome já está no seu Graph, ou que você excluiu permanentemente, são ignoradas. Os lembretes de aniversário continuam sendo enviados somente para as pessoas com quem você conversa.
 
-**Desfazer** na tarefa remove exatamente essas pessoas, inclusive depois de usar **Importar de novo**.
+Ao tocar em **Desfazer** na tarefa, você remove exatamente essas pessoas, inclusive depois de tocar em **Importar de novo**.
 
-**Assinaturas e testes** analisa seus recibos, faturas e avisos de renovação uma vez por mês e reúne suas assinaturas em uma tarefa: o custo de cada uma, a próxima cobrança e um aviso quando um período de teste termina ou o preço aumenta. Só são listadas as assinaturas identificadas com segurança. Se nada for encontrado, nenhuma tarefa será criada.
+**Assinaturas e testes** lê recibos, faturas e avisos de renovação uma vez por mês e reúne suas assinaturas em uma tarefa. Ela mostra o preço de cada uma, a próxima data de cobrança e um aviso quando um período de teste termina ou o preço aumenta. Só são listadas as assinaturas identificadas com segurança. Se nenhuma for encontrada, nenhuma tarefa será criada.
 
-Escolha **Manter** ou **Cancelar** para cada assinatura. Você não receberá outra pergunta sobre uma assinatura mantida, a menos que o preço mude. **Cancelar** mostra a página de cancelamento ou um rascunho pedindo o cancelamento. Ele só é enviado quando você envia. Entre uma execução e outra, a rotina verifica tudo diariamente e cria uma tarefa quando um teste ou uma renovação será cobrado nos próximos 7 dias.
+Escolha **Manter** ou **Cancelar** para cada assinatura. A rotina não pergunta de novo sobre uma assinatura mantida, a menos que o preço mude. **Cancelar** mostra a página de cancelamento do serviço ou um rascunho pedindo o cancelamento. O e-mail só é enviado quando você envia. Entre uma execução e outra, a rotina verifica as assinaturas diariamente e cria uma tarefa quando faltam 7 dias ou menos para uma cobrança de período de teste ou renovação.
 
-Para concluir a ação no site, como mudar para um plano gratuito, peça isso no chat da tarefa. O pedido serve como sua autorização: a The Machine faz a ação no navegador, e qualquer coisa além do que você pediu aguarda sua confirmação. Consulte [Fazer](do-it.md).
+Para concluir o cancelamento no site, como mudar para um plano gratuito, peça isso no chat da tarefa. Esse pedido é sua autorização: a The Machine faz a alteração no próprio navegador, e qualquer coisa além do que você pediu espera sua confirmação. Consulte [Fazer](do-it.md).
 
-**Manter contato** lembra você de vez em quando de falar com alguém próximo, apenas quando houver um motivo concreto. No cartão, escolha quem incluir em uma lista curta de pessoas com quem você conversa por conta própria, nos dois sentidos, há meses. Ou toque em **Outra pessoa** para encontrar qualquer pessoa no Graph pelo nome ou endereço. Pressione Enter para adicionar o melhor resultado ou Esc para fechar. Contatos de trabalho e colegas não aparecem. Remova alguém com ×.
+**Manter contato** lembra você de procurar alguém próximo de vez em quando, somente quando houver um motivo real. No cartão da rotina, escolha quem incluir em uma lista curta de pessoas com quem você conversa diretamente, nos dois sentidos, ao longo de vários meses. Ou toque em **Outra pessoa** para procurar qualquer outra pessoa no seu Graph pelo nome ou endereço. Pressione Enter para adicionar o primeiro resultado, ou Esc para fechar. Contatos de trabalho e colegas não aparecem. Remova alguém com ×.
 
-Você só recebe um lembrete quando faz muito mais tempo do que o normal que vocês não conversam e há algo específico para dizer: notícias que a pessoa compartilhou, inclusive no resumo da página dela, uma promessa ainda em aberto ou uma mensagem que você nunca respondeu.
+O lembrete só aparece quando faz muito mais tempo do que o normal desde a última conversa e há algo específico para dizer: novidades que a pessoa compartilhou, inclusive no resumo da página dela, uma promessa ainda não cumprida ou uma mensagem que você nunca respondeu.
 
-Notícias com uma data futura, como uma mudança no mês que vem, são verificadas de novo logo depois dessa data, com as mensagens mais recentes da pessoa. A rotina cria uma tarefa com o motivo e uma mensagem curta preparada onde vocês costumam conversar, no idioma da pessoa. A mensagem só é enviada quando você a envia. Se não houver nada a dizer, nenhuma tarefa será criada.
+Novidades com uma data futura, como uma mudança no próximo mês, são verificadas de novo logo depois dessa data, junto com as mensagens mais recentes da pessoa. A rotina cria uma tarefa com o motivo e uma mensagem curta, preparada no lugar em que você costuma conversar com ela, no idioma dela. A mensagem só é enviada quando você envia. Se não houver nada a dizer, nenhuma tarefa será criada.
 
-A rotina envia no máximo dois lembretes por semana e um por pessoa por mês. Você não recebe um lembrete sobre alguém com quem conversou recentemente. **Não precisa** em um lembrete faz a rotina esperar mais tempo antes de voltar a lembrar você dessa pessoa, e a espera aumenta a cada vez.
+A rotina envia no máximo dois lembretes por semana, um por pessoa por mês, e nenhum para alguém com quem você conversou recentemente. **Não precisa** em um lembrete faz a rotina esperar mais tempo antes de lembrar você daquela pessoa. O intervalo aumenta a cada vez.
 
-A rotina nunca envia notificações e permanece na área Pessoal: nunca é compartilhada com um Fleet de Trabalho, nunca usa informações de trabalho (o que chegou às suas contas de trabalho ou uma promessa ou um fato sobre trabalho) e prepara mensagens em uma conversa fora do trabalho, se houver uma.
+A rotina nunca envia uma notificação e permanece na área Pessoal: nunca é compartilhada com um Fleet de Trabalho, nunca se baseia em trabalho (o que chegou às suas contas de trabalho ou uma promessa ou fato relacionado ao trabalho) e, quando possível, prepara a mensagem em uma conversa fora do trabalho.
 
-**Achados de usados** monitora uma busca em um site de itens usados, como Marktplaats, Vinted, eBay ou Facebook Marketplace. Faça uma busca no site com os filtros que quiser, copie o endereço dos resultados e cole-o depois de tocar em **Adicionar**. Se quiser, inclua filtros com suas próprias palavras, como “abaixo de 300, até 30 km, sem ‘para peças’”. Cada busca é uma rotina separada, então adicione outra para a próxima busca.
+**Achados de usados** acompanha uma busca em um site de produtos usados, como Marktplaats, Vinted, eBay ou Facebook Marketplace. Faça uma busca no site com os filtros que quiser, copie o endereço dos resultados e cole depois de tocar em **Adicionar**. Se quiser, acrescente filtros com suas próprias palavras, como “menos de 300, a até 30 km, sem ‘para peças’”. Cada busca é uma rotina separada, então adicione outra para fazer uma nova busca.
 
-A cada 3 horas, a The Machine abre a busca no próprio navegador e procura anúncios que ainda não viu. Primeiro, o preço, a distância e os termos que você excluiu são verificados com código simples.
+A cada 3 horas, a rotina abre a busca no próprio navegador da The Machine e procura anúncios que ainda não viu. Primeiro, o preço, a distância e os termos que você excluiu são verificados com código simples.
 
-Cada anúncio novo que passar pela verificação é aberto. Sua IA avalia o estado do item pela foto e pela descrição, e o vendedor pelas avaliações, pela classificação e pelo tempo de existência da conta. Os bons resultados são reunidos em uma tarefa, cada um com foto, título, preço e uma avaliação de uma linha. Toque em um deles para abrir o anúncio no navegador da The Machine.
+Cada novo anúncio que passar pela verificação é aberto. Sua IA avalia o estado do produto com base na foto e na descrição, e o vendedor com base nas avaliações, na nota e no tempo de existência da conta. Os anúncios interessantes aparecem em uma única tarefa, cada um com foto, título, preço e uma avaliação de uma linha. Toque em um anúncio para abri-lo no navegador da The Machine.
 
-Enquanto a tarefa estiver aberta, novas descobertas são adicionadas no topo, o número de resultados aumenta e você recebe outra notificação, porque as boas ofertas acabam rápido. Marque a tarefa como concluída para que a próxima descoberta comece uma nova. Uma execução sem bons resultados não muda nada.
+Enquanto a tarefa estiver aberta, novos anúncios são adicionados ao topo, a quantidade aumenta e você recebe outra notificação, porque as boas ofertas acabam rápido. Marque a tarefa como concluída para que o próximo anúncio inicie uma nova tarefa. Uma execução sem anúncios interessantes não muda nada.
 
-A rotina é cuidadosa e econômica: lê a busca uma vez por execução, abre no máximo 6 anúncios por execução, com uma pausa entre eles, e verifica no máximo 40 anúncios por dia em todas as suas buscas. Cada verificação é uma pergunta curta à sua IA, com uma foto. Na primeira execução, a rotina verifica os anúncios mais recentes e marca os demais como vistos. Assim, as execuções seguintes mostram apenas as novidades.
+A rotina é cuidadosa e mantém o custo baixo: lê a busca uma vez por execução, abre no máximo 6 anúncios por execução, com uma pausa entre eles, e verifica no máximo 40 anúncios por dia em todas as suas buscas. Cada verificação é uma pergunta curta à sua IA com uma foto. Na primeira execução, a rotina verifica os anúncios mais recentes e considera os demais como já vistos. Assim, nas execuções seguintes, ela traz apenas o que for novo.
 
-Se o site pedir para você entrar, mostrar uma verificação de robô ou impedir a leitura, uma tarefa avisará você e mostrará **Abrir** para ver a página no navegador da The Machine. Entre ou passe pela verificação por conta própria. A próxima execução fará uma nova leitura. A The Machine nunca entra na sua conta nem resolve uma verificação por você, e nunca entra em contato com vendedores, dá lances ou compra itens.
+Se o site pedir para você entrar, mostrar uma verificação de robô ou impedir a leitura, uma tarefa avisará você e mostrará **Abrir** para visualizar a página no navegador da The Machine. Entre ou conclua a verificação por conta própria. Na próxima execução, a rotina tentará ler a página de novo. A The Machine nunca entra na sua conta nem resolve verificações por você, e nunca entra em contato com vendedores, dá lances ou compra.
 
-**Alterar busca**, no cartão da rotina, permite usar um novo endereço ou mudar os filtros. **Mudar quando** permite escolher outra frequência, como “a cada 6 horas”.
+**Alterar busca** no cartão da rotina permite usar um novo endereço ou novos filtros. **Mudar quando** permite escolher outra frequência, como “a cada 6 horas”.
 
-**Recompras** lê as confirmações de pedidos de lojas online no seu e-mail e identifica o que você compra repetidamente, como café, ração ou vitaminas. Quando estiver na hora provável de comprar de novo, a rotina cria uma tarefa com o item, a loja, o último preço e a data da última compra.
+**Recompras** lê as confirmações de pedidos de lojas on-line nos seus e-mails e identifica o que você compra repetidamente, como café, ração para animais ou vitaminas. Quando é provável que esteja na hora de comprar algo de novo, a rotina cria uma tarefa com o produto, a loja, o último preço e a data da última compra.
 
-**Finalize a compra na loja** abre [o checkout da loja](shop.md) com o mesmo item e a mesma quantidade, quando a The Machine consegue confirmar que encontrou o item certo. Caso contrário, ela abre a página do item. Confira os dados e pague na página da loja. A The Machine nunca compra nada por você.
+**Finalize a compra na loja** abre [o checkout da loja](shop.md) com o mesmo produto e a mesma quantidade, quando a The Machine consegue confirmar que encontrou o produto certo. Caso contrário, abre a página do produto na loja. Confira o pedido e pague na página da loja. A The Machine nunca compra nada por você.
 
-A rotina precisa encontrar pelo menos três pedidos do mesmo item, em intervalos regulares. Por isso, uma compra isolada ou um intervalo incomum não gera uma tarefa. Por enquanto, ela lê lojas que usam Shopify. Sua IA lê apenas novos e-mails de pedido dessas lojas, com uma pergunta curta por execução. Essas tarefas nunca enviam notificações, e comprar o item de novo fecha a tarefa aberta.
+A rotina precisa encontrar pelo menos três pedidos do mesmo produto em intervalos regulares. Por isso, uma compra única ou um intervalo fora do padrão não gera uma tarefa. Por enquanto, ela lê pedidos de lojas que usam Shopify. Sua IA lê somente novos e-mails de pedidos dessas lojas, com uma pergunta curta por execução. Essas tarefas nunca enviam notificações. Comprar o produto de novo fecha a tarefa aberta.
 
-**Ligar os pontos** analisa lado a lado suas conversas recentes, uma vez por semana, em busca de coisas que só ficam claras quando conversas separadas são consideradas juntas. Por exemplo, três clientes relatam o mesmo bug e outra conversa traz a solução, ou uma data da família coincide com uma reserva.
+**Ligar os pontos** lê lado a lado suas conversas recentes uma vez por semana, procurando tarefas que só aparecem quando conversas separadas são analisadas em conjunto. Por exemplo, três clientes relatam o mesmo bug e outra conversa tem a solução, ou uma data familiar coincide com uma reserva.
 
-A rotina cria no máximo quatro tarefas por semana. Cada uma cita as mensagens que relaciona e inclui um rascunho ou plano pronto. Trabalho e Pessoal nunca são misturados. Se a ligação entre as conversas for fraca, a data já tiver passado ou uma tarefa já cobrir o assunto, nenhuma tarefa será criada. Conversas relacionadas uma vez não serão relacionadas de novo. Se não houver nada claro naquela semana, a rotina mostrará **Nada de novo**.
+A rotina cria no máximo quatro tarefas por semana. Cada uma cita as mensagens que relaciona e inclui um rascunho ou plano pronto. Trabalho e Pessoal nunca são misturados. Se a relação não for clara, a data já tiver passado ou uma tarefa já cobrir o assunto, nenhuma tarefa será criada. Conversas que a rotina já relacionou não serão relacionadas de novo. Se não houver nada claro durante a semana, ela mostrará **Nada de novo**.
 
-A rotina lê cada conversa uma vez e só volta a lê-la quando chega uma mensagem nova. Assim, cada semana usa algumas perguntas curtas da sua IA. **Rodar agora** faz uma verificação imediatamente. **Testar** em **Editar** mostra o que a rotina criaria, sem criar tarefas.
+A rotina lê cada conversa uma vez e só a lê novamente quando chega uma nova mensagem. Assim, o uso semanal da sua IA se limita a algumas perguntas curtas. **Rodar agora** executa a rotina na hora. **Testar** em **Editar** mostra o que ela criaria, sem criar tarefas.
 
-**Descobertas** pesquisa na web uma vez por semana algo que possa mudar suas ações: um subsídio ou prazo adequado ao seu trabalho, uma regra que afete um projeto ou uma ferramenta melhor para resolver um problema nas suas tarefas. A rotina usa informações dos seus projetos, das tarefas que ficaram abertas por dias, do que aprendeu sobre você e dos seus interesses no resumo. É comum não encontrar nada. Nesse caso, nenhuma tarefa é criada.
+**Descobertas** pesquisa na web uma vez por semana coisas que podem mudar o que você faz: um subsídio ou prazo relacionado ao seu trabalho, uma regra que afeta um projeto ou uma ferramenta melhor para um problema nas suas tarefas. A rotina usa seus projetos, tarefas abertas há dias, o que aprendeu sobre você e seus interesses no resumo. É comum não encontrar nada. Nesse caso, nenhuma tarefa é criada.
 
-Trabalho e Pessoal são analisados separadamente. Cada descoberta vira uma tarefa discreta nessa área, com uma breve explicação e links para as fontes. A rotina nunca pesquisa a mesma coisa duas vezes na mesma semana nem mostra a mesma página duas vezes. **Não precisa**, com um motivo, ajuda a orientar a rotina. Duas descobertas sobre o mesmo assunto fazem com que ela pare de buscá-lo. **Fazer** em uma descoberta apenas lê e prepara um rascunho. Para se inscrever ou enviar algo, ela espera sua autorização.
+Trabalho e Pessoal são analisados separadamente. Cada descoberta vira uma tarefa discreta na área correspondente, com uma explicação curta e links para as fontes. A rotina nunca pesquisa a mesma coisa duas vezes na semana nem mostra a mesma página duas vezes. Ao tocar em **Não precisa** e informar um motivo, você orienta a rotina. Duas descobertas sobre o mesmo assunto fazem com que ela pare de procurar esse assunto. **Fazer** em uma descoberta apenas lê e prepara um rascunho. Inscrever-se ou enviar algo exige sua autorização.
 
-As buscas enviam apenas palavras simples em inglês, palavras dos tópicos do seu resumo e o ano atual ou o próximo, como “small software firm innovation grant”. Todo o resto é omitido: nomes de pessoas, empresas, projetos e lugares, domínios de e-mail, números e endereços. As instruções alteradas orientam o que a rotina pesquisa, mas ela continua usando o próprio código. Essas instruções nunca mudam o que uma busca pode enviar.
+O que uma pesquisa envia se limita a palavras simples em inglês, palavras dos temas do seu resumo e este ano ou o próximo, como “small software firm innovation grant”. Todo o restante fica de fora: nomes de pessoas, empresas, projetos e lugares, domínios de e-mail, números e endereços. As palavras que você alterar orientam a pesquisa, mas ela continua sendo executada com o próprio código, e essas alterações nunca mudam o que uma pesquisa pode enviar.
 
-As buscas usam o serviço de pesquisa na web que sua Machine já tem. Cada execução tem um limite de buscas e de uso da IA e para quando o atinge.
+As pesquisas são feitas pelo mecanismo de busca na web que sua Machine já usa. Cada execução tem um limite de pesquisas e de uso de IA e é interrompida quando atinge esse limite.
 
-Enquanto a rotina de um modelo mantiver as instruções do modelo, ela será executada com o próprio código, sem usar seu plano de IA. Limpeza de spam primeiro lista em código os novos e-mails de remetentes desconhecidos e só faz uma pergunta curta à sua IA quando encontra algum. Manter contato pergunta apenas sobre uma ou duas pessoas selecionadas. Um novo nome mantém esse comportamento. Depois que você mudar as instruções, a rotina será executada como qualquer outra, com base no que você escreveu.
+Enquanto a rotina de um modelo mantiver as instruções originais, ela será executada com o próprio código, sem usar seu plano de IA. A Limpeza de spam, por exemplo, primeiro lista com código os novos e-mails de remetentes desconhecidos e só faz uma pergunta curta à sua IA quando encontra algum. Manter contato só faz perguntas sobre uma ou duas pessoas selecionadas. Um novo nome mantém esse funcionamento. Depois que você altera as instruções, a rotina é executada com base nelas, como qualquer outra rotina.
 
-Limpeza de newsletters e Limpeza de spam continuam criando a mesma tarefa, com uma opção por e-mail. Uma rotina Aniversários editada mostra o resultado e, no máximo, um rascunho, em vez de uma tarefa por pessoa. **Voltar ao modelo**, em **Editar**, restaura as instruções do modelo.
+Limpeza de newsletters e Limpeza de spam continuam criando a mesma tarefa, com uma opção para cada e-mail. Uma rotina de Aniversários editada mostra o resultado e no máximo um rascunho, em vez de criar uma tarefa por pessoa. **Voltar ao modelo** em **Editar** restaura as instruções originais.
 
 ## O que uma rotina faz
 
 No horário definido, sua Machine lê o que precisa, como suas mensagens, reuniões e o Graph, e coloca o resultado na página Rotinas. Cada resultado mostra **Para revisar**, **Nada de novo** (com o motivo) ou **Não funcionou** (com o motivo). Uma execução que termina sem resultado conta como uma execução que não funcionou, nunca como concluída.
 
-As rotinas só leem: suas mensagens, páginas da web, GitHub e sites como X no navegador. Elas não enviam, respondem, publicam nem alteram nada. Abrem páginas encontradas no que leram ou em uma busca, endereços simples de páginas e sites conhecidos, nunca um endereço inventado para transportar o que leram. Só um modelo altera e-mails, e apenas o que você confirmar na tarefa correspondente.
+As rotinas só leem: suas mensagens, páginas da web, GitHub e sites como o X no navegador. Elas não enviam mensagens, respondem, publicam nem alteram nada. Elas abrem páginas encontradas no que leram ou em uma pesquisa, endereços simples de páginas e sites conhecidos. Nunca abrem um endereço inventado para carregar o conteúdo lido. Somente um modelo pode alterar e-mails, e apenas o que você confirmar na tarefa correspondente.
 
-Quando o trabalho de uma rotina termina com uma publicação ou mensagem, ela faz tudo até essa etapa e mostra o rascunho, como **Publicaria no X:**. Depois de uma execução real, o resultado aparece em uma tarefa para você aprovar. Um teste mostra apenas o resultado.
+Quando a rotina precisa publicar ou enviar uma mensagem, ela faz tudo até essa etapa e mostra o rascunho, por exemplo, **Publicaria no X:**. Depois de uma execução real, o rascunho vira uma tarefa para você aprovar. Uma execução de teste apenas o mostra.
 
-O nome da rotina indica o assunto e onde o resultado será publicado. **Da sua rotina**, abaixo do nome, abre a rotina. O botão descreve a etapa, como **Preparar publicação**: isso prepara o conteúdo, mas não publica nada. Você publica a partir do resultado. Se a The Machine não puder publicar por você, o botão abre a página onde você pode fazer isso.
+O nome da tarefa indica o assunto e onde ela será publicada. **Da sua rotina**, abaixo do nome, abre a rotina. O botão indica a etapa, como **Preparar publicação**. Ele prepara o conteúdo, mas não publica nada. Você publica a partir do resultado. Se a The Machine não puder publicar por você, o botão abre a página onde você pode fazer isso.
 
-A tarefa começa na área da conta usada para enviá-la, como Trabalho para a conta da sua empresa no X. Assim, ela nunca pede para mudar de área.
+A tarefa começa na área da conta usada para publicá-la, como Trabalho para a conta da sua empresa no X, então ela nunca pede para ser movida.
 
-Uma execução pode seguir suas [habilidades](skills.md) ativadas, escolhidas de acordo com o que a rotina faz. Só as habilidades pertinentes são lidas por inteiro. O resultado lista as habilidades em **Usadas:**. Uma habilidade nunca faz uma rotina enviar ou alterar nada.
+Uma execução pode seguir suas [habilidades](skills.md) ativadas, selecionadas com base no que a rotina faz. Somente as habilidades relevantes são lidas por completo. O resultado as lista em **Usadas:**. Uma habilidade nunca faz uma rotina enviar ou alterar nada.
 
-Suas rotinas ficam em **Suas rotinas**, abaixo de qualquer sugestão. Resultados longos são recolhidos e exibidos como uma prévia curta. **Mostrar mais** ou um toque no resultado abre o texto completo.
+Suas rotinas aparecem em **Suas rotinas**, abaixo das sugestões. Resultados longos são recolhidos em uma prévia curta. **Mostrar mais** ou um toque no resultado abre o texto completo.
 
-Cada execução conhece o resultado anterior e pode indicar o que mudou desde então.
+Cada execução conhece o resultado anterior e, por isso, pode dizer o que mudou desde então.
 
-Depois de uma boa execução, sua Machine pode criar uma receita para si mesma para repetir leituras que sejam iguais toda vez, como quais e-mails ou alterações do GitHub verificar. Nas próximas execuções, ela lê esses dados primeiro, usando código simples. A IA seleciona apenas o que importa e escreve o resultado, com menos tokens. Uma receita só lê. Se parar de funcionar, a execução faz a leitura por conta própria e a corrige. A receita aparece em **Avançado: etapas de script**, no menu ⋯.
+Depois de uma execução bem-sucedida, sua Machine pode criar uma receita para a parte da leitura que é sempre igual, como quais e-mails ou alterações do GitHub verificar. Nas próximas execuções, essa parte é feita primeiro, com código simples. A IA só seleciona o que importa e escreve o resultado, usando menos tokens. A receita só lê. Se deixar de funcionar, a rotina faz a leitura por conta própria e corrige a receita. Ela aparece em **Avançado: etapas de script**, no menu ⋯.
 
 ## Dias sem execução
 
-Se sua Machine estiver desligada ou ocupada, as execuções perdidas não se acumulam: apenas a mais recente é executada, uma vez. Cada data gera uma única execução, mesmo depois de reiniciar.
+Se sua Machine estiver desligada ou ocupada, uma execução perdida não fica na fila: somente a mais recente é executada, uma vez. Cada data é processada uma vez, mesmo depois de uma reinicialização.
 
-As rotinas são executadas uma por vez e aguardam quando há pouco uso disponível no seu plano de IA, como qualquer tarefa em segundo plano. **Rodar agora** inicia a rotina imediatamente, antes das execuções agendadas. O resultado aparece no cartão quando estiver pronto. Se uma execução travar ou não puder começar naquele dia, ela aparecerá como não concluída, e a próxima execução tentará de novo.
+As rotinas são executadas uma de cada vez e aguardam quando o uso do seu plano de IA está baixo, como todo trabalho em segundo plano. **Rodar agora** executa a rotina na hora, antes das execuções programadas. O resultado aparece no cartão quando estiver pronto. Se uma execução travar ou não puder começar naquele dia, ela aparecerá como não funcionou, e a próxima execução tentará de novo.
 
-## Alterar ou parar uma rotina
+## Alterar ou interromper uma rotina
 
-Essas opções ficam no menu ⋯ da rotina. **Editar** permite mudar o nome e o que ela faz. O horário de execução e os resultados anteriores são mantidos. **Mudar quando** permite definir uma nova frequência com suas próprias palavras, como "todos os dias úteis às 8h". Ambas as opções têm **Salvar** e **Cancelar**. No computador, Esc ou um clique fora também cancela.
+Essas opções ficam no menu ⋯ da rotina. **Editar** permite mudar o nome e o que ela faz. A frequência e os resultados anteriores não mudam. **Mudar quando** permite definir uma nova frequência com suas próprias palavras, como “todos os dias úteis às 8h”. As duas opções têm **Salvar** e **Cancelar**. No computador, Esc ou um clique fora da janela também cancela.
 
-Em **Editar**, **Testar** executa uma vez as novas instruções e mostra o resultado ali. A rotina permanece como está até você tocar em **Salvar**.
+Em **Editar**, **Testar** executa as novas instruções uma vez e mostra o resultado. A rotina continua como estava até você tocar em **Salvar**.
 
-**Pausar** interrompe as execuções até você tocar em **Retomar** no cartão. Rotinas pausadas ficam em **Pausado**, abaixo das suas rotinas. O que deixaram de fazer durante a pausa não será executado depois. **Parar** encerra a rotina permanentemente.
+**Pausar** interrompe as execuções até você tocar em **Retomar** no cartão. Rotinas pausadas ficam em **Pausado**, abaixo das suas rotinas, e nada do que acontecer durante a pausa será executado depois. **Parar** encerra uma rotina permanentemente.
 
-É possível ter até 20 rotinas, incluindo as pausadas. Pare uma rotina para adicionar outra.
+Você pode ter até 20 rotinas, incluindo as pausadas. Pare uma para adicionar outra.
 
-Quando você usa **Pedir mudanças** na tarefa de uma rotina ou escreve no chat dela, e sua observação vale para todas as execuções, como "nunca use emojis", a tarefa oferece **Mudar também a rotina**, na própria tarefa e no chat, abaixo da resposta. A opção mostra o que será alterado nas instruções da rotina, que só muda quando você toca em **Mudar**. **Deixar como está** mantém tudo. Se o ajuste for apenas para aquele rascunho, a opção não aparece.
+Quando você usa **Pedir mudanças** na tarefa de uma rotina ou escreve no chat dela, e a observação vale para todas as execuções, como “nunca use emoji”, a tarefa oferece **Mudar também a rotina**, na própria tarefa e no chat, abaixo da resposta. Ela mostra o que será alterado nas instruções. A rotina só muda quando você toca em **Mudar**. **Deixar como está** mantém tudo igual. Se a alteração for apenas para aquele rascunho, essa opção não aparece.
 
 ## Avançado: etapas de script
 
-Não precisa de script: diga com suas próprias palavras o que uma rotina deve fazer e sua Machine cuida do resto.
+Não é preciso escrever um script: diga com suas próprias palavras o que a rotina deve fazer, e sua Machine decide como fazer.
 
-Usuários experientes também podem executar comandos próprios na sua Machine: no menu ⋯, escolha **Avançado: etapas de script**. **Editar** só mostra os comandos depois que a rotina tiver algum. **Buscar dados** executa um comando primeiro, na pasta dele (sua pasta pessoal, se o campo estiver vazio), pelo tempo definido, até o limite de segundos. O resultado impresso é enviado à execução para ser processado. Se você não escrever nenhuma instrução, o resultado impresso será o próprio resultado da rotina.
+Para usuários avançados, uma rotina também pode executar seus próprios comandos na sua Machine. No menu ⋯, selecione **Avançado: etapas de script**. **Editar** mostra as etapas somente quando a rotina já tem alguma. **Buscar dados** executa primeiro um comando na pasta dele, ou na sua pasta pessoal se nenhuma pasta for especificada, por no máximo o tempo definido em segundos. O que o comando exibe é enviado para a execução usar. Se não houver instruções, o que o comando exibe será o resultado.
 
-**Verificação** recebe o resultado como entrada depois da execução. Se o comando terminar com erro, a execução mostrará **Não funcionou** e a mensagem da verificação. Se um comando Buscar dados falhar, o resultado será o mesmo.
+**Verificação** recebe o resultado como entrada depois da execução. Se o comando terminar com um erro, a execução mostrará **Não funcionou** e a mensagem da verificação. Se um comando de Buscar dados falhar, o resultado será o mesmo.
 
-Cada comando deve estar em uma única linha e é executado sem um shell: não use pipes nem variáveis. As etapas de script são suas e só podem ser configuradas no seu painel. Um teste ou uma execução de **Testar** também executa Buscar dados e informa isso. Mesmo assim, nada é enviado nem salvo. Uma rotina nunca envia nada, então as etapas de script devem apenas ler.
+Um comando deve estar em uma linha e é executado sem um shell: não use pipes nem variáveis. As etapas de script são suas e só podem ser definidas no seu painel. Uma execução de teste e **Testar** também executam Buscar dados e informam isso. Mesmo assim, elas não enviam nem salvam nada. Uma rotina nunca envia nada, então uma etapa de script deve apenas ler.
 
 ## Dos seus jobs do OpenClaw
 
-Se você já criou jobs agendados no OpenClaw, sua Machine os lê, sem alterá-los, e oferece os que podem virar rotinas em **Sugerido**. Cada job foi executado uma vez para que você veja um resultado real.
+Se você já criou jobs agendados no OpenClaw, sua Machine os lê (nunca os altera) e oferece como rotinas, em **Sugerido**, os que forem adequados. Cada um foi executado uma vez, então você pode ver um resultado real.
 
-A rotina mantém as correções feitas no job e remove o que ele enviou ou publicou. Se o job executou um script ou leu dados coletados por um script, esses dados são incluídos em Buscar dados. **Adicionar** transforma o job em uma rotina. **Não, obrigado** impede que você receba outra oferta sobre esse job. Se o job lembrava você de fazer algo, ele aparece em Tarefas como uma oferta de tarefa recorrente.
+A rotina mantém as correções que você fez no job e exclui o que ele enviou ou publicou. Se um job executou um script ou leu o conteúdo coletado por um script, ele é incluído como Buscar dados. **Adicionar** cria uma rotina, e **Não, obrigado** faz com que ela nunca pergunte de novo sobre aquele job. Um job que lembra você de fazer algo aparece em Tarefas como uma sugestão de tarefa recorrente.
 
-Antes de adicionar uma sugestão, use **Editar** e **Mudar quando**, no menu ⋯, para alterá-la como qualquer rotina. **Rodar de novo** executa o job agora, com as instruções atuais, para ver resultados mais recentes, por exemplo, depois de um fim de semana tranquilo. A rotina só lê, é executada uma vez por toque e substitui o resultado anterior pelo novo.
+Antes de adicionar uma sugestão, **Editar** e **Mudar quando**, no menu ⋯, permitem alterá-la como qualquer rotina. **Rodar de novo** executa a rotina com as instruções atuais para mostrar resultados mais recentes, por exemplo, depois de um fim de semana tranquilo. Ela só lê, é executada uma vez por toque e substitui o resultado anterior pelo novo.
 
-Você pode ter no máximo três sugestões aguardando ao mesmo tempo. Depois de uma semana de boas execuções, a rotina pergunta **Desativar o antigo job do OpenClaw?**. Ela só desativa o job quando você toca em **Desativar**. Você pode reativá-lo no OpenClaw. **Manter** deixa os dois em execução.
+No máximo três sugestões ficam disponíveis de cada vez. Depois de uma semana de execuções bem-sucedidas, a rotina pergunta **Desativar o antigo job do OpenClaw?**. O job só é desativado quando você toca em **Desativar**. Você pode ativá-lo novamente no OpenClaw. **Manter** deixa os dois em execução.
 
 ## Com base no que você faz
 
 Sua Machine também identifica tarefas que você faz com frequência e as oferece como rotinas em **Sugerido**, mesmo sem OpenClaw. Ela procura:
 
-- o mesmo pedido três vezes ou mais seguidas, como "resuma os chamados de suporte em aberto" toda segunda-feira;
+- o mesmo pedido três vezes seguidas ou mais, como “resuma os chamados de suporte em aberto” toda segunda-feira;
 - um e-mail que você envia com frequência, como um relatório semanal para sua equipe;
 - newsletters e e-mails de atualização que chegam toda semana;
 - um canal movimentado do Slack em que outras pessoas escrevem toda semana;
-- e-mails que você encaminha um a um para a mesma pessoa, como e-mails da escola e de atividades para seu parceiro ou parceira. Um resumo semanal poupa você de encaminhar cada um;
-- a mesma solicitação à qual você responde com frequência, como uma aprovação mensal para a mesma pessoa.
+- e-mails que você encaminha um por um para a mesma pessoa, como mensagens da escola e de clubes para seu parceiro ou parceira. Um resumo semanal para essa pessoa evita que você precise encaminhá-las;
+- o mesmo pedido que você responde com frequência, como uma aprovação mensal para a mesma pessoa.
 
-Cada sugestão explica o que identificou, como "Solicitado 4 vezes seguidas" ou "6 e-mails encaminhados para Sam em 3 semanas", e é executada uma vez para você ver um resultado real. Pense em um resumo da equipe, uma preparação antes de uma reunião semanal, um resumo de suporte ou desenvolvimento, um panorama dos seus números ou um resumo das newsletters que você recebe.
+Cada sugestão informa o que encontrou, como “Pedido feito 4 vezes seguidas” ou “6 e-mails encaminhados para Sam em 3 semanas”, e já foi executada uma vez para você ver um resultado real. Pense em um resumo da equipe, um briefing antes de uma reunião semanal, um resumo de suporte ou desenvolvimento, um panorama dos seus números ou um resumo das newsletters que você recebe.
 
-A rotina só sugere o que é específico para você e claramente útil: um resumo de notícias apenas das suas próprias newsletters, nunca um genérico. Se nada se encaixar, nenhuma sugestão será criada.
+A rotina só sugere algo específico para você e claramente útil: um resumo de notícias baseado somente nas suas próprias newsletters, nunca um resumo genérico. Se nada for adequado, nenhuma sugestão será criada.
 
-Ela verifica no máximo uma vez por dia e adiciona no máximo uma nova sugestão por semana, sem enviar notificações. **Não, obrigado** impede que aquela sugestão apareça novamente. Os encaminhamentos e as respostas permanecem na conta de onde foram enviados, então Trabalho e Pessoal não se misturam. Tudo permanece na sua Machine. Uma tarefa que você conclui com frequência aparece como uma oferta de tarefa recorrente.
+Ela verifica no máximo uma vez por dia e mostra no máximo uma nova sugestão por semana, sem enviar uma notificação. **Não, obrigado** impede que aquela sugestão apareça de novo. Encaminhamentos e respostas continuam na conta de onde foram enviados, então Trabalho e Pessoal não se misturam. Tudo permanece na sua Machine. Uma tarefa que você conclui com frequência aparece como uma sugestão de tarefa recorrente.
 
 ## Rotinas e tarefas recorrentes
 
-Uma [tarefa recorrente](recurring.md) lembra você de fazer algo. Uma rotina é um trabalho que sua Machine faz sozinha e mostra para você. Use uma tarefa recorrente para "pagar o aluguel no dia primeiro" e uma rotina para "toda sexta-feira, me diga quais oportunidades pararam de avançar".
+Uma [tarefa recorrente](recurring.md) lembra você de fazer algo. Uma rotina é um trabalho que sua Machine faz sozinha e mostra para você. Use uma tarefa recorrente para “pagar o aluguel no dia primeiro” e uma rotina para “toda sexta-feira, me diga quais negociações esfriaram”.
