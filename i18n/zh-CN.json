@@ -4101,6 +4101,7 @@
  "Not confirmed yet: {}": "尚未确认：{}",
  "Not connected": "未连接",
  "Not connected.": "未连接。",
+ "Not connected. Try again.": "未连接。请重试。",
  "Not delivered yet": "尚未送达",
  "Not done yet": "尚未完成",
  "Not enough free disk space for this export. It needs about {} free.": "可用磁盘空间不足，无法导出。需要约{}可用空间。",

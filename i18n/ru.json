@@ -4272,6 +4272,7 @@
  "Not confirmed yet: {}": "Пока не подтверждено: {}",
  "Not connected": "Не подключено",
  "Not connected.": "Не подключено.",
+ "Not connected. Try again.": "Нет подключения. Попробуйте ещё раз.",
  "Not delivered yet": "Пока не доставлено",
  "Not done yet": "Пока не выполнено",
  "Not enough free disk space for this export. It needs about {} free.": "Недостаточно свободного места на диске для экспорта. Нужно около {} свободного места.",

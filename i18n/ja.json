@@ -4101,6 +4101,7 @@
  "Not confirmed yet: {}": "まだ確認されていません：{}",
  "Not connected": "未接続",
  "Not connected.": "接続されていません。",
+ "Not connected. Try again.": "接続されていません。もう一度お試しください。",
  "Not delivered yet": "まだ配信されていません",
  "Not done yet": "まだ完了していません",
  "Not enough free disk space for this export. It needs about {} free.": "このエクスポートに必要な空きディスク容量が不足しています。約{}の空き容量が必要です。",
