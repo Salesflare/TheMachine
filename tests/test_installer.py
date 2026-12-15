@@ -1904,6 +1904,20 @@ class WizardTest(unittest.TestCase):
         self.assertTrue(json.loads(paths.config.read_text())['delivery_enabled'])
         self.assertLess(next(i for i, a in enumerate(asked) if 'preview' in str(a)), next(i for i, a in enumerate(asked) if 'Turn on' in str(a)))
 
+    def test_the_end_of_a_first_setup_offers_to_pair_once(self):
+        tmp = Path(tempfile.mkdtemp(prefix='machine-pair-'))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        paths = mock.Mock(config=tmp / 'config.json')
+        paths.config.write_text(json.dumps({'credentials': {'fleet': 'x'}}))
+        ui = mock.Mock(**{'yes.return_value': True})
+        with mock.patch.object(installer, 'HOSTED_AGENT', tmp / 'none'), mock.patch.object(installer.subprocess, 'call', return_value=0) as call:
+            self.assertEqual(installer.offer_pairing(paths, {'credentials': {}}, ui), {'credentials': {'fleet': 'x'}})
+            self.assertEqual(call.call_args.args[0][-2:], [str(paths.config), 'pair'])
+            for config in ({'credentials': {'fleet': 'x'}}, {'manage_url': 'https://app.example/setup'}):  # paired, or hosted
+                self.assertIs(installer.offer_pairing(paths, config, ui), config)
+        ui.yes.assert_called_once()
+        call.assert_called_once()
+
     def test_example_config_covers_every_connector(self):
         example = json.loads((ROOT / 'config.example.json').read_text())
         # every source, also Slack, which the installer leaves to its sign-in in Connections
