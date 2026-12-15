@@ -508,8 +508,9 @@ class AiApp:
 
     # ------------------------------------------------------------------ the consent page (the owner's own)
 
-    def ai_consent_page(self, query, csrf):
-        """GET /oauth/authorize, behind the owner's sign-in: (status, html)."""
+    def ai_consent_page(self, query, csrf, gate=''):
+        """GET /oauth/authorize, behind the owner's sign-in: (status, html). gate: the account's gate's word on a choice
+        made with the trial (ai_access.GATE_HEADER)."""
         issuer = self.ai_issuer()
         params = urllib.parse.parse_qs(query)
         with self.store.connect() as db:
@@ -520,17 +521,13 @@ class AiApp:
             issuer = self.ai_issuer_for(req)
             if req.get('error'):  # the client's own mistake: back to it, as OAuth says
                 return 303, ai_access.deny(req, issuer)
-            choice = ai_access.chosen(params)
-            try:
-                fits = bool(choice) and self.ai_area_given(choice['area']) == choice['area']
-            except OwnerError:
-                fits = False
             # Chosen on the account's page with the trial (ai_access.approve_chosen): only a hosted Machine, whose
-            # owner sign-in is the account's own gate
-            where = ai_access.approve_chosen(db, req, choice, issuer) if fits and gateway.hosted(self.config) else None
+            # owner sign-in is the account's own gate, and only with that gate's word on this very request
+            choice = ai_access.chosen(params, gate) if gateway.hosted(self.config) else None
+            where = ai_access.approve_chosen(db, req, choice, issuer)
         if where:
             return 303, where
-        return 200, ai_access.consent_page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang(), choice=choice)
+        return 200, ai_access.consent_page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
 
     def ai_consent_post(self, form):
         """The owner's Connect or Cancel: where the browser goes back to."""

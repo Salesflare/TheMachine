@@ -826,17 +826,23 @@ def approve(db, req, level, area, expiry, issuer, messages=False):
 # ------------------------------------------------------------------ chosen on the account's page (the official app)
 #
 # Someone who starts a hosted Machine from Claude or ChatGPT picks the access on the account's page, together with the
-# free trial (cloud /mcp/connect). Minutes later the Machine is up and the account sends them to this Machine's consent
-# page with that choice and `confirm`: HMAC-SHA256 of the request and the choice, keyed by the account's own PKCE
-# verifier for this sign-in. Then there is nothing to ask again: the page answers with a code at once (approve_chosen),
-# and nothing is granted yet. Only the token exchange grants it, and only when the verifier that passes PKCE also
-# proves `confirm` (token), so the grant is exactly what the account was told the person chose, for this client, return
-# address, PKCE challenge and resource; the code lasts CODE_SECONDS and works once. Only on a hosted Machine (whose
-# owner sign-in is the account's gate, which also lets this page through with `confirm` only for a sign-in it started
-# for that person), and only for Claude or ChatGPT as the account checked them (`official`). Anything else, or a
-# choice that doesn't fit, gets the ordinary page with the choice filled in, and the owner's own Connect.
+# free trial (cloud /mcp/connect), for that one sign-in. Minutes later the Machine is up and the account sends them to
+# this Machine's consent page with that choice and `confirm`: HMAC-SHA256 of the request and the choice, keyed by the
+# account's own PKCE verifier for this sign-in. The page then asks nothing again (approve_chosen) only when all hold:
+# - the account's gate checked the whole handoff (the person's own pending sign-in, this Machine, client, return address,
+#   challenge, resource, choice and MAC) and says so in GATE_HEADER, which only it can set: the control plane's Caddy
+#   drops it from every request and adds it from the gate's answer alone, and a link can't carry a header. A cloud
+#   without that check never sends it, so either deployment order falls back to the ordinary page;
+# - this is a hosted Machine (gateway.hosted), and the return address is the official app's for Claude or ChatGPT;
+# - it is that AI's first connection here: none for this registration or app, on or off (first_connection).
+# Nothing is granted then: the page answers with a code that holds the choice. The token exchange claims the code once
+# (one conditional update), proves `confirm` with the verifier that passes PKCE, and checks again that it is still the
+# first connection, so a late exchange never undoes what the owner changed, turned off or removed meanwhile (those also
+# drop codes still waiting: drop_chosen). Otherwise the ordinary page asks, with its own defaults: what a link says is
+# never filled in there.
 
 CHOSEN = ('level', 'area', 'expiry', 'messages')
+GATE_HEADER = 'X-Machine-Consent'  # the account's gate: `confirm` of a handoff it checked (cloud machine_host /_machine/check)
 
 
 def consent_mac(verifier, client_id, redirect_uri, challenge, resource, level, area, expiry, messages):
@@ -846,22 +852,31 @@ def consent_mac(verifier, client_id, redirect_uri, challenge, resource, level, a
     return base64.urlsafe_b64encode(raw).rstrip(b'=').decode()
 
 
-def chosen(params):
-    """The choice a consent request carries ({level, area, expiry, messages, confirm}), or None. Well-formed only:
-    whether it may be used is approve_chosen's."""
-    get = lambda k: (params.get(k) or [''])[0] if isinstance(params.get(k), list) else str(params.get(k) or '')
-    choice = {'level': get('level'), 'area': get('area') or 'both', 'expiry': get('expiry'), 'messages': get('messages') == 'on',
+def chosen(params, gate):
+    """The choice a consent request carries ({level, area, expiry, messages, confirm}), or None: well-formed, and with
+    `confirm` the gate checked (GATE_HEADER). Whether it may be used is approve_chosen's."""
+    get = lambda k: (params.get(k) or [''])[0] if isinstance(params.get(k), list) else str(params.get(k) or '')  # noqa: E731
+    choice = {'level': get('level'), 'area': get('area'), 'expiry': get('expiry'), 'messages': get('messages') == 'on',
               'confirm': get('confirm')}
-    if choice['level'] not in ('read', 'draft') or choice['area'] not in AREAS or choice['expiry'] not in EXPIRY_DAYS:
+    if choice['level'] not in ('read', 'draft') or choice['area'] not in AREAS or choice['expiry'] not in EXPIRY_DAYS \
+            or not re.fullmatch(r'[A-Za-z0-9_-]{43}', choice['confirm']) or not hmac.compare_digest(str(gate or ''), choice['confirm']):
         return None
     return choice
 
 
+def first_connection(db, client_id):
+    """Whether this AI has no connection here yet: none for this registration, nor for its official app."""
+    if db.execute("SELECT 1 FROM ai_connections WHERE client_id=? AND kind='oauth'", (client_id,)).fetchone():
+        return False
+    app = app_key(db, client_id)
+    return not (app and _same_app(db, app))
+
+
 def approve_chosen(db, req, choice, issuer):
-    """The choice made on the account's page, for the official Claude or ChatGPT: a code that grants it at the token
-    exchange (token), once `confirm` is proven there. None when it doesn't apply: the page asks as always."""
-    if req.get('error') or not choice or not re.fullmatch(r'[A-Za-z0-9_-]{43}', choice['confirm']) \
-            or official(req['redirect_uri']) not in ('claude', 'chatgpt') or not req.get('resource'):
+    """The choice made on the account's page, for the official Claude or ChatGPT's first connection: a code that grants
+    it at the token exchange (token), once `confirm` is proven there. None when it doesn't apply: the page asks."""
+    if req.get('error') or not choice or official(req['redirect_uri']) not in ('claude', 'chatgpt') or not req.get('resource') \
+            or not first_connection(db, req['client_id']):
         return None
     at = _now()
     code = secrets.token_urlsafe(32)
@@ -872,14 +887,23 @@ def approve_chosen(db, req, choice, issuer):
     return _back(req, issuer, code=code)
 
 
+def drop_chosen(db):
+    """Codes of approve_chosen still waiting for their exchange: gone when the owner changes, turns off or removes a
+    connected AI, so none of them grants anything after that."""
+    db.execute("DELETE FROM ai_codes WHERE chosen IS NOT NULL AND connection_id='' AND used_at IS NULL")
+
+
 def _chosen_grant(db, code, verifier, at):
-    """A code of approve_chosen at its token exchange (PKCE already passed): the connection, made only when `confirm`
-    is what this verifier makes of the request and the choice. Raises OAuthError otherwise, with nothing granted."""
+    """A code of approve_chosen at its token exchange (claimed, PKCE passed): the connection, made only when `confirm`
+    is what this verifier makes of the request and the choice, and it is still this AI's first. Raises OAuthError
+    otherwise, with nothing granted."""
     grant = json.loads(code['chosen'])
     mac = consent_mac(verifier, code['client_id'], code['redirect_uri'], code['challenge'], grant['resource'],
                       grant['level'], grant['area'], grant['expiry'], grant['messages'])
     if not hmac.compare_digest(mac, str(grant.get('confirm') or '')):
         raise OAuthError('invalid_grant', 'The choice was not confirmed')
+    if not first_connection(db, code['client_id']):
+        raise OAuthError('invalid_grant', 'This AI is connected already: sign in again')
     found = client(db, code['client_id'])
     req = {'client_id': code['client_id'], 'redirect_uri': code['redirect_uri'], 'name': found['name'] if found else 'AI'}
     cid = _connect(db, req, grant['level'], grant['area'], grant['expiry'], grant['messages'], at)
@@ -1055,12 +1079,13 @@ def token(db, form, basic=None):
         code = db.execute('SELECT * FROM ai_codes WHERE hash=?', (digest(form.get('code') or ''),)).fetchone()
         if not code or code['client_id'] != found['id']:
             raise OAuthError('invalid_grant', 'Unknown code')
-        if code['used_at']:  # a code used twice: whoever has it, nothing it gave keeps working
+        # claimed with one conditional update: of two exchanges at once, one gets it
+        if code['used_at'] or not db.execute('UPDATE ai_codes SET used_at=? WHERE hash=? AND used_at IS NULL', (stamp(at), code['hash'])).rowcount:
+            # a code used twice: whoever has it, nothing it gave keeps working
             db.execute('DELETE FROM ai_tokens WHERE code_hash=?', (code['hash'],))
             if code['connection_id']:
                 log(db, code['connection_id'], 'sign-in', 'refused', i18n.t('A sign-in code was used twice, so its sign-in was ended'))
             raise OAuthError('invalid_grant', 'Code already used')
-        db.execute('UPDATE ai_codes SET used_at=? WHERE hash=?', (stamp(at), code['hash']))
         if code['expires_at'] <= stamp(at):
             raise OAuthError('invalid_grant', 'Code expired')
         if form.get('redirect_uri') and form.get('redirect_uri') != code['redirect_uri']:
@@ -1306,6 +1331,7 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         said.append(i18n.t('Events: {}', ', '.join(i18n.t(ai_events.EVENTS[e][0]) for e in events)) if events else i18n.t('Events: off'))
     if said:  # recorded first, so the line's ledger names the grant it made
         grant_history.note(db, 'ai', 'owner', 'ai_access.change')
+        drop_chosen(db)  # a choice made before this never grants after it
         log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
 
 
@@ -1322,6 +1348,7 @@ def turn_off(db, connection_id):
     db.execute("UPDATE ai_connections SET level='off',off_at=? WHERE id=?", (stamp(), row['id']))
     _end_sign_ins(db, row['id'])
     grant_history.note(db, 'ai', 'owner', 'ai_access.turn_off')
+    drop_chosen(db)  # a choice made before this never grants after it
     log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
 
 
@@ -1334,6 +1361,7 @@ def end_by(db, connection_id, until):
     db.execute('UPDATE ai_connections SET expires_at=? WHERE id=?', (until, row['id']))
     db.execute('UPDATE ai_tokens SET expires_at=min(expires_at,?) WHERE connection_id=?', (until, row['id']))
     grant_history.note(db, 'ai', 'owner', 'ai_access.end_by')
+    drop_chosen(db)  # a choice made before this never grants after it
     return True
 
 
@@ -1350,6 +1378,7 @@ def remove(db, connection_id):
     _drop_unused_clients(db)  # the registrations of what folded into it
     ai_events.end(db, row['id'])
     grant_history.note(db, 'ai', 'owner', 'ai_access.remove')
+    drop_chosen(db)  # a choice made before this never grants after it
 
 
 def new_key(db, name, level, area, expiry):
@@ -1951,15 +1980,14 @@ def _call(db_open, ident, connection, name, args, answer, resources=()):
 # ------------------------------------------------------------------ the consent page
 
 
-def consent_page(req, issuer, csrf, areas, lang=None, choice=None):
+def consent_page(req, issuer, csrf, areas, lang=None):
     """GET /oauth/authorize, the owner's own page: who wants in, and what they may do, for how long (EXPIRY_DEFAULT to
-    start with). Messages is a box of its own, never ticked to start with. choice (chosen): what the account's page
-    asked for, filled in; still the owner's Connect."""
+    start with). Messages is a box of its own, never ticked to start with. Nothing in the request fills it in beyond
+    the scope's Read & edit: a link can't pick Messages, an area or a time for the owner."""
     t = lambda text, *a: html.escape(i18n.t(text, *a, lang=lang))
     name, verified, where = label({'name': req['name']}, req['redirect_uri'])
-    level = choice['level'] if choice else 'draft' if 'draft' in (req.get('scope') or '').split() else 'read'
-    picked = choice['area'] if choice and choice['area'] in areas else 'both'
-    expiry = choice['expiry'] if choice else EXPIRY_DEFAULT
+    level = 'draft' if 'draft' in (req.get('scope') or '').split() else 'read'
+    picked, expiry = 'both', EXPIRY_DEFAULT
     hidden = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(str(req.get(v) or ""))}">'
                      for k, v in (('client_id', 'client_id'), ('redirect_uri', 'redirect_uri'), ('state', 'state'),
                                   ('code_challenge', 'challenge'), ('scope', 'scope'), ('resource', 'resource')))
@@ -1991,7 +2019,7 @@ select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:
 <fieldset><legend>{t('What it can do')}</legend>
 <label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>
 <label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</label>
-<label class="msg"><input type="checkbox" name="messages" value="on"{' checked' if choice and choice['messages'] else ''}> {t('Messages: also read your email and chats. Its Graph changes then wait for your OK.')}</label></fieldset>
+<label class="msg"><input type="checkbox" name="messages" value="on"> {t('Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.')}</label></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>

@@ -67,15 +67,25 @@ same.
 ### Chosen on the account's page
 
 Someone without a Machine who adds the official app in Claude or ChatGPT starts the free trial on the account's page
-and picks the access there too (Read or Read & edit, Messages, how long). Once the hosted Machine is up, the account
-sends them to its consent page with that choice (`level`, `area`, `expiry`, `messages`) and `confirm`
-(`ai_access.consent_mac`): HMAC-SHA256 over the client, return address, PKCE challenge, resource and the choice, keyed
-by the account's own PKCE verifier for this sign-in. The page then asks nothing and answers with a code at once
-(`ai_access.approve_chosen`), but grants nothing yet. The token exchange grants it, and only when the verifier that
-passes PKCE also makes the same `confirm`, so the grant is exactly what the account was told; a code lasts 5 minutes
-and works once. This applies only on a hosted Machine, whose owner sign-in is the account's own gate (which lets
-`confirm` through only for a sign-in it started for that person), and only for Claude or ChatGPT as the account checked
-them. Otherwise the page shows the choice filled in and waits for the owner's Connect, as always.
+and picks the access there too (Read or Read & edit, Messages, Work and Personal or one of them, how long), for that
+one sign-in. Once the hosted Machine is up, the account sends them to its consent page with that choice (`level`,
+`area`, `expiry`, `messages`) and `confirm` (`ai_access.consent_mac`): HMAC-SHA256 over the client, return address,
+PKCE challenge, resource and the choice, keyed by the account's own PKCE verifier for this sign-in. The page asks
+nothing again (`ai_access.approve_chosen`) only when all of these hold:
+
+- the account's gate checked the whole handoff (the person's own pending sign-in, this Machine, client, return
+  address, challenge, resource, choice and MAC) and says so in `X-Machine-Consent` (`ai_access.GATE_HEADER`). Only the
+  gate sets it: the control plane's Caddy drops it from every request and adds it from the gate's answer alone, and a
+  link can't carry a header. An account without that check never sends it, so either deployment order falls back to
+  the ordinary page;
+- the Machine is hosted, and the return address is the official app's for Claude or ChatGPT;
+- it is that AI's first connection here (`ai_access.first_connection`): none for its registration or app, on or off.
+
+Then it answers with a code that holds the choice and grants nothing yet. The token exchange claims the code with one
+conditional update (it works once, for 5 minutes), checks that the verifier that passes PKCE makes the same `confirm`,
+and that it is still the first connection; only then is the connection made. Changing, turning off or removing a
+connected AI drops codes still waiting (`ai_access.drop_chosen`), so a late exchange never undoes it. Anything else
+gets the ordinary page with its own defaults: what a link says (access, area, time, Messages) is never filled in there.
 
 ### How the Machine tells them apart
 
