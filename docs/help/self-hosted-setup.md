@@ -24,6 +24,8 @@ On Linux or macOS (macOS is in beta):
 
 On Windows (beta), it runs inside WSL2. In PowerShell, run `irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex`. It sets up WSL2 with Ubuntu and everything the app needs, then runs `./install.sh`.
 
+Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again.
+
 The installer finds your accounts, connects them one by one, and shows a preview of last week before anything turns on.
 
 ## After installing

@@ -94,6 +94,7 @@ levels for such a model. A level the Gateway refuses anyway is logged once and n
 
 To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthropic's installer and sign in with `claude auth login`. `openclaw models list` then shows Claude's models as `claude-cli/*`, and OpenClaw runs them through Claude Code without reading its sign-in.
 
+- A first `./install.sh` in a terminal does this for you. With Claude Code signed in, one yes sets OpenClaw up on it (`openclaw onboard --non-interactive --auth-choice anthropic-cli`, no terminal needed); signed out, it offers `claude auth login` first. It asks `claude auth status` only. A main model you have already is never changed or asked about.
 - Pick one as main model or fallback like any other; your current main model stays until you do. (`openclaw models auth login --provider anthropic --method cli --set-default` also makes a Claude model the main model; it needs a terminal.)
 - Usage counts against your plan. With a Claude model as main model, Settings → Model says "Uses your Claude plan".
 - Sign out with `claude auth logout`.
