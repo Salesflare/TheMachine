@@ -294,6 +294,22 @@ def named_in(who, what):
     return first[:1].isupper() and bool(re.search(r'(?<=\S\s)' + re.escape(first) + r"(?!\w)", what))
 
 
+AFTER_THEIRS = 'after theirs'  # a promise of the owner's on the to-do that waits for theirs: next once theirs came (promise_log)
+
+
+def after_theirs(db, suggestion_id):
+    """The owner's own open promises that wait on this to-do for the other side's part (promise_checks.join_todo)."""
+    return [r[0] for r in db.execute("SELECT id FROM promises WHERE suggestion_id=? AND status='carded' AND direction='mine' AND (SELECT detail "
+                                     "FROM promise_log WHERE promise_id=promises.id AND kind='carded' ORDER BY id DESC LIMIT 1)=?", (suggestion_id, AFTER_THEIRS))]
+
+
+def owners_part_next(db, suggestion_id, stamp):
+    """The Machine closes a to-do because theirs came: what the owner promised for it isn't done with that. It is open
+    again and due now, so its check reads what came and it is the owner's next to-do, unless it was done already."""
+    for promise_id in after_theirs(db, suggestion_id):
+        db.execute("UPDATE promises SET status='open',suggestion_id=NULL,check_at=?,updated_at=? WHERE id=?", (stamp, stamp, promise_id))
+
+
 def promise_text(p):
     """A promise card's title and body. The title says what was promised; the body adds only who and when, in one
     short line, so the card never says the same thing twice."""
@@ -714,7 +730,7 @@ class PromisesStore:
         for row in db.execute("SELECT id,suggestion_id FROM promises WHERE status='carded' AND suggestion_id IS NOT NULL").fetchall():
             card = promise_card(db, row['suggestion_id'])
             line = card_looks_done(card)
-            if not line:
+            if not line or row['id'] in after_theirs(db, row['suggestion_id']):
                 continue
             try:
                 seen_at = (json.loads(card['handled_hint'] or 'null') or {}).get('at') or ''
@@ -724,6 +740,7 @@ class PromisesStore:
             if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('reopen','undo','not_done') AND created_at>=?",
                           (card['id'], seen_at)).fetchone():
                 continue
+            owners_part_next(db, card['id'], now())  # what the owner promised for it comes next
             self._decide(db, card['id'], 'complete', line, 'promise-seen:' + uuid.uuid4().hex, 'assistant')
             change_log.change(db, 'promises', (row['id'],), {'note': line}, now(), 'machine')  # the note before, kept first
             db.execute('UPDATE promises SET note=?,updated_at=? WHERE id=?', (line, now(), row['id']))

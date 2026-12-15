@@ -1,8 +1,8 @@
 // The Snooze and Send later picker, loaded on demand (dashboard_parts.LAZY).
+// Its styles: Snooze is a compact menu like a to-do's …: its title, then one row per time, Choose date last and alike (it
+// opens the month in place). On a phone it is a bottom sheet like the … (shell-sheets.js).
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
 #snooze-dialog [hidden]{display:none}
-/* Snooze is a compact menu like a to-do's …: its title, then one row per time, Choose date last and alike (it opens
-   the month in place). On a phone it is a bottom sheet like the … (shell-sheets.js). */
 #snooze-dialog{width:300px;padding:14px 6px 6px}
 #snooze-dialog .snooze-heading{margin:0 4px 6px;padding-left:8px}
 #snooze-for{display:grid;gap:6px;justify-items:start;margin:0 12px 10px;color:var(--muted);font-size:.85rem;line-height:1.35}#snooze-for:empty{display:none}

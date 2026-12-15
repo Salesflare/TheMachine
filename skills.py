@@ -486,6 +486,13 @@ def active(db):
     return db.execute("SELECT * FROM skills WHERE status='on' ORDER BY created_at,id").fetchall()
 
 
+def named(db):
+    """Every skill's id, name and status, for what points to one (a routine that follows it)."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills' AND type='table'").fetchone():
+        return []
+    return db.execute('SELECT id,name,status FROM skills').fetchall()
+
+
 def sync(db, workspace):
     """Writes every skill that is on to the workspace and removes the rest of The Machine's own. Returns the slugs."""
     skills_dir = Path(workspace) / 'skills'

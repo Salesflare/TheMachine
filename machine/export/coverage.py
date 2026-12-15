@@ -67,7 +67,7 @@ LEFT_OUT = {
     'OpenClaw\'s own jobs as found there, a record kept by the full export; one becomes knowledge once it is a routine': {
         'openclaw_jobs', 'openclaw_import_state'},
     'credentials and sign-ins (never exported)': {
-        'agent_key_pins', 'ai_clients', 'ai_codes', 'ai_connections', 'ai_folded', 'ai_tokens', 'network_pins', 'network_sealed',
+        'agent_key_pins', 'ai_asks', 'ai_clients', 'ai_codes', 'ai_connections', 'ai_folded', 'ai_tokens', 'network_pins', 'network_sealed',
         'push_subscriptions', 'notify_app_devices', 'notify_desks', 'phone_devices', 'browser_devices',
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },

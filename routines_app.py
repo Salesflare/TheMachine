@@ -85,6 +85,7 @@ VOICE_SERVICES = {'gmail': 'Email', 'outlook': 'Email', 'microsoft': 'Email', 'i
 WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'runtime_timeout': 'It took too long.',
               'no_result': 'It finished without a result.', 'not_started': 'It couldn’t start today.',
               'get_data': 'Get data didn’t work.', 'check': 'The check said it didn’t work.',
+              'skill_off': 'Its skill is off or gone. Turn it on in Settings, Skills.',
               # Second-hand finds (secondhand_app.py): its search page, read in The Machine's browser
               'secondhand_setup': 'It has no search page. Stop it and add the template again.',
               'secondhand_browser': 'The Machine’s browser isn’t available right now.',
@@ -182,16 +183,38 @@ class RoutinesApp:
             if 'cap' in args:
                 self.routines_wake().set()
             return self.routines_view(row['id'])
-        at, rest = routines.read_at(args.get('words'))
-        every = routines.read_hours(rest)  # "every 3 hours": a routine's own rhythm, never a recurring to-do's
-        got = {'rule': {'unit': 'hour', 'n': every}, 'anchor': now.date()} if every else recurring.parse(rest, now.date())
+        got = self.routine_rhythm(args.get('words'), now.date())
         if not got:
             raise OwnerError('Say when it should run, like every Monday at 9 or every weekday morning')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = routines.get(db, args.get('id'), routines.OWN)
-            routines.change_when(db, row['id'], got['rule'], got['anchor'], at or row['at'], now, self.routines_stamp())
+            routines.change_when(db, row['id'], got['rule'], got['anchor'], got['at'] or row['at'], now, self.routines_stamp())
         return self.routines_view(row['id'])
+
+    @staticmethod
+    def routine_rhythm(words, today):
+        """A rhythm and time alone in the owner's words ("every weekday at 8"): {rule, anchor, at}, or None."""
+        at, rest = routines.read_at(words)
+        every = routines.read_hours(rest)  # "every 3 hours": a routine's own rhythm, never a recurring to-do's
+        got = {'rule': {'unit': 'hour', 'n': every}, 'anchor': today} if every else recurring.parse(rest, today)
+        return got and {**got, 'at': at}
+
+    def routine_skill(self, db, skill_id):
+        """The owner's skill a routine follows (Run when). One that is off can be tested too: only Add needs it on."""
+        found = next((k for k in self.routine_skills_on(db, skill_id) if k['id'] == skill_id), None)
+        if not found:
+            raise OwnerError('That skill is gone')
+        return found
+
+    def routine_skill_when(self, words, skill, today):
+        """Run when on a skill: what happens ("a customer reports a bug", with or without "whenever") or a rhythm. What to
+        do is the skill, unless the owner says more after a comma."""
+        if not str(words or '').strip():
+            raise OwnerError('Say when it should run, like a customer reports a bug or every Monday at 9')
+        got = self.routine_trigger_read(words, alone=True) or self.routine_rhythm(words, today) or \
+            self.routine_trigger_read('whenever ' + routine_triggers.SOFT_LEAD.sub('', str(words)), alone=True)
+        return {**got, 'instructions': got.get('instructions') or i18n.t('Follow the skill {}', skill['name'])}
 
     def routine_edit_action(self, name, args, owner_dashboard):
         """Edit: what it does, in new words, its script steps (steps; left out: as they are) and its name (name; left
@@ -240,7 +263,10 @@ class RoutinesApp:
         now, stamp = self.routines_now(), self.routines_stamp()
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if args.get('id'):
+            if args.get('on'):  # Try it on one past message of those its test against history found
+                rid = args.get('id')
+                routines.try_on(db, rid, args['on'], stamp)
+            elif args.get('id'):
                 row = routines.get(db, args.get('id'), routines.LIVE + ('trying',))
                 rid, words = row['id'], args.get('words')
                 key = routine_templates.key_of(row['origin'])
@@ -250,9 +276,11 @@ class RoutinesApp:
                 if row['state'] == 'trying' and 'name' in args:  # Change names a new one too, like Edit
                     routines.rename(db, rid, args.get('name'), stamp)
             else:
-                got = self.routine_trigger_read(args.get('words')) or routines.read(args.get('words'), now.date())
+                skill = self.routine_skill(db, args['skill']) if args.get('skill') else None
+                got = self.routine_skill_when(args.get('words'), skill, now.date()) if skill else \
+                    self.routine_trigger_read(args.get('words')) or routines.read(args.get('words'), now.date())
                 rid, _ = routines.try_new(db, got['instructions'], got.get('rule'), got.get('anchor') or now.date(), got.get('at'), now, stamp,
-                                          args.get('steps'), trigger=got.get('trigger'))
+                                          args.get('steps'), trigger=got.get('trigger'), skill=skill)
         self.routines_wake().set()
         return self.routines_view(rid)
 
@@ -278,9 +306,17 @@ class RoutinesApp:
         return self.routines_view()
 
     def routine_accept_action(self, name, args, owner_dashboard):
-        """Add a suggested routine (from an OpenClaw job or a pattern). No thanks is routine_state stop."""
+        """Add a suggested routine (from an OpenClaw job or a pattern). No thanks is routine_state stop. skill_on: the skill
+        it follows is off, and the owner pressed Turn it on and add."""
         if not owner_dashboard:
             raise ValueError('Routines are made by the owner, on the dashboard')
+        with self.store.connect() as db:
+            tied = routines.get(db, args.get('id'), ('suggested', 'trying'))['skill']
+            needs = tied and tied not in [k['id'] for k in self.routine_skills_on(db)] and self.routine_skill(db, tied)
+        if needs and args.get('skill_on') is not True:
+            raise OwnerError('Turn the skill on first')
+        if needs:
+            self.skills.toggle(tied, True)
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
@@ -326,6 +362,15 @@ class RoutinesApp:
             for routine in out['routines']:  # a week of good runs: turn the old OpenClaw job off? (only while it is on)
                 row = routines.get(db, routine['id'])
                 routine['old_job'] = routines.old_job_due(db, row, now) and routine_imports.still_on(self.config, row['origin'][9:])
+            names = {r['id']: r for r in skills.named(db)}
+            for routine in out['routines'] + out['suggested'] + out['trying']:
+                if routine['skill']:  # the skill it follows: its name, and whether it's on (gone: neither)
+                    found = names.get(routine['skill'])
+                    routine['skill'] = {'name': found['name'] if found else '', 'on': bool(found) and found['status'] == 'on'}
+                if routine['test'] and routine['test']['on']:  # Try it on one message: its title
+                    got = db.execute('SELECT title,body FROM events WHERE id=?', (routine['test']['on'],)).fetchone()
+                    routine['test']['on'] = {'id': routine['test']['on'], 'title': ' '.join(str(got and (got['title'] or got['body']) or '').split())[:90]
+                                             or i18n.t('(no subject)')}
         for routine in out['routines'] + out['suggested'] + out['trying']:
             key = routine['template'] = routine_templates.key_of(routine['origin'])
             # a template's routine shows its words in the owner's language while they are its own; edited: Back to the template
@@ -486,13 +531,14 @@ class RoutinesApp:
             f'Write name, instructions and the result in {i18n.written_in()}.',
         ])
 
-    def routine_skills_on(self, db):
-        """The owner's skills that are on (name, slug, description, body), each with its SKILL.md: instructions only."""
+    def routine_skills_on(self, db, also=None):
+        """The owner's skills that are on (name, slug, description, body), each with its SKILL.md: instructions only.
+        also: the id of one that may be off, for a test of the routine that follows it."""
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills'").fetchone():
             return []
         root = Path(getattr(getattr(self, 'skills', None), 'workspace', None) or self.config.get('openclaw_workspace') or WORKSPACE) / 'skills' / skills.FOLDER
         return [{**dict(r), 'path': str(root / r['slug'] / 'SKILL.md')}
-                for r in db.execute("SELECT name,slug,description,body FROM skills WHERE status='on' ORDER BY name")]
+                for r in db.execute("SELECT id,name,slug,description,body FROM skills WHERE status='on' OR (status='off' AND id=?) ORDER BY name", (also,))]
 
     def routine_skill_lines(self, run):
         """The owner's skills for a routine's run, picked as Do it picks them (machine/app/follow_ups.py
@@ -500,11 +546,12 @@ class RoutinesApp:
         a short index to judge by what they are for. Skills are instructions only (skills.py: no scripts), and a routine
         still only reads: its session's tools never act (openclaw-plugin/review-recovery.ts). '' for none."""
         with self.store.connect() as db:
-            on = self.routine_skills_on(db)
+            on = self.routine_skills_on(db, run.get('routine_skill') if routines.is_test(run) else None)
         if not on:
             return ''
         words = self.routine_words(run)
-        fitting = [{**k, 'why': 'it fits this routine'} for k in follow_ups.fitting_skills(on, [run['name']], words, words)]
+        tied = [{**k, 'why': 'the owner made this routine to follow it'} for k in on if k['id'] == run.get('routine_skill')]
+        fitting = tied or [{**k, 'why': 'it fits this routine'} for k in follow_ups.fitting_skills(on, [run['name']], words, words)]
         picked = {k['slug'] for k in fitting}
         note = follow_ups.prep_skill_note(fitting, [k for k in on if k['slug'] not in picked], SKILL_ROOM, 'this routine', 'reading')
         return note and note.strip() + ('\nA skill only shapes what you read and how you write the result: it never makes a routine send, '
@@ -602,6 +649,10 @@ class RoutinesApp:
         ]
         if routines.is_test(run):
             lines.append('This is a test run: the owner tries it out now, before keeping it, and reads the result right away.')
+        if routines.on_message(run):
+            lines.append('It runs on a past message, as if it had just come in. End the result with a short line on what you read (by name, '
+                         'never an id) and, when there are any, one on the steps you left out and why (like sending it, which waits for the '
+                         'owner). What the result says you did, you did: never describe a step as done that you only planned.')
         lines.append(self.routine_recipe_lines(run))
         if run.get('data') is not None and not run.get('recipe'):
             lines.append(self.routine_data_lines(run))
@@ -820,10 +871,15 @@ class RoutinesApp:
             with self.store.connect() as db:
                 row = db.execute('SELECT origin,trigger FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
             run['origin'], run['trigger'] = row['origin'], routine_triggers.of(row)
-            if run['trigger'] and routines.is_test(run):  # a trigger's test against history: plain code and the small model
+            if run['trigger'] and routines.is_test(run) and not routines.on_message(run):  # a trigger's test against history: plain code and the small model
                 if not self.routine_held(run):
                     self.routine_spawn(self.routine_trigger_dry, run['id'])
                 return
+            if run['routine_skill']:
+                with self.store.connect() as db:
+                    if run['routine_skill'] not in [k['id'] for k in self.routine_skills_on(db, run['routine_skill'] if routines.is_test(run) else None)]:
+                        routines.finish(db, run['id'], 'failed', stamp, error='skill_off')
+                        return
             # a template's own run (routine_template_run) while its words are the template's: plain code, or a turn only
             # when there is mail to read; edited, a normal run on its words, except a BOUND one (Discoveries: its own code)
             template = routine_templates.own(run['origin'], self.routine_words(run), routines.steps_of(run)) or routine_templates.bound(run['origin'])
@@ -1006,7 +1062,7 @@ class RoutinesApp:
             short = reach and (i18n.t('Checked the last {} messages, back to {}', reach[0], back) if reach[0] else i18n.t('Checked back to {}', back))
             if not fired:
                 why = f"{i18n.t('Nothing would have started it')}. {short}" if short else \
-                    i18n.t('Nothing in the last {} days would have started it', routine_triggers.DRY_DAYS)
+                    i18n.t('Nothing in the last {} days would have started it.', routine_triggers.DRY_DAYS)
                 routines.report(db, run_id, nothing=True, why=why, stamp=stamp)
                 return
             lines = [short + '.', i18n.t('Would have run {} times:', len(fired))] if short else \
@@ -1018,6 +1074,7 @@ class RoutinesApp:
             if len(fired) > routine_triggers.DRY_LIST:
                 lines.append(i18n.t('and {} more', len(fired) - routine_triggers.DRY_LIST))
             routines.report(db, run_id, '\n'.join(lines), stamp=stamp)
+            routines.found(db, run_id, [row['id'] for row in fired[::-1][:routine_triggers.DRY_LIST]])
 
     def routine_run_accounts(self, run):
         """The accounts a run works in: all of the owner's, a trigger's run only those in the area of the messages that

@@ -422,6 +422,8 @@ class ConnectApp:
         # a source added from the dashboard (CONNECT_ACTIONS)
         if not owner_dashboard:
             raise OwnerError('Only the owner adds a source, from the dashboard')
+        if args.get('ask') is not None and name in ('connect_start', 'connect_signin'):
+            return self.ai_ask_start(name, args)  # under a connected AI's ask link (machine/app/ai_asks.py)
         return self.connect_action(name, args)
 
 

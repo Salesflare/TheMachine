@@ -52,7 +52,8 @@ function showHealthPane(id){healthPane=id;healthPicked=true;localStorage.setItem
 async function connectAdd(force){if(!lazyIn('connections'))try{await lazyPart('connections')}catch(e){toast(e.message,true);return}return connectAddNow(force)}
 async function connectOpen(name){if(!lazyIn('connections'))try{await lazyPart('connections')}catch(e){toast(e.message,true);return}return connectOpenNow(name)}
 function openConnectLink(){if(/^#connect=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openConnectLinkNow()));
- else if(/^#signed-in=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openSignedInLink()))}
+ else if(/^#signed-in=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openSignedInLink()));
+ else if(/^#ask=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>lazyRun('asklink',()=>openAskLinkNow())))}
 // Reconnect buttons elsewhere (cards, Needs you) work before the views are in: the click waits for them, then goes on.
 document.addEventListener('click',e=>{if(lazyIn('connections'))return;const b=e.target.closest('[data-reconnect],[data-hosted-reconnect]');if(!b)return;
  e.preventDefault();e.stopImmediatePropagation();lazyRun('connections',()=>b.click())},true);

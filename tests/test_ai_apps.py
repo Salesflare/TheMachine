@@ -19,8 +19,8 @@ BUDGETS = json.loads((ai_apps.ROOT / 'dashboard' / 'budgets.json').read_text(enc
 
 
 class Apps(Base):
-    def signed_in_as(self, uri, level='draft'):
-        _, client = self.register((uri,))
+    def signed_in_as(self, uri, level='draft', also=()):
+        _, client = self.register((uri, *also))
         from test_ai_access import pkce
         import urllib.parse
         verifier, challenge = pkce()
@@ -59,7 +59,7 @@ class Apps(Base):
         bearer = tokens['access_token']
         self.assertEqual(self.rpc(bearer, 'initialize', {})['result']['capabilities']['resources'], {'listChanged': False})
         tools = {t['name']: t for t in self.rpc(bearer, 'tools/list')['result']['tools']}
-        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n == 'do_todo'])  # Do it comes with the apps
+        self.assertEqual(list(tools), [n for n in ai_access.TOOLS if n in LISTED or n in ('do_todo', 'undo_change')])  # Do it and Undo come with the apps (Send only to ChatGPT)
         uri = ai_apps.built()['todos'][0]
         self.assertRegex(uri, r'^ui://the-machine/todos\.[0-9a-f]{8}\.html$')
         for name in ('list_todos', 'get_todo', 'do_todo'):
@@ -307,6 +307,182 @@ class DoIt(Apps):
         self.assertIsNone(ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_promises', {}))
 
 
+class Card(Apps):
+    """Undo on the card (undo_change) and presses in it: the owner's own, never under the AI's daily limits."""
+    def status(self, card):
+        with self.db() as db:
+            return db.execute('SELECT status FROM suggestions WHERE id=?', (card,)).fetchone()[0]
+
+    def press(self, bearer, card):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'get_todo', 'arguments': {'id': card}})['result']
+        return reply['_meta'][ai_apps.APP_META]['todos'][card]['press']
+
+    def pressed(self, bearer, name, card, press, **args):
+        result = self.rpc(bearer, 'tools/call', {'name': name, 'arguments': {'id': card, 'press': press, **args}})['result']
+        return result['isError'], result
+
+    def test_undo_takes_its_own_last_change_back(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']
+        self.assertTrue(self.tool(bearer, 'undo_change', id=self.work_card)[0])  # nothing of its own to take back
+        done = self.rpc(bearer, 'tools/call', {'name': 'mark_done', 'arguments': {'id': self.work_card}})['result']
+        self.assertTrue(done['_meta'][ai_apps.APP_META]['todos'][self.work_card]['undo'])
+        self.assertEqual(self.status(self.work_card), 'completed')
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertEqual((out['id'], out['status'], out['undone']), (self.work_card, 'needs you', True))
+        self.assertEqual(self.status(self.work_card), 'pending')
+        self.assertTrue(self.tool(bearer, 'undo_change', id=self.work_card)[0])  # once
+        # a snooze goes back too, and another connection's change is never its to undo
+        self.assertFalse(self.tool(bearer, 'snooze_todo', id=self.home_card, option='tomorrow')[0])
+        other = self.signed_in('draft')[1]['access_token']
+        self.assertTrue(self.tool(other, 'undo_change', id=self.home_card)[0])
+        self.assertFalse(self.tool(bearer, 'undo_change', id=self.home_card)[0])
+        self.assertEqual(self.status(self.home_card), 'pending')
+        # off: no tool
+        self.flag(False)
+        self.assertNotIn('undo_change', [t['name'] for t in self.rpc(bearer, 'tools/list')['result']['tools']])
+
+    def test_undo_refuses_once_the_owner_changed_it_since(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']
+        self.assertFalse(self.tool(bearer, 'snooze_todo', id=self.work_card, option='tomorrow')[0])
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (self.work_card,))
+        error, text = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertTrue(error)
+        self.assertIn('changed again since', text)
+
+    def test_a_press_in_the_card_is_not_the_ais_daily_limit(self):
+        self.flag()
+        bearer = self.signed_in_as(CHATGPT)
+        work, home = self.press(bearer, self.work_card), self.press(bearer, self.home_card)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0):
+            self.assertTrue(self.tool(bearer, 'mark_done', id=self.work_card)[0])  # the AI's own call: its limit
+            self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, home)[0])  # another to-do's token: the AI's
+            self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, 'x.y')[0])
+            error, result = self.pressed(bearer, 'mark_done', self.work_card, work)
+            self.assertFalse(error, result)
+            self.assertFalse(self.pressed(bearer, 'undo_change', self.work_card, work)[0])
+        self.assertEqual(self.status(self.work_card), 'pending')
+        # the token holds only for this connection, and only for its hours
+        other = self.signed_in_as(CHATGPT)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0):
+            self.assertTrue(self.pressed(other, 'mark_done', self.work_card, work)[0])
+            with patch('ai_access.time.time', return_value=10 ** 11):
+                self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, work)[0])
+        self.assertNotIn('press', json.dumps([t['inputSchema'] for t in self.rpc(bearer, 'tools/list')['result']['tools']]))  # never in a schema
+
+    def test_a_host_that_cant_prove_the_press_gets_a_higher_limit(self):
+        self.flag()
+        bearer = self.signed_in('draft')[1]['access_token']  # an AI The Machine can't tell: _meta may reach its model
+        work = self.press(bearer, self.work_card)
+        with patch.object(ai_access, 'DONES_PER_DAY', 0), patch.object(ai_access, 'CARD_PER_DAY', 1):
+            self.assertFalse(self.pressed(bearer, 'snooze_todo', self.work_card, work, option='tomorrow')[0])
+            self.assertFalse(self.pressed(bearer, 'undo_change', self.work_card, work)[0])
+            error, result = self.pressed(bearer, 'snooze_todo', self.work_card, work, option='tomorrow')
+        self.assertTrue(error)
+        self.assertIn('Open it in The Machine', result['content'][0]['text'])
+
+
+class Send(Apps):
+    """Send in the card (send_draft): ChatGPT only, whose Apps SDK keeps _meta from its model; only on the owner's press
+    on the very draft the card showed (its token, once, minutes old); held for Undo as a yes by voice is."""
+    DRAFT = {'kind': 'email', 'label': 'Send reply', 'to': ['dana@example.com'], 'to_name': 'Dana Reyes', 'from': 'me@example.com',
+             'subject': 'Re: Offsite', 'body': 'Hi Dana, Thursday works. See you then.', 'revision': 'r1'}
+
+    def ready(self, **change):
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({**self.DRAFT, **change}), self.work_card))
+
+    def card(self, bearer):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'get_todo', 'arguments': {'id': self.work_card}})['result']
+        return reply['_meta'][ai_apps.APP_META]['todos'][self.work_card]
+
+    def send(self, bearer, revision='r1', press=None):
+        result = self.rpc(bearer, 'tools/call', {'name': 'send_draft', 'arguments': {'id': self.work_card, 'revision': revision, 'press': press}})
+        return result.get('result') or result
+
+    def jobs(self):
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT status,source,retry_at FROM action_jobs WHERE suggestion_id=?", (self.work_card,))]
+
+    def test_only_chatgpt_lists_it_and_only_for_the_card(self):
+        self.flag()
+        self.ready()
+        claude = self.signed_in('draft')[1]['access_token']
+        self.assertNotIn('send_draft', [t['name'] for t in self.rpc(claude, 'tools/list')['result']['tools']])
+        self.assertNotIn('send', self.card(claude))  # Review and send opens it in The Machine there
+        self.assertIn('error', self.rpc(claude, 'tools/call', {'name': 'send_draft', 'arguments': {'id': self.work_card, 'revision': 'r1'}}))
+        gpt = self.signed_in_as(CHATGPT)
+        tool = next(t for t in self.rpc(gpt, 'tools/list')['result']['tools'] if t['name'] == 'send_draft')
+        self.assertEqual((tool['_meta']['ui']['visibility'], tool['_meta']['openai/visibility']), (['app'], 'private'))
+        self.assertNotIn('press', json.dumps(tool['inputSchema']))
+        self.assertNotIn('send_draft', self.rpc(gpt, 'initialize', {})['result']['instructions'])
+        self.assertEqual(self.jobs(), [])
+
+    def test_the_press_on_this_draft_sends_it_once_with_undo(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        send = self.card(bearer)['send']
+        self.assertEqual((send['revision'], send['label']), ('r1', 'Send reply'))
+        # the model's own call, a made-up token, or another draft's revision: refused, nothing queued
+        for press, revision in ((None, 'r1'), ('1.2.3', 'r1'), (send['token'], 'r2')):
+            out = self.send(bearer, revision, press)
+            self.assertTrue(out['isError'], out)
+        self.assertEqual(self.jobs(), [])
+        send = self.card(bearer)['send']
+        out = self.send(bearer, 'r1', send['token'])
+        self.assertFalse(out['isError'], out)
+        self.assertTrue(out['_meta'][ai_apps.APP_META]['todos'][self.work_card]['undo'])
+        [job] = self.jobs()
+        self.assertEqual((job['status'], job['source']), ('queued', 'ai_card'))
+        self.assertGreater(job['retry_at'], ai_access.stamp())  # held for Undo
+        self.assertTrue(self.send(bearer, 'r1', send['token'])['isError'])  # once
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertTrue(out['unsent'])
+        self.assertEqual(self.jobs()[0]['status'], 'cancelled')
+        # Send again after Undo: the same job queued again under the new press, with its own Undo
+        out = self.send(bearer, 'r1', self.card(bearer)['send']['token'])
+        self.assertFalse(out['isError'], out)
+        self.assertTrue(out['structuredContent']['sending'])
+        self.assertEqual(self.jobs()[0]['status'], 'queued')
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertTrue(out['unsent'], out)
+
+    def test_a_client_with_another_callback_too_gets_no_send(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT, also=('https://elsewhere.example/callback',))
+        self.assertNotIn('send_draft', [t['name'] for t in self.rpc(bearer, 'tools/list')['result']['tools']])
+        self.assertNotIn('send', self.card(bearer))
+
+    def test_a_draft_the_card_cant_show_exactly_has_no_send(self):
+        self.flag()
+        bearer = self.signed_in_as(CHATGPT)
+        for change in ({'cc': ['sam@example.com']}, {'attachments': [{'name': 'a.pdf'}]}, {'body': 'x' * 9000},
+                       {'quote': {'wrote': 'Ann wrote:', 'text': 'Hello', 'forward': ['From: Ann <ann@example.com>']}}):
+            self.ready(**change)
+            self.assertNotIn('send', self.card(bearer), change)
+        # two drafts, the first one sent already: the card shows the first, so Send would be another's; none
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({'kind': 'menu', 'actions': [
+                {**self.DRAFT, 'state': {'status': 'sent'}}, {**self.DRAFT, 'to': ['sam@example.com'], 'revision': 'r9'}]}), self.work_card))
+        self.assertNotIn('send', self.card(bearer))
+        # what goes under the text: said on the card
+        self.ready(signature='Best, Me')
+        self.assertEqual(self.card(bearer)['send']['also'], ['+ your signature'])
+        # a token from before the draft changed is no press on the new one
+        self.ready()
+        token = self.card(bearer)['send']['token']
+        self.ready(body='Hi Dana, Friday works better.', revision='r2')
+        self.assertTrue(self.send(bearer, 'r1', token)['isError'])
+        self.assertTrue(self.send(bearer, 'r2', token)['isError'])
+        self.assertEqual(self.jobs(), [])
+
+
 class Buttons(unittest.TestCase):
     """ai_apps.buttons: controls()' buttons (machine/cards.py, as Telegram has them) as the card's."""
     def test_a_drafts_send_opens_it_to_review_and_other_choices_stay_in_the_machine(self):
@@ -321,6 +497,15 @@ class Buttons(unittest.TestCase):
                           ('done', None), ('dismiss', None)])  # no Do it once it is not waiting; Ask for changes is M2
         self.assertEqual(out[0]['revision'], 'r2')
         self.assertEqual([b['kind'] for b in ai_apps.buttons(shown, {'id': 'abc', 'status': 'pending'}, '')], ['do', 'done', 'dismiss'])
+
+    def test_do_it_says_what_it_will_do_as_the_dashboard_does(self):
+        do = {'blocks': [{'buttons': [{'label': 'Do it', 'action': {'type': 'callback', 'value': 'assistant:abc:accept'}}]}]}
+        label = lambda **row: ai_apps.buttons(do, {'id': 'abc', 'status': 'pending', **row}, '')[0]['label']
+        self.assertEqual(label(), 'Do it')
+        self.assertEqual(label(next_action=json.dumps({'kind': 'email', 'in_reply_to': 'm1'})), 'Write reply')
+        self.assertEqual(label(next_actions=[{'kind': 'email'}]), 'Write email')
+        self.assertEqual(label(next_action={'kind': 'doc_write'}), 'Write it')
+        self.assertEqual(label(next_actions=[{'kind': 'email'}, {'kind': 'calendar'}]), 'Do it')
 
 
 if __name__ == '__main__':

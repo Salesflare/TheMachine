@@ -39,3 +39,33 @@ no files.
 
 The cases were written with this change, so they say what it fixes, not how often it happens. The one case still wrong
 is `uf1`: "Here's the roadmap file, as promised" on Slack, which doesn't record files, is left open.
+
+## Does it go with a to-do that is already open?
+
+The promise check also says which open to-do a due promise goes on with, if any: the same thing, or one exchange in
+which the owner's part comes after theirs ("send your comments and you get a free month"). `goes_with.py` asks the real
+page about a promise and one or two open to-dos with the same person.
+
+| Set | Cases | What it tests |
+| --- | --- | --- |
+| exchange | 19 | theirs first, and the owner's part for it: one to-do that says both |
+| same | 11 | the same thing in other words |
+| apart | 40 | the same person, another matter, or one the owner has to start: two to-dos |
+
+`cases-goes-with.json` (34) was used to write the question, `cases-goes-with-fresh.json` (20) and
+`cases-goes-with-fresh2.json` (16) were written after it, each before its first run, and not tuned on.
+
+    ... goes_with.py --model <model> --runs 4 [--cases cases-goes-with-fresh.json]
+    ... --root <a checkout from before 2026-12-15> --no-promise-todos
+
+Effort low, four runs of all 70 cases (2026-12-15):
+
+| Set | gpt-6.2-sol | gpt-6.1-sol | gpt-6-luna |
+| --- | --- | --- | --- |
+| exchange | 72 of 76 | 72 of 76 | 71 of 76 |
+| same | 44 of 44 | 44 of 44 | 44 of 44 |
+| apart | 160 of 160 | 160 of 160 | 159 of 160 |
+
+Before, to-dos made from another promise were not on the page: no exchange was seen on any set, 6 of the 11 same ones
+were seen, and nothing was joined wrongly. The sets above closed the same before and after on gpt-6.1-sol (two runs). The
+question adds about 75 tokens a turn.

@@ -1,6 +1,7 @@
 """The dashboard's HTTP handler (refactor PR 20): make_handler(app) returns the Handler class App.serve runs, the same
 class that was nested in App.serve, with `app` the same closure. Every route, the owner and CSRF checks, the CSP and
 the uploads are here. Moved out of assistant.py as is (one indent level less)."""
+import contextlib
 import email.utils
 import hashlib
 import hmac
@@ -51,8 +52,9 @@ from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
+from machine.web import comments
 from machine.web import status_delta
-from machine.web import local_caller
+from machine.web import local_caller, local_sign_in
 from machine.web import serving
 from machine.web.serving import (
     compress_body,
@@ -204,7 +206,9 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
-    class Handler(http.server.BaseHTTPRequestHandler):
+    class Handler(local_sign_in.LocalPages, http.server.BaseHTTPRequestHandler):
+        local = app.local_sign_in = local_sign_in.LocalSignIn(app.config)  # this computer's own address
+
         def setup(self):
             super().setup()
             # looked up as the connection starts, while its other end is there (local_caller.py)
@@ -304,6 +308,9 @@ def make_handler(app):
                 # One ETag per coding (a strong ETag names the bytes sent); If-None-Match matches any of them
                 self.send_header('ETag', self.etag[:-1] + '-' + coding + '"' if coding else self.etag)
                 self.etag = None
+            if getattr(self, 'cookie', None):
+                self.send_header('Set-Cookie', self.cookie)
+                self.cookie = None
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', referrer)
             self.send_header('Content-Security-Policy', PAGE_CSP)
@@ -341,7 +348,9 @@ def make_handler(app):
 
         def owner(self):
             # Tailscale Serve (:8443) and a hosted Machine's gate send the login; your own Caddy (:443) sends the peer
-            # address instead (caddy_peer)
+            # address instead (caddy_peer). This computer's own address has neither: a session cookie (local_sign_in.py)
+            if self.here():
+                return self.local.signed_in(self.headers, self.caller)
             with phase('owner_check'):
                 peer = self.caddy_peer()
                 login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
@@ -460,6 +469,8 @@ def make_handler(app):
             if path.path == BROWSER_CONTROL:  # the owner's, or on a hosted Machine its token alone, as the uploads
                 self.browser_control()
                 return
+            if self.local_get(path.path):
+                return
             if not self.owner():
                 if path.path == ai_access.AUTHORIZE:  # a person in a browser, mid sign-in: a page, never JSON
                     self.output(403, ai_access.refused_page('signin', lang=locale_prefs.language()), 'text/html')
@@ -528,7 +539,7 @@ def make_handler(app):
             self.output(200, (ROOT / 'manifest.webmanifest').read_text(), 'application/manifest+json')
 
         def get_sw_js(self, path):
-            self.output(200, (ROOT / 'sw.js').read_text(), 'text/javascript')
+            self.output(200, comments.cleaned('sw.js', (ROOT / 'sw.js').read_text(encoding='utf-8')), 'text/javascript')
 
         def get_i18n(self, path):
             self.output(200, (ROOT / 'i18n' / path.path[6:]).read_bytes(), 'application/json')  # the catalogs (i18n.py)
@@ -576,7 +587,7 @@ def make_handler(app):
             if not app.config.get('browser_exit'):
                 self.output(404, {'error': 'Not found'})
                 return
-            if self.headers.get('Origin') != 'https://' + self.headers.get('Host', ''):
+            if self.headers.get('Origin') != self.origin():
                 self.output(403, {'error': 'This opens from the desktop app.'})
                 return
             if (self.headers.get('Upgrade', '').lower() != browser_exit.PROTOCOL
@@ -596,6 +607,7 @@ def make_handler(app):
         def get_api_session(self, path):
             # Asked once by a page: the CSRF token (a page started from the app's on-device copy has none, that
             # copy never keeps it) and whose data the device may keep (dashboard_cache_scope)
+            self.local_renew()
             aside(lambda: app.store.note_activity('visit'), 'visit', once=False)  # counted off the request (timing.aside)
             self.output(200, {'csrf': dashboard_csrf(app.token, app.config['tailscale_owner']),
                               'cache_scope': dashboard_cache_scope(app.token, app.config['tailscale_owner']),
@@ -612,7 +624,8 @@ def make_handler(app):
             if key:
                 return self.output(200, {})
             version = 2 if (query.get('v') or [''])[0] == '2' else 1  # an app with the quick buttons (QUICK)
-            self.output(200, app_notice(app.store, app.config, tag, kind if kind in notify.KINDS else None, version))
+            self.output(200, app_notice(app.store, app.config, tag, kind if kind in notify.KINDS else None, version,
+                                        shared_labels='CFNetwork' in (self.headers.get('User-Agent') or '')))  # the iPhone app's own requests
 
         def get_api_status(self, path):
             args = urllib.parse.parse_qs(path.query)
@@ -1209,12 +1222,13 @@ def make_handler(app):
                     self.close_connection = True
                 return
             self.close_connection = True
-            if (self.headers.get('Origin') != 'https://' + self.headers.get('Host', '') or self.headers.get('Sec-WebSocket-Version') != '13'
+            if (self.headers.get('Origin') != self.origin() or self.headers.get('Sec-WebSocket-Version') != '13'
                     or not self.headers.get('Sec-WebSocket-Key')):
                 self.output(403, {'error': 'The browser view opens from the dashboard'})
                 return
             try:
-                browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
+                with self.local.screen(self.headers, self.connection) if self.here() else contextlib.nullcontext():
+                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
             except (OSError, ValueError) as error:
                 print(f'browser view: {type(error).__name__}', file=sys.stderr, flush=True)
                 try:
@@ -1233,7 +1247,7 @@ def make_handler(app):
             # A page that was served under no-referrer (an older release's, still open) posts with `Origin: null`;
             # the browser's own Sec-Fetch-Site then says whether it came from this origin. The CSRF field stays required.
             origin = self.headers.get('Origin')
-            same = (origin == 'https://' + self.headers.get('Host', '')
+            same = (origin == self.origin()
                     or origin in (None, 'null') and self.headers.get('Sec-Fetch-Site') == 'same-origin')
             if not self.owner():
                 self.output(403, ai_access.refused_page('signin', lang=locale_prefs.language()), 'text/html')
@@ -1462,6 +1476,8 @@ def make_handler(app):
 
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
+            if self.local_post(route):
+                return
             if route == TASKS_EXTENSION:
                 self.task_companion()
                 return
@@ -1487,7 +1503,7 @@ def make_handler(app):
                 return
             internal = self.internal()
             csrf = dashboard_csrf(app.token, app.config['tailscale_owner'])
-            dashboard = (self.owner() and self.headers.get('Origin') == 'https://' + self.headers.get('Host', '') and
+            dashboard = (self.owner() and self.headers.get('Origin') == self.origin() and
                          hmac.compare_digest(self.headers.get('X-CSRF-Token', '').encode(), csrf.encode()))
             if not internal and not dashboard:
                 self.output(403, {'error': 'Unauthorized'})

@@ -1946,10 +1946,11 @@ class DecisionsStore:
         return {'status':'queued'}
 
     def undo_voice_send(self, suggestion_id, approval_id):
-        """Undo in the chat on a send approved by voice: it is canceled while it still waits (confirm_action's hold)."""
+        """Undo in the chat on a send approved by voice, or on The Machine's card in an AI's chat (source ai_card,
+        ai_app.ai_tool_send_draft): it is canceled while it still waits (confirm_action's hold)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            job=db.execute("SELECT id,status,retry_at FROM action_jobs WHERE suggestion_id=? AND approval_id=? AND source='voice'",(str(suggestion_id or ''),str(approval_id or ''))).fetchone()
+            job=db.execute("SELECT id,status,retry_at FROM action_jobs WHERE suggestion_id=? AND approval_id=? AND source IN ('voice','ai_card')",(str(suggestion_id or ''),str(approval_id or ''))).fetchone()
             if not job:
                 raise OwnerError('Nothing to undo.')
             if job['status']=='cancelled':

@@ -16,16 +16,20 @@ files, never copied. Which buttons a to-do has is machine/cards.controls(), as o
 Behind the config flag ai_apps (off unless true): with it off, tools/list, initialize and every result are exactly
 as before, and resources/* are unknown methods.
 
-A leaf module apart from i18n and locale_prefs: the App (ai_app.py) builds a Host per request and hands it to ai_access.handle."""
+A leaf module apart from i18n, locale_prefs and the comment scanner (the pages go out without comments): the App
+(ai_app.py) builds a Host per request and hands it to ai_access.handle."""
 from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 from pathlib import Path
 
 import i18n
 import locale_prefs
+from machine import kinds
+from machine.web import comments
 
 ROOT = Path(__file__).resolve().parent
 FLAG = 'ai_apps'
@@ -59,11 +63,51 @@ def invoking(tool):
 
 
 # The tools whose results carry the to-do app's extras (Host.result_meta): the ones it draws, and the ones its buttons call
-META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo')
+META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change', 'send_draft')
+SEND_TOOLS = ('send_draft',)  # Send in the card (Host.app_tools)
+SEND_HOSTS = ('chatgpt',)     # hosts whose docs say _meta never reaches the model (ai_access.CARD_PROVEN)
+UNDOABLE = ('do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo')  # a change the card offers Undo on, right after it
 # controls()' choices (machine/cards.py) the card has a tool for. The rest (Ask for changes, Try again, Answer, Undo,
 # Unsnooze) are on the to-do in The Machine, which Open in The Machine opens.
 VERBS = {'accept': ('do', 'do_todo'), 'complete': ('done', 'mark_done'), 'snooze': ('snooze', 'snooze_todo'),
          'reject': ('dismiss', 'dismiss_todo')}
+
+
+READY = (*kinds.SENDS, 'email_demo', 'merge', 'finish', 'handoff', 'calendar', 'doc_write', 'linear')
+
+
+def _actions(row):
+    """The to-do's next steps, as the dashboard's taskActions (dashboard/todos-for-you.js) reads them."""
+    choices = row.get('next_actions')
+    if not choices:
+        one = row.get('next_action')
+        if isinstance(one, str):
+            try:
+                one = json.loads(one)
+            except ValueError:
+                one = None
+        choices = one.get('actions') if isinstance(one, dict) and one.get('kind') == 'menu' else [one] if isinstance(one, dict) else []
+    choices = [a for a in choices or () if isinstance(a, dict)]
+    ready = any(a.get('kind') in READY for a in choices)
+    return [a for a in choices if a.get('kind') != 'prepare'
+            or (not ready and not re.match(r'Draft (shorter|longer|another|alternative|follow-up)\b', a.get('label') or '', re.I))]
+
+
+def do_label(row):
+    """Do it's name for this to-do, as the dashboard's doVerb (dashboard/todos-cards.js) gives it: Write reply, Write
+    email, Write message, Write it, else Do it (also for steps of different kinds). A to-do's own accept label wins."""
+    own = (row.get('labels') or {}).get('accept') if isinstance(row.get('labels'), dict) else None
+    if own:
+        return own
+    names = set()
+    for a in _actions(row):
+        kind = a.get('kind') or ''
+        if kind == 'open':
+            continue
+        names.add('Write it' if kind == 'doc_write' else 'Do it' if kind not in kinds.SENDS and kind != 'email_demo'
+                  else 'Write reply' if any(a.get(k) for k in ('in_reply_to', 'thread_id', 'thread', 'quote', 'reply_to'))
+                  or kind in ('intercom', 'doc_reply') else 'Write email' if kind.startswith('email') else 'Write message')
+    return names.pop() if len(names) == 1 else 'Do it'
 
 
 def buttons(presentation, row, root):
@@ -90,6 +134,8 @@ def buttons(presentation, row, root):
             if not verb or verb[0] in seen or (verb[0] == 'do' and row.get('status') != 'pending'):
                 continue
             seen.add(verb[0])
+            if verb[0] == 'do' and label == i18n.t('Do it'):  # Telegram's plain Do it: the to-do's own name for it
+                label = i18n.t(do_label(row))
             out.append({'kind': verb[0], 'tool': verb[1], 'label': label})
     return out
 
@@ -139,7 +185,7 @@ def _page(name, app):
         closing = '</style' if kind == 'css' else '</script'
         if closing in text.lower():  # would end the inlined element early: a part never says it
             raise RuntimeError(part, closing)
-        (styles if kind == 'css' else scripts).append(text)
+        (styles if kind == 'css' else scripts).append(comments.clean(f'app.{kind}', text))
     return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{html.escape(app["title"])}</title>\n<style>\n{"".join(styles)}</style></head>\n'
@@ -172,6 +218,9 @@ class Host:
 
     def __init__(self, kind, address, open_origin=None, extras=None):
         self.kind, self.address, self.open_origin, self.extras = kind, address, open_origin, extras
+        # the tools only the card calls (ai_access.APP_ONLY): Send on a draft, only where the host keeps _meta (its
+        # token) from its model, as ChatGPT's Apps SDK says it does; elsewhere Send opens the draft in The Machine
+        self.app_tools = SEND_TOOLS if kind in SEND_HOSTS else ()
 
     def domain(self):
         if self.kind == 'claude' and self.address:
@@ -212,7 +261,9 @@ class Host:
 
     def tool_meta(self, tool):
         """A tool's _meta in tools/list: the app that draws its result (the standard's ui.resourceUri, and ChatGPT's
-        alias openai/outputTemplate with its status lines)."""
+        alias openai/outputTemplate with its status lines). A tool only the card calls: visibility app, kept from the model."""
+        if tool in self.app_tools:
+            return {'ui': {'visibility': ['app']}, 'openai/widgetAccessible': True, 'openai/visibility': 'private'}
         name = drawn_by(tool)
         if not name:
             return None

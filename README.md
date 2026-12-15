@@ -41,7 +41,7 @@ cd ~/.openclaw/workspace/tools/personal-assistant
 irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex
 ```
 
-- `./install.sh --dry-run` checks the prerequisites and shows what it would write, without changing anything.
+- `./install.sh --dry-run` checks the prerequisites and shows what it would write, without changing anything. `--plan` shows a first install step by step.
 - The installer sets up OpenClaw if needed, connects your sources and publishes your dashboard.
 - It starts with a read-only preview. Turn on recurring reviews when the to-dos look useful.
 - `assistant doctor` checks the setup without syncing your accounts.

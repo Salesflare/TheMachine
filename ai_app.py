@@ -29,6 +29,7 @@ import ai_experience
 import ai_learnings
 import ai_reach
 import ai_records
+import ai_skill_serve
 import ai_skills
 import crm_fields
 import embeddings
@@ -47,9 +48,10 @@ import person_summary
 import project_about
 import routines
 import shared_graph
+import talk_live
 import todo_areas
-from machine import todo_states
-from machine.app import ai_connections, ask_memory
+from machine import mail_quotes, todo_states
+from machine.app import ai_connections, ai_gaps, ask_memory
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -462,12 +464,14 @@ class AiApp:
 
     def ai_apps_host(self, connection, address):
         """The resource providers a connection has: the apps (ai_apps.Host) once the ai_apps flag is on, drawn for the AI
-        it is (ai_access.host_kind) at the address it came to; none while it is off, so nothing changes."""
+        it is (ai_access.host_kind) at the address it came to, and The Machine's own skills (ai_skill_serve) once
+        ai_skills_mcp is; none while they are off, so nothing changes."""
+        skills = (ai_skill_serve.Skills(),) if connection and ai_skill_serve.on(self.config) else ()
         if not ai_apps.on(self.config) or not connection:
-            return ()
+            return skills
         with self.store.connect() as db:
             kind = ai_access.host_kind(db, connection)
-        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta),)
+        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta), *skills)
 
     def ai_apps_meta(self, connection, tool, result):
         """What only the to-do app's page reads on a result (ai_apps.Host.result_meta): for each to-do in it, its buttons
@@ -485,9 +489,88 @@ class AiApp:
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
                 todos[row['id']] = {'status': row['status'], 'buttons': ai_apps.buttons(controls(row, root), row, root),
+                                    'press': ai_access.press_token(connection['id'], row['id']),
+                                    'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
                                     'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(self.is_work(row.get('account_ids')))],
                                     'open': self.ai_link(row['id'])}
+                sendable = self.ai_sendable(row) if ai_access.host_kind(db, connection) in ai_apps.SEND_HOSTS else None
+                if sendable:  # Send in the card: this exact draft, on the owner's press only (ai_access.send_token)
+                    todos[row['id']]['send'] = {'revision': sendable['revision'], 'label': i18n.t(next_actions.label(sendable)),
+                                                'token': ai_access.send_token(connection['id'], row['id'], sendable['revision']),
+                                                # what goes under the text the card shows, as the Telegram card says it
+                                                'also': [x for x, on in ((i18n.t('+ your signature'), sendable.get('signature')),
+                                                                         (i18n.t('+ the email it answers, quoted'), sendable.get('quote'))) if on]}
+                waiting = self.ai_card_send(db, connection['id'], row['id']) if tool == 'send_draft' else None
+                if waiting:
+                    todos[row['id']].update(undo=True, undo_until=waiting['retry_at'])
         return {'todos': todos}
+
+    def ai_sendable(self, row):
+        """The draft Send in the card may send (row: as controls() reads it), or None: the one email Telegram would also
+        send with one press (card_draft: the whole draft shown, no recipient to pick), and only one the card shows exactly
+        as it goes out (ai_draft: no code hidden, nothing cut, no Cc, Bcc or attachment the card doesn't show)."""
+        from machine.cards import card_draft
+        shown = card_draft(row)
+        if not shown or not shown['full']:
+            return None
+        a = shown['action']
+        if a.get('kind') != 'email' or any(a.get(k) for k in ('cc', 'bcc', 'attachments', 'files', 'to_options')) \
+                or mail_quotes.forwarding(a):  # a forward's email goes under it, unseen on the card
+            return None
+        # the draft the card shows (ai_draft: the first email of its steps) must be this very one, never another of them
+        shown_one = self.ai_draft_action(row.get('next_action'))
+        if not shown_one or shown_one.get('revision') != a.get('revision'):
+            return None
+        draft = self.ai_draft(json.dumps(a))
+        to = a.get('to') if isinstance(a.get('to'), list) else []
+        body, subject = next_actions.draft_text(a), str(a.get('subject') or '')
+        if (not draft or not to or len(to) > 10 or not all(ai_access.EMAIL.fullmatch(str(x)) for x in to) or len(body) > 8000
+                or len(subject) > 300 or ai_access.has_code(body) or ai_access.has_code(subject)
+                or ai_access.readable(body) != body or ai_access.readable(subject) != subject):
+            return None
+        return a
+
+    @staticmethod
+    def ai_card_send(db, connection_id, todo_id):
+        """This connection's send from the card on this to-do that still waits out its Undo (confirm_action's hold), or None."""
+        return db.execute("SELECT approval_id,retry_at FROM action_jobs WHERE suggestion_id=? AND source='ai_card' AND substr(approval_id,1,?)=? "
+                          "AND status='queued' AND retry_at>? ORDER BY created_at DESC LIMIT 1",
+                          (todo_id, len(f'ai_card:{connection_id}:'), f'ai_card:{connection_id}:', timeutil.now())).fetchone()
+
+    def ai_tool_send_draft(self, connection, args):
+        """Send in the card (ChatGPT only, ai_apps.SEND_HOSTS): the owner pressed Send on the draft the card showed, and
+        ai_access checked that press (send_token: this connection, to-do and revision, once, minutes old). It goes the one
+        way a draft goes out (Store.confirm_action), held for the same Undo a yes by voice gets (talk_live.UNDO_SECONDS),
+        and only while the draft is still the one shown and one the card may send (ai_sendable): a changed draft needs a
+        new press. Undo on the card (undo_change) cancels it while it waits."""
+        from machine.delivery.deliver import CARD_ROWS, shown_rows
+        tid, revision = str(args.get('id') or ''), str(args.get('revision') or '')
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            self.ai_todo_row(db, tid, ids, want, refuse=True)
+            row = db.execute(shown_rows(db, CARD_ROWS), (json.dumps([tid]),)).fetchone()
+            row = dict(row) if row else None
+            if row:
+                row.update(self.store.suggestion_result(row, db))
+        sendable = self.ai_sendable(row) if row else None
+        if not sendable or sendable['revision'] != revision:
+            raise ValueError('This draft changed or is no longer ready. Look at it again, then press Send.')
+        approval = f"ai_card:{connection['id']}:{uuid.uuid4().hex}"
+        try:
+            result = self.store.confirm_action(tid, revision, approval, 'ai_card', hold=talk_live.UNDO_SECONDS)
+        except OwnerError as error:
+            raise ValueError(str(error)) from None
+        # a fresh press after Undo (or a failed send) queues the same job again under this approval: that is this send
+        if result.get('duplicate'):
+            with self.store.connect() as db:
+                again = self.ai_card_send(db, connection['id'], tid)
+            if not again or again['approval_id'] != approval:
+                raise ValueError('This draft was sent already.')
+        with self.store.connect() as db:
+            now = self.ai_todo_row(db, tid, ids, want)
+            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+        item.update(sending=True, undo_seconds=talk_live.UNDO_SECONDS)
+        return item, i18n.t('“{}”', now['title'][:80])
 
     def ai_batch_reply(self, message, checked, reply, current, refused):
         """A later call can wait while the owner changes access. Check buffered replies without running any calls again."""
@@ -727,13 +810,18 @@ class AiApp:
         return item
 
     @staticmethod
-    def ai_draft(value):
+    def ai_draft_action(value):
+        """The step whose draft get_todo shows (ai_draft): the first email of the to-do's steps, or None."""
         try:
-            action = json.loads(value or 'null')
+            action = json.loads(value or 'null') if isinstance(value, str) or value is None else value
         except ValueError:
             return None
         actions = action.get('actions') if isinstance(action, dict) and action.get('kind') == 'menu' else [action]
-        found = next((a for a in actions or [] if isinstance(a, dict) and a.get('kind') in ('email', 'email_reply', 'reply')), None)
+        return next((a for a in actions or [] if isinstance(a, dict) and a.get('kind') in ('email', 'email_reply', 'reply')), None)
+
+    @staticmethod
+    def ai_draft(value):
+        found = AiApp.ai_draft_action(value)
         if not found:
             return None
         to = found.get('to') if isinstance(found.get('to'), list) else [found.get('to_name') or found.get('to_email') or '']
@@ -896,7 +984,7 @@ class AiApp:
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
             result['due_todos_more'] = f'The first {TODOS_DUE} of {len(due)}. list_todos has them all.'
-        return result, i18n.t('{} events', len(out))
+        return {**result, **ai_gaps.found(self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
 
     def ai_node_ok(self, view, want):
         if view['id'] == graph.ME or str(view['id']).startswith('team:'):
@@ -1076,7 +1164,8 @@ class AiApp:
 
     def ai_tool_add_to_linkedin_sequence(self, connection, args):
         """One person into one LinkedIn sequence by its name: only one that lists this connection among the ones that
-        may add people, and while it runs as approved. Once per profile in that sequence. personal_line: outside text,
+        may add people, and while it runs as approved. Once per profile in that sequence; someone stopped there because their
+        profile had another name goes on with the name given now. personal_line: outside text,
         checked here (linkedin_sequences.clean_line) and put only in this person's messages."""
         import linkedin_sequences as seq  # noqa: PLC0415
         want = ' '.join(str(args.get('sequence') or '').split()).casefold()
@@ -1103,6 +1192,10 @@ class AiApp:
             return {'added': False, 'already': True, 'note': 'This person is or was in that sequence already. Nothing changed'
                                             + (', their personal line neither.' if args.get('personal_line') else '.')}, \
                 i18n.t('{}: already in it', who[:80])
+        if added == 'resumed':
+            return {'added': True, 'resumed': True, 'note': 'They were stopped because their LinkedIn profile had another name. With this name '
+                                                            'they go on where they were; what was sent to them is not sent again.'}, \
+                i18n.t('Added {} to {}', who[:80], s['name'][:80])
         return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'
                                        + (' Its texts do not use a personal line.' if args.get('personal_line') and not uses else '')}, \
             i18n.t('Added {} to {}', who[:80], s['name'][:80])
@@ -1166,6 +1259,41 @@ class AiApp:
             item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_tool_undo_change(self, connection, args):
+        """Undo on the card in the chat (ai_apps.py), or asked of the AI: this connection's own last Do it, Mark done,
+        Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
+        checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
+        as get_todo does, as it is now."""
+        tid = str(args.get('id') or '')
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            self.ai_todo_row(db, tid, ids, want, refuse=True)
+            sending = self.ai_card_send(db, connection['id'], tid)
+        if sending:  # Send in the card while its Undo lasts: it never goes
+            try:
+                self.store.undo_voice_send(tid, sending['approval_id'])
+            except OwnerError as error:
+                raise ValueError(str(error)) from None
+            with self.store.connect() as db:
+                now = self.ai_todo_row(db, tid, ids, want)
+                item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+            item.update(undone=True, unsent=True)
+            return item, i18n.t('“{}”', now['title'][:80])
+        with self.store.connect() as db:
+            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('do_todo','mark_done','snooze_todo','dismiss_todo') "
+                              'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], tid)).fetchone()
+        if not last:
+            raise ValueError('This connection made no change to that to-do that Undo could take back.')
+        try:
+            self.ai_undo({'id': last['id']})
+        except OwnerError as error:
+            raise ValueError(str(error)) from None
+        with self.store.connect() as db:
+            now = self.ai_todo_row(db, tid, ids, want)
+            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+        item['undone'] = True
+        return item, i18n.t('“{}”', now['title'][:80])
 
     def ai_decide(self, connection, tool, args):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
@@ -1402,7 +1530,8 @@ class AiApp:
 
     def ai_tool_get_brief(self, connection, args):
         topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
-        return {'brief': self.ai_brief_text(connection, topic)}, ''
+        gaps = {} if topic else ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS)
+        return {'brief': self.ai_brief_text(connection, topic), **gaps}, ''
 
     def ai_tool_get_started(self, connection, args):
         """How far a new Machine is on its way to its first to-dos, for an AI the owner just added: what the dashboard's
@@ -1690,7 +1819,16 @@ class AiApp:
         files, carriers = self.ai_email_files(connection, area, query) if query and channel in (None, 'email') and person_ids is None else ([], [])
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
-        return {'messages': found, **({'files': files} if files else {}), **more, 'note': UNTRUSTED}, self.ai_read_line(read)
+        gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
+        return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
+
+    def ai_accounts_of(self, event_ids):
+        """The accounts these messages came in on (someone's, for search_messages' person), None without any asked for."""
+        if event_ids is None:
+            return None
+        with self.store.connect() as db:
+            return {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                             (json.dumps(list(event_ids)),))}
 
     def ai_email_files(self, connection, area, query):
         """The parts of email files (attachment_passages.py) that answer the query, each with its file, where it is in
@@ -1722,8 +1860,9 @@ class AiApp:
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))
+        gaps = ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows))
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, MESSAGE_CHARS) for r in rows],
-                **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
+                **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(rows)
 
     def ai_thread(self, connection, given, whole=True):
         """(the message, its thread's messages this connection may read under today's rules (events.message_check)

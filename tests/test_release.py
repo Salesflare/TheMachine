@@ -100,11 +100,14 @@ class Releases(unittest.TestCase):
     def test_minimum_moves_the_install_script_on_to_the_newest_signed_release_and_never_back(self):
         script = self.app / 'scripts' / 'get-machine.sh'
         script.parent.mkdir()
-        script.write_text("a\nMINIMUM='release-20261020-1200'\nb\n")
+        windows = self.app / 'install.ps1'  # carries the same script
+        for path in (script, windows):
+            path.write_text("a\nMINIMUM='release-20261020-1200'\nb\n")
         self.tag('release-20261021-1200')
         run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
         release.main(['minimum'])
-        self.assertEqual(script.read_text(), "a\nMINIMUM='release-20261021-1200'\nb\n")
+        for path in (script, windows):
+            self.assertEqual(path.read_text(), "a\nMINIMUM='release-20261021-1200'\nb\n")
         self.tag('release-20261021-1300', key=self.other)
         run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
         with self.assertRaises(SystemExit):
