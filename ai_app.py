@@ -49,7 +49,7 @@ import routines
 import shared_graph
 import todo_areas
 from machine import todo_states
-from machine.app import ask_memory
+from machine.app import ai_connections, ask_memory
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -604,6 +604,9 @@ class AiApp:
     def ai_link(self, card_id):
         base = self.ai_issuer()
         return base + '/#card=' + card_id if base else None
+
+    def ai_tool_list_connections(self, connection, args):
+        return ai_connections.listed(self, connection, args.get('service'), args.get('group')), ''
 
     def ai_tool_list_todos(self, connection, args):
         ids, want = self.ai_accounts(connection, args.get('area'))
