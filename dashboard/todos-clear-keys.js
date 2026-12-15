@@ -20,7 +20,8 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 @media (max-width:560px){
   .cr-opts{display:none}
   .cr-acts>.cr-more{display:flex;flex:0 0 48px}
-  .cr-more>summary{flex:1;width:auto;height:auto;min-height:43px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);font-size:20px}
+  .cr-more>summary{flex:1;width:auto;height:auto;min-height:43px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text)}
+  .cr-more>summary svg{width:19px;height:19px}
   .cr-more>.fact-menu-list{top:auto;bottom:calc(100% + 6px);min-width:180px}
 }
 #send-confirm[data-send-key]::after{content:attr(data-send-key);display:none;height:19px;box-sizing:border-box;margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 12px/17px var(--sans);opacity:.6;white-space:nowrap}
@@ -32,7 +33,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 `}));
 const crArrow=l=>html`<svg viewBox="0 0 8 8"${l?html` class="cr-l"`:''}><path d="M0 4h7M4 1l3 3-3 3"/></svg>`;
 const crOpts=(s,b,redo)=>{const no=t(s.status==='pending'&&s.labels?.reject||'Not needed'),i=(c,l)=>html`<button type="button" role="menuitem" data-cr="${c}">${l}</button>`;
- return html`<span class="cr-opts">${b('snooze',t('Snooze'),'S')}${b('no',no,'N')}</span>${redo?'':b('skip',t('Skip'),crArrow())}<details class="fact-menu cr-more"><summary aria-label="${t('More')}" aria-haspopup="menu">⋯</summary><div class="fact-menu-list" role="menu">${i('snooze',t('Snooze'))}${i('no',no)}</div></details>`};
+ return html`<span class="cr-opts">${b('snooze',t('Snooze'),'S')}${b('no',no,'N')}</span>${redo?'':b('skip',t('Skip'),crArrow())}<details class="fact-menu cr-more"><summary aria-label="${t('More')}" aria-haspopup="menu">${DOTS}</summary><div class="fact-menu-list" role="menu">${i('snooze',t('Snooze'))}${i('no',no)}</div></details>`};
 const crPrev=()=>{let i=Math.min(cr.at,cr.ids.length);while(--i>=0&&!crKind(crOf(cr.ids[i]))&&!crRedo(cr.ids[i]));return i};
 const crBack=b=>crPrev()<0?'':b('back',t('Back'),crArrow(1),0,html` class="cr-back"`);
 function crFocus(k){const d=$('#clear-run'),q=s=>[...d.querySelectorAll(s)].find(b=>b.checkVisibility());d.classList.add('cr-k');

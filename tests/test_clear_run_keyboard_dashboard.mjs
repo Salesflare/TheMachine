@@ -140,6 +140,10 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await page.screenshot({path:`${shots}/go-through-${width}-${scheme}.png`});await acts.screenshot({path:`${shots}/go-through-row-${width}-${scheme}.png`})}
   if(mobile){const more=run.locator('.cr-more>summary'),menu=run.locator('.cr-more [role=menu]'),at=()=>page.evaluate(()=>document.activeElement.dataset.cr||document.activeElement.tagName);
+   await more.tap();await menu.waitFor();await page.waitForFunction(()=>document.activeElement.matches('[role=menuitem]'));
+   assert.equal(await page.evaluate(()=>document.activeElement.matches(':focus-visible')),false,'a tap shows no ring');
+   if(shots)await page.screenshot({path:`${shots}/go-through-more-${width}-${scheme}.png`});
+   await more.tap();await menu.waitFor({state:'hidden'});
    await more.focus();await page.keyboard.press('ArrowDown');await menu.waitFor();await page.waitForFunction(()=>document.activeElement.matches('[role=menuitem]'));
    assert.equal(await at(),'snooze');await page.keyboard.press('ArrowDown');assert.equal(await at(),'no');await page.keyboard.press('ArrowDown');assert.equal(await at(),'snooze','wraps');
    await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert.equal(await at(),'SUMMARY');assert.ok(await run.evaluate(d=>d.open),'Esc in the menu leaves the run open');
@@ -149,7 +153,6 @@ try{
    assert.deepEqual(items.map(i=>i.slice(0,3)),[['snooze','Snooze','0px'],['no','Not needed','0px']],'plain rows: '+JSON.stringify(items));
    const m=await run.evaluate(d=>{const o=d.querySelector('.cr-more [role=menu]').getBoundingClientRect(),a=d.querySelector('.cr-more>summary').getBoundingClientRect();return {above:o.bottom<=a.top,inside:o.left>=0&&o.right<=innerWidth}});
    assert.ok(m.above&&m.inside,JSON.stringify(m));
-   if(shots)await page.screenshot({path:`${shots}/go-through-more-${width}-${scheme}.png`});
    await menu.locator('[data-cr="no"]').click();await menu.waitFor({state:'hidden'});await waitForAction(posts,p=>p[1]==='reject');assert.deepEqual(posts,[[id(3),'reject','']])}
   else{await page.keyboard.press('s');await page.locator('#snooze-dialog').waitFor({state:'visible'});
    if(shots)await page.screenshot({path:`${shots}/snooze-keys-${width}-${scheme}.png`});await page.keyboard.press('Escape')}
