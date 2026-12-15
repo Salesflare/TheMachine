@@ -23,6 +23,7 @@ import json
 import re
 
 import learning_loop
+from machine.store.facts import history_back, history_to_owner
 
 DONE = 'history_untied'  # learning_state: the pass ran ({'at', 'moved', 'asked'}); DONE + '_tries' while it fails
 BATCH = 25               # notes in one model turn
@@ -104,9 +105,7 @@ def conclude(db, state, replies):
     still = {r['id']: r['node_id'] for r in kept_with(db)}
     pairs = [[i, still[i]] for i in ids if i in still]
     if pairs:
-        at = learning_loop.now()
-        db.executemany("UPDATE fact_about SET removed_at=? WHERE fact_id=? AND node_id=? AND by='history'", [(at, f, n) for f, n in pairs])
-        db.executemany("UPDATE facts SET scope='area' WHERE id=?", [(f,) for f, _ in pairs])
+        history_to_owner(db, pairs, learning_loop.now())
         learning_loop.record(db, DONE, 'aside', json.dumps(pairs), None, str(len(pairs)), '')
     learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'moved': len(pairs), 'asked': state['asked']}))
     return {'moved': len(pairs)}
@@ -114,6 +113,4 @@ def conclude(db, state, replies):
 
 def undo(db, pairs):
     """Learning, Changes, Undo: the notes it moved that are still the owner's go back on the page they were on."""
-    for fact_id, node in pairs:
-        if db.execute("UPDATE facts SET scope=? WHERE id=? AND scope='area' AND removed_at IS NULL", ('with:' + str(node), int(fact_id))).rowcount:
-            db.execute("UPDATE fact_about SET removed_at=NULL WHERE fact_id=? AND node_id=? AND by='history'", (int(fact_id), str(node)))
+    history_back(db, pairs)

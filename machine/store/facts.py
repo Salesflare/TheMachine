@@ -430,6 +430,20 @@ def link_named_all(db, config=None):
     return out
 
 
+def history_to_owner(db, pairs, at):
+    """Notes from history kept with one record that are only about the owner become the owner's own (history_untie.py):
+    off that page (the pass's own link ends) and in their area (scope 'area'). pairs: [fact id, record id]."""
+    db.executemany("UPDATE fact_about SET removed_at=? WHERE fact_id=? AND node_id=? AND by='history'", [(at, int(f), str(n)) for f, n in pairs])
+    db.executemany("UPDATE facts SET scope='area' WHERE id=?", [(int(f),) for f, _ in pairs])
+
+
+def history_back(db, pairs):
+    """Undo of history_to_owner: each note still the owner's own goes back on the page it was on."""
+    for fact_id, node in pairs:
+        if db.execute("UPDATE facts SET scope=? WHERE id=? AND scope='area' AND removed_at IS NULL", ('with:' + str(node), int(fact_id))).rowcount:
+            db.execute("UPDATE fact_about SET removed_at=NULL WHERE fact_id=? AND node_id=? AND by='history'", (int(fact_id), str(node)))
+
+
 def unlink_named(db, pairs):
     """Undo of a one-time pass: its links go, and stay gone. One a review has since confirmed stays. pairs: [fact id,
     record id], or with the link's by third (fact_ties.py; without it, the name pass's)."""
