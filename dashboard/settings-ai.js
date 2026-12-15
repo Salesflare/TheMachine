@@ -20,6 +20,7 @@ function aiConnection(c){const both=(aiView.areas||[]).length>1,lines=aiLines[c.
 async function aiActivityReload(){const id=aiOpen;if(!id)return;try{aiLines[id]=(await request('api/activity?kind=ai&actor='+encodeURIComponent(id))).items||[]}catch(err){errCaught(err);aiLines[id]=aiLines[id]||[]}renderAi()}
 function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
  const r=v.reach||{};$('#ai-official').innerHTML=aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
+ const tools=aiTools(r.shared||r.address);$('#ai-tools').innerHTML=tools;$('#ai-tools').hidden=$('#ai-tools-note').hidden=!tools;
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}
@@ -28,7 +29,8 @@ function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=
 // to a hosted Machine or a paired self-hosted one). They need this Machine on the account with a name and, self-hosted,
 // its certificate (r.shared): until then one muted row names both, with one line, above Get your address (aiAddress) or the
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
-// (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Unpair is in Settings, General,
+// (end to end, docs/ai-connections.md), each with Copy, the steps to add one by hand, and commands for coding tools
+// (aiTools). Unpair is in Settings, General,
 // Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
 const AI_CLAUDE_DIRECTORY='https://claude.ai/directory/the-machine';
 const AI_CHATGPT_APP='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
@@ -44,6 +46,14 @@ function aiOfficial(r){
 function aiAddresses(r){
  return (r.shared?`<div><span class="grow"><strong>Official app</strong><code class="ai-url" translate="no">${esc(r.shared)}</code></span><button type="button" class="ghost" data-copy-command="${esc(r.shared)}">Copy</button></div>`:'')
   +(r.address?aiAddress(r):'')}
+// The same address as one command per coding tool, each tried in the tool itself. Claude Code signs in with a second
+// command; Codex does by itself, VS Code when it first uses the server. Cursor has no row: its command writes to
+// settings it wasn't seen to read.
+function aiTools(url){
+ return !url?'':[['Claude Code',`claude mcp add --scope user --transport http the-machine ${url}; claude mcp login the-machine`],
+  ['Codex',`codex mcp add the-machine --url ${url}`],
+  ['VS Code',`code --add-mcp ${JSON.stringify(JSON.stringify({name:'the-machine',type:'http',url}))}`]].map(([name,command])=>
+  `<div><span class="grow"><strong translate="no">${name}</strong><code class="ai-url" translate="no">${esc(command)}</code></span><button type="button" class="ghost" data-copy-command="${esc(command)}">Copy</button></div>`).join('')}
 // This Machine's own address: https://<name>.mcp.themachine.computer/mcp with Copy (folded); on a self-hosted Machine not
 // paired, or whose account has no name yet, Get your address instead (pairing.py: one page on the account, then the
 // Fleet starts here by itself). The same button pairs from Connections.
