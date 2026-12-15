@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
+     'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
+     'art': 'lessnoise'},
     {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
      'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
      'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},
