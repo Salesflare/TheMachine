@@ -14,7 +14,7 @@ import help_chat  # noqa: E402
 import model_service  # noqa: E402
 import search_ask  # noqa: E402
 import shared_graph  # noqa: E402
-from machine.app import ask_connections, ask_memory, search_ask as app_ask  # noqa: E402
+from machine.app import ask_connections, ask_memory, connection_state, search_ask as app_ask  # noqa: E402
 import embeddings
 import machine.actions as machine_actions
 import person_summary
@@ -1107,18 +1107,16 @@ class OwnConnections(unittest.TestCase):
         root = Path(search_ask.__file__).parent
         shared = (root / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
         health = shared[shared.index('function connectorHealth'):shared.index('function connectorTone')]
-        here = (root / 'machine' / 'app' / 'ask_connections.py').read_text(encoding='utf-8')
+        here = (root / 'machine' / 'app' / 'connection_state.py').read_text(encoding='utf-8')
         words = {a or b for a, b in re.findall(r"text:'([^']+)'|\bt\('([^']+)'", health)}
-        # not the owner's own, or no mail and chat connection
-        words -= {'Rests while your own connection {} reads the same.', 'Waiting for your OK to read docs', 'Phone disconnected'}
-        self.assertGreater(len(words), 8)
+        self.assertGreater(len(words), 11)
         self.assertEqual([w for w in words if f"'{w.strip()}'" not in here and f'"{w.strip()}"' not in here], [])
         self.assertIn(re.search(r'/\(auth.*?\)/', health)[0].strip('/'), here)
         stops = (root / 'dashboard' / 'todos-cards.js').read_text(encoding='utf-8')
         stops = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'TELEGRAM_STOP=\{(.*?)\}', stops)[1]))
-        self.assertEqual({k: word(lambda text: text) for k, word in ask_connections.STOPS.items()}, stops)
+        self.assertEqual({k: word(lambda text: text) for k, word in connection_state.STOPS.items()}, stops)
         import sources
-        self.assertEqual(set(ask_connections.STOPS), set(sources.OWNER_STOPS))  # the stops the error reports count once
+        self.assertEqual(set(connection_state.STOPS), set(sources.OWNER_STOPS))  # the stops the error reports count once
 
     def test_an_unknown_person_is_said_simply(self):
         prompt = self.about('what did Zephyr Quill say about the pilot?', person='Zephyr Quill', about='pilot')
