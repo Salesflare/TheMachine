@@ -32,6 +32,11 @@ const LIMIT={window:'week',until:UNTIL,name:'ChatGPT'},RESET={window:'week',used
 const DIG={runs:[],first_dig:{days:7,total:132,read:60,todos:0,unit:'email',pace:6}};
 const SENDING=[{board:'Partner listings',group:'board:1',batch:'b1',going:true,done:2,total:8,sent:2,held:0,stopped:0}];
 const tap=s=>`document.querySelector(${JSON.stringify(s)}).click()`;
+// Offline is said by the page itself, not by the status: any answer from the Machine takes it back (request() in
+// shell-network.js), and the page's own reads keep going (its calendar and theme a few seconds after it opens). So while
+// it is drawn the Machine answers nothing: the page's reads wait, and get their answers once it is over.
+const QUIET="heldReads=[];realFetch=fetch;fetch=(...a)=>new Promise(ok=>heldReads.push(()=>ok(realFetch(...a))));";
+const ANSWER=";fetch=realFetch;heldReads.splice(0).forEach(go=>go())";
 export const STATES={
  // the head's one line
  plain:{has:['head']},
@@ -56,7 +61,7 @@ export const STATES={
  'a message':{run:"notice('Saved.')",off:"notice('')",has:['head','notice']},
  'an error':{run:"notice(t('Can’t reach your account right now. Try again.'),true)",off:"notice('')",has:['head','notice']},
  slow:{run:'slowSet(true)',off:'slowSet(false)',has:['head'],phone:['head','stale-note']},
- offline:{run:'netSet(true);netOut=true;netPaint()',off:'netOut=false;netSet(false);netPaint()',has:['head','offline-bar']},
+ offline:{run:QUIET+'netSet(true);netOut=true;netPaint()',off:'netOut=false;netSet(false);netPaint()'+ANSWER,has:['head','offline-bar']},
  'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
  'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
  'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},
