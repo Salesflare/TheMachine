@@ -602,13 +602,14 @@ class VoicesStore:
 
     def own_among(self, rows, limit=VOICE_EXAMPLES):
         """Of these messages (events, in their order), what the owner wrote themselves, as own_examples takes it: without
-        quoted history, a mail sent on, a lone photo, or what The Machine wrote for them. [(the event, its text)]."""
+        quoted history, a mail or chat sent on, a lone photo, or what The Machine wrote for them. [(the event, its text)]."""
         kinds = sorted({r['kind'] for r in rows} & set(EVENT_CHANNELS))
         with self.connect() as db:
             sent, own = authorship.MachineSent.load(db), set()
             for kind in kinds:
                 predicate, params = own_predicate(kind, sorted(self.owner_user_ids))
-                own |= {r[0] for r in db.execute(f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND id IN (SELECT value FROM json_each(?))',
+                own |= {r[0] for r in db.execute(f"SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND NOT coalesce(json_extract(metadata,'$.forwarded'),0) "  # a chat sent on is someone else's words
+                                                 'AND id IN (SELECT value FROM json_each(?))',
                                                  (kind, *params, json.dumps([r['id'] for r in rows])))}
         out = []
         for r in rows:

@@ -37,8 +37,7 @@ def fenced(event, args):
 
 
 sys.addaudithook(fenced)
-for folder in (ROOT, ROOT / 'tests', ROOT / 'scripts'):
-    sys.path.insert(0, str(folder))
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'tests'), str(ROOT)]
 import skill_package  # noqa: E402
 import timeutil  # noqa: E402
 

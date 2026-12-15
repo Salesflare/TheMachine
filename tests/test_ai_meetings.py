@@ -115,14 +115,31 @@ class Notes(Calendar):
         self.refused(bearer, self.note, 'saffron')
         self.refused(bearer, zoom, 'cobalt')
 
-    def test_an_apps_notes_of_no_one_meeting_stay_while_one_they_could_be_of_is_private(self):
+    def test_an_apps_notes_of_no_one_meeting_stay_home(self):
         tz = str(a.local_tz())
         self.store.commit_page('wc', {}, [a.calendar_event({**SHARED_CAL, 'id': 'wc'}, raw('second', 'Other call', 15, day=-3), tz)])
-        zoom = self.app_notes('Next steps: cobalt rollout')
+        zoom = self.app_notes('Next steps: cobalt rollout')  # two meetings at once: which one's rules hold is unknown
+        self.refused(self.bearer(), zoom, 'cobalt')
+
+    def test_an_apps_notes_stay_once_their_meeting_is_gone(self):
+        zoom = self.app_notes('Next steps: cobalt rollout', calendar_event_id='mine')
         bearer = self.bearer()
-        self.assertIn('cobalt', json.dumps(self.ok(bearer, 'read_thread', id=zoom)))  # two meetings at once, both readable
-        self.keep_private('mine')
+        self.assertIn('cobalt', json.dumps(self.ok(bearer, 'read_thread', id=zoom)))
+        with self.db() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.ids['mine'],))
         self.refused(bearer, zoom, 'cobalt')
+
+    def test_a_todo_from_notes_names_them_only_as_a_message_would_be(self):
+        todo = self.store.suggest('t:notes', 'Send Sam the list', 'From the review.', [self.note], when='now', work=True, urgent=True)['id']
+        source = lambda bearer: self.ok(bearer, 'get_todo', id=todo)['sources'][0]
+        self.assertIn('Pipeline review', json.dumps(source(self.bearer())))
+        for bearer in (self.bearer(messages=False), None):
+            if bearer is None:
+                self.keep_private('mine')
+                bearer = self.bearer()
+            said = source(bearer)
+            self.assertIn('withheld', said)
+            self.assertNotIn('Pipeline review', json.dumps(said))
 
     def test_the_area_holds_and_so_does_a_meeting_that_is_gone(self):
         school = self.save('school', 'The marzipan plan')

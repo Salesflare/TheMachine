@@ -34,6 +34,7 @@ import ai_skill_serve
 import ai_skills
 import crm_fields
 import crm_import
+import forgotten_people
 import embeddings
 import fleet
 import follow_ups
@@ -1972,12 +1973,18 @@ class AiApp:
         wrong = [k for k in details if k not in AI_DETAILS[kind]]
         if wrong:
             raise ValueError(f"Can't add {', '.join(map(str, wrong))[:80]} here. Details are: {', '.join(AI_DETAILS[kind])}")
-        if kind == 'org' and want == 'personal':
+        if want == 'personal' and (kind == 'org' or args.get('org')):
             raise ValueError('Organizations are Work, and this connection sees only Personal')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if kind == 'person' and self.ai_forgotten(db, args):
+                raise ValueError('The owner deleted this person for good. Only they can add them back, in the Graph.')
             made = graph.create_record(db, kind, args, ai_access.stamp(), graph.Owner(self.config, db))
             if not made.get('created'):
+                row = graph.resolve(db, made['node_id'])
+                view = graph.node_view(row) if row else None
+                if made.get('yours') or not view or not self.ai_node_ok(view, want):  # the same answer whether or not one is out of sight
+                    raise ValueError("Can't add that one here")
                 return {'id': made['node_id'], 'added': False, 'note': 'Already in the Graph. Nothing changed.'}, i18n.t('Nothing to change on {}', made['name'][:60])
             graph_show.show_new_record(db, made, kind)  # its page opens at once; the rest of the Graph in the worker
             if kind == 'person' and want:  # Work or Personal as the connection is, or it wouldn't see whom it added
@@ -1993,6 +2000,13 @@ class AiApp:
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
         return {'id': made['node_id'], 'added': True, 'note': 'Added. The owner sees it in Activity and can undo it.'}, made['name'][:60], write
+
+    @staticmethod
+    def ai_forgotten(db, args):
+        """Whether a person an AI adds was deleted for good (forgotten_people): adding them back is the owner's alone."""
+        email = str(args.get('email') or '').strip().lower()
+        gone = forgotten_people.check(db)
+        return any(gone(k) for k in ({'email:' + email} if email else graph.name_keys(' '.join(str(args.get('name') or '').split()))))
 
     def ai_tool_add_summary_line(self, connection, args):
         with self.store.connect() as db:

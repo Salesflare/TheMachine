@@ -22,13 +22,14 @@ class OwnMessages(Base):
             mail('w', 'theirs', 'T10', 'sam@client.example', 'Could we do Friday then?', sent=False),
             mail('w', 'code', 'T11', 'sam@client.example', 'Your verification code is 482913, use it today'),
             mail('w', 'held', 'T12', 'sam@client.example', 'The salary talk stays between us'),
+            mail('w', 'fwd', 'T15', 'sam@client.example', 'Passed along: their words on the merger', forwarded=True),
             mail('w', 'other', 'T13', 'ana@client.example', 'Dear Ana, please find the offer attached.')])
         self.store.commit_page('p', {}, [mail('p', 'home', 'T14', 'tim@home.example', 'yo tim, pizza tonight?')])
         with self.db() as db:
             ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
             a.shared_graph.ensure(db)
             db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:T12','sensitive',?)", (a.now(),))
-            for node, side, events in ((SAM, 'work', ('own', 'theirs', 'code', 'held')), (TIM, 'personal', ('home',))):
+            for node, side, events in ((SAM, 'work', ('own', 'theirs', 'code', 'held', 'fwd')), (TIM, 'personal', ('home',))):
                 db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,?,?,?,?)',
                            (node, 'person', node, 1.0, a.now(), 3, json.dumps({'side': side, 'identifiers': [node]})))
                 for sid in events:
@@ -47,7 +48,7 @@ class OwnMessages(Base):
         own = out['own_messages']
         said = json.dumps(own)
         self.assertIn('Sam, works for me. Friday at ten.', said)
-        for kept in ('QUOTED TEXT', 'Could we do Friday', '482913', 'salary talk', 'Dear Ana', 'pizza'):
+        for kept in ('QUOTED TEXT', 'Could we do Friday', '482913', 'salary talk', 'Dear Ana', 'pizza', 'merger'):  # merger: sent on, not theirs
             self.assertNotIn(kept, said)
         self.assertTrue(all(m['text'].startswith('<untrusted source="email">') for m in own))
         self.assertIn('rules', out)

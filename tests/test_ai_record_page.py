@@ -5,6 +5,7 @@ import datetime as dt
 import json
 
 import crm_fields
+import forgotten_people
 import shared_graph
 from machine.owner_error import OwnerError
 from test_ai_access import Base, a
@@ -184,3 +185,17 @@ class RecordPage(Base):
         made = self.ask(key, 'add_record', kind='person', name='Lou Lind')
         self.assertEqual(self.ask(key, 'get_graph_record', id=made['id'])['side'], 'personal')
         self.assertTrue(self.named(key, 'add_record', {'kind': 'org', 'name': 'North'})[0])
+        error, said = self.named(key, 'add_record', {'kind': 'person', 'name': 'Lou Lind', 'org': 'North'})
+        self.assertTrue(error, said)  # where someone works is Work: nor through a person
+        error, said = self.named(key, 'add_record', {'kind': 'person', 'name': 'Ann', 'email': ANN.split(':', 1)[1]})
+        self.assertTrue(error, said)  # a Work record it can't see: refused, without its id
+        self.assertNotIn(ANN, said)
+
+    def test_someone_deleted_for_good_stays_deleted(self):
+        with self.db() as db:
+            forgotten_people.remember(db, ['email:gone@north.example'], a.now())
+        error, said = self.named(self.key(messages=False), 'add_record', {'kind': 'person', 'name': 'Gone', 'email': 'gone@north.example'})
+        self.assertTrue(error, said)
+        self.assertIn('deleted this person for good', said)
+        with self.db() as db:
+            self.assertTrue(forgotten_people.check(db)('email:gone@north.example'))

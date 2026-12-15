@@ -43,16 +43,7 @@ def check(db, hidden, owner, accounts):
         if found:
             meeting, why = meeting_of(found['id'])
             return bool(why) or meeting['account_id'] not in accounts or not calendar_owned(_meta(meeting), owner)
-        if row['kind'] == meeting_notes.NOTES:
-            return True  # added to a meeting that is gone
-        # An app's notes that fit no one meeting: not while one they could be of is kept private
-        meta = _meta(row)
-        start = meeting_notes.stamp(meta.get('start_at')) or meeting_notes.stamp(row['occurred_at'])
-        if not start:
-            return True
-        end = meeting_notes.stamp(meta.get('end_at')) or start + dt.timedelta(hours=1)
-        spans = ((e['id'], *meeting_notes._span(e)[:2]) for e in meeting_notes.candidates(db, start))
-        return any(begun and begun < end and ended > start and meeting_of(i)[1] for i, begun, ended in spans)
+        return True  # notes of a meeting that is gone, or an app's that fit no one meeting: nothing to check them against
     return stays
 
 
