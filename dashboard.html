@@ -169,11 +169,9 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <div id="banners" class="banner-stack"><div id="limit-banner" class="notice-card limit-banner" role="status" hidden></div><div id="fixed-notice" role="status" hidden></div><div id="needs-you" role="status" hidden></div></div><div class="page-head greet busy" id="page-head"><div class="ph-wait"><p class="page-title">&nbsp;</p><div class="head-line"></div></div></div>
 <!--@include dashboard/todos-send-dialog.html-->
 <!--@include dashboard/calendar-dialogs.html-->
-><div class="notice-card offline-bar" id="offline-bar" role="status" hidden></div
 <!--@include dashboard/shell-main.html-->
 <!--@include dashboard/settings-panels.html-->
 <!--@include dashboard/connections-panels.html-->
-><section id="talk-view" class="talk-view" hidden aria-label="Talk"></section
 <!--@include dashboard/shell-browser.html-->
 </main>
 <!--@include dashboard/shell-footer.html-->
@@ -305,6 +303,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/shell-render.js*/
 /*@include dashboard/todos-list.js*/
 /*@include dashboard/todos-send.js*/
+/*@include dashboard/todos-send-keys.js*/
 /*@include dashboard/todos-send-doc.js*/
 /*@include dashboard/todos-filewrite.js*/
 /*@include dashboard/todos-compose.js*/
@@ -315,6 +314,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-clear.js*/
 /*@include dashboard/todos-clear-run.js*/
 /*@include dashboard/todos-clear-live.js*/
+/*@include dashboard/todos-clear-keys.js*/
 /*@include dashboard/setup-card.js*/
 /*@include dashboard/setup-first.js*/
 /*@include dashboard/setup-qrcode.js*/
@@ -381,6 +381,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-open.js*/
 /*@include dashboard/events-list.js*/
 /*@include dashboard/todos-snooze.js*/
+/*@include dashboard/todos-snooze-keys.js*/
 /*@include dashboard/shell-sheets.js*/
 /*@include dashboard/family-invite.js*/
 /*@include dashboard/shell-toast.js*/

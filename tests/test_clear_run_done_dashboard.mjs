@@ -42,10 +42,10 @@ const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const errors=[];let browser;
 const posted=n=>{const t0=Date.now();return new Promise((ok,no)=>{const w=()=>posts.length>=n?ok():Date.now()-t0>10000?no(Error('no post: '+JSON.stringify(posts))):setTimeout(w,50);w()})};
 // Every button in the row has the same height and gap (how labels and keys line up: rowInk, on what is drawn)
-const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect();
+const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button,:scope>span>button,:scope>details>summary')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect();
  const tops=[...new Set(bs.filter(b=>!b.classList.contains('primary')).map(b=>Math.round(r(b).top)))],heights=[...new Set(bs.map(b=>Math.round(r(b).height)))];
  const gaps=[];for(let i=1;i<bs.length;i++)if(Math.round(r(bs[i]).top)===Math.round(r(bs[i-1]).top))gaps.push(Math.round(r(bs[i]).left-r(bs[i-1]).right));
- return {tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
+ return {tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr||'more'),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height,scheme] of [[1440,900,'light'],[390,844,'dark'],...shots?[[1440,900,'dark'],[390,844,'light']]:[]]){const mobile=width<600;
@@ -59,9 +59,10 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(1)).waitFor();
   await page.locator('#section-foryou [data-clear-run]').click();await run.waitFor({state:'visible'});await pos(1);
   assert.ok(await page.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('15px Inter')}),'Inter loaded');
-  // the row: Do it, Ask for changes, Done, Snooze, Skip; one line on a computer, Send alone above the rest on a phone
+  // the row: Do it, Ask for changes, Done, Snooze, Not needed, Skip; one line on a computer, Send alone above the rest on
+  // a phone, with Snooze and Not needed under ⋯
   const row=await rowCheck(acts);
-  assert.deepEqual(row.labels,['go','ask','done','snooze','skip']);
+  assert.deepEqual(row.labels,mobile?['go','ask','done','skip','more']:['go','ask','done','snooze','no','skip']);
   assert.equal(await run.locator('[data-cr="done"]').textContent(),'DoneD');
   assert.equal(await run.locator('[data-cr="ask"]').textContent(),'Ask for changesC');
   assert.equal(await run.locator('[data-cr="done"] kbd').isVisible(),!mobile,'the key shows on a computer only');
@@ -71,15 +72,15 @@ try{
   assert.equal(row.gaps.length,1,'one gap: '+JSON.stringify(row));
   // by ink, within one device pixel (a third of a CSS px at 3x): each label's capital and each key badge on its
   // button's middle, each key centered in its badge
-  const ink=await rowInk(page,acts);assert.equal(ink.length,5);assert.equal(ink.filter(x=>'badge' in x).length,mobile?0:5);
+  const ink=await rowInk(page,acts);assert.equal(ink.length,mobile?5:6);assert.equal(ink.filter(x=>'badge' in x).length,mobile?0:6);
   for(const x of ink)for(const v of [x.label,x.badge??0,x.glyph??0])assert.ok(Math.abs(v)<=0.34,'off center: '+JSON.stringify(x));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await page.screenshot({path:`${shots}/go-through-${width}-${scheme}.png`});await acts.screenshot({path:`${shots}/go-through-row-${width}-${scheme}-3x.png`})}
   // Done: posts 'complete', goes on to the next one, and the toast with Undo is in the dialog, on top
   await done();await posted(1);await pos(2);
   // nothing on the next to-do looks pressed: Done has the same look as Snooze beside it
-  const look=s=>run.locator(`[data-cr="${s}"]`).evaluate(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.borderColor,c.boxShadow].join()});
-  assert.equal(await look('done'),await look('snooze'),'Done looks pressed on the next to-do');
+  const look=s=>run.locator(`.cr-acts>[data-cr="${s}"],.cr-opts>[data-cr="${s}"]`).evaluate(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.borderColor,c.boxShadow].join()});
+  assert.equal(await look('done'),await look(mobile?'skip':'snooze'),'Done looks pressed on the next to-do');
   assert.deepEqual(posts,[[id(1),'complete']]);
   const toast=run.locator('#toast.show');await toast.waitFor();
   assert.match(await toast.innerText(),/^Marked done\s+Undo$/);
