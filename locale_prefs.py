@@ -389,12 +389,31 @@ def _language_of(word, text, hint):
     return max(langs, key=lambda code: sum(t in _HINTS.get(code, ()) for t in tokens))
 
 
+# A date as a computer writes it, on its own in the text: not part of a file name, path, link, id or code
+_ISO_DAY = re.compile(r'(?<![\w./:@#=&`-])(\d{4}-\d\d-\d\d)(?![\w/`-]|[.:]\w)')
+
+
+def spelled_days(text, moment):
+    """text with each date like 2027-02-01 written as the app writes dates, in the owner's language, with the year when
+    it isn't moment's. Quoted words stay as they are."""
+    quoted = [m.span() for m in _QUOTED.finditer(text)]
+
+    def spelled(m):
+        try:
+            day = dt.date.fromisoformat(m.group(1))
+        except ValueError:
+            return m.group(0)
+        return m.group(0) if any(a <= m.start() < b for a, b in quoted) else day_text(day, year=day.year != moment.year)
+    return _ISO_DAY.sub(spelled, text)
+
+
 def undated(text, moment, hint=None):
     """(text, found): stored text with its relative day words ("today", "morgen", "domani") replaced by that day as a
     date in the same language ('Vandaag om 13:30' written on Wed Oct 28 -> 'Wo 28 okt om 13:30'), so it stays true on
     later days. moment is when it was written, in the owner's time zone. Quoted words ("see you tomorrow") and a
-    possessive ("today's") stay as they are. found lists the words that were replaced."""
-    text = str(text or '')
+    possessive ("today's") stay as they are. found lists the words that were replaced. A date like 2027-02-01 is
+    written out too (spelled_days)."""
+    text = spelled_days(str(text or ''), moment)
     quoted = [m.span() for m in _QUOTED.finditer(text)]
     found, out, last = [], [], 0
     for m in _RELATIVE.finditer(text):
