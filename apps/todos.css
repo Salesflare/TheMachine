@@ -49,7 +49,8 @@ button:focus-visible{outline:none;box-shadow:var(--ring)}
 .draft dt{color:var(--app-text-2)}
 .draft dd{margin:0;overflow-wrap:anywhere}
 .draft p{margin:var(--sp-2) 0 0;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
-:root[data-mode="fullscreen"] .draft p{-webkit-line-clamp:unset;display:block}
+:root[data-mode="fullscreen"] .draft p,.draft.whole p{-webkit-line-clamp:unset;display:block}
+.draft small{display:block;margin-top:var(--sp-2);color:var(--app-text-2)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--app-line)}
 .foot .btn{margin-left:calc(-1 * var(--sp-3) - 1px)}
 .foot .btn:last-child:not(:first-child){margin-left:0;margin-right:calc(-1 * var(--sp-3) - 1px)}

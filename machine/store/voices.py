@@ -608,12 +608,13 @@ class VoicesStore:
             sent, own = authorship.MachineSent.load(db), set()
             for kind in kinds:
                 predicate, params = own_predicate(kind, sorted(self.owner_user_ids))
-                own |= {r[0] for r in db.execute(f"SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND NOT coalesce(json_extract(metadata,'$.forwarded'),0) "  # a chat sent on is someone else's words
-                                                 'AND id IN (SELECT value FROM json_each(?))',
+                own |= {r[0] for r in db.execute(f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND id IN (SELECT value FROM json_each(?))',
                                                  (kind, *params, json.dumps([r['id'] for r in rows])))}
         out = []
         for r in rows:
-            text = own_text(r['body']) if r['id'] in own else ''
+            meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+            # a chat sent on is someone else's words: read here, as a sealed Machine's SQL can't see the key
+            text = own_text(r['body']) if r['id'] in own and not meta.get('forwarded') else ''
             if len(text.split()) > 1 and not PROFILE_SKIP.match(text) and not sent.wrote(r, unquoted(r['body'])):
                 out.append((r, text))
                 if len(out) == limit:
