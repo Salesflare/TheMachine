@@ -5,12 +5,14 @@ back within minutes. The report holds timestamps, counts and codes only. No Gate
 import datetime as dt, importlib.util, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
+import models
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('fast_first_look_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.store.decisions import MACHINE_OWN  # noqa: E402
-from machine.store.first_look import USEFUL_OWN_KINDS  # noqa: E402
+from machine.store.first_look import USEFUL_OWN_KINDS, note_first_look, note_model_check  # noqa: E402
+HAS_MODEL = models.has_model
 
 
 class Runner:
@@ -70,7 +72,7 @@ class FastFirstLook(unittest.TestCase):
         self.store.commit_page('work', bootstrap, [], record_sync=False)
         self.assertEqual(self.state()['why'], 'mail')  # not even the first page yet
         self.store.commit_page('work', {**bootstrap, 'page_token': 'p2'}, [signal(f'new{n}') for n in range(30)])
-        self.assertEqual(self.state(), {'state': 'due', 'quick': True, 'waiting': a.QUICK_LOOK_SIGNALS, 'hours': 168, 'days': 7})
+        self.assertEqual(self.state(), {'state': 'due', 'quick': True, 'waiting': a.QUICK_LOOK_SIGNALS, 'total': 30, 'batch': a.QUICK_LOOK_SIGNALS, 'hours': 168, 'days': 7, 'unit': 'email'})
         self.assertEqual(self.step(Runner('admitted')), 'admitted')  # at once: no waiting for the rest of the mail
         run = self.runs()[0]
         self.assertEqual((run['preview'], run['auto'], run['window_hours'], run['budget'], run['planned']), (1, 1, 168, 20, 20))
@@ -80,7 +82,7 @@ class FastFirstLook(unittest.TestCase):
         # The rest of the mail, older too, comes in; the first look digs on at once (no to-do yet), without waiting for
         # the rest of the import
         self.store.commit_page('work', {**bootstrap, 'page_token': 'p3'}, [signal(f'old{n}', hours_ago=24 * 4) for n in range(10)])
-        self.assertEqual(self.state(4), {'state': 'due', 'waiting': 20, 'days': 7})
+        self.assertEqual(self.state(4), {'state': 'due', 'waiting': 20, 'total': 20, 'batch': 20, 'days': 7, 'unit': 'email'})
         self.assertEqual(self.step(Runner('admitted'), 5), 'admitted')
         full = self.runs()[1]
         # Then the most promising of the week, a batch at a time
@@ -99,22 +101,21 @@ class FastFirstLook(unittest.TestCase):
         # The dashboard said "Haven't snooped around yet." with Check now while the first review was on its way by
         # itself. review_live now carries about when the first to-dos come, at the setup page's own pace.
         current = dt.datetime(2026, 11, 7, 10, 0, tzinfo=dt.timezone.utc)
-        eta = lambda *args: a.first_eta_minutes(*args, current=current)
-        self.assertEqual(eta({'planned': 20, 'done': 5}, None, None), -(-15 * a.FIRST_LOOK_SIGNAL_SECONDS // 60))
-        self.assertEqual(eta(None, {'state': 'due', 'waiting': 20}, None), 1 + -(-20 * a.FIRST_LOOK_SIGNAL_SECONDS // 60))
+        eta = lambda *args, **kw: a.first_eta_minutes(*args, current=current, **kw)
+        self.assertEqual(eta({'planned': 20, 'done': 5}, None, None), 1)
+        self.assertEqual(eta(None, {'state': 'due', 'waiting': 20}, None), 1)
         self.assertIsNone(eta(None, {'state': 'waiting', 'why': 'model'}, None))  # waits on the owner: no time to say
         queue = {'first': True, 'planned': 55, 'starts_at': (current + dt.timedelta(minutes=2)).isoformat()}
-        self.assertEqual(eta(None, None, queue), -(-(120 + 55 * a.FIRST_LOOK_SIGNAL_SECONDS) // 60))
+        self.assertEqual(eta(None, None, queue), 13)  # ordinary queue when there's no first look
         self.assertIsNone(eta(None, None, {**queue, 'first': False}))  # not the first review: not for someone new
         self.assertIsNone(eta(None, None, None))
-        # It counts down while the batch reads: the done count only moves when a batch saves (2026-11-09: "about 4 min"
-        # all through a quick look whose first to-dos came after 98 s)
+        # It counts down while the batch reads: the done count only moves when a batch saves
         started = lambda seconds: (current - dt.timedelta(seconds=seconds)).isoformat()
-        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(0)}, None, None), 4)
-        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(90)}, None, None), 3)
-        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(200)}, None, None), 1)
-        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(900)}, None, None), 1)  # late: about a minute, never 0
-        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': 'not a time'}, None, None), 4)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(0)}, None, None, batch_seconds=240), 4)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(90)}, None, None, batch_seconds=240), 3)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(200)}, None, None, batch_seconds=240), 1)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': started(900)}, None, None, batch_seconds=240), 1)  # late: about a minute, never 0
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': 'not a time'}, None, None, batch_seconds=240), 4)
         self.store.commit_page('work', {}, [signal('m1')])
         self.app.config['review_worker'] = {'enabled': True}
         live = self.app.review_live()
@@ -273,7 +274,7 @@ class FastFirstLook(unittest.TestCase):
         with self.store.connect() as db:
             self.store.note_first_look(db, {'state': 'due', 'quick': True, 'waiting': 14})
             report = a.first_cards_report(db, self.app.config['accounts'])
-        self.assertEqual((report['look']['state'], report['eta_minutes']), ('due', 4))
+        self.assertEqual((report['look']['state'], report['eta_minutes']), ('due', 1))
         self.app.config.update(review_worker={'enabled': True}, delivery_enabled=True)
         self.assertIsNone(self.step(Runner()))  # nothing waiting
         with self.store.connect() as db:
@@ -421,6 +422,153 @@ class FastFirstLook(unittest.TestCase):
         with self.store.connect() as db:
             created = db.execute('SELECT created_at FROM suggestions WHERE id=?', (card['id'],)).fetchone()[0]
         self.assertEqual(self.app.review_live()['cards'], {'count': 1, 'newest': created})
+
+    def test_first_look_phases_stay_reported_with_reviews_already_on(self):
+        # Hosted setup turns reviews on right after install while the Gateway starts and before the AI's check passes
+        # (2026-12-15: review_live dropped first_look to None and the dashboard fell back to "Nosing through 87 new messages").
+        self.app.config.update(review_worker={'enabled': True}, delivery_enabled=True)
+        self.store.commit_page('work', {'mode': 'bootstrap', 'base_history': '1', 'after': 0}, [], record_sync=False)
+        ready = {'state': None}  # None: Gateway starting / models status unread; True: ready; False: signed out
+        with patch_everywhere(a, 'main_model', return_value='openai/gpt-test'), \
+                patch_everywhere(a, 'model_ready', side_effect=lambda config=None, wait=True, **k: ready['state']) as mr, \
+                patch_everywhere(a, 'has_model', side_effect=HAS_MODEL):
+            # Gateway starting, before the first page of mail: still reported, total 0 until known
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['state'], live['first_look']['why'], live['first_look'].get('starting')),
+                             ('waiting', 'model', True))
+            self.assertEqual((live['first_look']['total'], live['first_look']['batch'], live['first_look']['unit']), (0, 0, 'email'))
+            self.assertEqual(live['first_eta'], 3)
+            self.assertTrue(mr.call_args_list)
+            self.assertTrue(all(call.kwargs.get('wait') is None for call in mr.call_args_list))
+            # 87 emails arrive while the Gateway still starts
+            self.store.commit_page('work', {'mode': 'incremental', 'history_id': '2', 'after': 0, 'backfilled_at': a.now()},
+                                   [signal(f'm{n}', hours_ago=n + 1) for n in range(87)])
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['why'], live['first_look'].get('starting'), live['first_look']['total'],
+                              live['first_look']['batch'], live['first_look']['unit'], live['first_eta']),
+                             ('model', True, 87, a.QUICK_LOOK_SIGNALS, 'email', 3))
+            # Gateway ready, before the AI's check passed: no run starts, setup report shares the same ETA
+            ready['state'] = True
+            self.assertIsNone(self.step(Runner()))
+            self.assertEqual(self.runs(), [])
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['why'], 'error' in live['first_look'], live['first_look']['total'],
+                              live['first_look']['batch'], live['first_eta']),
+                             ('model_check', False, 87, a.QUICK_LOOK_SIGNALS, 2))
+            with self.store.connect() as db:
+                self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['eta_minutes'], 2)
+            # Failed AI check and usage limit keep their details and omit ETA everywhere
+            with self.store.connect() as db:
+                note_model_check(db, {'model': 'openai/gpt-test', 'ok': False, 'at': a.now(), 'error': '429 limit', 'limit': 'limit'})
+            self.assertIsNone(self.step(Runner()))
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['why'], live['first_look']['error'], live['first_look']['limit'], live['first_eta']),
+                             ('model_check', '429 limit', 'limit', None))
+            with self.store.connect() as db:
+                self.assertNotIn('eta_minutes', a.first_cards_report(db, self.app.config['accounts']))
+            # AI not connected / signed out: behaves as today (why='model', no starting, no ETA)
+            ready['state'] = False
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['why'], 'starting' in live['first_look'], live['first_eta']), ('model', False, None))
+            # AI check passed, between reviews turning on and the first run
+            ready['state'] = True
+            with self.store.connect() as db:
+                note_model_check(db, {'model': 'openai/gpt-test', 'ok': True, 'at': a.now()})
+            live = self.app.review_live()
+            self.assertEqual((live['first_look']['state'], live['first_look']['quick'], live['first_look']['waiting'],
+                              live['first_look']['total'], live['first_look']['batch'], live['first_eta']),
+                             ('due', True, a.QUICK_LOOK_SIGNALS, 87, a.QUICK_LOOK_SIGNALS, 1))
+            # First batch running: total stays 87, ETA does not jump up
+            self.assertEqual(self.step(Runner('admitted')), 'admitted')
+            live = self.app.review_live()
+            self.assertIsNone(live['first_look'])
+            self.assertEqual((live['first_dig']['read'], live['first_dig']['total'], live['first_dig']['unit'], live['first_eta']),
+                             (0, 87, 'email', 1))
+            # Between batches (20 saved, 0 to-dos): first_dig stays up
+            with self.later(1):
+                self.claim(self.runs()[0]['run_id'])
+            self.assertEqual(self.step(Runner('ok'), 1), 'ok')
+            with self.later(1):
+                live = self.app.review_live()
+            self.assertEqual(live['runs'], [])
+            self.assertEqual((live['first_dig']['read'], live['first_dig']['total']), (20, 87))
+            # After the first look ends: nothing reported and no models status read
+            with self.store.connect() as db:
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('first_dig_done',?,'cards')", (a.now(),))
+            before_calls = mr.call_count
+            live = self.app.review_live()
+            self.assertIsNone(live['first_look'])
+            self.assertIsNone(live['first_dig'])
+            self.assertEqual(mr.call_count, before_calls)
+
+    def test_first_look_off_and_already_reviewed_and_no_models_status_on_reviews_enabled(self):
+        self.app.config.update(review_worker={'enabled': True, 'first_look': False}, delivery_enabled=True)
+        self.store.commit_page('work', {}, [signal(f'm{n}') for n in range(10)])
+        with patch_everywhere(a, 'main_model', return_value='openai/gpt-test'), \
+                patch_everywhere(a, 'model_ready', return_value=True) as mr, \
+                patch_everywhere(a, 'has_model', side_effect=HAS_MODEL):
+            live = self.app.review_live()
+            self.assertIsNone(live['first_look'])
+            self.assertEqual(mr.call_count, 0)
+            self.app.config['review_worker'] = {'enabled': True}
+            with self.store.connect() as db:
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at) VALUES('r0','ok',?,?,?)",
+                           ('2026-01-01T00:00:00+00:00',) * 3)
+            live = self.app.review_live()
+            self.assertIsNone(live['first_look'])
+            self.assertEqual(mr.call_count, 0)
+
+    def test_first_eta_uses_quick_size_and_this_machines_finished_batches(self):
+        current = dt.datetime(2026, 12, 15, 20, 0, tzinfo=dt.timezone.utc)
+        at = lambda seconds: (current + dt.timedelta(seconds=seconds)).isoformat()
+        eta = lambda *args, **kw: a.first_eta_minutes(*args, current=current, **kw)
+        # 87 waiting messages: uses quick batch size (20) and realistic batch time, not 87 * 12 s (18 min)
+        self.assertEqual(eta(None, None, {'first': True, 'planned': 87, 'starts_at': at(0)}), 18)
+        self.assertEqual(eta(None, {'state': 'due', 'waiting': 87, 'batch': 20}, {'first': True, 'planned': 87}), 1)
+        from machine.app.review import first_batch_seconds
+        # Never jumps up across phases or when a run starts
+        seq = [
+            eta(None, {'state': 'waiting', 'why': 'model', 'starting': True, 'waiting': 87, 'batch': 20}, None),
+            eta(None, {'state': 'waiting', 'why': 'model_check', 'waiting': 87, 'batch': 20}, None),
+            eta(None, {'state': 'due', 'quick': True, 'waiting': 20, 'batch': 20}, None),
+            eta({'planned': 20, 'done': 0, 'started_at': at(0)}, None, None),
+        ]
+        self.assertEqual(seq, [3, 2, 1, 1])
+        self.assertTrue(all(x >= y for x, y in zip(seq, seq[1:])))
+        # Counts down from retry_at and from started_at
+        self.assertEqual(eta(None, {'state': 'waiting', 'why': 'retry', 'waiting': 20, 'retry_at': at(180)}, None), 4)
+        self.assertEqual(eta(None, {'state': 'waiting', 'why': 'retry', 'waiting': 20, 'retry_at': at(60)}, None), 2)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': at(0)}, None, None, batch_seconds=180), 3)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': at(-70)}, None, None, batch_seconds=180), 2)
+        self.assertEqual(eta({'planned': 20, 'done': 0, 'started_at': at(-130)}, None, None, batch_seconds=180), 1)
+        # Failed model check and disconnected model omit ETA
+        self.assertIsNone(eta(None, {'state': 'waiting', 'why': 'model_check', 'error': '401', 'waiting': 87}, None))
+        self.assertIsNone(eta(None, {'state': 'waiting', 'why': 'model_check', 'failed': True, 'waiting': 87}, None))
+        self.assertIsNone(eta(None, {'state': 'waiting', 'why': 'model', 'waiting': 87}, None))
+        # Measured from this Machine's own finished batches (live 2026-12-15: 20 took 30 s, 40 took 34 s -> 32 s)
+        with self.store.connect() as db:
+            checking = {'state': 'waiting', 'why': 'model_check', 'waiting': 25, 'batch': 20}
+            with patch_everywhere(a, 'now', return_value=at(-20)):
+                note_first_look(db, checking)
+            with patch_everywhere(a, 'now', return_value=at(0)):
+                note_first_look(db, {**checking, 'waiting': 87})
+            self.assertEqual(eta(look={**checking, 'waiting': 87}, db=db), 1)
+            self.assertEqual(a.first_cards_report(db, self.app.config['accounts'], current)['eta_minutes'], 1)
+            self.assertIsNone(first_batch_seconds(db))
+            for rid, start_s, end_s in (('b1', -100, -70), ('b2', -60, -26)):
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,planned) VALUES(?,'ok',?,?,?,20)",
+                           (rid, at(start_s), at(end_s), at(end_s)))
+                db.execute("INSERT INTO analyses(id,started_at,finished_at,items,status,owner_run) VALUES(?,?,?,'[{\"id\":1}]','complete',?)",
+                           ('a-' + rid, at(start_s), at(end_s), rid))
+            self.assertEqual(first_batch_seconds(db), 32)
+            db.execute("DELETE FROM analyses"); db.execute("DELETE FROM review_runs")
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,planned) VALUES('slow','ok',?,?,?,20)",
+                       (at(-200), at(-20), at(-20)))
+            db.execute("INSERT INTO analyses(id,started_at,finished_at,items,status,owner_run) VALUES('a-slow',?,?,'[{\"id\":1}]','complete','slow')",
+                       (at(-200), at(-20)))
+            self.assertEqual(first_batch_seconds(db), 180)
+        self.assertEqual(eta(None, {'state': 'due', 'waiting': 20}, None, batch_seconds=180), 4)
+        self.assertEqual(eta({'planned': 40, 'done': 0, 'started_at': at(0)}, None, None, batch_seconds=180), 3)
 
 
 if __name__ == '__main__':

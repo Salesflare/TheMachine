@@ -10,7 +10,9 @@ passes the bytes on, so TLS ends here, with this Machine's own certificate.
    for a certificate authority checking it (ALPN acme-tls/1, RFC 8737), with the challenge certificate.
 3. Only the public paths: /mcp, /.well-known/oauth-*, /oauth/token, /oauth/register, /oauth/revoke (ai_access
    PUBLIC_GET and PUBLIC_POST) go to the same handlers as on the dashboard (AiApp.ai_http), with no owner sign-in at
-   all; anything else is 404. The authorization endpoint stays on the dashboard, behind the owner's own sign-in.
+   all; anything else is 404. The authorization endpoint is the
+   dashboard's, behind the owner's own sign-in, or with a passkey kept for this address, the consent page here
+   (machine/web/passkey_consent.py).
 4. The certificate (ACME, RFC 8555, TLS-ALPN-01): Let's Encrypt only, on an account with no contact, so no email
    address of the owner's goes to a third party. A failed try (or a rate limit) waits RETRY_FIRST, doubling up to
    RETRY_MAX, or the CA's Retry-After when that is longer. Key and certificate stay next to the database (0600) and
@@ -41,7 +43,7 @@ from pathlib import Path
 import ai_access
 import onboarding
 from machine.config import AI_CERTIFICATES_NAME
-from machine.web import passkey
+from machine.web import passkey, passkey_consent
 import timeutil
 from machine.faults import loop_failed
 
@@ -544,8 +546,10 @@ def answer(stream, status, headers, data, close):
 
 
 def allowed(method, path):
-    """The public paths, and at this address only, the page that adds a passkey (machine/web/passkey.py)."""
-    return (method == 'GET' and path in ai_access.PUBLIC_GET) or (method == 'POST' and path in ai_access.PUBLIC_POST) or passkey.allowed(method, path)
+    """The public paths, and at this address only, the page that adds a passkey (machine/web/passkey.py) and the consent
+    page for an owner who has one (machine/web/passkey_consent.py)."""
+    return (method == 'GET' and path in ai_access.PUBLIC_GET) or (method == 'POST' and path in ai_access.PUBLIC_POST) \
+        or passkey.allowed(method, path) or passkey_consent.allowed(method, path)
 
 
 class BadRequest(ValueError):
@@ -649,7 +653,8 @@ def serve_http(stream, handle):
         if not allowed(method, path):
             answer(stream, 404, {'Content-Type': 'application/json'}, b'{"error":"Not found"}', close)
         else:
-            status, out, data = handle(method, path, headers, body)
+            query = urllib.parse.urlsplit(target).query if method == 'GET' and path == ai_access.AUTHORIZE else ''
+            status, out, data = handle(method, path + ('?' + query if query else ''), headers, body)  # only the consent page reads one
             answer(stream, status, out, data, close)
         if close:
             return

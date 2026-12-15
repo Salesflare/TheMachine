@@ -100,6 +100,7 @@ LAZY = {
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),
     'clearlive': ('todos-clear-live.css', 'todos-clear-live.js'),  # Go through kept current, its saves behind the screen, Ask for changes' box; not in 'clearrun', which is at its budget
+    'keys': ('todos-send-keys.js', 'todos-clear-keys.js', 'todos-snooze-keys.js'),  # Go through (and its Not needed), the send dialog and Snooze from the keyboard; asked for as each opens
     'connections': ('base-layout.css', 'connections-cards.js'),
     'connlink': ('connections-link.js',),  # a link to a source's form or a sign-in's way back; not in 'connections', which is at its budget
     'asklink': ('connections-ask.js',),  # the link a connected AI gives the owner (#ask=), seldom opened
@@ -216,8 +217,9 @@ LAZY_WITH = {
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
-    'clearrun': ('clearlive',),  # every use is in Go through's open dialog, which openClearRun opens once clearlive is in
+    'clearrun': ('clearlive', 'keys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive and keys are in
     'clearlive': ('clearrun',),  # only openClearRun loads it
+    'keys': ('clearrun', 'clearlive', 'snooze'),  # each runs only in its own open dialog, once that part is in
     'inbox': ('ibactions', 'receiptart'),  # the Inbox needs both the controls and the read receipt marks
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same

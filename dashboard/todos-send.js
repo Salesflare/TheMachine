@@ -3,7 +3,7 @@ let sendTask=null,sendRevision=null,sendDraft=null,sendHeader=null,sendBatch=nul
 // Review and send opens on the draft itself, ready to edit, with Ask for changes (an instruction I redo the draft from) beside Send.
 function sendShow(){const edit=SENDS.includes(sendDraft.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
  setHTML($('#send-ask-pills'),changePills(sendDraft));
- sendStep();if(!$('#send-dialog').open)$('#send-dialog').showModal();$('#send-dialog').scrollTop=0;if(edit)editSend(matchMedia('(pointer:fine)').matches)}
+ sendStep();lazyPart('keys');if(!$('#send-dialog').open)$('#send-dialog').showModal();$('#send-dialog').scrollTop=0;if(edit)editSend(matchMedia('(pointer:fine)').matches)}
 // Several ready: each shows in turn, the last Send sends all
 function sendOpenAll(id){const ready=sendReady(cardOf(id));if(ready.length<2){openSend(id,ready[0]?.revision);return}
  sendBatch={id,list:ready.map(a=>a.revision),mail:ready.every(a=>a.kind==='email'),at:0,done:[]};openSend(id,ready[0].revision,1)}

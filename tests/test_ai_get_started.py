@@ -9,8 +9,10 @@ import re
 import ai_access
 from machine.store.first_look import note_model_check
 import machine.store.review as store_review
+import models
 from seams import patch_everywhere
 from test_ai_access import Base, a
+HAS_MODEL = models.has_model
 
 # The ChatGPT directory refuses plugins that sell or upsell inside the chat: none of these in the tool's description,
 # title, results or the server's instructions
@@ -88,10 +90,10 @@ class GetStarted(Base):
         self.look('running', 12)
         out = self.started()
         self.assertEqual((out['phase'], out['read'], out['of'], out['todos']), ('looking', 12, 40, 0))
-        self.assertEqual(out['eta_minutes'], 6)  # 28 left at 12 s each
-        self.assertEqual(out['text'], "Taking a first look: 12 of 40 messages read, no to-dos yet. Check back in about 6 min. "
+        self.assertEqual(out['eta_minutes'], 1)  # 28 left of 40 at realistic batch time
+        self.assertEqual(out['text'], "Taking a first look: 12 of 40 messages read, no to-dos yet. Check back in about 1 min. "
                                       "Calendar isn't connected.")
-        self.assertEqual(out['next'], 'Check back in about 6 min.')
+        self.assertEqual(out['next'], 'Check back in about 1 min.')
         self.assertEqual((out['mail'], out['model']), (['gmail'], 'ok'))
 
     def test_with_to_dos_while_it_looks_the_next_step_is_list_todos(self):
@@ -153,3 +155,30 @@ class GetStarted(Base):
         with self.db() as db:
             db.execute("INSERT OR REPLACE INTO checkpoints(account_id,state,error) VALUES('w','{}','google_scope_not_granted')")
         self.assertIn('Gmail is missing access', self.started()['text'])
+
+    def test_eta_matches_review_live_and_first_cards_report_with_reviews_on(self):
+        with self.db() as db:
+            db.execute('DELETE FROM deliveries')
+            db.execute('DELETE FROM suggestions')  # a fresh Machine: no to-dos have ever been saved
+        self.app.batch_review_on = lambda: False
+        self.app.config['review_worker'] = {'enabled': True}
+        self.signals(85)  # 87 waiting with the two of every test
+        with patch_everywhere(a, 'main_model', return_value='openai/gpt-test'), \
+                patch_everywhere(a, 'model_ready', return_value=True), \
+                patch_everywhere(a, 'has_model', side_effect=HAS_MODEL):
+            self.assertIsNone(self.app.review_step(lambda req: {'status': 'admitted'}))
+            got = self.started()
+            live = self.app.review_live()
+            with self.db() as db:
+                report = a.first_cards_report(db, self.app.config['accounts'])
+            self.assertEqual(got['eta_minutes'], 2)
+            self.assertEqual(got['eta_minutes'], live['first_eta'])
+            self.assertEqual(got['eta_minutes'], report['eta_minutes'])
+            with self.db() as db:
+                note_model_check(db, {'model': 'openai/gpt-test', 'ok': True, 'at': a.now()})
+            self.assertEqual(self.app.review_live()['first_eta'], 1)
+            self.assertEqual(self.app.review_step(lambda req: {'status': 'admitted'}), 'admitted')
+            self.assertEqual(self.started()['eta_minutes'], 1)
+            self.assertEqual(self.app.review_live()['first_eta'], 1)
+            with self.db() as db:
+                self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['eta_minutes'], 1)

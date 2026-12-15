@@ -95,9 +95,11 @@ With the official app, the AI asks you to sign in with your The Machine account.
 
 AIs on a device in your private network (Tailscale), like Claude Code or Cursor, can also use your dashboard's address followed by `/mcp`. **Unpair this Machine**, at the bottom of **Settings**, **Account**, takes a Machine on your own computer off your account again.
 
+On a Machine on your own computer, approving an AI opens your dashboard's page, so that browser has to be on your Tailscale network. To approve from any browser instead, run `assistant passkey` on the computer your Machine runs on and add a passkey. **Connect** then asks for that passkey. `assistant passkey reset` removes it; connected AIs stay. Not tested on a Mac or on Windows yet.
+
 Your Machine shows which AI is asking. If it can't tell, it shows where the request came from: connect only if you just started this yourself.
 
-Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year** (the default). Press **Connect**, or **Cancel** to send it back with nothing.
+Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see; otherwise it sees both. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year** (the default). Press **Connect**, or **Cancel** to send it back with nothing.
 
 ## Switch or add an AI
 

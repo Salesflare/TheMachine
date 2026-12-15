@@ -703,14 +703,15 @@ one more client of it.
   control character or encoded host. A registration grants nothing. Unused ones
   go after a day; at most 30 new ones an hour.
 - `GET /oauth/authorize`: the owner's own page, behind the dashboard's sign-in (Tailscale on a self-hosted Machine, the
-  account's two-factor sign-in on a hosted one). It needs `code_challenge` with `S256` and an exact `redirect_uri`;
+  account's two-factor sign-in on a hosted one), or at a self-hosted Machine's address for AIs with [a passkey](#a-passkey). It needs `code_challenge` with `S256` and an exact `redirect_uri`;
   `resource`, when given, must be this Machine's `/mcp`. It shows the AI (known ones by where they send back: claude.ai,
   chatgpt.com, gbrain.io, and exactly the `cursor`, `vscode` and `vscode-insiders` schemes; any other as "unverified"
   with its address), and the owner picks the access, the
-  area, Messages and the expiry, then **Connect** or **Cancel**. Posting it needs the dashboard's own origin and its CSRF
-  token.
+  area (with accounts in one area only there is nothing to pick: it says "Work and Personal", which is what it gets), Messages and the expiry, then **Connect** or **Cancel**. On the dashboard, posting it needs its own origin and
+  its CSRF token.
 - `POST /oauth/token`: `authorization_code` with the `code_verifier` (checked against the challenge, constant time), the
-  same `redirect_uri` and `client_id`. A code works once, for 5 minutes; a code used twice revokes what it gave. Access
+  same `redirect_uri` and `client_id`. A code works once, for 5 minutes, and not any more once the owner approves that
+  AI again or changes its access; a code used twice revokes what it gave. Access
   tokens last an hour. Refresh tokens rotate on every use; each lasts 90 days (`REFRESH_DAYS`), so an AI used at
   least that often stays signed in until the connection ends, never longer. One sent again within 2 minutes by its own
   client is a retry whose answer got lost (a restart, a dropped line) and gets a new pair, 3 at most; used again later
@@ -790,8 +791,9 @@ only, no email address). A paired self-hosted one does it in `ai_reach.py`:
   certificate.
 - **Only the public paths**: `/mcp`, `/.well-known/oauth-*`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`, into the
   same handlers as the dashboard's, with no owner sign-in. Anything else is 404. On this host the issuer and the resource
-  are `https://<name>.mcp.themachine.computer` (and `/mcp`). The authorization endpoint stays on the dashboard, behind
-  the owner's own sign-in, and the consent page reports the issuer the AI asked (RFC 9207).
+  are `https://<name>.mcp.themachine.computer` (and `/mcp`). The authorization endpoint is the dashboard's, behind
+  the owner's own sign-in, until the owner adds [a passkey](#a-passkey); the consent page reports the issuer the AI
+  asked (RFC 9207).
 - **The certificate**: ACME (RFC 8555) with TLS-ALPN-01 (RFC 8737), from Let's Encrypt only, on an account with no
   contact. A failed try or a rate limit waits 10 minutes, doubling up to a day, or the CA's `Retry-After` when longer.
   Key and certificate stay next to the database (0600) and never leave the Machine; renewed with 30 days left; gone on
@@ -807,8 +809,9 @@ address with `/mcp`.
 ### A passkey
 
 A self-hosted Machine can hold passkeys for its address for AIs (`machine/web/passkey.py`), so that letting an AI in
-will not need a browser on the owner's Tailscale network. This part adds and keeps them; nothing asks for one yet, and
-the authorization endpoint is still the dashboard's.
+needs no browser on the owner's Tailscale network. Without one, nothing changes: the authorization endpoint is the
+dashboard's. With one, it is `https://<name>.mcp.themachine.computer/oauth/authorize`, for the official app too, and
+the dashboard's page keeps working.
 
 - **Adding one** is only possible from the computer the Machine runs on. `assistant passkey` asks the service, with the
   service's own token, for a secret that works once, for 10 minutes, and opens a page of that computer's own which
@@ -825,15 +828,26 @@ the authorization endpoint is still the dashboard's.
   passkey belongs to the address it was made for: after another username, add a new one.
 - **The owner is told** each time one is added: a notification on their phones and computers and a Telegram message,
   by their choices for Results and questions, and always a line under the address in Settings, Apps.
+- **Letting an AI in** (`machine/web/passkey_consent.py`): anyone can open the page there, and it shows only their own
+  request and the same choices as the dashboard's. **Connect** needs the passkey, with the person present and verified.
+  What it signs is a request the Machine made for that one approval: it works once, within 5 minutes, and only for the
+  same AI, return address, state, PKCE challenge, address, access, area, time and Messages. A signature from a kept
+  passkey only, at this origin, for this address; a use count that doesn't go up is refused as a copy. **Cancel** needs
+  no passkey. The page has one static script and allows no embedding. A mistake in an AI's request goes back to a known
+  AI only; for any other it shows here, so the address sends nobody on to a site it can't vouch for.
+- **Requests to approve** share the 30 a minute, for everyone together, since the cloud forwards and no address is
+  known. Someone flooding it can delay a Connect, not break off one that is under way. `assistant passkey reset` puts
+  the dashboard's page back.
 - **Certificates** (`machine/app/cert_watch.py`): once a day the Machine asks the public certificate logs (Cert Spotter,
   `api.certspotter.com`; all it sends is the address's name) which certificates exist for its address, also a wildcard
   over it, and compares their public keys with the ones it asked for itself (`data/ai-certificates.json`). Another one
   means someone could pose as the address: the owner gets the same notices as for a passkey, once (again at the next
-  look when no device got it), and Settings, Apps says so on top for as long as that certificate lasts. Then don't connect AIs there, run `assistant passkey reset`, and
-  tell us. It tells, up to a day or more late; it prevents nothing. Certificates from before the Machine started noting
-  its own are left alone; a damaged list starts again from now and never stops a renewal. The same name in use on another computer of yours at the same time also shows as one.
+  look when no device got it), and Settings, Apps says so on top for as long as that certificate lasts. Then don't
+  connect AIs there, run `assistant passkey reset`, and tell us. It tells, up to a day or more late; it prevents nothing.
+  Certificates from before the Machine started noting its own are left alone; a damaged list starts again from now and
+  never stops a renewal. The same name in use on another computer of yours at the same time also shows as one.
 - **The limit**: whoever controls the DNS of `themachine.computer` could stand in for the address and get a certificate
-  for it, and the passkey ceremony would then run against their page. Tailscale has no such dependency, and it keeps
+  for it, and the passkey would then be asked for by their page. Tailscale has no such dependency, and it keeps
   working unchanged.
 - Not tested on macOS or WSL yet.
 
