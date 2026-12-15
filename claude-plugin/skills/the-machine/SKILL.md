@@ -13,8 +13,11 @@ owner.
 
 Read the brief: the server's instructions end with it, or call `get_brief`. It says who the owner is, their top rules,
 and what changed since your last visit. Once you know what the owner wants, call `get_brief` with their request as
-`topic`: it then gives only the rules, facts and promises about it. Don't repeat it back unless they ask. Some connections don't have `get_brief`
-or the other learning tools yet (ChatGPT lists a new tool only once OpenAI approves it): then start with `list_todos`.
+`topic` for just what is about it. Don't repeat it back unless they ask. Without `get_brief` (ChatGPT lists a new
+tool only once OpenAI approves it), start with `list_todos`.
+
+On a new Machine, call `get_started` first and follow its `next`; during its first look, an empty `list_todos`
+isn't final.
 
 ## Before you draft anything for the owner
 

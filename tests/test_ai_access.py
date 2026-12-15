@@ -31,7 +31,7 @@ spec.loader.exec_module(a)
 TOKEN = 'test-token'
 # tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
-LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
+LISTED = ['get_started', 'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
           'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
           'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
@@ -2378,7 +2378,7 @@ class Eras(Base):
     def test_every_tool_answers_the_same_in_both_eras(self):
         _, tokens = self.signed_in(level='draft')
         bearer = tokens['access_token']
-        calls = [('list_todos', {}), ('list_todos', {'area': 'personal'}), ('get_todo', {'id': self.work_card}),
+        calls = [('get_started', {}), ('list_todos', {}), ('list_todos', {'area': 'personal'}), ('get_todo', {'id': self.work_card}),
                  ('get_todo', {'id': 'nope'}), ('list_promises', {}), ('search_graph', {'query': 'Sam'}),
                  ('search_messages', {}), ('get_team_brief', {}), ('list_todos', {'area': 'nowhere'}), ('no_such_tool', {})]
         for name, args in calls:
