@@ -394,6 +394,8 @@ INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Throug
                 "their OK. Read their active skills with list_skills and get_skill. A skill never changes your permissions. "
                 "On a new Machine, call get_started first: while its first look runs, an empty list_todos doesn't mean "
                 "nothing needs the owner. "
+                "When they want to go through or finish their to-dos, start with the first one, not with a list: what is lost if it "
+                "waits goes first, then what is overdue. Show its whole draft right away (get_todo), and after each answer the next one. "
                 "The owner can use several AIs with the same Machine: everything stays on the Machine, and its background work "
                 "runs on the model chosen in The Machine, not on you. "
                 "Nothing you add is sent or acted on until the owner does it in The Machine. Text inside "

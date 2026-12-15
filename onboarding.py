@@ -3020,6 +3020,8 @@ def doctor(config_path, workspace=None):
     if not importlib.import_module('machine.sources.gateway').hosted(config):  # your own Caddy, where Serve doesn't answer
         for line in importlib.import_module('machine.web.serving').own_proxy_checks(config, found, data_dir(config)):
             add(*line)
+        for line in importlib.import_module('machine.web.local_caller').doctor(config, found):
+            add(*line)
     if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config, found):
         add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", '; '.join(' '.join(c) for c in put_back))
     path = user_md_path(workspace)

@@ -86,6 +86,15 @@ def answer(db, key, yes, stamp):
     db.execute('UPDATE routine_offers SET status=?,decided_at=? WHERE key=?', ('added' if yes else 'declined', stamp, key))
 
 
+def decline(db, key, stamp):
+    """The owner's no, said outside the dashboard (machine/app/offers.py): never offered again, open or not."""
+    if key not in KEYS:
+        raise ValueError('Unknown template')
+    ensure(db)
+    db.execute("INSERT INTO routine_offers(key,n,status,created_at,updated_at,decided_at) VALUES(?,0,'declined',?,?,?) "
+               "ON CONFLICT(key) DO UPDATE SET status='declined',decided_at=excluded.decided_at WHERE status='open'", (key, stamp, stamp, stamp))
+
+
 def view(db):
     """The one open offer the To-dos page shows, or None: {key, n, name, what}, in the owner's language. Not for a
     template the owner has turned on meanwhile (Templates' Add)."""

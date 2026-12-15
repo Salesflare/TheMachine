@@ -35,8 +35,15 @@ class LiveAccounts(unittest.TestCase):
         app.config_stamp = self.path.stat().st_mtime_ns
         app.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
         app.store.accounts, app.store.exclusions, app.store.owner_user_ids = app.config['accounts'], {}, set()
-        app.stop = threading.Event()
-        self.addCleanup(app.stop.set)
+        app.stop, before = threading.Event(), set(threading.enumerate())
+
+        def stopped():  # the collectors are done with the database before its folder goes
+            app.stop.set()
+            for wake in list(app.collector_wakes.values()):
+                wake.set()
+            for thread in set(threading.enumerate()) - before:
+                thread.join(10)
+        self.addCleanup(stopped)
         app.collector_wakes, app.collector_reads, app.collector_resting = {}, {}, set()
         self.restarts = []
         restart = patch_everywhere(assistant, 'restart_self', side_effect=lambda delay=5: self.restarts.append(delay) or True)

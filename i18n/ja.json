@@ -3493,7 +3493,7 @@
  "Messages nobody answered": "誰も返信していないメッセージ",
  "Messages off": "メッセージ：オフ",
  "Messages on": "メッセージ：オン",
- "Messages: also read your email and chats. Its Graph changes then wait for your OK.": "メッセージ：メールやチャットも読み取ります。Graphの変更は確認を待ってから反映されます。",
+ "Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.": "メッセージ：メール、チャット、ドキュメントも読み取り、検索できます。Graphの変更は承認を待ってから反映されます。",
  "Messages: off": "メッセージ：オフ",
  "Messages: on": "メッセージ：オン",
  "Meta+B": "Meta+B",

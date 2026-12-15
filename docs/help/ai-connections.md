@@ -21,6 +21,8 @@ With **Read & edit** they can also add a to-do or an email draft, and update you
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
+Say "let's go through my to-dos" to take them one by one: the most urgent first, with its draft in full. You say what happens with each.
+
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
 They can also mark a promise done or not needed, move its date, pause or resume a routine, and fix a project's description. Each works like its button in The Machine, at most 20 of each a day. Routines need a connection that sees both Work and Personal. New or changed routines stay in The Machine.
