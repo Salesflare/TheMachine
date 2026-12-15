@@ -300,8 +300,8 @@ gives the same. It holds:
 
 - who the owner is (name, time zone, language), up to 4 rules and 3 facts on how they work (preferences), marked as
   above. A fact about their life (health, family, plans) only comes with a topic that is about it;
-- open promises, overdue ones apart from those due within 7 days (up to 3 each). Never one from a sender the owner
-  doesn't know (unverified);
+- open promises, overdue ones apart from those due within 7 days (up to 3 each), each with who promised
+  whom. Never one from a sender the owner doesn't know (unverified);
 - what changed since this connection's last visit on an earlier day, its newest line in Activity (not a settings change
   or a sign-in), or in the last 7 days on a first one: new to-dos (up to 3 titles), new people (first seen since, up to
   5 names), and what Learning took in (new rules and facts, voices updated). Nothing after a visit earlier the same day;
