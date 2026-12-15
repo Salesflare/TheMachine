@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
+     'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
+     'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},
     {'id': 'imessage-mac', 'date': '2026-12-14', 'weight': 3, 'title': 'iMessage from your Mac',
      'text': 'Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'connect'},

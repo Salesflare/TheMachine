@@ -303,7 +303,7 @@ strong.nb{white-space:nowrap}
 .voice-form textarea,.voice-form textarea:focus{height:auto;min-height:64px;resize:vertical;line-height:1.45}
 .voice-form .sig-head input{max-width:220px}.sig-form [role=status]{color:var(--orange);margin:0;font-size:var(--fs-sm)}.sig-form .actions{margin:0}@media(max-width:420px){.sig-code{display:none}.sig-tools{gap:0}.sig-tools button,.sig-color{padding:0 6px}}
 .skill-form{min-width:0}.skill-form select,.skill-form input,.skill-form textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-.skills-list .skill-wait{border-color:var(--mint)}.skills-list .skill-off strong{color:var(--muted)}
+.skills-list .skill-off strong{color:var(--muted)}
 .skills-new{margin:8px 0 0}.skill-form{display:grid;gap:10px;max-width:560px;margin-top:12px;border:1px solid var(--border);padding:16px 18px}
 .skill-form h3{margin:0}.skill-form label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}.skill-form input,.skill-form textarea,.skill-form select{font:inherit;color:var(--text)}
 .skill-form textarea{min-height:200px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem}
