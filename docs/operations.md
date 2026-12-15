@@ -125,7 +125,9 @@ Within that, a signal more likely to bring a to-do comes first: a question or an
 
 **Retries:** a failed try comes back after 2 minutes, then 4, 8 and so on up to 30 (a rate limit waits 30 at once), and keeps coming back every 30 minutes at most. A usage limit holds it until the limit resets, with the limit shown on the dashboard.
 
-It never runs after a preview of your own or once reviews were on; `review_worker.first_look: false` turns it off. Reviews turned on before anything was reviewed start the same way: the first review is the quick one, at once, then it digs on the same way (a failed one comes back within 30 minutes). The regular reviews take the rest of the backlog after it.
+It never starts a preview after a preview of your own or once reviews are on; `review_worker.first_look: false` turns that preview off. If reviews turn on before anything was reviewed, the quick review runs first, then it digs on. `App.first_look` still reports its waiting state while the Gateway starts, during the AI check, and until the first batch starts.
+
+The setup page, `get_started` and To-dos share the same estimate (`first_eta_minutes`). It includes the waits before the quick review and its estimated batch time (about one second per signal, with a 30-second minimum). After a batch finishes, it uses this Machine's recent finished batches. Regular reviews take the rest of the backlog after the first look.
 
 ### Setup and activity counts
 

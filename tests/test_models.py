@@ -161,8 +161,19 @@ class Models(unittest.TestCase):
             for ready, has in ((True, True), (None, True), (False, False)):
                 with self.subTest(ready=ready), patch.object(models, 'model_ready', return_value=ready):
                     self.assertIs(models.has_model(), has)
+            for ready, has in ((True, True), (None, None), (False, False)):
+                with self.subTest(tristate=ready), patch.object(models, 'model_ready', return_value=ready):
+                    self.assertIs(models.has_model(unknown=None), has)
         with patch.object(models, 'main_model', return_value=''):
             self.assertFalse(models.has_model())
+
+    def test_model_ready_can_report_an_unread_or_stale_cache_without_starting_a_read(self):
+        model = 'openai/gpt-test'
+        with patch.object(models, 'main_model', return_value=model), patch.object(models.threading, 'Thread') as thread:
+            self.assertIsNone(models.model_ready(wait=None))
+            with patch.dict(models._model_ready, {model: (0, False)}):
+                self.assertIs(models.model_ready(wait=None), False)
+            thread.assert_not_called()
 
 
 if __name__ == '__main__':

@@ -6,7 +6,7 @@ const FIRST_LOOK_WAIT={model:'It starts once your main model can run: sign in fo
 // A first look whose tries keep failing (first_look.failing / first_dig.failing: tries in a row that failed, from the
 // third on, as FIRST_LOOK_TRIES) says so in one line instead of "tries again shortly" or "Reading on"
 const FL_KEEPS_FAILING=3,flFailing=f=>(+f?.failing|0)>=FL_KEEPS_FAILING;
-const flWait=fl=>fl?.why==='retry'&&flFailing(fl)?t('The last tries did not finish. Still trying.'):aiFailed(fl)&&!setupStep()?aiFailedText(fl):t(FIRST_LOOK_WAIT[fl?.why]||'');
+const flWait=fl=>fl?.why==='retry'&&flFailing(fl)?t('The last tries did not finish. Still trying.'):aiFailed(fl)&&!setupStep()?aiFailedText(fl):t(FIRST_LOOK_WAIT[fl?.state==='due'||fl?.why==='model'&&fl.starting?'due':fl?.why]||'');
 const AI_FAILED='Your AI didn’t answer a short test. Sign in again or use another AI.',aiFailed=fl=>fl?.why=='model_check'&&'error'in fl;
 // With a line about the plan (model_check.plan_note); in the phone app only what Claude needs
 const AI_PLAN={chatgpt:['','This ChatGPT account is on the free plan. The Machine works best with a paid plan.'],claude:['This needs a paid Claude plan.','This Claude account is on the free plan. This needs a paid Claude plan.']};
@@ -33,7 +33,7 @@ if(!(live.runs||[]).length&&live.queue){const q=live.queue,n=()=>q.waiting.toLoc
  rows.push(make('div',{class:'review-live queued'},chipNode(q.why==='night'?'Paused':q.first?'First':'Next','lavender'),
   make('span',{class:'grow'},q.why==='mail'?(q.first?t('First check starts when your mail is in'):t('Next check starts when your new mail is in')):q.first?t(['{} message waiting for its first check','{} messages waiting for their first check'],n()):t(['{} message waiting for the next check','{} messages waiting for the next check'],n())),
   make('small',{},q.why==='night'?fmtHM(new Date(q.starts_at)):q.why==='mail'?(q.waiting?t(['{} message so far','{} messages so far'],n()):'Importing your mail'):q.why==='mail_in'?'Your mail is in. Starting now':`Starts ${ago(q.starts_at)}`)))}
-if(!(live.runs||[]).length&&live.first_look?.state==='waiting')rows.push(make('div',{class:'review-live queued'},chipNode('First look','lavender'),make('span',{class:'grow'},`A first check of your last ${live.first_look.days} days`),make('small',{},flWait(live.first_look))));
+if(!(live.runs||[]).length&&!live.queue&&live.first_look?.state==='waiting')rows.push(make('div',{class:'review-live queued'},chipNode('First look','lavender'),make('span',{class:'grow'},`A first check of your last ${live.first_look.days} days`),make('small',{},flWait(live.first_look))));
 return rows}
 // The first look (a review of the last days, right after setup): while there are no cards yet it is the empty
 // state itself; once cards come in, a slim progress strip under the counters.
@@ -42,7 +42,7 @@ return rows}
 // (first_dig.pace), one signal short of the batch until it saved, and never back. The number in the line is what its
 // batches saved, never a guess: a count ticking up a signal every few seconds said "Reading 11 of 132" while nothing
 // had been read yet, and its sliver of a bar looked stuck (2026-11-09). The line names the batch in hand instead.
-const flSeen=new Map();let flPeak=0,flTotal=0,flRead=0;
+const flSeen=new Map();let flPeak=0,flTotal=0,flRead=0,flPct=0;
 const flInt=v=>Math.max(0,+v|0),flLeft=run=>run?Math.max(0,(run.planned||run.claimed_count||0)-(run.done_count||0)):0;
 // Once this device saw the first look start, a screen drawn from an older copy (a reload while the Machine restarts as
 // reviews turn on) never goes back to "Connecting ChatGPT…": it says the first look is on, without a count
@@ -51,22 +51,23 @@ const flBack=()=>Date.now()-flSeenAt()<36e5&&!state.first_look_done&&(!!aiConnec
 function flMark(){if(Date.now()-flSeenAt()<6e4)return;try{localStorage.setItem(FL_SEEN_KEY,String(Date.now()))}catch{}}
 function flRunDone(run,pace){const total=run.planned||run.claimed_count||0,real=Math.min(run.done_count||0,total);if(!total)return 0;
  const start=Math.min(flSeen.get(run.run_id)??Infinity,Date.now()-1000*(+run.duration_seconds||0));flSeen.set(run.run_id,start);
- return Math.max(real,Math.min(total-1,Math.floor((Date.now()-start)/1000/Math.max(1,+pace||6))))}
+ return Math.max(real,Math.min(total-1,Math.floor((Date.now()-start)/1000/Math.max(1,+pace||2))))}
 // While it digs (live.first_dig): one bar over the whole week, also between its batches, until it has its to-dos or read the week
 function firstLookInfo(live){const run=(live.runs||[]).find(r=>r.preview||r.window_hours||r.promising),fl=live.first_look,dig=live.first_dig;
 // read already counts what a running batch saved (its done_count), so only the batch's estimate beyond that is added;
 // the total only grows (new mail), so the count never looks like it went back
-if(dig&&dig.total){const total=flTotal=Math.max(flTotal,0,+dig.total|0),todos=+dig.todos|0,ahead=run?Math.max(0,flRunDone(run,dig.pace)-(run.done_count||0)):0,read=flRead=Math.min(total,Math.max(flRead,flInt(dig.read))),done=Math.min(total,Math.max(flPeak,read+ahead));flPeak=done;flMark();
+if(dig&&(dig.total||!run)){const total=flTotal=Math.max(flTotal,0,+dig.total|0),todos=+dig.todos|0,ahead=run?Math.max(0,flRunDone(run,dig.pace)-(run.done_count||0)):0,read=flRead=Math.min(total,Math.max(flRead,flInt(dig.read))),done=Math.min(total,Math.max(flPeak,read+ahead));flPeak=done;flMark();
  const first=todos===1&&typeof dig.first?.title==='string'&&dig.first.title.trim();
- return{title:t('Taking a first look at your last {} days',dig.days||7),done,read,batch:Math.min(flLeft(run),total-read),total,unit:dig.unit,first:!!first&&!(!run&&dig.failing),names:Array.isArray(dig.names)?dig.names.filter(n=>typeof n==='string'&&n.trim()):[],
-  wait:!run&&dig.failing?(flFailing(dig)?t('The last tries did not finish. Still trying.'):t(FIRST_LOOK_WAIT.retry)):first?t('First one’s in: {}. Still reading…',first):!dig.read&&!run?.done_count?'':todos?t(['Found {} to-do. Reading on.','Found {} to-dos. Reading on.'],todos):t('Nothing for you yet. Reading on.')}}
+ return{title:t('Taking a first look at your last {} days',dig.days||7),bar:true,on:!!run,done,read,batch:Math.min(flLeft(run),total-read),total,unit:dig.unit,first:!!first&&!(!run&&dig.failing),names:Array.isArray(dig.names)?dig.names.filter(n=>typeof n==='string'&&n.trim()):[],
+  wait:!run&&dig.failing?(flFailing(dig)?t('The last tries did not finish. Still trying.'):t(FIRST_LOOK_WAIT.retry)):first?t('First one’s in: {}. Still reading…',first):!dig.read&&!run?.done_count?'':todos?t(['Found {} to-do. Reading on.','Found {} to-dos. Reading on.'],todos):flWithEta(t('Nothing for you yet. Reading on.'))}}
 // A batch still ending after the first look stopped digging (first_look_done) is not a new count: its own "9 of 40" after
 // "30 of 132" looked like it went back (2026-11-09); the ending's line says what it read
 if(run&&state.first_look_done&&!(run.started_at>state.first_look_done.at))return null;
-if(run){const total=run.planned||run.claimed_count||0;flMark();return{title:t('Taking a first look at your last {} days',firstLookDays(fl,run)),done:flRunDone(run,6),read:Math.min(total,flInt(run.done_count)),batch:flLeft(run),total}}
+if(run){const total=run.planned||run.claimed_count||0;flMark();return{title:t('Taking a first look at your last {} days',firstLookDays(fl,run)),done:flRunDone(run,2),read:Math.min(total,flInt(run.done_count)),batch:flLeft(run),total}}
+const flPlan=f=>{const total=flTotal=Math.max(flTotal,flInt(f?.total??f?.waiting)),read=Math.min(total,flRead),done=Math.min(total,Math.max(flPeak,read));return{bar:true,done,read,total,on:false,unit:f?.unit}};
 // not "All clear" before the first read ends; a usage limit says itself below, never "first to-dos in a few minutes"
-if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl))}:{title:setupLine(),working:!!aiConnecting()};
-if((fl?.state==='waiting'&&fl.why!=='model')||fl?.state==='due')return{title:t('A first look at your last {} days starts soon',firstLookDays(fl)),wait:fl.state==='due'?t(FIRST_LOOK_WAIT.due):flWait(fl),detail:fl.error};return null}
+if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)}:{title:setupLine(),working:!!aiConnecting(),...flPlan(fl)};
+if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,detail:fl.error}}return null}
 // the counts are whole numbers before they reach the page, whatever the status says
 // How far it read, in the robot's voice (messages when not every source is mail). read is what its batches saved
 // (i.read; a bar drawn without one reads its done), batch the size of the one it reads now: "Reading the first 20 of 132
@@ -74,11 +75,17 @@ if((fl?.state==='waiting'&&fl.why!=='model')||fl?.state==='due')return{title:t('
 const FL_COUNT={email:['Reading {} of {} emails…','Reading the first {} of {} emails…','Read {} of {} emails. Reading the next {}…',['Reading {} email…','Reading {} emails…']],
  message:['Reading {} of {} messages…','Reading the first {} of {} messages…','Read {} of {} messages. Reading the next {}…',['Reading {} message…','Reading {} messages…']]};
 const flReadOf=i=>Math.min(flInt(i.done),flInt(i.read??i.done));
-function flCount(i){const w=FL_COUNT[i.unit==='email'?'email':'message'],n=v=>v.toLocaleString(DL),total=flInt(i.total),read=flReadOf(i),batch=Math.min(flInt(i.batch),total-read);
+const flWithEta=w=>firstEta()?w+' '+t('First to-dos in about {} min.',firstEta()):w;
+const flWidth=i=>{const pct=i.total?Math.round(100*i.done/i.total):0;return (i.bar?flPct=Math.max(flPct,pct):pct)+'%'};
+const flOn=i=>!!(i.batch&&i.on!==false);
+function flCount(i){const total=flInt(i.total),read=flReadOf(i);if(!total||i.on===false&&!read)return '';
+ const w=FL_COUNT[i.unit==='email'?'email':'message'],n=v=>v.toLocaleString(DL),batch=Math.min(flInt(i.batch),total-read);
  return read?batch?t(w[2],n(read),n(total),n(batch)):t(w[0],n(read),n(total)):batch&&batch<total?t(w[1],n(batch),n(total)):t(w[3],total===1?1:n(total))}
+const flCountNode=line=>make('span',{class:'fl-count'},line);
 // The bar is where it is by now (i.done: what was read plus the time the batch in hand has taken), its value what was read
-const firstLookBar=i=>{const done=flInt(i.done),total=flInt(i.total);return total?[make('span',{class:'fl-bar'+(i.batch?' fl-on':''),role:'progressbar','aria-label':'Signals checked','aria-valuemin':'0','aria-valuemax':total,'aria-valuenow':flReadOf(i)},
- make('i',{style:{width:Math.round(100*done/total)+'%'}})),make('span',{class:'fl-count'},flCount(i))]:[]};
+function firstLookBar(i){if(!i.total&&!i.bar)return [];const line=flCount(i);
+ return [make('span',{class:'fl-bar'+(flOn(i)?' fl-on':''),role:'progressbar','aria-label':'Signals checked',...(i.total?{'aria-valuemin':'0','aria-valuemax':i.total,'aria-valuenow':flReadOf(i)}:{})},
+  make('i',{style:{width:flWidth(i)}})),...(line?[flCountNode(line)]:[])]}
 // Who it reads about (first_dig.names: the owner's own people and organizations, never a word of a message), one more
 // every few seconds up to three, so they show up as it finds them
 // In the order this page first saw them: a name it still gets keeps its place, whatever order a later poll gives, and a
@@ -138,9 +145,10 @@ if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');flPut(emp
 if(i){flPut(el,[make('strong',{},i.title),...firstLookBar(i),flNamesNode(i),i.wait?make('small',i.first?{class:'fl-first'}:{},i.wait):'',flDetail(i)]);el.hidden=false}else el.hidden=true}
 // The bar moves between polls: only the bar, its line and the names found change, a second at a time
 function firstLookTick(){if(document.hidden||!state)return;const i=firstLookInfo(state.review_live||{});if(!i?.total)return;
- for(const box of document.querySelectorAll('#first-look,#suggestions .first-look-empty')){const bar=box.querySelector('.fl-bar'),count=box.querySelector('.fl-count');if(!bar||!count)continue;
-  const done=flInt(i.done),total=Math.max(1,flInt(i.total)),said=flCount(i);bar.classList.toggle('fl-on',!!i.batch);bar.setAttribute('aria-valuenow',flReadOf(i));bar.setAttribute('aria-valuemax',total);bar.firstChild.style.width=Math.round(100*done/total)+'%';if(count.textContent!==said)count.textContent=said;
-  const names=box.querySelector('.fl-names'),line=flNames(i);if(names&&line&&names.textContent!==line)names.textContent=line;else if(!names&&line)count.after(flNamesNode(i))}}
+ for(const box of document.querySelectorAll('#first-look,#suggestions .first-look-empty')){const bar=box.querySelector('.fl-bar');if(!bar)continue;
+  const said=flCount(i);let count=box.querySelector('.fl-count');bar.classList.toggle('fl-on',flOn(i));bar.setAttribute('aria-valuenow',flReadOf(i));bar.setAttribute('aria-valuemax',i.total);bar.firstChild.style.width=flWidth(i);
+  if(!said)count?.remove();else if(!count)bar.after(count=flCountNode(said));else if(count.textContent!==said)count.textContent=said;
+  const names=box.querySelector('.fl-names'),line=flNames(i);if(names&&line&&names.textContent!==line)names.textContent=line;else if(!names&&line)(said?count:bar).after(flNamesNode(i))}}
 setInterval(firstLookTick,1000);
 function renderReviewLive(){const live=state.review_live||{},rows=reviewLiveRows(live);$('#review-live').replaceChildren(...rows);const none=$('#analyses .no-reviews');if(none)none.hidden=!!rows.length;renderFirstLook(live)}
 let reviewWasLive=false,cardWaiting=false;
@@ -148,7 +156,7 @@ let reviewWasLive=false,cardWaiting=false;
 // A hosted Machine waiting for its AI is looked at too: the sign-in on its setup page ends any moment, and the page
 // moves on by itself (a full refresh once the model can run, so reviews turning on shows as well)
 const waitingForAI=()=>!!state?.manage_url&&state.reviews_on===false&&/^model/.test(state.review_live?.first_look?.why);
-const firstLookPending=()=>['due','waiting'].includes(state?.review_live?.first_look?.state)&&state.review_live.first_look.why!=='model'||!!state?.review_live?.first_dig||waitingForAI();
+const firstLookPending=()=>['due','waiting'].includes(state?.review_live?.first_look?.state)&&(state.review_live.first_look.why!=='model'||!!state.review_live.first_look.starting)||!!state?.review_live?.first_dig||waitingForAI();
 setInterval(async()=>{if(document.hidden||!state||!((state.review_live?.runs||[]).length||reviewWasLive||cardWaiting||firstLookPending()))return;try{const live=await request('api/reviews/live');const running=(live.runs||[]).length;
 const before=state.review_live?.cards,fresh=live.cards&&before&&(live.cards.newest!==before.newest||live.cards.count!==before.count);
 // typing: on the next look, also once the review ended
