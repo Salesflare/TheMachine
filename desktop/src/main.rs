@@ -642,6 +642,8 @@ fn open(app: &AppHandle) {
 #[derive(Serialize)]
 struct BoxState {
     machine: Option<String>,
+    /// It runs on this same computer (here.rs), so its menu names it without an address.
+    here: bool,
     problem: Option<String>,
     waiting: Waiting,
     menu: bool,
@@ -663,8 +665,10 @@ fn box_state(shared: State<Shared>) -> BoxState {
     let speaks = shared.saved.lock().unwrap().speak;
     let wanted = shared.wanted.lock().unwrap().clone();
     trace!("box state: machine {}, problem {problem:?}, {} to-dos", shared.machine().is_some(), waiting.todos.len());
+    let machine = shared.machine().map(|m| m.url);
     BoxState {
-        machine: shared.machine().map(|m| m.url),
+        here: machine.as_deref().is_some_and(here::is),
+        machine,
         problem,
         waiting,
         menu: shared.menu.swap(false, Ordering::Relaxed),

@@ -6,7 +6,7 @@
   const t = window.MachineText, native = window.Native, {icon, when, fill, takes, dropped, base64, MAX_FILES, MAX_BYTES} = window.Parts;
   const $ = id => document.getElementById(id);
   const MAX_IMAGE = 5 * 1024 * 1024, LONGEST = 2000;
-  let kind = 'todo', busy = false, byAddress = false, files = [], draft = '', connected = false, machine = null, hidden = false, notice = false, fresh = false, written = null, snip = false, settings = false, shooting = false, speaks = 'always';
+  let kind = 'todo', busy = false, byAddress = false, files = [], draft = '', connected = false, machine = null, here = false, hidden = false, notice = false, fresh = false, written = null, snip = false, settings = false, shooting = false, speaks = 'always';
 
   for (const [id, text] of Object.entries({
     'signin-intro': t.signInIntro, 'signin-go': t.signIn, 'notice-text': t.hidden, 'notice-ok': t.ok, connect: t.connect, 'kind-todo': t.todo, 'kind-ask': t.ask,
@@ -32,6 +32,7 @@
     const s = await native.state();
     const was = connected;
     machine = s.machine;
+    here = s.here;
     hidden = s.hidden;
     snip = s.snip;
     settings = s.settings;
@@ -291,7 +292,7 @@
     if (!open) return $('panel').classList.remove('crowded');
     const items = [...(machine ? ['dashboard'] : []), ...(connected && rec.can && !rec.on ? ['record'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
     const names = {dashboard: t.dashboard, record: t.recordStart, hide: t.hide, show: t.show, settings: t.settings + '…', signout: t.signOut, quit: t.quit};
-    const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, machine.startsWith('http://127.0.0.1:') ? t.onThisComputer : new URL(machine).host)})] : [];
+    const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, here ? t.onThisComputer : new URL(machine).host)})] : [];
     $('menu').replaceChildren(...where, ...items.map(id => el('li', {}, el('button', {type: 'button', className: 'name', id: 'menu-' + id, textContent: names[id], onclick: () => (id === 'dashboard' ? native.openDashboard().catch(fail) : id === 'record' ? recordStart() : native.menuItem(id))}))));
     if (machine) $('menu-dashboard').parentElement.after(el('li', {id: 'menu-speak', role: 'radiogroup', ariaLabel: t.speak, title: t.speakHint}, el('span', {className: 'where', textContent: t.speak}),
       ...Object.entries(t.speaks).filter(([when]) => when !== 'calm' || !mac).map(([when, name]) => el('button', {type: 'button', className: 'name', id: 'speak-' + when, role: 'radio', onclick: () => setSpeaks(when)}, name, icon('done')))));

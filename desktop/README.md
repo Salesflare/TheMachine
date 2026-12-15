@@ -100,9 +100,10 @@ The robot stands in the bottom right corner, and the first time the window opens
 - **On the same computer as your Machine** (Linux and macOS, not the Mac App Store's build) nobody signs in: at its first
   start the app asks the Machine's own command for a link that works once (`assistant open --link`, as `assistant open`
   does for a browser) and gets a session at `http://127.0.0.1:<port>`, without Tailscale. It runs only
-  `~/.local/bin/assistant`, as you, and only when that file is yours and nobody else may write it. A session that ended is renewed the same way, once until the Machine answers again. Its requests go straight to this
-  computer, past any proxy the system names. After **Sign out** it no longer does
-  this by itself: type `localhost` as the address to come back. Not tested on macOS yet.
+  `~/.local/bin/assistant`, as you, and only when that file is yours and nobody else may write it. A session that ended is
+  renewed the same way, once until the Machine answers again. Its requests go straight to this computer, past any proxy the
+  system names. After **Sign out** it no longer does this by itself: type `localhost` as the address to come back. Not
+  tested on macOS yet.
 
 The box greets you by the first name your Machine knows, by this computer's clock, and says so when nothing needs you; or
 that you aren't signed in, or that your Machine doesn't answer (only after three tries in a row, a few seconds apart, and
