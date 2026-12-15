@@ -148,8 +148,9 @@ just approved (`ai_access.fold`): its activity and Graph changes move over, Undo
 after what it had is kept in `ai_folded`. Its sign-ins keep working, now under the approved one, with its access and
 never past its end: the same app signed in from a second place (another account of it, another device) stays
 connected instead of dropping at its next refresh. That holds only when the earlier one was on, not expired, and
-allowed at least the approved access, area and Messages (`ai_access._covers`); otherwise its sign-ins and event
-subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go. Its registration stays while
+allowed at least the approved access, area and Messages until at least the approved end (`ai_access._covers`);
+otherwise its sign-ins and event subscriptions end, so a fold never revives a revoked sign-in, widens one or gives it
+more time. Its unused codes go. Its registration stays while
 that app has a connection here (`_drop_unused_clients`): the account keeps sending the same AI account through the
 registration it made for it, so that account can sign in again; removing the app's last connection drops them all. **Turn off now** ends them all. The approved one keeps
 exactly the access, area, expiry and Messages the owner picked: a fold never widens or narrows it. Connections from

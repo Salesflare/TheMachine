@@ -838,8 +838,21 @@ class Calls(Base):
         on = {'level': 'draft', 'area': 'both', 'messages': 1, 'expires_at': '2999-01-01T00:00:00+00:00'}
         self.assertTrue(ai_access._covers(on, on))
         self.assertTrue(ai_access._covers(on, {**on, 'level': 'read', 'area': 'work', 'messages': 0}))
-        for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'}):
+        for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'},
+                     {'expires_at': '2998-01-01T00:00:00+00:00'}):
             self.assertFalse(ai_access._covers({**on, **less}, on), less)
+
+    def test_a_fold_never_gives_an_earlier_sign_in_more_time(self):
+        """Signed in for a day, then the same app approved for a year: the day's sign-in ends at the fold instead of
+        refreshing for the year."""
+        back = ai_access.OFFICIAL_CALLBACK + 'claude'
+        first, old = self.sign_in_at(back, level='draft', area='both', expiry='1d')
+        second, new = self.sign_in_at(back, level='draft', area='both', expiry='1y')
+        self.assertEqual(self.call(old['access_token'], 'ping')[0], 401)
+        self.assertEqual(self.token({'grant_type': 'refresh_token', 'refresh_token': old['refresh_token'], 'client_id': first['client_id']})[0], 400)
+        self.assertFalse(self.tool(new['access_token'], 'list_todos')[0])
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM ai_tokens WHERE client_id=?', (first['client_id'],)).fetchone()[0], 0)
 
     def sign_in_with(self, client, uri, level='draft'):
         """The consent and the token for a registration made earlier (the account reuses one per AI account)."""

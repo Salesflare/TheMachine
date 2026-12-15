@@ -960,8 +960,8 @@ def fold(db, connection_id, into_id):
     changes move over (Undo keeps working), and the connection goes. Its sign-ins keep working, now under the kept one
     and with its access, when it allowed at least as much (_covers): the same app signed in elsewhere too (another
     account of the AI, another device) stays connected instead of dropping at its next refresh. One that was off,
-    expired or narrower has its sign-ins and event subscriptions end instead, so a fold never brings a revoked session
-    back or gives one more than the owner granted it. Its registration stays while the app has a connection (_drop_unused_clients); its
+    expired, narrower or shorter has its sign-ins and event subscriptions end instead, so a fold never brings a revoked
+    session back or gives one more than the owner granted it, time included. Its registration stays while the app has a connection (_drop_unused_clients); its
     unused codes go. What it had is kept in ai_folded first. The kept one's access stays exactly as approved: a fold
     never widens or narrows it."""
     row = _connection(db, connection_id)
@@ -992,9 +992,10 @@ LEVEL_RANK = {'off': 0, 'read': 1, 'draft': 2}
 
 
 def _covers(wide, narrow):
-    """Whether connection `wide` is on, not expired, and allows at least what `narrow` does (access, area, Messages):
-    then a sign-in of `wide` moving under `narrow` gets nothing it didn't have."""
-    return (wide['level'] != 'off' and (wide['expires_at'] or '') > stamp()
+    """Whether connection `wide` is on, not expired, and allows at least what `narrow` does (access, area, Messages)
+    for at least as long: then a sign-in of `wide` moving under `narrow` gets nothing it didn't have, not even more
+    time (its refreshes run to the kept connection's end)."""
+    return (wide['level'] != 'off' and (wide['expires_at'] or '') > stamp() and (wide['expires_at'] or '') >= (narrow['expires_at'] or '')
             and LEVEL_RANK.get(wide['level'], 0) >= LEVEL_RANK.get(narrow['level'], 3)
             and wide['area'] in ('both', narrow['area']) and int(wide['messages'] or 0) >= int(narrow['messages'] or 0))
 
