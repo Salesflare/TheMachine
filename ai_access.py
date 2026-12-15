@@ -66,6 +66,7 @@ AGAIN_MINUTES = 10             # the same add again within this is a retry: its 
 WRITES_PER_DAY = 50            # Graph changes (facts, details, fields, tags, summary lines) per connection
 CHANGE_CHARS = 1000            # of an Ask for changes' words (ask_for_changes)
 CHANGE_SECONDS = 45            # its model turn may take
+CHANGE_VOICE = 3000            # characters of the owner's voice in it
 DONES_PER_DAY = 20             # to-dos marked done (mark_done) per connection
 CARD_PER_DAY = 300             # presses in The Machine's card on a host that can't prove them (CARD_PROVEN); none on one that can
 PRESS_HOURS = 12               # how long a card's press token holds (press_token)
@@ -614,6 +615,10 @@ class Refused(ValueError):
     def __init__(self, message, said):
         super().__init__(message)
         self.said = said
+
+
+class Tried(ValueError):
+    """A call that failed after its model turn started: its line is in already (start_try) and counts toward the day."""
 
 
 class OAuthError(ValueError):
@@ -1300,7 +1305,7 @@ TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': '
               'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence',
               'settings': 'Access changed', 'sign-in': 'Sign-in',
               'subscribe': 'Asked to watch', 'unsubscribe': 'Stopped watching', 'event': 'Sent an event'}
-OUTCOMES = {'ok': 'done', 'again': 'done', 'refused': 'refused', 'error': 'failed'}
+OUTCOMES = {'ok': 'done', 'again': 'done', 'refused': 'refused', 'error': 'failed', 'tried': 'failed'}  # tried: start_try
 # A Graph change that waited for the owner's OK (Messages on), until it is applied
 ASKED_WORDS = {'save_fact': 'Asked to save a fact', 'update_record': 'Asked to change a Graph record',
                'add_summary_line': 'Asked to add a summary line', 'save_learning': 'Asked to save a learning'}
@@ -1337,7 +1342,7 @@ def activity_lines(db, limit):
             line.update(outcome='undone', status=i18n.t('Undone'), detail=r['detail'] or None)
         elif r['write_id']:
             line['undo'] = {'action': 'ai_undo', 'id': r['write_id']}
-        if r['tool'] == 'ask_for_changes' and r['outcome'] == 'ok':  # the words the owner's AI chat passed on, for them to see
+        if r['tool'] == 'ask_for_changes' and r['outcome'] in ('ok', 'tried'):  # the words the owner's AI chat passed on, for them to see
             line['detail'] = r['detail'] or None
         yield line
 
@@ -1497,6 +1502,22 @@ def log(db, connection_id, tool, outcome, detail='', at=None, write=None, size=2
     return line
 
 
+def start_try(db, connection_id, tool, detail, size, todo):
+    """The line of a call whose model turn starts now (outcome tried): it counts toward the day however it ends.
+    finish_try makes it ok in the change's own transaction. Returns its id."""
+    line = log(db, connection_id, tool, 'tried', detail, size=size, todo=todo)
+    used(db, connection_id)
+    return line
+
+
+def finish_try(db, line, write):
+    """The change went in: its line (start_try) is ok, with its Undo (write)."""
+    db.execute("UPDATE ai_activity SET outcome='ok' WHERE id=?", (line,))
+    if ledger_on(db):
+        db.execute("UPDATE ai_ledger SET outcome='ok' WHERE activity_id=?", (line,))
+    db.execute('UPDATE ai_writes SET activity_id=? WHERE id=?', (line, write))
+
+
 def ledger_on(db):
     """Whether calls go in the ledger (config ai_ledger, on unless false; StoreCore._connect sets it)."""
     return getattr(db, 'ai_ledger', True) is not False
@@ -1572,9 +1593,10 @@ def used(db, connection_id, at=None):
 
 
 def created_today(db, connection_id, tools=('create_todo', 'create_draft'), card=0):
-    """The connection's successful calls of these tools in the last day: its own (card 0) or presses in its card (1)."""
+    """The connection's successful calls of these tools in the last day, and the ones whose model turn started (start_try):
+    its own (card 0) or presses in its card (1)."""
     since = stamp(_now() - dt.timedelta(days=1))
-    return db.execute(f"SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool IN ({','.join('?' * len(tools))}) AND outcome='ok' AND at>? AND card=?",
+    return db.execute(f"SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool IN ({','.join('?' * len(tools))}) AND outcome IN ('ok','tried') AND at>? AND card=?",
                       (connection_id, *tools, since, card)).fetchone()[0]
 
 
@@ -2141,13 +2163,15 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
             outcome = 'again'
     except Refused as error:  # outside its area: refused, in the owner's words in the log, the AI told only what it may know
         result, summary, said, outcome = None, str(error)[:200], error.said, 'refused'
+    except Tried as error:  # its line is in (start_try)
+        result, summary, outcome, logged = None, str(error)[:ERROR_CHARS], 'tried', True
     except ValueError as error:
         result, summary, outcome = None, str(error)[:ERROR_CHARS], 'error'
     todo = result.get('id') if name in TODO_TOOLS and isinstance(result, dict) else None
     if not logged:
         _activity(db_open, connection['id'], name, outcome, said or summary, write=write_id, size=READ_DETAIL if name in MESSAGE_TOOLS else 200,
                   todo=todo, args=key if outcome == 'ok' else None)
-    if card and outcome == 'ok':  # its line says it was a press in the card, so it leaves the AI's own count alone
+    if card and outcome in ('ok', 'tried'):  # its line says it was a press in the card, so it leaves the AI's own count alone
         with db_open() as db:
             db.execute('UPDATE ai_activity SET card=1 WHERE id=(SELECT max(id) FROM ai_activity WHERE connection_id=? AND tool=?)',
                        (connection['id'], name))

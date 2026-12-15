@@ -575,7 +575,86 @@ class Changes(Apps):
             self.assertTrue(self.tool(bearer, 'ask_for_changes', id=self.work_card, change=change)[0])
         self.assertEqual(len(self.prompts), 1)
 
-    def test_a_draft_changed_or_queued_meanwhile_stays(self):
+    def test_every_started_rewrite_counts_and_asks_the_model_once(self):
+        self.ready(a.next_actions.revise(self.DRAFT, 'Offsite', 'Hi Dana, Thursday works.'))
+        replies = iter(['not json', json.dumps({'subject': 'Offsite', 'body': 'Hi Dana, Thursday works.'})])
+
+        def turn(config, text):
+            self.prompts.append(text)
+            return next(replies)
+        self.app.ask_model = turn
+        bearer = self.signed_in('draft')[1]['access_token']
+        count = lambda card=0: self._count(card)
+        self.assertTrue(self.tool(bearer, 'ask_for_changes', id='nope', change='Shorter')[0])
+        self.assertEqual(count(), 0)  # refused before the model: free
+        error, text = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')
+        self.assertTrue(error)
+        self.assertIn('try again', text)
+        self.assertEqual((len(self.prompts), count()), (1, 1))  # unreadable: one turn, and it counts
+        self.assertTrue(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0])
+        self.assertEqual((len(self.prompts), count()), (2, 2))  # nothing changed: counts too
+        with self.db() as db:
+            lines = [x for x in a.activity_log.page(db, self.app.config, kind='ai')['items'] if x['what'] == 'Asked for changes on a draft']
+            outcomes = [r[0] for r in db.execute("SELECT outcome FROM ai_ledger WHERE tool='ask_for_changes' ORDER BY id")]
+        self.assertEqual([(x['outcome'], x['detail']) for x in lines[:2]], [('failed', 'Shorter')] * 2)
+        self.assertEqual(outcomes, ['error', 'tried', 'tried'])
+        self.ready()
+        with patch.object(ai_access, 'DONES_PER_DAY', 3):
+            self.assertFalse(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0])
+            self.assertEqual(count(), 3)  # a save is the same line, not one more
+            self.assertTrue(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0])
+        self.assertEqual(len(self.prompts), 1)  # over the day's most: no turn
+
+    def _count(self, card=0):
+        with self.db() as db:
+            return ai_access.created_today(db, db.execute('SELECT id FROM ai_connections').fetchone()[0], ('ask_for_changes',), card=card)
+
+    def test_a_draft_with_a_code_is_never_rewritten_here(self):
+        bodies = ('Your verification code is 482913.', 'Join: https://us02web.zoom.us/j/123456789\nMeeting ID: 123 456 789\nPasscode: 991827')
+        for body in bodies:
+            self.ready({**self.DRAFT, 'body': body})
+            bearer = self.signed_in('draft')[1]['access_token']
+            self.assertNotIn('change', [b['kind'] for b in self.card(bearer)['buttons']])
+            error, text = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Spell the numbers out')
+            self.assertTrue(error)
+            self.assertIn('edit it in The Machine', text)
+            self.assertEqual((self.prompts, self.action()['body']), ([], body))
+
+    def test_a_rewrite_is_no_owner_edit_in_the_numbers(self):
+        self.ready()
+        bearer = self.signed_in('draft')[1]['access_token']
+        self.assertFalse(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0])
+
+        def sent():
+            with self.db() as db:
+                db.execute('DELETE FROM action_jobs')
+                db.execute("INSERT INTO action_jobs(id,suggestion_id,approval_id,revision,payload,status,source,rfc_message_id,created_at,updated_at) VALUES('j',?,'p',?,'{}','sent','dashboard','<j@x>',?,?)",
+                           (self.work_card, self.action()['revision'], a.now(), a.now()))
+            found = self.app.store.behaviour()
+            with self.db() as db:
+                db.execute('DELETE FROM action_jobs')
+            return found['sent_as_written'], found['sent_edited'], len(found['edits'])
+        self.assertEqual(sent(), (1, 0, 0))
+        self.app.store.revise_draft(self.work_card, self.action()['revision'], 'dashboard', None, 'My own words')
+        self.assertEqual(sent(), (0, 1, 1))  # their own edit after it counts
+        self.prompts.clear()
+        self.assertFalse(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter again')[0])
+        self.assertEqual(sent(), (0, 1, 1))  # and still does when the AI rewrites after them
+
+    def test_a_rewrite_that_ends_after_the_to_do_moved_on_is_not_saved(self):
+        for status in ('rejected', 'completed', 'pending'):  # Not needed, sent, started over, all while the turn runs
+            self.ready()
+            bearer = self.signed_in('draft')[1]['access_token']
+
+            def slow(config, text, status=status):
+                with self.db() as db:
+                    db.execute('UPDATE suggestions SET status=? WHERE id=?', (status, self.work_card))
+                return json.dumps({'body': 'Thursday!'})
+            self.app.ask_model = slow
+            self.assertTrue(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0], status)
+            self.assertEqual(self.action(), self.DRAFT, status)
+
+    def test_a_draft_changed_meanwhile_stays(self):
         self.ready()
         bearer = self.signed_in('draft')[1]['access_token']
 

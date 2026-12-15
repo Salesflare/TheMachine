@@ -7032,6 +7032,7 @@
  "That domain is yours already": "That domain is yours already",
  "That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.": "That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.",
  "That draft changed. Review the current result.": "That draft changed. Review the current result.",
+ "That draft has a code or passcode this connection can't see. The owner can edit it in The Machine.": "That draft has a code or passcode this connection can't see. The owner can edit it in The Machine.",
  "That email is no longer there": "That email is no longer there",
  "That event has guests now. Change it in the calendar itself. Nothing was changed.": "That event has guests now. Change it in the calendar itself. Nothing was changed.",
  "That event has guests. Change it in the calendar itself, so they hear about it.": "That event has guests. Change it in the calendar itself, so they hear about it.",

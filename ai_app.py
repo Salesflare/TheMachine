@@ -489,7 +489,7 @@ class AiApp:
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
                 changeable = self.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
-                buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or changeable]
+                buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not self.ai_hides(changeable))]
                 todos[row['id']] = {'status': row['status'], 'buttons': buttons,
                                     'press': ai_access.press_token(connection['id'], row['id']),
                                     'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
@@ -1296,21 +1296,30 @@ class AiApp:
                 raise ValueError('The Machine is working on that to-do right now. Try again once it is ready.')
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
+            if self.ai_hides(action):
+                raise ValueError('That draft has a code or passcode this connection can\'t see. The owner can edit it in The Machine.')
             return r, action
         with self.store.connect() as db:
             r, action = ready(db)
-        subject, body = self.ai_change_turn(change, action)
-        saved = {}
+        tried, saved = [], {}
+
+        def started():
+            with self.store.connect() as db:
+                tried.append(ai_access.start_try(db, connection['id'], 'ask_for_changes', change, ai_access.CHANGE_CHARS, tid))
 
         def then(db, before, after, edit):
-            saved['write'] = self.ai_done_line(db, connection, 'ask_for_changes', r, None, before={'draft': before},
-                                               after={'revision': after['revision'], 'edit': edit}, said=change)
+            saved['write'] = ai_access.note_write(db, connection['id'], 'ask_for_changes', tid, [
+                {'part': 'todo', 'before': {'draft': before}, 'after': {'revision': after['revision'], 'edit': edit}}])
+            ai_access.finish_try(db, tried[0], saved['write'])
         try:
+            subject, body = self.ai_change_turn(change, action, started)
             self.store.revise_draft(tid, action['revision'], 'agent', subject, body, by='agent_edit', check=ready, then=then)
-        except OwnerError as error:
-            raise ValueError(str(error)) from None
+        except ai_access.Refused:
+            raise
+        except (OwnerError, ValueError) as error:
+            raise (ai_access.Tried if tried else ValueError)(str(error)) from None
         if not saved:
-            raise ValueError('The draft reads the same after that change. Ask the owner to say it another way.')
+            raise ai_access.Tried('The draft reads the same after that change. Ask the owner to say it another way.')
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             now = self.ai_todo_row(db, tid, ids, want)
@@ -1318,14 +1327,18 @@ class AiApp:
         item['note'] = 'The Machine rewrote the draft. Nothing is sent: the owner reads the new draft and sends it themselves.'
         return item, i18n.t('“{}”', r['title'][:80]), saved['write'], ai_access.LOGGED
 
-    def ai_change_turn(self, change, action):
+    @staticmethod
+    def ai_hides(action):
+        """Whether get_todo hides any of this draft's words from a connected AI (ai_draft's own checks: a code, a passcode)."""
+        return any(ai_access.has_code(x) or ai_access.readable(x) != x for x in (str(action.get('subject') or ''), next_actions.draft_text(action)))
+
+    def ai_change_turn(self, change, action, started):
         """(subject or None, body) of the draft with the change made, from one turn with no tools on the lighter model
-        Draft it for me uses. A reply keeps its subject."""
+        Draft it for me uses, never asked twice. started: called right before it. A reply keeps its subject."""
         import help_chat
         import model_service
         from machine import model_reply
         from machine.prompts import bias, draft_change
-        from machine.store.voices import voice_lines
         from models import has_model
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         if not stand_in and not has_model(self.config, wait=False):
@@ -1335,12 +1348,12 @@ class AiApp:
         else:
             model, thinking = self.search_ask_model()
             turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=ai_access.CHANGE_SECONDS)  # noqa: E731
-        voices = [v for v in self.store.voices() if v['channel'] in ('Email', 'All')]
-        voice = 'How the owner writes:\n' + '\n'.join(f"- {v['channel']}:{voice_lines(v['text'])}" for v in voices) if voices else ''
         fixed = bool(action.get('in_reply_to') or action.get('thread_id'))
         try:
-            subject, body = model_reply.ask(turn, draft_change.prompt(change, next_actions.draft_text(action), None if fixed else str(action.get('subject') or ''),
-                                                                      bias.plain_writing(model), voice), draft_change.parse)
+            text = draft_change.prompt(change, next_actions.draft_text(action), None if fixed else str(action.get('subject') or ''),
+                                       bias.plain_writing(model), self.store.voice_text(['Email'], ai_access.CHANGE_VOICE))
+            started()
+            subject, body = draft_change.parse(turn(text))
         except (help_chat.Unavailable, model_reply.Unreadable) as error:
             logging.getLogger(__name__).info('draft change not written error=%s', type(error).__name__)
             raise ValueError('The Machine couldn\'t rewrite it just now. The draft is as it was; try again in a moment.') from None
@@ -1423,15 +1436,14 @@ class AiApp:
         self.decide_action('decide', {**args, 'decision_id': decision}, ai=connection['id'], check=check, then=then)
         return {**found['todo'], 'saved': found['status'], 'until': found['until']}, found['write']
 
-    def ai_done_line(self, db, connection, tool, r, decision, move=None, before=None, after=None, until=None, said=None):
+    def ai_done_line(self, db, connection, tool, r, decision, move=None, before=None, after=None, until=None):
         """A to-do change's Undo (ai_writes: a decision bound to its move and the snooze time it saved, or a rename's
         titles) and its Activity line linked to it, in the change's own transaction: a to-do never changes by an AI with
         no line or Undo in Activity."""
         before = before or {'status': r['status'], 'snoozed_until': r['snoozed_until']}
         write = ai_access.note_write(db, connection['id'], tool, r['id'], [
             {'part': 'todo', 'before': before, 'after': after or {'decision': decision, 'move': move, 'until': until}}])
-        # said: what Ask for changes asked, whole, so the owner sees all their AI chat passed on
-        ai_access.log(db, connection['id'], tool, 'ok', said or i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'], size=ai_access.CHANGE_CHARS)
+        ai_access.log(db, connection['id'], tool, 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
         ai_access.used(db, connection['id'])
         return write
 
