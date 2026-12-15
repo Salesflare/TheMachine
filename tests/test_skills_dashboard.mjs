@@ -38,7 +38,7 @@ const server=createServer((req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
-const shot=async(page,name)=>{if(process.env.SHOTS){await page.waitForTimeout(400);await page.screenshot({path:`${process.env.SHOTS}/${name}.png`})}};
+const shot=async(page,name)=>{if(process.env.SHOTS){await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:`${process.env.SHOTS}/${name}.png`})}};
 const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const cut=(page,sel)=>page.locator(sel).first().evaluate(e=>{const s=getComputedStyle(e);return {ellipsis:s.textOverflow==='ellipsis',nowrap:s.whiteSpace==='nowrap',cut:e.scrollWidth>e.clientWidth,inside:e.getBoundingClientRect().right<=innerWidth}});
 try{

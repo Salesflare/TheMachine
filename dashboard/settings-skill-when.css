@@ -1,2 +1,5 @@
+/*@lazy*/
 .skills-list>div:has(.skill-when){flex-wrap:wrap}.skill-when{flex:1 1 100%;margin:10px 0 2px}.skill-when label{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--c-text-2)}
-.rt .actions button.ghost.rt-on{border-color:var(--c-line-strong)}.rt .actions:has(.rt-on){flex-wrap:wrap;row-gap:8px}.rt-try .actions button{min-height:42px;padding-block:8px}.skill-when .fine{margin:6px 0 10px;font-size:var(--fs-sm);color:var(--c-text-2)}.skill-when-acts{display:flex;gap:8px;margin:0}
+.skill-when .fine{margin:6px 0 10px;font-size:var(--fs-sm);color:var(--c-text-2)}.skill-when-acts{display:flex;gap:8px;margin:0}
+/*@eager*/
+.rt .actions button.ghost.rt-on{border-color:var(--c-line-strong)}.rt .actions:has(.rt-on){flex-wrap:wrap;row-gap:8px}.rt-try .actions button{min-height:42px;padding-block:8px}
