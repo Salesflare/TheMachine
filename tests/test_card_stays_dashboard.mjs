@@ -6,9 +6,10 @@ import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Save changes on a prepared draft keeps the to-do where and as big as it is: the draft it is changing stays in sight,
-// dimmed under "Making your change…", with no Send, until the new draft takes its place; a change that fails leaves the
-// draft as it was with its short reason. Nothing below it slides up under the pointer. Made-up data. SHOTS=<folder> saves
-// the card right after Save changes and with the new draft, at 1280 and 390, light and dark.
+// open or folded as it was and faded, what was asked shows read-only under "Making your change…" where the change box
+// was, with no Send, until the new draft takes its place; a change that fails leaves the draft as it was with its short
+// reason. Nothing below it slides up under the pointer. Made-up data. SHOTS=<folder> saves the card before the press,
+// right after Save changes and with the new draft, at 1280 and 390, light and dark.
 const dashboard=await dashboardPage(process.env.PAGE),now=new Date().toISOString();
 const OLD='Hi Noor,\n\nThanks for the quick answer. I read the lease again this morning. Then the second page still says March, so could you fix the date before we both sign it?\n\nBest,\nSam';
 const NEW='Hi Noor,\n\nThanks for the quick answer. I read the lease again this morning.\n\nThen the second page still says March, so could you fix the date before we both sign it?\n\nBest,\nSam';
@@ -38,10 +39,15 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-lease .draft').waitFor();
   const box=()=>page.evaluate(()=>{const r=document.querySelector('#task-lease').getBoundingClientRect(),n=document.querySelector('#task-next').getBoundingClientRect();return {top:r.top,height:r.height,next:n.top,scroll:scrollY}});
   const draftText=()=>page.locator('#task-lease .draft .db').innerText();
+  const draftOpen=()=>page.locator('#task-lease .draft').evaluate(d=>!d.classList.contains('clamp')&&d.scrollHeight<=d.clientHeight+1);
+  // The owner opened the draft in full, then asked for a change
+  await page.locator('#task-lease [data-more]').click();assert.ok(await draftOpen(),'the draft opens in full');
   await page.locator('#task-lease [data-choice="change"]').evaluate(b=>b.click());
   await page.locator('#feedback-lease').fill('Start a new paragraph after Then');
+  await page.waitForFunction(()=>lazyIn('redo'));
   await page.locator('#task-lease').evaluate(c=>c.scrollIntoView({block:'center'}));await settle(page);
-  const before=await box(),shown=await draftText();
+  const before=await box(),shown=await draftText(),row=await page.locator('#task-lease .change-editor .actions').evaluate(r=>r.getBoundingClientRect().height);
+  if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/before-press-${width}-${scheme}.png`});
   await page.locator('#task-lease [data-choice="other"]').click();
   const sent=await waitForAction(posts,'decide');
   assert.deepEqual([sent.args.suggestion_id,sent.args.choice],['lease','other']);
@@ -49,14 +55,16 @@ try{
   await page.waitForFunction(()=>document.querySelector('#task-lease')?.dataset.status==='instructions');await settle(page);
   // Right after the press, and once the page has the new status: the same place and size, the same draft, no Send
   const after=await box();
-  console.log(`${width} ${scheme}: before top ${before.top.toFixed(1)} height ${before.height.toFixed(1)}; after Save top ${after.top.toFixed(1)} height ${after.height.toFixed(1)}`);
+  console.log(`${width} ${scheme}: before top ${before.top.toFixed(1)} height ${before.height.toFixed(1)} (change box buttons row ${row.toFixed(1)}); after Save top ${after.top.toFixed(1)} height ${after.height.toFixed(1)}; next card ${before.next.toFixed(1)} → ${after.next.toFixed(1)}`);
   if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/after-save-${width}-${scheme}.png`});
   assert.equal(after.scroll,before.scroll,'the page keeps its scroll');
   assert.ok(Math.abs(after.top-before.top)<1,`the card keeps its top (${before.top} → ${after.top})`);
-  assert.ok(after.height>=before.height-1,`the card doesn't shrink (${before.height} → ${after.height})`);
-  assert.ok(after.next>=before.next-1,`nothing slides up under it (${before.next} → ${after.next})`);
+  assert.ok(Math.abs(after.height-before.height)<=row,`the card's height changes by at most the change box's buttons row (${before.height} → ${after.height}, row ${row})`);
+  assert.ok(Math.abs(after.next-before.next)<=row,`the next to-do moves by at most that (${before.next} → ${after.next})`);
   assert.equal(await draftText(),shown,'the draft being changed stays in sight');
-  assert.match(await page.locator('#task-lease .redo-note').innerText(),/Making your change/);
+  assert.ok(await draftOpen(),'an open draft stays open');
+  assert.match(await page.locator('#task-lease .redo-box').innerText(),/Making your change/);
+  assert.equal(await page.locator('#task-lease .redo-box textarea').inputValue(),'Start a new paragraph after Then','what was asked shows, read-only');
   assert.equal(await page.locator('#task-lease [data-smart]').count(),0,'no Send while it changes');
   // The new draft takes the old one's place, with its Send back
   cards[0]={...card,next_actions:draft(NEW,'v2'),latest_feedback:cards[0].latest_feedback};
@@ -65,7 +73,7 @@ try{
   const ready=await box();
   assert.ok(Math.abs(ready.top-before.top)<1,`the card keeps its top with the new draft (${before.top} → ${ready.top})`);
   assert.match(await draftText(),/morning\.\n+Then the second page/);
-  assert.equal(await page.locator('#task-lease .redo-note').count(),0);
+  assert.equal(await page.locator('#task-lease .redo-box').count(),0);
   assert.equal(await page.locator('#task-lease [data-smart]').count(),1);
   console.log(`${width} ${scheme}: new draft top ${ready.top.toFixed(1)} height ${ready.height.toFixed(1)}`);
   if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/new-draft-${width}-${scheme}.png`});

@@ -124,7 +124,7 @@ When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also sn
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
 
-After **Save changes**, the to-do stays where it is, the same size, and keeps its current draft in sight, faded, under **Making your change…**. **Send** comes back with the new draft, which takes the old one's place. If the change fails, the old draft stays with a short reason.
+After **Save changes**, the to-do stays where it is and keeps its current draft in sight, faded and open as you left it. What you asked shows under **Making your change…**, where you typed it. **Send** comes back with the new draft, which takes the old one's place. If the change fails, the old draft stays with a short reason.
 
 A prepared draft can offer **Other approach** underneath. Open it to read the second draft, or keep the first. See [Do it](do-it.md) for how to use the second draft or request an edit.
 

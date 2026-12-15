@@ -48,7 +48,7 @@ LAZY = {
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
     'sendlater': ('todos-send-later.js',),
-    'redo': ('todos-redo.css', 'todos-redo.js'),  # a to-do being changed keeps its draft in sight (status instructions)
+    'redo': ('todos-redo.js',),  # a to-do being changed keeps its card as it was, its draft in sight (status instructions)
     'keptbox': ('todos-kept-box.js',),
     'signin': ('connections-signin-dialog.js',),
     'signinchrome': ('connections-signin-chrome.js',),  # the sign-in's Try it in my Chrome; not in 'signin', which is at its budget

@@ -1,6 +1,5 @@
 [
  "\"Source Serif 4\",Georgia,serif",
- "#{}.card{min-height:{}px}",
  "${graphBoards.length>1?",
  "${graphLocal?'':",
  "${n&&!graphNode&&words?",
