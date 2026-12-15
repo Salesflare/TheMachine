@@ -175,7 +175,6 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice),bo
 /* The banners above every view (#banners: a usage limit, Fixed, Needs you) stack into one box with a hairline between, never a pile of cards over the to-dos. */
 .banner-stack:has(>:not([hidden])){margin-bottom:var(--sp-5);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
 #banners .notice-card{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
-#needs-you>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}  /* each line has the amber dot instead */
 #banners>:not([hidden])~:is(#fixed-notice,#needs-you):not([hidden]),#banners #fixed-notice .notice-card+.notice-card{border-top:1px solid var(--border)}
 body.m-browser .banner-stack{display:none}
 .nudge-text{flex:1 1 240px;min-width:0}.nudge-text>span{display:block}

@@ -29,6 +29,6 @@ function mailCheckPanel(){const m=state?.mail_check,rows=m?.read&&m.threads||[],
 document.addEventListener('click',e=>{const row=e.target.closest('#head-panel [data-mc-event]');if(!row)return;
  // the subject while it loads; the viewer then titles it by the message itself (an email's subject, a chat's name)
  openEvent(row.dataset.mcEvent,row.querySelector('.mc-what')?.textContent.trim()||'')});
-document.addEventListener('click',e=>{if(!e.target.closest('#head-panel [data-mc-all]'))return;mailCheckAll=true;checkSlot();
+document.addEventListener('click',e=>{const b=e.target.closest('#head-panel [data-mc-all]');if(!b)return;mailCheckAll=true;checkSlot();
  // focus moves to the first row it showed
  document.querySelectorAll('#head-panel .mc-list > li')[MC_SHOWN]?.querySelector('button')?.focus()});

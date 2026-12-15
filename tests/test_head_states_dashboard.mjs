@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fi
  if(path==='/')return send('text/html',dashboard);
  if(path==='/api/status')return send(TYPE.json,JSON.stringify(status));
  if(path==='/api/reviews/live')return send(TYPE.json,JSON.stringify(status.review_live));
- const file=ASSET[path]||(/^\/brand\/logos\/(mono\/)?[\w.-]+$/.test(path)?path.replace('/brand/','dashboard/'):'')||(/^\/(i18n|brand)\/[\w.-]+$/.test(path)?path.slice(1):'');
+ const file=ASSET[path]||(/^\/brand\/logos\/(mono\/)?[\w.-]+$/.test(path)?path.replace('/brand/','dashboard/'):'')||(/^\/brand\/[\w.-]+$/.test(path)?path.slice(1):'')||(/^[\w-]+\.json$/.test(path.split('/i18n/')[1])?'i18n/'+path.split('/i18n/')[1]:'');
  if(file)try{return send(TYPE[file.split('.').pop()]||'application/octet-stream',await readFile(new URL(file,ROOT)))}catch{res.statusCode=404}
  send(TYPE.json,'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -39,12 +39,14 @@ function headBlocks(){
  for(const e of document.querySelector('#inbox').children){if(e===list)break;if(e.tagName!=='SCRIPT')add(named(e),e)}
  for(const e of list.children){if(e===stop)break;if(e.tagName==='ARTICLE'&&out.at(-1)?.[0]==='section-just-done')out.at(-1)[2]=e;else add(named(e),e)}
  const edge=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-text')),box=list.getBoundingClientRect();
+ // text only read out (clipped away) isn't on screen
+ const unseen=n=>{for(let a=n.parentElement;a&&a!==document.body;a=a.parentElement)if(getComputedStyle(a).clipPath!=='none')return true};
  const words=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),r=document.createRange(),seen=[];
-  for(let n;n=w.nextNode();){if(!n.data.trim()||n.data.trim()==='×'||!on(n.parentElement)||n.parentElement.closest('[aria-hidden=true],.poke-hint'))continue;const s=getComputedStyle(n.parentElement);if(s.visibility==='hidden'||s.clipPath!=='none'||n.parentElement.closest('#head-said'))continue;
+  for(let n;n=w.nextNode();){if(!n.data.trim()||n.data.trim()==='×'||!on(n.parentElement)||n.parentElement.closest('[aria-hidden=true],.poke-hint'))continue;const s=getComputedStyle(n.parentElement);if(s.visibility==='hidden'||unseen(n))continue;
    r.selectNodeContents(n);for(const q of r.getClientRects())if(q.width>1)seen.push({x:q.left-box.left,y:q.top,r:q.right,size:parseFloat(s.fontSize),t:n.data.trim().slice(0,30)})}
   return seen};
  const next=stop?.getBoundingClientRect().top;
- return {edge,width:box.width,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,first:next,line:document.querySelector('#head-line')?.getBoundingClientRect().toJSON(),
+ return {title:!!document.querySelector('#page-head .page-title')?.getClientRects().length,edge,width:box.width,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,first:next,line:document.querySelector('#head-line')?.getBoundingClientRect().toJSON(),
   blocks:out.map(([name,e,last])=>{const b=e.getBoundingClientRect(),w=words(e),top=Math.min(...w.map(x=>x.y)),lead=w.filter(x=>x.y<top+6).sort((a,c)=>a.x-c.x)[0];
    return {name,top:b.top,bottom:(last||e).getBoundingClientRect().bottom,left:b.left-box.left,right:b.right-box.left,lead:lead?+lead.x.toFixed(1):null,says:lead?.t,wide:Math.max(0,...w.map(x=>x.r-box.left)),sizes:[...new Set(w.map(x=>x.size))].sort((a,c)=>a-c)}})}}
 
@@ -86,7 +88,7 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
    tallyShown={...state.done_tally||{today:0,week:0,one_click:0}};if(state.done_tally)tallyDraw();tallySync();document.scrollingElement.scrollTop=0;
    await new Promise(r=>setTimeout(r,60))},s.run||'');
   const m=await page.evaluate(headBlocks),at=`${name}, ${kind} ${language}`,bad=x=>problems.push(`${at}: ${x}`);
-  if(SHOTS){await mkdir(SHOTS,{recursive:true});for(const c of['light','dark']){await page.emulateMedia({colorScheme:c,reducedMotion:'reduce'});await page.waitForTimeout(80);
+  if(SHOTS){await mkdir(SHOTS,{recursive:true});for(const c of['light','dark']){await page.emulateMedia({colorScheme:c,reducedMotion:'reduce'});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    await page.screenshot({path:`${SHOTS}/${Object.keys(STATES).indexOf(name).toString().padStart(2,'0')}-${kind}-${language}-${c}.png`})}await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'})}
   // One rule for every notice: the dot on the first line's middle, as far from the edge as from the words; one box; what
   // it offers at the right beside the words, or under them on their left edge
@@ -96,6 +98,7 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
    for(const o of n.offers||[])if(Math.abs(o.under?o.left:o.right)>1.5)bad(`"${o.says}" hangs loose beside "${n.says}": ${JSON.stringify(o)}`)}
   rows.push({at,...m});const names=m.blocks.map(b=>b.name);for(const n of names)seen.add(n);
   const want=phone&&s.phone||s.has;if(names.slice().sort().join()!==want.slice().sort().join())bad(`shows ${names.join(', ')}, not ${want.join(', ')}`);
+  if(!m.title)bad('no title, for screen readers too');
   if(m.over>0)bad(`wider than the page by ${m.over}px`);
   m.blocks.forEach((b,i)=>{
    if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge)>1.5)bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);

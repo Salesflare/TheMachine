@@ -40,7 +40,7 @@
 /* No mail yet: the card is one first step, "Connect your mail…", with Gmail and Outlook (setupMailFirst) */
 .setup-card.mail-first{padding-block:12px}
 #inbox.mail-first #suggestions .all-clear{display:none}  /* nothing to check without mail: the card alone says what to do */
-@media(max-width:1023px){body:has(#inbox.mail-first) .greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)){margin-bottom:0}body:has(#inbox.mail-first) .greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)) .head-line{display:none}}
+@media(max-width:1023px){.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)){margin-bottom:0}.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)) .head-line{display:none}}
 .setup-card.mail-first .setup-head strong{white-space:normal}
 .setup-card .setup-mail{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
 .setup-card .setup-mail button{min-width:104px;font-size:inherit;height:40px;min-height:0;padding-block:0}

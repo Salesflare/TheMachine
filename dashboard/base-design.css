@@ -125,7 +125,6 @@ button.stat[aria-expanded="true"]::after{left:40%;right:40%;height:2px;border-ra
 #suggestions>:is(article.card,.card-list)+:is(details,.section-head){margin-top:var(--sp-5)}
 .section-head{margin:var(--sp-6) 0 var(--sp-3)}
 .section-head h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>summary{font:var(--fw-heading) var(--fs-lg)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
 .section-head p{font-size:var(--fs-sm);color:var(--faint)}
 .day-head{font:var(--fw-medium) var(--fs-xs)/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--faint)}
 
@@ -200,7 +199,7 @@ summary:hover{color:var(--text)}
 
 /* Collapsed lists at the end: a hairline above, the serif head, no box. */
 :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list),[data-theme="light"] :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list){background:transparent;box-shadow:none;border:0;border-top:1px solid var(--border);border-radius:0;padding:0}
-#suggestions>:is(details,.section-head){margin:0}
+#suggestions>:where(details,.section-head){margin:0}
 
 /* Empty states: the mascot, a short serif line, a muted sentence; no dashed box. */
 .empty{border:1px solid var(--border);border-style:solid;background:transparent;box-shadow:none;border-radius:var(--r-lg);padding:var(--sp-5);gap:var(--sp-4);color:var(--muted)}

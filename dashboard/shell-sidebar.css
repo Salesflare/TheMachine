@@ -90,7 +90,8 @@ body main{padding-top:0}
 .head-line .dt-i+.dt-i::before,.dt-row:not([hidden])+.head-check:not(:empty)::before{content:'·';display:inline-block;width:18px;text-align:center}
 .head-line .dt-row{flex:0 1 auto;min-width:0;height:20px;overflow:hidden}
 .head-check{display:flex;flex:none;white-space:nowrap}
-#head-said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* read out only: what the check says, Needs you (each line has the amber dot instead) and, nothing open, the page's title */
+#head-said,#needs-you>strong,.clear:not(.hello)>.ph-say{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .head-line button,.head-panel .check-btn{min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer;position:relative}
 .head-line button::after{content:'';position:absolute;inset:-8px -6px}
 .head-line button:hover,.head-panel .check-btn:hover{background:none;color:var(--text)}
@@ -100,7 +101,7 @@ body main{padding-top:0}
 .hc-alert{color:var(--orange)}
 .hc-alert+.check-btn{margin-left:10px}
 .head-line .check-btn,.head-panel .check-btn{color:var(--text);font-weight:var(--fw-medium)}
-.page-head.clear .page-avatar,.page-head.clear:not(.hello) .ph-say{display:none}  /* nothing open: the big robot below has the line */
+.page-head.clear .page-avatar{display:none}  /* nothing open: the big robot below has the line */
 .all-clear .clear-more{display:block;margin:0 auto;padding:2px 6px;min-height:0;border:0;border-radius:8px;background:none;box-shadow:none;color:inherit;font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .all-clear .clear-more:hover{background:none;color:var(--text)}.all-clear .clear-more:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .all-clear .check-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
