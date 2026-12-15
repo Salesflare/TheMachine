@@ -21,7 +21,7 @@ La página de configuración marca cada paso sola. Con un nodo de salida, tu nav
 
 ## Comprobarlo
 
-Pulsa **Probarlo**. La página muestra dónde ve la web tu navegador: tu ciudad y tu proveedor de internet.
+Pulsa **Pruébala**. La página muestra dónde ve la web tu navegador: tu ciudad y tu proveedor de internet.
 
 ## Cuando el ordenador de casa está apagado
 

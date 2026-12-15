@@ -99,6 +99,16 @@ WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another n
        'missing-first_name': 'No first name known', 'missing-name': 'No name known', 'missing-company': 'No company known',
        'missing-personal_line': 'No personal line', 'note-long': 'The invite note is too long with their personal line'}
 LINE_STOPS = ('missing-personal_line', 'note-long')  # a new line lets them go on (set_line)
+# Short forms people go by that aren't the start of their full name (Alex for Alexander, Rod for Rodney pass by themselves):
+# short -> full names, folded
+NICKNAMES = {'bob': ('robert',), 'bobby': ('robert',), 'bill': ('william',), 'billy': ('william',), 'jim': ('james',), 'jimmy': ('james',),
+             'dick': ('richard',), 'rick': ('richard', 'frederick', 'eric'), 'peggy': ('margaret',), 'maggie': ('margaret',),
+             'meg': ('margaret',), 'liz': ('elizabeth',), 'beth': ('elizabeth',), 'betty': ('elizabeth',), 'kate': ('katherine', 'catherine', 'kathryn'),
+             'katie': ('katherine', 'catherine', 'kathryn'), 'tony': ('anthony', 'antonio', 'antoine'), 'ted': ('edward', 'theodore'),
+             'ned': ('edward',), 'jack': ('john',), 'sasha': ('alexander', 'alexandra', 'aleksandr', 'aleksandra'), 'hans': ('johannes',),
+             'nick': ('nicholas', 'nicolas', 'nikolaus'), 'joe': ('joseph',), 'dave': ('david',), 'steve': ('stephen',), 'andy': ('andrew',),
+             'jenny': ('jennifer',), 'becky': ('rebecca',), 'chuck': ('charles',), 'hank': ('henry',), 'harry': ('henry',),
+             'molly': ('mary',), 'sally': ('sarah',), 'wim': ('willem',), 'sandy': ('alexandra', 'sandra')}
 PAUSES = {'signed-out', 'security-check', 'limit', 'failed'}
 
 
@@ -661,13 +671,17 @@ def _parse_csv(text, comma):
 
 def add(db, sid, name, slug, source, at=None, company=None, line=None):
     """A person into a sequence: 'added', 'no-line' (in the list but stopped: its texts need a personal line and none
-    was given), or 'exists' (they are or were in it already, any state: nothing changes, their line neither)."""
+    was given), 'resumed' (stopped before because the profile had another name: they go on where they were, with the
+    name given now), or 'exists' (they are or were in it already, any other state: nothing changes, their line neither)."""
     at = at or now_iso()
     s = get(db, sid)
-    if db.execute('SELECT 1 FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone():
+    old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone()
+    if old is not None and (old['state'] != 'stopped' or old['why'] != 'name' or s is None):
         return 'exists'
     line, steps = clean_line(line), s['steps'] if s else []
     name, company = ' '.join(str(name or '').split())[:200], ' '.join(str(company or '').split())[:200] or None
+    if old is not None:
+        return _again(db, s, old, name, company, line, at)
     if line:
         _fit(steps, {'name': name, 'company': company}, line)
     first = steps[0] if steps else None
@@ -680,6 +694,24 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
         return 'added'
     _end(db, db.execute('SELECT last_insert_rowid()').fetchone()[0], 'stopped', 'missing-personal_line', at)
     return 'no-line'
+
+
+def _again(db, s, row, name, company, line, at):
+    """Someone stopped because LinkedIn's name for them didn't match goes on at the step they were at, with the name
+    given now (checked again before anything goes). What went to them stays sent: their step never goes back, and that
+    step's send id is the one it had, since nothing went out at it (the name is checked before each write)."""
+    name, line, company = name or row['name'], line or row['personal_line'], company or row['company']
+    rest = ahead(s, row)
+    if line and line != row['personal_line']:
+        _fit(rest, {'name': name, 'company': company}, line)
+    first = row['first_name'] if folded(name) == folded(row['name']) else None  # a new name: its first name, or LinkedIn's
+    db.execute("UPDATE linkedin_welcome_people SET name=?,first_name=?,company=?,personal_line=?,state='waiting',why=NULL,"
+               "due_at=MAX(due_at,?),updated_at=? WHERE id=?", (name, first, company, line, _utc(_at(at)), at, row['id']))
+    _log(db, row['id'], 'again', 'waiting', at)
+    if not line and uses_line(rest):
+        _end(db, row['id'], 'stopped', 'missing-personal_line', at)
+        return 'no-line'
+    return 'resumed'
 
 
 def set_line(db, sid, person_id, raw, at=None):
@@ -734,10 +766,32 @@ def folded(name):
     return graph.folded_words(name or '').split()
 
 
+def _goes_by(short, full):
+    """`short` is a short form of the first name `full` (folded words): its start, of at least 3 letters (Alex for
+    Alexander, Rod for Rodney), or a common one that isn't (Bob for Robert)."""
+    return short != full and (len(short) >= 3 and full.startswith(short) or full in NICKNAMES.get(short, ()))
+
+
+def same_first(a, b):
+    """Two first names (folded words) one person goes by: the same, or one a short form of the other."""
+    return a == b or _goes_by(a, b) or _goes_by(b, a)
+
+
 def same_person(given, shown):
-    """The profile LinkedIn shows is the person given: their first and their last name word are both in it."""
-    given, shown = folded(given), set(folded(shown))
-    return bool(given) and given[0] in shown and given[-1] in shown
+    """The profile LinkedIn shows is the person given: their last name word is in it, and their first name word or a
+    short form of it (Alex Doe for Alexander Doe, Bob Doe for Robert Doe). Al is too short to tell."""
+    given, shown = folded(given), folded(shown)
+    if not given or given[-1] not in shown:
+        return False
+    return given[0] in shown or any(same_first(given[0], w) for w in shown if w != given[-1])
+
+
+def first_name(given, shown_first):
+    """The first name for their texts: LinkedIn's, or the one given when it is a short form of it they go by
+    (Hi Alex, not Hi Alexander)."""
+    mine, theirs = str(given or '').split(' ')[0], str(shown_first or '')
+    words, shown = folded(mine), folded(theirs)
+    return mine if len(words) == 1 and len(shown) == 1 and _goes_by(words[0], shown[0]) else theirs
 
 
 def _known(db, slug):
@@ -1097,7 +1151,7 @@ def _profile(connect, reader, s, row, at):
         if row['name'] and not same_person(row['name'], preview.get('name')):
             _end(db, row['id'], 'stopped', 'name', at)
             return None, {'stopped': row['id'], 'why': 'name'}
-        first = preview.get('first') or str(preview.get('name') or '').split(' ')[0]
+        first = first_name(row['first_name'] or row['name'], preview.get('first') or str(preview.get('name') or '').split(' ')[0])
         db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=?,member=? WHERE id=?',
                    (first, preview.get('name') or row['name'], preview.get('member'), row['id']))
     return preview, None
@@ -1210,7 +1264,7 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
             return {'stopped': row['id'], 'why': 'name'}
         if not row['first_name'] or not row['name']:
             shown = str(preview.get('name') or '')
-            person.update(name=row['name'] or shown, first_name=row['first_name'] or shown.split(' ')[0])
+            person.update(name=row['name'] or shown, first_name=row['first_name'] or first_name(row['name'], shown.split(' ')[0]))
             with connect() as db:
                 db.execute('UPDATE linkedin_welcome_people SET name=?,first_name=?,member=? WHERE id=?',
                            (person['name'], person['first_name'], pinned, row['id']))

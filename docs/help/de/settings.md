@@ -37,7 +37,7 @@ Ein Tab ohne Inhalt wird ausgeblendet.
 
 Die Version, die auf deiner Machine läuft. Updates werden automatisch installiert. Wenn auf einer gehosteten Machine eine neuere Version bereitsteht, installiert **Jetzt aktualisieren** sie sofort. Das dauert ein paar Minuten, und deine Daten bleiben erhalten.
 
-Auf deinem eigenen Computer installiert ein nächtlicher Job jede neue signierte Version auf Linux, Windows und macOS. Wenn ein Update fehlschlägt oder eine Woche zurückliegt, bekommst du eine Aufgabe dazu. Siehe [Auf deinem eigenen Computer ausführen](self-hosted-setup.md).
+Auf deinem eigenen Computer installiert ein nächtlicher Job jede neue signierte Version auf Linux, Windows und macOS. Wenn ein Update fehlschlägt oder eine Woche zurückliegt, bekommst du eine Aufgabe dazu. Siehe [The Machine auf deinem eigenen Computer ausführen](self-hosted-setup.md).
 
 ## Suche nach Bedeutung
 

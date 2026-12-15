@@ -14,6 +14,8 @@ A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
 - todo, telegram, voice: the owner's tap on the to-do's own button (Send, Confirm, Merge, Try again), in the
   dashboard, in Telegram or by voice. 'approval' is that tap's approval id. A voice one made with Siri on the iPhone
   app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()).
+- card: the owner pressed Send on The Machine's card in their AI's chat (ChatGPT: ai_app.ai_tool_send_draft), on
+  the draft it showed. 'approval' is that press's approval id.
 - chat: the owner asked for it in words (a to-do's chat, a Change note, or their own main chat). 'decision' is their
   message (decisions.id, or the main chat's note id) and 'quote' the start of their words. A quote is only shown when
   it is still found in that owner message (quoted), so words never get put in the owner's mouth.
@@ -34,11 +36,11 @@ import error_feed
 
 LAYER = 0  # what allowed each outward step, recorded for Activity (never a check)
 
-KINDS = ('todo', 'telegram', 'voice', 'chat', 'doit', 'follow_up', 'self_doc', 'self_fix', 'ahead', 'none')
+KINDS = ('todo', 'telegram', 'voice', 'card', 'chat', 'doit', 'follow_up', 'self_doc', 'self_fix', 'ahead', 'none')
 BEFORE = json.dumps({'kind': 'before'})  # a row from before bases were recorded
 QUOTE_MAX = 80
 OWNER_SOURCES = ('dashboard', 'telegram')  # where an owner's own message or tap comes from (decisions.source)
-TAPS = {'dashboard': 'todo', 'telegram': 'telegram', 'voice': 'voice'}
+TAPS = {'dashboard': 'todo', 'telegram': 'telegram', 'voice': 'voice', 'ai_card': 'card'}  # ai_card: Send on The Machine's card in an AI's chat
 
 
 def clip(words):
