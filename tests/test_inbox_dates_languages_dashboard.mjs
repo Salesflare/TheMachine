@@ -55,6 +55,7 @@ try{
   const cards=page.locator('#later-list .card');await cards.nth(1).waitFor();
   for(const [i,day] of [[0,'2026-12-15T09:00:00Z'],[1,'2026-12-16T09:00:00Z']]){const back=await cards.nth(i).innerText();
    assert.ok(back.includes(fmt(day,{weekday:'short',day:'numeric',month:'short'})),`${l}: ${back}`);
+   if(l==='en'&&i)assert.match(back,/Snoozed until Wed 16 Dec at 09:00/);
    if(l!=='en')assert.doesNotMatch(back,ENGLISH,`${l}: ${back}`)}
   await page.locator('#tab-inbox').evaluate(el=>el.click());
   const item=id=>`.ib-item:has([data-ib-event="${id}"])`;
