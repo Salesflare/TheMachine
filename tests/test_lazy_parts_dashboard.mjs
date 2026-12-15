@@ -136,6 +136,30 @@ try{
   await p.evaluate(()=>showSettings('apps'));await p.waitForFunction(()=>settingsNow==='apps');
   assert.equal(await p.evaluate(()=>{aiView={reach:{},connections:[{id:'c1',name:'Claude',level:'read',area:'both',expires_at:'2030-01-01T00:00:00Z'}]};renderAi();return getComputedStyle(document.querySelector('#ai-list .ai-end')).display}),'flex');
   await context.close()}
+ // A to-do that carries a family invite, its part held back: the to-do draws without the line, and with it once the part is in
+ {const was=state.suggestions;state.suggestions=[{id:'5'.repeat(16),title:'Who does the school run?',body:'Text.',status:'pending',scope:'personal',created_at:new Date().toISOString(),event_ids:[1],
+   family_invite:{name:'Sasha Lane',first:'Sasha',email:'sasha@mail.example',question:'Invite Sasha?',line:'Your Machines can sort this out.',url:'https://app.example.test/account?to=sasha%40mail.example'}}];
+  let release;hold=new Promise(r=>release=r);holdOnly='lazy-faminvite-';asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('family invite: '+e.message+' '+e.stack));
+  await p.goto(base,{waitUntil:'load'});await p.locator('#task-'+'5'.repeat(16)).waitFor();
+  for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-faminvite-'));){assert.ok(Date.now()<until,'the family invite part is asked for');await new Promise(r=>setTimeout(r,50))}
+  assert.equal(await p.locator('.family-invite').count(),0);
+  release();hold=null;holdOnly=null;await p.locator('.family-invite [data-family-invite="later"]').waitFor();
+  state.suggestions=was;await context.close()}
+ // The coding tools in Settings, Apps, their part held back: the rest of the section draws, and the fold once the part is in
+ {let release;hold=new Promise(r=>release=r);holdOnly='lazy-aitools-';asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('coding tools: '+e.message+' '+e.stack));
+  await p.goto(base,{waitUntil:'load'});await wholeDrawn(p);
+  await p.evaluate(()=>showSettings('apps'));await p.waitForFunction(()=>!document.querySelector('#settings').hidden&&settingsNow==='apps');
+  await p.evaluate(()=>{aiView={reach:{shared:'https://mcp.example.test/mcp'},connections:[]};renderAi()});
+  for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-aitools-'));){assert.ok(Date.now()<until,'the coding tools part is asked for');await new Promise(r=>setTimeout(r,50))}
+  assert.equal(await p.locator('#ai-tools-fold').count(),0);assert.ok(await p.locator('#ai-official>div').count()>0);
+  release();hold=null;holdOnly=null;await p.waitForFunction(()=>document.querySelectorAll('#ai-tools>div').length===3&&!document.querySelector('#ai-tools-fold').hidden);
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#ai-tools code')).whiteSpace),'nowrap');  // its rules came with it
+  await p.evaluate(()=>renderAi());assert.equal(await p.locator('#ai-tools-fold').count(),1);
+  await context.close()}
  // A link straight to Settings, Writing, its panels held back: Settings opens on Writing once they're in
  {let release;hold=new Promise(r=>release=r);holdOnly='lazy-settings-';asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());

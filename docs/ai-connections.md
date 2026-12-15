@@ -12,7 +12,7 @@ outside only: The Machine's own agent, Do it and [coding agents](agents.md) are 
 Settings, **Apps** shows The Machine's phone apps first (on a computer also the desktop app), then Add in ChatGPT and Add in Claude, the official app's listings and the default. Folded under
 **Or add it by address** are the two addresses, each with Copy, and the steps to add one by hand in ChatGPT or Claude.
 
-Above it is a fold for coding tools, **Claude Code, Codex, VS Code** (`aiTools` in `dashboard/settings-ai.js`), with the shared address, or this Machine's own while there is no shared one. Claude Code and Codex have one command each.
+Above it is a fold for coding tools, **Claude Code, Codex, VS Code** (`aiTools` in `dashboard/settings-ai-tools.js`, a part loaded when Settings draws it), with the shared address, or this Machine's own while there is no shared one. Claude Code and Codex have one command each.
 VS Code has its install link (`vscode:mcp/install?<JSON>`), which opens it with the server filled in; The Machine's desktop app doesn't open such links, so it shows VS Code's command there. The fold doesn't show on a phone.
 
 ### Claude: the connector directory

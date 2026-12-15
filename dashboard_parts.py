@@ -47,6 +47,7 @@ LAZY = {
     'docwrite': ('todos-send-doc.js',),
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
+    'aitools': ('settings-ai-tools.css', 'settings-ai-tools.js'),  # the coding tools' fold in Settings, Apps; not in 'settings', which is at its budget
     'sendlater': ('todos-send-later.js',),
     'keptbox': ('todos-kept-box.js',),
     'signin': ('connections-signin-dialog.js',),
@@ -120,6 +121,7 @@ LAZY = {
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
     'brief': ('fleet-brief-todo.css', 'fleet-brief-todo.js'),
+    'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
     'game': ('todos-game.js',),
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
@@ -142,7 +144,7 @@ LAZY = {
     'cheer': ('todos-cheer.css', 'todos-cheer.js'),  # a busy day's celebration, loaded as it starts
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
-    'rtmore': ('routines-more.js',),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
+    'rtmore': ('routines-more.css', 'routines-more.js'),  # a trigger routine's runs a day, Stay in touch's Someone else: not in 'routines', at its budget
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget

@@ -5,7 +5,7 @@
 [data-app-desk] .alt,a[data-ai-skill]{background:var(--surface-2);border-color:var(--border-strong);color:var(--text)}
 [data-app-desk] .alt:hover,a[data-ai-skill]:hover{background:var(--c-hover);color:var(--text)}
 [data-app-desk] .dl,[data-ai-skill] .dl{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ai-url{display:block;margin-top:6px;overflow-wrap:anywhere;font-size:var(--fs-sm)}.ai-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-url{display:block;margin-top:6px;overflow-wrap:anywhere;font-size:var(--fs-sm)}
 #ai-official .ai-later strong{color:var(--muted)}
 .settings-list>.ai-activity{display:block;padding:10px 16px}
 /* One line per AI, Messages and Change on the right; Change opens its controls below. */
