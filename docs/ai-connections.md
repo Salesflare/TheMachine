@@ -751,6 +751,31 @@ only, no email address). A paired self-hosted one does it in `ai_reach.py`:
 AIs in the owner's tailnet (Claude Code, Claude Desktop, Cursor, Codex, a local GBrain) can also use the dashboard's own
 address with `/mcp`.
 
+## Ask links
+
+Behind the `ai_setup` flag, and no tool makes one yet. Some things a connected AI may ask for but never do, like
+connecting a source: only the owner can, with one press. For those The Machine makes an ask (`machine/store/ai_asks.py`; its actions in `machine/app/ai_asks.py`)
+and the AI passes its link on.
+
+- **Where it goes.** Hosted: `https://app.themachine.computer/open?to=ask&q=<id>`, through the owner's sign-in to their
+  own Machine. Self-hosted: `<the dashboard's address>/#ask=<id>`. Never an address of anyone else's, a provider's
+  included.
+- **Opening it changes nothing.** The dashboard says which AI asked, when, and whether it also reads the owner's
+  messages. For a source it opens the form or sign-in + Add has (`dashboard/connections-ask.js`), so that button is the
+  only press there is. Anything else shows exactly what would change, with one button.
+- **The press** is an owner action like any other on the dashboard: their sign-in, this Machine's own origin and the CSRF
+  token. It works once and does what was kept when the AI asked, never anything from the link. A source's form or sign-in
+  sends the ask's id with its start (`connect_start`, `connect_signin`): the Machine checks it there, starts the source
+  that was kept and uses the ask up; a start that fails leaves the link open. Hosted, the account runs the sign-in: the Machine checks
+  the ask right before the page goes there and doesn't use it up, so someone who cancels at the provider can open the
+  link again. It ends with its 15 minutes; pressed twice, it only starts the owner's own sign-in twice.
+- **Which source.** Any AI that is still connected may ask for any source, whatever its level and area: the owner presses
+  it themselves and picks Work or Personal. An AI that sees one area only has that one picked to start with.
+- **The link** holds a random id, kept only as a hash, for 15 minutes. At the press The Machine checks again that the AI is still
+  connected and, for anything but a source, that it may still ask for it. Used, expired, replaced, someone else's or made up: the same answer, without details.
+- **At most** 3 open at once per connection (a new one ends the oldest) and 20 a day. The same thing asked twice has two links that
+  both work until one is answered, which answers both. It never notifies. A used or ended one is dropped after a week.
+
 ## Pairing
 
 A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing.py`):

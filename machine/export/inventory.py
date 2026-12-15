@@ -100,7 +100,7 @@ _BY_PART = {
         network_replies network_sealed network_taken network_twins network_request_nodes network_looked network_people
         share_lines share_meta share_out share_people share_private share_rules share_threads team_asks team_blobs
         team_files team_mail team_pending team_records team_sources team_wants team_learnings team_learning_votes
-        contact_shares contact_marks family_invite_log family_invite_offers ai_clients ai_codes ai_connections ai_tokens
+        contact_shares contact_marks family_invite_log family_invite_offers ai_asks ai_clients ai_codes ai_connections ai_tokens
         ai_folded ai_writes ai_activity ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
@@ -118,7 +118,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
 REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
-OPERATIONAL = _names('''activity_seen ai_activity ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
+OPERATIONAL = _names('''activity_seen ai_activity ai_asks ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
@@ -403,6 +403,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     agent_key_pins: key fingerprints of paired agent computers
     agent_result_receipts: a hashed ticket and two counters
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
+    ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week
     ai_codes: hashed sign-in codes
     linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
     linkedin_limits: the account-wide LinkedIn limits, numbers only
