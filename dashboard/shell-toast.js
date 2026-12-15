@@ -44,9 +44,9 @@ function toastLift(t){const d=t.parentNode;t.style.bottom=t.style.top='';t.style
   pick=rs=>{for(let y=top;y<vh*.5;y+=2)if(clear(y,rs))return y};
  const y=pick([...hits,...lines,...titles])??pick([...hits,...lines])??top;t.style.top=y+'px';t.style.bottom='auto'}
 // A toast with Undo (the snooze just made, undoId) first and one device action (Turn on notifications), kept up long enough to tap.
-function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;const t=$('#toast');
+function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;const t=toastEl;
  if(undoId)t.append(' ',make('button',{type:'button','data-unsnooze':undoId},'Undo'));
- if(act){const b=document.createElement('button');b.type='button';b.dataset.toastDevice=act.id;b.textContent=act.label;b.onclick=()=>{t.classList.remove('show');deviceRun(act.id)};t.append(' ',b)}
+ if(act){const b=make('button',{type:'button','data-toast-device':act.id},act.label);b.onclick=()=>{t.classList.remove('show');deviceRun(act.id)};t.append(' ',b)}
  toastFor(15000)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
