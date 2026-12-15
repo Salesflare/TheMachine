@@ -101,8 +101,9 @@ Machine runs on, without Tailscale (`machine/web/local_sign_in.py`). Self-hosted
   decides.
 - **By number, not `localhost`.** A browser tries `::1` for that name first, where another account on the computer could
   answer instead. `http://localhost:<port>` only forwards to the number.
-- **Cookies don't know ports.** The browser also sends this cookie to anything else it opens on `127.0.0.1`. Programs you run
-  can read The Machine's files anyway. On a Mac you share, don't open a page another account serves there.
+- **Known limit.** Your browser also sends this cookie to any other page you open on `127.0.0.1`, so on a Mac you share with
+  others, don't open a page that another account serves there.
+- **macOS** is not tested yet.
 - **Connecting an AI** still happens at the dashboard's https address. The consent page doesn't exist here.
 
 ### On the device
