@@ -237,6 +237,43 @@ class Terminal(Base):
         self.assertRegex(waiting['code'], r'^[A-Z2-7]{4}-[A-Z2-7]{4}$')
         self.assertEqual(paired, {'state': 'paired', 'address': 'https://pat.mcp.themachine.computer/mcp'})
 
+    def unpair(self, answer, *argv, running=False):
+        out, code = io.StringIO(), None
+        with self.account({'/ai-reach': answer}), patch.object(cli.onboarding, 'service_active', return_value=running), \
+                patch.object(cli.onboarding, 'healthy', return_value=True), patch.object(cli.service, 'restart') as self.restart, \
+                patch.object(cli.ai_reach, 'drop') as self.dropped, contextlib.redirect_stdout(out):
+            self.restart.return_value.returncode = 0
+            try:
+                cli.main(['--config', str(self.config_path), 'unpair', *argv])
+            except SystemExit as error:
+                code = str(error)
+        self.assertNotIn(self.TOKEN, out.getvalue() + str(code))
+        return code, out.getvalue()
+
+    def test_unpair_lets_go_here_and_on_the_account(self):
+        path = pairing.keep(self.config, self.config_path, self.TOKEN)
+        with patch.object(cli.sys.stdin, 'isatty', return_value=False):
+            self.assertIn('Nothing changed', self.unpair({'paired': False})[0])  # no one to ask, and no --yes
+        with patch.object(cli.sys.stdin, 'isatty', return_value=True), patch('builtins.input', return_value=''):
+            self.assertIn('Nothing changed', self.unpair({'paired': False})[1])
+        self.assertTrue(self.saved() and path.exists())
+        code, out = self.unpair({'paired': False}, '--yes', running=True)
+        self.assertIsNone(code)
+        self.assertIn('Unpaired. To pair it again', out)
+        self.assertEqual((self.saved(), path.exists()), (None, False))
+        self.dropped.assert_called_once()
+        self.restart.assert_called_once()
+        self.assertEqual(json.loads(self.unpair({}, '--yes', '--json')[1]), {'state': 'not-paired'})
+
+    def test_unpair_with_the_account_away_says_to_finish_there(self):
+        for away in (urllib.error.URLError('away'), urllib.error.HTTPError('x', 503, 'away', {}, None)):
+            pairing.keep(self.config, self.config_path, self.TOKEN)
+            code, out = self.unpair(away, '--yes')
+            self.assertIsNone(code)
+            self.assertIn('press Unpair there too', out)
+            self.assertIn('https://app.themachine.computer/account', out)
+            self.assertIsNone(self.saved())
+
     def test_the_page_opens_only_where_a_browser_can(self):
         here = lambda program: '/usr/bin/' + program
         with patch.object(pairing.subprocess, 'Popen') as started, patch.object(pairing.shutil, 'which', side_effect=here), \

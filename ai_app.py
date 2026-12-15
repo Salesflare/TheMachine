@@ -259,8 +259,8 @@ class AiApp:
         return {'state': state, 'reach': reach}
 
     def ai_unpair(self, args):
-        """Unpair (Settings, Apps): this Machine's token goes, the Fleet stops. The account keeps the device until it is
-        disconnected there."""
+        """Unpair (Settings, Apps): the account disconnects this Machine, its token goes, the Fleet stops. `assistant
+        unpair` does the same (pairing.leave)."""
         if self.config.get('manage_url'):
             raise OwnerError(i18n.t('A hosted Machine stays on your account'))
         if getattr(self, 'fleet', None) is None:
