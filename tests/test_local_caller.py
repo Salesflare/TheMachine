@@ -4,6 +4,7 @@ import os
 import socket
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -44,6 +45,26 @@ class Rule(unittest.TestCase):
         elsewhere = {'Web': {HOST: {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:9000'}}}}}
         self.assertTrue(self.counts(OTHER, found=elsewhere))  # Serve in front of another proxy
         self.assertTrue(self.counts(OTHER, config={**CONFIG, 'manage_url': 'https://app.themachine.computer/'}))
+
+
+class Doctor(unittest.TestCase):
+    def lines(self, others=True, platform='linux', found=SERVE, daemon=0, **config):
+        people = [types.SimpleNamespace(pw_uid=uid, pw_dir='/', pw_shell=shell) for uid, shell in
+                  [(os.getuid(), '/bin/sh'), (0, '/bin/sh'), (33, '/bin/sh'), (2000, '/usr/sbin/nologin')] + [(2001, '/bin/zsh')] * others]
+        with mock.patch.object(local_caller.pwd, 'getpwall', return_value=people), mock.patch.object(local_caller.sys, 'platform', platform), \
+             mock.patch.object(local_caller, 'daemon_uid', return_value=daemon):
+            return list(local_caller.doctor({**CONFIG, **config}, found))
+
+    def test_it_speaks_up_only_where_the_login_cannot_be_traced_and_others_are_here(self):
+        self.assertEqual(self.lines(), [])
+        self.assertEqual(self.lines(others=False, platform='darwin'), [])
+        self.assertEqual(self.lines(dashboard_host=''), [])
+        mark, text, fix = self.lines(dashboard_aliases=['own.example'])[0]
+        self.assertEqual((mark, text.split(':')[0]), ('!', 'own.example'))
+        self.assertIn('tailscale serve', fix)
+        for line in (self.lines(platform='darwin', daemon=None), self.lines(daemon=None)):
+            self.assertIn(HOST, line[0][1])
+            self.assertIn('only you have an account', line[0][2])
 
 
 @unittest.skipUnless(sys.platform.startswith('linux'), 'reads /proc')
@@ -98,7 +119,7 @@ class Served(Dashboard):
 
 def load_tests(loader, tests, pattern):
     """Served borrows the dashboard's setup, not its tests."""
-    return unittest.TestSuite([*map(loader.loadTestsFromTestCase, (Rule, Lookup)), Served('test_the_dashboard_asks_it')])
+    return unittest.TestSuite([*map(loader.loadTestsFromTestCase, (Rule, Doctor, Lookup)), Served('test_the_dashboard_asks_it')])
 
 
 if __name__ == '__main__':

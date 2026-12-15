@@ -5,6 +5,7 @@ address itself, a login header counts only from that account, root, or this serv
 anyway). Anything that can't be told keeps counting as before: macOS (no /proc), no readable Serve status or daemon, an
 address Serve doesn't hold (your own proxy that sends the same header, docs/operations.md) and hosted Machines."""
 import os
+import pwd
 import socket
 import struct
 import sys
@@ -37,7 +38,7 @@ def uid_of(client, server):
     """The account whose program holds the client end of a connection to this service (both are (address, port)). GONE
     when it closed that end already; None when this computer can't say."""
     try:
-        for attempt in range(2):
+        for _ in range(2):  # the table is read while it changes
             four = _rows(TABLES[0])
             here, there = _hex(*server), _hex(*client)
             if not any(row[1] == here and row[2] == there for row in four):
@@ -82,3 +83,23 @@ def may_send_login(config, host, uid):
         return True
     found, daemon = _serve()
     return daemon is None or uid == daemon or not serving.serve_holds(config, found, host)
+
+
+def others_here():
+    """Whether someone else can sign in on this computer: another person's account, with a shell and a home."""
+    first = 501 if sys.platform == 'darwin' else 1000
+    return any(first <= who.pw_uid < 60000 and who.pw_uid != os.getuid() and os.path.isdir(who.pw_dir)
+               and os.path.basename(who.pw_shell) not in ('', 'nologin', 'false') for who in pwd.getpwall())
+
+
+def doctor(config, found):
+    """The doctor's line for dashboard addresses where a login can't be traced to Serve (found: its status), only when
+    someone else has an account here: with nobody else there is nothing to do."""
+    if not config.get('dashboard_host') or not others_here():
+        return
+    told = sys.platform.startswith('linux') and daemon_uid() is not None
+    hosts = [host for host in serving.dashboard_hosts(config) if host and not (told and serving.serve_holds(config, found, host))]
+    if hosts:
+        own = 'run The Machine on a computer, or in a virtual machine, where only you have an account'
+        yield ('!', f'{", ".join(hosts)}: other people have an account on this computer, and The Machine can\'t check here that a login really comes from Tailscale',
+               f'answer the address with tailscale serve instead of another proxy (docs/operations.md), or {own}' if told else own)
