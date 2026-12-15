@@ -497,7 +497,8 @@ def make_handler(app):
 
         def get_ai_authorize(self, path):
             # a connected AI's sign-in: the owner's own consent page (ai_app.py)
-            status, page = app.ai_consent_page(path.query, dashboard_csrf(app.token, app.config['tailscale_owner']))
+            status, page = app.ai_consent_page(path.query, dashboard_csrf(app.token, app.config['tailscale_owner']),
+                                              self.headers.get(ai_access.GATE_HEADER, ''))
             if status == 303 and not ai_access.location_ok(page):
                 self.output(400, ai_access.bad_redirect_page(), 'text/html')
             elif status == 303:

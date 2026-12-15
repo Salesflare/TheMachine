@@ -272,6 +272,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
     picks from, the check of what it picks, and what the Machine knows of it (how it is doing in Connections' own words,
     up to when it was read, or not connected).
+  - `machine/app/connection_state.py`: how one connection is doing (a code, since when, Connections' own words, what it
+    means for an answer), for Search's answers and connected AIs. The dashboard's `connectorHealth` says the same: both
+    are checked against `tests/fixtures/connection_states.json`.
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as four blocks on the `ask` recall: promises, facts,
     the asked-about record's summary and meeting notes that match the question, cited as what they are.
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,

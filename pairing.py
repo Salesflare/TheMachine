@@ -1,5 +1,5 @@
-"""One-click pairing: a self-hosted Machine pairs with its owner's account from its own dashboard, no code to copy and
-no restart (docs/ai-connections.md, Pairing). The code way (`cli.py fleet-pair`, fleet.pair) keeps working.
+"""One-click pairing: a self-hosted Machine pairs with its owner's account from its own dashboard or with `assistant
+pair`, no code to copy (docs/ai-connections.md, Pairing). The code way (`cli.py fleet-pair`, fleet.pair) keeps working.
 
 1. start(): check /api/fleet/health for explicit v2 pairing support, then POST /api/fleet/pair-request with this
    Machine's public keys, signed with its own sign key. The control plane answers with a page on the account
@@ -16,8 +16,12 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import re
 import secrets
+import shutil
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +31,7 @@ from pathlib import Path
 import fleet
 import network
 import onboarding
+import service
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')
@@ -171,6 +176,54 @@ def pickup(config, request_id, post=None, clock=None, *, version=nc.LEGACY_VERSI
         return {'state': 'gone'}
     return {'state': 'paired', 'token': token, 'label': str(body.get('label') or found.get('label') or '')[:80],
             'device': str(body.get('device') or found.get('device') or '')[:80]}
+
+
+def wait(config, made, sleep=time.sleep, clock=time.time):
+    """Looks every PICKUP_EVERY seconds until the owner confirmed the request start() made, or it is gone: pickup's
+    answer. An account that is away or busy is asked again until the request ends."""
+    while clock() <= made['until']:
+        try:
+            got = pickup(config, made['id'], version=made['version'])
+        except (OSError, ValueError):
+            got = {'state': 'waiting'}
+        if got['state'] != 'waiting':
+            return got
+        sleep(PICKUP_EVERY)
+    return {'state': 'gone'}
+
+
+def account(config, token):
+    """What the account says about a Machine that has a pairing: its answer ({'username', ...}; {} when it can't be
+    asked now), or None when there is no pairing here or the account no longer knows it. token: reads the kept one."""
+    home = fleet.settings(config)
+    if not home:
+        return None
+    try:
+        kept = token()
+        return fleet.NetworkClient(home['url'], lambda: kept, fleet.endpoints(config)).call('GET', '/ai-reach', timeout=10) or {}
+    except (FileNotFoundError, KeyError, fleet.NetworkNotPaired):
+        return None
+    except (fleet.Off, OSError, ValueError):
+        return {}
+
+
+def open_page(url):
+    """The page in this computer's browser: False when there is none to open it in (a server, a terminal over SSH)."""
+    if sys.platform == 'darwin':
+        programs = ('open',)
+    elif service.wsl():  # the Windows browser
+        programs = ('wslview', 'explorer.exe')
+    else:
+        programs = ('xdg-open',) if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') else ()
+    program = next(filter(None, map(shutil.which, programs)), None)
+    if not program:
+        return False
+    try:
+        subprocess.Popen([program, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        return False
+    return True
 
 
 def keep(config, config_path, token):

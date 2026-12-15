@@ -109,7 +109,10 @@ export function observe(snapshot: string, url = '') {
   }
   const text = parts.join('\n').slice(0, MOST_TEXT);
   const fingerprint = createHash('sha256').update(JSON.stringify([url, controls.map(c => [c.ref, c.name, c.value, c.states]), text])).digest('base64url');
-  return {url, text, controls: controls.slice(0, MOST_CONTROLS), fingerprint};
+  // Still loading: a progress bar, a busy region, or a short status line that trails off ("Loading…", "Saving...")
+  const busy = nodes.some(n => n.role === 'progressbar' || n.states.includes('busy')
+    || (['status', 'alert', 'paragraph', 'text', 'generic'].includes(n.role) && /^.{1,60}(…|\.\.\.)$/.test(String(n.value || n.name).trim())));
+  return {url, text, controls: controls.slice(0, MOST_CONTROLS), fingerprint, busy};
 }
 
 export const describe = (c: any) => `[${c.ref}] ${c.role} ${JSON.stringify(c.name)}${c.value ? ' = ' + JSON.stringify(c.value) : ''}${c.states.length ? ' [' + c.states.join(', ') + ']' : ''}${c.options.length ? ' options: ' + c.options.map((o: string) => JSON.stringify(o)).join(', ') : ''}`.slice(0, 300);
@@ -125,6 +128,9 @@ const ACTION = {type: 'object', additionalProperties: false, required: ['operati
 export const SCHEMA = {type: 'object', additionalProperties: false, required: ['actions', 'confidence'],
   properties: {actions: {type: 'array', items: ACTION}, confidence: {type: 'number'}}};
 
+// After a click that may change the page: how long to wait for it to change and stop loading, and how often to look
+const SETTLE_MS = 1500, POLL_MS = 150;
+
 // The first JSON object of a reply (a model now and then writes a second one after it)
 export function firstObject(text: string): any {
   const start = text.indexOf('{');
@@ -139,38 +145,77 @@ export function firstObject(text: string): any {
   return JSON.parse(text);
 }
 
+// The tokens a step model answer took ({input, output}), on the answer under this key (JSON.stringify leaves it out)
+export const USAGE = Symbol('usage');
+
+// Where a step's time went: per round [snapshot ms, model ms, action ms], their sums, the model calls (retries too),
+// wasted rounds (only a wait, a ref the page didn't offer, or actions that changed nothing) and the tokens
+function clock() {
+  const per: number[][] = [];
+  let reading = 0, calls = 0, wasted = 0, input = 0, output = 0;
+  const sum = (i: number, more = 0) => Math.round(per.reduce((s, r) => s + r[i], more));
+  return {
+    read(ms: number) { reading += ms; },
+    call(answer: any) { calls++; input += Number(answer?.[USAGE]?.input) || 0; output += Number(answer?.[USAGE]?.output) || 0; },
+    round(model: number) { per.push([reading, model, 0]); reading = 0; },
+    acted(ms: number) { if (per.length) per[per.length - 1][2] += ms; },
+    waste() { wasted++; },
+    // the read after the last round (what the step returns) counts with the snapshot time, not with a round
+    get: () => ({rounds: per.length, model_calls: calls, wasted_rounds: wasted, snapshot_ms: sum(0, reading), model_ms: sum(1),
+      action_ms: sum(2), tokens: {input, output}, per_round: per.map(r => r.map(Math.round))}),
+  };
+}
+
 // One step: browser(request) is a browser.request call, model({system, input, schema}) the small model's JSON answer
 export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}: {goal: string; targetId: string; browser: (r: any) => Promise<any>;
                                model: (r: any) => Promise<any>; maxSteps?: number}) {
-  const started = Date.now(), recent: string[] = [];
+  const started = Date.now(), recent: string[] = [], time = clock();
   let steps = 0, rounds = 0, unchanged = 0, failures = 0, obs: any = null, dialog = false;
   const look = async () => {
-    const found = await browser({method: 'GET', path: '/snapshot', query: {profile: PROFILE, targetId, format: 'ai'}});
-    dialog = !!found?.blockedByDialog;
-    obs = observe(found?.snapshot || '', String(found?.url || ''));
+    const at = performance.now();
+    try {
+      const found = await browser({method: 'GET', path: '/snapshot', query: {profile: PROFILE, targetId, format: 'ai'}});
+      dialog = !!found?.blockedByDialog;
+      obs = observe(found?.snapshot || '', String(found?.url || ''));
+    } finally { time.read(performance.now() - at); }
   };
   const finish = (reason: string, detail: string) => ({
-    status: reason === 'done' ? 'done' : 'handed_back', reason, detail, steps: recent.slice(-12), ms: Date.now() - started,
+    status: reason === 'done' ? 'done' : 'handed_back', reason, detail, steps: recent.slice(-12), ms: Date.now() - started, timings: time.get(),
     page: obs && {url: obs.url.slice(0, 300), text: obs.text.slice(0, 1500), controls: obs.controls.slice(0, 40).map(describe)},
   });
-  const act = (body: any) => browser({method: 'POST', path: '/act', query: {profile: PROFILE}, body: {...body, targetId}});
+  // Read the page again once it changed from `before` and shows no sign of still loading, at most SETTLE_MS on: the
+  // next round then sees the new page, not the old one or a spinner (a round paid for nothing)
+  const settle = async (before: string) => {
+    const until = performance.now() + SETTLE_MS;
+    for (;;) {
+      await look();
+      if (dialog || (obs.fingerprint !== before && !obs.busy) || performance.now() >= until) return;
+      await new Promise(r => setTimeout(r, POLL_MS));
+    }
+  };
+  const act = async (body: any) => {
+    const at = performance.now();
+    try { return await browser({method: 'POST', path: '/act', query: {profile: PROFILE}, body: {...body, targetId}}); } finally { time.acted(performance.now() - at); }
+  };
   try { await look(); } catch (e: any) { return finish('failing', `the page can't be read: ${String(e?.message || e).slice(0, 160)}`); }
   for (;;) {
     if (dialog) return finish('dialog', 'a dialog is open on the page');
     if (steps >= maxSteps || rounds >= ROUNDS) return finish('step_limit', `stopped after ${steps} steps`);
     const input = JSON.stringify({goal, rules: RULES, page: {url: obs.url.slice(0, 300), text: obs.text}, controls: obs.controls.map(describe), recent: recent.slice(-8)});
     let answer: any;
+    const asked = performance.now();
     for (let attempt = 0; ; attempt++) {
-      try { answer = await model({system: 'You pick the next browser operations for a bounded goal. Answer only with the JSON object.', input, schema: SCHEMA, attempt}); break; }
-      catch (e: any) { if (attempt >= 1) return finish('decision_failed', String(e?.message || e).slice(0, 160)); }
+      try { answer = await model({system: 'You pick the next browser operations for a bounded goal. Answer only with the JSON object.', input, schema: SCHEMA, attempt}); time.call(answer); break; }
+      catch (e: any) { time.call(null); if (attempt >= 1) { time.round(performance.now() - asked); return finish('decision_failed', String(e?.message || e).slice(0, 160)); } }
     }
+    time.round(performance.now() - asked);
     rounds++;
     const batch = Array.isArray(answer?.actions) ? answer.actions.slice(0, MOST_BATCH) : [];
     const confidence = Number(answer?.confidence);
     if (!batch.length) return finish('unsure', 'the small model gave no operation');
     if (!(confidence >= SURE)) return finish('unsure', `unsure what to do next (${batch.map((d: any) => d?.operation).join(', ')} at ${answer?.confidence})`);
     const before = obs.fingerprint;
-    let acted = false;
+    let acted = false, moved = false;
     for (const [k, d] of batch.entries()) {
       if (k > 0 && ['DONE', 'BLOCKED', 'WAIT'].includes(d?.operation)) break;  // decided on the page before this batch's actions
       if (d?.operation === 'DONE') {
@@ -200,12 +245,14 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
         if (++failures >= 2) return finish('failing', `the browser refused 2 actions in a row: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`);
         break;
       }
-      if (steps >= maxSteps) break;
-      if (d.operation === 'CLICK' && !TOGGLES.has(control.role)) break;  // a click may change the page: look again
+      moved = d.operation === 'CLICK' && !TOGGLES.has(control.role);
+      if (steps >= maxSteps || moved) break;  // a click may change the page: look again
     }
-    try { await look(); } catch (e: any) { return finish('failing', `the page can't be read: ${String(e?.message || e).slice(0, 160)}`); }
+    try { await (moved && acted ? settle(before) : look()); } catch (e: any) { return finish('failing', `the page can't be read: ${String(e?.message || e).slice(0, 160)}`); }
+    const waited = batch.every((d: any) => d?.operation === 'WAIT');
+    if (!acted || waited || obs.fingerprint === before) time.waste();
     if (acted) {
-      unchanged = obs.fingerprint === before && !batch.every((d: any) => d?.operation === 'WAIT') ? unchanged + 1 : 0;
+      unchanged = obs.fingerprint === before && !waited ? unchanged + 1 : 0;
       if (unchanged >= 3) return finish('no_progress', '3 rounds in a row changed nothing');
       if (obs.fingerprint === before) recent.push('(nothing changed)');
     }
@@ -227,7 +274,9 @@ export function stepModelCall(api: any, modelRef: string, effort: string, sdk: (
     const reply = await completeWithPreparedSimpleCompletionModel({model: prepared.model, auth: prepared.auth, cfg,
       context: {systemPrompt: system, messages: [{role: 'user', content: input, timestamp: Date.now()}]}, options: {signal, onPayload}});
     if (reply?.stopReason !== 'stop') throw new Error(`the step model stopped: ${reply?.stopReason || 'no reply'}`);
-    return firstObject((Array.isArray(reply.content) ? reply.content : []).filter((p: any) => p?.type === 'text').map((p: any) => String(p.text || '')).join(''));
+    const answer = firstObject((Array.isArray(reply.content) ? reply.content : []).filter((p: any) => p?.type === 'text').map((p: any) => String(p.text || '')).join(''));
+    if (answer && typeof answer === 'object') answer[USAGE] = {input: Number(reply.usage?.input) || 0, output: Number(reply.usage?.output) || 0};
+    return answer;
   };
 }
 
@@ -259,6 +308,9 @@ export function registerFastBrowser(api: any, currentRun: (key: string) => any, 
         if (!currentRun(key)) throw new Error('Fast browser steps belong to the current run');
         const result = await runStep({goal, targetId, browser, model: stepModelCall(api, step.ref, step.effort, sdk),
           maxSteps: Math.min(STEPS, Math.max(1, Number.parseInt(params?.max_steps, 10) || STEPS))});
+        const t = result.timings;  // no goal, page or values: only where the time went
+        api.logger?.info?.(`fast browser step: ${result.reason} in ${result.ms} ms, ${t.rounds} rounds (${t.wasted_rounds} wasted), ${t.model_calls} model calls `
+          + `(${t.model_ms} ms), snapshots ${t.snapshot_ms} ms, actions ${t.action_ms} ms, ${t.tokens.input}+${t.tokens.output} tokens, ${step.ref}`);
         return {content: [{type: 'text', text: JSON.stringify(result)}]};
       },
     };

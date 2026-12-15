@@ -2134,6 +2134,21 @@ def guided(paths, since, ui=None):
     return config
 
 
+def unpaired(config):
+    """Not on the owner's account yet. A hosted Machine is on it from the start."""
+    return not (config.get('manage_url') or (config.get('credentials') or {}).get('fleet') or HOSTED_AGENT.exists())
+
+
+def offer_pairing(paths, config, ui=None):
+    """The end of a first setup: pair with the account (`assistant pair`). Returns the config as it is then."""
+    ui = ui or onboarding.UI()
+    if unpaired(config) and ui.yes('Pair this Machine with your account? Claude, ChatGPT and the phone app then find it, and you'
+                                   ' can sign in with Google or Microsoft. A page opens where you confirm', True):
+        subprocess.call([sys.executable, str(ROOT / 'cli.py'), '--config', str(paths.config), 'pair'])
+        return json.loads(paths.config.read_text())
+    return config
+
+
 def next_steps(config, healthy, started, paths=None, not_restarted=()):
     paths = paths or Paths()
     lines = ['', 'Your Machine is up. Next steps:' if started and healthy else 'Next steps:']
@@ -2152,6 +2167,8 @@ def next_steps(config, healthy, started, paths=None, not_restarted=()):
     else:
         lines += [f'  - Dashboard on your tailnet: {" ".join(onboarding.serve_command(config))}',
                   f'    then open {dashboard_link(config)} (custom domain instead: see deploy/Caddyfile)']
+    if unpaired(config):
+        lines.append('  - Use it from Claude, ChatGPT and the phone app: assistant pair (pairs it with your account)')
     user_md = onboarding.user_md_path(paths.workspace)
     if not user_md.exists() or onboarding.user_md_is_template(user_md):
         lines.append(f'  - Tell the agent about you: create USER.md in {paths.workspace} (name, companies, tone, preferences)')
@@ -2392,7 +2409,7 @@ def main(argv=None):
     not_restarted = restart_machine_units(paths) if started else []
     if interactive and healthy:
         try:
-            config = guided(paths, since)
+            config = offer_pairing(paths, guided(paths, since))
         except (KeyboardInterrupt, EOFError):
             say('\nStopped the guided setup; everything done so far is saved. Pick it up with: assistant doctor')
             config = json.loads(paths.config.read_text())
