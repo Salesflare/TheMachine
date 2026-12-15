@@ -838,21 +838,66 @@ class Calls(Base):
         on = {'level': 'draft', 'area': 'both', 'messages': 1, 'expires_at': '2999-01-01T00:00:00+00:00'}
         self.assertTrue(ai_access._covers(on, on))
         self.assertTrue(ai_access._covers(on, {**on, 'level': 'read', 'area': 'work', 'messages': 0}))
-        for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'},
-                     {'expires_at': '2998-01-01T00:00:00+00:00'}):
+        for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'}):
             self.assertFalse(ai_access._covers({**on, **less}, on), less)
 
-    def test_a_fold_never_gives_an_earlier_sign_in_more_time(self):
-        """Signed in for a day, then the same app approved for a year: the day's sign-in ends at the fold instead of
-        refreshing for the year."""
+    def refresh_with(self, client, tokens):
+        return self.token({'grant_type': 'refresh_token', 'refresh_token': tokens['refresh_token'], 'client_id': client['client_id']})
+
+    def test_two_devices_a_month_apart_both_stay_signed_in(self):
+        """A year each, a month apart: the earlier one folds in and keeps working, to its own end (not the later one's)."""
         back = ai_access.OFFICIAL_CALLBACK + 'claude'
-        first, old = self.sign_in_at(back, level='draft', area='both', expiry='1d')
-        second, new = self.sign_in_at(back, level='draft', area='both', expiry='1y')
-        self.assertEqual(self.call(old['access_token'], 'ping')[0], 401)
-        self.assertEqual(self.token({'grant_type': 'refresh_token', 'refresh_token': old['refresh_token'], 'client_id': first['client_id']})[0], 400)
+        first, old = self.sign_in_at(back, expiry='1y')
+        with self.db() as db:  # approved a month ago
+            month_ago = ai_access.stamp(ai_access._now() + dt.timedelta(days=335))
+            db.execute('UPDATE ai_connections SET expires_at=?', (month_ago,))
+            db.execute('UPDATE ai_tokens SET expires_at=min(expires_at,?)', (month_ago,))
+        second, new = self.sign_in_at(back, expiry='1y')
+        self.assertFalse(self.tool(old['access_token'], 'list_todos')[0])
         self.assertFalse(self.tool(new['access_token'], 'list_todos')[0])
+        status, fresh = self.refresh_with(first, old)
+        self.assertEqual(status, 200, fresh)
+        self.assertFalse(self.tool(fresh['access_token'], 'list_todos')[0])
+        self.assertEqual(self.refresh_with(second, new)[0], 200)
+        with self.db() as db:
+            ends = {r[0] for r in db.execute("SELECT ends_by FROM ai_tokens WHERE client_id=?", (first['client_id'],))}
+            latest = db.execute("SELECT max(expires_at) FROM ai_tokens WHERE client_id=?", (first['client_id'],)).fetchone()[0]
+        self.assertEqual(ends, {month_ago})
+        self.assertLessEqual(latest, month_ago)
+
+    def test_a_folded_sign_in_never_outlives_its_own_end(self):
+        """A day, then the same app for a year: the day's sign-in keeps working until its day is over, also when the
+        owner extends the kept connection meanwhile, then only it ends."""
+        back = ai_access.OFFICIAL_CALLBACK + 'claude'
+        first, old = self.sign_in_at(back, expiry='1d')
+        second, new = self.sign_in_at(back, expiry='1y')
+        self.assertFalse(self.tool(old['access_token'], 'list_todos')[0])  # no sign-out for time alone
+        with self.db() as db:
+            kept = db.execute('SELECT id FROM ai_connections').fetchone()[0]
+            ai_access.change(db, kept, expiry='1y')  # the owner extends it
+        status, fresh = self.refresh_with(first, old)
+        self.assertEqual(status, 200, fresh)
+        self.assertLessEqual(fresh['expires_in'], ai_access.ACCESS_SECONDS)
+        later = ai_access._now() + dt.timedelta(days=2)
+        with patch.object(ai_access, '_now', return_value=later):
+            self.assertEqual(self.refresh_with(first, fresh)[0], 400)  # its day is over
+            self.assertEqual(self.call(fresh['access_token'], 'ping')[0], 401)
+            status, renewed = self.refresh_with(second, new)  # the year's sign-in goes on
+            self.assertEqual(status, 200, renewed)
+
+    def test_a_late_retry_ends_only_its_own_sign_in(self):
+        """A rotated refresh token sent again after the retry window ends that sign-in, not the other device's."""
+        back = ai_access.OFFICIAL_CALLBACK + 'claude'
+        first, old = self.sign_in_at(back, expiry='1y')
+        second, new = self.sign_in_at(back, expiry='1y')
+        self.assertEqual(self.refresh_with(first, old)[0], 200)
+        later = ai_access._now() + dt.timedelta(seconds=ai_access.AGAIN_SECONDS + 60)
+        with patch.object(ai_access, '_now', return_value=later):
+            self.assertEqual(self.refresh_with(first, old)[0], 400)
         with self.db() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM ai_tokens WHERE client_id=?', (first['client_id'],)).fetchone()[0], 0)
+        self.assertFalse(self.tool(new['access_token'], 'list_todos')[0])
+        self.assertEqual(self.refresh_with(second, new)[0], 200)
 
     def sign_in_with(self, client, uri, level='draft'):
         """The consent and the token for a registration made earlier (the account reuses one per AI account)."""

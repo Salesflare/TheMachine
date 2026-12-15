@@ -411,8 +411,11 @@ def end(db, connection_id, keep=None):
         db.execute('DELETE FROM ai_event_verified WHERE connection_id=?', (connection_id,))
 
 
-def moved(db, from_id, into_id):
-    """A connection folded into another (ai_access.fold): its subscriptions go with its sign-ins."""
+def moved(db, from_id, into_id, ends=None):
+    """A connection folded into another (ai_access.fold): its subscriptions go with its sign-ins, never past `ends`,
+    the end its own connection had (a renewal asks with one of those sign-ins, which can't reach past it either)."""
+    if ends:
+        db.execute('UPDATE ai_event_subs SET expires_at=min(expires_at,?) WHERE connection_id=?', (ends, from_id))
     for table in ('ai_event_subs', 'ai_event_verified'):
         db.execute(f'UPDATE OR IGNORE {table} SET connection_id=? WHERE connection_id=?', (into_id, from_id))
     end(db, from_id)
