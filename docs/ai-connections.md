@@ -64,6 +64,10 @@ the Machine ([Where it runs](#where-it-runs)). For owners who want nothing reada
 Either way the Machine's own consent and token checks decide. Access, area, expiry, Messages, Activity and Undo work the
 same.
 
+The consent page names each choice with one line under it (Read, Read & edit, Messages), the full description of each
+under **What’s included**, and says nothing is sent unless the owner presses Send. The account's trial page uses the
+same words.
+
 ### Chosen on the account's page
 
 Someone without a Machine who adds the official app in Claude or ChatGPT starts the free trial on the account's page
