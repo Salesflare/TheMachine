@@ -1081,7 +1081,8 @@ class AiApp:
 
     def ai_tool_add_to_linkedin_sequence(self, connection, args):
         """One person into one LinkedIn sequence by its name: only one that lists this connection among the ones that
-        may add people, and while it runs as approved. Once per profile in that sequence. personal_line: outside text,
+        may add people, and while it runs as approved. Once per profile in that sequence; someone stopped there because their
+        profile had another name goes on with the name given now. personal_line: outside text,
         checked here (linkedin_sequences.clean_line) and put only in this person's messages."""
         import linkedin_sequences as seq  # noqa: PLC0415
         want = ' '.join(str(args.get('sequence') or '').split()).casefold()
@@ -1108,6 +1109,10 @@ class AiApp:
             return {'added': False, 'already': True, 'note': 'This person is or was in that sequence already. Nothing changed'
                                             + (', their personal line neither.' if args.get('personal_line') else '.')}, \
                 i18n.t('{}: already in it', who[:80])
+        if added == 'resumed':
+            return {'added': True, 'resumed': True, 'note': 'They were stopped because their LinkedIn profile had another name. With this name '
+                                                            'they go on where they were; what was sent to them is not sent again.'}, \
+                i18n.t('Added {} to {}', who[:80], s['name'][:80])
         return {'added': True, 'note': 'Added. The first step goes out within the limits, in its send hours.'
                                        + (' Its texts do not use a personal line.' if args.get('personal_line') and not uses else '')}, \
             i18n.t('Added {} to {}', who[:80], s['name'][:80])
