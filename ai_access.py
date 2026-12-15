@@ -1997,7 +1997,7 @@ def consent_page(req, issuer, csrf, areas, lang=None):
     area = ''
     if len(areas) > 1:
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
-                + ''.join(f'<label><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}> {t(AREA_WORDS[k])}</label>'
+                + ''.join(f'<label class="pick"><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}><span>{t(AREA_WORDS[k])}</span></label>'
                           for k in AREAS) + '</fieldset>')
     else:
         area = f'<input type="hidden" name="area" value="{html.escape(areas[0] if areas else "both")}">'
@@ -2009,21 +2009,28 @@ def consent_page(req, issuer, csrf, areas, lang=None):
 body{{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#f6f5f2;color:#1d1c1a}}
 main{{max-width:30em;margin:2em auto;padding:0 16px}}h1{{font-size:1.4em;line-height:1.25}}
 fieldset{{border:1px solid #d8d5ce;border-radius:10px;margin:1em 0;padding:.6em 1em}}legend{{font-weight:600;padding:0 .3em}}
-label{{display:block;margin:.35em 0}}.msg{{border-top:1px solid #d8d5ce;padding-top:.5em;margin-top:.6em}}.warn{{background:#fff3d6;border-radius:8px;padding:.6em .8em}}.where{{color:#5d5a54;font-size:.92em}}
+label{{display:block;margin:.35em 0}}label.pick{{display:flex;gap:.6em;align-items:flex-start;margin:.5em 0}}
+input{{accent-color:#4e6b34}}label.pick input{{width:18px;height:18px;flex:none;margin:3px 0 0}}label.pick b{{display:block;font-weight:600}}
+label.pick small{{display:block;color:#5d5a54;font-size:.92em;line-height:1.4}}details{{font-size:.92em;color:#5d5a54;margin:.6em 0 .2em}}
+details summary{{cursor:pointer}}details ul{{margin:.4em 0 0;padding-left:1.2em}}details li{{margin:.25em 0}}.warn{{background:#fff3d6;border-radius:8px;padding:.6em .8em}}.where{{color:#5d5a54;font-size:.92em}}
 .row{{display:flex;gap:.6em;margin-top:1.4em}}button{{font:inherit;padding:.6em 1.2em;border-radius:999px;border:1px solid #1d1c1a;background:#fff;cursor:pointer}}
 button.go{{background:#1d1c1a;color:#fff}}select{{font:inherit;padding:.3em}}
 @media (prefers-color-scheme:dark){{body{{background:#171614;color:#eeebe4}}fieldset,.msg{{border-color:#3a3833}}.where{{color:#aaa59b}}
 .warn{{background:#3b2f12}}button{{background:#24221f;color:#eeebe4;border-color:#eeebe4}}button.go{{background:#eeebe4;color:#171614}}
-select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}}}}
+select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}}
+input{{accent-color:#bccba8}}label.pick small,details{{color:#aaa59b}}}}
 </style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
-<p>{t('It can read your to-dos, promises, team briefs, active skills and the people in your Graph. It never sends anything.')}</p>
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
 <fieldset><legend>{t('What it can do')}</legend>
-<label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>
-<label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</label>
-<label class="msg"><input type="checkbox" name="messages" value="on"> {t('Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.')}</label></fieldset>
+<label class="pick"><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}><span><b>{t('Read')}</b><small>{t('To-dos, promises, team briefs, skills and people')}</small></span></label>
+<label class="pick"><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}><span><b>{t('Read & edit')}</b><small>{t('Also changes to-dos, promises, routines and the Graph')}</small></span></label>
+<label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats and documents, read and search')}</small></span></label>
+<details><summary>{t('What’s included')}</summary><ul>
+<li>{t('Read: your to-dos, promises, team briefs, active skills and the people in your Graph.')}</li>
+<li>{t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</li>
+<li>{t('Messages: also read and search your email, chats and documents. Its Graph changes then wait for your OK.')}</li></ul></details></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
-<p class="where">{t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
+<p class="where">{t('Nothing is sent unless you press Send.')} {t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>
 </form></main></html>"""
 
