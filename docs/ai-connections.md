@@ -828,10 +828,10 @@ the authorization endpoint is still the dashboard's.
 - **Certificates** (`machine/app/cert_watch.py`): once a day the Machine asks the public certificate logs (Cert Spotter,
   `api.certspotter.com`; all it sends is the address's name) which certificates exist for its address, also a wildcard
   over it, and compares their public keys with the ones it asked for itself (`data/ai-certificates.json`). Another one
-  means someone could pose as the address: the owner gets the same notices as for a passkey, once, and Settings, Apps
-  says so on top for as long as that certificate lasts. Then don't connect AIs there, run `assistant passkey reset`, and
+  means someone could pose as the address: the owner gets the same notices as for a passkey, once (again at the next
+  look when no device got it), and Settings, Apps says so on top for as long as that certificate lasts. Then don't connect AIs there, run `assistant passkey reset`, and
   tell us. It tells, up to a day or more late; it prevents nothing. Certificates from before the Machine started noting
-  its own are left alone. The same name in use on another computer of yours at the same time also shows as one.
+  its own are left alone; a damaged list starts again from now and never stops a renewal. The same name in use on another computer of yours at the same time also shows as one.
 - **The limit**: whoever controls the DNS of `themachine.computer` could stand in for the address and get a certificate
   for it, and the passkey ceremony would then run against their page. Tailscale has no such dependency, and it keeps
   working unchanged.

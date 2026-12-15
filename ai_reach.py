@@ -174,7 +174,7 @@ def asked_for(config, host, public=None, told=()):
             found = json.loads(path.read_text())
         except (OSError, ValueError):
             found = None
-        if not isinstance(found, dict) or found.get('host') != host:
+        if not isinstance(found, dict) or found.get('host') != host or not _whole(found):  # damaged: afresh, it never stops a renewal
             cert = load_cert(config)[0]
             kept = {'host': host, 'since': timeutil.stamp(), 'keys': [key_hash(cert.public_key())] if cert else [], 'told': []}
         else:
@@ -186,6 +186,14 @@ def asked_for(config, host, public=None, told=()):
         if kept != found:
             onboarding.write_private(path, json.dumps(kept))
         return kept
+
+
+def _whole(found):
+    try:
+        since = dt.datetime.fromisoformat(found['since'])
+        return since.tzinfo is not None and all(isinstance(found[k], list) and all(isinstance(v, str) for v in found[k]) for k in ('keys', 'told'))
+    except (KeyError, TypeError, ValueError):
+        return False
 
 
 def key_hash(public):

@@ -114,6 +114,7 @@
  "A brief is off, daily (day) or weekly (week)": "A brief is off, daily (day) or weekly (week)",
  "A briefing is only for reading.": "A briefing is only for reading.",
  "A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset": "A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset",
+ "A calmer top of To-dos": "A calmer top of To-dos",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}",
  "A check sorts its projects in a few minutes.": "A check sorts its projects in a few minutes.",
  "A check starts in a moment.": "A check starts in a moment.",
@@ -7367,6 +7368,7 @@
  "The contact is gone from Salesforce": "The contact is gone from Salesforce",
  "The control plane does not take this yet. Try again later.": "The control plane does not take this yet. Try again later.",
  "The control plane gave no start link. Try again.": "The control plane gave no start link. Try again.",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.",
  "The current key stops opening the backup. Backups from before today still need it.": "The current key stops opening the backup. Backups from before today still need it.",
  "The current key stops opening your backup.": "The current key stops opening your backup.",
  "The customer disputes it": "The customer disputes it",
@@ -10413,6 +10415,10 @@
  "{} trip": "{} trip",
  "{} turned down a request": "{} turned down a request",
  "{} unavailable": "{} unavailable",
+ "{} unsent emails": {
+  "one": "{} unsent email",
+  "other": "{} unsent emails"
+ },
  "{} updates to how you write": {
   "one": "{} update to how you write",
   "other": "{} updates to how you write"

@@ -100,8 +100,8 @@ try{
   // A certificate for its address it didn't ask for (machine/app/cert_watch.py): said on top, not in the fold
   assert.equal(await page.locator('#ai-official .alert').count(),0);
   const odd='Don’t connect AIs for now: since 2026-12-15 someone else has a certificate for your address and could pose as it. On your Machine’s computer run assistant passkey reset, then tell us.';
-  reach={...reach,stranger:odd};
-  await page.reload();await page.locator('#ai-official .alert').waitFor();
+  reach={...reach,stranger:odd};  // it came while this tab was open: there when Apps opens again, without a reload
+  await page.locator('[data-settings-tab=general]').click();await page.locator('[data-settings-tab=apps]').click();await page.locator('#ai-official .alert').waitFor();
   assert.equal(await page.locator('#ai-official>div').first().innerText(),odd);
   assert.equal(await page.locator('#ai-official>div').count(),4);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the certificate warning`);

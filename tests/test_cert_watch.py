@@ -80,6 +80,22 @@ class Watch(unittest.TestCase):
         self.assertEqual(self.look(listed('e' * 64, ['*.mcp.themachine.computer'])), ['e' * 64])  # a wildcard over it
         self.assertEqual(len(self.told), 2)
 
+    def test_a_damaged_list_starts_afresh_and_never_stops_a_renewal(self):
+        path, challenges = self.dir / 'ai-certificates.json', {}
+        ca = reach_tests.FakeCA(challenges)
+        self.addCleanup(ca.close)
+        ai_reach.obtain(self.app.config, HOST, challenges, ca.url, wait=lambda s: None)
+        whole = json.loads(path.read_text())
+        for wrong in ('{"host"', '[]', {'host': HOST}, {**whole, 'keys': None}, {**whole, 'told': {}}, {**whole, 'keys': [1]},
+                      {**whole, 'since': 'soon'}, {**whole, 'since': '2026-12-15T10:00:00'}):
+            path.write_text(wrong if isinstance(wrong, str) else json.dumps(wrong))
+            before = ai_reach.key_hash(ai_reach.load_cert(self.app.config)[0].public_key())
+            ai_reach.obtain(self.app.config, HOST, challenges, ca.url, wait=lambda s: None)
+            own = ai_reach.key_hash(ai_reach.load_cert(self.app.config)[0].public_key())
+            kept = json.loads(path.read_text())
+            self.assertEqual((kept['keys'], kept['told']), ([before, own], []), wrong)
+            self.assertEqual(self.look(listed(own), listed(before)), [])
+
     def test_one_that_reached_no_device_is_told_again(self):
         ai_reach.asked_for(self.app.config, HOST)
         self.went = []
