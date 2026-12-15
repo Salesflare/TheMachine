@@ -57,6 +57,7 @@ from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
+from machine.web import passkey
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, graph_promises, row_sides, send_later
@@ -2222,7 +2223,22 @@ class AiReachSide:
         return found if isinstance(found, str) and found else None
 
     def handle(self, method, path, headers, body, host):
+        if passkey.allowed(method, path):
+            return passkey.http(passkey.of(self.app), method, path, headers, body, host, self.passkey_added)
         return self.app.ai_http(method, path, headers, body, host)
+
+    def passkey_added(self):
+        """The owner is told, in Telegram when that is on: someone who got to their computer could have added it."""
+        from machine.delivery.telegram import fleet_telegram  # here: only this needs it
+        from machine.model_usage import telegram_on
+        log = logging.getLogger('personal-assistant')
+        log.info('passkey added for the address for AIs')
+        try:
+            if telegram_on(self.app.config) and self.app.notify_on('result', 'telegram'):
+                fleet_telegram(self.app.config, {'buttons': [], 'text': i18n.t(
+                    'A passkey was added on your computer, for connecting AIs to your Machine. Not you? Run: assistant passkey reset')})
+        except Exception as error:  # noqa: BLE001 - the passkey is kept either way
+            log.warning('passkey notice error=%s', type(error).__name__)
 
 
 def mcp_address(name):

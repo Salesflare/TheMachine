@@ -801,6 +801,29 @@ only, no email address). A paired self-hosted one does it in `ai_reach.py`:
 AIs in the owner's tailnet (Claude Code, Claude Desktop, Cursor, Codex, a local GBrain) can also use the dashboard's own
 address with `/mcp`.
 
+### A passkey
+
+A self-hosted Machine can hold passkeys for its address for AIs (`machine/web/passkey.py`), so that letting an AI in
+will not need a browser on the owner's Tailscale network. This part adds and keeps them; nothing asks for one yet, and
+the authorization endpoint is still the dashboard's.
+
+- **Adding one** is only possible from the computer the Machine runs on. `assistant passkey` asks the service, with the
+  service's own token, for a secret that works once, for 10 minutes, and opens a page of that computer's own which
+  hands it to `https://<name>.mcp.themachine.computer/passkey` in the address's fragment. The secret is never printed
+  and is in no program's arguments. The page there has one static script, allows no embedding, and makes the passkey
+  with the browser (WebAuthn: ES256 or RS256, attestation "none", user verification required).
+- **What is checked**: the passkey was made for this request, at this origin, for this address, with the person
+  present and verified, and the public key the browser hands over is the one inside the authenticator's own data. At
+  most 5 answers per secret, 30 requests a minute to the two endpoints, 10 passkeys.
+- **What is kept**: public keys only, in `data/ai-passkeys.json` next to the certificate (0600, in no export).
+- **Removing**: `assistant passkey reset` removes them all, and connected AIs stay connected. Unpair removes them too. A
+  passkey belongs to the address it was made for: after another username, add a new one.
+- **The owner is told** in Telegram, when that is on, each time one is added.
+- **The limit**: whoever controls the DNS of `themachine.computer` could stand in for the address and get a certificate
+  for it, and the passkey ceremony would then run against their page. Tailscale has no such dependency, and it keeps
+  working unchanged.
+- Not tested on macOS or WSL yet.
+
 ## Ask links
 
 Behind the `ai_setup` flag, and no tool makes one yet. Some things a connected AI may ask for but never do, like

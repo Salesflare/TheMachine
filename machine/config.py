@@ -43,7 +43,8 @@ BROWSER_LEASE = WORKSPACE / 'data/browser-lease/lease.json'
 # database, never in an export or import (moving.py)
 PROXY_KEY_NAME = 'tailnet-proxy-key'
 LOCAL_SESSIONS_NAME = 'local-sessions.json'  # the browsers signed in here (machine/web/local_sign_in.py)
-STAYS_HERE = (PROXY_KEY_NAME, LOCAL_SESSIONS_NAME)  # in no export, and no import brings them
+AI_PASSKEYS_NAME = 'ai-passkeys.json'  # the passkeys for the address for AIs (machine/web/passkey.py)
+STAYS_HERE = (PROXY_KEY_NAME, LOCAL_SESSIONS_NAME, AI_PASSKEYS_NAME)  # in no export, and no import brings them
 
 
 def proxy_key_path(config):

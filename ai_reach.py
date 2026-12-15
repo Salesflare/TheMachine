@@ -40,6 +40,7 @@ from pathlib import Path
 
 import ai_access
 import onboarding
+from machine.web import passkey
 import timeutil
 from machine.faults import loop_failed
 
@@ -115,8 +116,8 @@ def folder(config):
 
 
 def drop(config):
-    """Unpair: the certificate, its key and the CA accounts go."""
-    for name in (KEY_FILE, CERT_FILE, ACCOUNT_FILE):
+    """Unpair: the certificate, its key, the CA accounts and the passkeys for the address go."""
+    for name in (KEY_FILE, CERT_FILE, ACCOUNT_FILE, passkey.FILE_NAME):
         (folder(config) / name).unlink(missing_ok=True)
 
 
@@ -499,7 +500,8 @@ def answer(stream, status, headers, data, close):
 
 
 def allowed(method, path):
-    return (method == 'GET' and path in ai_access.PUBLIC_GET) or (method == 'POST' and path in ai_access.PUBLIC_POST)
+    """The public paths, and at this address only, the page that adds a passkey (machine/web/passkey.py)."""
+    return (method == 'GET' and path in ai_access.PUBLIC_GET) or (method == 'POST' and path in ai_access.PUBLIC_POST) or passkey.allowed(method, path)
 
 
 class BadRequest(ValueError):

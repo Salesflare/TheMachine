@@ -38,7 +38,7 @@ import support  # noqa: E402
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
-from machine.web import local_sign_in
+from machine.web import local_sign_in, passkey
 import timeutil
 
 _spec = importlib.util.spec_from_file_location('moving', Path(__file__).resolve().with_name('moving.py'))
@@ -1086,6 +1086,45 @@ def cmd_open(config, args):
           f'Open this in a browser on this computer. It works once, for 2 minutes:\n  {url}')
 
 
+def cmd_passkey(config, args):
+    """A passkey for this Machine's address for AIs (machine/web/passkey.py): a page in this computer's browser adds
+    one. `reset` removes them all; connected AIs stay connected."""
+    if config.get('manage_url'):
+        raise CliError('A hosted Machine signs in through your account: ' + pairing.fleet.CONTROL)
+
+    def ask(path):
+        request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
+            'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            try:
+                why = json.loads(error.read()).get('error')
+            except ValueError:
+                why = None
+            raise CliError({'unpaired': 'This Machine isn’t paired with your account yet.\n  fix: assistant pair',
+                            'package': 'The address for AIs needs the cryptography package.\n  fix: assistant doctor',
+                            'address': 'This Machine’s address for AIs isn’t ready yet. Try again in a few minutes.\n  fix: assistant doctor',
+                            }.get(why, f'The service did not answer this (HTTP {error.code}).\n  fix: assistant service restart')) from None
+        except (OSError, ValueError):
+            raise CliError('The service is not running.\n  fix: assistant service start') from None
+
+    if args.what == 'reset':
+        removed = ask(passkey.RESET)['removed']
+        return out_json({'removed': removed}) if args.json else print(
+            f'Removed {removed} passkey{"" if removed == 1 else "s"}. Connected AIs stay connected. For a new one: assistant passkey')
+    made = ask(passkey.START)
+    path = Path(config['database']).expanduser().parent / 'add-passkey.html'  # the secret stays out of every program's arguments
+    onboarding.write_private(path, passkey.file_page(made['host'], made['secret']))
+    if not pairing.open_page(str(path)):
+        path.unlink(missing_ok=True)
+        raise CliError('Adding a passkey needs a browser on the computer your Machine runs on. Nothing changed.')
+    if args.json:
+        return out_json({'opened': True, 'host': made['host']})
+    print(f'A page opens in your browser. Add the passkey there within 10 minutes, for {made["host"]}.')
+
+
 def cmd_skills(config, args):
     view = call(config, 'status', {}).get('skills') or {'skills': []}
     if args.json:
@@ -1527,6 +1566,8 @@ def parser():
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
     c = add('unpair', 'Unpair this Machine from your account (asks first)', cmd_unpair)
     c.add_argument('--yes', action='store_true', help='without the question')
+    c = add('passkey', 'Add a passkey for this Machine\'s address for AIs, in this computer\'s browser; `reset` removes them all', cmd_passkey)
+    c.add_argument('what', nargs='?', choices=['reset'], help='remove every passkey (connected AIs stay connected)')
     c = add('open', 'Open your dashboard in this computer\'s browser, without Tailscale', cmd_open)
     c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
     c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
