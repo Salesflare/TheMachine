@@ -86,9 +86,12 @@ const htmlNodes=h=>{const t=document.createElement('template');setHTML(t,h);retu
 // until it's let go, so the click lands; then `again` draws once more.
 const drawnHTML=new WeakMap(),agoFree=s=>s.replace(/(<(?:time|span class="elapsed")\b[^>]*>)[^<]*/g,'$1');
 let pressedNode=null,pressedAgain=null;
-addEventListener('pointerdown',e=>{pressedNode=e.target},true);
+// What slides into its place (leaveFlip) waits while something is pressed too: a button that slid away under the
+// pointer between press and release got no click
+const slides=new Set(),slideHeld=a=>{slides.add(a);if(pressedNode)a.pause();a.finished.catch(()=>{}).then(()=>slides.delete(a))};
+addEventListener('pointerdown',e=>{pressedNode=e.target;slides.forEach(a=>a.pause())},true);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest?.('button,summary,a,[role=button]'))pressedNode=e.target},true);
-const pressLetGo=()=>{pressedNode=null;const again=pressedAgain;pressedAgain=null;if(again)setTimeout(again)};  // after the click it makes
+const pressLetGo=()=>{pressedNode=null;const again=pressedAgain;pressedAgain=null;if(again)setTimeout(again);if(slides.size)setTimeout(()=>pressedNode||slides.forEach(a=>a.play()))};  // after the click it makes
 for(const type of ['pointerup','pointercancel','keyup','dragend'])addEventListener(type,pressLetGo,true);
 addEventListener('blur',e=>{if(e.target===window)pressLetGo()});
 const pressedIn=(node,again)=>{if(!pressedNode||!node.contains?.(pressedNode))return false;pressedAgain=again;return true};
