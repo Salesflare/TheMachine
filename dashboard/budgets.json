@@ -1,5 +1,5 @@
 {
-  "first_load": 298100,
+  "first_load": 297700,
   "lazy": {
     "areadigest": 3200,
     "ask": 1200,
@@ -116,6 +116,8 @@
     "secondhand": 1800,
     "sendlater": 1500,
     "settings": 44000,
+    "setupfirst": 1200,
+    "setupqr": 900,
     "signin": 5100,
     "signinchrome": 460,
     "split": 4000,
@@ -123,7 +125,7 @@
     "subs": 3000,
     "talk": 16100,
     "voice": 5700,
-    "whatsnew": 6600
+    "whatsnew": 6480
   },
   "apps": {
     "todos": 40960

@@ -378,7 +378,7 @@ try{
  // From the first visit, but never while setting up: no source yet (then only the first step, Connect your mail:
  // test_setup_mail_first_dashboard.mjs), or the first look still running.
  {reset();connectors=[];const {context,page}=await open();
-  assert.deepEqual(await page.evaluate(()=>{const el=document.querySelector('#setup-card');return [el.classList.contains('mail-first'),el.querySelectorAll('.setup-row').length]}),[true,0],'no source yet');
+  assert.deepEqual(await page.evaluate(()=>{const el=document.querySelector('#setup-card');return [el.classList.contains('sf-mail'),el.querySelectorAll('.setup-row').length]}),[true,0],'no source yet');
   connectors=[{id:'mail',service:'gmail',email:'owner@example.org',display_name:'Mail',status:'ok'}];await page.evaluate(()=>refresh());
   assert.equal((await card(page)).shown,true,'right away, no first Do it needed');
   await context.close()}

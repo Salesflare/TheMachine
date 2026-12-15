@@ -53,9 +53,9 @@ const open=async({width=1280,height=800,scheme='light',url=base}={})=>{const mob
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(url);if(url===base)await page.waitForFunction(()=>typeof state!=='undefined'&&state?.suggestions);await page.waitForTimeout(150);return {context,page}};
 const card=page=>page.evaluate(()=>{const el=document.querySelector('#setup-card');const shown=!!el&&!el.hidden&&el.getBoundingClientRect().height>0;
- const first=!!el&&(el.classList.contains('mail-first')||el.classList.contains('setup-one'));
- return {shown,first,head:shown?(el.querySelector('.setup-head strong')||el.querySelector('.setup-one .setup-label'))?.innerText.replace(/\s+/g,' ').trim()??'':'',
-  buttons:shown?[...el.querySelectorAll('.setup-mail button,.setup-one .setup-go')].map(b=>[b.textContent,b.dataset.connectOpen||b.dataset.setupGo]):[],close:shown&&first?el.querySelector('.setup-x.setup-main')?.dataset.setupDismiss??null:null,
+ const first=!!el&&(el.classList.contains('sf-mail')||el.classList.contains('sf-one'));
+ return {shown,first,head:shown?(el.querySelector('.setup-head strong')||el.querySelector('.sf-one .setup-label'))?.innerText.replace(/\s+/g,' ').trim()??'':'',
+  buttons:shown?[...el.querySelectorAll('.setup-mail button,.sf-one .setup-go')].map(b=>[b.textContent,b.dataset.connectOpen||b.dataset.setupGo]):[],close:shown&&first?el.querySelector('.setup-x.setup-main')?.dataset.setupDismiss??null:null,
   rows:shown?[...el.querySelectorAll('.setup-row')].map(r=>r.dataset.step):[]}});
 // The card's left edge against the to-dos', its text against its first button, the buttons' bottoms, and its × against
 // the head's text and the card's right edge (pixels, rounded to tenths)
@@ -65,7 +65,7 @@ const measure=page=>page.evaluate(()=>{const r=e=>e?.getBoundingClientRect(),el=
  return {card_left:f(c.left),list_left:f(list.left),text_left:f(line.left),button_left:f(bs[0].left),button_bottoms:bs.map(b=>f(b.bottom)),button_tops:bs.map(b=>f(b.top)),
   x_right:f(x.right),card_inner_right:f(c.right-pad),x_center_y:f(x.top+x.height/2),first_line_center_y:f(line.top+line.height/2),head_center_y:f(head.top+head.height/2)}});
 const shot=async(page,name)=>{if(shots){await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);await page.screenshot({path:`${shots}/${name}.png`});
- if(await page.evaluate(()=>!!document.querySelector('#setup-card.mail-first')))measured[name]=await measure(page)}};
+ if(await page.evaluate(()=>!!document.querySelector('#setup-card.sf-mail')))measured[name]=await measure(page)}};
 const signin=page=>page.evaluate(()=>{const p=document.querySelector('#connect-add .connect-signin');return p?{head:p.querySelector('h3')?.textContent,text:p.innerText.replace(/\s+/g,' '),
  other:p.querySelector('details.connect-other')?.open??null,primary:p.querySelector('button.primary')?.textContent}:null});
 // The card's own ×: its center this far inside the card's border, the line "Today so far" has its × on
@@ -135,7 +135,7 @@ try{
  for(const [width,height] of sizes)for(const scheme of schemes){reset({connectors:[MAIL],suggestions:[TODO]});
   const {context,page}=await open({width,height,scheme});await page.locator('#task-'+TODO.id).waitFor();
   await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();
-  await page.waitForFunction(()=>!document.querySelector('#setup-card').classList.contains('mail-first'));
+  await page.waitForFunction(()=>!document.querySelector('#setup-card').classList.contains('sf-mail'));
   await posted('setup_dismiss',1);
   assert.deepEqual(dismissed(),['calendar']);
   const c=await card(page);assert.equal(c.first,false);assert.ok(!c.rows.includes('calendar'),'not a row either');
@@ -150,7 +150,7 @@ try{
   await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();
   await posted('setup_dismiss',2);
   assert.deepEqual(dismissed(),['mail','calendar']);assert.equal((await card(page)).first,false);
-  await page.locator('#toast [data-setup-undo]').click();await page.waitForFunction(()=>document.querySelector('#setup-card').classList.contains('mail-first'));
+  await page.locator('#toast [data-setup-undo]').click();await page.waitForFunction(()=>document.querySelector('#setup-card').classList.contains('sf-mail'));
   await posted('setup_restore',2);
   assert.equal((await card(page)).head,BOTH);await context.close()}
 
