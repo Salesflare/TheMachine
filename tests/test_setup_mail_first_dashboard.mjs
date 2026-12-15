@@ -20,12 +20,12 @@ const CAL={id:'cal',service:'calendar',email:'owner@example.org',display_name:'C
 const ICS={id:'ics',service:'ics',display_name:'Calendar feed',status:'ok'};
 const CHAT={id:'wa',service:'whatsapp',display_name:'WhatsApp',status:'ok'};
 const TODO={id:'ab'.repeat(8),title:'Reply to Robin about the garden plan',body:'Robin asked for the dates.',status:'pending',scope:'personal',created_at:now,event_ids:[1]};
-let connectors=[],suggestions=[],manage=null,paired=false,reviewsOn=true,live={runs:[]},setup={};
+let connectors=[],suggestions=[],manage=null,paired=false,reviewsOn=true,live={runs:[]},setup={},lang='en';
 const CALS=['calendar','outlook_calendar','ics'];
 const fresh=o=>({closed:false,dismissed:[],phones:0,whatsapp:false,calendar:connectors.some(c=>CALS.includes(c.service)),
  mail_accounts:connectors.filter(c=>['gmail','outlook'].includes(c.service)).length,add:o?.add||'google',more:false,memory:true,since:now});
 const status=()=>({suggestions,promises:[],connectors,suggestion_counts:{pending:suggestions.length},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
- review_live:live,reviews_on:reviewsOn,setup_card:setup,...(manage?{manage_url:manage,reviews_auto:true}:{})});
+ review_live:live,reviews_on:reviewsOn,setup_card:setup,locale:{language:lang,language_set:true,languages:{en:'English',de:'Deutsch',ru:'Русский'}},...(manage?{manage_url:manage,reviews_auto:true}:{})});
 const SOURCES=[['gmail','Gmail','gmail','google'],['calendar','Google Calendar','calendar','google'],['outlook','Outlook','outlook','microsoft'],['outlook_calendar','Outlook Calendar','outlook_calendar','microsoft']]
  .map(([name,label,service,signin])=>({name,label,service,what:'Yours.',connected:0,form:{fields:[]},signin}));
 const actions=[];
@@ -38,6 +38,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(r.action==='setup_dismiss'){setup={...setup,dismissed:[...new Set([...setup.dismissed,r.args.step])].sort()};res.end(JSON.stringify({setup_card:setup}));return}
   if(r.action==='setup_restore'){setup={...setup,dismissed:setup.dismissed.filter(x=>x!==r.args.step)};res.end(JSON.stringify({setup_card:setup}));return}
   res.end('{}');return}
+ // the catalogs, for the owner's language (i18n/)
+ {const m=/^\/i18n\/([a-z]{2}(?:-[A-Z]{2})?)\.json$/.exec(url.pathname);if(m){try{res.end(await readFile(new URL(`../i18n/${m[1]}.json`,import.meta.url)))}catch{res.statusCode=404;res.end('{}')}return}}
  if(/^\/brand\/[\w.-]+\.(png|webp|woff2)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':url.pathname.endsWith('.webp')?'image/webp':'font/woff2');res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -45,7 +47,7 @@ const base='http://127.0.0.1:'+server.address().port+'/';
 const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const measured={};
 const errors=[];let browser;
-const reset=(o={})=>{connectors=o.connectors||[];suggestions=o.suggestions||[];manage=o.manage||null;paired=!!o.paired;reviewsOn=o.reviewsOn??true;live=o.live||{runs:[]};setup=fresh(o);actions.length=0};
+const reset=(o={})=>{lang=o.lang||'en';connectors=o.connectors||[];suggestions=o.suggestions||[];manage=o.manage||null;paired=!!o.paired;reviewsOn=o.reviewsOn??true;live=o.live||{runs:[]};setup=fresh(o);actions.length=0};
 const open=async({width=1280,height=800,scheme='light',url=base}={})=>{const mobile=width<600;
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:scheme,locale:'en-US'});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -97,6 +99,17 @@ try{
    await page.locator('[data-connect-open="gmail"]').click();await page.locator('#connect-add .connect-signin').waitFor();
    const s=await signin(page);assert.equal(s.head,'Google');assert.equal(s.primary,'Pair this Machine');assert.equal(s.other,true,'Use your own app is open');
    assert.match(s.text,/Use your own app/)}
+  await context.close()}
+
+ // In the owner's language each case is its own whole sentence: no English word in the card (brand names aside), never
+ // an English sentence read half into a frame like "Connect {}" (shell-i18n.js keeps an untranslated sentence whole).
+ for(const lang of ['de','ru'])for(const [o,why] of [[{},'mail and calendar'],[{connectors:[ICS]},'mail'],[{connectors:[MAIL],suggestions:[TODO],paired:true},'calendar']]){
+  reset({...o,lang});const {context,page}=await open({width:390,height:844});
+  await page.waitForFunction(l=>document.documentElement.lang===l&&!!document.querySelector('#setup-card:is(.sf-mail,.sf-one)'),lang);await page.waitForTimeout(150);
+  const text=await page.evaluate(()=>document.querySelector('#setup-card').innerText.replace(/\s+/g,' ').trim());
+  const english=text.replace(/\b(Gmail|Outlook|E-Mail)\b/g,'').match(/\b(connect|your|mail|calendar|and|to|get|first|to-dos|other|email)\b/gi);
+  assert.equal(english,null,`${lang}, missing ${why}: no English in "${text}"`);
+  if(shots)await page.locator('#setup-card').screenshot({path:`${shots}/first-${lang}-${why.replace(/ /g,'-')}.png`});
   await context.close()}
 
  // Paired: Outlook goes straight to Sign in with Microsoft, its other way folded.
