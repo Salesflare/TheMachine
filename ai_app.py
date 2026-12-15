@@ -29,6 +29,7 @@ import ai_experience
 import ai_learnings
 import ai_reach
 import ai_records
+import ai_skill_serve
 import ai_skills
 import crm_fields
 import embeddings
@@ -462,12 +463,14 @@ class AiApp:
 
     def ai_apps_host(self, connection, address):
         """The resource providers a connection has: the apps (ai_apps.Host) once the ai_apps flag is on, drawn for the AI
-        it is (ai_access.host_kind) at the address it came to; none while it is off, so nothing changes."""
+        it is (ai_access.host_kind) at the address it came to, and The Machine's own skills (ai_skill_serve) once
+        ai_skills_mcp is; none while they are off, so nothing changes."""
+        skills = (ai_skill_serve.Skills(),) if connection and ai_skill_serve.on(self.config) else ()
         if not ai_apps.on(self.config) or not connection:
-            return ()
+            return skills
         with self.store.connect() as db:
             kind = ai_access.host_kind(db, connection)
-        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta),)
+        return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta), *skills)
 
     def ai_apps_meta(self, connection, tool, result):
         """What only the to-do app's page reads on a result (ai_apps.Host.result_meta): for each to-do in it, its buttons

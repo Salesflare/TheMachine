@@ -699,12 +699,29 @@ logged: the service logs no paths with queries or bodies, and errors name only t
 do OAuth (a script, an older client). It is sent as `Authorization: Bearer <key>`. Same access, area, expiry, Turn off
 now and Activity as any connection.
 
+## Skills over MCP
+
+**Behind the flag `ai_skills_mcp`, off unless true.** An AI that supports the MCP extension
+`io.modelcontextprotocol/skills` (SEP-2640) gets The Machine's own skills over the connection, with nothing to install
+(`ai_skill_serve.py`). They are the files `claude-plugin/skills/files.txt` names, of the release this Machine runs, so they
+fit its tools. Nothing else in that folder goes out, nor a listed name that is a symlink.
+
+- `initialize` and `server/discover` name the extension, without directory reads.
+- `skills/list` gives each skill's frontmatter and its files with their digest and size, `skills/get` one of them
+  (`-32602` for one it doesn't have), and `resources/read` a file at `skill://<skill>/<file>`.
+- They are the same public text for every owner, never anything of theirs, so reading one is no line in Activity. A
+  connection that is off or expired, or over its rate, is refused as for anything else.
+- The owner's own skills (Settings, Skills) aren't in it: those go through `list_skills` and `get_skill`
+  ([Skills](skills.md)).
+- A changed file has a new digest, so a host may ask the owner to allow it again. They change with a release only.
+
 ## The endpoint
 
 `POST /mcp` is MCP over Streamable HTTP: JSON-RPC in, JSON out, no sessions and no server-sent events (`GET` and `DELETE`
 answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `prompts/get`, `events/list`,
 `events/subscribe`, and `events/unsubscribe` (Events above), and with the `ai_apps` flag on `resources/list`,
-`resources/read` and `resources/templates/list` (Apps above).
+`resources/read` and `resources/templates/list` (Apps above). `ai_skills_mcp` adds `skills/list`, `skills/get` and the same
+resource methods (Skills over MCP above).
 
 - Both MCP eras on the same endpoint (`ai_access.handle`, `era`). Legacy (2025-03-26 to 2025-11-25): `initialize`
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
