@@ -26,6 +26,8 @@ pub struct Settings {
     /// Nothing is said here: a browser here may tell (speak.rs).
     browser: bool,
     machine: Option<String>,
+    /// It runs on this same computer (here.rs).
+    here: bool,
     /// The Machine's browser goes out through this computer; None where the Machine has no such thing (exit.rs).
     exit: Option<bool>,
     /// A release's (crate::version).
@@ -142,6 +144,7 @@ pub async fn settings_state(app: AppHandle) -> Result<Settings, String> {
             blocked: saved.notify == Some(true) && notices == notify::Lets::No,
             browser: shared.browser.load(Ordering::Relaxed) > 0 && (!saved.no_robot || saved.notify == Some(true) && notices == notify::Lets::Yes),
             machine: saved.machine.clone(),
+            here: saved.machine.as_deref().is_some_and(crate::here::is),
             exit: (saved.machine.is_some() && saved.exit_at == saved.machine).then_some(!saved.no_exit),
             version: crate::version().to_string(),
             update: updates::ready(),

@@ -48,7 +48,7 @@ Every file has GitHub's build provenance, which shows it was built from The Mach
 
 ## Sign in
 
-The first time, its window opens to sign in. For a hosted Machine or one on The Machine Network, it opens your account in your browser and comes back. A self-hosted Machine takes its own address, from a computer on your Tailscale network.
+The first time, its window opens to sign in. For a hosted Machine or one on The Machine Network, it opens your account in your browser and comes back. A self-hosted Machine takes its own address, from a computer on your Tailscale network. On the computer your Machine itself runs on (Linux or macOS), the app signs in by itself, without Tailscale.
 
 A page of your Machine can bring the app to the front with its own link, `computer.themachine.desktop://open`. The link only opens the app, or one of your to-dos in it.
 
