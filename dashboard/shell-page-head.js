@@ -77,7 +77,7 @@ function leaveFlip(go,done){const box=$('#suggestions');if(!box||document.hidden
  for(const n of box.querySelectorAll('article[id],.section-head[id],summary[id]')){const r=n.getBoundingClientRect();if(r.height&&r.bottom>-vh&&r.top<2*vh)before.set(n.id,{n,r})}
  go();if(!before.size)return;const ease='cubic-bezier(.2,.8,.2,1)',wait=done?230:90;let ghosts=0;
  for(const[id,{n,r}]of before){const now=document.getElementById(id),shown=now&&box.contains(now)&&now.getClientRects().length;
-  if(shown){const dy=r.top-now.getBoundingClientRect().top;if(Math.abs(dy)>1)now.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:280,delay:wait,easing:ease,fill:'backwards'});continue}
+  if(shown){const dy=r.top-now.getBoundingClientRect().top;if(Math.abs(dy)>1)slideHeld(now.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:280,delay:wait,easing:ease,fill:'backwards'}));continue}
   if(n.tagName!=='ARTICLE'||ghosts++>2||r.bottom<0||r.top>vh)continue;
   const g=n.cloneNode(true);for(const x of[g,...g.querySelectorAll('[id]')])x.removeAttribute('id');g.inert=true;g.classList.add('leave-ghost');if(done)g.append(make('i',{class:'leave-tick'}));
   Object.assign(g.style,{display:'',position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',pointerEvents:'none'});

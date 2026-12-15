@@ -673,6 +673,7 @@ class Releases(unittest.TestCase):
                 ([run_of('push', 'completed', 'success')], f'tested-since-{base}', True, 'no full test run passed'),
                 ([run_of('push', 'completed', 'success')], f'tested-since-{base}', False, 'no full test run passed'),
                 ([run_of('pull_request', 'completed', 'success')], None, False, 'no full test run passed'),
+                ([run_of('merge_group', 'completed', 'success')], None, False, 'no full test run passed'),
                 # still going: a full run is waited for; a run of only what changed (or one whose plan isn't done) isn't
                 ([run_of('push', 'in_progress', None)], 'tested-full', False, 'not done yet'),
                 ([run_of('workflow_dispatch', 'in_progress', None)], None, False, 'not done yet'),

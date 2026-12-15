@@ -93,7 +93,7 @@ def owner_dones(db, since):
     for r in rows:
         sent = str(r['did']).startswith('sent:')
         changed = sent and (db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='other' AND actor='owner' LIMIT 1", (r['sid'],)).fetchone()
-                            or 'draft_edits' in have and db.execute('SELECT 1 FROM draft_edits WHERE suggestion_id=? LIMIT 1', (r['sid'],)).fetchone())
+                            or 'draft_edits' in have and db.execute("SELECT 1 FROM draft_edits WHERE suggestion_id=? AND source!='agent' LIMIT 1", (r['sid'],)).fetchone())
         out.append((r['at'], sent and not changed))
     return out
 

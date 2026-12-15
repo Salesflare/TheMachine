@@ -104,8 +104,24 @@ try{
   // Its own to-do opening keeps it
   await page.evaluate(i=>{location.hash='#chat='+i},id(6));await page.waitForFunction(i=>chatId===i,id(6));
   assert.equal(await toastText(page),'Sent. Moved to Done. Open');
-  // A reply that only promises the work: the review says the to-do stays open beside the mailbox line, and it does
+  // A press on a to-do while another leaves the list above it: the to-dos wait with their slide until it's let go, so the click lands
   await page.evaluate(()=>{location.hash=''});await page.locator('#task-'+id(7)).waitFor();
+  const button=page.locator(`#task-${id(7)} [data-smart="ca11ed0ff1ce"]`);
+  for(const early of [true,false]){  // pressed before the slide starts, and before the to-do above even leaves
+   await button.evaluate(b=>b.scrollIntoView({block:'center'}));
+   const leave=()=>page.evaluate(()=>{const gone=document.createElement('div');gone.style.height='160px';document.querySelector('#suggestions').prepend(gone);self.goneAbove=()=>leaveFlip(()=>gone.remove(),true)});
+   await leave();const at=await button.evaluate(b=>{const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
+   await page.mouse.move(...at);
+   if(early)await page.evaluate(()=>goneAbove());
+   await page.mouse.down();
+   if(!early)await page.evaluate(()=>goneAbove());
+   await page.evaluate(()=>new Promise(r=>setTimeout(r,600)));  // a slow press: longer than the whole slide
+   await page.mouse.up();
+   await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:5000});
+   await page.evaluate(()=>document.querySelector('#send-dialog').close());
+   await page.waitForFunction(()=>!slides.size,null,{timeout:5000});  // let go: they slid into place
+  }
+  // A reply that only promises the work: the review says the to-do stays open beside the mailbox line, and it does
   await page.locator(`#task-${id(7)} [data-smart="ca11ed0ff1ce"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#send-fine').textContent(),'Leaves your inbox for 3 days after sending, or until a reply. The to-do stays open for the work this promises.');
   await page.locator('#send-confirm').click();
