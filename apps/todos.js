@@ -57,8 +57,8 @@ function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(
  const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link');
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
  ${metaLine(x)}<h1>${unwrap(x.title)}</h1>${x.text?html`<p class="text">${unwrap(x.text)}</p>`:''}
- ${d?html`<section class="draft" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
-  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p></section>`:''}
+ ${d?html`<section class="draft${send?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
+  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
  <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
   ${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}
   ${lineOf(id)}<button type="button" class="btn quiet open" data-act="open-app" data-id="${id}">${t('Open in The Machine')}</button></div>
@@ -107,7 +107,7 @@ async function send(id){const s=sendOf(id);if(!s)return;S.busy[id]=true;S.line[i
  S.line[id]={text:t('Sending…'),undo:true};const title=titleOf(id);draw();
  kit.context('The owner pressed Send on the card: “'+title+'” goes out in '+(d.undo_seconds||10)+' seconds unless they press Undo.');
  const until=m.undo_until?Date.parse(m.undo_until):Date.now()+(d.undo_seconds||10)*1000;
- setTimeout(()=>{if(S.line[id]?.undo&&S.line[id]?.text===t('Sending…')){S.line[id]={text:t('Sent')};draw()}},Math.max(0,until-Date.now())+300)}
+ setTimeout(()=>{if(S.line[id]?.undo&&S.line[id]?.text===t('Sending…')){S.line[id]={text:t('On its way')};draw()}},Math.max(0,until-Date.now())+300)}
 // Undo on the card: this connection's own last change to the to-do goes back (undo_change, Undo in Activity's checks)
 async function undo(id){S.busy[id]=true;draw();
  const r=await call('undo_change',{id,...pressOf(id)});S.busy[id]=false;
@@ -121,7 +121,7 @@ async function undo(id){S.busy[id]=true;draw();
  kit.context('Undid the last change'+(title?' to “'+title+'”':'')+': it is back as it was.');draw();(appMain.querySelector(`.title[data-id="${CSS.escape(id)}"]`)||appMain.querySelector('.one .acts .btn'))?.focus()}
 
 appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const id=b.dataset.id,act=b.dataset.act;
- if(act==='get'){S.busy[id]=true;try{const r=await kit.call('get_todo',{id});if(!r?.isError){S.fromList=true;take(r);S.fromList=true;draw();appMain.querySelector('.back')?.focus()}else{S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw()}}finally{S.busy[id]=false}}
+ if(act==='get'){S.busy[id]=true;try{const r=await kit.call('get_todo',{id});S.busy[id]=false;if(!r?.isError){S.fromList=true;take(r);S.fromList=true;draw();appMain.querySelector('.back')?.focus()}else{S.line[id]={bad:true,text:unwrap(r.content?.[0]?.text)||t('Try again')};draw()}}finally{S.busy[id]=false}}
  else if(act==='back'){const from=S.one?.id;S.view='list';S.one=null;draw();appMain.querySelector(`.title[data-id="${CSS.escape(from||'')}"]`)?.focus()}
  else if(act==='all'){S.all=true;kit.mode('fullscreen');draw()}
  else if(act==='more'){S.more[id]=S.more[id]?null:'more';draw()}

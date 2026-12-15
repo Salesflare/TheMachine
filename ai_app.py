@@ -50,7 +50,7 @@ import routines
 import shared_graph
 import talk_live
 import todo_areas
-from machine import todo_states
+from machine import mail_quotes, todo_states
 from machine.app import ai_connections, ai_gaps, ask_memory
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
@@ -496,7 +496,10 @@ class AiApp:
                 sendable = self.ai_sendable(row) if ai_access.host_kind(db, connection) in ai_apps.SEND_HOSTS else None
                 if sendable:  # Send in the card: this exact draft, on the owner's press only (ai_access.send_token)
                     todos[row['id']]['send'] = {'revision': sendable['revision'], 'label': i18n.t(next_actions.label(sendable)),
-                                                'token': ai_access.send_token(connection['id'], row['id'], sendable['revision'])}
+                                                'token': ai_access.send_token(connection['id'], row['id'], sendable['revision']),
+                                                # what goes under the text the card shows, as the Telegram card says it
+                                                'also': [x for x, on in ((i18n.t('+ your signature'), sendable.get('signature')),
+                                                                         (i18n.t('+ the email it answers, quoted'), sendable.get('quote'))) if on]}
                 waiting = self.ai_card_send(db, connection['id'], row['id']) if tool == 'send_draft' else None
                 if waiting:
                     todos[row['id']].update(undo=True, undo_until=waiting['retry_at'])
@@ -511,7 +514,12 @@ class AiApp:
         if not shown or not shown['full']:
             return None
         a = shown['action']
-        if a.get('kind') != 'email' or any(a.get(k) for k in ('cc', 'bcc', 'attachments', 'files', 'to_options')):
+        if a.get('kind') != 'email' or any(a.get(k) for k in ('cc', 'bcc', 'attachments', 'files', 'to_options')) \
+                or mail_quotes.forwarding(a):  # a forward's email goes under it, unseen on the card
+            return None
+        # the draft the card shows (ai_draft: the first email of its steps) must be this very one, never another of them
+        shown_one = self.ai_draft_action(row.get('next_action'))
+        if not shown_one or shown_one.get('revision') != a.get('revision'):
             return None
         draft = self.ai_draft(json.dumps(a))
         to = a.get('to') if isinstance(a.get('to'), list) else []
@@ -552,8 +560,12 @@ class AiApp:
             result = self.store.confirm_action(tid, revision, approval, 'ai_card', hold=talk_live.UNDO_SECONDS)
         except OwnerError as error:
             raise ValueError(str(error)) from None
+        # a fresh press after Undo (or a failed send) queues the same job again under this approval: that is this send
         if result.get('duplicate'):
-            raise ValueError('This draft was sent already.')
+            with self.store.connect() as db:
+                again = self.ai_card_send(db, connection['id'], tid)
+            if not again or again['approval_id'] != approval:
+                raise ValueError('This draft was sent already.')
         with self.store.connect() as db:
             now = self.ai_todo_row(db, tid, ids, want)
             item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
@@ -798,13 +810,18 @@ class AiApp:
         return item
 
     @staticmethod
-    def ai_draft(value):
+    def ai_draft_action(value):
+        """The step whose draft get_todo shows (ai_draft): the first email of the to-do's steps, or None."""
         try:
-            action = json.loads(value or 'null')
+            action = json.loads(value or 'null') if isinstance(value, str) or value is None else value
         except ValueError:
             return None
         actions = action.get('actions') if isinstance(action, dict) and action.get('kind') == 'menu' else [action]
-        found = next((a for a in actions or [] if isinstance(a, dict) and a.get('kind') in ('email', 'email_reply', 'reply')), None)
+        return next((a for a in actions or [] if isinstance(a, dict) and a.get('kind') in ('email', 'email_reply', 'reply')), None)
+
+    @staticmethod
+    def ai_draft(value):
+        found = AiApp.ai_draft_action(value)
         if not found:
             return None
         to = found.get('to') if isinstance(found.get('to'), list) else [found.get('to_name') or found.get('to_email') or '']

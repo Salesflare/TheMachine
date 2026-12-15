@@ -147,6 +147,9 @@ try {
   await tap(gpt.frame, '.row[data-row="a3"] .btn[data-act="get"]');
   await gpt.frame.waitForSelector('.one [data-act="send"]');
   assert.deepEqual(await texts(gpt.frame, '.one .acts .btn'), ['Send reply', 'More', 'Open in The Machine']);
+  assert.equal(await gpt.frame.$eval('.one [data-act="send"]', b => b.disabled), false, 'Send works as soon as the draft opens');
+  assert.deepEqual(await texts(gpt.frame, '.one .draft small'), ['+ your signature'], 'what goes under the text');
+  assert.equal(await gpt.frame.$eval('.one .draft p', p => p.scrollHeight <= p.clientHeight + 1), true, 'all of the text it sends');
   await tap(gpt.frame, '.one [data-act="more"]');
   assert.deepEqual(await texts(gpt.frame, '.one .more .btn'), ['Edit', 'Mark done', 'Snooze', 'Not needed'], 'Review and send is Edit in The Machine here');
   await tap(gpt.frame, '.one [data-act="send"]');

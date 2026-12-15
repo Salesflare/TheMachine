@@ -640,13 +640,16 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   `_meta` stays from the model, so a model there could send it). The per-minute rate counts every call.
 - **Send in the card, on ChatGPT only.** No tool the AI calls sends. On ChatGPT, whose Apps SDK says `_meta` is
   "delivered only to the component. Hidden from the model", a ready email the card can show exactly as it goes out
-  (`ai_app.ai_sendable`: Telegram's one-press draft, `card_draft` full; no Cc, Bcc or attachment; no code hidden, nothing
-  cut) carries a Send token in `_meta` (`ai_access.send_token`: HMAC over the connection, the to-do and the draft's
+  (`ai_app.ai_sendable`: Telegram's one-press draft, `card_draft` full, and the very draft `get_todo` shows; no Cc, Bcc,
+  attachment or forward; no code hidden, nothing cut; the card then shows all of its text, and "+ your signature" or
+  "+ the email it answers, quoted" for what goes under it) carries a Send token in `_meta` (`ai_access.send_token`: HMAC over the connection, the to-do and the draft's
   revision, 15 minutes, works once). Send in the single card calls `send_draft`, listed only to ChatGPT with
   `visibility: ["app"]` (`APP_ONLY`); the server refuses any call without a valid token, whoever makes it, since no
   host promises to refuse a model's call to an app-only tool. It goes the one way a draft goes out
   (`Store.confirm_action`, source `ai_card`, basis `card`), held 10 seconds for **Undo** on the card as a yes by voice is
-  (`undo_change` cancels it). A changed draft needs a new look and a new press. Claude's docs don't say `_meta` stays
+  (`undo_change` cancels it); after that it says "On its way", and the to-do in The Machine says whether it went. A
+  changed draft needs a new look and a new press. ChatGPT is a client whose callbacks are all ChatGPT's
+  (`ai_access.host_kind`): one that also lists another place gets no Send. Claude's docs don't say `_meta` stays
   from the model, so there, and on any other AI, Review and send opens the draft in The Machine
   (`#send=<id>&revision=<n>`).
 - **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the

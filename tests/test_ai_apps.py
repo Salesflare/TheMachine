@@ -19,8 +19,8 @@ BUDGETS = json.loads((ai_apps.ROOT / 'dashboard' / 'budgets.json').read_text(enc
 
 
 class Apps(Base):
-    def signed_in_as(self, uri, level='draft'):
-        _, client = self.register((uri,))
+    def signed_in_as(self, uri, level='draft', also=()):
+        _, client = self.register((uri, *also))
         from test_ai_access import pkce
         import urllib.parse
         verifier, challenge = pkce()
@@ -444,13 +444,36 @@ class Send(Apps):
         self.assertFalse(error, out)
         self.assertTrue(out['unsent'])
         self.assertEqual(self.jobs()[0]['status'], 'cancelled')
+        # Send again after Undo: the same job queued again under the new press, with its own Undo
+        out = self.send(bearer, 'r1', self.card(bearer)['send']['token'])
+        self.assertFalse(out['isError'], out)
+        self.assertTrue(out['structuredContent']['sending'])
+        self.assertEqual(self.jobs()[0]['status'], 'queued')
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertTrue(out['unsent'], out)
+
+    def test_a_client_with_another_callback_too_gets_no_send(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT, also=('https://elsewhere.example/callback',))
+        self.assertNotIn('send_draft', [t['name'] for t in self.rpc(bearer, 'tools/list')['result']['tools']])
+        self.assertNotIn('send', self.card(bearer))
 
     def test_a_draft_the_card_cant_show_exactly_has_no_send(self):
         self.flag()
         bearer = self.signed_in_as(CHATGPT)
-        for change in ({'cc': ['sam@example.com']}, {'attachments': [{'name': 'a.pdf'}]}, {'body': 'x' * 9000}):
+        for change in ({'cc': ['sam@example.com']}, {'attachments': [{'name': 'a.pdf'}]}, {'body': 'x' * 9000},
+                       {'quote': {'wrote': 'Ann wrote:', 'text': 'Hello', 'forward': ['From: Ann <ann@example.com>']}}):
             self.ready(**change)
             self.assertNotIn('send', self.card(bearer), change)
+        # two drafts, the first one sent already: the card shows the first, so Send would be another's; none
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps({'kind': 'menu', 'actions': [
+                {**self.DRAFT, 'state': {'status': 'sent'}}, {**self.DRAFT, 'to': ['sam@example.com'], 'revision': 'r9'}]}), self.work_card))
+        self.assertNotIn('send', self.card(bearer))
+        # what goes under the text: said on the card
+        self.ready(signature='Best, Me')
+        self.assertEqual(self.card(bearer)['send']['also'], ['+ your signature'])
         # a token from before the draft changed is no press on the new one
         self.ready()
         token = self.card(bearer)['send']['token']

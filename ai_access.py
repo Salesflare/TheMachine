@@ -775,12 +775,17 @@ def official(redirect_uri):
 
 def host_kind(db, connection):
     """Which AI a connection is, as its app pages need to know (ai_apps.Host): 'claude' or 'chatgpt' when its client
-    sends the owner back there (label: verified), else 'other'. A key has no client: 'other'."""
+    sends the owner back there (label: verified), else 'other'. Every callback it registered must be that AI's: one
+    that also lists another place could have had the owner's grant sent there, and Send in the card goes by this.
+    A key has no client: 'other'."""
     found = client(db, connection.get('client_id')) if connection and connection.get('client_id') else None
     if not found or not found['redirect_uris']:
         return 'other'
-    name, verified, _ = label(found, found['redirect_uris'][0])
-    return {'Claude': 'claude', 'ChatGPT': 'chatgpt'}.get(name, 'other') if verified else 'other'
+    kinds = set()
+    for uri in found['redirect_uris']:
+        name, verified, _ = label(found, uri)
+        kinds.add({'Claude': 'claude', 'ChatGPT': 'chatgpt'}.get(name, 'other') if verified else 'other')
+    return kinds.pop() if len(kinds) == 1 else 'other'
 
 
 def label(found, redirect_uri):
@@ -2111,7 +2116,7 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
             elif name in PEOPLE_TOOLS:  # a count of their own: a list of people is no list of to-dos
                 free = people_free_at(db, connection['id'])
                 refused = 'welcomes' if free else None
-            elif not again and created_today(db, connection['id']) >= CREATES_PER_DAY:
+            elif name not in ('undo_change', *APP_ONLY) and not again and created_today(db, connection['id']) >= CREATES_PER_DAY:  # adds nothing
                 refused = 'creates'
     if refused:
         return _refuse(db_open, ident, connection['id'], name, refused, again=free)
