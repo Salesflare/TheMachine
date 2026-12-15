@@ -169,8 +169,10 @@ TOOLS = {
         'type': 'object', 'properties': {'id': {'type': 'string'},
                                          'history': {'type': 'boolean', 'description': 'Also its kept history (off unless true)'}},
         'required': ['id']}),
-    'list_promises': ('read', 'Promises the owner made, and promises made to them, that are still open.', {
-        'type': 'object', 'properties': {'direction': {'type': 'string', 'enum': ['mine', 'theirs']}, 'area': _AREA,
+    'list_promises': ('read', 'Promises the owner made, and promises made to them: the open ones, or with status settled those '
+                              'kept or dropped in the last 30 days, each with when, by whom and how it was settled.', {
+        'type': 'object', 'properties': {'direction': {'type': 'string', 'enum': ['mine', 'theirs']},
+                                         'status': {'type': 'string', 'enum': ['open', 'settled'], 'description': 'open (default) or settled'}, 'area': _AREA,
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
     'list_events': ('read', "The owner's own events from their synced calendars, soonest first: when, the title, who it is with "
                             "(by their names in the Graph), where, and the link to join a call. Also the to-dos due on those "
@@ -182,7 +184,8 @@ TOOLS = {
     'search_graph': ('read', "People, organizations and projects in the owner's Graph that match a name, email address or company.", {
         'type': 'object', 'properties': {'query': {'type': 'string'}, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 25}},
         'required': ['query']}),
-    'get_graph_record': ('read', 'One person, organization or project from the Graph, with its open to-dos and promises.', {
+    'get_graph_record': ('read', 'One person, organization or project from the Graph: its open to-dos and promises, those settled lately, what '
+                                 'the owner keeps about it as facts and, for a person, a short summary with what it rests on.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'An id from search_graph'}}, 'required': ['id']}),
     'get_team_brief': ('read', "The latest team brief of each of the owner's Work Fleets.", {'type': 'object', 'properties': {}}),
     'list_skills': ('read', "The active skills the owner keeps in The Machine, in this connection's area: name, when to use "
