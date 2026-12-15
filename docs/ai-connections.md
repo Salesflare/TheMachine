@@ -333,6 +333,24 @@ someone goes through `save_fact`), through `facts.save_learned`:
 - With Messages on, a fact waits too, like every Graph change. One the owner took out of this connection's is not saved
   again; the same text again is said again (`confirmed_at`). It counts toward the 50 changes a day.
 
+## Suggestions
+
+Not shown anywhere yet: the picking and the memory only (`machine/app/offers.py`). After the first look, or when a
+request would be helped by it, The Machine can name one thing worth adding: a source it has evidence for, a mail
+cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here, and no
+model reads anything for it. The AI judges whether it helps with what the owner asked, and the owner decides.
+
+- **One at a time**, and never the same one twice in a conversation. Where an AI's app doesn't say which conversation a
+  call is from, 24 hours count as one.
+- **"No" is final**, in every connected AI and on the dashboard, until the owner brings it up themselves. A no given on
+  the dashboard counts here too, and the other way around (`offers.said`, `offers.tell_dashboard`). Bringing a closed
+  row of the setup to-do back counts as bringing it up.
+- **"Not now"** comes back only with new evidence: at least 3 more signals, and half as many again.
+- **An AI limited to Work or Personal** gets only what that area's accounts say, and no routines.
+- Never Stay in touch.
+
+It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a message's text, a name or an address.
+
 ## Kept experience
 
 What The Machine already keeps about its own work, read through the helpers that apply today's rules
