@@ -683,27 +683,41 @@ The same button pairs from Connections, where a sign-in needs a paired Machine. 
 credential and its file, stops the Fleet and the dial-back, and drops the certificate. The account keeps the device
 until it is disconnected there.
 
-## The skill
+## The skills
 
-`claude-plugin/skills/the-machine/SKILL.md` tells an AI when to use The Machine: read the brief when a chat starts,
-`get_learnings` before drafting for the owner, `search_graph` before answering about someone, `save_learning` or
-`save_fact` when the owner settles something in the chat, never a claim that it sent. `tests/test_ai_skill.py` keeps it
-true to the server. A connection can lack the learning tools (`ai_learnings` off, or ChatGPT's app before OpenAI
-approves them: its daily scan, or Rescan in the plugin's MCPs), so each step also names a tool from that shorter list:
-`list_todos` at the start, `get_graph_record` and the message tools for the voice of a draft.
+`claude-plugin/skills/<name>/SKILL.md` is the one place a skill's text is written: plain instructions, no scripts, no
+`allowed-tools`, and only `name` and `description` in the frontmatter, so the same file works everywhere.
+`the-machine` tells an AI when to use The Machine: read the brief when a chat starts, `get_learnings` before drafting
+for the owner, `search_graph` before answering about someone, `save_learning` or `save_fact` when the owner settles
+something in the chat, never a claim that it sent. `tests/test_ai_skill.py` keeps it true to the server. A connection can
+lack the learning tools (`ai_learnings` off, or ChatGPT's app before OpenAI approves them: its daily scan, or Rescan in
+the plugin's MCPs), so each step also names a tool from that shorter list: `list_todos` at the start, `get_graph_record`
+and the message tools for the voice of a draft.
 
-`claude-plugin/` is a Claude Code plugin: the MCP server (`.mcp.json`, the official address) and the skill.
-`.claude-plugin/marketplace.json` at the repository's root lists it. `scripts/skill_package.py` packs the skill twice, and
-desktop.yml's publish puts both zips on each desktop release, from its tag (`release.py cut` starts that build when
-`claude-plugin/` changed too), so the newest is at `releases/latest/download/`: `the-machine-skill.zip` (the folder,
-for claude.ai) and `the-machine-clawhub.zip` (its files at the top, for ClawHub). Settings, Apps has **Claude skill**
-with **Download** under Add in Claude, which links the first.
+**License.** The skill texts, and only those, are MIT-0 (`claude-plugin/skills/LICENSE`), as ClawHub requires. The rest
+of `claude-plugin/` and the app stay AGPL-3.0-only; `claude-plugin/LICENSE` says which is which. A skill itself names no
+license.
+
+**Packages.** `claude-plugin/` is the Claude plugin: the MCP server (`.mcp.json`, the official address), the skills and
+the README its directory shows. `.claude-plugin/marketplace.json` at the repository's root lists it, so what merges to
+`claude-plugin/` is public there at once. `python3 scripts/skill_package.py <folder> --all` makes every package from it:
+one zip per skill for claude.ai and one for ClawHub, the Claude plugin, and the ChatGPT and Codex plugin (`plugin.json`,
+`mcp.json` with the sign-in addresses, `skills/`). What only one marketplace wants (titles, categories, the listing) is
+in that script (`LISTED`, `OPENAI`). It writes files and publishes nothing. `tests/test_skill_package.py` checks that a
+packaged skill says what the source says, and each marketplace's own rules: no prices or trials in a skill or the
+ChatGPT package, ClawHub's note on the account and cost, what Claude's directory blocks. CI also runs
+`claude plugin validate` when the plugin changed.
+
+Without `--all` it makes the two zips of `the-machine` that desktop.yml's publish puts on each desktop release, from its
+tag (`release.py cut` starts that build when `claude-plugin/` changed too), so the newest is at
+`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps has
+**Claude skill** with **Download** under Add in Claude, which links the first.
 
 | Where | How | State |
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
 | claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. The directory listing (Add in Claude) carries the MCP only | Per person, from Settings, Apps |
-| OpenClaw | `clawhub publish` of the folder (or `the-machine-clawhub.zip`), with the same frontmatter (name, description). Our published `salesflare` skill is the model | Needs the owner's OK |
+| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |
 | ChatGPT | `the-machine-skill.zip` uploaded in ChatGPT's Skills (Business, Enterprise, Edu). Without it, the app's tool descriptions, the MCP `initialize` instructions and the brief say the same in short. The app gets a new tool only once OpenAI approves it | Per person |
