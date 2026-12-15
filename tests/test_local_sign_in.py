@@ -170,7 +170,7 @@ class Local(Dashboard):
             with patch_everywhere(cli.assistant, 'credential', return_value=TOKEN), contextlib.redirect_stdout(out), \
                  mock.patch.object(cli.pairing, 'open_page', return_value=opens) as self.opened:
                 try:
-                    cli.cmd_open(config, types.SimpleNamespace(**{'json': False, 'link': '--link' in argv, 'sign_out': '--sign-out' in argv}))
+                    cli.cmd_open(config, types.SimpleNamespace(**{'json': False, 'link': '--link' in argv, 'sign_out': '--sign-out' in argv, 'if_browser': '--if-browser' in argv}))
                 except cli.CliError as error:
                     code = str(error)
             return code, out.getvalue()
@@ -188,6 +188,13 @@ class Local(Dashboard):
                 run()
                 page = Path(self.opened.call_args[0][0])  # its name in two parts: this file doesn't read the dashboard's page
                 self.assertEqual((page.stem, page.suffix), ('open-dashboard', '.html'))
+        # The installer's: with a browser as any other open, without one nothing at all (no link in a server's terminal)
+        with mock.patch.object(cli.pairing, 'opener', return_value='/usr/bin/xdg-open'):
+            self.assertIn('opens in your browser', run('--if-browser')[1])
+            self.opened.assert_called_once()
+        with mock.patch.object(cli.pairing, 'opener', return_value=None):
+            self.assertEqual(run('--if-browser', opens=False), (None, ''))
+            self.opened.assert_not_called()
         _, out = run('--link')
         self.opened.assert_not_called()
         session = self.enter(out.split('#')[1].strip())[1]['Set-Cookie'].split(';')[0]

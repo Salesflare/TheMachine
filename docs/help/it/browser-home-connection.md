@@ -21,7 +21,7 @@ La pagina di configurazione spunta ogni passo da sola. Con un solo exit node, il
 
 ## Verificarlo
 
-Premi **Provalo**. La pagina mostra dove il web vede il tuo browser: la tua città e il tuo provider internet.
+Premi **Provala**. La pagina mostra dove il web vede il tuo browser: la tua città e il tuo provider internet.
 
 ## Quando il computer di casa è spento
 

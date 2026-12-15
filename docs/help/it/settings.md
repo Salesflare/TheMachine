@@ -16,7 +16,7 @@ Apri **Impostazioni** con l’icona a forma di ingranaggio in alto. Le schede:
 - **Notifiche**: dove ricevi le notifiche e il tuo orario di lavoro. Vedi [Notifiche](notifications.md) e [Orario di lavoro](work-hours.md).
 - **Scrittura**: firme e stile di scrittura. Vedi [Scrittura](writing.md).
 - **Skill**: le guide che la tua Machine segue. Vedi [Skill](skills.md).
-- **App**: le app di The Machine per telefono e computer, poi Claude, ChatGPT e le altre IA a cui hai effettuato la connessione, e le azioni consentite a ciascuna. Sul computer trovi l’app desktop per Windows, Mac e Linux, con **Scarica** per Windows e Linux e **Mac App Store** per Mac. È indicata anche quella per **Questo computer**. Vedi [L’app mobile](mobile-app.md), [L’app desktop](desktop-app.md) e [Connetti altre IA](ai-connections.md).
+- **App**: le app di The Machine per telefono e computer, poi Claude, ChatGPT e le altre IA a cui hai effettuato la connessione, e le azioni consentite a ciascuna. Sul computer trovi l’app desktop per Windows, Mac e Linux, con **Scarica** per Windows e Linux e **Mac App Store** per Mac. È indicata anche quella per **Questo computer**. Vedi [L’app mobile](mobile-app.md), [L’app desktop](desktop-app.md) e [Collega altre IA](ai-connections.md).
 - **Modello**: l’IA che legge e prepara bozze per te, e i suoi limiti. Vedi [Modello](model.md). Trovi anche **Codex e Claude Code**. Vedi [Passa a Claude Code o Codex](hand-to-agent.md). E, più sotto, **Ricerca per significato**.
 
 Le schede senza contenuti sono nascoste.

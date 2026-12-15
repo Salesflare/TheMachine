@@ -219,7 +219,8 @@ class Asks(AskBase):
             self.assertEqual(raw.execute('SELECT typeof(asked_for),instr(asked_for,?) FROM ai_asks', (b'whatsapp',)).fetchall(), [('blob', 0)])
 
     def test_no_tool_makes_one(self):
-        self.assertEqual([t for t in ai_access.TOOLS if 'ask' in t or t.startswith(('connect', 'propose'))], [])
+        named = [t for t in ai_access.TOOLS if 'ask' in t or t.startswith(('connect', 'propose'))]
+        self.assertEqual(named, ['ask_for_changes'])  # rewrites a draft's words: no ask for a source
 
 
 class Starts(AskBase):

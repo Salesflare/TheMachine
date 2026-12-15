@@ -19,11 +19,16 @@
 .lsq-step-head>span{display:flex;gap:4px}
 .lsq-tool{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px}
 .lsq-timing{display:grid;grid-template-columns:auto 72px minmax(0,1fr) minmax(0,1.6fr);align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.lsq-keyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.lsq-made{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.lsq-made>span{display:grid;gap:4px;flex:1 1 240px;min-width:0}
+.lsq-made code{overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.lsq-hint{align-self:center}
 .lsq-days,.lsq-keys{display:flex;flex-wrap:wrap;gap:6px}
 :is(.lsq-day,.lsq-check){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-sm);cursor:pointer}
 :is(.lsq-day,.lsq-check):has(input:checked){border-color:var(--text);background:var(--sunken)}
 #lsq-dialog :is(.lsq-day,.lsq-check) input{display:block;width:14px;height:14px;margin:0;padding:0}
-@media(max-width:560px){.lsq-step .lsq-pair{grid-template-columns:max-content minmax(0,1fr)}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
+@media(max-width:560px){.lsq-step .lsq-pair{grid-template-columns:1fr}.lsq-timing{grid-template-columns:auto 64px minmax(0,1fr)}.lsq-timing select[name=from]{grid-column:1/-1}.lsq-form :is(.actions,.lsq-add)>*{flex:1 1 100%}}
 .lsq-form .field-error{margin:0;color:var(--orange);font-size:var(--fs-sm)}
 .lsq-form .field-error+.lsq-allowed{display:none}
 #lsq-dialog [aria-invalid]{border-color:var(--orange)}

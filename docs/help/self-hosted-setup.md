@@ -33,7 +33,7 @@ The installer finds your accounts, connects them one by one, and shows a preview
 - Connect your mail: at the top of **To-dos**, press **Gmail** (or **Outlook**), then **Pair this Machine** to pair it with your account. Without an account, **Use your own app** is right below it.
 - Then press **Sign in with Google** (or **Sign in with Microsoft** for Outlook). Mail and calendar connect together.
 - Other sources: **Connections**, then the source's kind. Your own Google client or Entra app: `assistant connect` in a terminal.
-- On the computer your Machine runs on, `assistant open` opens your dashboard without Tailscale. That browser stays signed in for 30 days after you last used it. `assistant open --sign-out` signs it out. Not tested on a Mac or on Windows yet.
+- On the computer your Machine runs on, `assistant open` opens your dashboard without Tailscale. A first install opens it for you at the end. That browser stays signed in for 30 days after you last used it. `assistant open --sign-out` signs it out. Not tested on a Mac or on Windows yet.
 - Check everything with `assistant doctor`. It prints a fix for each problem.
 - It installs the newest signed release, and updates itself each night with signed releases only, when nothing runs. On Linux and Windows that's a system timer, on a Mac a background job; a Mac that slept through the night updates when it wakes. If an update fails, or your Machine hasn't been up to date for a week, a to-do says so. To update by hand instead, set `"auto_update": false` in config.json and run `./install.sh` again.
 - Pair it with your account, and the phone app opens it after you sign in. The installer offers it at the end; later, run `assistant pair`. To undo it, run `assistant unpair`.

@@ -43,7 +43,11 @@ Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, 
 
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
+On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine rewrites only the draft's words and shows the new one. It keeps who it goes to and what's attached, and you still press Send yourself. Undo brings the old draft back.
+
 After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
+
+In ChatGPT, a ready email shows in the card with **Send**. It sends only when you press it, with a few seconds to **Undo**. The AI itself can't send. In Claude, **Review and send** opens the draft in The Machine.
 
 This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
@@ -72,6 +76,8 @@ Your Machine then sets up its secure address by itself. That takes a few minutes
 For Claude, press **Add in Claude** or open [The Machine in Claude's directory](https://claude.ai/directory/the-machine), then press Connect. On Team and Enterprise, an owner adds it in Organization settings.
 
 Just started your Machine? Ask the AI how it's getting on. It says what is connected, how many messages the first look read so far, and about when your first to-dos are there. An empty list then doesn't mean nothing needs you yet.
+
+If your mail or calendar isn't connected yet, the AI knows, and where you connect it in **Connections**. It mentions it at most once in a conversation. Once both are connected, or you put that step away on the dashboard, it stops.
 
 The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
 

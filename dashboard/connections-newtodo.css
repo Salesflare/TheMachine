@@ -182,12 +182,12 @@ body.m-browser .banner-stack{display:none}
 .ios-share{width:17px;height:17px;margin-left:2px;vertical-align:-3px;fill:none;stroke:var(--c-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nudge-act{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto}
 .nudge-act button{min-height:0;margin:0;padding:6px 14px}
-/* The phone app's notifications off: one line, Turn on and a round X (44px to tap) beside it, also on a phone */
+/* The phone app's notifications off: one line, Turn on and a round X (44px to tap) beside it, also on a phone. The X centers 20px inside the card's right edge, like Today so far's, its press area still inside the card. */
 .device-nudge[data-kind=app-push]{flex-wrap:nowrap;align-items:center}
 .device-nudge[data-kind=app-push] .nudge-text{flex:1 1 auto}.device-nudge[data-kind=app-push] .nudge-text strong{margin:0;font-size:var(--fs-md)}
-.device-nudge[data-kind=app-push] .nudge-act{width:auto;margin-right:-8px}
+.device-nudge[data-kind=app-push] .nudge-act{width:auto;margin-right:-10px}
 .nudge-act .nudge-x{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted);cursor:pointer;position:relative}
-.nudge-act .nudge-x::after{content:'';position:absolute;inset:-4px}.nudge-act .nudge-x:hover{background:var(--c-hover);color:var(--text)}
+.nudge-act .nudge-x::after{content:'';position:absolute;inset:-4px -2px -4px -6px}.nudge-act .nudge-x:hover{background:var(--c-hover);color:var(--text)}
 .nudge-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* Under the phone top bar: the same room above it as the first section heading gets (its margin collapses there). */
 @media(max-width:560px){.device-nudge{align-items:flex-start;padding-block:12px}.nudge-text{flex-basis:calc(100% - 50px)}.nudge-act{width:100%;justify-content:flex-end}.device-nudge[data-kind=app-push]{align-items:center}.device-nudge[data-kind=app-push] .nudge-text{flex-basis:auto}.device-nudge[data-kind=app-push] .nudge-act{width:auto}}

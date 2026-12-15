@@ -38,7 +38,7 @@ import support  # noqa: E402
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
-from machine.web import local_sign_in
+from machine.web import local_sign_in, passkey
 import timeutil
 
 _spec = importlib.util.spec_from_file_location('moving', Path(__file__).resolve().with_name('moving.py'))
@@ -1050,6 +1050,15 @@ def cmd_unpair(config, args):
         raise CliError('The service did not come back.\n  fix: assistant service logs')
 
 
+class _Straight(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+# For what carries the service's token and brings back a secret: to this computer only, through no proxy, following nothing.
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Straight)
+
+
 def cmd_open(config, args):
     """The dashboard in this computer's own browser, without Tailscale (machine/web/local_sign_in.py): the service makes
     a link that works once, for two minutes, and this opens it. --sign-out signs every browser here out."""
@@ -1060,13 +1069,15 @@ def cmd_open(config, args):
         request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
             'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
+            with DIRECT.open(request, timeout=20) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             raise CliError(f'The service did not answer this (HTTP {error.code}).\n  fix: assistant service restart') from None
         except (OSError, ValueError):
             raise CliError('The service is not running.\n  fix: assistant service start') from None
 
+    if args.if_browser and not pairing.opener():
+        return None  # the installer's: on a server or over SSH there is nothing to open, and no link to print
     if args.sign_out:
         ask(local_sign_in.SIGN_OUT)
         return out_json({'signed_out': True}) if args.json else print(f'Every browser is signed out of http://127.0.0.1:{config["port"]}.')
@@ -1084,6 +1095,45 @@ def cmd_open(config, args):
         return out_json({'opened': opened, **({} if opened else {'url': url})})
     print('Your dashboard opens in your browser. If it doesn\'t: assistant open --link' if opened else
           f'Open this in a browser on this computer. It works once, for 2 minutes:\n  {url}')
+
+
+def cmd_passkey(config, args):
+    """A passkey for this Machine's address for AIs (machine/web/passkey.py): a page in this computer's browser adds
+    one. `reset` removes them all; connected AIs stay connected."""
+    if config.get('manage_url'):
+        raise CliError('A hosted Machine signs in through your account: ' + pairing.fleet.CONTROL)
+
+    def ask(path):
+        request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", data=b'{}', headers={
+            'Authorization': 'Bearer ' + assistant.credential(config, 'api-token'), 'Content-Type': 'application/json'})
+        try:
+            with DIRECT.open(request, timeout=30) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            try:
+                why = json.loads(error.read()).get('error')
+            except ValueError:
+                why = None
+            raise CliError({'unpaired': 'This Machine isn’t paired with your account yet.\n  fix: assistant pair',
+                            'package': 'The address for AIs needs the cryptography package.\n  fix: assistant doctor',
+                            'address': 'This Machine’s address for AIs isn’t ready yet. Try again in a few minutes.\n  fix: assistant doctor',
+                            }.get(why, f'The service did not answer this (HTTP {error.code}).\n  fix: assistant service restart')) from None
+        except (OSError, ValueError):
+            raise CliError('The service is not running.\n  fix: assistant service start') from None
+
+    if args.what == 'reset':
+        removed = ask(passkey.RESET)['removed']
+        return out_json({'removed': removed}) if args.json else print(
+            f'Removed {removed} passkey{"" if removed == 1 else "s"}. Connected AIs stay connected. For a new one: assistant passkey')
+    made = ask(passkey.START)
+    path = Path(config['database']).expanduser().parent / passkey.LAUNCH_NAME  # the secret stays out of every program's arguments
+    onboarding.write_private(path, passkey.file_page(made['host'], made['secret']))
+    if not pairing.open_page(str(path)):
+        path.unlink(missing_ok=True)
+        raise CliError('Adding a passkey needs a browser on the computer your Machine runs on. Nothing changed.')
+    if args.json:
+        return out_json({'opened': True, 'host': made['host']})
+    print(f'A page opens in your browser. Add the passkey there within 10 minutes, for {made["host"]}.')
 
 
 def cmd_skills(config, args):
@@ -1527,8 +1577,11 @@ def parser():
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')
     c = add('unpair', 'Unpair this Machine from your account (asks first)', cmd_unpair)
     c.add_argument('--yes', action='store_true', help='without the question')
+    c = add('passkey', 'Add a passkey for this Machine\'s address for AIs, in this computer\'s browser; `reset` removes them all', cmd_passkey)
+    c.add_argument('what', nargs='?', choices=['reset'], help='remove every passkey (connected AIs stay connected)')
     c = add('open', 'Open your dashboard in this computer\'s browser, without Tailscale', cmd_open)
     c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
+    c.add_argument('--if-browser', action='store_true', help='do nothing when this computer has no browser to open it in')
     c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '

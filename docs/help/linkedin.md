@@ -56,10 +56,12 @@ On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it
 Press **New sequence** and start from one of three:
 
 - **Message existing connections (2 messages)**: a message, then a second one later.
-- **Connect or message, thank on accept**: a message if you're connected; otherwise a connection request with a note, and a thank-you within the hour after they accept.
+- **Connect or message, thank on accept**: a **Message or invite** step, and a thank-you within the hour after they accept.
 - **Welcome new sign-ups**: the LinkedIn welcome.
 
-Each step is an invite, a connection request with an optional note, or a message. Each goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps.
+Each step is an invite, a connection request with an optional note, or a message. A **Message or invite** step has one text: it goes as a message to someone you're connected with, and as the connection request's note to anyone else, so the counter under it shows the note's room. Which one is decided when it sends: someone who connected with you while waiting gets the message.
+
+A step after they accept follows it naturally. Each other step goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps.
 
 Put `first_name`, `name`, `company` or `personal_line` in curly braces to fill them in. Someone with no known value for one is skipped, with the reason in the list.
 
@@ -70,6 +72,8 @@ Changing a text or a step pauses it until you approve again.
 A limit above your account's isn't accepted: raise it first with **Limits** on the LinkedIn card.
 
 Under **People**, press **Add people** and paste LinkedIn profile links, one per line, or **Upload a CSV** with a link, name and company per line. Up to 500 at a time. The list shows each person's step and state. **Stop** ends a person's sequence, **Remove** takes them out.
+
+The list says when a step was skipped because its condition didn't apply, like "Step 1 skipped: not connected": nothing was sent for it. Someone added without a personal line their texts need shows **No personal line: add one to send** right away.
 
 A person stops when they write to you, when they're already invited, when the profile isn't found, when the profile has another name, or when you press **Stop**.
 
@@ -98,7 +102,7 @@ A sequence sends in its send hours, your work hours unless you pick others, spre
 
 ### Add people with your API key
 
-Zapier, Make or your own script can add people with a Read & edit key. Create one in **Settings**, **Apps**, tick it under **Add people with your API key** in the sequence, and approve again. Then send one request per person:
+Zapier, Make or your own script can add people with a Read & edit key. In the sequence, under **Who can add people**, press **New key**. It makes a Read & edit key named after the sequence, for a year, and ticks it. Copy the key right away: it shows only once. Save, or approve again if the sequence is on. A key you made in **Settings**, **Apps** shows in the same list. Then send one request per person:
 
 - `POST` to your Machine's `/mcp` address, with the header `Authorization: Bearer` and your key, and `Content-Type: application/json`.
 - The body: `{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "add_to_linkedin_sequence", "arguments": {"sequence": "Partners", "linkedin_url": "https://www.linkedin.com/in/their-profile/", "name": "Their Name", "company": "Their Company", "personal_line": "Your talk on city hives was great."}}}`
@@ -106,7 +110,7 @@ Zapier, Make or your own script can add people with a Read & edit key. Create on
 - Adding someone twice changes nothing, their line neither.
 - A key can add up to 500 people a day. Someone already in it doesn't count. Past that, the answer says when it works again.
 
-`list_linkedin_sequences` gives the names of your sequences, and `needs_personal_line` on one whose texts use it. A connected AI in Ask can use the same two tools.
+`list_linkedin_sequences` gives the names of your sequences, and `needs_personal_line` on one whose texts use it. A connected AI in Ask can use the same two tools. AIs connected with Read & edit, like ChatGPT or Claude, show under **Who can add people** too: ticked, they can add people the same way.
 
 ## Connect it
 

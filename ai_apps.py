@@ -46,7 +46,7 @@ APPS = {
         'description': "Shows the owner's to-dos as The Machine shows them, with its buttons.",
         'parts': (TOKENS, 'apps/app.css', 'apps/todos.css', 'dashboard/shell-kit-html.js', 'dashboard/shell-kit-i18n.js',
                   'dashboard/todos-kit.js', 'apps/bridge.js', 'apps/todos.js'),
-        'tools': ('list_todos', 'get_todo', 'do_todo'),
+        'tools': ('list_todos', 'get_todo', 'do_todo', 'ask_for_changes'),
     },
 }
 
@@ -59,16 +59,22 @@ def invoking(tool):
         return i18n.t('Opening the to-do'), i18n.t('The to-do')
     if tool == 'do_todo':
         return i18n.t('Starting the to-do'), i18n.t('Started the to-do')
+    if tool == 'ask_for_changes':
+        return i18n.t('Asking for changes'), i18n.t('Asked for changes')
     return None
 
 
 # The tools whose results carry the to-do app's extras (Host.result_meta): the ones it draws, and the ones its buttons call
-META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change')
-UNDOABLE = ('do_todo', 'mark_done', 'snooze_todo', 'dismiss_todo')  # a change the card offers Undo on, right after it
-# controls()' choices (machine/cards.py) the card has a tool for. The rest (Ask for changes, Try again, Answer, Undo,
+META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change', 'send_draft')
+SEND_TOOLS = ('send_draft',)  # Send in the card (Host.app_tools)
+SEND_HOSTS = ('chatgpt',)     # hosts whose docs say _meta never reaches the model (ai_access.CARD_PROVEN)
+UNDOABLE = ('do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo')  # a change the card offers Undo on, right after it
+# controls()' choices (machine/cards.py) the card has a tool for: Ask for changes only on a prepared result (other is
+# Answer on a to-do that asks, and How should I do it instead on one that waits). The rest (Try again, Answer, Undo,
 # Unsnooze) are on the to-do in The Machine, which Open in The Machine opens.
-VERBS = {'accept': ('do', 'do_todo'), 'complete': ('done', 'mark_done'), 'snooze': ('snooze', 'snooze_todo'),
-         'reject': ('dismiss', 'dismiss_todo')}
+VERBS = {'accept': ('do', 'do_todo'), 'other': ('change', 'ask_for_changes'), 'complete': ('done', 'mark_done'),
+         'snooze': ('snooze', 'snooze_todo'), 'reject': ('dismiss', 'dismiss_todo')}
+CHANGE_PILLS = 4  # of a draft's change pills (next_actions response_options), as chips on the card
 
 
 READY = (*kinds.SENDS, 'email_demo', 'merge', 'finish', 'handoff', 'calendar', 'doc_write', 'linear')
@@ -110,9 +116,10 @@ def do_label(row):
 
 def buttons(presentation, row, root):
     """A to-do's buttons on its card in the chat, in controls()' order (presentation: what controls(row, root) gives
-    Telegram): Do it, Mark done, Snooze and Not needed call their tools; a draft's Send is Review and send, which opens
+    Telegram): Do it, Ask for changes, Mark done, Snooze and Not needed call their tools; a draft's Send is Review and send, which opens
     the draft in The Machine (kind 'review', with its revision: where an in-chat Send would go, confirmed there by the
-    owner's own press); a link to the dashboard stays a link. Do it only on a to-do that waits (do_todo's own rule)."""
+    owner's own press); a link to the dashboard stays a link. Do it only on a to-do that waits (do_todo's own rule), Ask
+    for changes only on a prepared result (ask_for_changes' own rule)."""
     out, seen = [], set()
     for block in (presentation or {}).get('blocks') or ():
         for b in block.get('buttons') or ():
@@ -129,7 +136,8 @@ def buttons(presentation, row, root):
                             'url': f"{root}#send={row['id']}&revision={revision.group(1)}"})
                 continue
             verb = VERBS.get(choice)
-            if not verb or verb[0] in seen or (verb[0] == 'do' and row.get('status') != 'pending'):
+            if not verb or verb[0] in seen or (verb[0] == 'do' and row.get('status') != 'pending') or \
+                    (verb[0] == 'change' and (row.get('status') != 'prepared' or label != i18n.t('Ask for changes'))):
                 continue
             seen.add(verb[0])
             if verb[0] == 'do' and label == i18n.t('Do it'):  # Telegram's plain Do it: the to-do's own name for it
@@ -216,6 +224,9 @@ class Host:
 
     def __init__(self, kind, address, open_origin=None, extras=None):
         self.kind, self.address, self.open_origin, self.extras = kind, address, open_origin, extras
+        # the tools only the card calls (ai_access.APP_ONLY): Send on a draft, only where the host keeps _meta (its
+        # token) from its model, as ChatGPT's Apps SDK says it does; elsewhere Send opens the draft in The Machine
+        self.app_tools = SEND_TOOLS if kind in SEND_HOSTS else ()
 
     def domain(self):
         if self.kind == 'claude' and self.address:
@@ -256,7 +267,9 @@ class Host:
 
     def tool_meta(self, tool):
         """A tool's _meta in tools/list: the app that draws its result (the standard's ui.resourceUri, and ChatGPT's
-        alias openai/outputTemplate with its status lines)."""
+        alias openai/outputTemplate with its status lines). A tool only the card calls: visibility app, kept from the model."""
+        if tool in self.app_tools:
+            return {'ui': {'visibility': ['app']}, 'openai/widgetAccessible': True, 'openai/visibility': 'private'}
         name = drawn_by(tool)
         if not name:
             return None
@@ -275,3 +288,11 @@ class Host:
             return None
         found = self.extras(connection, tool, result) if self.extras else None
         return {APP_META: {'i18n': catalog(locale_prefs.language()), **(found or {})}}
+
+
+def change_pills(draft):
+    """The short changes the draft offers as chips (its response_options.change_pills, as the dashboard's changePills
+    shows them), at most CHANGE_PILLS: each one's text is the change asked for. draft: ai_app.ai_changeable's, or None."""
+    options = (draft or {}).get('response_options')
+    pills = options.get('change_pills') if isinstance(options, dict) else None
+    return [str(p['text'])[:80] for p in pills or () if isinstance(p, dict) and str(p.get('text') or '').strip()][:CHANGE_PILLS]

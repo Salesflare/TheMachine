@@ -2249,6 +2249,7 @@ def next_steps(config, healthy, started, paths=None, not_restarted=()):
     else:
         lines += [f'  - Dashboard on your tailnet: {" ".join(onboarding.serve_command(config))}',
                   f'    then open {dashboard_link(config)} (custom domain instead: see deploy/Caddyfile)']
+    lines.append('  - Dashboard on this computer, without Tailscale: assistant open')
     if unpaired(config):
         lines.append('  - Use it from Claude, ChatGPT and the phone app: assistant pair (pairs it with your account)')
     user_md = onboarding.user_md_path(paths.workspace)
@@ -2476,6 +2477,8 @@ def main(argv=None):
             say('\nStopped the guided setup; everything done so far is saved. Pick it up with: assistant doctor')
             config = json.loads(paths.config.read_text())
     next_steps(config, healthy, started, paths, not_restarted)
+    if fresh and interactive and healthy:
+        setup_steps.open_dashboard(paths.config, subprocess.call)
     done = (args.no_start and started is None) or (started and healthy)
     if done and not (args.from_main or os.environ.get('ASSISTANT_FROM_MAIN') == '1'):  # main is no signed release
         note_installed()
