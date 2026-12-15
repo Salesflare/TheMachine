@@ -113,6 +113,7 @@
  "A board or a thread": "Un tableau ou un fil",
  "A brief is off, daily (day) or weekly (week)": "Un brief est off, quotidien (day) ou hebdomadaire (week)",
  "A briefing is only for reading.": "Un briefing sert seulement à lire.",
+ "A calmer top of To-dos": "Un haut des tâches plus calme",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "Une modification correspond à {find, replace}, {after, insert}, {append}, ou (dans Google Docs) {format, style} ou {format, link}",
  "A check sorts its projects in a few minutes.": "Une vérification classe ses projets en quelques minutes.",
  "A check starts in a moment.": "Une vérification commence dans un instant.",
@@ -7355,6 +7356,7 @@
  "The contact is gone from Salesforce": "Le contact n’est plus dans Salesforce",
  "The control plane does not take this yet. Try again later.": "Le plan de contrôle n’accepte pas encore ceci. Réessayez plus tard.",
  "The control plane gave no start link. Try again.": "Le plan de contrôle n’a donné aucun lien de démarrage. Réessayez.",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "Les compteurs et la dernière vérification tiennent maintenant sur une ligne. Quand plus de trois extras arrivent ensemble, une rangée les nomme ; touchez-en un pour l’ouvrir.",
  "The current key stops opening the backup. Backups from before today still need it.": "La clé actuelle ne permet plus d’ouvrir la sauvegarde. Les sauvegardes antérieures à aujourd’hui en ont toujours besoin.",
  "The current key stops opening your backup.": "La clé actuelle ne permet plus d’ouvrir votre sauvegarde.",
  "The customer disputes it": "Le client conteste le paiement",
@@ -10397,6 +10399,10 @@
  "{} trip": "voyage {}",
  "{} turned down a request": "{} a refusé une demande",
  "{} unavailable": "{} indisponibles",
+ "{} unsent emails": {
+  "one": "{} e-mail non envoyé",
+  "other": "{} e-mails non envoyés"
+ },
  "{} updates to how you write": {
   "one": "{} ajustement de votre style d’écriture",
   "other": "{} ajustements de votre style d’écriture"

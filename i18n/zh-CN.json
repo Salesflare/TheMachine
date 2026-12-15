@@ -109,6 +109,7 @@
  "A board or a thread": "看板或对话串",
  "A brief is off, daily (day) or weekly (week)": "摘要频率：关闭、每日（day）或每周（week）",
  "A briefing is only for reading.": "简报仅供阅读。",
+ "A calmer top of To-dos": "更清爽的待办顶部",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "更改类型为{find, replace}、{after, insert}、{append}，或（Google Docs）{format, style}或{format, link}",
  "A check sorts its projects in a few minutes.": "检查会在几分钟内整理项目。",
  "A check starts in a moment.": "检查马上开始。",
@@ -7267,6 +7268,7 @@
  "The contact is gone from Salesforce": "Salesforce中已没有这个联系人",
  "The control plane does not take this yet. Try again later.": "控制平面暂不支持此操作，请稍后重试。",
  "The control plane gave no start link. Try again.": "控制平面未提供启动链接，请重试。",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "计数和上次检查现在合为一行。当超过三个附加项同时出现时，一行会列出它们的名称；点按即可打开。",
  "The current key stops opening the backup. Backups from before today still need it.": "当前密钥将无法再打开备份。今天之前的备份仍需要这个密钥。",
  "The current key stops opening your backup.": "当前密钥将无法再打开你的备份。",
  "The customer disputes it": "客户提出争议",
@@ -10156,6 +10158,9 @@
  "{} trip": "{}次旅行",
  "{} turned down a request": "{}拒绝了一个请求",
  "{} unavailable": "{}不可用",
+ "{} unsent emails": {
+  "other": "{}封未发送的邮件"
+ },
  "{} updates to how you write": {
   "other": "{}项写作方式更新"
  },

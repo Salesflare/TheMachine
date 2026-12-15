@@ -113,6 +113,7 @@
  "A board or a thread": "Um quadro ou uma conversa",
  "A brief is off, daily (day) or weekly (week)": "Um briefing é desligado, diário (day) ou semanal (week)",
  "A briefing is only for reading.": "Um briefing é só para ler.",
+ "A calmer top of To-dos": "O topo das tarefas mais calmo",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "Uma alteração é {find, replace}, {after, insert}, {append} ou (Google Docs) {format, style} ou {format, link}",
  "A check sorts its projects in a few minutes.": "Uma verificação organiza os projetos em poucos minutos.",
  "A check starts in a moment.": "Uma verificação começa em instantes.",
@@ -7355,6 +7356,7 @@
  "The contact is gone from Salesforce": "O contato não está mais no Salesforce",
  "The control plane does not take this yet. Try again later.": "O plano de controle ainda não aceita isto. Tente de novo mais tarde.",
  "The control plane gave no start link. Try again.": "O plano de controle não deu um link de início. Tente de novo.",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "Os contadores e a última verificação agora ficam em uma linha. Quando mais de três extras aparecem juntos, uma fileira mostra os nomes; toque em um para abri-lo.",
  "The current key stops opening the backup. Backups from before today still need it.": "A chave atual deixará de abrir o backup. Os backups feitos antes de hoje ainda precisarão dela.",
  "The current key stops opening your backup.": "A chave atual deixará de abrir seu backup.",
  "The customer disputes it": "O cliente contestou o pagamento",
@@ -10397,6 +10399,10 @@
  "{} trip": "viagem {}",
  "{} turned down a request": "{} recusou uma solicitação",
  "{} unavailable": "{} indisponível",
+ "{} unsent emails": {
+  "one": "{} e-mail não enviado",
+  "other": "{} e-mails não enviados"
+ },
  "{} updates to how you write": {
   "one": "{} ajuste no seu jeito de escrever",
   "other": "{} ajustes no seu jeito de escrever"

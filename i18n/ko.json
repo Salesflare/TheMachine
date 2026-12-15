@@ -109,6 +109,7 @@
  "A board or a thread": "보드 또는 스레드",
  "A brief is off, daily (day) or weekly (week)": "브리프는 꺼짐, 매일 (day) 또는 매주 (week)로 설정할 수 있어요",
  "A briefing is only for reading.": "브리핑은 읽기 전용이에요.",
+ "A calmer top of To-dos": "더 차분해진 할 일 상단",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "변경은 {find, replace}, {after, insert}, {append}, 또는 (Google Docs) {format, style}나 {format, link} 형식이에요.",
  "A check sorts its projects in a few minutes.": "확인 작업이 몇 분 안에 프로젝트를 정리해요.",
  "A check starts in a moment.": "확인 작업이 곧 시작돼요.",
@@ -7267,6 +7268,7 @@
  "The contact is gone from Salesforce": "Salesforce에서 연락처가 사라졌어요",
  "The control plane does not take this yet. Try again later.": "제어 플레인에서 아직 지원하지 않아요. 나중에 다시 시도해 주세요.",
  "The control plane gave no start link. Try again.": "제어 플레인에서 시작 링크를 제공하지 않았어요. 다시 시도해 주세요.",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "카운터와 마지막 확인이 이제 한 줄에 표시됩니다. 추가 항목이 세 개를 넘으면 한 줄에 이름이 나열되며, 탭하면 열립니다.",
  "The current key stops opening the backup. Backups from before today still need it.": "현재 키로는 백업을 더 이상 열 수 없어요. 오늘 이전 백업을 열 때는 이 키가 여전히 필요해요.",
  "The current key stops opening your backup.": "현재 키로는 내 백업을 더 이상 열 수 없어요.",
  "The customer disputes it": "고객이 이의를 제기함",
@@ -10156,6 +10158,9 @@
  "{} trip": "{} 여행",
  "{} turned down a request": "{}가 요청을 거절했어요",
  "{} unavailable": "{} 사용 불가",
+ "{} unsent emails": {
+  "other": "보내지 않은 이메일 {}개"
+ },
  "{} updates to how you write": {
   "other": "글쓰기 방식 업데이트 {}개"
  },

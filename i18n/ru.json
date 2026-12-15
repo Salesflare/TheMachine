@@ -121,6 +121,7 @@
  "A board or a thread": "Доска или обсуждение",
  "A brief is off, daily (day) or weekly (week)": "Бриф выключен, ежедневно (day) или еженедельно (week)",
  "A briefing is only for reading.": "Брифинг доступен только для чтения.",
+ "A calmer top of To-dos": "Спокойнее над списком задач",
  "A change is {find, replace}, {after, insert}, {append}, or (Google Docs) {format, style} or {format, link}": "Изменение: {find, replace}, {after, insert}, {append} или (Google Docs) {format, style} или {format, link}",
  "A check sorts its projects in a few minutes.": "Проверка распределяет проекты за несколько минут.",
  "A check starts in a moment.": "Проверка начнётся через мгновение.",
@@ -7531,6 +7532,7 @@
  "The contact is gone from Salesforce": "Контакт удалён из Salesforce",
  "The control plane does not take this yet. Try again later.": "Система управления пока это не поддерживает. Попробуйте позже.",
  "The control plane gave no start link. Try again.": "Система управления не предоставила ссылку для запуска. Попробуйте ещё раз.",
+ "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "Счётчики и последняя проверка теперь в одной строке. Если вместе больше трёх дополнений, их названия собраны в один ряд; нажмите на любое, чтобы открыть.",
  "The current key stops opening the backup. Backups from before today still need it.": "Текущий ключ больше не открывает резервную копию. Для резервных копий, созданных до сегодняшнего дня, он всё ещё нужен.",
  "The current key stops opening your backup.": "Текущий ключ больше не открывает вашу резервную копию.",
  "The customer disputes it": "Клиент оспаривает платёж",
@@ -10879,6 +10881,12 @@
  "{} trip": "{} поездка",
  "{} turned down a request": "{} отклонил(а) запрос",
  "{} unavailable": "Недоступно: {}",
+ "{} unsent emails": {
+  "few": "{} неотправленных письма",
+  "many": "{} неотправленных писем",
+  "one": "{} неотправленное письмо",
+  "other": "{} неотправленного письма"
+ },
  "{} updates to how you write": {
   "few": "{} изменения в вашем стиле письма",
   "many": "{} изменений в вашем стиле письма",
