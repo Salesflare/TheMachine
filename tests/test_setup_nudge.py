@@ -61,7 +61,7 @@ class SetupNudge(unittest.TestCase):
     def test_another_failed_sign_in_takes_the_place_of_more_connections(self):
         self.failed_note('linkedin', why='failed')
         nudge = self.pick()
-        self.assertEqual((nudge['title'], nudge['replaces'], nudge['href']), ('Try LinkedIn again? The sign-in didn’t finish.', 'connect', '#connections=add'))
+        self.assertEqual((nudge['title'], nudge['replaces'], nudge['href']), ('Try LinkedIn again? The sign-in didn’t finish.', 'connect', '#connect=linkedin'))
         # one that failed on this dashboard counts the same; an old note does not
         self.failed_note('linkedin', at=NOW - dt.timedelta(days=20))
         self.assertIsNone(self.pick(current=NOW + dt.timedelta(days=1)))
@@ -119,6 +119,16 @@ class SetupNudge(unittest.TestCase):
         nudge = self.pick()
         self.assertEqual((nudge['id'], nudge['title'], nudge['href'], nudge['replaces']),
                          ('nudge-slack', 'Connect Slack? 4 emails from Slack this month.', '#connect=slack', 'connect'))
+
+    def test_its_link_opens_the_sources_own_form(self):
+        import onboarding
+        for hosted in (True, False):
+            for source in onboarding.sources():  # every source + Add can have, on any Machine
+                self.assertTrue(setup_nudge.link(source, hosted).startswith('#connect='), source)
+        self.assertEqual(setup_nudge.link('gmail', True), '#connect=google')  # its sign-in on a hosted Machine
+        self.assertEqual(setup_nudge.link('gmail', False), '#connect=gmail')
+        self.assertEqual(setup_nudge.link('salesflare', True), '#connect=crm')  # its name in + Add
+        self.assertEqual(setup_nudge.link('not_a_source', True), '#connections=add')
 
     def test_only_in_the_first_two_weeks(self):
         self.failed_note('whatsapp', at=NOW + dt.timedelta(days=8))

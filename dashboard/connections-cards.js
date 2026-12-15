@@ -365,19 +365,7 @@ function hostedPoll(){clearTimeout(signinTimer);const s=connectSignin;if(!s?.hos
   if(HOSTED_GOING.includes(connectSignin.state)&&hostedStalled(connectSignin,now)){const at=connectSignin;connectSignin={...at,state:'stalled'};
    try{throw Object.assign(new Error(`${at.provider}: ${at.phase||at.state}`),{name:'ConnectStalled'})}catch(e){errReport(e,'ConnectStalled')}}
   $('#connect-add').dataset.sig='';renderConnectSignin();if(connectSignin.state==='done'&&s.state!=='done')connectionsSettle(()=>{$('#connect-add').dataset.sig='';if(connectSignin?.state==='done')renderConnectSignin()});hostedPoll()},s.state==='checking'?0:2500)}
-// Back from the provider (cloud: open_dashboard to=connect): that sign-in's form, following how it goes
-// c_: the command its callback queued; f_: why the provider's answer was refused, which the account keeps for this form
 const ON_DASHBOARD=['github','whatsapp','android','codex'];
-function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return;
- history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle();
- const s=SIGNIN_COPY[m[1]];if(s&&!ON_DASHBOARD.includes(m[1]))
-  toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s.title||s.label))}
-async function openConnectLinkNow(){const m=/^#connect=([a-z_]+)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m||!state.manage_url||!Object.keys(SIGNIN_COPY).includes(m[1]))return;
- history.replaceState(null,'',location.pathname+location.search);connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);
- // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source
- const src=/^(\w+_docs)_/.exec(m[1])?.[1],docs=src&&connectList?.sources.find(v=>v.hosted_signin===src);
- const x=m[1]==='codex'?connectList?.codex&&codexSource():docs?{...docs,hosted_signin:m[1]}:connectList?.sources.find(v=>v.hosted_signin===m[1]);if(!x||!connectList.manage_url)return;const command=m[2]&&m[2]!=='stopped'?m[2]:'';
- connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(m[1])?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'))}
 function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paired=connectList?.paired;
  const back=html`<button type="button" data-connect-back>Back</button>`;let body;
  const base=SIGNIN_COPY[s.provider]||{},copy=!s.hosted&&base.selfAbout?{...base,about:base.selfAbout}:base;
