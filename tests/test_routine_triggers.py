@@ -8,6 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import machine.main as machine_main
@@ -432,19 +433,35 @@ class Runs(unittest.TestCase):
         got = self.app.routine_skill_when('If a new lead emails me', {'name': 'Leads'}, timeutil.clock().date())
         self.assertEqual((got['trigger']['when'], got['instructions']), ('a new lead emails me', 'Follow the skill Leads'))
 
-    def test_a_skill_that_is_off_never_runs_and_says_so(self):
-        off = self.skill('Off one', 'off')
+    def test_a_skill_that_is_off_can_be_tested_and_goes_on_with_add(self):
+        sid, seen = self.skill(status='off'), self.mail('Bug: export fails', ago=60 * 24 * 2)
+        rid = self.app.action('routine_try', {'skill': sid, 'words': 'a customer reports a bug'}, owner_dashboard=True)['made']
+        self.step()
+        self.app.action('routine_try', {'id': rid, 'on': seen}, owner_dashboard=True)
+        self.step()
+        self.assertIn('Check for a duplicate first', next(x['message'] for x in self.sent if x['action'] == 'start'))
+        self.assertFalse(self.app.routines_view()['trying'][0]['skill']['on'])
+        turned = []
+        self.app.skills = SimpleNamespace(workspace=None, toggle=lambda i, on: turned.append((i, on)))
         with self.assertRaisesRegex(ValueError, 'Turn the skill on first'):
-            self.app.action('routine_try', {'skill': off, 'words': 'a customer reports a bug'}, owner_dashboard=True)
+            self.app.action('routine_accept', {'id': rid}, owner_dashboard=True)
+        self.assertEqual(turned, [])
+        self.app.action('routine_accept', {'id': rid, 'skill_on': True}, owner_dashboard=True)
+        self.assertEqual((turned, [r['state'] for r in self.app.routines_view()['routines']]), ([(sid, True)], ['on']))
+
+    def test_a_routine_never_runs_without_its_skill_and_says_so(self):
         sid = self.skill()
         rid = self.app.action('routine_try', {'skill': sid, 'words': 'every Monday at 9, only my open ones'}, owner_dashboard=True)['made']
+        self.app.action('routine_accept', {'id': rid}, owner_dashboard=True)
         with self.store.connect() as db:
-            self.assertEqual((rt.get(db, rid, ('trying',))['at'], rt.get(db, rid, ('trying',))['trigger']), ('09:00', None))
+            self.assertEqual((rt.get(db, rid)['at'], rt.get(db, rid)['trigger']), ('09:00', None))
             db.execute("UPDATE skills SET status='off' WHERE id=?", (sid,))
         self.step()
-        card = self.app.routines_view()['trying'][0]
-        self.assertEqual((self.sent, card['test']['state'], card['skill']['on']), ([], 'failed', False))
-        self.assertIn('off or gone', card['test']['why'])
+        card = self.app.routines_view()['routines'][0]
+        self.assertEqual(([x for x in self.sent if x['action'] == 'start'], card['runs'][0]['state'], card['skill']['on']), ([], 'failed', False))
+        self.assertIn('off or gone', card['runs'][0]['why'])
+        with self.assertRaisesRegex(ValueError, 'That skill is gone'):
+            self.app.action('routine_try', {'skill': 'none', 'words': 'a customer reports a bug'}, owner_dashboard=True)
 
 
 if __name__ == '__main__':

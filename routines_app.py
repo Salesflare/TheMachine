@@ -201,10 +201,10 @@ class RoutinesApp:
         return got and {**got, 'at': at}
 
     def routine_skill(self, db, skill_id):
-        """The owner's skill a routine follows (Run when), which has to be on."""
-        found = next((k for k in self.routine_skills_on(db) if k['id'] == skill_id), None)
+        """The owner's skill a routine follows (Run when). One that is off can be tested too: only Add needs it on."""
+        found = next((k for k in self.routine_skills_on(db, skill_id) if k['id'] == skill_id), None)
         if not found:
-            raise OwnerError('Turn the skill on first')
+            raise OwnerError('That skill is gone')
         return found
 
     def routine_skill_when(self, words, skill, today):
@@ -306,9 +306,17 @@ class RoutinesApp:
         return self.routines_view()
 
     def routine_accept_action(self, name, args, owner_dashboard):
-        """Add a suggested routine (from an OpenClaw job or a pattern). No thanks is routine_state stop."""
+        """Add a suggested routine (from an OpenClaw job or a pattern). No thanks is routine_state stop. skill_on: the skill
+        it follows is off, and the owner pressed Turn it on and add."""
         if not owner_dashboard:
             raise ValueError('Routines are made by the owner, on the dashboard')
+        with self.store.connect() as db:
+            tied = routines.get(db, args.get('id'), ('suggested', 'trying'))['skill']
+            needs = tied and tied not in [k['id'] for k in self.routine_skills_on(db)] and self.routine_skill(db, tied)
+        if needs and args.get('skill_on') is not True:
+            raise OwnerError('Turn the skill on first')
+        if needs:
+            self.skills.toggle(tied, True)
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
@@ -523,13 +531,14 @@ class RoutinesApp:
             f'Write name, instructions and the result in {i18n.written_in()}.',
         ])
 
-    def routine_skills_on(self, db):
-        """The owner's skills that are on (name, slug, description, body), each with its SKILL.md: instructions only."""
+    def routine_skills_on(self, db, also=None):
+        """The owner's skills that are on (name, slug, description, body), each with its SKILL.md: instructions only.
+        also: the id of one that may be off, for a test of the routine that follows it."""
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills'").fetchone():
             return []
         root = Path(getattr(getattr(self, 'skills', None), 'workspace', None) or self.config.get('openclaw_workspace') or WORKSPACE) / 'skills' / skills.FOLDER
         return [{**dict(r), 'path': str(root / r['slug'] / 'SKILL.md')}
-                for r in db.execute("SELECT id,name,slug,description,body FROM skills WHERE status='on' ORDER BY name")]
+                for r in db.execute("SELECT id,name,slug,description,body FROM skills WHERE status='on' OR (status='off' AND id=?) ORDER BY name", (also,))]
 
     def routine_skill_lines(self, run):
         """The owner's skills for a routine's run, picked as Do it picks them (machine/app/follow_ups.py
@@ -537,7 +546,7 @@ class RoutinesApp:
         a short index to judge by what they are for. Skills are instructions only (skills.py: no scripts), and a routine
         still only reads: its session's tools never act (openclaw-plugin/review-recovery.ts). '' for none."""
         with self.store.connect() as db:
-            on = self.routine_skills_on(db)
+            on = self.routine_skills_on(db, run.get('routine_skill') if routines.is_test(run) else None)
         if not on:
             return ''
         words = self.routine_words(run)
@@ -868,7 +877,7 @@ class RoutinesApp:
                 return
             if run['routine_skill']:
                 with self.store.connect() as db:
-                    if run['routine_skill'] not in [k['id'] for k in self.routine_skills_on(db)]:
+                    if run['routine_skill'] not in [k['id'] for k in self.routine_skills_on(db, run['routine_skill'] if routines.is_test(run) else None)]:
                         routines.finish(db, run['id'], 'failed', stamp, error='skill_off')
                         return
             # a template's own run (routine_template_run) while its words are the template's: plain code, or a turn only
@@ -1053,7 +1062,7 @@ class RoutinesApp:
             short = reach and (i18n.t('Checked the last {} messages, back to {}', reach[0], back) if reach[0] else i18n.t('Checked back to {}', back))
             if not fired:
                 why = f"{i18n.t('Nothing would have started it')}. {short}" if short else \
-                    i18n.t('Nothing in the last {} days would have started it', routine_triggers.DRY_DAYS)
+                    i18n.t('Nothing in the last {} days would have started it.', routine_triggers.DRY_DAYS)
                 routines.report(db, run_id, nothing=True, why=why, stamp=stamp)
                 return
             lines = [short + '.', i18n.t('Would have run {} times:', len(fired))] if short else \
