@@ -1,0 +1,86 @@
+"""install.ps1's own steps inside WSL: a rerun stays on signed releases, and its Node check is the installer's."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import installer
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = (ROOT / 'install.ps1').read_text(encoding='utf-8')
+APP = '.openclaw/workspace/tools/personal-assistant'
+# Stands in for scripts/release.py (tests/test_release.py covers the real one)
+RELEASE = ("import os, sys\nfrom pathlib import Path\nPath(os.environ['HOME'], 'asked').write_text(' '.join(sys.argv[1:]))\n"
+           "sys.exit(os.environ.get('REFUSE'))\n")
+
+
+def git(*args, cwd):
+    return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *args], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+@unittest.skipIf(os.name == 'nt', 'these steps run in Linux, inside WSL')
+class GettingTheMachine(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home, self.origin = Path(tmp.name, 'home'), Path(tmp.name, 'origin')
+        self.home.mkdir()
+        self.bin = Path(tmp.name, 'bin')  # python3 as this test runs it: a version manager's shim wants the real HOME
+        self.bin.mkdir()
+        (self.bin / 'python3').symlink_to(sys.executable)
+        (self.origin / 'scripts').mkdir(parents=True)
+        git('init', '-q', '-b', 'main', cwd=self.origin)
+        (self.origin / 'scripts/release.py').write_text(RELEASE)
+        git('add', '.', cwd=self.origin)
+        git('commit', '-q', '-m', 'released', cwd=self.origin)
+
+    def step(self, **env):
+        text = re.search(r'In-Wsl \$user @"\n(.*?)\n"@', SCRIPT, re.S).group(1)
+        text = text.replace('$repo', str(self.origin)).replace('$app', '~/' + APP)
+        return subprocess.run(['bash', '-c', text], capture_output=True, text=True,
+                              env={'PATH': f"{self.bin}:{os.environ['PATH']}", 'HOME': str(self.home), **env})
+
+    def installed(self, config):
+        """The folder as an earlier run left it, with unreleased work on main since."""
+        self.assertEqual(self.step().returncode, 0)
+        if config:
+            (self.home / '.local/share/personal-assistant').mkdir(parents=True)
+            (self.home / '.local/share/personal-assistant/config.json').write_text('{}')
+        git('commit', '-q', '--allow-empty', '-m', 'unreleased', cwd=self.origin)
+        return git('rev-parse', 'HEAD', cwd=self.home / APP)
+
+    def test_a_rerun_updates_to_a_signed_release_never_to_main(self):
+        before = self.installed(config=True)
+        self.assertEqual(self.step().returncode, 0)
+        self.assertEqual((self.home / 'asked').read_text(), 'update')
+        self.assertEqual(git('rev-parse', 'HEAD', cwd=self.home / APP), before)
+
+    def test_a_refused_update_stops_and_says_what_to_do(self):
+        self.installed(config=True)
+        done = self.step(REFUSE='Unsigned update refused')
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('run this command again', done.stdout)
+
+    def test_a_first_install_that_stopped_halfway_is_left_for_the_installer_to_move(self):
+        before = self.installed(config=False)
+        self.assertEqual(self.step().returncode, 0)
+        self.assertFalse((self.home / 'asked').exists())
+        self.assertEqual(git('rev-parse', 'HEAD', cwd=self.home / APP), before)
+
+
+class NodeCheck(unittest.TestCase):
+    def test_node_is_updated_unless_openclaw_installs_with_it(self):
+        code = re.search(r"node -e '(.*?)'", SCRIPT).group(1)
+        for text in ('22.13.0', '24.16.0', '24.22.0', '24.22.1', '24.23.0', '26.1.0', '26.12.0', '26.12.1', '26.13.0', '27.0.0'):
+            with self.subTest(version=text):
+                done = subprocess.run(['node', '-e', code.replace('process.versions.node', repr(text))], capture_output=True)
+                fits = installer.supported_node(installer.version_tuple(text), installer.OPENCLAW_NODE_FLOORS)
+                self.assertEqual(done.returncode == 0, fits)
+
+
+if __name__ == '__main__':
+    unittest.main()
