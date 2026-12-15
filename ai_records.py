@@ -17,13 +17,15 @@ import datetime as dt
 import json
 
 import ai_learnings
+import crm_fields
 import doc_links
 import graph
 import history_untie
 import knowledge
 import person_summary
+import project_about
 from machine import todo_states
-from machine.store import action_outcomes, decision_rows
+from machine.store import action_outcomes, decision_rows, graph_promises
 from machine.store import facts as fact_store
 from machine.store import promises as promise_store
 from timeutil import now
@@ -32,6 +34,9 @@ SETTLED_DAYS = 30  # how far back settled promises go
 PERSON_SETTLED = 5  # of those, on one record
 FACTS = 20  # of one record, the newest
 SHOWN = 5  # messages named behind one thing
+PEOPLE = 12  # of an organization or project, the closest
+PROJECTS = 12  # of a person or organization, the open ones first
+MEMBERS = 50  # of an organization, whose messages count as its own
 CLOSED = ('kept', 'dropped', 'answered')
 OUTCOME = {'kept': 'kept', 'answered': 'kept', 'dropped': 'dropped'}  # as close_promise names them
 HISTORY = 'history:'  # facts.source and decision_id of a note from the owner's own messages (facts.history_fact)
@@ -208,9 +213,11 @@ def record(db, rules, node_id, accounts, person=True):
     return lines, [{**ai_learnings.item(f, rules.text), 'said_at': f.get('confirmed_at') or f['created_at']} for f in facts[:FACTS]], len(facts)
 
 
-def _summary(db, rules, node_id, facts):
+def _summary(db, rules, node_id, facts, kinds=person_summary.KINDS):
     out = []
     for line, sources in person_summary.area_lines(db, node_id, rules.area):
+        if line.get('kind') not in kinds:
+            continue
         of = lambda kind: [s['id'] for s in sources if s['type'] == kind]  # noqa: B023, E731 (used in this turn only)
         own = bool(sources) and all(s['type'] == 'owner' for s in sources)
         events, promises = of('event'), of('promise')
@@ -224,3 +231,174 @@ def _summary(db, rules, node_id, facts):
         out.append({'text': rules.text(line['text'], None if own else 'ai' if ai else 'messages', 300),
                     'by': 'owner' if own else 'a connected AI' if ai else 'The Machine', **({'from': shown} if shown else {})})
     return out
+
+
+def came_from(db, rules, todos):
+    """{to-do id: who its first message is from, on which channel and when}, so a list says where each came from. Left out
+    when it came from no message, or one held back from this connection (as get_todo's sources)."""
+    events = {t['id']: _ids(t['event_ids']) for t in todos}
+    rows = {r['id']: r for r in _messages(db, {i for ids in events.values() for i in ids})}
+    out = {}
+    for todo, ids in events.items():
+        row = next((rows[i] for i in ids if i in rows and rows[i]['kind'] in rules.channels), None)
+        if not row or rules.hidden(row, by_account=False):
+            continue
+        meta = json.loads(row['metadata'] or '{}')
+        sent = 'SENT' in (meta.get('labels') or ()) or meta.get('from_me')  # the owner's own: who it went to
+        who = (meta.get('chat_name') or ', '.join(graph.mail_senders.to_people(meta))) if sent else meta.get('sender_display') or meta.get('from')
+        out[todo] = {'who': rules.text(who, rules.channels[row['kind']], 200),
+                     'channel': rules.channels[row['kind']], 'at': row['occurred_at']}
+    return out
+
+
+def made(db, node_id):
+    """What the owner or an AI gave a record added by hand, for the Undo of adding it: refused once anything was added to it."""
+    return {table: [list(r) for r in db.execute(sql, (node_id,))] for table, sql in (
+        ('manual_nodes', 'SELECT name FROM manual_nodes WHERE identifier=?'), ('graph_names', 'SELECT name FROM graph_names WHERE node_id=?'),
+        ('person_orgs', 'SELECT org FROM person_orgs WHERE identifier=?'), ('person_edits', 'SELECT fields FROM person_edits WHERE identifier=?'),
+        ('org_edits', "SELECT fields FROM org_edits WHERE 'org:'||domain=?1 OR domain=?1"), ('crm_values', 'SELECT field_id,value FROM crm_values WHERE node_id=?'), ('crm_tags', 'SELECT tag FROM crm_tags WHERE node_id=?'),
+        ('facts', 'SELECT fact_id FROM fact_about WHERE removed_at IS NULL AND node_id=?'),
+        ('members', "SELECT a FROM graph_links WHERE kind='member' AND b=?"))}
+
+
+def within(db, view, ok):
+    """(the people whose messages a record is about, the messages themselves, the promises on them that are someone
+    else's). The Graph links a message to people and projects, never to an organization: an organization's are those of
+    its people, the ones this connection may see (ok)."""
+    people = [view['id']]
+    if view['kind'] == 'org':
+        people = [v['id'] for v in _members(db, "SELECT n.* FROM graph_links l JOIN graph_nodes n ON n.id=l.a WHERE l.b=? AND l.kind='member' "
+                                                'ORDER BY n.strength DESC,n.id LIMIT ?', (view['id'], MEMBERS), ok)]
+    mine, theirs = {}, {}
+    for person in people:
+        mine[person] = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=?', (person,))}
+        theirs[person] = set(graph_promises.of_others(db, person))
+    on = dict(db.execute('SELECT id,event_id FROM promises WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(set().union(*theirs.values()))),)))
+    elses = {i for i, event in on.items() if not any(event in mine[p] and i not in theirs[p] for p in people)}
+    return people, sorted(set().union(*mine.values())), elses
+
+
+def latest(db, view, events):
+    """The newest messages with a record, as its page has them: none for a record kept private, and for an organization
+    only those of the people this connection may see (events, from within)."""
+    if _private(db) & set(person_summary.identifiers(db, view['id'])):
+        return []
+    found = graph.recent_messages(db, view['id'], 100)
+    return [i for i in found if i in set(events)] if view['kind'] == 'org' else found
+
+
+def _members(db, sql, args, ok):
+    """The people of an organization or project this connection may see, less those kept private."""
+    private = _private(db)
+    return [v for v in (graph.node_view(r) for r in db.execute(sql, args)) if v['kind'] == 'person' and ok(v) and not private & set(person_summary.identifiers(db, v['id']))]
+
+
+def about(db, rules, view, accounts, ok):
+    """Who or what a record is, as its Graph page has it: a person's title and where they work; an organization's people,
+    with what each does, and its projects; a project's people, where it stands and its description; the owner's own
+    notes, fields and tags. Nothing for a record kept private, or an Only you project."""
+    if _private(db) & set(person_summary.identifiers(db, view['id'])):
+        return {}
+    kind, out, row = view['kind'], {}, db.execute('SELECT * FROM graph_nodes WHERE id=?', (view['id'],)).fetchone()
+    for field in ('title', 'location', 'industry', 'size') if kind != 'project' else ():
+        out[field] = _detail(rules, view, field)
+    info = json.loads(row['info'] or '{}')
+    out['notes'] = info.get('notes') or (view.get('profile') or {}).get('notes')
+    out['fields'] = {f['name']: f['value'] for f in crm_fields.values_for(db, row)}  # an empty one too: update_record fills it by this name
+    if kind == 'person':
+        out['org_name'] = org_name(db, view)
+        out['projects'] = _projects(db, [{'id': r[0]} for r in db.execute(
+            "SELECT b FROM graph_links WHERE a=? AND kind='project' UNION SELECT 'project:'||project_id FROM project_people WHERE node_id=?", (view['id'],) * 2)], ok)
+    elif kind == 'org':
+        people = _members(db, "SELECT n.* FROM graph_links l JOIN graph_nodes n ON n.id=l.a WHERE l.b=? AND l.kind='member' ORDER BY n.strength DESC,n.id LIMIT ?",
+                          (view['id'], MEMBERS), ok)
+        out['people'] = [_person(db, rules, v, accounts) for v in people[:PEOPLE]]
+        if len(people) > PEOPLE:
+            out['people_more'] = f'The {PEOPLE} closest. search_graph with the name has more.'
+        out['projects'] = _projects(db, graph.org_projects(db, view['id']), ok)
+    else:
+        card = graph.project_card(db, view['id'])
+        out.update(_project(db, view['id']), value=card['value'], close_date=card['close_date'], notes=card['notes'])
+        if card['org_node'] and card['org_node']['id'] not in _private(db):
+            out.update(org=card['org_node']['id'], org_name=card['org_node']['name'])
+        out['people'] = [_person(db, rules, v, accounts) for v in _members(
+            db, 'SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,id',
+            (json.dumps([p['id'] for p in card['people']]),), ok)[:PEOPLE]]
+        out['about'] = _description(db, rules, int(view['id'].split(':', 1)[1]), accounts)
+    return {k: v for k, v in out.items() if v not in (None, '', [], {})}
+
+
+def org_name(db, view):
+    """Where someone works, by name: their record has the organization's id."""
+    if view['kind'] != 'person' or view.get('org') in _private(db):
+        return None
+    row = db.execute("SELECT name FROM graph_nodes WHERE id=? AND kind='org'", (view.get('org'),)).fetchone()
+    said = None if row else db.execute("SELECT json_extract(info,'$.org_name') name FROM graph_nodes WHERE id=?", (view['id'],)).fetchone()  # just named: its own record comes with the next build
+    return (row or said)['name']
+
+
+def brief(db, view):
+    """What a search result says beside the record itself: where someone works, or a project's board and stage."""
+    if view['id'] in _private(db):
+        return {}
+    return {k: v for k, v in (_project(db, view['id']) if view['kind'] == 'project' else {'org_name': org_name(db, view)}).items() if v}
+
+
+def _detail(rules, view, field):
+    """A detail of a profile: the owner's own as it is, one looked up or imported marked."""
+    value = (view.get('profile') or {}).get(field)
+    return value if not value or field in (view.get('edited') or ()) else rules.text(str(value), 'web', 200)
+
+
+def _person(db, rules, view, accounts):
+    """One of an organization's or project's people: their role and title, and the line of their summary that says who they are."""
+    facts = {f['id'] for f in _facts(db, rules, view['id'], accounts)}
+    who = [line['text'] for line in _summary(db, rules, view['id'], facts, ('who',))]
+    item = {'id': view['id'], 'name': view['name'], 'role': view.get('role'), 'title': _detail(rules, view, 'title'), 'who': who[0] if who else None,
+            'last_at': view['last_at']}
+    return {k: v for k, v in item.items() if v}
+
+
+def _project(db, node_id):
+    row = db.execute('SELECT p.stage,p.outcome,p.closed_at,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
+                     (int(node_id.split(':', 1)[1]),)).fetchone()
+    if not row:
+        return {}
+    return {'board': row['board'], 'stage': row['stage'] if row['board'] else None, 'outcome': row['outcome'], **({'archived': True} if row['closed_at'] else {})}
+
+
+def _projects(db, found, ok):
+    """Projects by their id, each with its board and stage, as this connection may see them: Work, and none Only you."""
+    private, out = _private(db), []
+    for p in found:
+        row = db.execute("SELECT * FROM graph_nodes WHERE id=? AND kind='project'", (p['id'],)).fetchone()
+        if row and p['id'] not in private and ok(graph.node_view(row)):
+            out.append({'id': p['id'], 'name': row['name'], **{k: v for k, v in _project(db, p['id']).items() if v}})
+    return sorted(out, key=lambda p: bool(p.get('archived') or p.get('outcome')))[:PROJECTS]
+
+
+def _description(db, rules, pid, accounts):
+    """A project's description: the owner's own as it is; The Machine's with Messages on, when this connection may read
+    everything it was written from (project_about.SOURCE)."""
+    said = project_about.view(db, pid)
+    if not said or said['by'] == 'owner':
+        return said and said['text']
+    row = db.execute('SELECT about_sources,stage_event_id,next_step_event_id FROM projects WHERE id=?', (pid,)).fetchone()
+    events, facts = set(), None
+    for source in json.loads(row['about_sources'] or '[]'):
+        kind, n = str(source)[:1], str(source)[1:].lstrip(':')
+        if kind == 'E':
+            events.add(int(n))
+        elif kind == 'P':
+            events |= {r[0] for r in db.execute('SELECT event_id FROM promises WHERE id=?', (n,))} or {0}
+        elif kind == 'T':
+            events |= {i for r in db.execute('SELECT event_ids FROM suggestions WHERE id=?', (n,)) for i in _ids(r[0])} or {0}
+        elif kind == 'F':
+            facts = {f['id'] for f in _facts(db, rules, f'project:{pid}', accounts)} if facts is None else facts
+            if int(n) not in facts:
+                return None
+        elif kind in 'MN':
+            events |= {i for i in (row['stage_event_id' if kind == 'M' else 'next_step_event_id'],) if i}
+    if not rules.messages or (events and not _evidence(db, rules, events)):
+        return None
+    return rules.text(said['text'], 'messages', 600)

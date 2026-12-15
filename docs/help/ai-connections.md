@@ -21,7 +21,7 @@ Ask who still owes you something, what you promised, or what got settled lately.
 
 With **Messages** on they also see what your Machine wrote from your messages, like how a promise was settled. A connection for only Work or Personal sees only that part, and what rests on a message you kept private stays out.
 
-With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
+With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, add a person or company, fix details, fields and tags, or add a line to a person's summary.
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 

@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ai-add-people', 'date': '2026-12-15', 'weight': 1, 'title': 'Add people from your AI',
+     'text': 'Met someone? Tell Claude or ChatGPT, and an AI with Read & edit adds them to your Graph with their company and details. You can undo it in Activity.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
      'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
      'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},

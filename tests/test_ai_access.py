@@ -33,7 +33,7 @@ TOKEN = 'test-token'
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['get_started', 'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
           'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
-          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
+          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST

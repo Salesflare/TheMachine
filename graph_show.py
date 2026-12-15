@@ -164,6 +164,13 @@ def drop_people(db, ids):
     db.execute("DELETE FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (ids,))
 
 
+def drop_records(db, ids):
+    """As drop_people, an organization added by hand too, off the people said to work there."""
+    ids = list(ids)
+    drop_people(db, ids)
+    db.execute("DELETE FROM graph_nodes WHERE kind='org' AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))
+
+
 def show_relation(db, a, b):
     """A relation the owner took off (graph.relate with no relation), off both their pages."""
     for node in (str(a), str(b)):
