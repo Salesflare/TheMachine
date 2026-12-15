@@ -44,8 +44,9 @@ BROWSER_LEASE = WORKSPACE / 'data/browser-lease/lease.json'
 PROXY_KEY_NAME = 'tailnet-proxy-key'
 LOCAL_SESSIONS_NAME = 'local-sessions.json'  # the browsers signed in here (machine/web/local_sign_in.py)
 AI_PASSKEYS_NAME = 'ai-passkeys.json'  # the passkeys for the address for AIs (machine/web/passkey.py)
+AI_CERTIFICATES_NAME = 'ai-certificates.json'  # which certificates this Machine asked for its address for AIs (ai_reach.asked_for)
 ADD_PASSKEY_NAME = 'add-passkey.html'  # the page `assistant passkey` opens; holds a secret for ten minutes
-STAYS_HERE = (PROXY_KEY_NAME, LOCAL_SESSIONS_NAME, AI_PASSKEYS_NAME, ADD_PASSKEY_NAME)  # in no export, and no import brings them
+STAYS_HERE = (PROXY_KEY_NAME, LOCAL_SESSIONS_NAME, AI_PASSKEYS_NAME, AI_CERTIFICATES_NAME, ADD_PASSKEY_NAME)  # in no export, and no import brings them
 
 
 def proxy_key_path(config):
