@@ -5,7 +5,6 @@ address itself, a login header counts only from that account, root, or this serv
 anyway). Anything that can't be told keeps counting as before: macOS (no /proc), no readable Serve status or daemon, an
 address Serve doesn't hold (your own proxy that sends the same header, docs/operations.md) and hosted Machines."""
 import os
-import pwd
 import socket
 import struct
 import sys
@@ -87,6 +86,10 @@ def may_send_login(config, host, uid):
 
 def others_here():
     """Whether someone else can sign in on this computer: another person's account, with a shell and a home."""
+    try:
+        import pwd
+    except ImportError:  # Windows
+        return False
     first = 501 if sys.platform == 'darwin' else 1000
     return any(first <= who.pw_uid < 60000 and who.pw_uid != os.getuid() and os.path.isdir(who.pw_dir)
                and os.path.basename(who.pw_shell) not in ('', 'nologin', 'false') for who in pwd.getpwall())

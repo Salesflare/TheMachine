@@ -18,6 +18,7 @@ SERVE = {'Web': {HOST: {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:8787'}}}}}
 CONFIG = {'dashboard_host': HOST, 'port': 8787}
 
 
+@unittest.skipIf(os.name == 'nt', 'accounts as on Linux and macOS')
 class Rule(unittest.TestCase):
     def counts(self, uid, config=CONFIG, host=HOST, found=SERVE, daemon=0):
         local_caller._SERVE.clear()
@@ -47,11 +48,12 @@ class Rule(unittest.TestCase):
         self.assertTrue(self.counts(OTHER, config={**CONFIG, 'manage_url': 'https://app.themachine.computer/'}))
 
 
+@unittest.skipIf(os.name == 'nt', 'accounts as on Linux and macOS')
 class Doctor(unittest.TestCase):
     def lines(self, others=True, platform='linux', found=SERVE, daemon=0, **config):
         people = [types.SimpleNamespace(pw_uid=uid, pw_dir='/', pw_shell=shell) for uid, shell in
                   [(os.getuid(), '/bin/sh'), (0, '/bin/sh'), (33, '/bin/sh'), (2000, '/usr/sbin/nologin')] + [(2001, '/bin/zsh')] * others]
-        with mock.patch.object(local_caller.pwd, 'getpwall', return_value=people), mock.patch.object(local_caller.sys, 'platform', platform), \
+        with mock.patch('pwd.getpwall', return_value=people), mock.patch.object(local_caller.sys, 'platform', platform), \
              mock.patch.object(local_caller, 'daemon_uid', return_value=daemon):
             return list(local_caller.doctor({**CONFIG, **config}, found))
 
@@ -102,6 +104,7 @@ class Lookup(unittest.TestCase):
                 self.assertIsNone(local_caller.uid_of(peer, here))
 
 
+@unittest.skipIf(os.name == 'nt', 'accounts as on Linux and macOS')
 class Served(Dashboard):
     def test_the_dashboard_asks_it(self):
         port = self.serve()
