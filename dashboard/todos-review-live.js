@@ -58,13 +58,13 @@ function firstLookInfo(live){const run=(live.runs||[]).find(r=>r.preview||r.wind
 // the total only grows (new mail), so the count never looks like it went back
 if(dig&&(dig.total||!run)){const total=flTotal=Math.max(flTotal,0,+dig.total|0),todos=+dig.todos|0,ahead=run?Math.max(0,flRunDone(run,dig.pace)-(run.done_count||0)):0,read=flRead=Math.min(total,Math.max(flRead,flInt(dig.read))),done=Math.min(total,Math.max(flPeak,read+ahead));flPeak=done;flMark();
  const first=todos===1&&typeof dig.first?.title==='string'&&dig.first.title.trim();
- return{title:t('Taking a first look at your last {} days',dig.days||7),bar:true,done,read,batch:Math.min(flLeft(run),total-read),total,unit:dig.unit,first:!!first&&!(!run&&dig.failing),names:Array.isArray(dig.names)?dig.names.filter(n=>typeof n==='string'&&n.trim()):[],
+ return{title:t('Taking a first look at your last {} days',dig.days||7),bar:true,on:!!run,done,read,batch:Math.min(flLeft(run),total-read),total,unit:dig.unit,first:!!first&&!(!run&&dig.failing),names:Array.isArray(dig.names)?dig.names.filter(n=>typeof n==='string'&&n.trim()):[],
   wait:!run&&dig.failing?(flFailing(dig)?t('The last tries did not finish. Still trying.'):t(FIRST_LOOK_WAIT.retry)):first?t('First one’s in: {}. Still reading…',first):!dig.read&&!run?.done_count?'':todos?t(['Found {} to-do. Reading on.','Found {} to-dos. Reading on.'],todos):flWithEta(t('Nothing for you yet. Reading on.'))}}
 // A batch still ending after the first look stopped digging (first_look_done) is not a new count: its own "9 of 40" after
 // "30 of 132" looked like it went back (2026-11-09); the ending's line says what it read
 if(run&&state.first_look_done&&!(run.started_at>state.first_look_done.at))return null;
 if(run){const total=run.planned||run.claimed_count||0;flMark();return{title:t('Taking a first look at your last {} days',firstLookDays(fl,run)),done:flRunDone(run,2),read:Math.min(total,flInt(run.done_count)),batch:flLeft(run),total}}
-const flPlan=f=>{const raw=flInt(f?.total??f?.waiting),total=flTotal=Math.max(flTotal,raw),read=Math.min(total,flRead),done=Math.min(total,Math.max(flPeak,read)),batch=raw&&!read?flInt(f?.batch):0;return{bar:true,done,read,batch,total,on:false,unit:f?.unit}};
+const flPlan=f=>{const total=flTotal=Math.max(flTotal,flInt(f?.total??f?.waiting)),read=Math.min(total,flRead),done=Math.min(total,Math.max(flPeak,read));return{bar:true,done,read,total,on:false,unit:f?.unit}};
 // not "All clear" before the first read ends; a usage limit says itself below, never "first to-dos in a few minutes"
 if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)}:{title:setupLine(),working:!!aiConnecting(),...flPlan(fl)};
 if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:bar?t('Taking a first look at your last {} days',days):t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,detail:fl.error}}return null}
@@ -78,11 +78,14 @@ const flReadOf=i=>Math.min(flInt(i.done),flInt(i.read??i.done));
 const flWithEta=w=>firstEta()?w+' '+t('First to-dos in about {} min.',firstEta()):w;
 const flWidth=i=>{const pct=i.total?Math.round(100*i.done/i.total):0;return (i.bar?flPct=Math.max(flPct,pct):pct)+'%'};
 const flOn=i=>!!(i.batch&&i.on!==false);
-function flCount(i){const w=FL_COUNT[i.unit==='email'?'email':'message'],n=v=>v.toLocaleString(DL),total=flInt(i.total),read=flReadOf(i),batch=Math.min(flInt(i.batch),total-read);
+function flCount(i){const total=flInt(i.total),read=flReadOf(i);if(!total||i.on===false&&!read)return '';
+ const w=FL_COUNT[i.unit==='email'?'email':'message'],n=v=>v.toLocaleString(DL),batch=Math.min(flInt(i.batch),total-read);
  return read?batch?t(w[2],n(read),n(total),n(batch)):t(w[0],n(read),n(total)):batch&&batch<total?t(w[1],n(batch),n(total)):t(w[3],total===1?1:n(total))}
+const flCountNode=line=>make('span',{class:'fl-count'},line);
 // The bar is where it is by now (i.done: what was read plus the time the batch in hand has taken), its value what was read
-const firstLookBar=i=>i.total||i.bar?[make('span',{class:'fl-bar'+(flOn(i)?' fl-on':''),role:'progressbar','aria-label':'Signals checked',...(i.total?{'aria-valuemin':'0','aria-valuemax':i.total,'aria-valuenow':flReadOf(i)}:{})},
- make('i',{style:{width:flWidth(i)}})),...(i.total?[make('span',{class:'fl-count'},flCount(i))]:[])]:[];
+function firstLookBar(i){if(!i.total&&!i.bar)return [];const line=flCount(i);
+ return [make('span',{class:'fl-bar'+(flOn(i)?' fl-on':''),role:'progressbar','aria-label':'Signals checked',...(i.total?{'aria-valuemin':'0','aria-valuemax':i.total,'aria-valuenow':flReadOf(i)}:{})},
+  make('i',{style:{width:flWidth(i)}})),...(line?[flCountNode(line)]:[])]}
 // Who it reads about (first_dig.names: the owner's own people and organizations, never a word of a message), one more
 // every few seconds up to three, so they show up as it finds them
 // In the order this page first saw them: a name it still gets keeps its place, whatever order a later poll gives, and a
@@ -142,9 +145,10 @@ if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');flPut(emp
 if(i){flPut(el,[make('strong',{},i.title),...firstLookBar(i),flNamesNode(i),i.wait?make('small',i.first?{class:'fl-first'}:{},i.wait):'',flDetail(i)]);el.hidden=false}else el.hidden=true}
 // The bar moves between polls: only the bar, its line and the names found change, a second at a time
 function firstLookTick(){if(document.hidden||!state)return;const i=firstLookInfo(state.review_live||{});if(!i?.total)return;
- for(const box of document.querySelectorAll('#first-look,#suggestions .first-look-empty')){const bar=box.querySelector('.fl-bar'),count=box.querySelector('.fl-count');if(!bar||!count)continue;
-  const said=flCount(i);bar.classList.toggle('fl-on',flOn(i));bar.setAttribute('aria-valuenow',flReadOf(i));bar.setAttribute('aria-valuemax',i.total);bar.firstChild.style.width=flWidth(i);if(count.textContent!==said)count.textContent=said;
-  const names=box.querySelector('.fl-names'),line=flNames(i);if(names&&line&&names.textContent!==line)names.textContent=line;else if(!names&&line)count.after(flNamesNode(i))}}
+ for(const box of document.querySelectorAll('#first-look,#suggestions .first-look-empty')){const bar=box.querySelector('.fl-bar');if(!bar)continue;
+  const said=flCount(i);let count=box.querySelector('.fl-count');bar.classList.toggle('fl-on',flOn(i));bar.setAttribute('aria-valuenow',flReadOf(i));bar.setAttribute('aria-valuemax',i.total);bar.firstChild.style.width=flWidth(i);
+  if(!said)count?.remove();else if(!count)bar.after(count=flCountNode(said));else if(count.textContent!==said)count.textContent=said;
+  const names=box.querySelector('.fl-names'),line=flNames(i);if(names&&line&&names.textContent!==line)names.textContent=line;else if(!names&&line)(said?count:bar).after(flNamesNode(i))}}
 setInterval(firstLookTick,1000);
 function renderReviewLive(){const live=state.review_live||{},rows=reviewLiveRows(live);$('#review-live').replaceChildren(...rows);const none=$('#analyses .no-reviews');if(none)none.hidden=!!rows.length;renderFirstLook(live)}
 let reviewWasLive=false,cardWaiting=false;

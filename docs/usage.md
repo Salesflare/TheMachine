@@ -111,7 +111,7 @@ When a message shows that a to-do scheduled for its first notification is alread
 
 **Reviews off:** the dashboard says so, with the way to turn them on. When to-dos are already there, it says they came from the one-time first look.
 
-**During the first look:** To-dos shows the same progress bar while the AI connects and checks, before the first batch starts, and between batches. The bar starts empty and shows the total once it's known. While your Machine reads, the bar counts over the whole week (`review_live` `first_dig`: read, total, to-dos found, its pace per signal). To-dos shows an estimate for the first results when it can.
+**During the first look:** To-dos shows the same progress bar while the AI connects and checks, before the first batch starts, and between batches. The bar starts empty, and the count appears when reading starts. The count covers the whole week (`review_live` `first_dig`: read, total, to-dos found, its pace per signal). To-dos shows an estimate for the first results when it can.
 
 **After the first look:** for a day, the list says what it read, in counts only (its reviewer sorts each signal into people, meetings, newsletters, notifications or other, `finish_analysis` `read`). With nothing for you, or once the one to-do it found is handled, it offers one or two next steps that fit your setup: connect a service that mails you often (like Slack), connect a calendar, add another inbox, Talk, or a to-do of your own. With to-dos, one line above them says what it read and found.
 

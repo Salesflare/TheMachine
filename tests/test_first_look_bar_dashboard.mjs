@@ -61,13 +61,13 @@ try{
    const now=bar?.getAttribute('aria-valuenow');
    return {hasBox:!!box,hasBar:!!bar,width:parseFloat(fill?.style.width)||0,px:fill?.getBoundingClientRect().width||0,
     on:!!bar?.classList.contains('fl-on'),now:now==null?null:+now,max:bar?.getAttribute('aria-valuemax')||null,
-    count:box?.querySelector('.fl-count')?.textContent||'',title:box?.querySelector('strong')?.textContent||'',
+    count:box?.querySelector('.fl-count')?.textContent??null,title:box?.querySelector('strong')?.textContent||'',
     small:box?.querySelector('div>small')?.textContent||'',plain:!!document.querySelector('#suggestions .poke-line'),
     text:document.querySelector('#suggestions')?.textContent||'',needs:document.querySelector('#needs-you')?.textContent||'',
     pending:typeof firstLookPending==='function'&&firstLookPending(),overflow:document.documentElement.scrollWidth>innerWidth};
   });
   let maxWidth=0,maxNow=0;
-  const assertBar=(s,why,{empty=false,on=false,count='',minWidth=0,maxVal='87'}={})=>{
+  const assertBar=(s,why,{empty=false,on=false,count=null,minWidth=0,maxVal='87'}={})=>{
    assert.ok(s.hasBox&&s.hasBar,why+': missing first-look bar: '+JSON.stringify(s));
    assert.ok(!s.plain&&!/Nosing through|All clear|Pick your AI/.test(s.text+s.needs),why+': dropped to plain line or Pick your AI: '+JSON.stringify(s));
    assert.ok(!s.overflow,why+': horizontal overflow');
@@ -89,34 +89,44 @@ try{
   await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&drawnWhole);
   // 1. Gateway starting, before the total is known: empty bar, no count text, no Pick your AI
   let s=await read();
-  assertBar(s,'gateway-starting-unknown',{empty:true,on:false,count:'',maxVal:null});
+  assertBar(s,'gateway-starting-unknown',{empty:true,maxVal:null});
   assert.ok(s.pending,'polls while Gateway starts');
   // 2. Reviews already on, Gateway starting, 87 emails known
   look={state:'waiting',why:'model',starting:true,waiting:87,total:87,batch:20,days:7,unit:'email'};eta=3;
   await poll();s=await read();
-  assertBar(s,'gateway-starting-known',{empty:true,on:false,count:firstOf(20,87)});
+  assertBar(s,'gateway-starting-known',{empty:true});
   assert.ok(s.small.includes(etaLine(3)),s.small);
   assert.ok(s.pending,'polls while Gateway starts with reviews on');
   // 3. Before the AI's check passed
   look={state:'waiting',why:'model_check',waiting:87,total:87,batch:20,days:7,unit:'email'};eta=2;
   await poll();s=await read();
-  assertBar(s,'before-ai-check',{empty:true,on:false,count:firstOf(20,87)});
+  assertBar(s,'before-ai-check',{empty:true});
+  assert.doesNotMatch(s.text,/Reading/);
   assert.equal(s.px,0,'before reading, empty bar has 0px fill');
   assert.ok(s.small.includes(say('It starts once your AI answers a short test.'))&&s.small.includes(etaLine(2)),s.small);
   await shot('before-ai-check');
   // 4. Waiting for the first run (reviews on, AI check passed, due)
   look={state:'due',quick:true,waiting:20,total:87,batch:20,days:7,unit:'email'};eta=1;
   await poll();s=await read();
-  assertBar(s,'waiting-first-run',{empty:true,on:false,count:firstOf(20,87)});
+  assertBar(s,'waiting-first-run',{empty:true});
+  assert.doesNotMatch(s.text,/Reading/);
   assert.ok(s.small.includes(say('Starting now.'))&&s.small.includes(etaLine(1)),s.small);
   await shot('waiting-first-run');
   // 5. First batch starting, then midway through (via live poll, as the 5 s timer does)
   look=null;
   runs=[{run_id:'q1-'+width+scheme,status:'starting',started_at:iso(0),preview:0,auto:1,window_hours:168,planned:20,done_count:0,claimed_count:20,duration_seconds:0,account_ids:['work'],steps:[]}];
   dig={read:0,total:87,todos:0,goal:3,days:7,pace:2,unit:'email',names:[],first:null};eta=1;
+  // The one-second tick can add the missing count without replacing the bar or redrawing the screen.
+  const keptBar=await page.evaluate(next=>{
+   const box=document.querySelector('#suggestions .first-look-empty'),bar=box.querySelector('.fl-bar');
+   state.review_live=next;firstLookTick();
+   return bar===box.querySelector('.fl-bar')&&bar.nextElementSibling?.classList.contains('fl-count');
+  },live());
+  assert.ok(keptBar,'the tick adds the count beside the same bar');
+  assertBar(await read(),'first-batch-tick',{on:true,count:firstOf(20,87)});
   const livePoll=page.waitForResponse(r=>r.url()===base+'api/reviews/live');
   await page.clock.fastForward(5000);await livePoll;
-  await page.waitForFunction(()=>document.querySelector('#suggestions .fl-bar.fl-on'));
+  await page.locator('#suggestions .first-look-empty').getByText(etaLine(1),{exact:true}).waitFor();
   s=await read();
   assertBar(s,'first-batch-starting',{on:true,count:firstOf(20,87),minWidth:0});
   assert.equal(s.small,etaLine(1));
