@@ -41,7 +41,7 @@ import message_seal
 import portable
 import telegram_store
 import timeutil
-from machine.config import PROXY_KEY_NAME, proxy_key_path
+from machine.config import STAYS_HERE, proxy_key_path
 from machine.model_usage import node_bin
 from machine.export import hold as moved
 from machine.export import home as elsewhere
@@ -295,7 +295,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
     own = {proxy_key_path(config).resolve()} if config.get('database') else set()
     unique = {}
     for kind, path, name in items:
-        if path.resolve() in own or path.name == PROXY_KEY_NAME:
+        if path.resolve() in own or path.name in STAYS_HERE:
             continue
         previous = unique.get(path.resolve())
         if previous is None or kind == 'secret' or name.startswith(('workspace/', 'secrets/workspace/')):
@@ -1359,7 +1359,7 @@ def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspa
     for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
         root = unpacked / folder
         for path in sorted(root.rglob('*')) if root.is_dir() else []:
-            if path.is_file() and path.name != PROXY_KEY_NAME:  # your own Caddy's key stays on its Machine
+            if path.is_file() and path.name not in STAYS_HERE:  # your own Caddy's key and signed-in browsers stay on their Machine
                 target = data / path.relative_to(root)
                 target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 _atomic_copy(path, target, mode)

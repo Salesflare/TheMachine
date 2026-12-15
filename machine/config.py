@@ -42,6 +42,8 @@ BROWSER_LEASE = WORKSPACE / 'data/browser-lease/lease.json'
 # The key your own Caddy proves itself with (machine/web/serving.py proxy_key): this Machine's own, next to its
 # database, never in an export or import (moving.py)
 PROXY_KEY_NAME = 'tailnet-proxy-key'
+LOCAL_SESSIONS_NAME = 'local-sessions.json'  # the browsers signed in here (machine/web/local_sign_in.py)
+STAYS_HERE = (PROXY_KEY_NAME, LOCAL_SESSIONS_NAME)  # in no export, and no import brings them
 
 
 def proxy_key_path(config):

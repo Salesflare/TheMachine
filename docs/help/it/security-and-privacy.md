@@ -18,7 +18,7 @@ translated: 6d80872ee32156bc
 - Gli apprendimenti per il team, a meno che tu non li disattivi: di tanto in tanto vengono condivisi alcuni suggerimenti generali, niente di personale, dopo una verifica. Scopri [Condividere gli apprendimenti](share-learnings.md).
 - Le segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, vengono condivisi il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Scopri [Segnalazioni di errore](error-reports.md).
 - Conteggi di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, come le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; e il tempo necessario per aprire la dashboard, solo i tempi di caricamento, da telefono o computer, app o browser.
-- Porta i tuoi dati con te o cancellali: esporta tutto da **Impostazioni** › **Generale**, oppure elimina la tua Machine e i relativi backup con un solo pulsante. Scopri [Disdici o elimina](cancel-and-delete.md).
+- Porta i tuoi dati con te o cancellali: esporta tutto da **Impostazioni** › **Generale**, oppure elimina la tua Machine e i relativi backup con un solo pulsante. Scopri [Annullare o eliminare](cancel-and-delete.md).
 - I nostri accessi vengono registrati: ogni volta che il nostro team consulta il report della tua Machine ospitata o i suoi log. Chi possiede una Fleet e gli amministratori possono vederli in **Movimenti**. Scopri [Fleet](fleet.md).
 
 ## Backup

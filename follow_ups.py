@@ -508,9 +508,11 @@ def may_send_alone(settings, is_careful, draft, channel, earlier_attempt, repeat
     """Send without asking applies to this draft: chosen for its board or project, not Careful, exactly the channel
     planned, a verified recipient, nothing tried on it before and not a repeat of an earlier follow-up. An email goes
     only to people already in the project's emails (known: participants): Send without asking follows up a
-    conversation, it never reaches someone new. Anything else waits for the owner."""
+    conversation, it never reaches someone new. An Intercom reply with files waits for the owner, who sees them first.
+    Anything else waits too."""
     return bool(settings and settings.get('auto') and not is_careful and draft and draft.get('kind') == channel
                 and not draft.get('to_options') and not earlier_attempt and not repeated
+                and not (channel == 'intercom' and draft.get('attachments'))
                 and (channel != 'email' or within(draft, known or set())))
 
 

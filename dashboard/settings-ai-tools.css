@@ -1,0 +1,2 @@
+/*@lazy*/
+@media(max-width:560px),(pointer:coarse){#ai-tools-fold{display:none}}.ai-line{display:block;margin-top:6px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

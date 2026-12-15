@@ -170,8 +170,9 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace."""
-    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS
+    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
+    with a receipt (an Intercom reply found there without its files): that one arrived."""
+    return (job['status'] == 'uncertain' and kind in MESSAGE_KINDS and not job['message_id']
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
@@ -186,6 +187,8 @@ def send_lock(db, suggestion_id, revision, kind):
                 return f'Sent at {at}. This draft already went out.'
             if job['status'] == 'sending':
                 return 'Sending… This draft is going out now.'
+            if job['status'] == 'uncertain' and job['message_id']:
+                return job['error']  # it arrived, and what is off about it
             if job['status'] == 'uncertain' and not send_retry_ok(job, kind):
                 at = locale_prefs.clock_text((dt.datetime.fromisoformat(job['updated_at']) + SEND_RETRY_AFTER).astimezone(local_tz()))
                 return f'I’m still checking whether the last attempt went out, so I won’t send it twice. If it isn’t there by {at}, you can try again.'
@@ -1899,6 +1902,8 @@ class DecisionsStore:
             if action['kind'] in ('prepare','finish') and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Wait for that outcome before changing the result.')
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
+            if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
+                action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
             if later:
                 if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())

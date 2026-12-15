@@ -43,6 +43,8 @@ Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, 
 
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
+After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
+
 This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
 ## What it learns from you
@@ -76,6 +78,8 @@ If your mail or calendar isn't connected yet, the AI knows, and where you connec
 The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
 
 To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add.
+
+On a computer, open **Claude Code, Codex, VS Code**. For Claude Code or Codex, copy the command, run it in a terminal and sign in in your browser. For VS Code, press **Add in VS Code**, then Install there.
 
 For ChatGPT, press **Add in ChatGPT** or open [The Machine in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4), then press Install plugin. On Business and Enterprise, an admin may have to allow it first.
 

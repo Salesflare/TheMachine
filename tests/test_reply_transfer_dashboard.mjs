@@ -209,9 +209,9 @@ try{
 
   // A channel without a paperclip shows the normal channel restriction and uploads nothing.
   await open(3,text);assert.equal(await clip.count(),0);
-  await paste(text,[image]);assert.equal(await error.innerText(),en('Files go by WhatsApp or email only'));
+  await paste(text,[image]);assert.equal(await error.innerText(),en('Files go by WhatsApp, Intercom or email only'));
   await dropEvent(text,'dragenter');assert.equal(await hint.isHidden(),true);
-  await dropEvent(text,'drop');assert.equal(await error.innerText(),en('Files go by WhatsApp or email only'));
+  await dropEvent(text,'drop');assert.equal(await error.innerText(),en('Files go by WhatsApp, Intercom or email only'));
   assert.equal(uploads.length,before+1);await screenshot('unsupported-channel');await shut();
 
   await page.locator('[data-tab=inbox]').first().evaluate(b=>b.click());

@@ -1,26 +1,26 @@
 ---
 title: Kündigen oder löschen
 area: account
-summary: Kündige jederzeit. Exportiere vorher, wenn du willst. Deine Daten werden {grace_days} Tage später gelöscht, Backups eingeschlossen.
+summary: Jederzeit kündigen. Exportiere deine Daten, wenn du möchtest. Nach {grace_days} Tagen werden sie gelöscht, einschließlich der Backups.
 covers:
 code: moving.py
-site: Cancel subscription, Keep my subscription, Withdraw from contract here, Wipe everything now, Delete my account
+site: Cancel subscription, Keep my subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: e02f2502bf275cde
+translated: 2823b9f525f39b29
 ---
 ## Kündigen
 
-1. Tippe in **Einstellungen** › **Konto** auf **Tarif kündigen** und dann auf **Abo kündigen**.
-2. Bestätige. Das Abo endet mit dem Monat, den du bezahlt hast. Kündigst du in den kostenlosen Tagen, zahlst du nichts.
+1. Wähle unter **Einstellungen** › **Konto** die Option **Tarif kündigen** und dann **Abo kündigen**.
+2. Bestätige die Kündigung. Dein Abo läuft bis zum Ende des Monats, für den du bezahlt hast. Kündigst du während der kostenlosen Tage, zahlst du nichts.
 
-Doch anders entschieden? **Mein Abo behalten** nimmt die Kündigung zurück. In der EU kannst du auch innerhalb von 14 Tagen mit **Vertrag hier widerrufen** widerrufen.
+Du hast es dir anders überlegt? Mit **Abo behalten** machst du die Kündigung rückgängig. In der EU kannst du innerhalb von 14 Tagen auch über **Hier vom Vertrag zurücktreten** widerrufen.
 
 ## Deine Daten nach der Kündigung
 
-Sie bleiben {grace_days} Tage erhalten, damit du sie exportieren kannst, und werden dann gelöscht, Backups eingeschlossen. Wenn du sie auf deinem eigenen Computer weiter nutzen willst, sieh dir [Auf deinen eigenen Computer umziehen](moving.md) an.
+Deine Daten bleiben {grace_days} Tage gespeichert, damit du sie exportieren kannst. Danach werden sie gelöscht, einschließlich der Backups. Bis dahin kannst du dein Abo auf deiner Kontoseite über **Erneut abonnieren** wieder starten. Wenn du deine Machine auf deinem eigenen Computer weiter nutzen möchtest, lies den Artikel [Auf den eigenen Computer umziehen](moving.md).
 
-## Jetzt alles löschen
+## Alles sofort löschen
 
-Tippe in **Einstellungen** › **Konto** auf **Konto löschen**, tippe DELETE oder deine E-Mail-Adresse ein und tippe auf **Jetzt alles löschen**. Das beendet dein Abo, lässt deine Machine ihre Google- und Microsoft-Anmeldungen vergessen und löscht deine Machine, ihre Backups und alle ihre Daten. Das lässt sich nicht rückgängig machen.
+Wähle unter **Einstellungen** › **Konto** die Option **Konto löschen**, gib DELETE oder deine E-Mail-Adresse ein und drücke **Alles jetzt löschen**. Dabei wird dein Abo beendet, deine Machine vergisst ihre Anmeldedaten für Google und Microsoft, und deine Machine samt Backups und allen Daten wird gelöscht. Das lässt sich nicht rückgängig machen.
 
-Ohne gehostete Machine heißt der Button **Mein Konto löschen**. Eine Machine auf deinem eigenen Computer bleibt, wie sie ist.
+Wenn du keine gehostete Machine hast, heißt die Schaltfläche **Mein Konto löschen**. Eine Machine auf deinem eigenen Computer bleibt unverändert.

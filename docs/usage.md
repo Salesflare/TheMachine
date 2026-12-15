@@ -554,6 +554,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant journal-scan` | How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed link, in numbers only (`--limit`). Read-only: rows stored before `journal_scrub` stay as they are ([Retention](operations.md#retention-and-local-copies)) |
 | `assistant export-knowledge` | What The Machine learned, as Markdown, JSONL and CSV files for another AI, in a zip (`--out` picks the folder; `--folder` writes a folder instead; `--messages` adds message text; `--private` adds private and Careful content; `--encrypt` asks for a passphrase). See [Knowledge for another AI](knowledge-export.md) |
 | `assistant import <file>` | Put an export back on a fresh install (asks its export code or passphrase) and list what to connect again; `--force` replaces a setup that already has sources, keeping a copy |
+| `assistant open` | Open your dashboard in this computer's own browser, without Tailscale. `--link` prints the link instead, which works once, for 2 minutes; `--sign-out` signs every browser on this computer out. Not tested on macOS or WSL yet ([On this computer](architecture.md#on-this-computer)) |
 | `assistant pair` | Pair this Machine with your account, as **Set up** under **Get your address** does: opens the page there, shows the code to compare and waits until you confirm ([Pairing](ai-connections.md#pairing)). Already paired, it says so and changes nothing. `--label` names it there; `--json` prints one line per state |
 | `assistant unpair` | Unpair this Machine from your account, as **Unpair this Machine** in Settings, Account does. It asks first (`--yes` skips the question; `--json` prints the result) |
 | `assistant fleet-pair <code>` | Pair this Machine with your account for a [Fleet](fleet.md), with a code from that account; `--label` names it there |
@@ -623,13 +624,16 @@ The owner presses Send in the conversation or on a to-do draft, never `send_now`
 
 Only from a to-do: the owner's Send, never `send_now`.
 
-- The `intercom` action replies in a conversation from the task's own `intercom.conversation` signals (`conversation_id`), at most 10,000 characters of plain text.
+- The `intercom` action replies in a conversation from the task's own `intercom.conversation` signals (`conversation_id`), at most 10,000 characters of plain text, with files in `attachments` like an email's (at most 10, 18 MB together). File types Intercom blocks in every workspace are refused when the draft is saved.
+- A reply stays in the conversation it answers, files too. An email to that customer (To, Cc or Bcc) is refused unless the owner clearly asked for another channel (`by_email`), and they are never among the recipients offered to pick at Send.
 - It goes as the owner's own Intercom admin, with a reply token in a credential file of its own (`reply_credential`, with `reply_admin_id` and `reply_admin_name`).
 - Only the owner's own Sign in with Intercom sets these: on a hosted Machine's setup page, or on a paired self-hosted one's dashboard (Connections, Customers). `onboarding.enable_replies` checks the token's workspace on `GET /me`.
 - A pasted token only reads, and a token shared through a Fleet only reads, even if its app could write.
-- The connector allows one write: `POST /conversations/<id>/reply` with `type: admin`, `message_type: comment`, the owner's own `admin_id` and the body, and no other field. Notes, assigning, closing and tags are refused before any token is read.
+- The connector allows one write: `POST /conversations/<id>/reply` with `type: admin`, `message_type: comment`, the owner's own `admin_id`, the body and, when the draft has files, `attachment_files`: the bytes inline, exactly the approved ones (name, type, size and SHA-256 each checked again), and no other field. `attachment_urls`, notes, assigning, closing and tags are refused before any token is read.
 - `IntercomTransport` checks first, read-only: the reply token is still that admin in that workspace, and the conversation exists. It then sends once.
-- Intercom has no send token, so an unclear outcome is checked by finding exactly one new comment from that admin with that text. It is never resent.
+- Intercom has no send token, so an unclear outcome is checked by finding exactly one new comment from that admin with that text. It is never resent. A later try by the owner first looks for the earlier one. Once the comment is found, its id is kept as the receipt: nothing offers a retry again, also when a later read fails. When it is there without its files, the to-do says so.
+- The text and its files go in one request. When Intercom refuses a file, the to-do says so, nothing goes out, and it doesn't switch to email.
+- A follow-up's Intercom reply with files always waits for the owner, also with Send without asking.
 - The to-do's events say "Sent as <name> in Intercom". A customer's answer brings the to-do back.
 
 ### Doc comment replies

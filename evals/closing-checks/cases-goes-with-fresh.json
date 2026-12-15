@@ -1,0 +1,354 @@
+{
+ "cases": [
+  {
+   "id": "fa1",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Leo Marsh",
+   "what": "refund the deposit once Leo returns the keys",
+   "todos": [
+    {
+     "title": "Waiting on Leo Marsh: Return the keys of the studio",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fa2",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Nadia Petrova",
+   "what": "record a short video review",
+   "todos": [
+    {
+     "title": "Send Nadia the speaker set after her video review",
+     "promise": true
+    },
+    {
+     "title": "Reply to Nadia about the conference",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fa3",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Koen Maes",
+   "what": "de korting verlengen als Koen het proefproject afrondt",
+   "todos": [
+    {
+     "title": "Wachten op Koen Maes: het proefproject afronden",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fa4",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Elif Demir",
+   "what": "upgrade her plan when she has migrated her data",
+   "todos": [
+    {
+     "title": "Waiting on Elif Demir: Migrate her data to the new workspace",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": [
+    {
+     "own": false,
+     "channel": "linkedin",
+     "body": "Started the migration, will finish next week"
+    }
+   ]
+  },
+  {
+   "id": "fa5",
+   "set": "exchange",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Paul Girard",
+   "what": "répondre au questionnaire de satisfaction",
+   "todos": [
+    {
+     "title": "Envoyer un bon cadeau à Paul après son questionnaire",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fs1",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Rita Gomes",
+   "what": "share the slides from Thursday",
+   "todos": [
+    {
+     "title": "Send Rita the deck of Thursday’s talk",
+     "promise": false
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fs2",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Max Vogel",
+   "what": "sich wegen des Termins melden",
+   "todos": [
+    {
+     "title": "Warten auf Max Vogel: Termin bestätigen",
+     "promise": true
+    }
+   ],
+   "want": 0,
+   "since": []
+  },
+  {
+   "id": "fs3",
+   "set": "same",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Yuki Tan",
+   "what": "try the integration and tell what is missing",
+   "todos": [
+    {
+     "title": "Send Yuki the API docs",
+     "promise": false
+    },
+    {
+     "title": "Waiting on Yuki Tan: Try the integration and share feedback",
+     "promise": true
+    }
+   ],
+   "want": 1,
+   "since": []
+  },
+  {
+   "id": "fn1",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Leo Marsh",
+   "what": "send Leo the address for the keys",
+   "todos": [
+    {
+     "title": "Waiting on Leo Marsh: Return the keys of the studio",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn2",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Nadia Petrova",
+   "what": "send Nadia the filming tips she needs for the review",
+   "todos": [
+    {
+     "title": "Waiting on Nadia Petrova: Record a short video review",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": [
+    {
+     "own": false,
+     "channel": "gmail",
+     "body": "I will record it as soon as I have your tips."
+    }
+   ]
+  },
+  {
+   "id": "fn3",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Koen Maes",
+   "what": "de testomgeving klaarzetten",
+   "todos": [
+    {
+     "title": "Wachten op Koen Maes: het proefproject afronden",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": [
+    {
+     "own": false,
+     "channel": "whatsapp",
+     "body": "Zonder testomgeving kan ik niet verder."
+    }
+   ]
+  },
+  {
+   "id": "fn4",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Elif Demir",
+   "what": "check the export once the owner has fixed it",
+   "todos": [
+    {
+     "title": "Fix the export Elif reported",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn5",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Paul Girard",
+   "what": "corriger l’adresse sur la facture de Paul",
+   "todos": [
+    {
+     "title": "En attente de Paul Girard : répondre au questionnaire de satisfaction",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn6",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Rita Gomes",
+   "what": "send her comments on the slides",
+   "todos": [
+    {
+     "title": "Send Rita the deck of Thursday’s talk",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn7",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Max Vogel",
+   "what": "Max das Angebot schicken",
+   "todos": [
+    {
+     "title": "Warten auf Max Vogel: Termin bestätigen",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn8",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Yuki Tan",
+   "what": "add Yuki to the partner page",
+   "todos": [
+    {
+     "title": "Waiting on Yuki Tan: Try the integration and share feedback",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn9",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Omid Rahimi",
+   "what": "pay the first invoice",
+   "todos": [
+    {
+     "title": "Waiting on Omid Rahimi: Pay the second invoice",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn10",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Dana Frost",
+   "what": "call the plumber",
+   "todos": [
+    {
+     "title": "Waiting on Dana Frost: Pick the bathroom tiles",
+     "promise": true
+    },
+    {
+     "title": "Plan the renovation with Dana",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn11",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "mine",
+   "who": "Ana Duarte",
+   "what": "enviar o contrato para a Ana assinar",
+   "todos": [
+    {
+     "title": "Aguardando Ana Duarte: assinar o contrato e devolver",
+     "promise": true
+    }
+   ],
+   "want": null,
+   "since": []
+  },
+  {
+   "id": "fn12",
+   "set": "apart",
+   "kind": "goes-with",
+   "direction": "theirs",
+   "who": "Tim Baker",
+   "what": "share the launch post after it is live",
+   "todos": [
+    {
+     "title": "Publish the launch post",
+     "promise": false
+    }
+   ],
+   "want": null,
+   "since": []
+  }
+ ]
+}

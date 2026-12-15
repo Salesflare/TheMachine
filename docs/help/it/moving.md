@@ -33,4 +33,4 @@ Puoi ancora aprire le esportazioni meno recenti con il codice o la frase segreta
 
 Se Impostazioni non riesce a riavviare The Machine sul tuo computer, mostra i comandi da eseguire.
 
-Su un nuovo computer, [installa The Machine](self-hosted-setup.md) prima di tutto. Poi annulla il tuo piano ospitato se non ti serve più: consulta [Disdici o elimina](cancel-and-delete.md).
+Su un nuovo computer, [installa The Machine](self-hosted-setup.md) prima di tutto. Poi annulla il tuo piano ospitato se non ti serve più: consulta [Annullare o eliminare](cancel-and-delete.md).

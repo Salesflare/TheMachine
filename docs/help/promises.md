@@ -25,6 +25,8 @@ An open promise also becomes a to-do by itself around its date (yours the mornin
 
 A reply that only promises the work, like "I'll send the files by Tuesday", doesn't finish its to-do. The to-do stays open with that date, and the promise links to it. The send review says so before you send. If you change the words first, the old promise and date go: the to-do stays open until your Machine sees the work done, and a promise in what you sent joins it.
 
+Promised something in return, like a free month once they send their comments? That's one to-do: it waits for their part and says yours comes after. Once theirs is in, your part is next.
+
 Already kept, like a reply you sent or a meeting that covered it? It closes by itself, with no to-do.
 
 When someone replies to a promise they made, it stays open until the reply shows it kept. A "Sure" or part of it keeps nothing. If a nudge was waiting to go out, it's canceled and the to-do stays open with "They wrote again". An out-of-office reply changes nothing.

@@ -1,216 +1,218 @@
 ---
 title: Persone
 area: graph
-summary: Tutte le persone con cui sei in contatto: la loro pagina, il riepilogo e la cronologia, e come aggiungerle, modificarle, unirle o eliminarle.
+summary: Tutte le persone con cui sei in contatto: la loro pagina, il riepilogo e la cronologia, e come aggiungere, modificare, unire o eliminare una persona.
 code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
-translated: 4cfd598a41c54a87
+translated: 8a3b40c9b8cc4b79
 ---
-Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai tuoi messaggi e alle tue riunioni. Newsletter, ricevute e altri invii non aggiungono nessuno finché non rispondi. Si trovano sotto Mittenti nascosti, in fondo all’elenco: **Mostra come persona** ne aggiunge una. Campi, tag e importazioni funzionano allo stesso modo in tutti e tre gli elenchi, ognuno con i propri filtri: vedi [Graph](graph.md).
+Tutte le persone con cui sei in contatto, dalle più vicine in poi, tra messaggi e riunioni. Newsletter, ricevute e altre email automatiche non aggiungono nessuno finché non rispondi. Si trovano in Mittenti nascosti, sotto l’elenco: **Mostra come persona** aggiunge una persona all’elenco. Campi, tag e importazioni funzionano allo stesso modo in tutti e tre gli elenchi, ognuno con i propri filtri: vedi [Graph](graph.md).
 
-Una casella condivisa (info@, assistenza clienti, il nome di un negozio) viene associata alla sua organizzazione, non a una persona, anche dopo che le hai scritto.
+Una casella condivisa (info@, assistenza clienti, il nome di un negozio) viene associata alla relativa organizzazione, non a una persona, anche se le scrivi.
 
-## Pagina di una persona
+## La pagina di una persona
 
-Usa **‹ Posta in arrivo** per tornare alla conversazione da cui hai aperto la pagina. Altrimenti, **‹ Persone** ti riporta all’elenco delle persone. Lo stesso link è disponibile su computer e telefono.
+Usa **‹ Posta in arrivo** per tornare alla conversazione da cui hai aperto la pagina. Altrimenti, **‹ Persone** ti riporta all’elenco delle persone. Il link è lo stesso su computer e telefono.
 
-In alto trovi la foto, il nome, il titolo, l’organizzazione e la località, seguiti da una riga che riassume i vostri contatti ("Vi sentite ogni giorno · ultimo contatto ieri · prossima riunione mar 27 ott"). Il contatto più recente è indicato con espressioni come "proprio ora", "3 ore fa", "ieri" o "3 giorni fa"; per i contatti meno recenti viene mostrata una data. Passaci sopra con il puntatore per vedere la data esatta. Più sotto trovi:
+In alto trovi la foto, il nome, il ruolo, l’organizzazione e la località della persona, più una riga che indica come siete in contatto ("Parlate ogni giorno · ultimo contatto ieri · prossima riunione mar 27 ott"). Il contatto più recente è indicato con formule come "proprio ora", "3 ore fa", "ieri" o "3 giorni fa". Per i contatti meno recenti viene mostrata una data. Passaci sopra con il mouse per vedere la data esatta. Più sotto trovi:
 
-- **Contatto**: i numeri di telefono e gli indirizzi email. Tocca un elemento per chiamare o scrivere, oppure **Copia** per copiarlo. Qui trovi anche il **Compleanno**, con l’indicazione della fonte (Google Contacts, Google Calendar, Facebook, le tue note o tu): vedi [Graph](graph.md#birthday).
-- **Con te**: che ruolo ha per te, se è un contatto di lavoro o personale e a quale Fleet di famiglia o Fleet appartiene, con **Vedi in Fleet**.
+- **Contatto**: i numeri di telefono e gli indirizzi email della persona. Tocca un elemento per chiamarla o scriverle, oppure **Copia**. Qui trovi anche il suo **Compleanno**, con l’indicazione della fonte (Google Contacts, Google Calendar, Facebook, le tue note o tu): vedi [Graph](graph.md#birthday).
+- **Con te**: il tipo di rapporto, contatto di lavoro o personale, e la tua Fleet o Fleet di famiglia, con **Vedi in Fleet**.
 - **Network** (sotto **Con te**): se non viene trovata una Machine, **Invita su The Machine** ti permette di preparare un invito. Sul telefono, il pulsante per l’invito si trova sotto lo stato.
-- **Documenti**: i file Google Docs e Word di cui la persona è proprietaria o che ha modificato più di recente, dal più recente. Vedi [Documenti](docs.md#on-people-and-projects).
-- **Anche su**: gli altri servizi in cui parli con questa persona. **Slack** la apre in Slack oppure apre la vostra conversazione più recente su Slack.
-- Le **Persone** e i **Progetti** a cui partecipa, **In sospeso tra voi** (promesse in entrambe le direzioni, con **Segna come completato** e **Lascia perdere**) e la sua **Cronologia**.
+- **Documenti**: i file di Google Docs e Word di cui la persona è proprietaria o che ha modificato più di recente, dal più nuovo al meno recente. Vedi [Documenti](docs.md#on-people-and-projects).
+- **Anche su**: gli altri servizi in cui parli con la persona. **Slack** apre la persona in Slack o la conversazione più recente che avete avuto su Slack.
+- Le **Persone** e i **Progetti** di cui fa parte, le **In sospeso tra voi** (promesse reciproche, con **Segna come fatto** e **Lascia perdere**) e la sua **Cronologia**.
 
-Gli indirizzi e le chat di una persona vengono associati automaticamente quando è chiaro che si tratta della stessa persona, per esempio se un’email di lavoro la mette in copia al suo indirizzo personale. Succede anche quando una persona con cui chatti prenota una chiamata dal link che le hai inviato e la sua azienda o il suo cognome corrisponde.
+Gli indirizzi e le chat di una persona vengono uniti automaticamente quando è chiaro che appartengono alla stessa persona, per esempio un’email di lavoro con il suo indirizzo personale in copia. Oppure quando una persona con cui chatti prenota una chiamata dal link che le hai inviato e la sua azienda o il suo cognome corrisponde.
 
-Se compare il messaggio **Impossibile caricare questa pagina.**, tocca **Riprova**. Se continua a comparire, tocca **Qualcosa non va?** in fondo alla pagina.
+Se la pagina mostra **Impossibile caricare la pagina.**, tocca **Riprova**. Se il messaggio continua a comparire, tocca **Qualcosa non va?** in fondo alla pagina.
 
 ## Riepilogo
 
-Poche righe in cima alla pagina di una persona: cosa è stato deciso, chiesto, pianificato o promesso, con i nomi di tutti. The Machine lo riscrive quando ci sono novità, solo per le persone con cui sei davvero in contatto, e verifica ogni riga. Di solito una volta al giorno; entro poche ore se cambia qualcosa che la riguarda, come una nuova scadenza o una richiesta ritirata.
+In cima alla pagina di una persona trovi alcune righe brevi che indicano cosa è stato deciso, chiesto, pianificato o promesso, con i nomi di tutte le persone coinvolte. The Machine lo aggiorna quando ci sono novità, solo per le persone con cui sei davvero in contatto, e verifica ogni riga prima di mostrarla. Di solito una volta al giorno; entro poche ore se cambia qualcosa che riguarda quella persona, per esempio una nuova scadenza o una richiesta ritirata.
 
-Le righe vaghe vengono escluse: se non c’è niente di specifico da dire, il riepilogo non viene mostrato. Ogni riga rimanda alla fonte: i messaggi dello stesso giorno condividono una data con il relativo conteggio e si aprono insieme.
+Le informazioni vaghe non vengono incluse. Se non c’è nulla di specifico da dire, il riepilogo non viene mostrato. Ogni riga rimanda alla fonte: i messaggi dello stesso giorno condividono una data e indicano il numero di messaggi. Si aprono tutti insieme.
 
-Puoi **Modifica**rlo per esprimerti a modo tuo. Quando ci sono novità, The Machine mostra un **Aggiornamento suggerito** con le opzioni **Usalo** e **Tieni la mia**. **Lascia che lo scriva The Machine** affida di nuovo la scrittura a The Machine.
+Usa **Modifica** per riscriverlo come preferisci. Quando ci sono novità, The Machine mostra un **Aggiornamento suggerito** con le opzioni **Usalo** e **Tieni la mia**. **Lascia che lo scriva The Machine** gli affida di nuovo il riepilogo.
 
-La preparazione delle riunioni usa questo riepilogo, ma solo le righe relative alla sezione dell’attività (Lavoro o Personale). Resta sulla tua Machine e il team non può vederlo.
+Le preparazioni per le riunioni lo usano, ma includono solo le righe relative al lato dell’attività (Lavoro o Personale). Il riepilogo resta sulla tua Machine: il tuo team non lo vede.
 
 ## Cronologia
 
-Ogni pagina di una persona e di un’organizzazione ha una cronologia, dalla più recente: email, riunioni e relativi riepiloghi Zoom, conversazioni Intercom (con **Apri in Intercom**), chat di WhatsApp, Telegram, Slack, LinkedIn e X, attività, promesse e aggiornamenti dei progetti. I filtri in alto mostrano una fonte alla volta. **Mostra altro** carica gli elementi meno recenti.
+Ogni pagina di una persona e di un’organizzazione ha una cronologia, dalla più recente alla meno recente: email, riunioni e relativi riepiloghi di Zoom, conversazioni di Intercom (con **Apri in Intercom**), chat di WhatsApp, Telegram, Slack, LinkedIn e X, attività, promesse e aggiornamenti sui progetti. I filtri in alto mostrano una fonte alla volta. **Mostra altro** carica gli elementi meno recenti.
 
-Le riunioni future compaiono in cima, sotto **In arrivo**, dalla più vicina in poi. **Mostra tutti i prossimi** mostra le altre. Per ogni riunione, ogni partecipante compare una sola volta. Se ci sono note o una trascrizione, viene mostrato **Note** o **Trascrizione**: fai clic per leggerle.
+Le riunioni future sono in cima, sotto **In arrivo**, dalla più vicina alla più lontana. **Mostra tutti i prossimi** mostra le altre. Per ogni riunione vengono indicate le persone presenti, una sola volta ciascuna. Se ci sono note o una trascrizione, viene mostrato **Note** o **Trascrizione**; selezionalo per leggerle.
 
-Le tue cronologie sono private: il Graph del team mostra solo ciò che consentono le regole di condivisione. In una pagina, **Team** sopra la cronologia mostra anche ciò che hanno condiviso i colleghi, con l’indicazione dell’autore per ogni elemento; **Miei** mostra solo i tuoi.
+Le tue cronologie sono private: il Graph del team mostra solo ciò che consentono le tue regole di condivisione. Nella pagina di una persona, **Team** sopra la cronologia aggiunge i contenuti condivisi dai colleghi e indica chi li ha condivisi. **Miei** mostra solo i tuoi.
 
-### Rispondere dalla cronologia
+### Rispondi dalla cronologia
 
-Fai clic su un messaggio per leggerlo. Una chat a cui puoi rispondere si apre direttamente nella chat, dalla cronologia, dalla ricerca, dalla Posta in arrivo o da un’attività. Il campo di testo si trova in fondo. La risposta viene inviata alla stessa chat su LinkedIn, WhatsApp, Slack e servizi simili.
+Seleziona un messaggio per leggerlo. Una chat a cui puoi rispondere si apre come conversazione, dalla cronologia, dalla ricerca, dalla Posta in arrivo o da un’attività. In basso trovi il campo di testo. La risposta viene inviata nella stessa chat su LinkedIn, WhatsApp, Slack e servizi simili.
 
-Un’email a cui puoi rispondere si apre nella relativa conversazione, con l’ultimo messaggio aperto e le opzioni **Rispondi**, **Rispondi a tutti** e **Inoltra** sotto. La risposta viene inviata nella stessa conversazione, con i campi **A** e **Oggetto** già compilati.
+Un’email a cui puoi rispondere si apre nella sua conversazione, con l’ultimo messaggio aperto e le opzioni **Rispondi**, **Rispondi a tutti** e **Inoltra** sotto. La risposta viene inviata nella stessa conversazione, con **A** e **Oggetto** già compilati.
 
-Una conversazione email mostra l’oggetto in grande in cima e ogni messaggio in una scheda, con il più recente in alto. I messaggi meno recenti sono ridotti a una riga: toccane uno per aprirlo. I messaggi non letti restano aperti. Nelle conversazioni lunghe vengono mostrati il primo e l’ultimo messaggio. Fai clic su **altri messaggi** per vedere il resto. Tocca **a …** sotto il mittente per visualizzare Da, A, Cc e la data. Gli allegati appaiono in schede che puoi aprire o scaricare.
+La conversazione email mostra l’oggetto in grande in alto e ogni messaggio in una scheda, con il più recente in cima allo schermo. I messaggi meno recenti sono compressi in una riga: toccane uno per aprirlo. Quelli non letti restano aperti. Nelle conversazioni lunghe vengono mostrati il primo e l’ultimo messaggio; seleziona **altri messaggi** per vedere il resto. Tocca **a …** sotto il mittente per vedere Da, A, Cc e la data. Gli allegati sono mostrati in schede da aprire o scaricare.
 
-Tocca il nome, la foto o lo spazio vuoto nell’intestazione di una chat o di un’email per aprire **Info sulla conversazione**. Puoi trovarla anche sotto **Altre opzioni** (⋮). Sui touchscreen, solo il controllo che tocchi si evidenzia brevemente.
+Tocca il nome, la foto o uno spazio vuoto nell’intestazione di una chat o di un’email per aprire **Info sulla conversazione**. Puoi trovarla anche in **Altre opzioni** (⋮). Sui touchscreen, il controllo che premi si illumina brevemente.
 
 Nella Posta in arrivo su uno schermo grande, le info sulla conversazione si aprono accanto alla conversazione. Sul telefono si aprono in una schermata a parte. Scorri verso il basso per vedere le sezioni successive.
 
-Le info sulla conversazione mostrano con chi stai parlando, il suo numero o indirizzo e il canale, oltre a **Profilo** e **Nuova attività**. Più sotto trovi le attività della conversazione (**Mostra completate** per quelle finite), foto, file, link, persone e organizzazioni con i relativi domini.
+Le info sulla conversazione mostrano con chi stai parlando, il suo numero o indirizzo e il canale, oltre a **Profilo** e **Nuova attività**. Più sotto trovi le attività della conversazione (usa **Mostra completate** per quelle concluse), foto, file, link, persone e organizzazioni con i relativi domini.
 
-Le voci con un profilo Graph aprono la relativa pagina. Indietro ti riporta alla conversazione e a tutte le info che avevi aperto.
+Le voci con un profilo nel Graph aprono la pagina corrispondente. Indietro ti riporta alla conversazione e a tutte le info che avevi aperto.
 
-Una conversazione di gruppo, di un canale o un’email inviata a più persone mostra il proprio nome in alto (un canale Slack appare come #nome). I gruppi WhatsApp e Telegram mostrano la propria foto, se disponibile. Le info sulla conversazione elencano prima le persone che hanno scritto, dalla più recente, poi gli altri membri indicati dal servizio, in ordine alfabetico. Ogni messaggio mostra la foto o le iniziali di chi l’ha inviato.
+Un gruppo, un canale o un’email inviata a più persone mostra il proprio nome in alto (un canale Slack appare come #nome). I gruppi WhatsApp e Telegram mostrano la propria foto, se disponibile. Le info sulla conversazione elencano prima le persone che hanno scritto, dalla più recente alla meno recente, poi gli altri membri indicati dal servizio, in ordine alfabetico. Ogni messaggio mostra la foto o le iniziali del mittente.
 
-Nella Posta in arrivo, fai clic o tocca una riga, oppure premi Invio, per aprire la conversazione allo stesso modo. Su uno schermo grande, l’elenco resta a sinistra e la conversazione si apre accanto. Usa i tasti freccia su e giù per spostarti tra le conversazioni. Se non puoi rispondere, in fondo compare il motivo.
+Nella Posta in arrivo, seleziona una riga o premi Invio per aprire la conversazione allo stesso modo. Su uno schermo grande, l’elenco resta a sinistra e la conversazione si apre accanto. Usa Su e Giù per passare da una conversazione all’altra. Se non puoi rispondere, in fondo trovi il motivo.
 
-In un [canale Slack o DM di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio alla conversazione oppure scegli **Rispondi nella conversazione** sotto un messaggio. Chiudi la risposta nella conversazione con **×** per tornare al canale. Dopo aver premuto **Invia**, il messaggio compare in fondo.
+In un [canale Slack o messaggio diretto di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio alla conversazione oppure seleziona **Rispondi nella conversazione** su un messaggio. Chiudi la risposta nella conversazione con **×** per tornare al canale. Il messaggio compare in fondo dopo aver premuto **Invia**.
 
-Quando si conosce lo stato dei tuoi messaggi WhatsApp, accanto all’ora compaiono [i segni di spunta](whatsapp.md#what-it-reads). Le altre app non li mostrano.
+I messaggi WhatsApp mostrano [segni di spunta accanto all’ora](whatsapp.md#what-it-reads) quando il loro stato è noto. Le altre app non mostrano questi segni.
 
-Nella Posta in arrivo affiancata, la conversazione email e la risposta sono al centro del pannello. Quando c’è spazio per tre colonne, **Info sulla conversazione** resta visibile a destra e quindi non compare nel menu **⋮**. Se apri una conversazione in una finestra a parte, trovi comunque **Info sulla conversazione** nel menu.
+Nella Posta in arrivo affiancata, la conversazione email e la risposta sono centrate nel riquadro della conversazione. Se c’è spazio per tre colonne, **Info sulla conversazione** resta visibile a destra e non la trovi nel menu **⋮**. Se apri una conversazione in una finestra separata, **Info sulla conversazione** resta disponibile nel menu.
 
-Se l’unico nome disponibile è la parte dell’indirizzo email prima della @, la Posta in arrivo, l’intestazione della conversazione e **Info sulla conversazione** mostrano l’indirizzo completo. Se la fonte fornisce un nome visualizzato o il Graph contiene un nome noto, viene mostrato quello.
+Se l’unico nome disponibile è quello ricavato dalla parte dell’indirizzo email prima della @, la Posta in arrivo, l’intestazione della conversazione e **Info sulla conversazione** mostrano l’indirizzo completo. Se la fonte fornisce un nome visualizzato o nel Graph è presente un nome noto, viene mostrato quello.
 
-Fai clic sul nome o sulla foto del mittente sopra un messaggio della chat, su un nome nell’intestazione dell’email o in **Info sulla conversazione**, oppure su una menzione con @ riconosciuta da The Machine. Se esiste un profilo, si apre nel Graph. Torna indietro per riprendere la lettura da dove eri rimasto.
+Seleziona il nome o la foto di chi ha inviato un messaggio in chat, un nome nell’intestazione di un’email o in **Info sulla conversazione**, oppure una menzione con @ riconosciuta da The Machine. Se esiste un profilo, si apre nel Graph. Torna indietro per continuare a leggere da dove ti eri fermato.
 
-Se non c’è un profilo, facendo clic sul nome si apre un menu con l’indirizzo o il numero, se disponibile. **Messaggio** apre una conversazione individuale esistente dallo stesso account, anche se non compare nell’elenco attuale della Posta in arrivo. **Nuova attività** crea un’attività con il suo nome. Premendo Invio o Spazio sul nome, il focus passa alla prima azione. Premi Esc per chiudere il menu.
+Se non esiste un profilo, il nome apre un menu con l’indirizzo o il numero, se disponibile. **Messaggio** apre una conversazione individuale esistente dallo stesso account, anche se non compare nell’elenco attuale della Posta in arrivo. **Nuova attività** crea un’attività con il nome della persona. Premendo Invio o Spazio sul nome, il focus passa alla prima azione. Premi Esc per chiudere il menu.
 
-Se la tua Machine è lenta o si sta riavviando, il nome della conversazione compare subito con Caricamento… e, se non è possibile raggiungerla, con **Riprova**.
+Se la tua Machine è lenta o si sta riavviando, il nome della conversazione appare subito con Caricamento… e, se non è possibile raggiungerla, viene mostrato **Riprova**.
 
-Una chat ha l’aspetto di un’app di messaggistica. In alto ci sono la foto o le iniziali della persona insieme all’icona dell’app, il suo nome e il nome dell’app sotto. La conversazione occupa lo schermo, con i messaggi più recenti in fondo. Scorri verso l’alto per vedere quelli meno recenti. Scrivi nel campo in fondo. Premi Invio o il pulsante rotondo di invio per mandare il messaggio, oppure Maiusc+Invio per andare a capo. Sul telefono, Invio va a capo e la tastiera si apre solo quando tocchi il campo.
+Una chat ha l’aspetto di un’app di messaggistica. In alto ci sono la foto o le iniziali della persona con l’icona dell’app, il suo nome e il nome dell’app sotto. La conversazione occupa lo schermo, con i messaggi più recenti in fondo. Scorri verso l’alto per vedere quelli meno recenti. Scrivi nel campo in basso. Premi Invio o il pulsante rotondo di invio per inviare, oppure Maiusc+Invio per andare a capo. Sul telefono, Invio va a capo e la tastiera si apre solo quando tocchi il campo.
 
-Le chat restano sull’ultimo messaggio mentre vengono caricate le foto. Se stai leggendo messaggi meno recenti quando ne arriva uno nuovo, seleziona **Nuovi messaggi** per andare in fondo.
+Le chat restano sul messaggio più recente mentre si caricano le foto. Se stai leggendo messaggi meno recenti quando ne arriva uno, seleziona **Nuovi messaggi** per passare in fondo.
 
-Sul telefono, un messaggio si apre in una schermata a parte. Tocca la freccia indietro in alto a sinistra o usa il comando Indietro del telefono per tornare all’elenco da cui eri partito.
+Sul telefono, un messaggio si apre in una schermata a parte. Tocca la freccia Indietro in alto a sinistra o usa il comando Indietro del telefono per tornare all’elenco da cui hai aperto la conversazione.
 
-Una risposta email ha l’aspetto di quelle di Gmail. Premi **Rispondi**, **Rispondi a tutti** o **Inoltra** per scrivere: il cursore si trova già nel campo di testo. L’icona prima dei nomi permette di passare da un’opzione all’altra. Scegli **Da** se hai più di un indirizzo. La freccia accanto a **A** mostra Ccn e l’oggetto. Tocca un nome per vedere il suo indirizzo o la relativa × per rimuoverlo. La firma e l’email citata, nascoste dietro **•••**, compaiono sotto il testo.
+Una risposta email ha l’aspetto di una risposta di Gmail. Premi **Rispondi**, **Rispondi a tutti** o **Inoltra** per scrivere: il cursore è già nel campo di testo. L’icona prima dei nomi permette di passare da un’opzione all’altra. Se hai più indirizzi, scegli **Da**. La freccia accanto a **A** mostra Ccn e l’oggetto. Tocca un nome per vedere il suo indirizzo o la × per rimuoverlo. La firma e l’email citata, nascoste dietro **•••**, compaiono sotto il testo.
 
-Su computer, la risposta si apre in una scheda sotto l’ultimo messaggio. La conversazione resta sopra e accanto alla risposta compare la tua foto. I destinatari sono mostrati su una sola riga: fai clic per modificare A, Cc e Ccn.
+Su computer, la risposta si apre in una scheda sotto l’ultimo messaggio. La conversazione resta sopra e la tua foto compare accanto alla risposta. I nomi sono mostrati su un’unica riga: selezionala per modificare A, Cc e Ccn.
 
-Il menu all’inizio permette di passare da Rispondi a Rispondi a tutti e Inoltra e include **Modifica l’oggetto** e **Apri in una finestra separata**, che mostra la risposta in tutta la finestra.
+Il menu all’inizio permette di scegliere Rispondi, Rispondi a tutti o Inoltra. Contiene anche **Modifica l’oggetto** e **Apri in una finestra separata**, che apre la risposta a schermo intero.
 
-Premi Ctrl+Invio o ⌘Invio per inviare. Esc chiude la scheda e salva quello che hai scritto come bozza; l’icona del cestino la elimina e per alcuni secondi puoi usare **Annulla**.
+Premi Ctrl+Invio o ⌘Invio per inviare. Esc chiude la scheda e salva ciò che hai scritto come bozza; l’icona del cestino la elimina, con **Annulla** disponibile per alcuni secondi.
 
-Sul telefono, oppure dopo aver scelto **Apri in una finestra separata**, la freccia indietro torna alla conversazione e salva quello che hai scritto come bozza in fondo. Per eliminarla, scegli **Scarta bozza** sotto ⋮.
+Sul telefono o dopo aver selezionato **Apri in una finestra separata**, la freccia Indietro torna alla conversazione e salva ciò che hai scritto come bozza in fondo. Per eliminarla, scegli **Scarta bozza** dal menu ⋮.
 
-Per inviare un file, premi la graffetta: nel campo WhatsApp oppure in cima a una risposta email. Sul telefono, il pulsante della fotocamera accanto alla graffetta scatta una foto; in una chat si sposta mentre scrivi. I file si possono inviare via WhatsApp ed email; le altre chat inviano solo testo. Ogni file compare sopra il campo, con una × per rimuoverlo. WhatsApp consente un file per messaggio e il testo che scrivi viene aggiunto sotto. Un’email può avere fino a cinque file.
+Per inviare un file, premi la graffetta: nel campo di WhatsApp o Intercom, oppure in cima a una risposta email. Sul telefono, tocca la fotocamera accanto per scattare una foto; in una chat, si sposta mentre scrivi. Puoi inviare file tramite WhatsApp, Intercom ed email. Nelle altre chat puoi inviare solo testo. Ogni file appare sopra il campo, con una × per rimuoverlo.
 
-Premi **Inoltra** sotto la conversazione email per inviarla a qualcun altro. Viene inviata come nuova email, non nella conversazione, con il messaggio e i relativi allegati sotto il testo. Rimuovi un allegato con la sua ×.
+WhatsApp accetta un file per messaggio e il testo che scrivi viene aggiunto sotto. Un’email o una risposta Intercom può includere fino a cinque file e deve contenere del testo.
 
-Premi il pulsante con la scintilla (**Crea una bozza per me**) per ottenere una bozza che puoi modificare. Non viene inviata finché non premi Invia. Il menu **⋮** in alto a destra contiene **Info sulla conversazione**, **Apri in** l’app (WhatsApp, Gmail e simili) e **Invia più tardi**. Per i messaggi a cui non puoi rispondere, il menu contiene comunque **Info sulla conversazione** e **Apri in**.
+Premi **Inoltra** sotto una conversazione email per inviarla a un’altra persona. Viene inviata come nuova email, non nella conversazione, con l’email e i suoi allegati sotto il testo. Rimuovi un allegato con la relativa ×.
 
-Nella Posta in arrivo e nella finestra della conversazione, **Info sulla conversazione** è contrassegnato da una i cerchiata. Fuori dalla Posta in arrivo, il menu **⋮** include anche **Apri in Posta in arrivo** se la conversazione si trova nella tua Posta in arrivo. Si apre lo stesso messaggio. Il pulsante Indietro del browser ti riporta alla pagina da cui hai aperto la conversazione.
+Premi l’icona con la scintilla (**Crea una bozza per me**) per ottenere una bozza che puoi modificare. Non viene inviato nulla finché non premi Invia. Il menu **⋮** in alto a destra contiene **Info sulla conversazione**, **Apri in** per aprire l’app (WhatsApp, Gmail e così via) e **Invia più tardi**. Anche per un messaggio a cui non puoi rispondere trovi **Info sulla conversazione** e **Apri in**.
 
-Se apri il profilo di una persona da quella conversazione, Indietro ti riporta alla stessa conversazione e mantiene il punto in cui eri arrivato.
+Nella Posta in arrivo e in una finestra della conversazione, **Info sulla conversazione** è indicato con una i cerchiata. Fuori dalla Posta in arrivo, il menu **⋮** include anche **Apri in Posta in arrivo** se la conversazione si trova nella Posta in arrivo. Si apre lo stesso messaggio. Il pulsante Indietro del browser ti riporta alla pagina da cui hai aperto la conversazione.
 
-Dopo aver premuto Invia, la conversazione resta aperta e il messaggio compare subito in basso a destra. Scegli **Annulla** accanto a **In attesa di invio** per [interromperlo](inbox.md#open-and-reply). Se l’invio non riesce, compare **Non inviato**: premi **Riprova**. Quando riapri la conversazione, la risposta inviata resta visibile anche se l’app non l’ha ancora sincronizzata.
+Se apri il profilo di una persona dalla conversazione, Indietro ti riporta alla stessa conversazione e mantiene il punto in cui stavi leggendo.
 
-Se chiudi la finestra senza inviare, il testo viene conservato per la prossima volta. In Attività compare come tutti gli altri messaggi che invii. Se non è possibile programmare **Invia più tardi** o preparare un inoltro, il messaggio resta in un’attività, da cui puoi inviarlo.
+Dopo aver premuto Invia, la conversazione resta aperta e il messaggio compare subito in fondo. Seleziona **Annulla** accanto a **In attesa di invio** per [interrompere l’invio](inbox.md#open-and-reply). Se l’invio non riesce, compare **Non inviato**: premi **Riprova** per tentare di nuovo. La risposta inviata resta nella conversazione quando la riapri, anche prima che l’app completi la sincronizzazione.
 
-**Rispondi** compare solo quando The Machine può inviare la risposta. Riunioni, notifiche e messaggi condivisi dai colleghi non hanno questa opzione.
+Se chiudi la finestra senza inviare, il testo viene salvato per la prossima volta. Compare in Attività come qualsiasi messaggio inviato. Se non è possibile programmare **Invia più tardi** o inoltrare un messaggio, questo resta in un’attività e puoi inviarlo da lì.
 
-## Lavoro e Personale
+**Rispondi** compare solo quando The Machine può inviare la risposta. Le riunioni, le notifiche e i messaggi condivisi dai colleghi non hanno questa opzione.
 
-Le schede **Lavoro** e **Personale** mostrano le persone in base al loro tipo, indicato nella rispettiva pagina. Prevale la tua scelta (**Modifica**). Altrimenti, la tua famiglia e i tuoi amici, e le persone che sono per te familiari o amici (una moglie, un padre), vengono classificati come personali, indipendentemente dall’indirizzo da cui scrivono. Il team non vede mai i contatti personali.
+## Lavoro e personale
+
+Le schede **Lavoro** e **Personale** mostrano le persone in base al tipo indicato nella loro pagina. Se scegli tu il tipo (**Modifica**), prevale la tua scelta. Altrimenti, i tuoi familiari e amici, e le persone che consideri familiari o amici (una moglie, un padre), sono considerati personali, indipendentemente dall’indirizzo da cui scrivono. Il tuo team non vede i contatti personali.
 
 ## Aggiungere una persona
 
-Scegli **Nuova persona** in cima alla sezione Persone oppure **+** nella barra superiore sul telefono. Inserisci un nome e, se li conosci, un indirizzo email e un’organizzazione. Se nel tuo Graph c’è già una persona simile, il modulo la mostra per prima, così puoi aprire la scheda esistente. **Aggiungi** apre la nuova pagina.
+Seleziona **Nuova persona** in cima alla sezione Persone, oppure **+** nella barra superiore sul telefono. Inserisci un nome e, se li hai, un indirizzo email e un’organizzazione. Se nel tuo Graph c’è già una persona simile, il modulo la mostra per prima, così puoi aprire la scheda esistente. **Aggiungi** apre la nuova pagina.
 
-La persona che aggiungi resta nell’elenco anche se non ci sono ancora messaggi. Il primo messaggio la collega.
+La persona che aggiungi resta nell’elenco anche se non ci sono ancora messaggi. Il primo messaggio verrà associato alla sua scheda.
 
 ## Modificare una persona
 
-**Modifica**, in cima alla pagina, ti permette di cambiare nome, titolo, organizzazione, località, profilo LinkedIn, telefoni e indirizzi email, che ruolo ha per te e se è un contatto di lavoro o personale. Il campo **Note** serve a ricordare quello che vuoi; le note restano anche dopo l’unione di più profili. **Salva** conserva le modifiche, mentre **Annulla** lascia tutto com’era.
+**Modifica**, in cima alla pagina, permette di cambiare nome, ruolo, organizzazione, località, profilo LinkedIn, numeri di telefono e indirizzi email, il tipo di rapporto e la categoria Lavoro o Personale. Il campo **Note** serve a ricordare ciò che vuoi; le note restano anche dopo un’unione. **Salva** conferma le modifiche, **Annulla** le scarta.
 
-Su computer, se il nome è troppo lungo per l’intestazione di modifica, alla fine compare un’ellissi. Passaci sopra con il puntatore o controlla il campo **Nome** per leggerlo per intero.
+Su computer, se il nome è troppo lungo per entrare nell’intestazione di modifica, viene troncato con i puntini di sospensione. Passaci sopra con il mouse o guarda il campo **Nome** per leggerlo per intero.
 
-I campi di modifica occupano tutta la larghezza del contenuto della pagina. Le righe di telefono ed email lasciano spazio al pulsante per rimuoverle.
+I campi di modifica occupano tutta la larghezza del contenuto della pagina. Le righe del telefono e dell’email lasciano spazio al pulsante per rimuoverle.
 
-In **Contatto**, il link LinkedIn mostra l’handle pubblico, se disponibile. Altrimenti è indicato come **Profilo LinkedIn**. Entrambi aprono il profilo salvato.
+In **Contatto**, il link a LinkedIn mostra il nome pubblico della persona, se disponibile. Altrimenti compare **Profilo LinkedIn**. Entrambi aprono il profilo salvato.
 
-Le modifiche restano anche quando i dettagli vengono cercati di nuovo e dopo aver usato **Unisci** e **Annulla**. Svuota un campo per usare di nuovo il valore trovato automaticamente. Se svuoti il nome, viene ripristinato quello ricavato dai suoi messaggi.
+Le modifiche restano anche quando i dettagli vengono cercati di nuovo e dopo **Unisci** e **Annulla**. Svuota un campo per usare di nuovo il valore trovato. Se svuoti il nome, viene ripristinato quello usato nei suoi messaggi.
 
-Per cambiare la foto, fai clic su di essa e scegli **Carica un’immagine**, seleziona una foto trovata per quella persona oppure scegli **Rimuovi foto**. Prima di salvarla, ritagliala: trascinala per spostarla nel cerchio e usa il cursore, la rotellina del mouse o un pizzico per rimpicciolirla finché non entra tutta nell’inquadratura. Le foto grandi scattate con il telefono vengono ridotte automaticamente e orientate correttamente. **Salva** aggiorna subito la foto ovunque. Resta sulla tua Machine.
+Per cambiare la foto, selezionala e scegli **Carica un’immagine**, una foto trovata per la persona oppure **Rimuovi foto**. Prima di salvarla, ritagliala: trascinala per spostarla nel cerchio e usa il cursore, la rotellina del mouse o il pizzico per ridurre lo zoom finché l’immagine non entra tutta. Le foto grandi scattate con il telefono vengono ridotte automaticamente e orientate correttamente. **Salva** aggiorna subito la foto ovunque. Resta sulla tua Machine.
 
 ## Unire due persone
 
-Se due profili potrebbero appartenere alla stessa persona, la pagina chiede se si tratta della stessa persona e in cima all’elenco Persone indica quante possibili corrispondenze ci sono. **Rivedi** apre i profili sotto **Stessa persona?**. **Unisci** li combina, conservando messaggi, note, ruoli e progetti. **Non è la stessa** li mantiene separati. La risposta compare per un momento sulla coppia, che poi scompare dall’elenco. Quando non resta nulla da verificare, l’elenco scompare.
+Quando due persone potrebbero essere la stessa, nella loro pagina viene chiesto se si tratta della stessa persona e in cima alla sezione Persone viene mostrato il numero di possibili duplicati. **Rivedi** apre le schede sotto **Stessa persona?**. **Unisci** le unisce, inclusi tutti i messaggi, le note, i ruoli e i progetti. **Non è la stessa** le mantiene separate in modo definitivo. Per un po’, la coppia mostra la tua scelta, poi scompare dall’elenco. L’elenco scompare quando non restano altre coppie da esaminare.
 
-Una persona con un indirizzo che assomiglia solo a quello di qualcuno che conosci, per esempio acme-corp.example e acmecorp.example, non viene mai proposta come la stessa persona. Solo tu puoi assegnarle un ruolo.
+Una persona con un indirizzo che somiglia soltanto a quello di una persona che conosci, per esempio acme-corp.example e acmecorp.example, non viene mai proposta come la stessa persona. Solo tu puoi assegnarle un ruolo.
 
-Un nome da solo non basta mai per unire due profili di domini diversi, perché chiunque può scriverlo: due indirizzi con domini diversi vengono proposti solo se c’è un altro collegamento, come le stesse persone o un progetto di piccole dimensioni. Per associare un nome proprio da solo ("Sam" e "Sam Lee") serve un altro elemento, come la stessa azienda, lo stesso numero di telefono o lo stesso profilo LinkedIn.
+Un nome da solo non basta mai per associare due persone di domini diversi, perché chiunque può scriverlo. Due indirizzi di domini diversi vengono proposti solo se c’è un altro collegamento, come le stesse persone o un progetto di piccole dimensioni. Per associare un nome proprio soltanto ("Sam" e "Sam Lee") serve altro: la stessa azienda, lo stesso numero di telefono o lo stesso profilo LinkedIn.
 
-Una persona che usa il tuo nome con un indirizzo che non è tuo non viene mai proposta. Aggiungi gli altri tuoi indirizzi in **Impostazioni**, alla voce [I tuoi indirizzi](settings.md#your-addresses).
+Una persona che usa il tuo nome con un indirizzo che non è tuo non viene mai proposta. Aggiungi invece gli altri tuoi indirizzi in Impostazioni, [I tuoi indirizzi](settings.md#your-addresses).
 
-Quando corrisponde solo il nome proprio su domini diversi, come "Sam" e "Sam Lee", i profili vengono proposti solo se hanno lo stesso numero di telefono o profilo LinkedIn.
+Quando corrisponde solo il nome proprio in domini diversi, come "Sam" e "Sam Lee", i nomi vengono proposti solo se hanno lo stesso numero di telefono o lo stesso profilo LinkedIn.
 
-Se corrisponde solo il nome proprio e una riunione è stata creata da una chat, oppure l’indirizzo appartiene a una persona che già conoscevi e solo la persona in chat dice che è suo, ti viene chiesto di confermare. The Machine non apre link per verificare.
+Se corrisponde solo il nome proprio di una persona in una riunione prenotata da una chat, oppure l’indirizzo appartiene a una persona che già conoscevi e solo la persona in chat dice che è suo, ti verrà chiesto di confermare. The Machine non apre link per verificarlo.
 
-Un indirizzo condiviso, come info@ o una mailing list, non viene mai associato alle persone che scrivono tramite quell’indirizzo. Un contatto di lavoro esterno alla tua azienda e una chat personale accomunati solo da un nome non vengono associati automaticamente: vengono invece mostrati come una possibile corrispondenza da verificare.
+Un indirizzo condiviso, come info@ o una mailing list, non viene mai associato alle persone che lo usano per scrivere. Un contatto di lavoro esterno alla tua azienda e una chat personale accomunati solo dal nome non vengono uniti automaticamente: vengono mostrati come possibile corrispondenza.
 
-**Unisci tutti** unisce in una volta sola tutte le coppie nell’elenco, tranne quelle contrassegnate con **Non è la stessa**. Subito dopo, **Annulla** le separa di nuovo.
+**Unisci tutti** unisce in una volta tutte le coppie dell’elenco, tranne quelle che hai contrassegnato con **Non è la stessa**. Seleziona **Annulla** subito dopo per separarle tutte.
 
-Per unire due persone manualmente, apri una delle due schede, poi scegli **⋯**, **Stessa persona di…** e l’altra persona. La pagina della persona unita spiega il motivo sotto **Unito da**; scegli **Annulla** per separarle di nuovo.
+Per unire due persone manualmente, aprine una, poi seleziona **⋯**, **Stessa persona di…** e scegli l’altra. Nella pagina della persona unita, **Unite da** indica il motivo. Usa **Annulla** per separarle di nuovo.
 
-## Eliminare definitivamente una persona
+## Eliminare una persona definitivamente
 
-Nella sua pagina, apri il menu ⋯, scegli **Elimina definitivamente…** e poi **Elimina**. La persona e tutte le informazioni che la tua Machine conosce su di lei vengono rimosse: il profilo, gli indirizzi, i dettagli trovati automaticamente, i messaggi scambiati solo tra voi e le note che la riguardano.
+Nella sua pagina, apri il menu ⋯ e scegli **Elimina definitivamente…**, poi **Elimina**. La persona viene rimossa insieme a tutte le informazioni che la tua Machine ha su di lei: la scheda, gli indirizzi, i dettagli trovati, i messaggi scambiati solo tra voi e le note che la riguardano.
 
-Le attività che la coinvolgono restano, ma il suo nome viene rimosso. Non verrà aggiunta di nuovo, nemmeno tramite un’importazione o un’attività dei compleanni di Facebook che ne riporti il nome o l’indirizzo. L’operazione non si può annullare.
+Le attività che la riguardano restano, ma il suo nome viene rimosso. Non verrà aggiunta di nuovo, neanche tramite un’importazione o un’attività sui compleanni di Facebook che riporta il suo nome o indirizzo. Non puoi annullare questa operazione.
 
 ## Email respinta
 
-Quando un’email inviata a qualcuno viene respinta, il suo indirizzo è contrassegnato come **Respinto**, con la data. Gli altri suoi indirizzi hanno la precedenza. Se se ne conosce un altro, le nuove bozze non vengono mai inviate all’indirizzo respinto. Se è l’unico indirizzo disponibile, la schermata di invio mostra un avviso, ma puoi comunque inviare l’email.
+Quando un’email inviata a una persona viene respinta, accanto al suo indirizzo compare **Respinto** con la data. Se è noto un altro indirizzo, viene mostrato per primo. Le nuove bozze non vengono mai inviate all’indirizzo respinto se ne è noto un altro. Se è l’unico indirizzo, il foglio di invio ti avvisa, ma puoi comunque inviare l’email.
 
-Un’email si considera respinta quando il server di posta segnala che l’indirizzo non esiste oppure dopo 3 errori temporanei nell’arco di una settimana. L’avviso scompare quando la persona scrive di nuovo da quell’indirizzo o quando un’email inviata lì arriva a destinazione.
+Un’email viene considerata respinta quando il server di posta segnala che l’indirizzo non esiste o dopo 3 errori temporanei nell’arco di una settimana. L’indicazione viene rimossa quando la persona scrive di nuovo da quell’indirizzo o quando un’email inviata a quell’indirizzo viene recapitata.
 
-## Titolo professionale e foto
+## Ruolo e foto
 
-Per le persone con un indirizzo aziendale, vengono cercati titolo professionale, foto, profilo LinkedIn e città, come descritto in [Dettagli sull’organizzazione](organization-data.md). Su una Machine ospitata, la ricerca usa solo il nome e il dominio aziendale. Per la foto, Gravatar riceve un hash dell’indirizzo di lavoro, mai l’indirizzo stesso. Per disattivare questa funzione, vai in **Impostazioni**, nella sezione Sicurezza, e scegli **Cerca i contatti di lavoro**.
+Per chi ha un indirizzo aziendale, vengono cercati il ruolo, la foto, il profilo LinkedIn e la città, come per i [dettagli dell’organizzazione](organization-data.md). Su una Machine ospitata, la ricerca usa solo il nome e il dominio dell’azienda. Per trovare una foto, Gravatar riceve un hash dell’indirizzo di lavoro, mai l’indirizzo stesso. Puoi disattivare questa funzione in **Impostazioni**, nella sezione Sicurezza: **Cerca i contatti di lavoro**.
 
-Questo disattiva anche la [ricerca web prima della prima riunione](calendar.md#ready-for-your-meetings).
+Così facendo, viene disattivata anche la [ricerca sul Web prima della prima riunione](calendar.md#ready-for-your-meetings).
 
-L’opzione disattiva anche la consultazione del sito web prima della prima riunione e la ricerca web (vedi [Preparazione delle riunioni](calendar.md#ready-for-your-meetings)).
+L’opzione disattiva anche la consultazione del sito web prima della prima riunione e la ricerca sul Web (vedi [Preparati alle riunioni](calendar.md#ready-for-your-meetings)).
 
-Quando trova informazioni sulla persona, la pagina mostra anche la descrizione personale, da quanto tempo ricopre il ruolo attuale e i due ruoli precedenti. Anche la preparazione delle riunioni usa queste informazioni, ma mostra la descrizione solo se la persona non ne ha una propria.
+Quando la ricerca trova informazioni, nella pagina della persona compaiono anche la descrizione personale, la data in cui ha iniziato il ruolo attuale e i due ruoli precedenti. Anche le preparazioni le usano; la descrizione personale viene inclusa solo se la persona non ha una biografia propria.
 
-Le informazioni sui tuoi contatti si arricchiscono anche con i dati che hanno già condiviso: titolo, numero di telefono e fuso orario da Slack; descrizione e località da X; titolo e foto da LinkedIn; titoli professionali da Google Contacts e Salesflare; foto di un contatto da Salesflare, se il servizio ne conserva una. Passa il puntatore sulla riga sotto il nome per vedere da dove provengono i dati.
+I tuoi contatti si arricchiscono con le informazioni che hanno già condiviso: ruolo, telefono e fuso orario da Slack; biografia e località da X; titolo e foto da LinkedIn; ruoli da Google Contacts e Salesflare; foto dei contatti da Salesflare, se il servizio ne conserva una. Passa il mouse sulla riga sotto il nome per vedere da dove proviene l’informazione.
 
-Outlook aggiunge le foto dei colleghi della tua organizzazione e dei tuoi contatti Outlook, oltre ai titoli professionali e alle aziende dei tuoi contatti ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
+Outlook aggiunge le foto dei colleghi della tua organizzazione e dei tuoi contatti Outlook, oltre ai ruoli e alle aziende dei tuoi contatti ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
-Le foto dei profili WhatsApp e Telegram vengono recuperate tramite la sincronizzazione di WhatsApp e la connessione alle chat Telegram: fino a 50 ricerche al giorno per ciascun servizio, solo per le persone già presenti nel tuo Graph. I gruppi WhatsApp condividono lo stesso limite giornaliero. Quando salvi l’importazione dei compleanni di Facebook, viene aggiunta la foto del profilo delle persone che non ne hanno una ([Routine](routines.md)). Le foto restano sulla tua Machine.
+Le foto WhatsApp e Telegram delle persone vengono aggiunte tramite la sincronizzazione di WhatsApp e il collegamento alle chat Telegram: fino a 50 ricerche al giorno per servizio, solo per persone già presenti nel tuo Graph. I gruppi WhatsApp condividono il limite giornaliero. Un’importazione dei compleanni di Facebook aggiunge la foto del profilo di una persona che ne è sprovvista quando la salvi ([Routine](routines.md)). Le foto restano sulla tua Machine.
 
-Nel [Graph del team](team-graph.md) di una Fleet di lavoro, una copia ridotta della foto professionale viene associata al profilo condiviso della persona. Le foto di Google Contacts, WhatsApp, Telegram o Facebook, così come quelle che hai modificato o rimosso, non vengono mai condivise.
+Nel [Graph del team](team-graph.md) di una Fleet di lavoro, al profilo condiviso di una persona viene aggiunta una copia ridotta della foto di lavoro. Non vengono mai condivise foto provenienti da Google Contacts, WhatsApp, Telegram o Facebook, né le foto che hai modificato o rimosso.
 
 ## Su di te
 
-I tuoi indirizzi e numeri, compresi gli alias, sono sempre tuoi e non vengono mai associati a una persona nel tuo Graph. Se cerchi te stesso o aggiungi una persona usando uno dei tuoi indirizzi, si apre **Su di te**. Le importazioni escludono la tua riga.
+I tuoi indirizzi e numeri, compresi gli alias, sono sempre tuoi e non vengono mai considerati persone nel tuo Graph. Se cerchi te o aggiungi una persona con uno dei tuoi indirizzi, si apre **Su di te**. Un’importazione esclude la tua riga.
 
-La sezione Su di te elenca i tuoi indirizzi e la relativa origine. Per modificarli, vai in **Impostazioni**, nella sezione Account. Per inviare i tuoi dati di contatto a un collega o a un amico, scegli **Condividi il mio contatto**. Vedi [Condividi un contatto](share-contact.md).
+La sezione Su di te elenca i tuoi indirizzi e indica da dove provengono. Modificali in **Impostazioni**, nella sezione Account. Per inviare i tuoi dati di contatto a un collega o a un amico, scegli **Condividi il mio contatto**. Vedi [Condividi un contatto](share-contact.md).
 
-## Che ruolo ha per te
+## Che rapporto hai con le persone
 
-I ruoli che la tua Machine riconosce nei messaggi compaiono nella pagina della persona, sotto **Per te**, con solo le parole che indicano il ruolo, per esempio un titolo. Dire di essere il tuo commercialista o cliente non basta: serve anche un riscontro da parte tua, come i tuoi messaggi o le riunioni con quella persona. Non devi confermare. Se un dato è sbagliato, **Modifica** nella pagina della persona lo corregge; puoi anche scegliere **⋯** sulla relativa riga in **Modifiche recenti**. La Machine impara dalle tue modifiche.
+I ruoli che la tua Machine rileva nei messaggi compaiono nella pagina della persona, sotto **Per te**, insieme alle sole parole che indicano il ruolo, come un titolo. Dire di essere il tuo commercialista o cliente non basta: serve anche una conferma da parte tua, per esempio nei tuoi messaggi o nelle riunioni. Non devi confermare nulla. Se un’informazione è sbagliata, correggila con **Modifica** nella pagina della persona o con **⋯** sulla relativa riga in **Modifiche recenti**. The Machine impara dalle tue modifiche.
 
 ## Cosa sa di una persona
 
-I dettagli su una persona si trovano nella sua pagina, sotto **Informazioni note**; Apprendimento raccoglie quelli generali. Scegli **Aggiungi** per aggiungere un altro dettaglio con parole tue. Ogni dettaglio ha un menu:
+Le informazioni sulle persone si trovano nella loro pagina, sotto **Informazioni note**; la sezione Apprendimento contiene quelle generali. Usa **Aggiungi** per aggiungerne una con parole tue. Ogni informazione ha un menu:
 
-- **Modifica** lo cambia direttamente.
-- **Non riguarda** la persona e lo riporta tra le informazioni generali, sotto **Apprendimento**, **Fatti**.
-- **Rimuovi** lo elimina ovunque.
+- **Modifica** la cambia direttamente.
+- **Non riguarda** la persona e la trasforma di nuovo in un’informazione generale, sotto **Apprendimento**, **Fatti**.
+- **Rimuovi** la elimina ovunque.
 
 ## Modifiche recenti
 
-**Modifiche recenti**, nella sezione chiusa subito sopra la cronologia di una persona, organizzazione o progetto, elenca ciò che la tua Machine ha modificato o appreso: un ruolo, il luogo di lavoro, il rapporto tra due persone, un fatto o un cambiamento di progetto. Ogni riga indica la data e la fonte. Tocca la fonte per leggere il messaggio.
+**Modifiche recenti**, nella sezione comprimibile sopra la cronologia di una persona, organizzazione o progetto, elenca le informazioni che la tua Machine ha modificato o appreso: un ruolo, il luogo di lavoro, il rapporto tra due persone, un fatto o uno spostamento di progetto. Ogni riga mostra la data e la fonte. Tocca la fonte per leggere il messaggio.
 
-Se una riga non è corretta, il menu **⋯** ti permette di correggerla direttamente: **Modifica**, **Rimuovi**, **Non riguarda** la persona oppure **Annulla** per riportare un progetto allo stato precedente. Le righe mostrate sono tre; scegli **Mostra altro** per vedere le altre.
+Se una riga è sbagliata, puoi correggerla dal menu **⋯**: **Modifica**, **Rimuovi**, **Non riguarda** la persona o **Annulla** per riportare un progetto alla posizione precedente. Vengono mostrate tre righe; **Mostra altro** visualizza le altre.
 
-Nell’elenco Persone, un puntino indica chi ha ricevuto un aggiornamento dalla tua Machine oggi. In cima all’elenco compare anche la dicitura **4 persone aggiornate oggi** con i loro nomi. Vedi [Graph](graph.md).
+Se la tua Machine ha aggiornato una persona oggi, nell’elenco Persone compare un puntino. In cima all’elenco viene mostrato anche **4 persone aggiornate oggi**, con i relativi nomi. Vedi [Graph](graph.md).
 
 ## Un’attività su una persona
 
-**Nuova attività** nel menu **⋯** di una persona, organizzazione o progetto crea un’attività che la riguarda.
+**Nuova attività**, nel menu **⋯** di una persona, un’organizzazione o un progetto, crea un’attività che li riguarda.

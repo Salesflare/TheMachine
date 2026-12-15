@@ -41,6 +41,7 @@ from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
 from machine import run_status
+from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
@@ -408,6 +409,8 @@ If what you are about to submit differs from what they reviewed (another amount,
         opening+=shop_todos.PROMPT
     opening+=job.get('redo') or ''
     opening+=job.get('redo_fix') or ''
+    if job.get('chase'):  # it came back to chase them (cards.bring_back): its Write a nudge, or a note of theirs
+        opening+=f"\nIt came back still waiting on: {job['chase']}. Unless the owner's note asks for something else, the next step is a short nudge to them where this conversation is, ready to send."
     if job.get('done_when'):  # the result that closes it (outcomes.py): a send is the owner's part, not this
         opening+=f"\nDone when: {job['done_when']}. Work toward that result; when it came back still waiting, the next step is a short nudge or what else gets it there."
     if job.get('finish'):
@@ -695,9 +698,10 @@ class PreparationApp:
                         try:job['finish']={**step,'staged':stage_finish_files(step,job['job_id'],self.config)}
                         except (ValueError,OSError) as error:job['finish']={**step,'files_error':str(error) if isinstance(error,ValueError) else 'a file is missing'}
             with self.store.connect() as db:
-                card=db.execute('SELECT early,owner_step,done_when,event_ids,based_on FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
+                card=db.execute('SELECT early,owner_step,done_when,event_ids,based_on,outcome FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 job['ahead'],job['owner_step']=bool(card['early']),bool(card['owner_step'])
                 if card['done_when']:job['done_when']=card['done_when']  # the result that closes it (outcomes.py)
+                job['chase']=still_waiting_on(card)
                 redo=None if job.get('finish') else parked_redo(db,job['suggestion_id'])
                 if str(job.get('decision_id') or '').startswith(corrections.REDO_PREFIX):  # redone after fixes on other to-dos
                     notes=[r[0] for r in db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND source=? AND created_at>=coalesce("

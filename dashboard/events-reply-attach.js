@@ -3,7 +3,7 @@
 // - Only where its send path carries files (SOURCE_KINDS.sends files, machine/kinds.py: how many one message takes), so
 //   no paperclip fails on Send. A chat (WhatsApp): a paperclip inside the pill on the right, a camera next to it on a
 //   phone; one file, what's typed under it its caption, as WhatsApp sends it. An email: a paperclip in the toolbar, the
-//   camera beside it on a phone, up to five files.
+//   camera beside it on a phone, up to five files. Intercom: as a chat, up to five files with the words.
 // - The camera goes while there are words in the box, as in WhatsApp, so the pill keeps room to type (the box's
 //   placeholder gone: events-reply-attach.css, which also drops a tap's leftover hover). The capture input opens the
 //   camera through Android's MachineChrome or iOS's WKWebView. The paperclip's input has no capture attribute.
@@ -16,7 +16,7 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
   text=$('#send-body'),rich=$('#send-rich-body'),editor=chat?text:rich,tray=make('div',{class:'reply-tray',hidden:''}),ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
  let files=[],got=0;
  const busy=()=>files.some(f=>f.state==='up'),
-  ready=()=>{if(chat&&files.length)go.disabled=busy()},
+  ready=()=>{if(chat&&files.length)go.disabled=busy()||!one&&!text.value.trim()},
   draw=()=>{const at=[...tray.children].indexOf(document.activeElement.parentElement);
    setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready();
    if(at>=0)(tray.children[Math.min(at,files.length-1)]?.lastElementChild||editor).focus()},

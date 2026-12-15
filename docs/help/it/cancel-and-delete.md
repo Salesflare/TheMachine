@@ -1,26 +1,26 @@
 ---
-title: Disdici o elimina
+title: Annullare o eliminare
 area: account
-summary: Disdici quando vuoi. Se vuoi, esporta prima; i tuoi dati vengono eliminati {grace_days} giorni dopo, backup compresi.
+summary: Puoi annullare in qualsiasi momento. Se vuoi, esporta i dati prima: verranno eliminati dopo {grace_days} giorni, backup inclusi.
 covers:
 code: moving.py
-site: Cancel subscription, Keep my subscription, Withdraw from contract here, Wipe everything now, Delete my account
+site: Cancel subscription, Keep my subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
-translated: e02f2502bf275cde
+translated: 2823b9f525f39b29
 ---
-## Disdici
+## Annullare
 
-1. In **Impostazioni** › **Account**, premi **Annulla il piano** e poi **Disdici l’abbonamento**.
-2. Conferma. Termina alla fine del mese già pagato. Se disdici nei giorni gratuiti non paghi nulla.
+1. In **Impostazioni** › **Account**, premi **Annulla il piano**, poi **Annulla abbonamento**.
+2. Conferma. L’abbonamento termina alla fine del mese già pagato. Se annulli durante il periodo gratuito, non paghi nulla.
 
-Hai cambiato idea? **Mantieni il mio abbonamento** lo riattiva. Nell’UE puoi anche recedere entro 14 giorni con **Recedi dal contratto qui**.
+Hai cambiato idea? **Mantieni il mio abbonamento** annulla la disdetta. Nell’UE puoi anche recedere dal contratto entro 14 giorni con **Recedi dal contratto qui**.
 
-## I tuoi dati dopo la disdetta
+## I tuoi dati dopo l’annullamento
 
-Vengono conservati per {grace_days} giorni così puoi esportarli, poi vengono eliminati, backup compresi. Per continuare a usarli sul tuo computer, vedi [Passa al tuo computer](moving.md).
+I tuoi dati vengono conservati per {grace_days} giorni, così puoi esportarli. Poi vengono eliminati, backup inclusi. Fino ad allora, **Abbonati di nuovo** nella pagina del tuo account riattiva l’abbonamento. Per continuare a usarla sul tuo computer, consulta [Sposta la tua Machine sul tuo computer](moving.md).
 
-## Elimina tutto subito
+## Eliminare tutto subito
 
-In **Impostazioni** › **Account**, premi **Elimina l’account**, scrivi DELETE o la tua email e premi **Cancella tutto ora**. Termina l’abbonamento, fa dimenticare alla tua Machine gli accessi Google e Microsoft ed elimina la tua Machine, i suoi backup e tutti i suoi dati. Non si può annullare.
+In **Impostazioni** › **Account**, premi **Elimina l’account**, digita DELETE o il tuo indirizzo email e premi **Elimina tutto adesso**. L’abbonamento termina, la tua Machine dimentica gli accessi a Google e Microsoft e vengono eliminati la tua Machine, i relativi backup e tutti i suoi dati. Non puoi annullare questa operazione.
 
-Senza una Machine ospitata, il pulsante è **Elimina il mio account**. Una Machine sul tuo computer resta com’è.
+Se non hai una Machine ospitata, il pulsante è **Elimina il mio account**. Una Machine sul tuo computer rimane invariata.
