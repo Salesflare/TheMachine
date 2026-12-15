@@ -60,7 +60,7 @@ export const STATES={
  'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
  'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
  'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},
- 'connect your mail':{is:{setup_card:SETUP,connectors:[],suggestions:[],mail_check:null,check:null,done_tally:null},has:['head','setup-card']},
+ 'connect your mail':{is:{setup_card:SETUP,connectors:[],suggestions:[],mail_check:null,check:null,done_tally:null},has:['head','setup-card'],phone:['setup-card']},
  'first look, with to-dos':{is:{review_live:DIG},has:['head','first-look']},
  'first look, nothing yet':{is:{review_live:DIG,suggestions:[]},has:['head','all-clear']},
  'first look ended, nothing':{is:{suggestions:[],first_look_done:{at:iso(30),todos:0,kinds:{email:120,meeting:8},read:{people:14,newsletters:60,notifications:46}}},has:['head','all-clear']},

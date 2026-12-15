@@ -75,7 +75,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
-  const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
+  const line=page.locator('#page-head [data-check-open]');await line.waitFor();await line.click();await page.locator('#head-panel [data-mc-event]').first().waitFor();
   if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
   const win=page.locator('#send-dialog'),thread=win.locator('#send-thread');
   const open=async event=>{if(await win.evaluate(d=>d.open)){await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open)}

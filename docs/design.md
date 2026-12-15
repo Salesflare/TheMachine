@@ -132,6 +132,9 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **Above the first to-do** everything keeps one left edge, the cards' text edge, with dots, ticks and chevrons in the
   gutter, and only these sizes: 17 for titles, 15 for body, the meta size for the rest. Spacing: 8 within a group, 24
   between groups. This holds for banners and notices, the setup guide, first look, milestone and offer cards too.
+- **Notices over the to-dos** (limits, Fixed, Needs you, offline) share one box: 15px text, 10px above and below, the large
+  radius. The dot belongs to the first line, as far from the edge as from the words. What a notice offers sits at the
+  right while the words keep 16em beside it, else under them on their left edge. A command to run is a field with Copy.
 - **Cards**: surface, 1px line, 14px radius; a slim tone mark at the top left for urgency; title in sans 600;
   body in secondary text; actions left to right, one primary.
 - **Buttons**: primary (mint fill), secondary (lifted fill and hairline), quiet (text; on hover a rounded soft tint with room around the text, its negative margin keeping the layout still). Links styled as buttons match the others: no underline, same height, centered.

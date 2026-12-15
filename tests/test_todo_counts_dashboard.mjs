@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// One count for For you: the header ("5 to-dos for you"), the stat tile, the For you section, the sidebar's For you and
+// One count for For you: the stat tile, the For you section, the sidebar's For you and
 // the To-dos badge all count the same items, Fleet asks among them. The sidebar once left the Fleet asks out (header 4, sidebar 2). The
 // Fleet asks (a teammate waits) come before the to-dos, prepared or not (their chip says which, #1225). A Fleet ask's
 // sidebar row brings its card up, also from an open chat. A briefing to read counts too (the header once left it out:

@@ -63,7 +63,7 @@ try{
   const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const isOpen=()=>page.waitForFunction(()=>document.querySelector('#email-dialog').open);  // opened once what it is is known (msgRoute), the last one maybe still sliding out
-  const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
+  const line=page.locator('#page-head [data-check-open]');await line.waitFor();await line.click();await page.locator('#head-panel [data-mc-event]').first().waitFor();
   if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
   const dialog=page.locator('#email-dialog'),box=page.locator('#email-content');
   // the list behind it names people too: the name alone, the address only when no name is known

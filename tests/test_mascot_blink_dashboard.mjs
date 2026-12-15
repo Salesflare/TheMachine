@@ -10,7 +10,8 @@ const {chromium}=await import('./browser.mjs');
 // in a hidden tab, or while the mascot is busy refreshing; the size never changes.
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/avatar-blink.png':'brand/avatar-blink.png'};
-const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}};
+// one to-do: with nothing open the big robot is in the list and the one over it steps aside
+const state={suggestions:[{id:'a1'.repeat(8),title:'Answer Robin',body:'',status:'prepared',scope:'work',created_at:'2026-10-23T08:00:00Z',event_ids:[1]}],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type','image/png');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
