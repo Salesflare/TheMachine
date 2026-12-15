@@ -51,7 +51,7 @@ import shared_graph
 import talk_live
 import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connections, ai_gaps, ask_memory, passkey_notice
+from machine.app import ai_connections, ai_gaps, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
@@ -171,6 +171,7 @@ class AiApp:
         tls = 'missing' if not ai_reach.AVAILABLE else loop.state if loop else 'getting'
         tls = tls if name and not found.get('other') else None
         return {'hosted': False, 'paired': True, 'name': name, 'address': mcp_address(name) if name else None,
+                'stranger': cert_watch.said(self, f'{name}.{MCP_DOMAIN}'),
                 'shared': SHARED_ADDRESS if tls == 'ready' else None,
                 'other': bool(found.get('other')), 'away': bool(found.get('away')), 'pairing': pending,
                 'account': fleet.account_url(self.config), 'tls': tls,
@@ -183,6 +184,7 @@ class AiApp:
             return None
         self.ai_reach_loop = ai_reach.Reach(self.config, AiReachSide(self))
         threading.Thread(target=self.ai_reach_loop.run, args=(stop,), name='mcp-reach', daemon=True).start()
+        threading.Thread(target=cert_watch.run, args=(self, stop), name='cert-watch', daemon=True).start()
         return self.ai_reach_loop
 
     def ai_mcp_host(self):
@@ -278,7 +280,7 @@ class AiApp:
         self.fleet_drop()
         ai_reach.drop(self.config)
         passkey.of(self).reset()  # also a request to add one that is still open
-        self.ai_reach_loop = None
+        self.ai_reach_loop = self.ai_cert_strangers = None
         self.ai_pairing = None
         self.ai_reach_kept = None
         return self.ai_view_now()

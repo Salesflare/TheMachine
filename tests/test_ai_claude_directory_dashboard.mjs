@@ -97,6 +97,16 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the passkey line`);
   if(shots){await page.locator('#settings-ai').screenshot({path:`${shots}/ai-selfhosted-passkey-${width}-${scheme}.png`});
    console.log(width,scheme,JSON.stringify(await added.evaluate(s=>{const row=s.closest('div'),l=e=>Math.round(e.getBoundingClientRect().left*100)/100;return {strong:l(row.querySelector('strong')),code:l(row.querySelector('code')),small:l(s)}})))}
+  // A certificate for its address it didn't ask for (machine/app/cert_watch.py): said on top, not in the fold
+  assert.equal(await page.locator('#ai-official .alert').count(),0);
+  const odd='Don’t connect AIs for now: since 2026-12-15 someone else has a certificate for your address and could pose as it. On your Machine’s computer run assistant passkey reset, then tell us.';
+  reach={...reach,stranger:odd};
+  await page.reload();await page.locator('#ai-official .alert').waitFor();
+  assert.equal(await page.locator('#ai-official>div').first().innerText(),odd);
+  assert.equal(await page.locator('#ai-official>div').count(),4);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the certificate warning`);
+  if(shots){await page.locator('#settings-ai').screenshot({path:`${shots}/ai-selfhosted-stranger-${width}-${scheme}.png`});
+   console.log(width,scheme,'stranger',JSON.stringify(await page.locator('#ai-official').evaluate(b=>[...b.querySelectorAll('strong,small,code')].map(e=>Math.round(e.getBoundingClientRect().left*100)/100))))}
   // Only its own address so far: the commands have that one
   reach={hosted:false,paired:true,name:'pat',address:'https://pat.mcp.themachine.computer/mcp',tls:'getting',shared:null};
   await page.reload();await page.locator('#ai-tools>div').first().waitFor({state:'attached'});

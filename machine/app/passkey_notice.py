@@ -14,23 +14,26 @@ TAG = 'ai-passkey'
 
 def tell(app, push=push_send, telegram=fleet_telegram):
     """What went out: 'push', 'telegram', both or neither. Never raises: the passkey is kept either way."""
+    return notice(app, TAG, i18n.t('Passkey added'), i18n.t('For connecting AIs to your Machine. Not you? Run: assistant passkey reset'), push, telegram)
+
+
+def notice(app, tag, title, body, push=push_send, telegram=fleet_telegram):
+    """One thing about the address for AIs the owner should know, told both ways (also machine/app/cert_watch.py's)."""
     config, went = app.config, []
-    title = i18n.t('Passkey added')
-    body = i18n.t('For connecting AIs to your Machine. Not you? Run: assistant passkey reset')
     url = dashboard_link(config)
     try:
         subscriptions, phones = push_reach(app.store, config)
         if (subscriptions or phones) and push(app.store, config, subscriptions, {
-                'title': title, 'body': body, 'url': url, 'tag': TAG, '_line': title, '_body': body, '_state': 'needs',
-                'actions': quick_web('view')}, TAG, kind='result', wake='result'):
+                'title': title, 'body': body, 'url': url, 'tag': tag, '_line': title, '_body': body, '_state': 'needs',
+                'actions': quick_web('view')}, tag, kind='result', wake='result'):
             went.append('push')
     except Exception as error:  # noqa: BLE001 - the dashboard still says it
-        LOG.warning('passkey notice push error=%s', type(error).__name__)
+        LOG.warning('%s notice push error=%s', tag, type(error).__name__)
     try:
         if telegram_on(config) and app.notify_on('result', 'telegram'):
             telegram(config, {'text': title + '. ' + body, 'buttons': [[{'text': i18n.t('Open'), 'url': url}]] if url else []})
             went.append('telegram')
     except Exception as error:  # noqa: BLE001 - the dashboard still says it
-        LOG.warning('passkey notice telegram error=%s', type(error).__name__)
-    LOG.info('passkey added for the address for AIs told=%s', ','.join(went) or 'dashboard')
+        LOG.warning('%s notice telegram error=%s', tag, type(error).__name__)
+    LOG.info('%s notice told=%s', tag, ','.join(went) or 'dashboard')
     return went
