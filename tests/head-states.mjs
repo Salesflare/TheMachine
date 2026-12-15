@@ -40,8 +40,11 @@ const extras=(open,has)=>({with:1,is:EXTRAS,run:`${KEPT};${PUSH};render();xrOpen
 const tap=s=>`document.querySelector(${JSON.stringify(s)}).click()`;
 // Offline and slow are said by the page itself, not by the status: any answer from the Machine takes it back (request() in
 // shell-network.js), and the page's own reads keep going (its calendar and theme a few seconds after it opens). So while
-// it is drawn the Machine answers nothing: the page's reads wait, and get their answers once it is over.
+// it is drawn the Machine answers nothing: the page's reads wait, and get their answers once it is over. A read already on
+// its way can't be held, so its answer comes in first (WATCH_READS, in the page from its start, knows of it).
 const QUIET="heldReads=[];realFetch=fetch;fetch=(...a)=>new Promise(ok=>heldReads.push(()=>ok(realFetch(...a))));";
+export const WATCH_READS="{const real=fetch;self.readsOut=new Set();fetch=(...a)=>{const p=real(...a).then(async r=>{await r.clone().arrayBuffer().catch(()=>{});return r}),done=()=>setTimeout(()=>readsOut.delete(p));readsOut.add(p);p.then(done,done);return p}}";
+const quiet=draw=>`(async()=>{${QUIET}while(readsOut.size)await new Promise(r=>setTimeout(r,5));${draw}})()`;
 const ANSWER=";fetch=realFetch;heldReads.splice(0).forEach(go=>go())";
 export const STATES={
  // the head's one line
@@ -66,8 +69,8 @@ export const STATES={
  // under it, over the list
  'a message':{run:"notice('Saved.')",off:"notice('')",has:['head','notice']},
  'an error':{run:"notice(t('Can’t reach your account right now. Try again.'),true)",off:"notice('')",has:['head','notice']},
- slow:{run:QUIET+'slowSet(true)',off:'slowSet(false)'+ANSWER,has:['head'],phone:['head','stale-note']},
- offline:{run:QUIET+'netSet(true);netOut=true;netPaint()',off:'netOut=false;netSet(false);netPaint()'+ANSWER,has:['head','offline-bar']},
+ slow:{run:quiet('slowSet(true)'),off:'slowSet(false)'+ANSWER,has:['head'],phone:['head','stale-note']},
+ offline:{run:quiet('netSet(true);netOut=true;netPaint()'),off:'netOut=false;netSet(false);netPaint()'+ANSWER,has:['head','offline-bar']},
  'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
  'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
  'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},

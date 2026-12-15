@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
-import {NOW,STATES,base} from './head-states.mjs';
+import {NOW,STATES,WATCH_READS,base} from './head-states.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Everything that can show above the first to-do (tests/head-states.mjs), drawn with the real page on a computer and on
@@ -76,6 +76,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'
 async function pass(kind,language,only){const phone=kind==='phone',width=phone?390:1280;
  const context=await browser.newContext({viewport:{width,height:SHOTS?1700:phone?844:900},hasTouch:phone,timezoneId:'UTC',locale:'en-US',reducedMotion:'reduce',colorScheme:'light',deviceScaleFactor:+process.env.SCALE||(SHOTS?2:1)}),page=await context.newPage();
  await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.addInitScript(WATCH_READS);
  await page.addInitScript(()=>{localStorage.setItem('folded-sections','["foryou"]');localStorage.setItem('kb-hint','1');localStorage.setItem('pokes-total','9');localStorage.setItem('poke-hint-at',String(Date.now()))});
  page.on('pageerror',e=>errors.push(`${kind}: ${e.message}`));await page.clock.setFixedTime(NOW);
  status={...base(),locale:locale(language)};await page.goto(url);await page.locator('#section-foryou').waitFor();await page.evaluate(()=>document.fonts.ready);
