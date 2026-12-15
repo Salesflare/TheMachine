@@ -53,8 +53,9 @@ const open=async({width=1280,height=800,scheme='light',url=base}={})=>{const mob
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(url);if(url===base)await page.waitForFunction(()=>typeof state!=='undefined'&&state?.suggestions);await page.waitForTimeout(150);return {context,page}};
 const card=page=>page.evaluate(()=>{const el=document.querySelector('#setup-card');const shown=!!el&&!el.hidden&&el.getBoundingClientRect().height>0;
- return {shown,first:!!el?.classList.contains('mail-first'),head:shown?el.querySelector('.setup-head strong')?.innerText.replace(/\s+/g,' ').trim()??'':'',
-  buttons:shown?[...el.querySelectorAll('.setup-mail button')].map(b=>[b.textContent,b.dataset.connectOpen]):[],close:shown&&el.classList.contains('mail-first')?el.querySelector('.setup-head .setup-x')?.dataset.setupDismiss??null:null,
+ const first=!!el&&(el.classList.contains('mail-first')||el.classList.contains('setup-one'));
+ return {shown,first,head:shown?(el.querySelector('.setup-head strong')||el.querySelector('.setup-one .setup-label'))?.innerText.replace(/\s+/g,' ').trim()??'':'',
+  buttons:shown?[...el.querySelectorAll('.setup-mail button,.setup-one .setup-go')].map(b=>[b.textContent,b.dataset.connectOpen||b.dataset.setupGo]):[],close:shown&&first?el.querySelector('.setup-x.setup-main')?.dataset.setupDismiss??null:null,
   rows:shown?[...el.querySelectorAll('.setup-row')].map(r=>r.dataset.step):[]}});
 // The card's left edge against the to-dos', its text against its first button, the buttons' bottoms, and its × against
 // the head's text and the card's right edge (pixels, rounded to tenths)
@@ -67,6 +68,9 @@ const shot=async(page,name)=>{if(shots){await page.evaluate(()=>scrollTo(0,0));a
  if(await page.evaluate(()=>!!document.querySelector('#setup-card.mail-first')))measured[name]=await measure(page)}};
 const signin=page=>page.evaluate(()=>{const p=document.querySelector('#connect-add .connect-signin');return p?{head:p.querySelector('h3')?.textContent,text:p.innerText.replace(/\s+/g,' '),
  other:p.querySelector('details.connect-other')?.open??null,primary:p.querySelector('button.primary')?.textContent}:null});
+// The card's own ×: its center this far inside the card's border, the line "Today so far" has its × on
+const xInset=page=>page.evaluate(()=>{const el=document.querySelector('#setup-card'),c=el.getBoundingClientRect(),x=el.querySelector('.setup-x.setup-main').getBoundingClientRect();
+ return Math.round(c.right-parseFloat(getComputedStyle(el).borderRightWidth)-(x.left+x.width/2))});
 const MAIL_BUTTONS=[['Gmail','gmail'],['Outlook','outlook'],['Other email','imap']];
 const BOTH='Connect your mail and calendar to get your first to-dos.',MAIL_ONLY='Connect your mail to get your first to-dos.';
 const sizes=[[1280,800],[390,844]],schemes=['light','dark'];
@@ -82,6 +86,7 @@ try{
   const {context,page}=await open({width,height,scheme});
   const c=await card(page);
   assert.deepEqual(c,{shown:true,first:true,head:BOTH,buttons:MAIL_BUTTONS,close:'mail,calendar',rows:[]});
+  assert.equal(await xInset(page),20,'its × on the line of the other cards\'');
   assert.ok(await page.evaluate(()=>{const n=document.querySelector('#setup-card').getBoundingClientRect(),e=document.querySelector('#suggestions').getBoundingClientRect();
    return n.bottom<=e.top+1&&document.documentElement.scrollWidth<=innerWidth&&n.left>=0&&n.right<=innerWidth}),'above the list, fits the screen');
   // nothing to check without mail: no robot, no line, no Check now under the card
@@ -104,18 +109,23 @@ try{
  {reset({connectors:[ICS]});const {context,page}=await open();
   assert.deepEqual(await card(page),{shown:true,first:true,head:MAIL_ONLY,buttons:MAIL_BUTTONS,close:'mail',rows:[]});await context.close()}
 
- // Mail in, no calendar: the same top card asks for the calendar of the mail they have; the rest of the setup to-do waits.
+ // Mail in, no calendar: the same top card asks for the calendar of the mail they have, as one line like the setup
+ // to-do's rows (icon, text, Connect, ×), on a computer and a phone; the rest of the setup to-do waits.
  for(const [width,height] of sizes)for(const scheme of schemes){reset({connectors:[MAIL],suggestions:[TODO],paired:true});
   const {context,page}=await open({width,height,scheme});await page.locator('#task-'+TODO.id).waitFor();
-  assert.deepEqual(await card(page),{shown:true,first:true,head:'Connect your calendar',buttons:[['Connect','calendar']],close:'calendar',rows:[]});
+  assert.deepEqual(await card(page),{shown:true,first:true,head:'Connect your calendar',buttons:[['Connect','calendar']],close:'calendar',rows:['calendar']});
   assert.equal(await page.evaluate(()=>document.querySelector('#inbox').classList.contains('mail-first')),false,'the to-dos show under it');
+  assert.ok(await page.evaluate(()=>{const row=document.querySelector('#setup-card .setup-row'),parts=[...row.children].map(e=>e.getBoundingClientRect());
+   return parts.every(p=>p.top>=row.getBoundingClientRect().top&&Math.abs((p.top+p.height/2)-(parts[0].top+parts[0].height/2))<1.5)}),'one line');
+  assert.equal(await xInset(page),20,'its × on the line of the other cards\'');
   await shot(page,`missing-calendar-${width}-${scheme}`);
-  if(width===1280&&scheme==='light'){await page.locator('#setup-card [data-connect-open="calendar"]').click();await page.locator('#connect-add .connect-signin').waitFor();
+  if(width===1280&&scheme==='light'){await page.locator('#setup-card [data-setup-go="calendar"]').click();await page.locator('#connect-add .connect-signin').waitFor();
    assert.equal((await signin(page)).primary,'Sign in with Google')}
   await context.close()}
  // Outlook's mail: Outlook's calendar.
- {reset({connectors:[OUTLOOK],suggestions:[TODO],add:'microsoft'});const {context,page}=await open();await page.locator('#task-'+TODO.id).waitFor();
-  assert.deepEqual((await card(page)).buttons,[['Connect','outlook_calendar']]);await context.close()}
+ {reset({connectors:[OUTLOOK],suggestions:[TODO],add:'microsoft',paired:true});const {context,page}=await open();await page.locator('#task-'+TODO.id).waitFor();
+  await page.locator('#setup-card [data-setup-go="calendar"]').click();await page.locator('#connect-add .connect-signin').waitFor();
+  assert.equal((await signin(page)).primary,'Sign in with Microsoft');await context.close()}
 
  // Mail and calendar in: no first step, the usual setup to-do without a calendar row.
  {reset({connectors:[MAIL,CAL],suggestions:[TODO]});const {context,page}=await open();await page.locator('#task-'+TODO.id).waitFor();
@@ -124,11 +134,12 @@ try{
  // Put away for good: the × keeps it on the Machine, and it stays away on the next open (any device).
  for(const [width,height] of sizes)for(const scheme of schemes){reset({connectors:[MAIL],suggestions:[TODO]});
   const {context,page}=await open({width,height,scheme});await page.locator('#task-'+TODO.id).waitFor();
-  await page.locator('#setup-card .setup-head [data-setup-dismiss]').click();
+  await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();
   await page.waitForFunction(()=>!document.querySelector('#setup-card').classList.contains('mail-first'));
   await posted('setup_dismiss',1);
   assert.deepEqual(dismissed(),['calendar']);
   const c=await card(page);assert.equal(c.first,false);assert.ok(!c.rows.includes('calendar'),'not a row either');
+  assert.equal(await xInset(page),20,'the setup to-do\'s own × on the same line');
   await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));
   await shot(page,`put-away-${width}-${scheme}`);
   if(width===1280&&scheme==='light'){const again=await open({width,height,scheme});await again.page.locator('#task-'+TODO.id).waitFor();
@@ -136,7 +147,7 @@ try{
   await context.close()}
  // Mail and calendar put away together: both steps kept, and Undo brings both back.
  {reset();const {context,page}=await open();
-  await page.locator('#setup-card .setup-head [data-setup-dismiss]').click();
+  await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();
   await posted('setup_dismiss',2);
   assert.deepEqual(dismissed(),['mail','calendar']);assert.equal((await card(page)).first,false);
   await page.locator('#toast [data-setup-undo]').click();await page.waitForFunction(()=>document.querySelector('#setup-card').classList.contains('mail-first'));
@@ -148,7 +159,7 @@ try{
   assert.deepEqual(await card(page),{shown:true,first:true,head:BOTH,buttons:MAIL_BUTTONS,close:'mail,calendar',rows:[]});
   assert.equal(await page.evaluate(()=>document.querySelector('#inbox').classList.contains('mail-first')),false,'the empty state is back');
   // put away, it gives way to the usual setup to-do
-  await page.locator('#setup-card .setup-head [data-setup-dismiss]').click();await posted('setup_dismiss',2);
+  await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();await posted('setup_dismiss',2);
   const c=await card(page);assert.equal(c.first,false);assert.ok(c.shown&&c.rows.length>0,'the usual setup to-do');await context.close()}
 
  // A hosted Machine still on its setup page: the Needs you line says it, not a second card.

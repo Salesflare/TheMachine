@@ -6,7 +6,7 @@
 .card .first-tip .tip-act{display:inline;min-height:0;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:var(--fw-medium);color:var(--text);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px;cursor:pointer}
 .card .first-tip .tip-act:hover{text-decoration-color:currentColor}
 /* A milestone on done to-dos (todos-milestone.js): confetti starts at the count, behind the mascot and text. */
-.ms-card{isolation:isolate;position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto auto;align-items:center;gap:4px 16px;margin:0 0 var(--sp-4);padding:12px 12px 12px calc(var(--head-text) - 1px);border:1px solid color-mix(in srgb,var(--amber) 38%,transparent);border-radius:var(--radius);background:linear-gradient(115deg,color-mix(in srgb,var(--amber) 16%,var(--surface)),var(--surface) 62%);box-shadow:var(--shadow)}
+.ms-card{isolation:isolate;position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto auto;align-items:center;gap:4px 16px;margin:0 0 var(--sp-4);padding:12px 5px 12px calc(var(--head-text) - 1px);border:1px solid color-mix(in srgb,var(--amber) 38%,transparent);border-radius:var(--radius);background:linear-gradient(115deg,color-mix(in srgb,var(--amber) 16%,var(--surface)),var(--surface) 62%);box-shadow:var(--shadow)}
 body.chat-open .ms-card{display:none}
 .ms-bot,.ms-bot img{width:76px;height:76px;pointer-events:none}
 .ms-bot img{transform-origin:50% 75%;animation:ms-pop 1.3s ease-out .08s both}
@@ -22,9 +22,11 @@ body.chat-open .ms-card{display:none}
 .ms-card p{margin:4px 0 0;color:var(--muted);font-size:var(--head-meta)}
 .ms-card .ms-share-btn{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 16px;border-radius:var(--r-sm);white-space:nowrap}
 .ms-share-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* its × centered 20px inside the card's border (the padding on the right), on the line of the other cards' own ×; its
+   44px press area stays inside the card */
 .ms-x{display:grid;place-items:center;flex:none;width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint);cursor:pointer;position:relative}
-.ms-x::after{content:'';position:absolute;inset:-7px}.ms-x:hover{background:var(--c-hover);color:var(--text)}
+.ms-x::after{content:'';position:absolute;inset:-7px -5px -7px -9px}.ms-x:hover{background:var(--c-hover);color:var(--text)}
 .ms-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-@media (max-width:560px){.ms-card{grid-template-columns:64px minmax(0,1fr) auto;padding:12px 8px 12px calc(var(--head-text) - 1px);gap:2px 12px}.ms-bot,.ms-bot img{width:64px;height:64px}
+@media (max-width:560px){.ms-card{grid-template-columns:64px minmax(0,1fr) auto;padding:12px 5px 12px calc(var(--head-text) - 1px);gap:2px 12px}.ms-bot,.ms-bot img{width:64px;height:64px}
  .ms-bot{grid-row:span 2}.ms-x{grid-column:3;grid-row:1;align-self:start}.ms-card .ms-share-btn{grid-column:2/4;grid-row:2;justify-self:start;margin-top:8px}.ms-bits{--ms-sx:100px;--ms-sy:63px}}
 @media (prefers-reduced-motion:reduce){.ms-bot img{animation:none}.ms-bits{display:none}.ms-bot{outline:2px solid var(--amber);outline-offset:3px;border-radius:50%}}

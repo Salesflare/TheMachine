@@ -22,7 +22,9 @@
 #whats-new .wn-dots button:focus-visible{box-shadow:var(--ring)}
 #whats-new h2{margin:0 0 8px;overflow-wrap:anywhere}
 #whats-new p{margin:0;line-height:1.5;color:var(--muted)}
-#whats-new .wn-x{position:absolute;top:10px;right:10px;z-index:1;min-height:0;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted);font-size:1.3rem}
+/* its × centered 20px from the dialog's right edge, as the cards' own × over the to-dos; on a phone a 44px press area */
+#whats-new .wn-x{position:absolute;top:10px;right:4px;z-index:1;min-height:0;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted);font-size:1.3rem}
+@media(max-width:560px){#whats-new .wn-x::after{content:'';position:absolute;inset:-6px -4px -6px -8px}}
 #whats-new .wn-x.on-art{background:color-mix(in srgb,var(--c-surface) 80%,transparent)}
 #whats-new .wn-x:not(.on-art)~.wn-views h2{padding-right:32px}
 #whats-new .wn-run{margin-top:14px}

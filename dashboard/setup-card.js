@@ -97,11 +97,14 @@ const setupFirst=()=>{const s=state?.setup_card;if(!s||s.demo||DEV.framed||!stat
  if(!mail)return closed.has('mail')||setupStep()?.action==='Connect mail'?'':s.calendar||closed.has('calendar')?'mail':'both';
  return s.calendar||closed.has('calendar')||setupStep()?'':'calendar'};
 const SETUP_FIRST_STEPS={both:'mail,calendar',mail:'mail',calendar:'calendar'};
-const setupFirstHTML=k=>{const s=state.setup_card;
- const head=k==='calendar'?t('Connect your calendar'):k==='both'?t('Connect your mail and calendar to get your first to-dos.'):t('Connect your mail to get your first to-dos.');
- const go=k==='calendar'?html`<button type="button" class="primary" data-connect-open="${s.add==='microsoft'?'outlook_calendar':'calendar'}">${t('Connect')}</button>`:
-  html`<button type="button" class="primary" data-connect-open="gmail">${t('Gmail')}</button><button type="button" data-connect-open="outlook">${t('Outlook')}</button><button type="button" data-connect-open="imap">${t('Other email')}</button>`;
- return html`<div class="setup-head"><strong>${head}</strong><button type="button" class="setup-x" data-setup-dismiss="${SETUP_FIRST_STEPS[k]}" aria-label="${t('Dismiss')}" title="${t('Dismiss')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="setup-mail actions">${go}</div>`};
+// Its ×: put away for good, mail and calendar together when it asks for both, with Undo for all of it (setupRestore)
+async function setupFirstDismiss(step){const s=state.setup_card,steps=step.split(',');s.dismissed=[...new Set([...(s.dismissed||[]),...steps])];setupRender();setupUndoToast(step);
+ try{for(const one of steps){const r=await setupPost('setup_dismiss',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
+const SETUP_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const setupFirstHTML=k=>{const x=html`<button type="button" class="setup-x setup-main" data-setup-dismiss="${SETUP_FIRST_STEPS[k]}" aria-label="${t('Dismiss')}" title="${t('Dismiss')}">${raw(SETUP_X)}</button>`;
+ // the calendar: one line, like the setup to-do's rows (its Connect is the calendar row's, setupClick)
+ if(k==='calendar')return html`<ul class="setup-rows"><li class="setup-row" data-step="calendar">${setupSvg('calendar')}<span class="setup-label">${t('Connect your calendar')}</span><button type="button" class="setup-go" data-setup-go="calendar">${t('Connect')}</button>${x}</li></ul>`;
+ return html`<div class="setup-head"><strong>${k==='both'?t('Connect your mail and calendar to get your first to-dos.'):t('Connect your mail to get your first to-dos.')}</strong>${x}</div><div class="setup-mail actions"><button type="button" class="primary" data-connect-open="gmail">${t('Gmail')}</button><button type="button" data-connect-open="outlook">${t('Outlook')}</button><button type="button" data-connect-open="imap">${t('Other email')}</button></div>`};
 const SETUP_CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>';
 // On a phone with a known store (setupStore), Get it is a plain link to that store: straight there, no code, no popup.
 // The desktop app's Get it, the same: this system's download, or Linux's help (deskGet).
@@ -111,7 +114,7 @@ function setupHTML(rows,quiet){const desk=!DEV.mobile,demo=state.setup_card?.dem
  // folded: the suggestion as its row (its button and ×; once it is closed, the line that opens
  // the rest comes back), else how many steps are left
  if(quiet&&!setupOpen)return rows[0].hint?.nudge?html`<ul class="setup-rows">${row(rows[0])}</ul>`:html`<button type="button" class="setup-line" data-setup-open aria-expanded="false">${setupSvg('hint')}<span>${t(['{} step left','{} steps left'],rows.length)}</span><span class="setup-sep" aria-hidden="true">·</span><span class="setup-continue">${t('Continue')}</span></button>`;
- return html`<div class="setup-head"><strong>Get more out of The Machine</strong><span class="setup-count">${t(['{} step left','{} steps left'],rows.length)}</span>${quiet?html`<button type="button" class="setup-x setup-fold" data-setup-fold aria-expanded="true" aria-label="Show less" title="Show less">${raw(SETUP_CHEVRON)}</button>`:''}<button type="button" class="setup-x" data-setup-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><ul class="setup-rows">${rows.map(row)}</ul>${hidden?html`<button type="button" class="setup-more" data-setup-restore="all">${t(['Show {} hidden','Show {} hidden'],hidden)}</button>`:''}`}
+ return html`<div class="setup-head"><strong>Get more out of The Machine</strong><span class="setup-count">${t(['{} step left','{} steps left'],rows.length)}</span>${quiet?html`<button type="button" class="setup-x setup-fold" data-setup-fold aria-expanded="true" aria-label="Show less" title="Show less">${raw(SETUP_CHEVRON)}</button>`:''}<button type="button" class="setup-x setup-main" data-setup-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><ul class="setup-rows">${rows.map(row)}</ul>${hidden?html`<button type="button" class="setup-more" data-setup-restore="all">${t(['Show {} hidden','Show {} hidden'],hidden)}</button>`:''}`}
 // The card is in the page from the start (shell-main.html), at the top of To-dos, so its place can be kept while loading
 let setupWired=false;
 function setupBox(){const el=$('#setup-card');if(!setupWired){setupWired=true;el.addEventListener('click',setupClick)}return el}
@@ -127,7 +130,7 @@ function setupRender(){const s=state?.setup_card,el=setupBox(),first=setupFirst(
  el.setAttribute('aria-label',first==='calendar'?t('Connect your calendar'):first?t('Connect mail'):'Get more out of The Machine');
  // with nothing bringing messages in (no mail, no chat), its empty state hides (setup-card.css)
  const bare=!!first&&first!=='calendar'&&!(state.connectors||[]).some(c=>SETUP_CHATS.includes(c.service));
- el.classList.toggle('mail-first',!!first);for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',bare);
+ el.classList.toggle('mail-first',!!first&&first!=='calendar');el.classList.toggle('setup-one',first==='calendar');for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',bare);
  if(first){const h=String(setupFirstHTML(first));if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=false;el.classList.remove('quiet');setupSet(false);setupShape(el);return}
  const off=!s||settingUp()||(DEV.framed&&!s.demo);
  // Only what is left: a done step leaves the card (its label says what to do, so a ticked "Connect WhatsApp" read as not done)
@@ -142,10 +145,9 @@ const setupPost=(action,step)=>connectPost(action,{step});
 // After a ×: Undo in the toast for a while (the same as other dismissals), and where to find it again once the card is closed
 function setupUndoToast(step){if(step==='card')toastSettings('Hidden. {} can show it again.','settings-setup');else toast('Hidden.');
  $('#toast').append(htmlNodes(html` <button type="button" data-setup-undo="${step}">Undo</button>`));toastFor(10000)}
-// step: one, or a few with commas (the first step's mail and calendar, setupFirst), each kept on the Machine
-async function setupDismiss(step){const s=state.setup_card,steps=step.split(',');if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),...steps])];setupRender();setupUndoToast(step);
+async function setupDismiss(step){const s=state.setup_card;if(step==='card')s.closed=true;else s.dismissed=[...new Set([...(s.dismissed||[]),step])];setupRender();setupUndoToast(step);
  if(s.demo)return;
- try{for(const one of steps){const r=await setupPost('setup_dismiss',one);if(r?.setup_card)state.setup_card=r.setup_card}}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
+ try{const r=await setupPost('setup_dismiss',step);if(r?.setup_card)state.setup_card=r.setup_card}catch(e){errCaught(e);toast(e.message,true)}setupRender()}
 // Undo (one row, or the card), Show hidden and Settings' Show again (all): back on the card, on every device
 async function setupRestore(step){const s=state?.setup_card;if(!s)return;const steps=step.split(',');
  if(step==='all'){s.closed=false;s.dismissed=[]}else if(step==='card')s.closed=false;else s.dismissed=(s.dismissed||[]).filter(x=>!steps.includes(x));setupRender();
@@ -156,7 +158,7 @@ async function setupClick(e){const b=e.target.closest('button');if(!b)return;con
  if(b.matches('[data-setup-open],[data-setup-fold]')){setupOpen=b.matches('[data-setup-open]');setupRender();$('#setup-card [data-setup-open],#setup-card [data-setup-fold]')?.focus();return}
  if(b.matches('[data-setup-close]'))return setupDismiss('card');
  if(b.matches('[data-setup-restore]')){if(b.closest('#settings-setup'))toast('Back at the top of To-dos.');return setupRestore(b.dataset.setupRestore)}
- if(b.matches('[data-setup-dismiss]'))return setupDismiss(b.dataset.setupDismiss);
+ if(b.matches('[data-setup-dismiss]'))return b.matches('.setup-main')?setupFirstDismiss(b.dataset.setupDismiss):setupDismiss(b.dataset.setupDismiss);
  const step=b.dataset.setupGo;if(!step)return;
  // the QR code opens right in the row
  if(step==='phone'&&!DEV.mobile){setupQR=!setupQR;setupRender();return}

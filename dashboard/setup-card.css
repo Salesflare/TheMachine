@@ -12,6 +12,18 @@
 .setup-card .setup-x::after{content:'';position:absolute;inset:-6px}
 .setup-card .setup-x:hover{background:var(--c-hover);color:var(--text)}
 .setup-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* The card's own × (its head's, the first step's): its center 20px inside the card's border, on the same line as the
+   × of "Today so far" and the other cards over the to-dos; what is left of it moves along. Rows keep theirs. Its press
+   area stays inside the card: 40px on a computer, 44px on a phone. */
+.setup-card .setup-x.setup-main{margin-right:calc(7px - var(--head-text))}
+@media(max-width:560px){.setup-card .setup-x.setup-main::after{inset:-8px -6px -8px -10px}}
+/* No mail or no calendar yet (setupFirst): the mail step's × stays level with the heading's first line when it wraps;
+   the calendar's is one line, like a row of the setup to-do, with the card's own × */
+.setup-card.mail-first .setup-head{align-items:flex-start}
+.setup-card.mail-first .setup-head strong{padding-top:calc((32px - var(--fs-md)*1.35)/2)}
+.setup-card.mail-first .setup-head .setup-x{margin-top:2px}
+.setup-card.setup-one{padding-block:2px}
+.setup-card.setup-one .setup-row{border-top:0}
 .setup-rows{margin:0;padding:0;list-style:none}
 .setup-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:7px 0;border-top:1px solid var(--border)}
 .setup-ic{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -37,12 +49,8 @@
 .setup-line .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 8px)}
 .setup-continue{color:var(--text);font-weight:var(--fw-strong)}
 .setup-sep{color:var(--faint)}
-/* No mail or no calendar yet: the card is one first step, "Connect your mail…", with Gmail and Outlook, or "Connect your
-   calendar" (setupFirst); its × stays level with the first line when the text wraps */
+/* No mail yet: the card is one first step, "Connect your mail…", with Gmail and Outlook (setupFirst) */
 .setup-card.mail-first{padding-block:12px}
-.setup-card.mail-first .setup-head{align-items:flex-start}
-.setup-card.mail-first .setup-head strong{padding-top:calc((32px - var(--fs-md)*1.35)/2)}
-.setup-card.mail-first .setup-head .setup-x{margin-top:2px}
 #inbox.mail-first #suggestions .all-clear{display:none}  /* nothing to check without mail: the card alone says what to do */
 @media(max-width:1023px){.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)){margin-bottom:0}.mail-first.greet:not(.hello,:has(.dt-row:not([hidden]),.head-check>*)) .head-line{display:none}}
 .setup-card.mail-first .setup-head strong{white-space:normal}
