@@ -1,5 +1,5 @@
 """The skill that ships with the MCP connection (claude-plugin/: a Claude Code plugin with the MCP server and the
-skill; the same SKILL.md goes to claude.ai, ClawHub and as rules elsewhere, ai-connections.md, The skill). It stays
+skill; the same SKILL.md goes to claude.ai, ClawHub and as rules elsewhere, ai-connections.md, The skills). It stays
 true to the server: every tool it names exists, the address is the official one, and the frontmatter is what each
 place reads."""
 import json
