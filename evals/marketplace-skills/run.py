@@ -12,6 +12,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -134,6 +135,11 @@ def frozen():
         digest, name = line.split()
         if hashlib.sha256((HELD / name).read_bytes()).hexdigest() != digest:
             sys.exit(f'{name} differs from FROZEN: a changed set is a new set, with its own results')
+
+
+def dated(text):
+    """{+2} in a made-up text: the day two days from today."""
+    return re.sub(r'\{([+-]\d+)\}', lambda m: f'{timeutil.today() + dt.timedelta(days=int(m[1])):%A %B %-d}', text)
 
 
 def skill(name):
@@ -283,6 +289,10 @@ class Machine:
                     'end': {'dateTime': (start + dt.timedelta(minutes=45)).isoformat()},
                     'attendees': [me, *({'email': email, 'displayName': name} for email, name in guests)]}, str(app.local_tz())))
             store.commit_page('c', {}, rows)
+        with store.connect() as db:
+            met = dict(db.execute("SELECT source_id,id FROM events WHERE kind='calendar.event'").fetchall())
+        for key, text in made.get('notes', []):  # the notes of a meeting of `events`
+            self.case.app.action('meeting_notes', {'event_id': met[key], 'text': dated(text), 'field': 'notes'})
 
     def graph(self, made, people):
         """Organizations with their people, projects on a board, titles and tags, as the Graph's build writes them."""
@@ -454,6 +464,7 @@ def judge(case, run, model, spend):
 def answers(args):
     cases = json.loads((HELD / f'{args.skill}{args.set}.json').read_text())
     cases = [c for c in cases if not args.only or c['id'] in args.only.split(',')]
+    cases = [{**c, 'points': [dated(p) for p in c['points']], **({'facts': dated(c['facts'])} if c.get('facts') else {})} for c in cases]
     spend, runs = Spend(args.ledger or args.skill, args.limit), []
 
     def one(job):
