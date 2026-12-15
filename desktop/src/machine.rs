@@ -602,7 +602,19 @@ mod tests {
         std::thread::spawn(move || {
             for mut one in door.incoming().flatten() {
                 let mut asked = [0; 4096];
-                let n = one.read(&mut asked).unwrap_or(0);
+                let mut n = 0;
+                // All of what was sent, a body too: closing on unread bytes resets the connection on Windows.
+                while let Ok(more) = one.read(&mut asked[n..]) {
+                    n += more;
+                    let so_far = String::from_utf8_lossy(&asked[..n]).to_ascii_lowercase();
+                    let whole = so_far.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                        let length = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse().ok());
+                        body.len() >= length.unwrap_or(0)
+                    });
+                    if more == 0 || whole || n == asked.len() {
+                        break;
+                    }
+                }
                 let path = String::from_utf8_lossy(&asked[..n]).split(' ').nth(1).unwrap_or_default().to_string();
                 let (_, head, body) = all.iter().find(|(p, ..)| path.starts_with(p)).unwrap_or(&("", "500 No", ""));
                 let _ = write!(one, "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());

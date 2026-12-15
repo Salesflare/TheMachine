@@ -17,8 +17,13 @@ pub const NOT_HERE: &str = "nothere";
 /// How long the command gets. It asks the Machine's service one thing.
 const WAIT: Duration = Duration::from_secs(30);
 
-/// A saved address that is one of these.
+/// A saved address that is one of these. In a sandbox build http://127.0.0.1:<port> is smoke/'s made-up Machine, an
+/// address like any other (its way out and its name in the menu are checked there), unless smoke/ names a stand-in
+/// command (MACHINE_SANDBOX_HERE).
 pub fn is(machine: &str) -> bool {
+    if cfg!(feature = "sandbox") && std::env::var_os("MACHINE_SANDBOX_HERE").is_none() {
+        return false;
+    }
     Url::parse(machine).is_ok_and(|u| u.scheme() == "http" && u.host_str() == Some("127.0.0.1") && u.port().is_some() && u.path() == "/")
 }
 
