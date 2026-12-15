@@ -23,6 +23,7 @@ attachment_files.digest attachment_scan.name
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
+offers.via offers_shown.via offers_shown.conversation
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
