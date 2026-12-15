@@ -15,7 +15,8 @@ import contextlib
 import hashlib
 import google_api
 import mail_attachments
-import imessage_send, ms_graph, signal_send, smtp_mail, teams_send
+import imessage_send, intercom_send, ms_graph, signal_send, smtp_mail, teams_send
+from intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
 from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
 from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
@@ -222,13 +223,23 @@ INTERCOM_FALLBACK = {'shared': 'Intercom is shared with you to read only, so thi
                      'missing': 'Intercom isn’t connected on this Machine, so this goes by email.'}
 
 
+def intercom_customers(value, config, conversations):
+    """The customers of the task's Intercom conversations this Machine can reply to there: never offered as an email's
+    recipient to pick at Send, unless the owner asked for email (by_email)."""
+    if value.get('delegate') or value.get('by_email') is True:
+        return set()
+    return {c['contact'] for c in (conversations or {}).values() if c.get('contact') and any(
+        a['id'] == c.get('account_id') and a.get('service') == 'intercom' and intercom_replies_on(a) for a in config['accounts'])}
+
+
 def intercom_channel(value, result, config, conversations):
     """An email to the customer of the task's Intercom conversation: the reply belongs in that conversation. When this
     Machine can reply there, the email is refused (unless the owner asked for email: by_email); when it can't, the email
-    goes ahead marked with why (INTERCOM_FALLBACK), so the card says so. None when the email isn't to that customer."""
+    goes ahead marked with why (INTERCOM_FALLBACK), so the card says so. None when the email isn't to that customer.
+    Every way they could get it counts: To, Cc, Bcc and the addresses offered to pick at Send (to_options)."""
     if value.get('delegate') or not conversations:
         return None
-    to = {a.lower() for a in result['to'] + result['cc']}
+    to = {a.lower() for a in result['to'] + result['cc'] + result['bcc'] + result.get('to_options', [])}
     mine = [(cid, c) for cid, c in conversations.items() if c.get('contact') and c['contact'] in to]
     if not mine:
         return None
@@ -240,8 +251,10 @@ def intercom_channel(value, result, config, conversations):
         if not account:
             reasons.append('missing')
         elif intercom_replies_on(account):
-            raise ValueError(f"This conversation is in Intercom: reply there with {{kind:intercom,account_id:{account['id']},conversation_id:{cid},body}}. "
-                             'Email them only when the owner asked for email; then add by_email:true.')
+            raise ValueError(f"This conversation is in Intercom: reply there with {{kind:intercom,account_id:{account['id']},conversation_id:{cid},body}}, "
+                             'files in attachments:[<paths>]. '
+                             'Email them only when the owner clearly asked for another channel (calling the reply an email '
+                             'is not that); then add by_email:true.')
         else:
             reasons.append('shared' if received(account) else 'off')
     return next(r for r in INTERCOM_FALLBACK if r in reasons)
@@ -305,7 +318,8 @@ def preview(value):
     if value['kind'] == 'imessage':
         return 'iMessage to ' + to_shown(value) + '\n\n' + value['body']
     if value['kind'] == 'intercom':
-        return 'Intercom reply to ' + value['to_name'] + ', as ' + value['as_name'] + '\n\n' + value['body']
+        return ('Intercom reply to ' + value['to_name'] + ', as ' + value['as_name'] + '\n\n' + value['body']
+                + ('\n\nAttachments: ' + attachment_list(value) if value.get('attachments') else ''))
     if value['kind'] == 'teams':
         return 'Teams message to ' + to_shown(value) + '\n\n' + value['body']
     if value['kind'] == 'doc_reply':
@@ -712,18 +726,23 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
                     for a in addresses):
                 raise OwnerError('Recipients must be explicit email addresses')
             result[field] = addresses
+        if not result['to']:
+            # No verified recipient: the owner picks from the thread's own addresses, which the
+            # service supplies. The model cannot add options. Never the customer of an Intercom conversation it can
+            # reply in: that reply belongs there (intercom_channel says so when they were the only one to offer).
+            there = intercom_customers(value, config, intercom_conversations)
+            offered = [a for a in (recipient_options or []) if a not in result['cc'] + result['bcc']]
+            options = [a for a in offered if a.lower() not in there][:6]
+            if not options and len(offered):
+                intercom_channel(value, {**result, 'to_options': offered}, config, intercom_conversations)
+            if not options:
+                raise OwnerError('An email needs a recipient, and the task’s emails have no address to offer instead')
+            result['to_options'] = options
         fallback = intercom_channel(value, result, config, intercom_conversations)
         if fallback:
             result['intercom_fallback'] = fallback
             if 'email' not in result.get('label', '').lower():
                 result['label'] = 'Send by email'  # never a plain Send reply: it doesn't go in the Intercom conversation
-        if not result['to']:
-            # No verified recipient: the owner picks from the thread's own addresses, which the
-            # service supplies. The model cannot add options.
-            options = [a for a in (recipient_options or []) if a not in result['cc'] + result['bcc']][:6]
-            if not options:
-                raise OwnerError('An email needs a recipient, and the task’s emails have no address to offer instead')
-            result['to_options'] = options
         for field, limit in [('subject', 250), ('body', 12000)]:
             text = value.get(field)
             if not isinstance(text, str) or (not text.strip() and not (field == 'body' and text == '' and mail_quotes.forwarding(value))) or len(text) > limit or '\x00' in text:
@@ -940,9 +959,10 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result['body'] = body.strip()
     elif value.get('kind') == 'intercom':
         # A reply in an Intercom conversation from this task's own messages, as the owner's own Intercom admin (the one
-        # who signed in with Intercom for replies). It goes out only after the owner's Send on this exact text. A plain
-        # comment: never a note, an assignment, a close or a tag. A token shared through a Fleet only reads.
-        only_fields(value, {'kind', 'label', 'account_id', 'conversation_id', 'body'}, 'Intercom')
+        # who signed in with Intercom for replies). It goes out only after the owner's Send on this exact text and these
+        # files (attachments, stored and checksummed as an email's are). A plain comment: never a note, an assignment, a
+        # close or a tag. A token shared through a Fleet only reads.
+        only_fields(value, {'kind', 'label', 'account_id', 'conversation_id', 'body', 'attachments'}, 'Intercom')
         account = next((a for a in config['accounts'] if a['id'] == value.get('account_id') and a.get('service') == 'intercom'), None)
         if not account:  # the one its conversation came in on, checked below
             raise OwnerError('Use the Intercom account belonging to this task')
@@ -964,6 +984,9 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if not isinstance(body, str) or not body.strip() or len(body) > 10000 or '\x00' in body:
             raise OwnerError('Provide the concrete Intercom reply, at most 10000 characters')
         result['body'] = body.strip()
+        if value.get('attachments'):
+            result['attachments'] = store_attachments(value['attachments'], config)
+            intercom_send.check_types(result['attachments'])
     elif value.get('kind') == 'teams':  # in the Teams chat it came from, never a channel (teams_send.py)
         result = teams_send.check(value, config, teams_chats)
     elif value.get('kind') == 'doc_reply':
@@ -1055,6 +1078,8 @@ def check(value, result='', own_addresses=()):
             problems.append(f"“{action['label']}” uploads or mentions a file but lists none: add attachments:[<paths>] so the owner sees it, or reword it")
         if action['kind'] == 'whatsapp' and ATTACHED.search(action['body']) and not action.get('attachments'):
             problems.append('The WhatsApp message mentions a file but has none: add attachments:[<path>] or reword it')
+        if action['kind'] == 'intercom' and ATTACHED.search(action['body']) and not action.get('attachments'):
+            problems.append('The Intercom reply mentions an attachment but has none: add attachments:[<paths>] or reword it')
         if action['kind'] == 'handoff' and not draft_marks.ends_sentence(action['body']):
             problems.append('The handoff message runs on without its punctuation: write it as whole sentences, what they need to '
                             'know ending with a period and the ask as its own sentence ending with a question mark')
@@ -1870,75 +1895,6 @@ class TelegramTransport:
         except ValueError:
             return {}
         return result if result.get('message_id') else {}
-
-
-class IntercomTransport:
-    """Posts one owner-approved reply into an Intercom conversation from the task's own messages, as the owner's own
-    Intercom admin, with their reply token, through the connector's one allowed write (connectors/intercom.py Replier).
-    Checks read-only first. Intercom has no idempotency key, so an unclear outcome is looked for in the conversation
-    afterwards and never resent."""
-
-    REFUSED = {'intercom_replies_shared': 'A token shared through your Fleet only reads. Sign in with Intercom yourself to reply. Nothing was sent.',
-               'intercom_replies_off': 'Replies need your own Sign in with Intercom. Nothing was sent.',
-               'account_identity_mismatch': 'Intercom is signed in as someone else now, or another workspace. Nothing was sent.',
-               'missing_intercom_credential': 'Your Intercom reply sign-in is missing. Sign in with Intercom again. Nothing was sent.'}
-
-    def __init__(self, config, connector, helpers):
-        self.config, self.connector, self.helpers = config, connector, helpers
-
-    def replier(self, action):
-        account = next((a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'intercom'), None)
-        if not account:
-            raise OwnerError('That Intercom account is no longer connected. Nothing was sent.')
-        if str(action.get('admin_id') or '') != str(account.get('reply_admin_id') or ''):
-            raise OwnerError('This reply would go as someone else in Intercom. Nothing was sent.')
-        try:
-            return self.connector.Replier(self.config, account, self.helpers)
-        except self.helpers.SourceError as error:
-            raise ValueError(self.REFUSED.get(error.category, 'Intercom replies are off. Nothing was sent.')) from None
-
-    def preflight(self, action):
-        if action['kind'] != 'intercom':
-            raise OwnerError('Only an owner-approved Intercom reply can use the Intercom transport')
-        replier = self.replier(action)
-        try:
-            replier.me()
-            detail = replier.conversation(action['conversation_id'])
-        except self.helpers.SourceError as error:
-            raise ValueError(self.REFUSED.get(error.category, 'I couldn’t reach Intercom. Nothing was sent; tap Send again.')) from None
-        action['proof'] = {'intercom_before_ids': [part for part, _, _ in replier.mine(detail)]}
-
-    def find(self, replier, action, detail, since=None):
-        text = self.connector.plain(self.connector.reply_html(action['body']))
-        before = set((action.get('proof') or {}).get('intercom_before_ids') or [])
-        found = [part for part, created, said in replier.mine(detail) if part not in before and said == text
-                 and (since is None or (type(created) is int and created >= since))]
-        return {'message_id': f"intercom:{action['conversation_id']}:{found[0]}"} if len(found) == 1 else {}
-
-    def send(self, action, job):
-        replier = self.replier(action)
-        try:
-            detail = replier.reply(action['conversation_id'], action['body'])
-        except self.helpers.SourceError as error:
-            if error.category == 'unsupported_intercom_method':
-                return {'rejected': 'refused'}
-            if error.status == 429:
-                return {'not_sent': True}
-            if error.status in (400, 401, 403, 404, 422):
-                return {'rejected': error.status}
-            return {}  # Unknown outcome: never resend; reconcile reads the conversation.
-        return self.find(replier, action, detail) if isinstance(detail, dict) else {}
-
-    def reconcile(self, action, job):
-        stamp = (action.get('proof') or {}).get('intercom_dispatched_at')
-        if not stamp:
-            return {}
-        try:
-            since = int(datetime.datetime.fromisoformat(stamp).timestamp()) - 5
-            replier = self.replier(action)
-            return self.find(replier, action, replier.conversation(action['conversation_id']), since)
-        except (ValueError, self.helpers.SourceError):
-            return {}
 
 
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own

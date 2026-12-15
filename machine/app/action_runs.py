@@ -34,6 +34,7 @@ import next_actions
 import parked_fixes
 import preparation_state
 import imessage_send
+import intercom_send
 import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
@@ -226,7 +227,8 @@ class ActionRunsApp:
                 else:
                     # Keep checking Sent mail, every five minutes for a day, then hourly.
                     wait=dt.timedelta(minutes=5 if dt.datetime.fromisoformat(job['created_at'])>dt.datetime.fromisoformat(now())-dt.timedelta(days=1) else 60)
-                    db.execute("UPDATE action_jobs SET status='uncertain',error=?,retry_at=? WHERE id=? AND status IN ('sending','uncertain')",('I couldn’t confirm whether the fix was merged. I’m checking the code; I won’t merge it again.' if action['kind']=='merge' else linear_writes.UNCLEAR if action['kind']=='linear' else doc_writes.unclear(action) if action['kind']=='doc_write' else 'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.' if action['kind']=='calendar' else 'I couldn’t confirm whether this X '+('reply' if action.get('reply_to') else 'message')+' was sent. I’m checking X; I won’t send it again.' if action['kind']=='x' else 'I couldn’t confirm whether this WhatsApp message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='whatsapp' else 'I couldn’t confirm whether this Telegram message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='telegram' else 'I couldn’t confirm whether this Signal message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='signal' else 'I couldn’t confirm whether this Intercom reply was sent. I’m checking the conversation; I won’t send it again.' if action['kind']=='intercom' else 'I couldn’t confirm whether this doc reply was posted. I’m checking the comment; I won’t post it again.' if action['kind']=='doc_reply' else 'I couldn’t confirm whether this '+('LinkedIn' if action['kind']=='linkedin' else 'Slack')+' message was sent. I’m checking the conversation; I won’t send it again.' if action['kind'] in ('linkedin','slack') else 'I couldn’t confirm whether this email was sent. I’m checking Sent mail; I won’t send it again.',(dt.datetime.fromisoformat(now())+wait).isoformat(),job['id']))
+                    # What was found stays: a later read that says nothing never takes back that it arrived, or what was off (its receipt in message_id)
+                    db.execute("UPDATE action_jobs SET status='uncertain',error=CASE WHEN message_id IS NULL OR ?1 IS NOT NULL THEN ?2 ELSE error END,message_id=COALESCE(?1,message_id),retry_at=?3 WHERE id=?4 AND status IN ('sending','uncertain')",(result.get('found'),result.get('unclear') or ('I couldn’t confirm whether the fix was merged. I’m checking the code; I won’t merge it again.' if action['kind']=='merge' else linear_writes.UNCLEAR if action['kind']=='linear' else doc_writes.unclear(action) if action['kind']=='doc_write' else 'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.' if action['kind']=='calendar' else 'I couldn’t confirm whether this X '+('reply' if action.get('reply_to') else 'message')+' was sent. I’m checking X; I won’t send it again.' if action['kind']=='x' else 'I couldn’t confirm whether this WhatsApp message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='whatsapp' else 'I couldn’t confirm whether this Telegram message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='telegram' else 'I couldn’t confirm whether this Signal message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='signal' else 'I couldn’t confirm whether this Intercom reply was sent. I’m checking the conversation; I won’t send it again.' if action['kind']=='intercom' else 'I couldn’t confirm whether this doc reply was posted. I’m checking the comment; I won’t post it again.' if action['kind']=='doc_reply' else 'I couldn’t confirm whether this '+('LinkedIn' if action['kind']=='linkedin' else 'Slack')+' message was sent. I’m checking the conversation; I won’t send it again.' if action['kind'] in ('linkedin','slack') else 'I couldn’t confirm whether this email was sent. I’m checking Sent mail; I won’t send it again.'),(dt.datetime.fromisoformat(now())+wait).isoformat(),job['id']))
             if result.get('message_id') and action['kind']=='merge':
                 self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
             if result.get('message_id'):self.sent_echo(action,job,result)
@@ -269,6 +271,13 @@ class ActionRunsApp:
             with self.store.connect() as db:
                 db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS)).isoformat(),now(),job['id'],job['approval_id']))
             return 'waiting'
+        except intercom_send.AlreadyThere as there:
+            # The owner's new try of an unconfirmed send found the earlier one in the conversation: that is its receipt.
+            # Nothing goes again, and the next step settles it as any found send (reconcile).
+            with self.store.connect() as db:
+                db.execute("UPDATE action_jobs SET status='uncertain',error=?,message_id=?,retry_at=NULL,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",(str(there),there.found,now(),job['id'],job['approval_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            return 'uncertain'
         except Exception as error:
             timing['preflight_ms'] = elapsed_ms(preflight)
             if scheduled and not isinstance(error,ValueError):
@@ -323,6 +332,8 @@ class ActionRunsApp:
                 recovery_delay=next_actions.XTransport.TIMEOUT+30
             elif action['kind']=='whatsapp':
                 recovery_delay=WHATSAPP_SEND_TIMEOUT+30
+            elif action['kind']=='intercom' and action.get('attachments'):
+                recovery_delay=next_actions.IntercomTransport.FILE_WAIT+30
             elif action['kind']=='signal':
                 recovery_delay=signal_send.SignalTransport.WAIT+30
             elif action['kind']=='imessage':
@@ -370,6 +381,8 @@ class ActionRunsApp:
                    'uncertain':f'I couldn’t confirm whether {what} was sent. I won’t resend it.'}[status]
             if action['kind']=='imessage' and status=='failed':
                 error=imessage_send.said(result.get('rejected'))
+            if action['kind']=='intercom' and status!='sent':  # a file it refused, or a reply there without it
+                error=result.get('reason') or result.get('unclear') or error
             if action['kind']=='doc_write':
                 error={'sent':None,'failed':doc_writes.failed(action,result.get('rejected'),result.get('reason')),'uncertain':doc_writes.unclear(action)}[status]
             if action['kind']=='linear':
@@ -388,7 +401,7 @@ class ActionRunsApp:
             # Only a successful send, not a reconciliation against chat history, supplies the server acknowledgment.
             ack = whatsapp_delivery.ack_key(action['account_id'], result.get('message_id')) if action['kind']=='whatsapp' else None
             db.execute('UPDATE action_jobs SET status=?,message_id=?,error=?,updated_at=?,retry_at=?,rfc_message_id=COALESCE(?,rfc_message_id),whatsapp_ack=? WHERE id=?',
-                (status,result.get('message_id'),error,now(),None if status=='failed' else (dt.datetime.fromisoformat(now())+dt.timedelta(minutes=5)).isoformat(),
+                (status,result.get('message_id') or result.get('found'),error,now(),None if status=='failed' else (dt.datetime.fromisoformat(now())+dt.timedelta(minutes=5)).isoformat(),
                  result.get('rfc_message_id') if status=='sent' else None,ack,job['id']))
             if status=='sent':
                 if action['kind'] in VERIFIED_KINDS:note_first(db,'first_verified_action',action['kind'])  # the provider accepted it (first_cards_report)

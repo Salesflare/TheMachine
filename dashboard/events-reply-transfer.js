@@ -7,7 +7,7 @@ function replyTransfer(d,chat,s){const allowed=SOURCE_KINDS.sends[s.kind].files,
  if(hint)d.prepend(hint);
  let depth=0;
  const clear=()=>{depth=0;if(hint)hint.hidden=true},
-  take=files=>{if(allowed)s.addFiles(files);else $('#send-error').textContent=t('Files go by WhatsApp or email only')};
+  take=files=>allowed?s.addFiles(files):$('#send-error').textContent=t('Files go by WhatsApp, Intercom or email only');
  // Linux WebKitGTK omits images from the paste event. Read image items within the real paste gesture.
  const read=async()=>{try{
   const files=[];for(const item of await navigator.clipboard.read()){

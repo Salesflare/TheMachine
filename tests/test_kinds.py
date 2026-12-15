@@ -225,7 +225,7 @@ class Registry(unittest.TestCase):
         for row in kinds.SENDS.values():
             self.assertEqual(set(row), {'name', 'text_only', 'to_person', 'send_now', 'send_later', 'files'})
         # Files go only where the send path delivers them (tests/test_message_reply.py checks each validator)
-        self.assertEqual({k: s['files'] for k, s in kinds.SENDS.items() if s['files']}, {'email': 5, 'whatsapp': 1})
+        self.assertEqual({k: s['files'] for k, s in kinds.SENDS.items() if s['files']}, {'email': 5, 'whatsapp': 1, 'intercom': 5})
         # The names that ask the registry now say what they spelled out before it (PR 3 moved them)
         self.assertEqual(cards.SOURCE_KIND, {
             'gmail.message': 'email', 'calendar.event': 'calendar', 'slack.message': 'Slack', 'teams.message': 'Teams',

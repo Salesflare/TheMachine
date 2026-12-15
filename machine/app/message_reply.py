@@ -543,7 +543,7 @@ class MessageReplyApp:
         if args.get('files'):
             most = SENDS[found['kind']]['files']  # what its send path carries (a channel without: its window shows no paperclip)
             if not most:
-                raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
+                raise OwnerError(i18n.t('Files go by WhatsApp, Intercom or email only'))
             if not isinstance(args['files'], list) or 1 < most < len(args['files']):  # WhatsApp's one: its draft check says so
                 raise OwnerError(i18n.t('A message can carry up to {} files.', most))
             with self.store.connect() as db:
