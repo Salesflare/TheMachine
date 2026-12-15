@@ -54,7 +54,7 @@ from machine.text import ATTACHMENT_INLINE, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
 from machine.web import comments
 from machine.web import status_delta
-from machine.web import local_caller, local_sign_in
+from machine.web import local_caller, local_sign_in, passkey
 from machine.web import serving
 from machine.web.serving import (
     compress_body,
@@ -206,7 +206,8 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
-    class Handler(local_sign_in.LocalPages, http.server.BaseHTTPRequestHandler):
+    class Handler(local_sign_in.LocalPages, passkey.PasskeyPages, http.server.BaseHTTPRequestHandler):
+        passkey_app = app
         local = app.local_sign_in = local_sign_in.LocalSignIn(app.config)  # this computer's own address
 
         def setup(self):
@@ -1476,7 +1477,7 @@ def make_handler(app):
 
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
-            if self.local_post(route):
+            if self.local_post(route) or self.passkey_post(route):
                 return
             if route == TASKS_EXTENSION:
                 self.task_companion()

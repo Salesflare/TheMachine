@@ -12,7 +12,7 @@ const F = todoFixtures();
 const until = async (p, check) => { for (let i = 0; i < 300 && !check(); i++) await p.evaluate(() => new Promise(ok => requestAnimationFrame(ok))); };
 const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === 'do_todo' ? F.started(args.id)
   : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
-  : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
+  : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : name === 'ask_for_changes' ? F.rewritten(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
 const tap = async (frame, sel) => { await frame.click(sel); };
 const browser = await launch();
@@ -85,7 +85,23 @@ try {
   await until(app.page, () => app.seen.opened.length);
   assert.deepEqual(app.seen.opened, ['https://machine.example#send=a3&revision=r2']);
   await tap(app.frame, '[data-act="more"]');
-  assert.deepEqual(await texts(app.frame, '.one .more .btn'), ['Mark done', 'Snooze', 'Not needed']);
+  assert.deepEqual(await texts(app.frame, '.one .more .btn'), ['Ask for changes', 'Mark done', 'Snooze', 'Not needed']);
+  // Ask for changes: the draft's own chips and Something else, which asks in the chat; a chip is the owner's press
+  await tap(app.frame, '.one .more [data-act="change"]');
+  assert.deepEqual(await texts(app.frame, '.one [data-act="change-to"], .one [data-act="change-say"]'), ['Shorter', 'More formal', 'Mention the start date', 'Something else']);
+  await tap(app.frame, '.one [data-act="change-say"]');
+  await until(app.page, () => app.seen.said.some(s => s.includes('call ask_for_changes with their own words')));
+  assert.deepEqual(await texts(app.frame, '.one .line span'), ['Say in the chat what to change.']);
+  await tap(app.frame, '[data-act="more"]');
+  await tap(app.frame, '.one .more [data-act="change"]');
+  await tap(app.frame, '.one [data-act="change-to"]');
+  await app.frame.waitForFunction(() => document.querySelector('.one .draft p')?.textContent.includes('The signed NDA is attached.'));
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'ask_for_changes', arguments: {id: 'a3', change: 'Shorter', press: 'p-a3'}});
+  assert.deepEqual(await texts(app.frame, '.one .line span'), ['Here is the new draft. Nothing is sent.']);
+  await until(app.page, () => app.seen.said.some(s => s.startsWith('The draft of to-do a3 was rewritten')));
+  await tap(app.frame, '.one .line [data-act="undo"]');
+  await app.frame.waitForFunction(() => document.querySelector('.one .draft p')?.textContent.includes('Looking forward'));
+  await tap(app.frame, '[data-act="more"]');
   await tap(app.frame, '.one .more [data-act="dismiss"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Not needed');
   assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3', press: 'p-a3'}});
@@ -151,7 +167,7 @@ try {
   assert.deepEqual(await texts(gpt.frame, '.one .draft small'), ['+ your signature'], 'what goes under the text');
   assert.equal(await gpt.frame.$eval('.one .draft p', p => p.scrollHeight <= p.clientHeight + 1), true, 'all of the text it sends');
   await tap(gpt.frame, '.one [data-act="more"]');
-  assert.deepEqual(await texts(gpt.frame, '.one .more .btn'), ['Edit', 'Mark done', 'Snooze', 'Not needed'], 'Review and send is Edit in The Machine here');
+  assert.deepEqual(await texts(gpt.frame, '.one .more .btn'), ['Ask for changes', 'Edit', 'Mark done', 'Snooze', 'Not needed'], 'Review and send is Edit in The Machine here');
   await tap(gpt.frame, '.one [data-act="send"]');
   await gpt.frame.waitForSelector('.one .line [data-act="undo"]');
   assert.deepEqual(gpt.seen.calls.at(-1), {name: 'send_draft', arguments: {id: 'a3', revision: 'r2', press: 's-a3'}});

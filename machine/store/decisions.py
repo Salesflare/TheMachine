@@ -1801,11 +1801,14 @@ class DecisionsStore:
             raise OwnerError('This to-do is closed')
         return {'status': 'revised'}
 
-    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None):
+    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None,by=None,check=None,then=None):
         # The owner edits a ready draft themselves: the edit replaces that draft under a new
         # revision, so Send always sends exactly what they last saw; the before/after teaches later drafts.
+        # by: who made it when not the owner (a connected AI's Ask for changes, source 'agent': nothing learns from it).
+        # check(db), then(db, before, after, edit id): run inside the edit's transaction, before and after it
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if check:check(db)
             if agent_job is not None:
                 job = db.execute('SELECT * FROM agent_jobs WHERE id=?', (agent_job['id'],)).fetchone()
                 if (not job or job['suggestion_id'] != suggestion_id or job['status'] not in ((*agent_jobs.ACTIVE, 'result') if job['place'] == 'remote' else agent_jobs.ACTIVE)
@@ -1839,9 +1842,9 @@ class DecisionsStore:
             stamp=now()
             proposals.keep(db, suggestion_id)  # the draft as it was offered, before their edit
             db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
-            by = 'selected_alternative' if alternative is not None else 'agent_edit' if agent_job is not None else 'owner_edit'
+            by = by or ('selected_alternative' if alternative is not None else 'agent_edit' if agent_job is not None else 'owner_edit')
             proposals.note(db, suggestion_id, by, said_by='owner' if by == 'owner_edit' else 'machine')
-            if agent_job is None and needs_first(row):  # they filled in what was missing themselves: it can go now
+            if by != 'agent_edit' and needs_first(row):  # they filled in what was missing themselves: it can go now
                 outcome=json.loads(row['outcome'])
                 del outcome['needs_first']
                 db.execute('UPDATE suggestions SET outcome=? WHERE id=?',(encoded(outcome),suggestion_id))
@@ -1849,11 +1852,32 @@ class DecisionsStore:
                 db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=? AND turns=?', (revised['revision'], agent_job['id'], agent_job['turns']))
             draft_saved(db,suggestion_id,revised,stamp)
             db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND revision=? AND status IN ('queued','blocked')",(stamp,suggestion_id,revision))
+            edit=uuid.uuid4().hex
             db.execute('INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                (uuid.uuid4().hex,suggestion_id,revision,revised['revision'],action['kind'],action.get('subject'),next_actions.draft_text(action),revised.get('subject'),next_actions.draft_text(revised),source,stamp))
+                (edit,suggestion_id,revision,revised['revision'],action['kind'],action.get('subject'),next_actions.draft_text(action),revised.get('subject'),next_actions.draft_text(revised),source,stamp))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
+            if then:then(db,action,revised,edit)
         # The text as saved (an email gets a blank line before the name): the dashboard shows it before it sends
         return {'status':'revised','revision':revised['revision'],'body':next_actions.draft_text(revised),'subject':revised.get('subject')}
+
+    def unrevise_draft(self,db,suggestion_id,before,revision,edit):
+        """A connected AI's rewrite (revise_draft) undone, in the caller's transaction: the draft as it was (before) takes
+        its place again. False, with nothing changed, once the draft changed since, left its ready state or is on its way."""
+        row=db.execute('SELECT status,next_action FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
+        action=next_actions.selected(row['next_action'],revision) if row else None
+        if (not action or row['status']!='prepared' or send_lock(db,suggestion_id,revision,action['kind'])
+                or db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending')",(suggestion_id,)).fetchone()):
+            return False
+        current=json.loads(row['next_action'])
+        if current.get('kind')=='menu':
+            current['actions']=[before if a.get('revision')==revision else a for a in current['actions']]
+        else:
+            current=before
+        db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
+        db.execute('DELETE FROM draft_edits WHERE id=?',(edit,))
+        proposals.note(db,suggestion_id,'agent_edit',said_by='machine')
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
+        return True
 
     def based(self,db,basis,source,approval_id):
         """The step's basis as stored (machine/action_basis.py): the caller's, or the one its source and approval say. Record

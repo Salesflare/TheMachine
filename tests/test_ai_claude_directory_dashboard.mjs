@@ -87,6 +87,16 @@ try{
   assert.ok(!/Unpair|Paired with|end-to-end/i.test(await page.locator('#settings-ai').textContent()),'no pairing in Apps');
   assert.equal(await page.locator('#ai-addresses [data-copy-command]').count(),2);
   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-selfhosted-${width}-${scheme}.png`});
+  // A passkey was added for its address (machine/web/passkey.py): one line under it says so and when, and nothing without one
+  assert.equal(await page.locator('#ai-addresses small',{hasText:'Passkey added'}).count(),0);
+  reach={...reach,passkey:'2026-12-15T10:00:00+00:00'};
+  await page.reload();await page.locator('#ai-official [data-ai-chatgpt]').waitFor();
+  const added=page.locator('#ai-addresses small',{hasText:'Passkey added'});
+  assert.equal(await added.count(),1);assert.match(await added.textContent(),/^Passkey added .*2026$/);
+  await page.locator('#ai-fold summary').click();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the passkey line`);
+  if(shots){await page.locator('#settings-ai').screenshot({path:`${shots}/ai-selfhosted-passkey-${width}-${scheme}.png`});
+   console.log(width,scheme,JSON.stringify(await added.evaluate(s=>{const row=s.closest('div'),l=e=>Math.round(e.getBoundingClientRect().left*100)/100;return {strong:l(row.querySelector('strong')),code:l(row.querySelector('code')),small:l(s)}})))}
   // Only its own address so far: the commands have that one
   reach={hosted:false,paired:true,name:'pat',address:'https://pat.mcp.themachine.computer/mcp',tls:'getting',shared:null};
   await page.reload();await page.locator('#ai-tools>div').first().waitFor({state:'attached'});

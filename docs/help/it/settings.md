@@ -37,7 +37,7 @@ Le schede senza contenuti sono nascoste.
 
 La versione in uso sulla tua Machine. Gli aggiornamenti si installano automaticamente. Quando una versione più recente è pronta su una Machine ospitata, **Aggiorna ora** la installa subito. L’operazione richiede qualche minuto e i tuoi dati restano al sicuro.
 
-Sul tuo computer, un’attività pianificata installa ogni nuova versione firmata su Linux, Windows e macOS. Se un aggiornamento non riesce o è in ritardo di una settimana, ricevi una notifica come attività. Vedi [Usa la tua Machine sul tuo computer](self-hosted-setup.md).
+Sul tuo computer, un’attività pianificata installa ogni nuova versione firmata su Linux, Windows e macOS. Se un aggiornamento non riesce o è in ritardo di una settimana, ricevi una notifica come attività. Vedi [Esegui The Machine sul tuo computer](self-hosted-setup.md).
 
 ## Ricerca per significato
 

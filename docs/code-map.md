@@ -120,6 +120,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `corrections_app.py` (`CorrectionsApp`): fix it where it came from (a chat turn finds where a wrong thing came from
     and fixes it there).
   - `ai_app.py` (`AiApp`): connected AIs: `/mcp`, the OAuth endpoints, the consent page and its tools (`AI_ACTIONS`).
+    Ask for changes' turn is `machine/prompts/draft_change.py`.
   - `missed_work_app.py` (`MissedWorkApp`): the weekly missed-work audit's background turn and the owner's label on a
     miss (`missed_work_label`).
   - `goals_app.py` (`GoalsApp`): the owner's goals, off by default (config `goals`): the weekly background run that
@@ -418,6 +419,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
   `machine/web/local_caller.py` (which account's program a connection came from, so Serve's login counts from Serve),
   `machine/web/local_sign_in.py` (the dashboard at this computer's own address: `assistant open`'s link, its sessions and page),
+  `machine/web/passkey.py` (passkeys for the address for AIs: `assistant passkey`'s secret, the page there, what is checked and kept),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
   what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`

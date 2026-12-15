@@ -69,8 +69,9 @@ derive the fixtures and expectations from the same instant passed to `context.cl
 To check a different instant and zone in the calendar write test, run, for example:
 `CALENDAR_TEST_NOW=2026-12-10T23:59:00Z CALENDAR_TEST_TZ=Pacific/Auckland python3 scripts/test.py test_calendar_write_dashboard.mjs`.
 
-CI runs the suite on every pull request with the minimum supported Python, Node and OpenClaw. A weekly run adds a
-newer combination (the latest OpenClaw) and macOS and Windows.
+CI runs the selected tests on every pull request and merge group with the pinned Python, Node and OpenClaw. A
+weekly run adds a newer combination (the latest OpenClaw) and macOS and Windows. See
+[Continuous integration](docs/development.md#continuous-integration) for how main, releases and the runner pools work.
 
 The Python runtime uses the standard library. Keep extra runtime dependencies small and explain why they are needed.
 The dashboard is plain HTML, CSS and JavaScript.

@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
+     'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
+     'art': 'lessnoise'},
     {'id': 'go-through-keyboard', 'date': '2026-12-15', 'weight': 2, 'title': 'Go through from the keyboard',
      'text': 'Go through now has Not needed (N) and Back (←), and Z undoes. Press O to start. Ctrl+Enter sends from the send dialog.',
      'action': {'label': 'Go through', 'run': 'go-through'}, 'art': 'brief'},
