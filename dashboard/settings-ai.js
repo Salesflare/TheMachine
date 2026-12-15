@@ -20,6 +20,7 @@ function aiConnection(c){const both=(aiView.areas||[]).length>1,lines=aiLines[c.
 async function aiActivityReload(){const id=aiOpen;if(!id)return;try{aiLines[id]=(await request('api/activity?kind=ai&actor='+encodeURIComponent(id))).items||[]}catch(err){errCaught(err);aiLines[id]=aiLines[id]||[]}renderAi()}
 function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
  const r=v.reach||{};$('#ai-official').innerHTML=aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
+ const tools=aiTools(r.shared||r.address);$('#ai-tools').innerHTML=tools;$('#ai-tools-fold').hidden=!tools;
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}
@@ -28,8 +29,8 @@ function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=
 // to a hosted Machine or a paired self-hosted one). They need this Machine on the account with a name and, self-hosted,
 // its certificate (r.shared): until then one muted row names both, with one line, above Get your address (aiAddress) or the
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
-// (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Unpair is in Settings, General,
-// Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
+// (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Coding tools have their own fold
+// above it (aiTools). Unpair is in Settings, General, Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
 const AI_CLAUDE_DIRECTORY='https://claude.ai/directory/the-machine';
 const AI_CHATGPT_APP='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
 function aiApps(ready){
@@ -44,6 +45,17 @@ function aiOfficial(r){
 function aiAddresses(r){
  return (r.shared?`<div><span class="grow"><strong>Official app</strong><code class="ai-url" translate="no">${esc(r.shared)}</code></span><button type="button" class="ghost" data-copy-command="${esc(r.shared)}">Copy</button></div>`:'')
   +(r.address?aiAddress(r):'')}
+// The coding tools, in a fold of their own (not on a phone: settings-ai.css): one command each with the shared address, or
+// this Machine's own. It shows one line; Copy takes all of it. Claude Code signs in with a second command, Codex by itself.
+// VS Code's install link opens it with the server filled in; The Machine's desktop app opens only web and mail links, so
+// there it is a command too. Cursor has no row: neither its command nor its link was seen to work.
+function aiTools(url){
+ if(!url)return '';
+ const server=JSON.stringify({name:'the-machine',type:'http',url}),row=(name,command)=>
+  `<div><span class="grow"><strong translate="no">${name}</strong><code class="ai-url ai-line" translate="no">${esc(command)}</code></span><button type="button" class="ghost" data-copy-command="${esc(command)}">Copy</button></div>`;
+ return row('Claude Code',`claude mcp add --scope user --transport http the-machine ${url}; claude mcp login the-machine`)+row('Codex',`codex mcp add the-machine --url ${url}`)
+  +(desktopApp?row('VS Code',`code --add-mcp ${JSON.stringify(server)}`)
+   :`<div><span class="grow"><strong translate="no">VS Code</strong><small>Opens it with everything filled in. Press Install there.</small></span><a class="btn-link ghost" href="${esc('vscode:mcp/install?'+encodeURIComponent(server))}" data-ai-vscode>Add in VS Code</a></div>`)}
 // This Machine's own address: https://<name>.mcp.themachine.computer/mcp with Copy (folded); on a self-hosted Machine not
 // paired, or whose account has no name yet, Get your address instead (pairing.py: one page on the account, then the
 // Fleet starts here by itself). The same button pairs from Connections.
