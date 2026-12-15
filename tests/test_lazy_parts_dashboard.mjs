@@ -142,7 +142,8 @@ try{
   let release;hold=new Promise(r=>release=r);holdOnly='lazy-faminvite-';asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const p=await context.newPage();p.on('pageerror',e=>errors.push('family invite: '+e.message+' '+e.stack));
-  await p.goto(base,{waitUntil:'load'});await p.locator('#task-'+'5'.repeat(16)).waitFor();
+  // its first draw asks for the part, before the load event, which then waits for it: so not waited for here
+  await p.goto(base,{waitUntil:'domcontentloaded'});await p.locator('#task-'+'5'.repeat(16)).waitFor();
   for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-faminvite-'));){assert.ok(Date.now()<until,'the family invite part is asked for');await new Promise(r=>setTimeout(r,50))}
   assert.equal(await p.locator('.family-invite').count(),0);
   release();hold=null;holdOnly=null;await p.locator('.family-invite [data-family-invite="later"]').waitFor();

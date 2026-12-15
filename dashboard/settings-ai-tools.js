@@ -6,7 +6,7 @@
 function aiTools(url){
  if(!url)return '';
  const server=JSON.stringify({name:'the-machine',type:'http',url}),row=(name,command)=>
-  `<div><span class="grow"><strong translate="no">${name}</strong><code class="ai-url ai-line" translate="no">${esc(command)}</code></span><button type="button" class="ghost" data-copy-command="${esc(command)}">Copy</button></div>`;
+  `<div><span class="grow"><strong translate="no">${name}</strong><code class="ai-line" translate="no">${esc(command)}</code></span><button type="button" class="ghost" data-copy-command="${esc(command)}">Copy</button></div>`;
  return row('Claude Code',`claude mcp add --scope user --transport http the-machine ${url}; claude mcp login the-machine`)+row('Codex',`codex mcp add the-machine --url ${url}`)
   +(desktopApp?row('VS Code',`code --add-mcp ${JSON.stringify(server)}`)
    :`<div><span class="grow"><strong translate="no">VS Code</strong><small>Opens it with everything filled in. Press Install there.</small></span><a class="btn-link ghost" href="${esc('vscode:mcp/install?'+encodeURIComponent(server))}" data-ai-vscode>Add in VS Code</a></div>`)}
