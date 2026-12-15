@@ -1667,6 +1667,8 @@ def tool_list(learnings=False, flags=frozenset(), resources=()):
 # and may have
 #   tool_meta(name) -> dict | None              a tool's _meta in tools/list (an app's link to the tool it draws)
 #   result_meta(connection, name, result)       extra _meta on that tool's result, never what the AI needs to know
+#   extension                                   the MCP extension it speaks, as the capabilities name it
+#   methods, call(method, params)               that extension's own methods (ai_skill_serve.Skills), None: no such item
 # With no provider (the flags that bring them are off) the server says nothing of resources, as before they existed.
 RESOURCE_METHODS = ('resources/list', 'resources/read', 'resources/templates/list')
 NOT_FOUND = -32002  # MCP: resource not found
@@ -1697,6 +1699,9 @@ def _resources(ident, connection, why, method, params, limiter, resources):
         return _error(ident, -32000, refusal(why))
     if not limiter.allow(connection['id']):
         return _error(ident, -32000, refusal('rate'))
+    if method not in RESOURCE_METHODS:
+        found = next(p for p in resources if method in getattr(p, 'methods', ())).call(method, params)
+        return _ok(ident, found) if found else _error(ident, -32602, 'No such skill')
     if method == 'resources/templates/list':
         return _ok(ident, {'resourceTemplates': []})
     if method == 'resources/list':
@@ -1836,8 +1841,9 @@ def _decoded(value):
 
 
 def _capabilities(events, resources=()):
+    extensions = {name: how for p in resources for name, how in getattr(p, 'extension', {}).items()}
     return {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, **({'resources': {'listChanged': False}} if resources else {}),
-            **({'events': {}} if events else {})}
+            **({'extensions': extensions} if extensions else {}), **({'events': {}} if events else {})}
 
 
 def _instructions(connection, why, brief, flags=frozenset()):
@@ -1871,7 +1877,7 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
         return blocked or _prompts(db_open, ident, connection, method, params, answer)
     if events and method in EVENT_METHODS:
         return _events(db_open, ident, connection, why, method, params, limiter, events)
-    if resources and method in RESOURCE_METHODS:
+    if resources and (method in RESOURCE_METHODS or any(method in getattr(p, 'methods', ()) for p in resources)):
         return _resources(ident, connection, why, method, params, limiter, resources)
     if method != 'tools/call':
         return _error(ident, -32601, 'Method not found')
