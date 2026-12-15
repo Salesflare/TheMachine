@@ -18,7 +18,8 @@ const tap = async (frame, sel) => { await frame.click(sel); };
 const browser = await launch();
 try {
   // 1. MCP Apps' bridge: the list
-  const app = await openApp(browser, page, {host: 'mcp', result: F.list, answer});
+  // wide enough that every row's three buttons fit whatever fonts the machine has; narrowed below to see them fold
+  const app = await openApp(browser, page, {host: 'mcp', width: 800, result: F.list, answer});
   const init = app.seen.messages.find(m => m.method === 'ui/initialize');
   assert.equal(init.params.protocolVersion, '2026-01-26');
   await app.frame.waitForSelector('.row');

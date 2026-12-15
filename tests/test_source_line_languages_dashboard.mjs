@@ -13,7 +13,7 @@ assert.ok(langs.length>=10,langs.join());
 const html=await dashboardPage();
 const part=(from,to)=>{const i=html.indexOf(from),j=html.indexOf(to,i);assert.ok(i>=0&&j>i,from);return html.slice(i,j)};
 const page=vm.createContext({});
-vm.runInContext([part('const i18nPlural=',"// a count shown with separators"),part('function i18nPick','// t('),part('function t(key','function i18nPatterns'),
+vm.runInContext([part('const i18nPlural=',"// a count shown with separators"),part('function i18nPick','// t('),part('function t(key','\n'),
  part('const SRC_MON=','// A routine\'s to-do (its draft')].join('\n')
  +"\nvar I18N={lang:'en',cat:null,en:{}},DL='en';const localeDate=(d,l)=>l+' '+(d.getMonth()+1)+'/'+d.getDate();"
  +'\nfunction say(lang,cat,en,line){I18N={lang,cat,en};DL=lang;return sourceText(line)}',page);
