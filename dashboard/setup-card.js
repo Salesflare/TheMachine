@@ -20,16 +20,17 @@ const SETUP_DAY=864e5;
 let setupOpen=false;
 // Past the first day with to-dos: one line (the Machine always says since when; without it, the full card)
 const setupQuiet=s=>{const at=Date.parse(s?.since||'');return at>0&&at<=Date.now()-SETUP_DAY};
+// Each row's icon starts its strokes on the title's left edge (x=1, the stroke's half in), so it stands left in its box
 const SETUP_ICON={
- calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
- phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
- push:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
- whatsapp:'<path d="M4.5 19.5l1.2-3.6a7.8 7.8 0 1 1 2.6 2.5z"/><path d="M9.5 9.2c.2 2.4 2.6 4.9 5.2 5.3l1-1.2-1.6-.9-.8.7c-1-.4-1.9-1.3-2.3-2.3l.7-.8-.9-1.6z"/>',
- install:'<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
- account:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/>',
- connect:'<path d="M9 3v4.5M15 3v4.5M7 7.5h10V11a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',
- memory:'<path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5"/><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/>',
- scope:'<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+ calendar:'<rect x="1" y="5" width="17" height="15" rx="2"/><path d="M1 10h17M5.5 3v4M13.5 3v4"/>',
+ phone:'<rect x="1" y="2.5" width="10" height="19" rx="2.2"/><path d="M5 18.5h2"/>',
+ push:'<path d="M2.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M6.2 20.5a2 2 0 0 0 3.6 0"/>',
+ whatsapp:'<path d="M1 19.5l1.2-3.6a7.8 7.8 0 1 1 2.6 2.5z"/><path d="M6 9.2c.2 2.4 2.6 4.9 5.2 5.3l1-1.2-1.6-.9-.8.7c-1-.4-1.9-1.3-2.3-2.3l.7-.8-.9-1.6z"/>',
+ install:'<rect x="1" y="4" width="18" height="12.5" rx="2"/><path d="M6.5 20h7M10 16.5V20"/>',
+ account:'<rect x="1" y="5.5" width="18" height="13" rx="2"/><path d="m1.5 7.5 8.5 6 8.5-6"/>',
+ connect:'<path d="M3 3v4.5M9 3v4.5M1 7.5h10V11a5 5 0 0 1-10 0z"/><path d="M6 16v5"/>',
+ memory:'<path d="M1 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5"/><path d="M9 3.5v11M4.5 10l4.5 4.5 4.5-4.5"/>',
+ scope:'<rect x="1" y="7.5" width="17" height="12" rx="2"/><path d="M6.5 7.5v-2a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 12.5 5.5v2M1 12.5h17"/>',
  hint:'<path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/>'};
 SETUP_ICON.desktop=SETUP_ICON.install;
 // The desktop app for this computer (state.desktop_app.get, desk.app in machine/delivery/desk.py: its download, or
