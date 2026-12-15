@@ -31,13 +31,15 @@ Als je de functie aanzet, worden eerst de afgelopen 7 dagen gedeeld. Daarna word
 
 ## Wat gebeurt ermee?
 
-Bezoeken en zoekopdrachten dienen als context. Ze zijn te vinden via Zoeken, Vragen en Praten, en nergens anders. Ze maken nooit een to-do of een beoordeling aan en worden niet door achtergrondtaken gelezen.
+Bezoeken en zoekopdrachten maken geen to-do’s aan en worden niet gebruikt voor beoordelingen.
 
 Ze worden versleuteld op je Machine bewaard totdat je ze verwijdert: kies **Verwijderen** in de extensie of verwijder ze uit de geschiedenis van je browser (zie hieronder). Als je Machine gehost wordt, gaan ze onderweg via onze servers in de EU.
 
 Als een update verandert hoe je Machine adressen opschoont, moeten je browsers opnieuw koppelen. Elke browser stuurt dan terug wat hij nog heeft, tot maximaal 90 dagen. Geschiedenis die je browser niet meer bewaart, kan niet worden teruggezet.
 
-Je Machine gebruikt je geschiedenis alleen met de AI-aanbieder die je hebt gekozen wanneer je iets zoekt, een vraag stelt of praat.
+Je Machine gebruikt gedeelde geschiedenis met de AI-aanbieder die je hebt gekozen wanneer je zoekt, vragen stelt of praat, en om je to-do’s voor te bereiden. Open Browsergeschiedenis bij **Koppelingen** en zet **Gebruiken om to-do’s voor te bereiden** uit als je dat niet wilt. Dit staat standaard aan als je geschiedenis deelt.
+
+Bij het voorbereiden telt alleen passende geschiedenis uit de afgelopen 30 dagen, uit hetzelfde gebied als de to-do. Verwijderde pagina’s en gewiste gedeelde geschiedenis worden bij de volgende voorbereiding niet gebruikt.
 
 De geschiedenis die je deelt, blijft op je Machine. Wanneer je Machine voor een taak browst, wordt wat hij op pagina's leest naar de AI gestuurd die de taak uitvoert. De geschiedenis komt nooit terecht in de Gedeelde Graph van je team, een Werk-Fleet of bij je familie of vrienden. De geschiedenis wordt niet opgenomen in de Knowledge-export of meegenomen naar een andere Machine. Koppel de extensie in dat geval aan je nieuwe Machine.
 

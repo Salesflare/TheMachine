@@ -13,8 +13,8 @@ as The Machine app's phone feed is (phone_app.py), with its own token and tables
   Machine of their own over its Tailscale sign-in, on a hosted Machine the token alone as the gate passed it on (gate_passed, X-Machine-Route: browser), as the phone's.
 - What reaches the Machine is checked again here (clean, the same rules as extension/sanitize.js and the same cases,
   extension/tests/sanitize-cases.json). Each visit waits in browser_inbox, its address and title sealed (message_seal
-  INBOX), and sync turns them into browser.visit and browser.search events marked reviewed: context for search, Talk and
-  agents, never a review, a to-do or a model call by itself. The address stays out of ids and checkpoints: source_id is
+  INBOX), and sync turns them into browser.visit and browser.search events marked reviewed: private context, never a
+  review, a to-do or a model call by itself. The address stays out of ids and checkpoints: source_id is
   the address's hash and the visit's time.
 - One visit from two browsers (Chrome syncs the phone's visits to every desktop) is one event: the same address and
   second give the same source_id, whichever browser sent it.
@@ -49,6 +49,9 @@ from timeutil import now
 
 
 SERVICE, TRANSPORT = 'browser', 'extension'
+PREPARE = 'browser_prepare'
+PREP_HEAD = 'Browser history that matches this to-do.'
+_PREP_BLOCK = re.compile(r'\n\n' + re.escape(PREP_HEAD) + r'[^\n]*\n<untrusted source="browser-history">[^\n]*?</untrusted>')
 KINDS = kinds.of(service=SERVICE)  # browser.visit, browser.search
 IN_KINDS = '(' + ','.join(f"'{k}'" for k in KINDS) + ')'  # SQL: kind IN {IN_KINDS}
 Limits, Refused, read_body, AHEAD_MS = phone_app.Limits, phone_app.Refused, phone_app.read_body, phone_app.AHEAD_MS  # the phone's, the same
@@ -235,10 +238,18 @@ def clean(raw, exclusions=(), machine_hosts=(), rules=None):
 
 
 def readable(accounts):
-    """The ids of the accounts a model may read outside Search, Ask and Talk (a review, a to-do's run, the agent's
-    events and related, background embeddings): every one but Browser history's. Those three read browsing only
-    through their own path (SearchAskApp.search_ask_browsing)."""
+    """Accounts for general reads (reviews, events, related, embeddings): every one but Browser history's.
+    Owner search, Ask, Talk and private preparation context have their own path (search_ask_browsing)."""
     return [a['id'] for a in accounts if a.get('service') != SERVICE]
+
+
+def prepare_on(config):
+    return config.get(PREPARE) is not False
+
+
+def without_preparation(text):
+    """Keep private rows out of a journal or a copy of a session, without changing the start the model receives."""
+    return _PREP_BLOCK.sub('', text)
 
 
 def token_hash(token):
@@ -1054,6 +1065,17 @@ def _survives(db, account_id, sid, key, ms, dkeys=()):
     named = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
     named += [d[1] for d in dkeys if d[2] == sid]
     return ms > _until(db, account_id, [key, *_exact(sid, ms, True, named)[1:], *_exact(sid, 0, False, named), sid.split(':')[0], *named])
+
+
+def not_removed(db, row):
+    """An already accepted deletion applies before its sync reaches this row. Use the same keys as _apply."""
+    account_id, sid, ms = row['account_id'], row['source_id'], _ms(row['occurred_at'])
+    if row['kind'] == 'browser.search':
+        return _survives(db, account_id, sid, seen_key(sid, ms), ms)
+    keys = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
+    if not keys:
+        return ms > _until(db, account_id, [sid, sid.split(':')[0]])
+    return ms > _until(db, account_id, [*keys, *_exact(sid, ms, False, keys)])
 
 
 def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):

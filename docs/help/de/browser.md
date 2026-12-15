@@ -31,13 +31,15 @@ Wenn du die Funktion aktivierst, werden zuerst die letzten 7 Tage übernommen. D
 
 ## Was damit passiert
 
-Besuche und Suchen dienen als Kontext. Sie erscheinen in der Suche, in „Ask“ und „Talk“ und nirgendwo sonst. Sie erstellen niemals eine Aufgabe oder eine Prüfung, und kein Hintergrundprozess liest sie.
+Besuche und Suchen erstellen keine Aufgaben und gehen nicht in Prüfungen ein.
 
 Sie werden versiegelt auf deiner Machine gespeichert, bis du sie entfernst: über **Entfernen** in der Erweiterung oder indem du sie aus dem Browserverlauf löschst (siehe unten). Bei einer gehosteten Machine werden sie auf dem Weg über unsere Server in der EU geleitet.
 
 Ändert ein Update, wie deine Machine Adressen bereinigt, müssen deine Browser erneut verbunden werden. Jeder Browser sendet dann zurück, was noch vorhanden ist, bis zu 90 Tage. Was dein Browser nicht mehr speichert, lässt sich nicht wiederherstellen.
 
-Deine Machine verwendet sie nur dann mit dem KI-Anbieter deiner Wahl, wenn du suchst, „Ask“ oder „Talk“ verwendest.
+Wenn du suchst, Ask oder Talk nutzt oder deine Aufgaben vorbereitet werden, nutzt deine Machine den geteilten Verlauf mit dem KI-Anbieter deiner Wahl. Öffne unter **Verbindungen** den Browserverlauf, um **Für die Vorbereitung von Aufgaben nutzen** auszuschalten. Wenn du den Verlauf teilst, ist die Einstellung standardmäßig an.
+
+Bei der Vorbereitung werden nur passende Seiten und Suchen der letzten 30 Tage aus dem Bereich der Aufgabe genutzt. Entfernte Seiten und gelöschter geteilter Verlauf fehlen bei der nächsten Vorbereitung.
 
 Der Verlauf, den du teilst, bleibt auf deiner Machine. Wenn deine Machine für eine Aufgabe surft, werden die Inhalte der gelesenen Seiten an die KI gesendet, die diese Aufgabe ausführt. Sie gelangen niemals in den geteilten Graph deines Teams oder in eine Work Fleet und auch nicht zu deiner Familie oder deinen Freunden. Sie sind weder im Knowledge-Export noch bei einem Umzug auf eine andere Machine enthalten. Verbinde die Erweiterung stattdessen mit der neuen Machine.
 

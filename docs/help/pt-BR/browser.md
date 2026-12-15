@@ -31,13 +31,15 @@ Ao ativar o recurso, os últimos 7 dias são enviados primeiro. Depois, as novas
 
 ## O que ela faz com esses dados
 
-As visitas e pesquisas servem como contexto: aparecem na busca, no Ask e no Talk, e em nenhum outro lugar. Nunca criam uma tarefa ou um item para revisar, e nenhum processo em segundo plano as lê.
+Visitas e pesquisas nunca criam tarefas nem são usadas nas revisões.
 
 Elas ficam armazenadas na sua Machine, protegidas, até você removê-las: use **Remover** na extensão ou exclua-as do histórico do navegador (veja abaixo). Em uma Machine hospedada, elas passam pelos nossos servidores na UE durante o envio.
 
 Se uma atualização mudar a forma como sua Machine limpa os endereços, será necessário conectar os navegadores novamente. Cada um enviará de volta o que ainda tiver, por até 90 dias. O histórico que o navegador já não guarda não pode ser recuperado.
 
-Sua Machine só usa esses dados com o provedor de IA que você escolheu quando você faz uma busca, usa o Ask ou o Talk.
+Sua Machine usa o histórico compartilhado com o provedor de IA que você escolheu ao buscar, usar o Ask ou o Talk e preparar suas tarefas. Abra Histórico do navegador em **Conexões** e desative **Usar para preparar tarefas** se preferir. A opção vem ativada quando você compartilha o histórico.
+
+A preparação usa apenas páginas e pesquisas relevantes dos últimos 30 dias, na mesma área da tarefa. Páginas removidas e o histórico compartilhado excluído não são usados na próxima preparação.
 
 O histórico que você compartilha fica na sua Machine. Quando sua Machine navega para realizar uma tarefa, o conteúdo que ela lê nas páginas é enviado à IA que executa essa tarefa. Esses dados nunca vão para o Graph compartilhado da sua equipe, para um Fleet de Trabalho, nem para sua família ou seus amigos. Eles não são incluídos na exportação de Conhecimento nem na transferência para outra Machine: conecte a extensão à nova Machine.
 

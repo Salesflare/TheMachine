@@ -30,13 +30,15 @@ When you turn it on, the last 7 days come first, then new visits every few minut
 
 ## What it does with them
 
-Visits and searches are context: they show up in search, Ask and Talk, and nowhere else. They never make a to-do or a review, and no background job reads them.
+Visits and searches never create to-dos or go into reviews.
 
 They are kept on your Machine, sealed, until you remove them: **Remove** in the extension, or delete them from your browser's history (see below). On a hosted Machine they pass through our servers in the EU on the way.
 
 If an update changes how your Machine cleans addresses, your browsers need to connect again, and each sends back what it still has (up to 90 days). History your browser no longer keeps can't come back.
 
-Your Machine uses them with the AI provider you chose only when you search, Ask or Talk.
+Your Machine uses shared history with your chosen AI provider when you search, Ask or Talk, and to prepare your to-dos. To turn off that last use, open **Connections**, choose Browser history, and turn off **Use it to prepare to-dos**. It's on by default when you share history.
+
+Only matching pages and searches from the last 30 days in the to-do's own area are used to prepare it. Removing a page or deleting shared history takes it out of the next preparation.
 
 History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task. They never go to your team's Shared Graph or a Work Fleet, or your family or friends. They stay out of the Knowledge export and out of a move to another Machine: connect the extension to the new Machine instead.
 

@@ -31,13 +31,15 @@ Lorsque vous activez cette option, les 7 derniers jours sont transmis en premier
 
 ## Comment l’historique est utilisé
 
-Les visites et les recherches servent de contexte : elles apparaissent dans la recherche, dans Ask et Talk, et nulle part ailleurs. Elles ne créent jamais de tâche ou de vérification, et aucun traitement en arrière-plan ne les lit.
+Les visites et recherches ne créent jamais de tâches et ne sont pas utilisées pour les vérifications.
 
 Elles sont conservées sur votre Machine, sous forme chiffrée, jusqu’à ce que vous les supprimiez : avec **Retirer** dans l’extension ou en les supprimant de l’historique de votre navigateur (voir ci-dessous). Sur une Machine hébergée, elles transitent par nos serveurs dans l’UE.
 
 Si une mise à jour change la façon dont votre Machine nettoie les adresses, vos navigateurs doivent se reconnecter et chacun renvoie les données qu’il conserve encore, jusqu’à 90 jours. Les données que votre navigateur ne conserve plus ne peuvent pas être récupérées.
 
-Votre Machine n’utilise ces données avec le fournisseur d’IA que vous avez choisi que lorsque vous faites une recherche ou utilisez Ask ou Talk.
+Votre Machine utilise l’historique partagé avec le fournisseur d’IA de votre choix pour la recherche, Ask, Talk et la préparation de vos tâches. Dans **Connexions**, ouvrez Historique de navigation et désactivez **L’utiliser pour préparer les tâches**. L’option est activée par défaut si vous partagez votre historique.
+
+Seules les pages et recherches pertinentes des 30 derniers jours, dans le même espace que la tâche, servent à la préparer. Les pages retirées et l’historique partagé supprimé ne seront pas utilisés lors de la préparation suivante.
 
 L’historique que vous partagez reste sur votre Machine. Lorsque votre Machine navigue pour une tâche, le contenu des pages qu’elle lit est envoyé à l’IA qui exécute cette tâche. Ces données ne sont jamais envoyées au Graph partagé de votre équipe, à un Fleet Travail, ni à votre famille ou à vos amis. Elles ne figurent pas dans l’exportation des connaissances ni lors du transfert vers une autre Machine : connectez plutôt l’extension à la nouvelle Machine.
 

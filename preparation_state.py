@@ -159,6 +159,13 @@ def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
 
 
+def forget_browsing_starts(db):
+    """On a copy for a move: don't take starts carrying private browsing, even temporarily queued ones."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='gateway_starts' AND type='table'").fetchone():
+        db.execute("DELETE FROM gateway_starts WHERE EXISTS (SELECT 1 FROM json_each(gateway_starts.request, '$._parts') "
+                   "WHERE json_extract(value,'$[0]')='browsing')")
+
+
 def event_ids(values):
     return {int(i) for i in values if str(i).isdigit()}
 

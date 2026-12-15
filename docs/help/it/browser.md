@@ -31,13 +31,15 @@ Quando attivi la condivisione, vengono inviate prima le visite degli ultimi 7 gi
 
 ## Come le usa
 
-Le visite e le ricerche sono un contesto: compaiono nella ricerca, in Chiedi e in Parla, e in nessun altro posto. Non creano mai attività o revisioni e nessun processo in background le legge.
+Le visite e le ricerche non creano mai attività né vengono usate nelle revisioni.
 
 Restano sulla tua Machine, protette, finché non le rimuovi: premi **Rimuovi** nell’estensione oppure eliminale dalla cronologia del browser (vedi sotto). Se usi una Machine ospitata, passano dai nostri server nell’UE.
 
 Se un aggiornamento cambia il modo in cui la tua Machine ripulisce gli indirizzi, i browser dovranno riconnettersi e invieranno di nuovo ciò che conservano ancora, fino a 90 giorni. La cronologia che il browser non conserva più non può essere recuperata.
 
-La tua Machine usa queste informazioni con il fornitore di IA che hai scelto solo quando fai una ricerca, usi Chiedi o Parla.
+La tua Machine usa la cronologia condivisa con il fornitore di IA che hai scelto quando fai una ricerca, usi Chiedi o Parla e per preparare le tue attività. In **Connessioni**, apri Cronologia del browser e disattiva **Usala per preparare le attività**. L’opzione è attiva per impostazione predefinita se condividi la cronologia.
+
+Per preparare un’attività si usano solo le pagine e le ricerche pertinenti degli ultimi 30 giorni nella sua stessa area. Le pagine rimosse e la cronologia condivisa eliminata non verranno usate nella preparazione successiva.
 
 La cronologia che condividi resta sulla tua Machine. Quando la tua Machine naviga per svolgere un compito, ciò che legge nelle pagine viene inviato all’IA che esegue quel compito. Non viene mai inviata al Graph condiviso del tuo team o a una Fleet di lavoro, né alla tua famiglia o ai tuoi amici. Non è inclusa nell’esportazione della Knowledge né nel trasferimento a un’altra Machine: collega invece l’estensione alla nuova Machine.
 

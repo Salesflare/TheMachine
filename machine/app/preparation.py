@@ -23,7 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import history_once, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
 from machine.browser import (
@@ -970,6 +970,8 @@ class PreparationApp:
                     start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')
+            try:start.add('browsing',browsing_block(self,job),start_message.INLINE)
+            except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         return memory
 
     def preparation_progress(self, suggestion_id):

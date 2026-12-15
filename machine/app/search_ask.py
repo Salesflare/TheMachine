@@ -204,25 +204,30 @@ class SearchAskApp:
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
 
-    def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING):
+    def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
         """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
         match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts).
         A question about some days ("what did I look up last week?") also reads what they searched and opened in those
-        days when too few match its words: their searches first, spread over the days, then pages the same way."""
+        days when too few match its words: their searches first, spread over the days, then pages the same way.
+        Private preparations use matches_only: rank visible matches in the supplied date range and never fill from it."""
         browsing = browsers(self.config, accounts)
         if not browsing:
             return []
         kinds = list(browser_history.KINDS)
         with self.store.connect() as db:
-            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3)  # room for pages that repeat
+            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3,
+                                     **({'kinds': kinds, 'browsing_days': days} if matches_only else {}))
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
                 f"SELECT id,kind FROM events WHERE account_id IN ({','.join('?' * len(browsing))}) AND kind IN ({','.join('?' * len(kinds))}) "
                 'AND deleted=0 AND ' + browser_history.SHOWN.format(e='events') + ' AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
-                (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days else []
+                (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days and not matches_only else []
         rows = self.store.events(browsing, event_ids=ids, kinds=kinds) if ids else []
+        if matches_only and rows:
+            with self.store.connect() as db:
+                rows = [r for r in rows if browser_history.not_removed(db, r)]
         place = {e: n for n, e in enumerate(ids)}
         found = search_ask.collapse(sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place))))[:limit]
-        if days and len(found) < limit:
+        if days_rows and len(found) < limit:
             have = {r['id'] for r in found}
             searches = spread([i for i, kind in days_rows if kind == 'browser.search' and i not in have], limit - len(found))
             room = limit - len(found) - len(searches)

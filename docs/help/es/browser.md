@@ -31,13 +31,15 @@ Al activarlo, primero se envían los últimos 7 días y, después, las visitas n
 
 ## Qué hace con esos datos
 
-Las visitas y las búsquedas sirven de contexto: aparecen en la búsqueda, en Preguntar y en Hablar, y en ningún otro sitio. Nunca generan una tarea ni una revisión, y ningún proceso en segundo plano las lee.
+Las visitas y las búsquedas nunca generan tareas ni se incluyen en las revisiones.
 
 Se guardan cifradas en tu Machine hasta que las quites: pulsa **Quitar** en la extensión o elimínalas del historial del navegador (más abajo encontrarás cómo). Si tienes una Machine alojada, los datos pasan por nuestros servidores en la UE.
 
 Si una actualización cambia la forma en que tu Machine limpia las direcciones, tendrás que volver a conectar los navegadores y cada uno enviará de nuevo lo que aún conserve, hasta 90 días. No se pueden recuperar las páginas que el navegador ya no guarda.
 
-Tu Machine solo las usa con el proveedor de IA que hayas elegido cuando buscas, preguntas o hablas.
+Tu Machine usa el historial compartido con el proveedor de IA que elegiste cuando buscas, preguntas o hablas, y para preparar tus tareas. Abre Historial del navegador en **Conexiones** y desactiva **Usarlo para preparar tareas**. La opción está activada de forma predeterminada si compartes el historial.
+
+Para preparar una tarea solo se usan las páginas y búsquedas relacionadas de los últimos 30 días y de su misma área. Si quitas una página o borras el historial compartido, ya no se usará en la siguiente preparación.
 
 El historial que compartes se queda en tu Machine. Cuando tu Machine navega para realizar una tarea, el contenido que lee en las páginas se envía a la IA que ejecuta esa tarea. Estos datos nunca se envían al Graph compartido de tu equipo, a un Fleet de trabajo, ni a tu familia o tus amistades. No se incluyen en la exportación de Knowledge ni al cambiar a otra Machine: conecta la extensión a la nueva Machine.
 

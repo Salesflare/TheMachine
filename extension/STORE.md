@@ -69,8 +69,9 @@ themselves. People install it from the store.
     turned off.
   - Pages your Machine opens in its own tabs are never shared as your history.
   - History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task.
-  - Your history is sent to your Machine, over HTTPS. Your Machine uses it with the AI provider you chose only when you
-    search, Ask or Talk. On hosted Machines it passes through our servers in the EU. It is never sold or used for ads.
+  - Your history is sent to your Machine over HTTPS. Your Machine uses it with your chosen AI provider when you search,
+    Ask or Talk, and to prepare your to-dos. You can turn off preparation with history under Browser history in Connections
+    on your Machine. On hosted Machines it passes through our servers in the EU. It is never sold or used for ads.
   - Your Machine keeps it, sealed, until you remove it. A page you remove from the extension or delete from your
     browser's history goes from your Machine too, while sharing is on. History you delete while sharing is off doesn't
     reach your Machine: delete it there (Browser history card, Delete shared history).
@@ -142,9 +143,10 @@ only sends history (`manifest.firefox.json`).
   - I do not use or transfer user data for purposes that are unrelated to my item's single purpose. (Yes)
   - I do not use or transfer user data to determine creditworthiness or for lending purposes. (Yes)
 - **Where it goes:** sent to the user's Machine (the server they pair the extension with), over HTTPS. Their Machine
-  uses history with the AI provider they chose for it only when they search, Ask or Talk, and what it reads in its
-  own tabs only for the task it is doing, with the AI provider set up for that task (also when history sharing is
-  off). On hosted Machines it passes through our servers in the EU. Not sold, not
+  uses history with their chosen AI provider when they search, Ask or Talk, and to prepare their to-dos. They can turn off
+  preparation with history under Browser history in Connections on their Machine. What the Machine reads in its own tabs
+  goes to the AI provider for the task it is doing (also when history sharing is off). On hosted Machines it passes
+  through our servers in the EU. Not sold, not
   used for ads, not shared with anyone else. In the listing's words: "History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task." History is kept on their Machine, sealed, until they remove it (a page
   removed in the extension or deleted from the browser's history while sharing is on goes there too, and so does all
   history cleared; a time range cleared in Chrome reaches it only for pages with no visit left, so after one, and for

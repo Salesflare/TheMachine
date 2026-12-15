@@ -440,9 +440,11 @@ def _without_browsing(copy, config):
     them. A new Machine pairs its browsers anew."""
     from machine.sources import browser_history
     from machine.store import events as event_store
+    from preparation_state import forget_browsing_starts
     with closing(sqlite3.connect(copy)) as db:
         with db:
             browser_history.forget_waiting(db)
+            forget_browsing_starts(db)
             if not event_store.forget_copied(db, browser_history.KINDS, browsing_accounts(config)):
                 return
             message_seal.rebuild_search(db)  # its index keeps a deleted row's words until made anew
@@ -550,6 +552,14 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
+                    if elsewhere.is_session(entry):
+                        copy = work / 'session.jsonl'
+                        try:
+                            elsewhere.copy_session(path, copy)
+                            files[entry] = {'bytes': copy.stat().st_size, 'sha256': _add_file(archive, copy, entry)}
+                        finally:
+                            portable.shred(copy)
+                        continue
                     database = kind in ('db', 'openclaw-db', 'store-db') or (kind == 'secret' and is_db(path))
                     moved = None if database else _moved_sealed_file(path, entry, config, mirror_keys)
                     if moved is not None:  # a mirror's session, sealed with the move's key

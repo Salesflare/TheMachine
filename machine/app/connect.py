@@ -243,6 +243,20 @@ class ConnectApp:
                 raise OwnerError('Shared by ' + reconnect_help(account, None)['shared_by'] + ': only its admins can change it')
             if not getattr(self, 'config_path', None):
                 raise OwnerError('This service cannot save its settings')
+            if browser_history.PREPARE in args:
+                # One setting for the Browser history connection, kept even when it is disconnected and paired again.
+                if account != browser_history.app_account(self.config):
+                    raise OwnerError('That account is not connected here')
+                if type(args[browser_history.PREPARE]) is not bool:
+                    raise ValueError('browser_prepare must be a Boolean')
+                with lock:
+                    config = onboarding.load(self.config_path)
+                    if (browser_history.app_account(config) or {}).get('id') != account['id']:
+                        raise OwnerError('That account is not connected here')
+                    config[browser_history.PREPARE] = args[browser_history.PREPARE]
+                    onboarding.save(self.config_path, config)
+                live, restarting = self.take_accounts()
+                return {browser_history.PREPARE: browser_history.prepare_on(config), 'live': live, 'restarting': restarting}
             with lock:
                 try:
                     view = onboarding.set_abilities(self.config_path, account['id'],

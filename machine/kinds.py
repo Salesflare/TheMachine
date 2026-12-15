@@ -198,7 +198,7 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
 
 RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 
-# The owner's own browsing (machine/sources/browser_history.py): read only in their own Search, Ask and Talk. Never a
+# The owner's own browsing (machine/sources/browser_history.py): private context, never a
 # to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.
 BROWSING = of(service='browser')
 BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
