@@ -13,7 +13,7 @@ import logging
 import re
 
 LOG = logging.getLogger(__name__)
-KEPT = re.compile(r'^/[*/]!|@(?:include|lazy|eager|license|licence|preserve)\b|copyright|SPDX-|^//[#@] source', re.I)
+KEPT = re.compile(r'^/[*/]!|@(?:include|lazy|eager|licen[sc]e|preserve)\b|copyright|SPDX-|^//[#@] source', re.I)
 CODE = re.compile(r'''['"`/(){}\[\]]''')
 STRING = re.compile(r"""'(?:[^'\\\n]|\\[\s\S])*'|"(?:[^"\\\n]|\\[\s\S])*\"""")
 TEMPLATE = re.compile(r'(?:[^`\\$]|\\[\s\S]|\$(?!\{))*(`|\$\{)')

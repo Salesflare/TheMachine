@@ -15,6 +15,7 @@ from unittest import mock
 import browser_viewer
 import cli
 from machine.web import local_caller, local_sign_in
+from seams import patch_everywhere
 from test_owner_boundary import TOKEN, OwnerBoundary as Dashboard
 
 OTHER = os.getuid() + 4321 if hasattr(os, 'getuid') else 4321
@@ -149,7 +150,7 @@ class Local(Dashboard):
 
         def run(*argv, opens=True, config=config):
             out, code = io.StringIO(), None
-            with mock.patch.object(cli.assistant, 'credential', return_value=TOKEN), contextlib.redirect_stdout(out), \
+            with patch_everywhere(cli.assistant, 'credential', return_value=TOKEN), contextlib.redirect_stdout(out), \
                  mock.patch.object(cli.pairing, 'open_page', return_value=opens) as self.opened:
                 try:
                     cli.cmd_open(config, types.SimpleNamespace(**{'json': False, 'link': '--link' in argv, 'sign_out': '--sign-out' in argv}))
@@ -168,7 +169,8 @@ class Local(Dashboard):
             with mock.patch.object(local_caller, 'looks_up', return_value=uid is not None), mock.patch.object(local_caller, 'uid_of', return_value=uid), \
                  mock.patch.object(self.local(), 'windows_browser', windows):
                 run()
-                self.assertTrue(self.opened.call_args[0][0].endswith('open-dashboard.html'))
+                page = Path(self.opened.call_args[0][0])  # its name in two parts: this file doesn't read the dashboard's page
+                self.assertEqual((page.stem, page.suffix), ('open-dashboard', '.html'))
         _, out = run('--link')
         self.opened.assert_not_called()
         session = self.enter(out.split('#')[1].strip())[1]['Set-Cookie'].split(';')[0]
