@@ -109,7 +109,10 @@ export function observe(snapshot: string, url = '') {
   }
   const text = parts.join('\n').slice(0, MOST_TEXT);
   const fingerprint = createHash('sha256').update(JSON.stringify([url, controls.map(c => [c.ref, c.name, c.value, c.states]), text])).digest('base64url');
-  return {url, text, controls: controls.slice(0, MOST_CONTROLS), fingerprint};
+  // Still loading: a progress bar, a busy region, or a short status line that trails off ("Loading…", "Saving...")
+  const busy = nodes.some(n => n.role === 'progressbar' || n.states.includes('busy')
+    || (['status', 'alert', 'paragraph', 'text', 'generic'].includes(n.role) && /^.{1,60}(…|\.\.\.)$/.test(String(n.value || n.name).trim())));
+  return {url, text, controls: controls.slice(0, MOST_CONTROLS), fingerprint, busy};
 }
 
 export const describe = (c: any) => `[${c.ref}] ${c.role} ${JSON.stringify(c.name)}${c.value ? ' = ' + JSON.stringify(c.value) : ''}${c.states.length ? ' [' + c.states.join(', ') + ']' : ''}${c.options.length ? ' options: ' + c.options.map((o: string) => JSON.stringify(o)).join(', ') : ''}`.slice(0, 300);
@@ -124,6 +127,9 @@ const ACTION = {type: 'object', additionalProperties: false, required: ['operati
   properties: {operation: {type: 'string', enum: OPERATIONS}, ref: {type: ['string', 'null']}, option: {type: ['string', 'null']}, text: {type: ['string', 'null']}}};
 export const SCHEMA = {type: 'object', additionalProperties: false, required: ['actions', 'confidence'],
   properties: {actions: {type: 'array', items: ACTION}, confidence: {type: 'number'}}};
+
+// After a click that may change the page: how long to wait for it to change and stop loading, and how often to look
+const SETTLE_MS = 1500, POLL_MS = 150;
 
 // The first JSON object of a reply (a model now and then writes a second one after it)
 export function firstObject(text: string): any {
@@ -177,6 +183,16 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
     status: reason === 'done' ? 'done' : 'handed_back', reason, detail, steps: recent.slice(-12), ms: Date.now() - started, timings: time.get(),
     page: obs && {url: obs.url.slice(0, 300), text: obs.text.slice(0, 1500), controls: obs.controls.slice(0, 40).map(describe)},
   });
+  // Read the page again once it changed from `before` and shows no sign of still loading, at most SETTLE_MS on: the
+  // next round then sees the new page, not the old one or a spinner (a round paid for nothing)
+  const settle = async (before: string) => {
+    const until = performance.now() + SETTLE_MS;
+    for (;;) {
+      await look();
+      if (dialog || (obs.fingerprint !== before && !obs.busy) || performance.now() >= until) return;
+      await new Promise(r => setTimeout(r, POLL_MS));
+    }
+  };
   const act = async (body: any) => {
     const at = performance.now();
     try { return await browser({method: 'POST', path: '/act', query: {profile: PROFILE}, body: {...body, targetId}}); } finally { time.acted(performance.now() - at); }
@@ -199,7 +215,7 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
     if (!batch.length) return finish('unsure', 'the small model gave no operation');
     if (!(confidence >= SURE)) return finish('unsure', `unsure what to do next (${batch.map((d: any) => d?.operation).join(', ')} at ${answer?.confidence})`);
     const before = obs.fingerprint;
-    let acted = false;
+    let acted = false, moved = false;
     for (const [k, d] of batch.entries()) {
       if (k > 0 && ['DONE', 'BLOCKED', 'WAIT'].includes(d?.operation)) break;  // decided on the page before this batch's actions
       if (d?.operation === 'DONE') {
@@ -229,10 +245,10 @@ export async function runStep({goal, targetId, browser, model, maxSteps = STEPS}
         if (++failures >= 2) return finish('failing', `the browser refused 2 actions in a row: ${String(e?.message || e).split('\n')[0].slice(0, 160)}`);
         break;
       }
-      if (steps >= maxSteps) break;
-      if (d.operation === 'CLICK' && !TOGGLES.has(control.role)) break;  // a click may change the page: look again
+      moved = d.operation === 'CLICK' && !TOGGLES.has(control.role);
+      if (steps >= maxSteps || moved) break;  // a click may change the page: look again
     }
-    try { await look(); } catch (e: any) { return finish('failing', `the page can't be read: ${String(e?.message || e).slice(0, 160)}`); }
+    try { await (moved && acted ? settle(before) : look()); } catch (e: any) { return finish('failing', `the page can't be read: ${String(e?.message || e).slice(0, 160)}`); }
     const waited = batch.every((d: any) => d?.operation === 'WAIT');
     if (!acted || waited || obs.fingerprint === before) time.waste();
     if (acted) {
