@@ -37,11 +37,15 @@ Sie werden versiegelt auf deiner Machine gespeichert, bis du sie entfernst: übe
 
 Ändert ein Update, wie deine Machine Adressen bereinigt, müssen deine Browser erneut verbunden werden. Jeder Browser sendet dann zurück, was noch vorhanden ist, bis zu 90 Tage. Was dein Browser nicht mehr speichert, lässt sich nicht wiederherstellen.
 
-Wenn du suchst, Ask oder Talk nutzt oder deine Aufgaben vorbereitet werden, nutzt deine Machine den geteilten Verlauf mit dem KI-Anbieter deiner Wahl. Öffne unter **Verbindungen** den Browserverlauf, um **Für die Vorbereitung von Aufgaben nutzen** auszuschalten. Wenn du den Verlauf teilst, ist die Einstellung standardmäßig an.
+Deine Machine nutzt den geteilten Verlauf mit dem KI-Anbieter deiner Wahl für die Suche, Ask und Talk. Nach deiner Zustimmung zum neuen Datenschutzhinweis in der Browser-Erweiterung kann sie auch im Hintergrund passende Aufgaben vorbereiten. Ohne Zustimmung läuft das Teilen weiter.
 
-Bei der Vorbereitung werden nur passende Seiten und Suchen der letzten 30 Tage aus dem Bereich der Aufgabe genutzt. Entfernte Seiten und gelöschter geteilter Verlauf fehlen bei der nächsten Vorbereitung.
+Nach Zustimmung und Freigabe des Verlaufs ist die Vorbereitung standardmäßig an. Öffne unter **Verbindungen** den Browserverlauf, um **Für die Vorbereitung von Aufgaben nutzen** auszuschalten. Das gilt ab dem nächsten Versuch, auch für wartende Aufgaben und Wiederholungen.
 
-Der Verlauf, den du teilst, bleibt auf deiner Machine. Wenn deine Machine für eine Aufgabe surft, werden die Inhalte der gelesenen Seiten an die KI gesendet, die diese Aufgabe ausführt. Sie gelangen niemals in den geteilten Graph deines Teams oder in eine Work Fleet und auch nicht zu deiner Familie oder deinen Freunden. Sie sind weder im Knowledge-Export noch bei einem Umzug auf eine andere Machine enthalten. Verbinde die Erweiterung stattdessen mit der neuen Machine.
+Nur passende Seiten und Suchen der letzten 30 Tage aus dem Bereich der Aufgabe helfen bei der Vorbereitung. Sie erscheinen nie in Prüfungen oder Entwürfen. Entfernte Seiten und gelöschter Verlauf werden ab dem nächsten Versuch nicht mehr verwendet.
+
+Der geteilte Verlauf gelangt weder in den geteilten Graph deines Teams oder eine Work Fleet noch zu deiner Familie oder deinen Freunden. Er bleibt aus dem Knowledge-Export. Beim Surfen für eine Aufgabe sendet deine Machine gelesene Seiteninhalte an die KI, die die Aufgabe ausführt.
+
+Bei einem Umzug bleiben gespeicherte Besuche, Suchen und Browser-Verbindungen zurück. Deine Gespräche und Transkripte ziehen mit um und können Spuren früheren Surfens enthalten. Verbinde die Erweiterung mit der neuen Machine.
 
 Der Browserverlauf ist persönlich. Wenn du für die Arbeit surfst, ändere die Einstellung auf der zugehörigen Karte zu „Arbeit“.
 
@@ -68,7 +72,9 @@ Hast du die Erweiterung vor ihrer Veröffentlichung im Store manuell aus einer Z
 
 ## In der Erweiterung
 
-Die Schaltfläche der Erweiterung zeigt die zuletzt gesendeten Seiten. Mit **Entfernen** wird eine Seite von deiner Machine gelöscht. **Website ausschließen** verhindert, dass künftig Daten von dieser Website übernommen werden. **Pausieren** stoppt das Lesen, bis du es wieder aktivierst. Besuche während der Pause werden niemals gesendet. Ist deine Machine zu alt, um Löschungen zu verarbeiten, steht in den Einstellungen „Deine Machine muss aktualisiert werden“. Die Löschungen werden ausgeführt, sobald sie aktualisiert ist.
+Die Erweiterung zeigt die zuletzt gesendeten Seiten. **Entfernen** löscht eine davon von deiner Machine. **Website ausschließen** beendet das Teilen für die Website und ihre Subdomains und löscht alle früher geteilten Besuche und Suchen, auch wenn sie nicht mehr in der Liste stehen.
+
+**Pausieren** stoppt das Lesen bis zum Fortsetzen. Besuche während der Pause werden nicht gesendet. Kann deine Machine eine Löschung noch nicht verarbeiten, speichert die Erweiterung sie bis zur Aktualisierung.
 
 Wenn du eine Seite aus dem Browserverlauf löschst, wird sie auch von deiner Machine entfernt und kommt nie wieder, auch nicht nach einer erneuten Verbindung. Ein späterer Besuch der Seite wird übernommen. Wenn du den gesamten Verlauf löschst, wird er auch dort gelöscht. Beim Löschen eines Zeitraums wird deine Machine nicht vollständig aktualisiert: Chrome meldet nur Seiten, für die keine Besuche mehr vorhanden sind. Verwende danach **Geteilten Verlauf löschen**.
 

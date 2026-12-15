@@ -38,7 +38,7 @@
 
   <p id="revoke-note" class="note" role="status" hidden></p>
   <div id="missed" role="status" hidden><p id="missed-note" class="note"></p><button id="missed-done">OK</button></div>
-  <p id="update-note" class="note" role="status" hidden>Your Machine needs an update. Pages you removed go to it once it has one.</p>
+  <p id="update-note" class="note" role="status" hidden>Your Machine needs an update to finish removing shared history.</p>
 
   <section id="browse" hidden>
     <h2>Browsing for your Machine</h2>
@@ -65,7 +65,8 @@
   <section id="history-box" hidden>
     <h2>Browser history</h2>
     <label class="check"><input id="history" type="checkbox"> Share browser history</label>
-    <p class="note">Your Machine uses shared history when you search, Ask or Talk, and to prepare your to-dos. You can turn off preparation with history under Browser history in Connections on your Machine.<span id="history-off"> Sharing is off unless you turn it on.</span></p>
+    <p class="note">Your Machine uses shared history when you search, Ask or Talk. After you accept the privacy notice, it can also use matching history to prepare to-dos in the background. To turn that off, open Browser history in Connections on your Machine.<span id="history-off"> Sharing is off unless you turn it on.</span></p>
+    <p id="agree-history" hidden><a href="consent.html?update=1">Review the updated privacy notice</a></p>
     <p class="note">History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task.</p>
     <p class="note">Cleared a time range in Chrome? Use <b>Delete shared history</b> on your Machine too.</p>
     <p id="history-note" class="note" role="status"></p>
@@ -79,7 +80,7 @@
 
   <section id="exclusions" hidden>
     <h2>Excluded sites</h2>
-    <p class="note">Nothing from these sites, or their subdomains, leaves this browser. Sign-in, password, bank and payment pages are always left out.</p>
+    <p class="note">Nothing from these sites or their subdomains leaves this browser. Excluding a site also removes its previously shared visits and searches from your Machine. Sign-in, password, bank and payment pages are always left out.</p>
     <ul id="excluded" class="list"></ul>
     <form id="exclude-form" class="row">
       <input id="domain" type="text" placeholder="example.com" aria-label="Site to exclude">

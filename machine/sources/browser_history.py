@@ -50,8 +50,7 @@ from timeutil import now
 
 SERVICE, TRANSPORT = 'browser', 'extension'
 PREPARE = 'browser_prepare'
-PREP_HEAD = 'Browser history that matches this to-do.'
-_PREP_BLOCK = re.compile(r'\n\n' + re.escape(PREP_HEAD) + r'[^\n]*\n<untrusted source="browser-history">[^\n]*?</untrusted>')
+PREPARE_CONSENT = 3
 KINDS = kinds.of(service=SERVICE)  # browser.visit, browser.search
 IN_KINDS = '(' + ','.join(f"'{k}'" for k in KINDS) + ')'  # SQL: kind IN {IN_KINDS}
 Limits, Refused, read_body, AHEAD_MS = phone_app.Limits, phone_app.Refused, phone_app.read_body, phone_app.AHEAD_MS  # the phone's, the same
@@ -247,9 +246,9 @@ def prepare_on(config):
     return config.get(PREPARE) is not False
 
 
-def without_preparation(text):
-    """Keep private rows out of a journal or a copy of a session, without changing the start the model receives."""
-    return _PREP_BLOCK.sub('', text)
+def prepare_allowed(db, account_id):
+    return db.execute('SELECT 1 FROM browser_devices WHERE account_id=? AND paired_at IS NOT NULL '
+                      'AND ended_at IS NULL AND consent_version>=? LIMIT 1', (account_id, PREPARE_CONSENT)).fetchone() is not None
 
 
 def token_hash(token):
@@ -279,6 +278,10 @@ def ensure(db):
     if 'prefer' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
         # Browse with, as the Machine keeps it (browser_control): what routes its browsing, whatever Chrome says
         db.execute('ALTER TABLE browser_devices ADD COLUMN prefer TEXT')
+    if 'consent_version' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
+        db.execute('ALTER TABLE browser_devices ADD COLUMN consent_version INTEGER NOT NULL DEFAULT 0')
+    if 'scan_after' not in {r[1] for r in db.execute('PRAGMA table_info(browser_forgotten)')}:
+        db.execute('ALTER TABLE browser_forgotten ADD COLUMN scan_after INTEGER')  # a site removal's purge cursor, or NULL once done
     # after every column it names exists (a Machine from before has the table without them: SCHEMA leaves it as is)
     db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
     kept = db.execute('SELECT rules FROM browser_rules WHERE id=1').fetchone()
@@ -543,9 +546,14 @@ def _entry(op, machine_hosts, clock):
     if not isinstance(op, dict) or not isinstance(op.get('id'), str) or not OP_ID.fullmatch(op['id']):
         raise ValueError('op')
     kind = op.get('op')
-    at_ms = _at(op.get('at_ms'), clock, visit=kind not in ('clear', 'remove'))
+    at_ms = _at(op.get('at_ms'), clock, visit=kind == 'visit')
     if kind == 'clear':
         return {'kind': 'removed_all', 'at_ms': at_ms, 'op': op['id']}
+    if kind == 'remove_site':
+        key = op.get('key')
+        if not isinstance(key, str) or not KEY.fullmatch(key):
+            raise ValueError('site')
+        return {'kind': 'removed_site', 'key': 'site:' + key, 'at_ms': at_ms, 'op': op['id']}
     if kind == 'remove' and 'url' not in op:  # by its key alone (url_key, as the extension keeps what it sent)
         if not isinstance(op.get('key'), str) or not KEY.fullmatch(op['key']):
             raise ValueError('key')
@@ -604,8 +612,9 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     try:
         batch = json.loads(body)
         ops, synced, end, control = batch.get('ops', []), batch.get('synced'), batch.get('end', False), batch.get('control')
+        consent = batch.get('consent_version')
         if not isinstance(ops, list) or len(ops) > OPS_MAX or synced not in (None, True, False) or not isinstance(end, bool) \
-                or control not in (None, True, False):
+                or control not in (None, True, False) or consent is not None and (type(consent) is not int or not 0 <= consent <= 999):
             raise ValueError('batch')
     except (ValueError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
@@ -614,7 +623,7 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
         try:
             if entry := _entry(op, hosts, clock):
                 entries.append(entry)
-            if op.get('op') in ('remove', 'clear'):
+            if op.get('op') in ('remove', 'clear', 'remove_site'):
                 removed.append(op['id'])  # taken (one whose address the rules leave out has nothing to forget)
         except (ValueError, TypeError, AttributeError):
             continue  # this one only: the rest comes in
@@ -625,7 +634,7 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
         from machine import browser_control
         browser_control.revoked(device['id'])
     partial = []
-    taken = inbox_add(store, account['id'], device['id'], entries, synced, end, now_ms=int(clock() * 1000), partial=partial)
+    taken = inbox_add(store, account['id'], device['id'], entries, synced, end, now_ms=int(clock() * 1000), partial=partial, consent=consent)
     if taken is False:
         raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept
     if taken is None:
@@ -637,7 +646,7 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     # `others`: another browser is paired, or one shared history and some is still stored: a deletion this browser
     # can't send (never sent from here) may still be on the Machine from it (the extension points to Delete shared history)
     return {'accepted': len(entries), 'left_out': len(ops) - len(entries), 'removed': removed, **({'partial': partial} if partial else {}),
-            'others': others(store, account['id'], device['id'])}
+            'others': others(store, account['id'], device['id']), 'site_removals': True}
 
 
 def others(store, account_id, device):
@@ -744,7 +753,24 @@ def _removal_reach(store, db, account_id, entry):
     return max(entry['at_ms'], _ms(stored) if stored else 0, reach)
 
 
-def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms=None, partial=None):
+def _site_keys(host):
+    labels = (host or '').split('.')
+    return ['site:' + url_key('.'.join(labels[i:])) for i in range(len(labels) - 1)]
+
+
+def _site_removal(db, account_id, entry, clock_ms):
+    # Include already shared visits even if a browser clock was ahead. browser_reach includes queued visits too.
+    reach = db.execute('SELECT max(at_ms) FROM browser_reach WHERE account_id=?', (account_id,)).fetchone()[0] or 0
+    newest = db.execute(f'SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN {IN_KINDS}',
+                        (account_id,)).fetchone()[0]
+    cut = max(clock_ms, entry['at_ms'], reach, _ms(newest) if newest else 0)
+    db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms,scan_after) VALUES(?,?,?,0) '
+               'ON CONFLICT(account_id,key) DO UPDATE SET until_ms=max(until_ms,excluded.until_ms),scan_after=0',
+               (account_id, entry['key'], cut))
+    _bump(db)  # discard a collector read that began before the site was removed
+
+
+def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms=None, partial=None, consent=None):
     """A browser's batch into browser_inbox, in its order, each address and title sealed (message_seal INBOX); its
     removals into browser_forgotten at once, in the same transaction. False, writing nothing, when the browser's
     token ended after its request was let in (the check is this transaction's first write, so a Disconnect lands
@@ -772,7 +798,9 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
                 if partial is not None and db.execute('SELECT partial FROM browser_removals WHERE device=? AND op_id=?', (device, op)).fetchone()[0]:
                     partial.append(op)
                 continue
-            if entry['kind'] == 'removed':
+            if entry['kind'] == 'removed_site':
+                _site_removal(db, account_id, entry, clock_ms)
+            elif entry['kind'] == 'removed':
                 added.append({**entry, 'at_ms': _removal_reach(store, db, account_id, entry)})
             else:
                 gone, incomplete = _clear_reach(db, account_id, device, entry, [e for e in added if e['kind'] == 'visit'])
@@ -791,8 +819,9 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             if entry['kind'] != 'visit':
                 db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                                'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', [(account_id, *k) for k in forgotten_keys(entry)])
-        db.execute('UPDATE browser_devices SET last_seen=?,received=received+?,synced=coalesce(?,synced) WHERE id=?',
-                   (stamp, sum(e['kind'] == 'visit' for e in added), None if synced is None else int(synced), device))
+        db.execute('UPDATE browser_devices SET last_seen=?,received=received+?,synced=coalesce(?,synced),'
+                   'consent_version=coalesce(?,consent_version) WHERE id=?',
+                   (stamp, sum(e['kind'] == 'visit' for e in added), None if synced is None else int(synced), consent, device))
         if end:
             revoke(store, device, 'disconnected_in_browser', db)
     return len(entries)
@@ -971,7 +1000,8 @@ def _apply(db, account, opened, labels):
             # never by another address its shortened one shares
             dkey = deletion_key(row)
             own = _exact(event['source_id'], row['at_ms'], True, [dkey]) if search else []
-            if event and row['at_ms'] > _until(db, account['id'], [dkey, *_exact(event['source_id'], 0, False, [dkey]), *own]):
+            if event and row['at_ms'] > _until(db, account['id'], [dkey, *_exact(event['source_id'], 0, False, [dkey]), *own,
+                                                               *_site_keys(event['metadata']['host'])]):
                 final[event['source_id']] = event
                 dkeys.append((account['id'], dkey, event['source_id']))
                 seen += [(own[0], row['at_ms'])] if search else []
@@ -1070,6 +1100,8 @@ def _survives(db, account_id, sid, key, ms, dkeys=()):
 def not_removed(db, row):
     """An already accepted deletion applies before its sync reaches this row. Use the same keys as _apply."""
     account_id, sid, ms = row['account_id'], row['source_id'], _ms(row['occurred_at'])
+    if ms <= _until(db, account_id, _site_keys(row['metadata'].get('host'))):
+        return False
     if row['kind'] == 'browser.search':
         return _survives(db, account_id, sid, seen_key(sid, ms), ms)
     keys = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
@@ -1092,6 +1124,21 @@ def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):
     return [ms for k, ms in keys if k != gone and _survives(db, account_id, sid, k, ms, dkeys)]
 
 
+def _site_purge(db, account):
+    """Sweep one site removal, opening metadata in bounded batches. A hash, not the site name, is stored."""
+    account_id = account['id']
+    sweep = db.execute('SELECT key,until_ms,scan_after FROM browser_forgotten WHERE account_id=? '
+                       'AND scan_after IS NOT NULL LIMIT 1', (account_id,)).fetchone()
+    if not sweep:
+        return None, [], None
+    rows = db.execute(f'SELECT id,source_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND id>? '
+                      f'AND deleted=0 AND kind IN {IN_KINDS} AND occurred_at<=? ORDER BY id LIMIT ?',
+                      (account_id, sweep['scan_after'], _iso(sweep['until_ms']), FORGET_ROWS)).fetchall()
+    gone = [_tombstone(account, r['source_id'], r['kind'], r['occurred_at']) for r in rows
+            if sweep['key'] in _site_keys(json.loads(r['metadata'] or '{}').get('host'))]
+    return sweep['key'], gone, rows[-1]['id'] if len(rows) == FORGET_ROWS else None
+
+
 def sync(store, config, account):
     """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
     rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
@@ -1105,10 +1152,16 @@ def sync(store, config, account):
         live = browsers(db, account['id'])
         read = [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows]
         final, done, seen, dkeys, unfinished = _apply(db, account, read, labels)
+        site, purged, cursor = _site_purge(db, account)
+        for event in purged:
+            final.setdefault(event['source_id'], event)
     state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
                  coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
 
     def consumed(db):
+        if site:
+            db.execute('UPDATE browser_forgotten SET scan_after=? WHERE account_id=? AND key=?',
+                       (cursor, account['id'], site))
         db.executemany('DELETE FROM browser_inbox WHERE id=?', [(i,) for i in done])
         db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?)', [(account['id'], k, ms) for k, ms in seen])
         db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) VALUES(?,?,?)',
@@ -1128,7 +1181,7 @@ def sync(store, config, account):
 
     store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, guard=guard, consumed=consumed)
     return {'mode': 'incremental', 'events': 0 if stale else len(final),
-            'more': len(rows) >= READ_ROWS or unfinished or bool(stale)}
+            'more': len(rows) >= READ_ROWS or unfinished or bool(stale) or bool(site)}
 
 
 def step(config, account, ui):

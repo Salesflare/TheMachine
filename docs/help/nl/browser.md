@@ -37,11 +37,15 @@ Ze worden versleuteld op je Machine bewaard totdat je ze verwijdert: kies **Verw
 
 Als een update verandert hoe je Machine adressen opschoont, moeten je browsers opnieuw koppelen. Elke browser stuurt dan terug wat hij nog heeft, tot maximaal 90 dagen. Geschiedenis die je browser niet meer bewaart, kan niet worden teruggezet.
 
-Je Machine gebruikt gedeelde geschiedenis met de AI-aanbieder die je hebt gekozen wanneer je zoekt, vragen stelt of praat, en om je to-do’s voor te bereiden. Open Browsergeschiedenis bij **Koppelingen** en zet **Gebruiken om to-do’s voor te bereiden** uit als je dat niet wilt. Dit staat standaard aan als je geschiedenis deelt.
+Je Machine gebruikt gedeelde geschiedenis met de AI-aanbieder die je hebt gekozen wanneer je zoekt, vragen stelt of praat. Na je akkoord met de bijgewerkte privacyverklaring in de browserextensie kan passende geschiedenis ook op de achtergrond helpen met to-do’s. Sla je de melding over, dan blijft delen aan.
 
-Bij het voorbereiden telt alleen passende geschiedenis uit de afgelopen 30 dagen, uit hetzelfde gebied als de to-do. Verwijderde pagina’s en gewiste gedeelde geschiedenis worden bij de volgende voorbereiding niet gebruikt.
+Na je akkoord staat voorbereiding standaard aan wanneer je geschiedenis deelt. Zet **Gebruiken om to-do’s voor te bereiden** uit bij Browsergeschiedenis in **Koppelingen**. Dat geldt vanaf de volgende poging, ook voor wachtende to-do’s en nieuwe pogingen.
 
-De geschiedenis die je deelt, blijft op je Machine. Wanneer je Machine voor een taak browst, wordt wat hij op pagina's leest naar de AI gestuurd die de taak uitvoert. De geschiedenis komt nooit terecht in de Gedeelde Graph van je team, een Werk-Fleet of bij je familie of vrienden. De geschiedenis wordt niet opgenomen in de Knowledge-export of meegenomen naar een andere Machine. Koppel de extensie in dat geval aan je nieuwe Machine.
+Alleen passende pagina’s en zoekopdrachten van de afgelopen 30 dagen uit hetzelfde gebied helpen bij het voorbereiden. Ze blijven uit beoordelingen en concepten. Verwijderde pagina’s en gewiste geschiedenis worden vanaf de volgende poging niet meer gebruikt.
+
+Gedeelde geschiedenis gaat niet naar de Gedeelde Graph, een Werk-Fleet, familie of vrienden. De Knowledge-export bevat die niet. Als je Machine voor een taak browst, gaat wat hij op pagina’s leest naar de AI die de taak uitvoert.
+
+Bij een verhuizing blijven opgeslagen bezoeken, zoekopdrachten en browserkoppelingen achter. Je gesprekken en transcripties gaan mee en kunnen sporen van eerdere browseractiviteiten bevatten. Koppel de extensie aan je nieuwe Machine.
 
 Browsergeschiedenis is Persoonlijk. Browse je voor je werk, zet de instelling dan op Werk op de kaart.
 
@@ -68,7 +72,9 @@ Heb je de extensie handmatig vanuit een zipbestand geladen voordat hij in de win
 
 ## In de extensie
 
-De knop van de extensie toont de nieuwste pagina's die hij heeft gedeeld. Met **Verwijderen** haal je een pagina van je Machine. Met **Website uitsluiten** zorg je ervoor dat een website vanaf dat moment niet meer wordt gedeeld. Met **Pauzeren** stopt de extensie met lezen totdat je de functie weer aanzet. Bezoeken terwijl de functie is gepauzeerd, worden nooit gedeeld. Kan je Machine verwijderingen niet verwerken omdat hij te oud is, dan staat er bij de instellingen 'Je Machine moet worden bijgewerkt'. De verwijderingen worden verwerkt zodra dat is gebeurd.
+De knop van de extensie toont de laatst gedeelde pagina’s. Met **Verwijderen** haal je er een van je Machine. **Website uitsluiten** stopt delen voor die site en zijn subdomeinen en verwijdert alle eerder gedeelde bezoeken en zoekopdrachten, ook als ze niet meer op de lijst staan.
+
+Met **Pauzeren** stopt het lezen tot je het weer aanzet. Bezoeken tijdens de pauze worden niet gedeeld. Kan je Machine een verwijdering nog niet verwerken, dan bewaart de extensie die tot de Machine is bijgewerkt.
 
 Verwijder je een pagina uit de geschiedenis van je browser, dan wordt die ook van je Machine verwijderd. De pagina komt nooit terug, ook niet nadat je opnieuw koppelt. Een later bezoek aan de pagina wordt wel gedeeld. Wis je je hele geschiedenis, dan wordt die ook op je Machine gewist. Als je een periode wist, wordt niet alles van je Machine verwijderd: Chrome meldt alleen pagina's waar geen bezoeken meer van zijn. Gebruik daarna **Gedeelde browsergeschiedenis verwijderen**.
 

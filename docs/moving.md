@@ -58,6 +58,8 @@ were.
   include keys (with a passphrase you pick). OpenClaw's own sign-in tables are emptied in the copy too.
 - WhatsApp's device link: WhatsApp links one device at a time. Link it again; your messages are in the export.
 - AI connections (ChatGPT and Claude connectors) and phone notifications: their tokens are for the old address.
+- The Browser history source's visits, searches, and browser pairings. The owner's conversations and transcripts
+  move intact and may contain earlier browsing context. Pair browsers again on the new Machine.
 - Conversations you deleted, installed programs, caches and browser sessions.
 
 ## Credentials

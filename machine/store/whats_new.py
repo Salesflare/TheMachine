@@ -39,7 +39,7 @@ ENTRIES = [
      'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
      'art': 'lessnoise'},
     {'id': 'browser-prepare', 'date': '2026-12-15', 'weight': 2, 'title': 'Browser history can help prepare to-dos',
-     'text': 'When you share browser history, matching pages and searches can help prepare your to-dos. Turn off Use it to prepare to-dos in Connections whenever you want.',
+     'text': 'Matching browser history can help prepare to-dos after you accept the new notice. Turn it off in Connections under Use it to prepare to-dos.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'watch'},
     {'id': 'go-through-keyboard', 'date': '2026-12-15', 'weight': 2, 'title': 'Go through from the keyboard',
      'text': 'Go through now has Not needed (N) and Back (←), and Z undoes. Press O to start. Ctrl+Enter sends from the send dialog.',

@@ -29,7 +29,7 @@ function worker({sharing = true, stored = {}, search = async () => [], getVisits
   const clock = {now: NOW};
   const alarms = new Map();
   const store = {consent: {at: NOW - 1000, version: 2}, link: LINK, status: {keys: true}, history: sharing ? 'on' : 'off', ...stored};
-  const sent = [];
+  const sent = [], tabs = [];
   const deleted = [];
   const chrome = {
     runtime: {id: 'ext', getURL: p => 'chrome-extension://ext/' + p,
@@ -45,7 +45,7 @@ function worker({sharing = true, stored = {}, search = async () => [], getVisits
       remove: async key => { delete store[key]; }}},
     history: {onVisited: event(), onVisitRemoved: event(), search, getVisits,
       deleteUrl: async ({url}) => { deleted.push(url); chrome.history.onVisitRemoved.fire({allHistory: false, urls: [url]}); }},
-    tabs: {create: async () => ({}), remove: async () => undefined, get: async () => ({}),
+    tabs: {create: async ({url}) => { tabs.push(url); return {}; }, remove: async () => undefined, get: async () => ({}),
       onCreated: event(), onRemoved: event(), onUpdated: event(), onAttached: event()},
   };
   // Chrome gives browsing's APIs only with their permissions
@@ -69,7 +69,7 @@ function worker({sharing = true, stored = {}, search = async () => [], getVisits
   vm.runInContext(fs.readFileSync(path.join(DIR, 'background.js'), 'utf8'), context, {filename: 'background.js'});
   // a message from the extension's own settings page
   const ask = message => new Promise(reply => chrome.runtime.onMessage.fire(message, {id: 'ext', url: 'chrome-extension://ext/options.html'}, reply));
-  return {chrome, store, sent, ask, alarms, clock, granted, sockets, deleted};
+  return {chrome, store, sent, ask, alarms, clock, granted, sockets, deleted, tabs};
 }
 
 const settle = async () => { for (let i = 0; i < 50; i++) await new Promise(r => setTimeout(r, 2)); };
@@ -422,6 +422,19 @@ test('updating removes the retired opt-in without changing the browsing preferen
   await settle();
   assert.ok(!Object.hasOwn(store, 'controlPrivate'));
   assert.equal(store.controlPrefer, 'machine');
+});
+
+test('the new history agreement opens once, keeps sharing, and reaches the Machine only on Agree', async () => {
+  const {chrome, ask, store, sent, tabs} = worker({stored: {updateNotice: NOW - 1000}});
+  for (let i = 0; i < 2; i++) chrome.runtime.onInstalled.fire({reason: 'update'});
+  await ask({op: 'sync-now'});
+  assert.deepEqual(tabs, ['chrome-extension://ext/consent.html?update=1']);
+  assert.equal(store.history, 'on');
+  assert.equal(store.consent.version, 2);
+  assert.ok(sent.every(body => body.consent_version === undefined));
+  await ask({op: 'consent'});
+  assert.equal(store.consent.version, 3);
+  assert.equal(sent.at(-1).consent_version, 3);
 });
 
 test('without Chrome’s yes to browsing’s permissions, browsing waits and history goes on', async () => {

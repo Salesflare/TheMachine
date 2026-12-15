@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 const baseline=process.env.BROWSER_CARD_BASELINE;
 const dashboard=baseline?await readFile(baseline,'utf8'):await dashboardPage();
 const en=await readCatalog('en'), switchName=catalogText(en,'Use it to prepare to-dos');
-const switchNote=catalogText(en,'Pages and searches that match a to-do go to the AI that prepares it.');
+const switchNote=catalogText(en,'After you agree in the extension, matching history goes to the AI preparing your to-dos.');
 const at=new Date().toISOString(),ago=m=>new Date(Date.now()-m*60000).toISOString();
 const browsers=[{id:'br_00000000000000aa',label:'Chrome on Linux',paired_at:ago(90),last_seen:ago(3),synced:true,browse:'Prefer this computer',other:'machine'},
  {id:'br_00000000000000ab',label:'Firefox on Windows',paired_at:ago(60),last_seen:null,synced:false}];

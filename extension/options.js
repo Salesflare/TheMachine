@@ -44,6 +44,7 @@ async function render() {
   $('connect').hidden = !state.consent || !!state.link;
   $('connected').hidden = !state.consent || !state.link;
   $('history-box').hidden = $('withdraw-box').hidden = !state.consent;
+  $('agree-history').hidden = !state.consent || state.consent.version >= Sync.PREPARE_CONSENT;
   $('history').checked = history;
   $('history-off').hidden = history;
   for (const id of ['settings', 'exclusions']) $(id).hidden = !state.consent || !history;
@@ -75,8 +76,8 @@ async function render() {
     $('pair-note').textContent = ENDED[state.status.ended] || '';
   }
   // Removals waiting on a Machine from before that can't take them by key (Sync.flush, retryRevoke)
-  $('update-note').hidden = !((state.status.keys === false && state.ops.some(o => o.op === 'remove'))
-    || Object.values(state.revokes).some(r => r.keys === false));
+  $('update-note').hidden = !(state.ops.some(o => o.op === 'remove' && state.status.keys === false ||
+    o.op === 'remove_site' && state.status.sites === false) || Object.values(state.revokes).some(r => r.keys === false || r.sites === false));
   const hosts = [...new Set(Object.values(state.revokes).map(r => r.host))];
   $('revoke-note').hidden = !hosts.length;
   if (hosts.length) {

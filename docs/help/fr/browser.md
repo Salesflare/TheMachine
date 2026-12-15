@@ -37,11 +37,15 @@ Elles sont conservées sur votre Machine, sous forme chiffrée, jusqu’à ce qu
 
 Si une mise à jour change la façon dont votre Machine nettoie les adresses, vos navigateurs doivent se reconnecter et chacun renvoie les données qu’il conserve encore, jusqu’à 90 jours. Les données que votre navigateur ne conserve plus ne peuvent pas être récupérées.
 
-Votre Machine utilise l’historique partagé avec le fournisseur d’IA de votre choix pour la recherche, Ask, Talk et la préparation de vos tâches. Dans **Connexions**, ouvrez Historique de navigation et désactivez **L’utiliser pour préparer les tâches**. L’option est activée par défaut si vous partagez votre historique.
+Votre Machine utilise l’historique partagé avec le fournisseur d’IA de votre choix pour la recherche, Ask et Talk. Après acceptation du nouvel avis de confidentialité dans l’extension, elle peut aussi utiliser l’historique pertinent pour préparer des tâches en arrière-plan. Si vous passez l’avis, le partage continue.
 
-Seules les pages et recherches pertinentes des 30 derniers jours, dans le même espace que la tâche, servent à la préparer. Les pages retirées et l’historique partagé supprimé ne seront pas utilisés lors de la préparation suivante.
+La préparation avec l’historique est activée par défaut après votre accord et le partage. Pour la désactiver, ouvrez Historique de navigation dans **Connexions**, puis désactivez **L’utiliser pour préparer les tâches**. Le changement s’applique dès la prochaine tentative, même pour les tâches en attente ou relancées.
 
-L’historique que vous partagez reste sur votre Machine. Lorsque votre Machine navigue pour une tâche, le contenu des pages qu’elle lit est envoyé à l’IA qui exécute cette tâche. Ces données ne sont jamais envoyées au Graph partagé de votre équipe, à un Fleet Travail, ni à votre famille ou à vos amis. Elles ne figurent pas dans l’exportation des connaissances ni lors du transfert vers une autre Machine : connectez plutôt l’extension à la nouvelle Machine.
+Seules les pages et recherches pertinentes des 30 derniers jours, dans le même espace, aident à préparer la tâche. Elles restent hors des revues et des brouillons. Les pages retirées et l’historique supprimé sont écartés dès la prochaine tentative.
+
+L’historique partagé ne rejoint ni le Graph partagé de votre équipe, ni un Fleet Travail, ni vos proches. Il est exclu de l’exportation des connaissances. Quand votre Machine navigue pour une tâche, elle envoie ce qu’elle lit à l’IA qui l’exécute.
+
+Lors d’un transfert, les visites et recherches enregistrées et les associations des navigateurs restent sur l’ancienne Machine. Vos conversations et transcriptions sont transférées et peuvent contenir des traces de navigation. Connectez l’extension à la nouvelle Machine.
 
 L’historique de navigation est de type Personnel. Si vous naviguez pour le travail, changez son type sur sa carte pour Travail.
 
@@ -68,7 +72,9 @@ Vous l’avez installée manuellement depuis un fichier zip avant qu’elle soit
 
 ## Dans l’extension
 
-Le bouton de l’extension affiche les dernières pages envoyées. **Retirer** en supprime une de votre Machine. **Exclure le site** empêche désormais l’envoi des données de ce site. **Mettre en pause** arrête la lecture jusqu’à ce que vous la réactiviez. Les visites effectuées pendant la pause ne sont jamais envoyées. Si votre Machine est trop ancienne pour supprimer des données, les paramètres indiquent « Votre Machine doit être mise à jour ». Les suppressions seront effectuées dès qu’elle sera à jour.
+Le bouton de l’extension affiche les dernières pages envoyées. **Retirer** en supprime une de votre Machine. **Exclure le site** arrête le partage du site et de ses sous-domaines et supprime toutes leurs visites et recherches déjà partagées, même celles qui ne figurent plus dans la liste.
+
+**Mettre en pause** arrête la lecture jusqu’à la reprise. Les visites pendant la pause ne sont pas envoyées. Si votre Machine ne gère pas encore une suppression, l’extension la garde jusqu’à sa mise à jour.
 
 Lorsque vous supprimez une page de l’historique de votre navigateur, elle est également supprimée de votre Machine et ne revient jamais, même après une nouvelle connexion. Une visite ultérieure de cette page sera transmise. L’effacement de tout l’historique la supprime aussi de votre Machine. L’effacement d’une période ne la supprime pas complètement de votre Machine : Chrome ne signale que les pages qui n’ont plus aucune visite. Utilisez **Supprimer l’historique partagé** après cet effacement.
 

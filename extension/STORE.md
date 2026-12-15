@@ -70,11 +70,14 @@ themselves. People install it from the store.
   - Pages your Machine opens in its own tabs are never shared as your history.
   - History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task.
   - Your history is sent to your Machine over HTTPS. Your Machine uses it with your chosen AI provider when you search,
-    Ask or Talk, and to prepare your to-dos. You can turn off preparation with history under Browser history in Connections
-    on your Machine. On hosted Machines it passes through our servers in the EU. It is never sold or used for ads.
+    Ask or Talk. After you accept the updated privacy notice, it can also use matching history to prepare to-dos in the
+    background. It never uses it for reviews or includes it in drafts. To turn off preparation with history, open
+    Browser history in Connections on your Machine. On hosted Machines it passes through our servers in the EU.
+    It is never sold or used for ads.
   - Your Machine keeps it, sealed, until you remove it. A page you remove from the extension or delete from your
     browser's history goes from your Machine too, while sharing is on. History you delete while sharing is off doesn't
-    reach your Machine: delete it there (Browser history card, Delete shared history).
+    reach your Machine: delete it there (Browser history card, Delete shared history). Excluding a site also removes
+    all previously shared visits and searches from it and its subdomains.
   - If an update changes how your Machine cleans addresses, pair again: your browser sends back what it still has.
     History your browser no longer keeps can't come back.
 
@@ -143,7 +146,8 @@ only sends history (`manifest.firefox.json`).
   - I do not use or transfer user data for purposes that are unrelated to my item's single purpose. (Yes)
   - I do not use or transfer user data to determine creditworthiness or for lending purposes. (Yes)
 - **Where it goes:** sent to the user's Machine (the server they pair the extension with), over HTTPS. Their Machine
-  uses history with their chosen AI provider when they search, Ask or Talk, and to prepare their to-dos. They can turn off
+  uses history with their chosen AI provider when they search, Ask or Talk. After they accept the updated privacy notice,
+  it can also use matching history to prepare to-dos in the background, never for reviews or in drafts. They can turn off
   preparation with history under Browser history in Connections on their Machine. What the Machine reads in its own tabs
   goes to the AI provider for the task it is doing (also when history sharing is off). On hosted Machines it passes
   through our servers in the EU. Not sold, not
@@ -151,7 +155,8 @@ only sends history (`manifest.firefox.json`).
   removed in the extension or deleted from the browser's history while sharing is on goes there too, and so does all
   history cleared; a time range cleared in Chrome reaches it only for pages with no visit left, so after one, and for
   history deleted while sharing is off, the user deletes it on the Machine's Browser history card, Delete shared history).
-  A deletion goes to the Machine as one-way keys of the page's address, never the address, and only removes that
+  Excluding a site sends a key for the site and removes earlier shared visits and searches from it and its subdomains.
+  An individual page deletion goes to the Machine as one-way keys of the page's address, never the address, and only removes that
   page's visits; after an update from 0.1, whose pairings didn't record what each Machine had, it goes to any Machine
   paired again, also for a page that Machine never had.
 - **Remote code:** Yes. Justification: the user's Machine sends Chrome DevTools Protocol commands through the
@@ -169,9 +174,10 @@ Firefox: `data_collection_permissions` in `manifest.firefox.json` declares `brow
 group, what it can't do, the debugging bar, Stop, Browse with), what history is read if the user turns it on, what is
 left out and where it goes, links the privacy policy, and has **Agree and continue** and **No thanks**. Nothing
 connects before Agree. The extension holds no history permission until the user turns on **Share browser history**
-in the settings, which asks the browser for it; turning it off gives it back. People who shared history before
-version 0.2.0 keep sharing, with no new question, and their Machine doesn't browse in their Chrome until they review
-this page again from the extension's button or settings and agree (the agreement's version 2 covers browsing). **Withdraw** in the settings takes everything back and disconnects.
+in the settings, which asks the browser for it; turning it off gives it back. Existing sharers see the new notice
+once. Sharing continues if they skip it. A paired browser must accept the new notice (version 3) before the Machine
+uses matching history to prepare to-dos. The previous agreement (version 2) still covers browsing in the Machine's
+own tabs. **Withdraw** in the settings takes the agreement back and disconnects the browser.
 
 ## Test steps for reviewers
 

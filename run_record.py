@@ -14,7 +14,7 @@ reply comes in, so they outlive a change of runtime:
   What it read of memory is in `memory_use` under the same run id, not repeated here: inputs() folds the two into
   one list, so "what did this run have" has one answer. After 90 days an ended run's rows are packed into one row
   (pack, from retention.compact), losslessly; input_rows reads both forms;
-- `run_turns`: the conversation in order: the start message without private browsing, the owner's chat messages, the replies, what
+- `run_turns`: the conversation in order: the start message as sent, the owner's chat messages, the replies, what
   the run asked, and a Stop. `text` passes journal_scrub as it is written and is sealed at rest. A turn without its text says why in
   `gap` (GAPS). There is no column for model reasoning, and none is ever written: only text the chat shows.
 
@@ -47,7 +47,6 @@ import zlib
 
 import journal_scrub
 import preparation_state
-from machine.sources import browser_history
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -289,7 +288,6 @@ def _started(db, request, code_version, at):
         for event in events:
             add_input(db, run_id, 'event', event, at, versions.get(event) or '', 'todo', event, suggestion_id)
         _owner_turns(db, run_id, suggestion_id, at)
-        message = browser_history.without_preparation(message)
         add_turn(db, run_id, 'start', message, at, 'start', 'service', '' if message.strip() else 'not_captured', suggestion_id, decision_id)
     else:  # a review, profile, skills or routine start: its hash and size above; its text once it names what it read
         add_turn(db, run_id, 'start', None, at, 'start', 'service', 'not_yet')

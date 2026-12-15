@@ -18,7 +18,7 @@ const HOST = {status: 200, body: {host: 'm-4f2a9c.app.themachine.computer'}};
 
 // The Machine's own answer to a batch: it counts what came, and names the removals and clears it took (by their key)
 const counted = body => ({status: 200, body: {accepted: body.ops.length, left_out: 0,
-  removed: body.ops.filter(o => o.op !== 'visit').map(o => o.id)}});
+  removed: body.ops.filter(o => o.op !== 'visit').map(o => o.id), site_removals: true}});
 // A Machine from before key removals: a removal by key is left out, and no `removed`
 const before = body => ({status: 200, body: {accepted: body.ops.filter(o => o.op !== 'remove').length, left_out: body.ops.filter(o => o.op === 'remove').length}});
 
@@ -398,7 +398,7 @@ test('removals and exclusions reach the Machine; all history cleared removes eve
   await Sync.noteRemoved(api, {allHistory: false, urls: [WIKI + 'A?x=1#y']});
   assert.ok(await Sync.exclude(api, 'example.org'));
   assert.deepEqual(store.settings.exclusions, ['example.org']);
-  assert.deepEqual(store.ops.map(o => o.op), ['remove', 'remove']);
+  assert.deepEqual(store.ops.map(o => o.op), ['remove', 'remove', 'remove_site']);
   await Sync.flush(api);
   assert.deepEqual(urlsOf(sent[0].body, 'remove').sort(), [keyOf('https://en.wikipedia.org/wiki/A'), keyOf('https://news.example.org/')].sort());
   assert.ok(sent[0].body.ops.every(o => o.at_ms === NOW));
@@ -406,6 +406,28 @@ test('removals and exclusions reach the Machine; all history cleared removes eve
   await Sync.noteRemoved(api, {allHistory: true, urls: []});
   await Sync.flush(api);
   assert.deepEqual(sent[1].body.ops.map(o => [o.op, o.at_ms]), [['clear', NOW]]);
+});
+
+test('a site outside Recently sent is removed, even across an older Machine’s harmless ignore', async () => {
+  const old = {...queued(1)[0], url: 'https://news.example.org/old', at_ms: NOW - 1000};
+  const {api, store, sent} = fake({stored: {ops: [old, ...queued(55).map(o => ({...o, id: 'new-' + o.id}))]}});
+  await Sync.flush(api);
+  assert.equal(store.recent.length, 50);
+  assert.ok(!store.recent.some(o => o.url === old.url));
+  await Sync.exclude(api, 'example.org');
+  const remove = store.ops.at(-1);
+  assert.deepEqual([remove.op, remove.key], ['remove_site', keyOf('example.org')]);
+  const oldMachine = {status: 200, json: async () => ({accepted: 0, left_out: 1, removed: []})};
+  const fetch = api.fetch;
+  api.fetch = async () => oldMachine;
+  await Sync.flush(api);
+  assert.deepEqual(store.ops, [remove]);
+  assert.equal(store.status.sites, false);
+  api.fetch = fetch;
+  api.clock += 3600000;
+  await Sync.flush(api);
+  assert.deepEqual(sent.at(-1).body.ops, [remove]);
+  assert.deepEqual(store.ops, []);
 });
 
 test('one ordered stream: a revisit after a queued removal goes after it, and ids stay the same until counted', async () => {

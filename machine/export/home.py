@@ -10,7 +10,6 @@
 
 Entries in an export: openclaw/<path under OpenClaw's folder>, home/<path under the home folder> and
 agents-home/claude|codex/<path>."""
-import json
 import os
 import re
 import shutil
@@ -19,7 +18,6 @@ from contextlib import closing
 from pathlib import Path
 
 from machine.export import inventory
-from machine.sources import browser_history
 
 DELETED = re.compile(r'\.deleted\.|\.reset\.')  # a conversation the owner deleted or reset: OpenClaw keeps it a while
 OPENCLAW_DBS = ('agents/*/agent/openclaw-agent.sqlite', 'state/openclaw.sqlite')
@@ -106,37 +104,6 @@ def job_transcripts(main_db, config, home):
 def secret_tables(db):
     return [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
             if inventory.OPENCLAW_SECRET.search(name) and not name.startswith('sqlite_')]
-
-
-def is_session(entry):
-    parts = Path(entry.removeprefix('secrets/')).parts
-    return len(parts) >= 5 and parts[:2] == ('openclaw', 'agents') and parts[3] == 'sessions' and parts[-1].endswith('.jsonl')
-
-
-def copy_session(path, copy):
-    """Keep the transcript, without the private browser rows in its preparation starts."""
-    marker = browser_history.PREP_HEAD.encode()
-
-    def clean(value):
-        if isinstance(value, str):
-            return browser_history.without_preparation(value)
-        if isinstance(value, dict):
-            return {key: clean(item) for key, item in value.items()}
-        if isinstance(value, list):
-            return [clean(item) for item in value]
-        return value
-
-    with path.open('rb') as source, copy.open('wb') as target:
-        for line in source:
-            if marker in line:
-                try:
-                    original = json.loads(line)
-                    trimmed = clean(original)
-                except (ValueError, RecursionError):
-                    continue  # a partial or unreadable line may hold the private block
-                if trimmed != original:
-                    line = json.dumps(trimmed, ensure_ascii=False).encode() + b'\n'
-            target.write(line)
 
 
 def copy_db(path, copy, keys):

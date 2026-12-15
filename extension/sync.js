@@ -43,6 +43,7 @@
   const CATCH_UP_DAYS = 90;  // after a gap (Chrome turned the extension off, the computer was away): back to the last read, as far as Chrome keeps history
   const HEARTBEAT = 3600 * 1000;
   const CONTROL_CONSENT = 2;  // the agreement that covers browsing (background.js)
+  const PREPARE_CONSENT = 3;  // the agreement that also covers preparation with shared history
   const BATCHES_PER_FLUSH = 10;
   // Frames inside a page and reloads are not visits of their own
   const SKIP_TRANSITIONS = ['auto_subframe', 'manual_subframe', 'reload'];
@@ -512,12 +513,13 @@
 
   // Settings changed: what waits and what was sent under the old ones follows the new ones. Visits that may no longer
   // leave leave the stream; those of an excluded site already sent are removed from the Machine too.
-  async function settle(api, settings, {at, src} = {}) {
+  async function settle(api, settings, {at, src} = {}, site) {
     const state = await load(api);
     const excluded = r => settings.exclusions.some(d => Sanitize.underDomain(hostOf(r.url), d));
     const sent = state.recent.filter(excluded).map(r => ({url: r.url, del: r.del, at_ms: r.at_ms}));
     state.ops = state.ops.filter(o => o.op !== 'visit' || allowed(o, settings));
     if (state.link && sent.length) await removeUrls(state, sent, at || api.now());
+    if (state.link && site) state.ops.push({id: opId(state), op: 'remove_site', key: await urlKey(site), at_ms: at || api.now()});
     state.recent = state.recent.filter(r => !excluded(r));
     await api.storage.set({settings, ops: state.ops, seq: state.seq, recent: state.recent, forgotten: state.forgotten,
       quarantined: state.quarantined, ...appliedWith(state, src)});
@@ -529,7 +531,7 @@
     if (!host) return false;
     const state = await load(api);
     if (journal.src && state.applied.includes(journal.src)) return true;
-    await settle(api, {...state.settings, exclusions: [...new Set([...state.settings.exclusions, host])].sort()}, journal);
+    await settle(api, {...state.settings, exclusions: [...new Set([...state.settings.exclusions, host])].sort()}, journal, host);
     return true;
   }
 
@@ -769,9 +771,11 @@
         if (removals && !keyed(data)) { await keepRevoke(api, device, {...revoke, keys: false}); break; }  // not the Machine it was
         if (partialIn(data, body.ops)) await noteMissed(api, revoke.host, 'partial');
         const took = new Set(keyed(data) ? data.removed : []);
-        const sent = new Set(body.ops.map(o => o.id));  // a removal it left out anyway: set aside, as in flush
+        const sent = new Set(body.ops.filter(o => o.op !== 'remove_site' || took.has(o.id)).map(o => o.id));
         const aside = body.ops.filter(o => o.op === 'remove' && !took.has(o.id)).length;
-        revoke = await keepRevoke(api, device, {...revoke, ops: ops.filter(o => !sent.has(o.id))}, aside);
+        const sites = !body.ops.some(o => o.op === 'remove_site' && !took.has(o.id));
+        revoke = await keepRevoke(api, device, {...revoke, sites, ops: ops.filter(o => !sent.has(o.id))}, aside);
+        if (!sites) break;  // older Machine: keep the ending and try after an update
       }
     }
     return !Object.keys((await load(api)).revokes).length;
@@ -780,7 +784,7 @@
   // Saves one ending's progress (null: it landed), leaving any other ending that came meanwhile as it is
   // A Machine removals didn't (all) reach: 'failed' stays over 'partial'
   const missedWith = (state, host, kind) => ({missed: {...state.missed, [host]: state.missed[host] === 'failed' ? 'failed' : kind}});
-  const removalsIn = ops => (ops || []).some(o => o.op === 'remove' || o.op === 'clear');
+  const removalsIn = ops => (ops || []).some(o => o.op === 'remove' || o.op === 'clear' || o.op === 'remove_site');
   const partialIn = (data, ops) => Array.isArray(data.partial) && ops.some(o => o.op === 'clear' && data.partial.includes(o.id));
 
   async function noteMissed(api, host, kind) {
@@ -832,7 +836,7 @@
   // BATCH_BYTES of JSON (UTF-8). A visit never goes before a removal waiting: when one doesn't fit, no visit goes in
   // this batch; and each visit is checked against what was removed here once more as it is packed. Paused: no visit
   // goes, removals still do. A Machine from before key removals: they wait here, and visits still go.
-  function pack(state, size, keys = true) {
+  function pack(state, size, keys = true, sites = true) {
     const body = {ops: []};
     let used = bytes(JSON.stringify({...body, synced: true}));
     const add = op => {
@@ -846,6 +850,7 @@
     for (const stored of state.ops) {
       if (stored.op === 'visit') continue;
       if (stored.op === 'remove' && !keys) continue;  // only to a Machine that takes them by their key: they wait
+      if (stored.op === 'remove_site' && !sites) continue;
       // A removal leaves by its keys alone (migrate made every one so): never an address
       const op = stored.op !== 'remove' ? stored : stored.key
         ? {id: stored.id, op: 'remove', key: stored.key, ...stored.del && {del: stored.del}, at_ms: stored.at_ms} : null;
@@ -896,12 +901,16 @@
       }
       size = size || Math.min(BATCH_MAX, state.status.batch || BATCH_MAX);
       const keys = state.status.keys === true;
-      const body = {...pack(state, size, keys), control: controlled(api, state)};
+      const sites = state.status.sites !== false;
+      const consent = state.consent.version >= PREPARE_CONSENT ? PREPARE_CONSENT : 0;
+      const body = {...pack(state, size, keys, sites), control: controlled(api, state), ...consent && {consent_version: consent}};
       const empty = !body.ops.length;
       // Removals waiting and the Machine not heard yet (or not since): an empty batch asks whether it takes them by key
       const ask = !keys && state.status.keys === undefined && state.ops.some(o => o.op === 'remove');
       // An empty batch: once an hour, or to tell the Machine a new yes or no to browsing (control)
-      if (empty && !(ask && round === 0) && state.status.control === body.control && (round > 0 || (state.status.last_sent && now - state.status.last_sent < HEARTBEAT))) break;
+      if (empty && !(ask && round === 0) && state.status.control === body.control &&
+          (state.status.consent_version || 0) === consent &&
+          (round > 0 || (state.status.last_sent && now - state.status.last_sent < HEARTBEAT))) break;
       if (api.halted && api.halted()) return state.status;  // pressed while this batch was made: it stays here
       // Counted as sent before it goes: if the answer never comes, a removal of these addresses still reaches the Machine
       const going = body.ops.filter(o => o.op === 'visit');
@@ -922,7 +931,7 @@
         // A removal leaves the stream only once the Machine said it took it; one a Machine that takes them left out
         // anyway it never will (set aside, holding up nothing)
         const took = new Set(takes ? data.removed : []);
-        const sent = new Set(body.ops.filter(o => o.op !== 'remove' || took.has(o.id)).map(o => o.id));
+        const sent = new Set(body.ops.filter(o => !['remove', 'remove_site'].includes(o.op) || took.has(o.id)).map(o => o.id));
         // (an answer without `removed`: a Machine from before, its left_out never counts as done; they wait)
         const aside = takes ? body.ops.filter(o => o.op === 'remove' && !took.has(o.id)).map(o => o.id) : [];
         for (const id of aside) sent.add(id);
@@ -931,11 +940,13 @@
         await api.storage.set({
           ops: after.ops.filter(o => !sent.has(o.id)), seq: after.seq, sent: after.sent, sentAll: after.sentAll, sentCut: after.sentCut,
           recent: [...visits.reverse().map(({url, title, at_ms, del}) => ({url, title, at_ms, del})), ...after.recent].slice(0, RECENT_MAX),
-          status: {last_sent: now, batch: size, control: body.control, keys: takes, ...typeof data.others === 'boolean' && {others: data.others}},
+          status: {last_sent: now, batch: size, control: body.control, keys: takes, sites: data.site_removals === true,
+            ...consent && {consent_version: consent}, ...typeof data.others === 'boolean' && {others: data.others}},
           ...aside.length && {quarantined: after.quarantined + aside.length},
           ...partialIn(data, body.ops) && missedWith(after, hostOf(state.link.machine), 'partial'),
         });
-        if (empty && !(takes && !keys && after.ops.some(o => o.op === 'remove'))) break;  // just learned it takes them: they go now
+        if (empty && !(takes && !keys && after.ops.some(o => o.op === 'remove')) &&
+            !(data.site_removals && !sites && after.ops.some(o => o.op === 'remove_site'))) break;
         continue;
       }
       if (response && (response.status === 401 || response.status === 410)) {
@@ -971,7 +982,7 @@
     return (await load(api)).status;
   }
 
-  const api = {noteMachine, releaseMachine, purgeMachine, load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
+  const api = {PREPARE_CONSENT, noteMachine, releaseMachine, purgeMachine, load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
     backoff, prune, pack, pair, allowControl, unpair, retryRevoke, clearMissed, noteMissed, originPattern, neededOrigins, releasable, uploadHost, pairCode, machineAddress, browserLabel,
     BATCH_MAX, BATCH_BYTES, QUEUE_MAX, URL_MAX, BACKFILL_DAYS, HEARTBEAT, SKIP_TRANSITIONS, URLS_PER_READ, RECONCILE_EVERY, RECONCILE_URLS};
   if (typeof module === 'object' && module.exports) module.exports = api;

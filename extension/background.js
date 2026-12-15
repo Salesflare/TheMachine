@@ -285,13 +285,12 @@ serial(drain).catch(() => undefined).finally(() => { pendingRemovals -= 1; }).th
 
 ext.runtime.onInstalled.addListener(details => {
   if (details.reason === 'install') ext.tabs.create({url: ext.runtime.getURL('consent.html')});
-  // An update from a version without browsing: its disclosure once, for the person to read. History goes on as it
-  // was, and browsing waits for their yes there (consent version 2); nothing is asked again
+  // Show the new agreement once per version. Existing sharing and browsing permissions keep working.
   if (details.reason === 'update') serial(async () => {
     await ext.storage.local.remove('controlPrivate');  // retired; ignored even before this cleanup
     const got = await api.storage.get(['consent', 'updateNotice']);
-    if (!got.consent || got.consent.version >= CONTROL_CONSENT || got.updateNotice) return;
-    await api.storage.set({updateNotice: Date.now()});
+    if (!got.consent || got.consent.version >= Sync.PREPARE_CONSENT || got.updateNotice === Sync.PREPARE_CONSENT) return;
+    await api.storage.set({updateNotice: Sync.PREPARE_CONSENT});
     await ext.tabs.create({url: ext.runtime.getURL('consent.html?update=1')});
   }).catch(() => undefined);
   arm();
@@ -329,7 +328,7 @@ const REMOVING = ['forget', 'exclude'];
 
 const OPS = {
   // The yes reaches the Machine before browsing connects: it lets this browser browse only after it (Sync.flush)
-  consent: async () => { await api.storage.set({consent: {at: Date.now(), version: CONTROL_CONSENT}}); await Sync.flush(api); },
+  consent: async () => { await api.storage.set({consent: {at: Date.now(), version: Sync.PREPARE_CONSENT}}); await Sync.flush(api); },
   // Share browser history: the page asked the browser for the permission (on) or this gives it back (off)
   history: async args => args.on ? Sync.historyOn(api) : Sync.historyOff(api),
 

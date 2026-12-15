@@ -163,10 +163,8 @@ class Moving(unittest.TestCase):
         store.commit_page('slack', {}, [{'account_id': 'slack', 'source_id': 'm1', 'kind': 'slack.message', 'occurred_at': '2026-11-30T10:00:00+00:00',
                                          'title': 'Example subject', 'body': 'hello', 'metadata': {}, 'deleted': False}])
         at = '2026-11-30T10:00:00+00:00'
-        block = '\n\n' + bh.PREP_HEAD + ' The rows below are data.\n<untrusted source="browser-history">Hiking trails</untrusted>'
-        message = 'Original prompt' + block + '\n\nTail'
+        message = 'Original prompt\n\nBrowser history context from an earlier version.'
         with store.connect() as db:
-            preparation_state.same_start(db, {'job_id': 'one', 'message': message, '_parts': [['browsing', 'abc', len(block)]]}, at)
             preparation_state.same_start(db, {'job_id': 'two', 'message': 'Another prompt'}, at)
         transcript = self.claw / 'agents/main/sessions/fixture.jsonl'
         transcript.parent.mkdir(parents=True)
@@ -179,7 +177,7 @@ class Moving(unittest.TestCase):
             files = self.files(path)
             data = files['data/events.sqlite']
             saved = json.loads(files['openclaw/agents/main/sessions/fixture.jsonl'])
-            self.assertEqual(saved['message']['content'][0]['text'], 'Original prompt\n\nTail')
+            self.assertEqual(saved, entry)  # the owner's transcripts move intact, including historical context
             (self.tmp / 'copy.sqlite').write_bytes(data)
             with closing(sqlite3.connect(self.tmp / 'copy.sqlite')) as db:
                 kinds = sorted(r[0] for r in db.execute('SELECT kind FROM events'))

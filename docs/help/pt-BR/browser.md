@@ -37,11 +37,15 @@ Elas ficam armazenadas na sua Machine, protegidas, até você removê-las: use *
 
 Se uma atualização mudar a forma como sua Machine limpa os endereços, será necessário conectar os navegadores novamente. Cada um enviará de volta o que ainda tiver, por até 90 dias. O histórico que o navegador já não guarda não pode ser recuperado.
 
-Sua Machine usa o histórico compartilhado com o provedor de IA que você escolheu ao buscar, usar o Ask ou o Talk e preparar suas tarefas. Abra Histórico do navegador em **Conexões** e desative **Usar para preparar tarefas** se preferir. A opção vem ativada quando você compartilha o histórico.
+Sua Machine usa o histórico compartilhado com o provedor de IA que você escolheu para busca, Ask e Talk. Depois que você aceitar o aviso de privacidade atualizado na extensão, ela também pode usar o histórico relevante para preparar tarefas em segundo plano. Se você pular o aviso, o compartilhamento continua.
 
-A preparação usa apenas páginas e pesquisas relevantes dos últimos 30 dias, na mesma área da tarefa. Páginas removidas e o histórico compartilhado excluído não são usados na próxima preparação.
+A preparação com o histórico fica ativada por padrão depois que você aceita e compartilha o histórico. Para desativar, abra Histórico do navegador em **Conexões** e desligue **Usar para preparar tarefas**. A mudança vale a partir da próxima tentativa, inclusive em tarefas na fila ou em nova tentativa.
 
-O histórico que você compartilha fica na sua Machine. Quando sua Machine navega para realizar uma tarefa, o conteúdo que ela lê nas páginas é enviado à IA que executa essa tarefa. Esses dados nunca vão para o Graph compartilhado da sua equipe, para um Fleet de Trabalho, nem para sua família ou seus amigos. Eles não são incluídos na exportação de Conhecimento nem na transferência para outra Machine: conecte a extensão à nova Machine.
+Só páginas e pesquisas relevantes dos últimos 30 dias na área da tarefa ajudam na preparação. Elas ficam fora de revisões e rascunhos. Páginas removidas e histórico excluído deixam de ser usados na próxima tentativa.
+
+O histórico compartilhado não vai para o Graph da equipe, para um Fleet de Trabalho, nem para familiares ou amigos. Fica fora da exportação de Conhecimento. Quando sua Machine navega para uma tarefa, o que ela lê vai para a IA que executa a tarefa.
+
+Ao mudar de Machine, as visitas e pesquisas armazenadas e os pareamentos dos navegadores ficam para trás. Suas conversas e transcrições são transferidas e podem conter vestígios de navegação anterior. Conecte a extensão à nova Machine.
 
 O histórico do navegador é Pessoal. Se você navegar para trabalhar, mude a categoria para Trabalho no cartão dele.
 
@@ -68,7 +72,9 @@ Você carregou a extensão manualmente por um arquivo zip antes de ela estar na 
 
 ## Na extensão
 
-O botão da extensão mostra as páginas mais recentes que ela enviou. **Remover** apaga uma página da sua Machine. **Excluir site** impede que um site seja incluído dali em diante. **Pausar** interrompe a leitura até você ativá-la novamente. As visitas feitas durante a pausa nunca são enviadas. Se sua Machine estiver desatualizada demais para aceitar remoções, as configurações mostrarão "Sua Machine precisa de uma atualização". As remoções serão feitas quando ela estiver atualizada.
+O botão da extensão mostra as últimas páginas enviadas. **Remover** apaga uma página da sua Machine. **Excluir site** interrompe o compartilhamento do site e de seus subdomínios e apaga todas as visitas e pesquisas compartilhadas antes, mesmo que já não apareçam na lista.
+
+**Pausar** interrompe a leitura até você retomá-la. Visitas durante a pausa não são enviadas. Se a Machine ainda não aceitar uma remoção, a extensão a mantém até a atualização.
 
 Quando você exclui uma página do histórico do navegador, ela também é removida da sua Machine e não volta, nem mesmo depois de você conectar novamente. Uma visita posterior à página será incluída. Se você limpar todo o histórico, ele também será apagado da sua Machine. Limpar apenas um período não remove tudo da sua Machine: o Chrome só informa as páginas que não têm mais nenhuma visita. Depois, use **Excluir histórico compartilhado**.
 

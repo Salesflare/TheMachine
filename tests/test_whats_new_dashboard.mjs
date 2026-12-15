@@ -25,7 +25,7 @@ const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a mee
 const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message before it goes out'),
  text:catalogText(en,'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.'),art:'stop'};
 const BROWSING={id:'browser-prepare',title:catalogText(en,'Browser history can help prepare to-dos'),
- text:catalogText(en,'When you share browser history, matching pages and searches can help prepare your to-dos. Turn off Use it to prepare to-dos in Connections whenever you want.'),art:'watch'};
+ text:catalogText(en,'Matching browser history can help prepare to-dos after you accept the new notice. Turn it off in Connections under Use it to prepare to-dos.'),art:'watch'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
