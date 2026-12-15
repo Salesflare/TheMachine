@@ -75,7 +75,7 @@ class Base(unittest.TestCase):
             url = req if isinstance(req, str) else req.full_url
             path = urllib.parse.urlsplit(url).path.removeprefix('/api/fleet')
             key = url if url in answers else path
-            found = answers[key] if isinstance(req, str) else post(key, json.loads(req.data))
+            found = answers[key] if isinstance(req, str) else post(key, json.loads(req.data or b'null'))
             if isinstance(found, Exception):
                 raise found
             response = io.BytesIO(json.dumps(found).encode())
