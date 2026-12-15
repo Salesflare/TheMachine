@@ -18,7 +18,7 @@ from machine.config import LOG
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
 from machine.store.cards import follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
-from machine.store.promises import fit_title, promise_card as promise_todo, promise_logged, promise_open_card, promise_text, promise_title, promise_who_named
+from machine.store.promises import AFTER_THEIRS, fit_title, promise_card as promise_todo, promise_logged, promise_open_card, promise_text, promise_title, promise_who_named
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import encoded
 from models import background_model, openclaw_model
@@ -72,11 +72,11 @@ def promise_alike(db, promise):
 def join_todo(db, p, todo_id, after):
     """A due promise goes on with the open to-do that is its matter (promise_check_run), no second one. after: the two are
     one exchange, where the owner's part waits for theirs. The to-do then says both, and the owner's part is never lost
-    with the wait: it is next once theirs came (outcomes.owners_part_next, result_checks.py). Theirs came due, so a to-do
+    with the wait: it is next once theirs came (promises.owners_part_next, result_checks.py). Theirs came due, so a to-do
     that only waits comes back with its nudge, as a to-do of its own would have."""
     db.execute('UPDATE suggestions SET due=coalesce(due,?) WHERE id=?', (p['due'], todo_id))
     theirs = p['direction'] == 'theirs' and not p.get('together')
-    promise_logged(db, p['id'], 'carded', outcomes.AFTER_THEIRS if after and not theirs else 'same as to-do')
+    promise_logged(db, p['id'], 'carded', AFTER_THEIRS if after and not theirs else 'same as to-do')
     if theirs:
         follow_up_due(db, todo_id, now())
     if after:

@@ -397,7 +397,7 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   do, or an exchange in which the owner's part only comes after theirs ("send your comments and you get a month").
   `join_todo` then puts both on that to-do. Theirs coming due brings a to-do that only waits back with its nudge. When
   The Machine closes the wait because theirs came, the owner's part opens again and is due at once
-  (`outcomes.owners_part_next`). Due promises with one person are read one per pass, so the second sees the first
+  (`promises.owners_part_next`). Due promises with one person are read one per pass, so the second sees the first
   one's to-do. `evals/closing-checks/goes_with.py` measures it.
 - **A reply that only promises the work:** the run marks a message draft that only acknowledges the ask or promises
   the owner's real work for later with `still_owed` (`{what, due}`), judged by meaning when it writes the draft. After
