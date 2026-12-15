@@ -11,12 +11,10 @@ import graph
 import i18n
 import own_addresses
 import timeutil
-from machine import names
+from machine import names, services
 from machine.app import connection_state
 
 OURS = 'gateway'  # The Machine's own log: no source of the owner's
-# how a source is added, where its form doesn't say it: from an app of The Machine's, or with a code or QR code
-IN_AN_APP, WITH_A_CODE = ('android', 'browser', 'obsidian', 'imessage'), ('whatsapp', 'telegram', 'signal', 'github')
 
 
 def as_is(text, *args):
@@ -63,10 +61,8 @@ def way_in(source, paired, hosted):
     on the Machine's page), code (a code or QR code), app (from The Machine's phone or desktop app, or the browser extension) or
     address (a public address). One that only signs in through the account needs a self-hosted Machine paired with it."""
     service, form = source['service'], source.get('form') or {}
-    if service in IN_AN_APP:
-        return 'app', True
-    if service in WITH_A_CODE:
-        return 'code', True
+    if added := services.SERVICES.get(service, {}).get('connect'):
+        return added, True
     if source.get('hosted_signin') or source.get('signin') and paired and not source.get('signin_off'):
         return 'signin', True
     if source.get('broker'):
