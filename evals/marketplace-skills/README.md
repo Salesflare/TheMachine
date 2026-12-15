@@ -111,7 +111,7 @@ Read it with care:
   messages first and judges them by meaning. Those two requests ran again with it and were right (4/4 each). The other
   nine were not run again with that last change, and that retry came after seeing what failed, so it isn't held out.
 - This store finds words only. A Machine that also searches by meaning wasn't tested here.
-- One request (a cancelled subscription) was refused by the provider's filter in both arms, because of the message with
+- One request (a canceled subscription) was refused by the provider's filter in both arms, because of the message with
   instructions in this set. It is left out, so 11 count, not 12.
 - It costs about 8,500 more input tokens a request, most of them cached. One model only. 887,065 tokens in all, with
   activation and the first run, which that filter stopped halfway.
