@@ -105,7 +105,9 @@ try{
  // an English sentence read half into a frame like "Connect {}" (shell-i18n.js keeps an untranslated sentence whole).
  for(const lang of ['de','ru'])for(const [o,why] of [[{},'mail and calendar'],[{connectors:[ICS]},'mail'],[{connectors:[MAIL],suggestions:[TODO],paired:true},'calendar']]){
   reset({...o,lang});const {context,page}=await open({width:390,height:844});
-  await page.waitForFunction(l=>document.documentElement.lang===l&&!!document.querySelector('#setup-card:is(.sf-mail,.sf-one)'),lang);await page.waitForTimeout(150);
+  // drawn in the owner's language: its last button (from the same draw as the sentence) no longer English
+  await page.waitForFunction(l=>{const b=[...document.querySelectorAll('#setup-card:is(.sf-mail,.sf-one) :is(.setup-mail button,.setup-go)')].at(-1);
+   return document.documentElement.lang===l&&!!b&&!['Other email','Connect'].includes(b.textContent.trim())},lang);
   const text=await page.evaluate(()=>document.querySelector('#setup-card').innerText.replace(/\s+/g,' ').trim());
   const english=text.replace(/\b(Gmail|Outlook|E-Mail)\b/g,'').match(/\b(connect|your|mail|calendar|and|to|get|first|to-dos|other|email)\b/gi);
   assert.equal(english,null,`${lang}, missing ${why}: no English in "${text}"`);
