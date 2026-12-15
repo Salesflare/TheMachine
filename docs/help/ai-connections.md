@@ -61,7 +61,7 @@ The Machine's skill tells Claude when to use your Machine: the brief first, your
 
 To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add.
 
-For Claude Code, Codex or VS Code, copy its command under **Or add it by address** and run it in a terminal. Then sign in in your browser.
+On a computer, open **Claude Code, Codex, VS Code**. For Claude Code or Codex, copy the command, run it in a terminal and sign in in your browser. For VS Code, press **Add in VS Code**, then Install there.
 
 For ChatGPT, press **Add in ChatGPT** or open [The Machine in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4), then press Install plugin. On Business and Enterprise, an admin may have to allow it first.
 
