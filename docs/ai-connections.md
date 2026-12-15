@@ -280,6 +280,14 @@ problems go back to the AI.
 **Replies come twice**, as text and as `structuredContent`, on purpose. The MCP spec asks for both. Claude Code and
 Codex give the model `structuredContent` when it is there, and Cursor drops a reply without text.
 
+**Gaps.** Behind the `ai_setup` flag. `search_messages`, `read_thread`, `list_events` and `get_brief` (without a topic)
+add `gaps` when a source they read isn't reading well: at most 3, each with its `source`, `state`, what Connections
+`says`, `since` when, and the `progress` of a first import as counts (`machine/app/ai_gaps.py`). So an AI can say "Slack
+hasn't been read since Sunday" where it would have said it found nothing. Only a source that call would have read (its
+area, its channel, the person's, the thread's), and only past its usual rhythm: behind for over an hour, a phone or Mac
+away for over a day, never one that rests between its reading hours. One the owner paused counts only when the call
+named its channel or thread. The states are `machine/app/connection_state.py`'s. With the flag off, answers are byte for byte as before.
+
 **Marked untrusted.** Text that came from other people, or that The Machine wrote from what they sent, goes out inside
 `<untrusted source="...">` and `</untrusted>` (`ai_access.untrusted`): message subjects, senders and text (source: the
 channel), to-do titles and text and drafts (`messages`, or `ai` for a connected AI's), a to-do's source subjects and
