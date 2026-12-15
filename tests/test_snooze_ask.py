@@ -115,13 +115,15 @@ class DashboardSnoozedLine(unittest.TestCase):
         self.assertIn("return line('Snoozed until '+snoozedUntil(s.snoozed_until))", html)
         start = html.index("let DL='en-US'")  # the date and time helpers (locale_prefs.py): a Machine without a region
         helpers = html[start:html.index('\n', html.index('const fmtDHM=', start))]
-        words = (Path(__file__).parent.parent / 'dashboard/shell-kit-i18n.js').read_text(encoding='utf-8')  # t(), the page's own
-        script = ("const I18N={en:{}};\n" + words + helpers + "\nconst snoozedUntil=" + html.split('const snoozedUntil=', 1)[1].split('\n', 1)[0]
+        root = Path(__file__).parent.parent  # t(), the page's own, over the English catalog
+        english = (root / 'i18n/en.json').read_text(encoding='utf-8')
+        words = f'const I18N={{en:{english}}};\n' + (root / 'dashboard/shell-kit-i18n.js').read_text(encoding='utf-8')
+        script = (words + helpers + "\nconst snoozedUntil=" + html.split('const snoozedUntil=', 1)[1].split('\n', 1)[0]
                   + "\nconsole.log(snoozedUntil('2026-10-27T08:00:00+00:00'))")
         node = shutil.which('node')
         if not node:
             self.skipTest('node is not installed')
-        out = subprocess.run([node, '-e', script], capture_output=True, text=True, env={**os.environ, 'TZ': 'Europe/Brussels'})
+        out = subprocess.run([node, '-'], input=script, capture_output=True, text=True, env={**os.environ, 'TZ': 'Europe/Brussels'})
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(out.stdout.strip(), 'Tue, Oct 27 at 09:00')
 
