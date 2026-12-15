@@ -1,8 +1,8 @@
 // The Snooze and Send later picker, loaded on demand (dashboard_parts.LAZY).
+// Its styles: Snooze is a compact menu like a to-do's …: its title, then one row per time, Choose date last and alike (it
+// opens the month in place). On a phone it is a bottom sheet like the … (shell-sheets.js).
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
 #snooze-dialog [hidden]{display:none}
-/* Snooze is a compact menu like a to-do's …: its title, then one row per time, Choose date last and alike (it opens
-   the month in place). On a phone it is a bottom sheet like the … (shell-sheets.js). */
 #snooze-dialog{width:300px;padding:14px 6px 6px}
 #snooze-dialog .snooze-heading{margin:0 4px 6px;padding-left:8px}
 #snooze-for{display:grid;gap:6px;justify-items:start;margin:0 12px 10px;color:var(--muted);font-size:.85rem;line-height:1.35}#snooze-for:empty{display:none}
@@ -41,7 +41,7 @@ function renderMonth(){const y=snoozeMonth.getFullYear(),m=snoozeMonth.getMonth(
 function snoozeStep(custom){$('#snooze-quick').hidden=custom;$('#snooze-calendar').hidden=!custom;$('#snooze-error').textContent=''}
 function snoozeOpen(id,custom){snoozeId=id;const item=state.suggestions.find(s=>s.id===id);if(!item||closed(item))return false;toastNotAbout('');if(item.snooze_choices)setHTML($('.snooze-presets'),html`${[...item.snooze_choices,...item.snooze_due?[item.snooze_due]:[]].map(([o,t])=>html`<button type="button" data-snooze="${o}">${t}</button>`)}`);snoozeShow(item.snoozed_until,custom,item);return true}
 // The picker itself, with the to-do it is for and when that is due (item): also Send later's (todos-send-later.js), whose own step takes the time (snoozePick)
-function snoozeShow(at,custom,item){setHTML($('#snooze-for'),item?html`<span translate="no">${item.title}</span>${dueChip(item)}`:'');const due=new Date(at||Date.now()+86400000);snoozeDay=localDay(due);snoozeMonth=new Date(due.getFullYear(),due.getMonth(),1);$('#snooze-time').value=state.hours?.morning||'09:00';$('#snooze-zone').textContent=t('Your time zone: {}',Intl.DateTimeFormat().resolvedOptions().timeZone);$('#snooze-error').textContent='';renderMonth();snoozeStep(custom);snoozeKeyed(custom)}
+function snoozeShow(at,custom,item){setHTML($('#snooze-for'),item?html`<span translate="no">${item.title}</span>${dueChip(item)}`:'');const due=new Date(at||Date.now()+86400000);snoozeDay=localDay(due);snoozeMonth=new Date(due.getFullYear(),due.getMonth(),1);$('#snooze-time').value=state.hours?.morning||'09:00';$('#snooze-zone').textContent=t('Your time zone: {}',Intl.DateTimeFormat().resolvedOptions().timeZone);$('#snooze-error').textContent='';renderMonth();snoozeStep(custom);$('#snooze-dialog').showModal();lazyRun('keys',()=>snoozeKeyed(custom))}
 // The date and time picked, as an instant; null when the time isn't filled in
 function snoozeAt(){const input=$('#snooze-time');if(!input.reportValidity())return null;const selected=new Date(snoozeDay+'T'+input.value);if(localDay(selected)!==snoozeDay||selected.getHours()!==Number(input.value.slice(0,2)))throw Error('That time is skipped by the clock change. Choose another time.');return selected.toISOString()}
 async function saveSnooze(option){if(snoozePick)return snoozePick(option);try{let args={suggestion_id:snoozeId,choice:'snooze',feedback:'',decision_id:crypto.randomUUID()};if(/T/.test(option))args.snoozed_until=option;else if(option)args.snooze_option=option;else if(!(args.snoozed_until=snoozeAt()))return;const {suggestion_id,...rest}=args,said=done=>{const until=done?.snoozed_until||args.snoozed_until,back=remindBack(until);toastAct(back.line,back.act,suggestion_id)};

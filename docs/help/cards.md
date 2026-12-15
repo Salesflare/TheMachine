@@ -40,9 +40,11 @@ A to-do that only needs a reply closes by itself when your Machine reads the ans
 
 When a message comes from an address that only looks like someone you know, like sam@acme-corp.example for sam@acmecorp.example, its to-do says so plainly: "This isn’t Sam Lee." It shows them by their own address, never by the name they used. Your Machine checks such a message with the person at the address you already have, never with the one that wrote.
 
-A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others**, folded above Coming back later, until a new message brings it back. The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, and says whom it is still waiting on.
+A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others**, folded above Coming back later, until a new message brings it back.
 
-When a to-do is for a result someone else delivers, like a signed contract, **Details** shows it as **Done when**. Sending your part doesn't close it: it waits in **Waiting on others** until a message shows the result, then closes by itself with the result and **Undo**. If nothing comes by the time to chase them, it returns with **Write a short nudge** in its chat. To change what counts as done, tell it in the chat.
+The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, says whom it is still waiting on, and its button is **Write a nudge**: a short draft for you to check and send. Its summary from before is under **Details**.
+
+When a to-do is for a result someone else delivers, like a signed contract, **Details** shows it as **Done when**. Sending your part doesn't close it: it waits in **Waiting on others** until a message shows the result, then closes by itself with the result and **Undo**. If nothing comes by the time to chase them, it returns with **Write a nudge**. To change what counts as done, tell it in the chat.
 
 Before it closes, your Machine checks the result against what was agreed in its thread, like the price, text or link you sent. It closes only when they match, and says what it checked. If something differs, they skipped your OK, or your own part of a swap is still open, the to-do comes back and says what.
 
@@ -123,6 +125,8 @@ In **Review and send**, the **To** line shows where a chat message goes. A group
 When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also snoozes the conversation. Marking the last open to-do done marks the conversation done. Reopening or unsnoozing the to-do brings the conversation back.
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
+
+After **Save changes**, the to-do stays where it is and keeps its current draft in sight, faded and open as you left it. What you asked shows under **Making your change…**, where you typed it. **Send** comes back with the new draft, which takes the old one's place. If the change fails, the old draft stays with a short reason.
 
 A prepared draft can offer **Other approach** underneath. Open it to read the second draft, or keep the first. See [Do it](do-it.md) for how to use the second draft or request an edit.
 

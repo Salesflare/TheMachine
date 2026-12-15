@@ -73,7 +73,7 @@ try{
   assert.match(await run(page).locator('.draft .dm').textContent(),/To: Dana Reyes · Agreements/);
   assert.match(await run(page).locator('.draft .db').innerText(),/Line 30 of the agreement notes\.\s+Last line: thanks, Sam/);
   assert.equal(await run(page).locator('.cr-draft .more').isVisible(),false);
-  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) button').evaluateAll(b=>b.filter(x=>x.offsetParent).map(x=>x.firstChild.textContent)),mobile?['Send','Ask for changes','Done','Skip','⋯']:['Send','Ask for changes','Done','Snooze','Not needed','Skip']);
+  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) :is(button,summary)').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.firstChild.textContent)),mobile?['Send','Ask for changes','Done','Skip','⋯']:['Send','Ask for changes','Done','Snooze','Not needed','Skip']);
   // Send (Enter on a computer, the button on a phone): the revision on screen, once, and on to the next
   if(mobile)await run(page).locator('[data-cr="go"]').click();else await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#clear-run .cr-pos')?.textContent==='2 of 6');
@@ -135,7 +135,7 @@ try{
   assert.equal(await page.evaluate(()=>cr.ids.length),6);
   for(let i=0;i<3;i++)await run(page).locator('[data-cr="skip"]').click();
   assert.equal(await run(page).locator('.cr-title').textContent(),'Tell Lee the invoice is paid');
-  assert.deepEqual(await run(page).locator('.cr-acts button').evaluateAll(b=>b.filter(x=>x.offsetParent).map(x=>x.dataset.cr)),mobile?['ask','done','skip','more']:['ask','done','snooze','no','skip']);
+  assert.deepEqual(await run(page).locator('.cr-acts :is(button,summary)').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.dataset.cr||'more')),mobile?['ask','done','skip','more']:['ask','done','snooze','no','skip']);
   assert.equal(await run(page).locator('[data-cr="ask"] span').textContent(),'Answer');
   await page.keyboard.press('Escape');await run(page).waitFor({state:'hidden'});
   assert.equal(posts.length,0);

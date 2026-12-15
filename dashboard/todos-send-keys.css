@@ -1,3 +1,0 @@
-/*@lazy*/
-#send-confirm[data-send-key]::after{content:attr(data-send-key);display:none;height:19px;box-sizing:border-box;margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 12px/17px var(--sans);opacity:.6;white-space:nowrap}
-@media (hover:hover) and (pointer:fine){#send-confirm[data-send-key]::after{display:inline-block}}

@@ -1,5 +1,5 @@
-// A lazy part (dashboard_parts.LAZY 'snoozekeys', with todos-snooze-keys.css), loaded with the Snooze and Send later
-// picker (the peer of 'snooze', shell-core.js lazyPeer): the picker from the keyboard, wherever it opens (a to-do,
+// A lazy part (dashboard_parts.LAZY 'keys', its styles in todos-clear-keys.js), loaded with the Snooze and Send later
+// picker (snoozeShow asks for it as it opens): the picker from the keyboard, wherever it opens (a to-do,
 // Go through, the Inbox, Send later).
 // Focus on the first time when it opens (snoozeKeyed), ↑ and ↓ (or Tab) move, Enter picks, 1 to 9 pick at once (their
 // keys show on a computer), Esc closes it, back to the button that opened it. In the month: the arrows move a day or a
@@ -10,4 +10,4 @@ $('#snooze-dialog').addEventListener('keydown',e=>{const k=e.key,x=e.target,q=sn
  if(k==='Enter'&&(x.dataset.day||x.id==='snooze-time')){e.preventDefault();if(x.dataset.day)snoozeDay=x.dataset.day;saveSnooze();return}
  const d=[...$('#snooze-days').querySelectorAll('button')],j=d.indexOf(x)+{ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[k];
  if(x.dataset.day&&d[j]&&!d[j].disabled){e.preventDefault();snoozeDay=d[j].dataset.day;renderMonth();$(`#snooze-days [data-day="${snoozeDay}"]`).focus()}});
-function snoozeKeyed(custom){const q=snoozeKeys();q.forEach((b,i)=>b.dataset.snoozeKey=i<9?i+1:'');$('#snooze-dialog').showModal();(custom?$('#snooze-days [aria-pressed="true"]'):q[0])?.focus()}
+function snoozeKeyed(custom){const q=snoozeKeys();q.forEach((b,i)=>b.dataset.snoozeKey=i<9?i+1:'');(custom?$('#snooze-days [aria-pressed="true"]'):q[0])?.focus()}

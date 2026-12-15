@@ -58,13 +58,14 @@ Each notification has buttons for the next step. On the phone app:
 - Result ready: Open, Mark done, Snooze.
 - Needs your answer, stuck or a sign-in: Answer, Open or Sign in, then Snooze and Mark done.
 - Reminder: Mark done, Snooze, Open.
+- Someone still hasn't answered: Write a nudge, Snooze, Mark done. On iPhone the first says Do it.
 - Morning digest: tap it to open.
 
 A browser and Telegram show two of them. Fleet questions keep Answer once and Decline.
 
-Nothing is sent, paid or submitted from a notification. A draft always opens first, so you see it before it goes. Open draft shows the to-do in your list with its draft in full. Do it only starts the work on a new to-do.
+Nothing is sent, paid or submitted from a notification. A draft always opens first, so you see it before it goes. Open draft shows the to-do in your list with its draft in full. Do it only starts the work on a new to-do, and Write a nudge only drafts it.
 
-On the phone app, Snooze and Mark done ask you to unlock first. In a browser they open the dashboard, which does it and shows Undo. Snooze brings the to-do back in two hours, or tomorrow morning on a reminder.
+On the phone app, Snooze and Mark done ask you to unlock first. In a browser the buttons open the dashboard, which does it. Snooze brings the to-do back in two hours, or tomorrow morning on a reminder.
 
 Emails have Open links (and Snooze for what waits). They only open the dashboard.
 

@@ -1,3 +1,4 @@
+// A lazy part (dashboard_parts.LAZY 'faminvite'): asked for by a to-do that carries the line, and by Settings for its switch.
 // Inviting family at the right moment (family_invites.py): a quiet line on a family to-do with someone not in the
 // owner's Family yet. Invite opens the account page's invite form, prefilled (or, without a Family yet, starting one);
 // the owner sends it there. Not now hides it for 90 days. Settings, Fleet: Suggest inviting family turns these off.

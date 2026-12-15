@@ -18,7 +18,7 @@ export async function rowInk(page,row){
    const peak=Math.max(...rows),on=rows.map((m,y)=>m>peak/2?y:-1).filter(y=>y>=0);return [y0+on[0],y0+on.at(-1)]};
   const mid=([a,b])=>(a+b)/2,css=v=>+(v/s).toFixed(2),rect=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()};
   const out=[];
-  for(const b of row.querySelectorAll(':scope>button,:scope>span>button')){if(!b.offsetParent)continue;const br=b.getBoundingClientRect();
+  for(const b of row.querySelectorAll(':scope>button,:scope>span>button,:scope>details>summary')){if(!b.offsetParent)continue;const br=b.getBoundingClientRect();
    // the button's top and bottom border, in a column past its corner and before its label
    const edge=ink(br.left+9,br.left+12,br.top-2,br.bottom+2,true),inside=[edge[0]/s+box.y+2,edge[1]/s+box.y-1];
    const lab=b.querySelector('span')||b,first=document.createRange();first.setStart(lab.firstChild,0);first.setEnd(lab.firstChild,1);const fr=first.getBoundingClientRect();

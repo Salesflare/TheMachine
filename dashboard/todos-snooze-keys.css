@@ -1,5 +1,0 @@
-/*@lazy*/
-#snooze-quick [data-snooze-key]{display:flex;align-items:center}
-#snooze-quick [data-snooze-key]:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
-#snooze-quick [data-snooze-key]::after{content:attr(data-snooze-key);display:none;margin-left:auto;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 12px/17px var(--sans);opacity:.6;min-width:19px;box-sizing:border-box;text-align:center}
-@media (hover:hover) and (pointer:fine){#snooze-quick [data-snooze-key]::after{display:block}}

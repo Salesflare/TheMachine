@@ -42,10 +42,10 @@ const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const errors=[];let browser;
 const posted=n=>{const t0=Date.now();return new Promise((ok,no)=>{const w=()=>posts.length>=n?ok():Date.now()-t0>10000?no(Error('no post: '+JSON.stringify(posts))):setTimeout(w,50);w()})};
 // Every button in the row has the same height and gap (how labels and keys line up: rowInk, on what is drawn)
-const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button,:scope>span>button')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect();
+const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button,:scope>span>button,:scope>details>summary')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect();
  const tops=[...new Set(bs.filter(b=>!b.classList.contains('primary')).map(b=>Math.round(r(b).top)))],heights=[...new Set(bs.map(b=>Math.round(r(b).height)))];
  const gaps=[];for(let i=1;i<bs.length;i++)if(Math.round(r(bs[i]).top)===Math.round(r(bs[i-1]).top))gaps.push(Math.round(r(bs[i]).left-r(bs[i-1]).right));
- return {tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
+ return {tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr||'more'),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height,scheme] of [[1440,900,'light'],[390,844,'dark'],...shots?[[1440,900,'dark'],[390,844,'light']]:[]]){const mobile=width<600;
@@ -79,7 +79,7 @@ try{
   // Done: posts 'complete', goes on to the next one, and the toast with Undo is in the dialog, on top
   await done();await posted(1);await pos(2);
   // nothing on the next to-do looks pressed: Done has the same look as Snooze beside it
-  const look=s=>run.locator(`[data-cr="${s}"]`).evaluate(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.borderColor,c.boxShadow].join()});
+  const look=s=>run.locator(`.cr-acts>[data-cr="${s}"],.cr-opts>[data-cr="${s}"]`).evaluate(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.borderColor,c.boxShadow].join()});
   assert.equal(await look('done'),await look(mobile?'skip':'snooze'),'Done looks pressed on the next to-do');
   assert.deepEqual(posts,[[id(1),'complete']]);
   const toast=run.locator('#toast.show');await toast.waitFor();

@@ -68,6 +68,12 @@ try{
    else await page.evaluate(b=>{location.hash='#connect='+b},bad);
    await quiet(page);assert.equal(await page.locator('#health').isVisible(),false,`${tag} ${bad}`)}
   await context.close()}
+ // the first field has the focus, as from + Add; on a phone the title has it, so the keyboard doesn't open by itself
+ machine=MACHINES.hosted;
+ for(const [phone,want] of [[false,'INPUT'],[true,'H3']]){
+  const context=await browser.newContext({viewport:{width:phone?390:1280,height:844},hasTouch:phone,isMobile:phone}),page=await context.newPage();
+  page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/#connect=fireflies');await page.locator('form[data-connect-setup="fireflies"]').waitFor();await quiet(page);
+  assert.equal(await page.evaluate(()=>document.activeElement.tagName),want,phone?'phone':'computer');await context.close()}
  const started=calls.filter(c=>/^(connect_start|connect_signin|connect_site_signin|codex_signin|connect_answer)$|^\/_machine\/(connect|account-hop)\b/.test(c.action));
  assert.deepEqual(started,[],'opening a form starts nothing');
  assert.deepEqual(errors,[]);

@@ -195,7 +195,7 @@ class HandledFirst(unittest.TestCase):
         self.commit()  # the graph again: the reply is on the project
         prompts = []
         app = self.app()
-        app.promise_check_model = lambda config, text: (prompts.append(text), json.dumps([{'promise': pid, 'state': 'open', 'todo': own['id']}]))[1]
+        app.promise_check_model = lambda config, text: (prompts.append(text), json.dumps([{'promise': pid, 'state': 'open', 'todo': own['id'], 'how': 'same'}]))[1]
         self.at('2026-10-22T07:00:00+00:00')
         self.run_step(app)
         self.assertIn(f"- to-do {own['id']}: <<<Send Sam the signed contract tonight>>>", prompts[0])
@@ -214,7 +214,7 @@ class HandledFirst(unittest.TestCase):
         app = self.app()
         calls = []
         # an id that wasn't listed never joins either
-        app.promise_check_model = lambda config, text: (calls.append(1), json.dumps([{'promise': pid, 'state': 'open', 'todo': 'f' * 16}]))[1]
+        app.promise_check_model = lambda config, text: (calls.append(1), json.dumps([{'promise': pid, 'state': 'open', 'todo': 'f' * 16, 'how': 'same'}]))[1]
         self.at('2026-10-22T07:00:00+00:00')
         self.run_step(app)
         self.run_step(app)
@@ -222,6 +222,75 @@ class HandledFirst(unittest.TestCase):
         self.assertEqual(row['status'], 'carded')
         self.assertNotEqual(row['suggestion_id'], other['id'])
         self.assertEqual(len(calls), 1)  # checked once
+
+    # two promises of one exchange: theirs, and the owner's for it ("send your comments and you get a month extra")
+
+    def exchange(self, theirs_due, mine_due, how='theirs_first'):
+        """Both promises with their due days, and an app whose check puts the second on the first one's to-do."""
+        theirs = self.promise(what='send their comments', due=theirs_due)
+        mine = self.promise(direction='mine', what='add a free month', due=mine_due)
+        app, prompts = self.app(), []
+
+        def check(config, text):
+            prompts.append(text)
+            listed = [c['id'] for c in self.cards() if f"to-do {c['id']}:" in text]
+            return json.dumps([{'promise': i, 'state': 'open', **({'todo': listed[0], 'how': how} if listed else {})} for i in (theirs, mine) if f'Promise {i}:' in text])
+        app.promise_check_model = check
+        return app, theirs, mine, prompts
+
+    def test_what_the_owner_promised_for_theirs_joins_the_to_do_that_waits_for_it(self):
+        app, theirs, mine, _ = self.exchange('2026-10-20', '2026-10-22')
+        self.at('2026-10-23T09:00:00+00:00')  # both due in one pass: the second waits for the first one's to-do
+        self.run_step(app)
+        self.assertEqual((self.promise_row(theirs)['status'], self.promise_row(mine)['status']), ('carded', 'open'))
+        self.run_step(app)
+        card, = self.cards()
+        self.assertEqual((self.promise_row(mine)['status'], self.promise_row(mine)['suggestion_id']), ('carded', card['id']))
+        self.assertTrue(card['title'].startswith('Waiting on Sam Lee'))
+        self.assertTrue(card['body'].endswith('\n\nAfter that, your part: add a free month'))  # both facts on the one to-do
+
+    def test_the_owners_part_is_next_once_theirs_came(self):
+        app, theirs, mine, _ = self.exchange('2026-10-20', '2026-10-22')
+        self.at('2026-10-23T09:00:00+00:00')
+        self.run_step(app)
+        self.run_step(app)
+        wait, = self.cards()
+        self.at('2026-10-24T09:00:00+00:00')
+        self.commit(email('came', '2026-10-24T08:00:00+00:00', title='Re: Contract', body='Here are my comments.'))
+        self.store.looks_handled(wait['id'], 'Sam sent their comments', [self.event('came')])
+        self.run_step(app)  # the wait is over: it closes, and the owner's part comes as the next to-do
+        self.run_step(app)
+        done, part = self.cards()
+        self.assertEqual((done['status'], part['title'], part['status']), ('completed', 'Add a free month for Sam Lee', 'pending'))
+        self.assertEqual([self.promise_row(i)['suggestion_id'] for i in (theirs, mine)], [done['id'], part['id']])
+        # on its own to-do it is a promise like any other: seen done, it closes
+        self.store.looks_handled(part['id'], 'Sam has the free month', [self.event('came')])
+        self.run_step(app)
+        self.assertEqual([c['status'] for c in self.cards()], ['completed', 'completed'])
+
+    def test_theirs_brings_the_waiting_to_do_it_joins_back_with_its_nudge(self):
+        app, theirs, mine, _ = self.exchange('2026-10-22', '2026-10-20')
+        self.at('2026-10-20T09:00:00+00:00')
+        self.run_step(app)
+        card, = self.cards()
+        with self.store.connect() as db:  # its run found nothing to do until their comments are in
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?",
+                       (json.dumps({'state': 'waiting', 'waiting_on': 'Sam to send their comments'}), card['id']))
+        self.at('2026-10-23T09:00:00+00:00')
+        self.run_step(app)
+        card, = self.cards()
+        self.assertEqual((card['status'], json.loads(card['outcome'])['state']), ('pending', 'still_waiting'))
+        self.assertIn('Write a short nudge', card['chat_asks'])
+        self.assertTrue(card['body'].endswith('\n\nWaiting on Sam Lee: send their comments'))
+        self.assertEqual(self.promise_row(theirs)['suggestion_id'], card['id'])
+
+    def test_a_separate_promise_to_the_same_person_keeps_its_own_to_do(self):
+        # also one the owner starts ("once I have your draft"): theirs is still to come after the owner's part
+        app, theirs, mine, prompts = self.exchange('2026-10-20', '2026-10-22', how='owner_first')
+        self.at('2026-10-23T09:00:00+00:00')
+        for _ in range(3):
+            self.run_step(app)
+        self.assertEqual((len(self.cards()), len(prompts)), (2, 2))  # each read once
 
     def test_kept_needs_a_listed_message_and_a_reason(self):
         pid = self.promise()

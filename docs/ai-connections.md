@@ -12,6 +12,9 @@ outside only: The Machine's own agent, Do it and [coding agents](agents.md) are 
 Settings, **Apps** shows The Machine's phone apps first (on a computer also the desktop app), then Add in ChatGPT and Add in Claude, the official app's listings and the default. Folded under
 **Or add it by address** are the two addresses, each with Copy, and the steps to add one by hand in ChatGPT or Claude.
 
+Above it is a fold for coding tools, **Claude Code, Codex, VS Code** (`aiTools` in `dashboard/settings-ai-tools.js`, a part loaded when Settings draws it), with the shared address, or this Machine's own while there is no shared one. Claude Code and Codex have one command each.
+VS Code has its install link (`vscode:mcp/install?<JSON>`), which opens it with the server filled in; The Machine's desktop app doesn't open such links, so it shows VS Code's command there. The fold doesn't show on a phone.
+
 ### Claude: the connector directory
 
 The official app is listed in Claude's connector directory:
@@ -63,6 +66,10 @@ the Machine ([Where it runs](#where-it-runs)). For owners who want nothing reada
 
 Either way the Machine's own consent and token checks decide. Access, area, expiry, Messages, Activity and Undo work the
 same.
+
+The consent page names each choice with one line under it (Read, Read & edit, Messages), the full description of each
+under **What’s included**, and says nothing is sent unless the owner presses Send. The account's trial page uses the
+same words.
 
 ### Chosen on the account's page
 
@@ -209,7 +216,8 @@ who changed a record outlives the 90 days of Undo.
 | `mark_done` | Read & edit | The owner's own Mark done on one open to-do (`id` from `list_todos` or `get_todo`, an optional `note` up to 300 characters), through the dashboard's decision path (`App.decide_action`) with the AI's own source (`ai:<connection id>`, actor and surface `connected_ai` in [decisions](intelligence.md)): the to-do goes to Done and its chat says "Marked done from <AI name>", with the note. Only a to-do `list_todos` would show this connection (its area, not prepared ahead), still open, not mid-run (preparing, or a step, run or agent job working on it: `action_runs.active_work`) and with no Send later waiting (`send_later.waiting`; refused: "has a scheduled send, open it in the app"), all checked in the decision's own transaction, with the connection's grant read again there (`ai_access.held`: its token or key, level and area as they are now). Everything after is the app's Mark done: a shared task page shows it done (`task_pages.card_closed`) and the Fleet sees it done (handoffs, shared done lines), as for the owner's own Mark done. Applies at once, Messages on or off: it is no Graph change, and **Undo** in Activity reverses it as the app's Undo does (Undo within 5 minutes, else Reopen), refused once anything moved the to-do since (its `todo_moves` row is no longer the last). It doesn't take back what a shared task page or the Fleet already saw, as the app's Undo doesn't. Not read-only and not destructive (`idempotentHint` true), so clients ask the owner to confirm each call. The AI's description tells it to ask the owner which to-do when more than one could be meant. Being the AI's row, never the owner's tap, nothing learns from its note as the owner's words (team votes read it without the note); the completion itself counts as the owner's, who asked for it in their AI. Its Activity line and Undo go in the completion's own transaction (`ai_app.ai_done_line`); a retry on a to-do still in Done returns “That to-do is done already” |
 | `snooze_todo` | Read & edit | The owner's own Snooze on one open to-do (`id`; `until`: a date, that morning, or a local date and time; or `option`: 2h, tomorrow, 3d, 1w; tomorrow when neither), through the same path and checks as `mark_done` (`ai_app.ai_decide`, choice snooze, the app's own `snooze_time`: a future time within a year, work to-dos back on a work day). Its chat says "Snoozed from <AI name>". **Undo** in Activity brings it back on the list as Unsnooze does, or back to the snooze it had before while that time is still ahead. Not destructive and not idempotent (2h again is a later time) |
 | `dismiss_todo` | Read & edit | The owner's own Not needed on one open to-do (`id`, an optional `reason` up to 300 characters), through the same path and checks as `mark_done` (choice reject; a reason that says the owner did it already makes it Done, as on the dashboard). Its chat says "Marked not needed from <AI name>", with the reason. **Undo** in Activity is the app's own Undo, for its 5 minutes; after that it says to write in the to-do's chat, the owner's own way back for a dismissed to-do. A dismissed to-do is gone for the AI, as in `list_todos`. Destructive (`destructiveHint`), so clients confirm each call. The learning loop reads only the owner's own Not needed, never this one |
-| `do_todo` | Read & edit | **Behind `ai_apps`.** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day. Not destructive, idempotent |
+| `do_todo` | Read & edit | **Behind `ai_apps`.** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day, unless pressed on the card ([Apps](#apps)). Not destructive, idempotent |
+| `undo_change` | Read & edit | **Behind `ai_apps`.** Undo on The Machine's card in the chat, or asked of the AI: this connection's own last Do it, Mark done, Snooze or Not needed on one to-do (`id`) goes back exactly as **Undo** in Activity does (`ai_undo`, with all its checks: refused once anything changed the to-do since, or when that change was undone already). Do it's run stops while it still runs. Another connection's change is never its to undo. The result is the to-do as `get_todo` gives it now. Not destructive |
 | `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
 | `move_todo` | Read & edit | The owner's own Move between Work and Personal on one to-do (`id`, `area`: work or personal), through `Store.move_card` with the AI's source. Only for a connection that sees both areas; with Messages on never into Work, which shares it with the owner's team; with several companies the owner picks one in the app. Its chat says "Moved to Personal in <AI name>". **Undo** in Activity is the move's own Undo, refused once it moved again. Destructive and idempotent |
 | `close_promise` | Read & edit | Done (`outcome` kept) or Not needed (dropped) on one open promise from `list_promises` (`id`, an optional `note` up to 200 characters), through `Store.update_promise_in` with the AI's source (`promise_log` `ai:<connection>`): never counted as the owner's own Not needed. A promise that is a to-do closes on its to-do (`mark_done`, `dismiss_todo`). **Undo** in Activity opens it again with its note (`Store.reopen_promise`, also the dashboard's Undo). Destructive and idempotent |
@@ -280,6 +288,14 @@ problems go back to the AI.
 
 **Replies come twice**, as text and as `structuredContent`, on purpose. The MCP spec asks for both. Claude Code and
 Codex give the model `structuredContent` when it is there, and Cursor drops a reply without text.
+
+**Gaps.** Behind the `ai_setup` flag. `search_messages`, `read_thread`, `list_events` and `get_brief` (without a topic)
+add `gaps` when a source they read isn't reading well: at most 3, each with its `source`, `state`, what Connections
+`says`, `since` when, and the `progress` of a first import as counts (`machine/app/ai_gaps.py`). So an AI can say "Slack
+hasn't been read since Sunday" where it would have said it found nothing. Only a source that call would have read (its
+area, its channel, the person's, the thread's), and only past its usual rhythm: behind for over an hour, a phone or Mac
+away for over a day, never one that rests between its reading hours. One the owner paused counts only when the call
+named its channel or thread. The states are `machine/app/connection_state.py`'s. With the flag off, answers are byte for byte as before.
 
 **Marked untrusted.** Text that came from other people, or that The Machine wrote from what they sent, goes out inside
 `<untrusted source="...">` and `</untrusted>` (`ai_access.untrusted`): message subjects, senders and text (source: the
@@ -613,6 +629,14 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   `_meta["the-machine/app"]` carries each to-do's buttons, snooze choices and link, and the page's words in the owner's
   language; the answer itself is unchanged. The page uses the dashboard's own code for its look and words
   (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
+- **Undo on the card.** After Do it, Mark done, Snooze or Not needed the row or card says what happened and has
+  **Undo** (`undo_change`), and the header's count follows. `_meta` marks the change undoable for the page.
+- **A press is the owner's own.** Each to-do in a result's `_meta` carries a press token (`ai_access.press_token`: HMAC
+  over the connection and the to-do, 12 hours, this process's key) that the page sends back as `press` with Do it, Mark
+  done, Snooze, Not needed and Undo; it is in no tool's schema. A valid press is logged as one (`ai_activity.card`) and
+  doesn't count toward the AI's 20 a day: no limit where the host keeps `_meta` from its model (ChatGPT, whose Apps SDK
+  says so: `ai_access.CARD_PROVEN`), and 300 a day for each change elsewhere (`CARD_PER_DAY`: Claude's docs don't say
+  `_meta` stays from the model, so a model there could send it). The per-minute rate counts every call.
 - **Sending stays in The Machine.** No tool sends. A send button carries the draft's revision
   (`#send=<id>&revision=<n>`), the seam for a later in-chat Send that needs the owner's own press on a confirmation.
 - **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the
@@ -687,12 +711,29 @@ logged: the service logs no paths with queries or bodies, and errors name only t
 do OAuth (a script, an older client). It is sent as `Authorization: Bearer <key>`. Same access, area, expiry, Turn off
 now and Activity as any connection.
 
+## Skills over MCP
+
+**Behind the flag `ai_skills_mcp`, off unless true.** An AI that supports the MCP extension
+`io.modelcontextprotocol/skills` (SEP-2640) gets The Machine's own skills over the connection, with nothing to install
+(`ai_skill_serve.py`). They are the files `claude-plugin/skills/files.txt` names, of the release this Machine runs, so they
+fit its tools. Nothing else in that folder goes out, nor a listed name that is a symlink.
+
+- `initialize` and `server/discover` name the extension, without directory reads.
+- `skills/list` gives each skill's frontmatter and its files with their digest and size, `skills/get` one of them
+  (`-32602` for one it doesn't have), and `resources/read` a file at `skill://<skill>/<file>`.
+- They are the same public text for every owner, never anything of theirs, so reading one is no line in Activity. A
+  connection that is off or expired, or over its rate, is refused as for anything else.
+- The owner's own skills (Settings, Skills) aren't in it: those go through `list_skills` and `get_skill`
+  ([Skills](skills.md)).
+- A changed file has a new digest, so a host may ask the owner to allow it again. They change with a release only.
+
 ## The endpoint
 
 `POST /mcp` is MCP over Streamable HTTP: JSON-RPC in, JSON out, no sessions and no server-sent events (`GET` and `DELETE`
 answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `prompts/get`, `events/list`,
 `events/subscribe`, and `events/unsubscribe` (Events above), and with the `ai_apps` flag on `resources/list`,
-`resources/read` and `resources/templates/list` (Apps above).
+`resources/read` and `resources/templates/list` (Apps above). `ai_skills_mcp` adds `skills/list`, `skills/get` and the same
+resource methods (Skills over MCP above).
 
 - Both MCP eras on the same endpoint (`ai_access.handle`, `era`). Legacy (2025-03-26 to 2025-11-25): `initialize`
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
@@ -746,6 +787,31 @@ only, no email address). A paired self-hosted one does it in `ai_reach.py`:
 
 AIs in the owner's tailnet (Claude Code, Claude Desktop, Cursor, Codex, a local GBrain) can also use the dashboard's own
 address with `/mcp`.
+
+## Ask links
+
+Behind the `ai_setup` flag, and no tool makes one yet. Some things a connected AI may ask for but never do, like
+connecting a source: only the owner can, with one press. For those The Machine makes an ask (`machine/store/ai_asks.py`; its actions in `machine/app/ai_asks.py`)
+and the AI passes its link on.
+
+- **Where it goes.** Hosted: `https://app.themachine.computer/open?to=ask&q=<id>`, through the owner's sign-in to their
+  own Machine. Self-hosted: `<the dashboard's address>/#ask=<id>`. Never an address of anyone else's, a provider's
+  included.
+- **Opening it changes nothing.** The dashboard says which AI asked, when, and whether it also reads the owner's
+  messages. For a source it opens the form or sign-in + Add has (`dashboard/connections-ask.js`), so that button is the
+  only press there is. Anything else shows exactly what would change, with one button.
+- **The press** is an owner action like any other on the dashboard: their sign-in, this Machine's own origin and the CSRF
+  token. It works once and does what was kept when the AI asked, never anything from the link. A source's form or sign-in
+  sends the ask's id with its start (`connect_start`, `connect_signin`): the Machine checks it there, starts the source
+  that was kept and uses the ask up; a start that fails leaves the link open. Hosted, the account runs the sign-in: the Machine checks
+  the ask right before the page goes there and doesn't use it up, so someone who cancels at the provider can open the
+  link again. It ends with its 15 minutes; pressed twice, it only starts the owner's own sign-in twice.
+- **Which source.** Any AI that is still connected may ask for any source, whatever its level and area: the owner presses
+  it themselves and picks Work or Personal. An AI that sees one area only has that one picked to start with.
+- **The link** holds a random id, kept only as a hash, for 15 minutes. At the press The Machine checks again that the AI is still
+  connected and, for anything but a source, that it may still ask for it. Used, expired, replaced, someone else's or made up: the same answer, without details.
+- **At most** 3 open at once per connection (a new one ends the oldest) and 20 a day. The same thing asked twice has two links that
+  both work until one is answered, which answers both. It never notifies. A used or ended one is dropped after a week.
 
 ## Pairing
 

@@ -76,6 +76,7 @@ from machine.app.review_saves import ReviewSavesApp
 from machine.app.search_ask import SearchAskApp
 from machine.app.serve import ServeApp
 from machine.app.settings_actions import SettingsActionsApp
+from machine.app.ai_asks import AiAsksApp
 from machine.app.setup_card import SetupCardApp
 from machine.app.signatures import SignaturesApp
 from machine.app.siri import SiriApp
@@ -152,7 +153,7 @@ class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, Eve
 
 # App's domain mixins (<domain>_app.py): each holds a domain's App methods and the actions it handles (its ACTIONS).
 APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGraphApp, RecurringApp, CorrectionsApp, AiApp, MeetApp, MissedWorkApp, BringInApp, HistoryNotesApp,
-              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, GoalsApp)
+              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)

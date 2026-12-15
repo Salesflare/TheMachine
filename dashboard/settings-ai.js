@@ -20,6 +20,7 @@ function aiConnection(c){const both=(aiView.areas||[]).length>1,lines=aiLines[c.
 async function aiActivityReload(){const id=aiOpen;if(!id)return;try{aiLines[id]=(await request('api/activity?kind=ai&actor='+encodeURIComponent(id))).items||[]}catch(err){errCaught(err);aiLines[id]=aiLines[id]||[]}renderAi()}
 function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
  const r=v.reach||{};$('#ai-official').innerHTML=aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
+ lazyRun('aitools',()=>aiToolsDraw(r.shared||r.address));
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}
@@ -28,8 +29,8 @@ function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=
 // to a hosted Machine or a paired self-hosted one). They need this Machine on the account with a name and, self-hosted,
 // its certificate (r.shared): until then one muted row names both, with one line, above Get your address (aiAddress) or the
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
-// (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Unpair is in Settings, General,
-// Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
+// (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Coding tools have their own fold
+// above it (settings-ai-tools.js). Unpair is in Settings, General, Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
 const AI_CLAUDE_DIRECTORY='https://claude.ai/directory/the-machine';
 const AI_CHATGPT_APP='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
 function aiApps(ready){

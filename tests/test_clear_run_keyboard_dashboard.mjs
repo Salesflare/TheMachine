@@ -93,7 +93,7 @@ try{
   await key('Enter');await waitForAction(posts,p=>p[1]==='snooze');assert.deepEqual(posts.at(-1),[id(3),'snooze','tomorrow']);
   // 4. Not needed: N, the card's own reject; Z undoes it and the run goes back to it; N again
   await on('Order printer paper');await focusOn('go','the fourth one');
-  assert.equal(await run.locator('[data-cr="no"]').textContent(),'Not neededN');
+  assert.equal(await run.locator('.cr-opts [data-cr="no"]').textContent(),'Not neededN');
   await key('n');await waitForAction(posts,p=>p[1]==='reject');assert.deepEqual(posts.at(-1),[id(4),'reject','']);
   await page.locator('#clear-run #toast.show [data-undo]').waitFor();
   assert.equal(await page.locator('#toast').evaluate(t=>t.firstChild.textContent),'Marked not needed');
@@ -121,7 +121,8 @@ try{
   await page.waitForFunction(()=>document.activeElement!==document.body&&document.activeElement.isConnected,null,{timeout:3000}).catch(()=>{});const after=await focused(page);assert.ok(after.tag!=='BODY'&&after.shown,'the focus after the run: '+JSON.stringify(after));
   await context.close()}
  // The row: one line on a computer; on a phone the main button alone, and the rest on one line with ⋯ for Snooze and
- // Not needed (its menu opens above the row, keyed the same)
+ // Not needed: the app's own ⋯ menu (a fact-menu, as the Inbox's), opening above the row, its items plain rows, keyed as the
+ // Inbox's (↓ opens it on its first item, ↑ ↓ move, Esc closes it back to ⋯)
  for(const [width,height,scheme] of [[1280,860,'light'],[390,844,'dark'],...shots?[[1280,860,'dark'],[390,844,'light']]:[]]){const mobile=width<600;
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme,deviceScaleFactor:mobile?3:2});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -130,19 +131,26 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(3)).waitFor();
   await page.locator('#section-foryou [data-clear-run]').click();await run.waitFor({state:'visible'});
   await page.evaluate(()=>document.fonts.ready);
-  const row=()=>acts.evaluate(r=>{const bs=[...r.querySelectorAll('button')].filter(b=>b.offsetParent),q=b=>b.getBoundingClientRect();
-   return {labels:bs.map(b=>b.dataset.cr),lines:[...new Set(bs.filter(b=>!b.classList.contains('primary')).map(b=>Math.round(q(b).top)))].length,
+  const row=()=>acts.evaluate(r=>{const bs=[...r.querySelectorAll('button,summary')].filter(b=>b.checkVisibility()),q=b=>b.getBoundingClientRect();
+   return {labels:bs.map(b=>b.dataset.cr||'more'),lines:[...new Set(bs.filter(b=>!b.classList.contains('primary')).map(b=>Math.round(q(b).top)))].length,
     all:[...new Set(bs.map(b=>Math.round(q(b).top)))].length,right:Math.max(...bs.map(b=>q(b).right))<=q(r).right}});
   const r=await row();
   assert.deepEqual(r.labels,mobile?['go','ask','done','skip','more']:['go','ask','done','snooze','no','skip'],JSON.stringify(r));
   assert.equal(r.lines,1,'one line: '+JSON.stringify(r));assert.equal(r.all,mobile?2:1,JSON.stringify(r));assert.ok(r.right);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await page.screenshot({path:`${shots}/go-through-${width}-${scheme}.png`});await acts.screenshot({path:`${shots}/go-through-row-${width}-${scheme}.png`})}
-  if(mobile){await run.locator('[data-cr="more"]').click();await run.locator('.cr-opts [data-cr="no"]').waitFor({state:'visible'});
-   const m=await run.evaluate(d=>{const o=d.querySelector('.cr-opts').getBoundingClientRect(),a=d.querySelector('.cr-acts').getBoundingClientRect();return {above:o.bottom<=a.top+8,inside:o.left>=0&&o.right<=innerWidth}});
+  if(mobile){const more=run.locator('.cr-more>summary'),menu=run.locator('.cr-more [role=menu]'),at=()=>page.evaluate(()=>document.activeElement.dataset.cr||document.activeElement.tagName);
+   await more.focus();await page.keyboard.press('ArrowDown');await menu.waitFor();await page.waitForFunction(()=>document.activeElement.matches('[role=menuitem]'));
+   assert.equal(await at(),'snooze');await page.keyboard.press('ArrowDown');assert.equal(await at(),'no');await page.keyboard.press('ArrowDown');assert.equal(await at(),'snooze','wraps');
+   await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert.equal(await at(),'SUMMARY');assert.ok(await run.evaluate(d=>d.open),'Esc in the menu leaves the run open');
+   await more.click();await menu.waitFor();
+   assert.ok(await menu.evaluate(m=>m.classList.contains('fact-menu-list')),'the app\'s menu');
+   const items=await menu.locator('[role=menuitem]').evaluateAll(b=>b.map(x=>{const c=getComputedStyle(x);return [x.dataset.cr,x.textContent,c.borderTopWidth,c.backgroundColor]}));
+   assert.deepEqual(items.map(i=>i.slice(0,3)),[['snooze','Snooze','0px'],['no','Not needed','0px']],'plain rows: '+JSON.stringify(items));
+   const m=await run.evaluate(d=>{const o=d.querySelector('.cr-more [role=menu]').getBoundingClientRect(),a=d.querySelector('.cr-more>summary').getBoundingClientRect();return {above:o.bottom<=a.top,inside:o.left>=0&&o.right<=innerWidth}});
    assert.ok(m.above&&m.inside,JSON.stringify(m));
    if(shots)await page.screenshot({path:`${shots}/go-through-more-${width}-${scheme}.png`});
-   await run.locator('[data-cr="no"]').click();await waitForAction(posts,p=>p[1]==='reject');assert.deepEqual(posts,[[id(3),'reject','']])}
+   await menu.locator('[data-cr="no"]').click();await menu.waitFor({state:'hidden'});await waitForAction(posts,p=>p[1]==='reject');assert.deepEqual(posts,[[id(3),'reject','']])}
   else{await page.keyboard.press('s');await page.locator('#snooze-dialog').waitFor({state:'visible'});
    if(shots)await page.screenshot({path:`${shots}/snooze-keys-${width}-${scheme}.png`});await page.keyboard.press('Escape')}
   await context.close()}

@@ -16,6 +16,14 @@ In **Settings**, **Skills**, press **New skill** or **Start from an example**. G
 
 Every to-do your Machine prepares gets the skill that fits it, without you asking: one named like its board, project or title, in full. Your other skills are listed with it, so one for that kind of work, like a reply in a known kind of thread or a CRM update, is followed too.
 
+## Run one by itself
+
+Choose **Run when…** on a skill and say what starts it, like "a customer reports a bug". A rhythm works too, like "every Monday at 9". **Test it** opens it on [Routines](routines.md) with a test against your past messages. There, **Try it on the latest one** follows the skill on one of them and shows what comes out. It sends and saves nothing. A skill that is off can be tested too.
+
+**Add** keeps it as a routine that always follows this skill. Routines only read and prepare drafts: a skill that ends in sending or posting stops at a draft for you.
+
+When it ran by itself, a draft comes as a to-do marked **From your routine**. Any other result is on its card on Routines. To stop it, pick **Pause** or **Stop** in the card's ⋯ menu, or turn the skill off.
+
 ## Use a skill in another AI
 
 Ask a [connected AI](ai-connections.md) to list your active skills or use one by name. Apps with MCP prompt support can also show them as slash commands. **Read** access is enough.

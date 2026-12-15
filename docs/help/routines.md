@@ -21,6 +21,10 @@ A routine can also run when a message comes in. Start with "whenever", then what
 
 Its test run is a **Test against history**: it lists which messages of the past 14 days would have started it, and nothing runs. In a busy inbox it checks the latest few hundred and says how far back that got; when your messages start later, like a newly connected mailbox, it says where they start. **Test against history** on its card does it again. Its card says **When** and what happens, in place of a rhythm.
 
+**Try it on the latest one** then runs it for real on the newest message it found, and shows the result with what it read and what it left out. It sends and saves nothing. **Try it on the next one** takes another message.
+
+To run a skill this way, choose **Run when…** on it in Settings > Skills. Its card names the skill.
+
 It looks at mail and chats unless your words name a service ("on Slack", "by email") or meetings ("a meeting invite"). Name an address or domain ("anyone at acme.com") to watch only those. Name a company, Work or Personal to stay in that area.
 
 It only looks at messages that come in after you add or resume it. It never runs for imported history, what a newly connected account brings in first, your own messages or anything The Machine made, like a routine's draft.
