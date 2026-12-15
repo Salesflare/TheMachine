@@ -1094,7 +1094,7 @@ def step(connect, config, reader=None, current=None):
                                    (row['id'],)).fetchone()
             if gate(db, s, x['type'], first, at):
                 continue
-            if x['type'] == 'invite' and connected_in_graph(db, row['slug']):
+            if x['type'] == 'invite' and not _other_half(db, s, row, x) and connected_in_graph(db, row['slug']):
                 if x['when'] == 'not-connected':
                     _skipped(db, row['id'], x, at)
                     advance(db, s, row, x['key'], at)
@@ -1203,6 +1203,17 @@ def _profile(connect, reader, s, row, at):
     return preview, None
 
 
+def _other_half(db, s, row, x):
+    """The message half of the Message or invite whose invite half `x` is, while no message of it went to this person
+    (or may have): None for any other step. LinkedIn's own answer at send time picks the half, not the Graph's."""
+    i = _index(s, x['key'])
+    y = s['steps'][i - 1] if i else None
+    if y is None or not _pair(y, x) or row['conversation'] or db.execute(
+            f'SELECT 1 FROM linkedin_welcome_steps WHERE person_id=? AND step=? AND outcome IN {SENT}', (row['id'], y['key'])).fetchone():
+        return None
+    return y
+
+
 def _skip(connect, s, row, x, at):
     with connect() as db:
         _skipped(db, row['id'], x, at)
@@ -1225,6 +1236,12 @@ def invite(connect, reader, row, s, x, at, still=lambda: True):
         return done
     relationship = preview.get('relationship')
     if relationship == 'connected' and x['when'] == 'not-connected':
+        with connect() as db:
+            other = _other_half(db, s, row, x)
+            if other:  # connected since the message half was left out: the same text as a message, with a message's limits and checks
+                db.execute("UPDATE linkedin_welcome_people SET step=?,due_at=?,updated_at=? WHERE id=? AND step=? AND state='waiting'",
+                           (other['key'], at, at, row['id'], x['key']))
+                return {'connected': row['id']}
         return _skip(connect, s, row, x, at)
     if relationship:
         with connect() as db:

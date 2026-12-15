@@ -233,6 +233,42 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.run_minutes(TUESDAY + dt.timedelta(minutes=10), 180, every=2)
         self.assertEqual(self.sent_texts(), ['Hi Di.', 'Thanks, Di!'])  # the thanks still goes after the accept
 
+    def connects_while_waiting(self, graph):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks, {first_name}!'], **{'di-example': ('Di Example', None)})
+        self.step(TUESDAY)  # not connected: the message half is left out, the invite is next
+        self.assertEqual(self.people(sid)['di-example']['step'], self.key(sid, 1))
+        self.reader.profiles['di-example'] = person('di-example', 'Di Example', 'connected')
+        with patch.object(seq, 'connected_in_graph', return_value=graph):
+            self.run_minutes(TUESDAY + dt.timedelta(hours=1), 180, every=2)
+        sent = self.sends()
+        self.assertEqual([(c[0], c[c.index('--text') + 1]) for c in sent], [('send', 'Hi Di.')])
+        self.assertTrue(sent[0][sent[0].index('--send-id') + 1].endswith(f':{self.key(sid, 0)}:0'))
+        di = self.people(sid)['di-example']
+        self.assertEqual((di['state'], di['skipped']), ('done', []))
+
+    def test_connected_before_the_invite_comes_due_gets_the_text_as_a_message_once(self):
+        self.connects_while_waiting(graph=False)
+
+    def test_connected_before_the_invite_comes_due_as_the_graph_knows_too(self):
+        self.connects_while_waiting(graph=True)
+
+    def test_a_graph_that_is_behind_never_keeps_the_invite_from_going(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks!'], **{'di-example': ('Di Example', None)})
+        with patch.object(seq, 'connected_in_graph', return_value=True):  # LinkedIn says not connected: its answer counts
+            self.run_minutes(TUESDAY, 60, every=2)
+        self.assertEqual([c[0] for c in self.sends()], ['invite'])
+        self.assertEqual(self.people(sid)['di-example']['step'], 'accept')
+
+    def test_a_message_that_went_is_not_followed_by_its_invite_half(self):
+        sid = self.make('connect', ['Hi {first_name}.', 'Hi {first_name}.', 'Thanks!'], **{'di-example': ('Di Example', 'connected')})
+        self.step(TUESDAY)
+        with self.store.connect() as db:  # LinkedIn named no conversation for it, so the invite half still comes due
+            db.execute("UPDATE linkedin_welcome_people SET conversation=NULL,state='waiting',step=?,due_at=? WHERE sequence=?",
+                       (seq.get(db, sid)['steps'][1]['key'], TUESDAY.isoformat(), sid))
+        self.run_minutes(TUESDAY + dt.timedelta(hours=1), 180, every=2)
+        self.assertEqual(self.sent_texts(), ['Hi Di.'])
+        self.assertEqual(self.people(sid)['di-example']['state'], 'done')
+
     def test_already_invited_stops_it(self):
         sid = self.make('connect', ['Hi {first_name}.', 'Connect?', 'Thanks!'], **{'ed-example': ('Ed Example', 'invited')})
         self.assertEqual(self.step(TUESDAY)['why'], 'already-invited')

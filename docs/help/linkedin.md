@@ -59,7 +59,7 @@ Press **New sequence** and start from one of three:
 - **Connect or message, thank on accept**: a **Message or invite** step, and a thank-you within the hour after they accept.
 - **Welcome new sign-ups**: the LinkedIn welcome.
 
-Each step is an invite, a connection request with an optional note, or a message. A **Message or invite** step has one text: it goes as a message to someone you're connected with, and as the connection request's note to anyone else, so the counter under it shows the note's room.
+Each step is an invite, a connection request with an optional note, or a message. A **Message or invite** step has one text: it goes as a message to someone you're connected with, and as the connection request's note to anyone else, so the counter under it shows the note's room. Which one is decided when it sends: someone who connected with you while waiting gets the message.
 
 A step after they accept follows it naturally. Each other step goes to anyone, only if connected, or only if not connected, right away or some minutes, hours or days after the step before, or after they accept. Add, remove and reorder steps.
 
