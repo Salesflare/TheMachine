@@ -82,6 +82,7 @@ assert.equal(s(format('**<b>x</b>** [a](https://e.com/?a=1&b="2") [j](javascript
 assert.equal(s(format('**a much longer bold value than that**\nnext',true)),'<strong>a much longer bold value than that</strong><br>next');
 assert.equal(s(linkText('**x** [m](mailto:a@b.c)')),'**x** <a href="mailto:a@b.c" target="_blank" rel="noopener noreferrer">m</a>');
 assert.equal(s(richText('*it* a*b*c <i>',true,{em:true})),'<em>it</em> a*b*c &lt;i&gt;');
+assert.equal(s(format('Project `ab-12` is **`live`**, a ` alone stays')),'Project ab-12 is <strong class="nb">live</strong>, a ` alone stays');
 assert.equal(s(format(null)),'');
 // An email draft (mailHtml, draftBody): the marks the send writes, https links only, the rest text
 const cards=page.slice(page.indexOf('const MD_LINK'),page.indexOf('\n',page.indexOf('const draftBody=')));

@@ -217,7 +217,7 @@ class Brief(Taught):
         last = (timeutil.clock() - dt.timedelta(days=2)).date().isoformat()
         self.assertIn(f'Since your last visit ({last}):', text)
         self.assertNotIn('new to-do', text)  # made before that visit
-        self.assertIn(f'- 1 promise due within 7 days: <untrusted source="messages">Send the deck</untrusted> (due {due})', text)
+        self.assertIn(f'- 1 promise due within 7 days: <untrusted source="messages">Send the deck</untrusted> (the owner promised <untrusted source="messages">Sam</untrusted>, due {due})', text)
         self.assertNotIn('Call back', text)  # a Personal mailbox's
         self.assertIn('- 1 new person: <untrusted source="messages">Nora New</untrusted>', text)
         self.assertIn('- Learned: 1 new rule', text)
@@ -236,11 +236,11 @@ class Brief(Taught):
         late, soon = (today - dt.timedelta(days=3)).isoformat(), (today + dt.timedelta(days=2)).isoformat()
         self.store.promises = lambda: [
             {'id': 'p1', 'direction': 'mine', 'who': 'Sam', 'what': 'Send the deck', 'due': late, 'state': 'open', 'account_id': 'w'},
-            {'id': 'p2', 'direction': 'mine', 'who': 'Kim', 'what': 'Share the plan', 'due': soon, 'state': 'card', 'account_id': 'w'},
+            {'id': 'p2', 'direction': 'theirs', 'who': 'Kim', 'what': 'Share the plan', 'due': soon, 'state': 'card', 'account_id': 'w'},
             {'id': 'p3', 'direction': 'theirs', 'who': 'Stranger', 'what': 'Wire the refund', 'due': soon, 'state': 'open', 'account_id': 'w', 'unverified': 1}]
         text = self.brief(tokens['access_token'])
-        self.assertIn(f'- 1 overdue promise: <untrusted source="messages">Send the deck</untrusted> (was due {late})', text)
-        self.assertIn(f'- 1 promise due within 7 days: <untrusted source="messages">Share the plan</untrusted> (due {soon})', text)
+        self.assertIn(f'- 1 overdue promise: <untrusted source="messages">Send the deck</untrusted> (the owner promised <untrusted source="messages">Sam</untrusted>, was due {late})', text)
+        self.assertIn(f'- 1 promise due within 7 days: <untrusted source="messages">Share the plan</untrusted> (<untrusted source="messages">Kim</untrusted> promised the owner, due {soon})', text)
         self.assertNotIn('Wire the refund', text)
 
     def test_never_a_messages_subject_or_text_with_messages_off_or_on(self):
@@ -400,7 +400,7 @@ class Topic(Taught):
         self.late = (today - dt.timedelta(days=2)).isoformat()
         self.store.promises = lambda: [
             {'id': 'p1', 'direction': 'mine', 'who': 'Sam', 'what': 'Send the valuation model', 'due': self.late, 'state': 'open', 'account_id': 'w'},
-            {'id': 'p2', 'direction': 'mine', 'who': 'Kim', 'what': 'Book the team dinner', 'due': self.late, 'state': 'open', 'account_id': 'w'}]
+            {'id': 'p2', 'direction': 'theirs', 'who': 'Kim', 'what': 'Book the team dinner', 'due': self.late, 'state': 'open', 'account_id': 'w'}]
         _, tokens = self.signed_in('read')
         self.key = tokens['access_token']
 
@@ -414,7 +414,7 @@ class Topic(Taught):
         self.assertIn('on the topic asked', text)
         self.assertIn('Model acquisition scenarios with a base, upside and downside case', text)
         self.assertIn('Send the valuation model', text)
-        self.assertIn(f'(was due {self.late})', text)
+        self.assertIn(f'(the owner promised <untrusted source="messages">Sam</untrusted>, was due {self.late})', text)
         for other in ('Slack', 'knee', 'Prefers short replies', 'team dinner', 'Since your last visit', 'In the last', 'new to-do'):
             self.assertNotIn(other, text)
         self.assertLess(len(text.split()), 120)

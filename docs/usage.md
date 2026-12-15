@@ -157,7 +157,7 @@ Graph and Connections have sub-tabs, like Fleet:
 - **Graph:** People, Projects and Organizations.
 - **Connections:** your sources by kind (the groups below: Email, Calendar, Chat, Meetings and so on), then saved **Sign-ins** and **Checks** below a line. On a computer the kinds sit on the left; on a phone they are a list, and a kind opens as its own page with a way back. Each kind lists its accounts as rows (Work or Personal first, then how it's doing and what came in lately); a row opens its full card. A kind with a source that needs you shows how many and opens first.
 
-Links open a tab or sub-tab: `#events`, `#graph`, `#graph=roles` (`people`, `projects`, `orgs`), `#connections`, `#connections=chat` (any kind: `mail`, `calendar`, `meetings`, `docs`, `customers`, `work`, `other`; and `signins`, `reviews`). `#connections=add` opens Email on a computer and the list of kinds on a phone; the old `phone` opens Other. The older `#people` and `#health` still work.
+Links open a tab or sub-tab: `#events`, `#graph`, `#graph=roles` (`people`, `projects`, `orgs`), `#connections`, `#connections=chat` (any kind: `mail`, `calendar`, `meetings`, `docs`, `customers`, `work`, `other`; and `signins`, `reviews`). `#connections=add` opens Email on a computer and the list of kinds on a phone; the old `phone` opens Other. `#connect=<source>` opens one source's form or sign-in there, by its name in `assistant connect` (`#connect=imap`, `#connect=slack`); nothing starts until you press its button, and an unknown name does nothing. The older `#people` and `#health` still work.
 
 ### Adding a source
 
@@ -554,6 +554,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant journal-scan` | How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed link, in numbers only (`--limit`). Read-only: rows stored before `journal_scrub` stay as they are ([Retention](operations.md#retention-and-local-copies)) |
 | `assistant export-knowledge` | What The Machine learned, as Markdown, JSONL and CSV files for another AI, in a zip (`--out` picks the folder; `--folder` writes a folder instead; `--messages` adds message text; `--private` adds private and Careful content; `--encrypt` asks for a passphrase). See [Knowledge for another AI](knowledge-export.md) |
 | `assistant import <file>` | Put an export back on a fresh install (asks its export code or passphrase) and list what to connect again; `--force` replaces a setup that already has sources, keeping a copy |
+| `assistant pair` | Pair this Machine with your account, as **Set up** under **Get your address** does: opens the page there, shows the code to compare and waits until you confirm ([Pairing](ai-connections.md#pairing)). Already paired, it says so and changes nothing. `--label` names it there; `--json` prints one line per state |
 | `assistant fleet-pair <code>` | Pair this Machine with your account for a [Fleet](fleet.md), with a code from that account; `--label` names it there |
 | `assistant skills` | Skills your agent follows: yours, proposed and shared ones (edit them in Settings, Skills) |
 | `assistant task-import '<link>'` | Add a task someone sent you by email, from its link (opens your dashboard to confirm) |

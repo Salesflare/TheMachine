@@ -172,6 +172,19 @@ class OwnersLanguageTest(unittest.TestCase):
             self.assertNotIn('Promised', body)
         self.assertEqual(machine_store_promises.promise_text(promise)[0], 'Waiting on Pat: send the deck')
 
+    def test_a_promise_title_names_the_person_once(self):
+        def title(who, what):
+            return machine_store_promises.promise_text({'direction': 'mine', 'who': who, 'what': what, 'made_at': '2026-10-26T10:00:00+00:00', 'due': None})[0]
+        for who, what, want in (('Sam Lee', 'give Sam a free month', 'Give Sam a free month'),
+                                ('Sam Lee', "check Sam's invoice", "Check Sam's invoice"),
+                                ('Sam Lee', 'call sam lee back', 'Call sam lee back'),
+                                ('Sam Lee', 'send the deck', 'Send the deck for Sam Lee'),
+                                ('Sam Lee', 'fix the Samsung login', 'Fix the Samsung login for Sam Lee'),
+                                ('Mark Boon', 'mark the invoice paid', 'Mark the invoice paid for Mark Boon'),
+                                ('Will Ek', 'say when the files will come', 'Say when the files will come for Will Ek')):
+            with self.subTest(what=what):
+                self.assertEqual(title(who, what), want)
+
     def test_a_push_notification(self):
         row = {'id': 'q1', 'name': 'Pat', 'kind': 'relationships', 'question': json.dumps({'about': 'Acme'})}
         for lang in self.each():
