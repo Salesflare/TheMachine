@@ -99,7 +99,7 @@ On a Machine on your own computer, approving an AI opens your dashboard's page, 
 
 Your Machine shows which AI is asking. If it can't tell, it shows where the request came from: connect only if you just started this yourself.
 
-Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year** (the default). Press **Connect**, or **Cancel** to send it back with nothing.
+Pick what it can do, **Read** or **Read & edit**. With both Work and Personal accounts, pick what it can see; otherwise it sees both. Then pick for how long: **1 day**, **7 days**, **30 days** or **1 year** (the default). Press **Connect**, or **Cancel** to send it back with nothing.
 
 ## Switch or add an AI
 

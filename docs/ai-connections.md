@@ -707,10 +707,11 @@ one more client of it.
   `resource`, when given, must be this Machine's `/mcp`. It shows the AI (known ones by where they send back: claude.ai,
   chatgpt.com, gbrain.io, and exactly the `cursor`, `vscode` and `vscode-insiders` schemes; any other as "unverified"
   with its address), and the owner picks the access, the
-  area, Messages and the expiry, then **Connect** or **Cancel**. On the dashboard, posting it needs its own origin and
+  area (with accounts in one area only there is nothing to pick: it says "Work and Personal", which is what it gets), Messages and the expiry, then **Connect** or **Cancel**. On the dashboard, posting it needs its own origin and
   its CSRF token.
 - `POST /oauth/token`: `authorization_code` with the `code_verifier` (checked against the challenge, constant time), the
-  same `redirect_uri` and `client_id`. A code works once, for 5 minutes; a code used twice revokes what it gave. Access
+  same `redirect_uri` and `client_id`. A code works once, for 5 minutes, and not any more once the owner approves that
+  AI again or changes its access; a code used twice revokes what it gave. Access
   tokens last an hour. Refresh tokens rotate on every use; each lasts 90 days (`REFRESH_DAYS`), so an AI used at
   least that often stays signed in until the connection ends, never longer. One sent again within 2 minutes by its own
   client is a retry whose answer got lost (a restart, a dropped line) and gets a new pair, 3 at most; used again later
@@ -832,7 +833,8 @@ the dashboard's page keeps working.
   What it signs is a request the Machine made for that one approval: it works once, within 5 minutes, and only for the
   same AI, return address, state, PKCE challenge, address, access, area, time and Messages. A signature from a kept
   passkey only, at this origin, for this address; a use count that doesn't go up is refused as a copy. **Cancel** needs
-  no passkey. The page has one static script and allows no embedding.
+  no passkey. The page has one static script and allows no embedding. A mistake in an AI's request goes back to a known
+  AI only; for any other it shows here, so the address sends nobody on to a site it can't vouch for.
 - **Requests to approve** share the 30 a minute, for everyone together, since the cloud forwards and no address is
   known. Someone flooding it can delay a Connect, not break off one that is under way. `assistant passkey reset` puts
   the dashboard's page back.

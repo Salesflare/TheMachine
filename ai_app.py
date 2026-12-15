@@ -346,7 +346,7 @@ class AiApp:
         area = area or 'both'
         if area != 'both' and area not in self.ai_areas():
             raise OwnerError(i18n.t('No account here is {}', i18n.t('Work' if area == 'work' else 'Personal')))
-        return area if len(self.ai_areas()) > 1 else 'both'
+        return area  # as the owner saw it, also with accounts in that area only
 
     # ------------------------------------------------------------------ addresses
 

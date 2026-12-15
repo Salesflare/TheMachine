@@ -1015,6 +1015,7 @@ def _connect(db, req, level, area, expiry, messages, at):
         cid = row['id']
         db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=? WHERE id=?',
                    (level, area, until, int(bool(messages)), cid))
+        _drop_codes(db, cid)
     else:
         cid = 'aic_' + secrets.token_hex(8)
         db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages) VALUES(?,?,'oauth',?,?,?,?,?,?)",
@@ -1440,8 +1441,14 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         said.append(i18n.t('Events: {}', ', '.join(i18n.t(ai_events.EVENTS[e][0]) for e in events)) if events else i18n.t('Events: off'))
     if said:  # recorded first, so the line's ledger names the grant it made
         grant_history.note(db, 'ai', 'owner', 'ai_access.change')
+        _drop_codes(db, row['id'])
         drop_chosen(db)  # a choice made before this never grants after it
         log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
+
+
+def _drop_codes(db, connection_id):
+    """Codes not exchanged yet go when what the connection may do changes: each was for what the owner chose then."""
+    db.execute('DELETE FROM ai_codes WHERE connection_id=? AND used_at IS NULL', (connection_id,))
 
 
 def _end_sign_ins(db, connection_id):
@@ -2215,7 +2222,7 @@ fieldset{border:1px solid #d8d5ce;border-radius:10px;margin:1em 0;padding:.6em 1
 label{display:block;margin:.35em 0}label.pick{display:flex;gap:.6em;align-items:flex-start;margin:.5em 0}
 input{accent-color:#4e6b34}label.pick input{width:18px;height:18px;flex:none;margin:3px 0 0}label.pick b{display:block;font-weight:600}
 label.pick small{display:block;color:#5d5a54;font-size:.92em;line-height:1.4}details{font-size:.92em;color:#5d5a54;margin:.6em 0 .2em}
-details summary{cursor:pointer}details ul{margin:.4em 0 0;padding-left:1.2em}details li{margin:.25em 0}.warn{background:#fff3d6;border-radius:8px;padding:.6em .8em}.where{color:#5d5a54;font-size:.92em}
+fieldset .only{margin:.35em 0}details summary{cursor:pointer}details ul{margin:.4em 0 0;padding-left:1.2em}details li{margin:.25em 0}.warn{background:#fff3d6;border-radius:8px;padding:.6em .8em}.where{color:#5d5a54;font-size:.92em}
 .row{display:flex;gap:.6em;margin-top:1.4em}button{font:inherit;padding:.6em 1.2em;border-radius:999px;border:1px solid #1d1c1a;background:#fff;cursor:pointer}
 button.go{background:#1d1c1a;color:#fff}select{font:inherit;padding:.3em}
 @media (prefers-color-scheme:dark){body{background:#171614;color:#eeebe4}fieldset,.msg{border-color:#3a3833}.where{color:#aaa59b}
@@ -2246,8 +2253,9 @@ def consent_page(req, issuer, csrf, areas, lang=None, script=''):
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
                 + ''.join(f'<label class="pick"><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}><span>{t(AREA_WORDS[k])}</span></label>'
                           for k in AREAS) + '</fieldset>')
-    else:
-        area = f'<input type="hidden" name="area" value="{html.escape(areas[0] if areas else "both")}">'
+    else:  # accounts in one area only: it sees both, also what comes later (ai_app.ai_area_given), so that is said and sent
+        area = (f'<fieldset><legend>{t("What it can see")}</legend><input type="hidden" name="area" value="both">'
+                f'<p class="only">{t(AREA_WORDS["both"])}</p></fieldset>')
     who = (t('{} wants to connect to your Machine', name) if verified else t('An AI that calls itself “{}” wants to connect to your Machine', name))
     note = '' if verified else f'<p class="warn">{t("The Machine can’t check who this is. Connect only if you just started this yourself.")}</p>'
     expiries = ''.join(f'<option value="{k}"{" selected" if k == expiry else ""}>{t(v)}</option>' for k, v in EXPIRY_WORDS.items())

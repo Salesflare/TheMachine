@@ -205,6 +205,43 @@ class Consent(unittest.TestCase):
         self.assertEqual(status, 200, got)
         self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(got['to']).query)['iss'], [f'https://{HOST}'])  # RFC 9207
 
+    def exchange(self, to):
+        code = urllib.parse.parse_qs(urllib.parse.urlsplit(to).query)['code'][0]
+        return self.http('POST', '/oauth/token', urllib.parse.urlencode({'grant_type': 'authorization_code', 'code': code, 'redirect_uri': CLAUDE,
+                                                                         'client_id': self.client, 'code_verifier': self.verifier}).encode(), {})[0]
+
+    def test_the_area_it_shows_is_the_one_it_keeps(self):
+        key = self.add()
+        page = lambda: self.http('GET', '/oauth/authorize?' + self.query(), headers={})[2].decode()
+
+        def area():
+            with self.store.connect() as db:
+                return db.execute('SELECT area FROM ai_connections').fetchone()[0]
+        self.assertEqual(re.findall(r'type="radio" name="area" value="(\w+)"', page()), ['both', 'work', 'personal'])
+        work = [x for x in self.app.config['accounts'] if a.graph.account_side(x) == 'work']
+        self.app.config['accounts'] = work
+        self.assertIn('<legend>What it can see</legend><input type="hidden" name="area" value="both"><p class="only">Work and Personal</p>', page())
+        for picked in ('both', 'work'):  # work: picked while there were Personal accounts too
+            options = self.asked(self.form(area=picked))
+            self.assertEqual(self.post(passkey_consent.APPROVE, {**self.form(area=picked), **signed(options, key, b'c' * 32)})[0], 200)
+            self.assertEqual(area(), picked)
+
+    def test_a_code_gives_what_was_approved_with_it_or_nothing(self):
+        key = self.add()
+
+        def approved(**change):
+            options = self.asked(self.form(**change))
+            return self.post(passkey_consent.APPROVE, {**self.form(**change), **signed(options, key, b'c' * 32)})[1]['to']
+        first, second = approved(), approved(level='draft', messages='on')
+        self.assertEqual((self.exchange(first), self.exchange(second)), (400, 200))
+        third = approved()
+        with self.store.connect() as db:
+            ident = db.execute('SELECT id FROM ai_connections').fetchone()[0]
+            ai_access.change(db, ident, level='draft')  # in Settings, before the AI came for it
+        self.assertEqual(self.exchange(third), 400)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ai_tokens WHERE kind='refresh'").fetchone()[0], 1)  # a sign-in it has stays
+
     def test_cancel_and_mistakes_need_no_passkey(self):
         self.add()
         status, got = self.post(passkey_consent.ASK, self.form(choice='cancel'))
