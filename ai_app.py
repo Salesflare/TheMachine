@@ -49,7 +49,7 @@ import routines
 import shared_graph
 import todo_areas
 from machine import todo_states
-from machine.app import ai_connections, ask_memory
+from machine.app import ai_connections, ai_gaps, ask_memory
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -896,7 +896,7 @@ class AiApp:
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
             result['due_todos_more'] = f'The first {TODOS_DUE} of {len(due)}. list_todos has them all.'
-        return result, i18n.t('{} events', len(out))
+        return {**result, **ai_gaps.found(self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
 
     def ai_node_ok(self, view, want):
         if view['id'] == graph.ME or str(view['id']).startswith('team:'):
@@ -1392,7 +1392,8 @@ class AiApp:
 
     def ai_tool_get_brief(self, connection, args):
         topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
-        return {'brief': self.ai_brief_text(connection, topic)}, ''
+        gaps = {} if topic else ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS)
+        return {'brief': self.ai_brief_text(connection, topic), **gaps}, ''
 
     def ai_tool_get_started(self, connection, args):
         """How far a new Machine is on its way to its first to-dos, for an AI the owner just added: what the dashboard's
@@ -1680,7 +1681,16 @@ class AiApp:
         files, carriers = self.ai_email_files(connection, area, query) if query and channel in (None, 'email') and person_ids is None else ([], [])
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
-        return {'messages': found, **({'files': files} if files else {}), **more, 'note': UNTRUSTED}, self.ai_read_line(read)
+        gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
+        return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
+
+    def ai_accounts_of(self, event_ids):
+        """The accounts these messages came in on (someone's, for search_messages' person), None without any asked for."""
+        if event_ids is None:
+            return None
+        with self.store.connect() as db:
+            return {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                             (json.dumps(list(event_ids)),))}
 
     def ai_email_files(self, connection, area, query):
         """The parts of email files (attachment_passages.py) that answer the query, each with its file, where it is in
@@ -1712,8 +1722,9 @@ class AiApp:
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))
+        gaps = ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows))
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, MESSAGE_CHARS) for r in rows],
-                **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
+                **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(rows)
 
     def ai_thread(self, connection, given, whole=True):
         """(the message, its thread's messages this connection may read under today's rules (events.message_check)
