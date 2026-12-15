@@ -96,10 +96,12 @@ def buttons(presentation, row, root):
 
 def catalog(lang):
     """The words the pages say (every literal in their scripts that is a catalog key), in lang: {'lang', 'cat', 'en'},
-    as the dashboard's I18N has them (en: English plural forms). A few KB, never the whole catalog."""
+    as the dashboard's I18N has them (en: English plural forms), plus the whole Review and send labels reviewSend looks
+    up. A few KB, never the whole catalog."""
     if lang not in _WORDS:
         en = i18n.catalog('en')
-        keys = sorted({k for _, page in built().values() for k in re.findall(r"'((?:[^'\\\n]|\\.)*)'", page) if k in en})
+        keys = sorted({k for _, page in built().values() for k in re.findall(r"'((?:[^'\\\n]|\\.)*)'", page) if k in en}
+                       | {k for k in en if k.startswith('Review and send')})  # reviewSend's whole labels (todos-kit.js)
         theirs = i18n.catalog(lang) if lang != 'en' else {}
         _WORDS[lang] = {'lang': lang, 'cat': {k: theirs[k] for k in keys if k in theirs},
                         'en': {k: en[k] for k in keys if isinstance(en[k], dict)}}

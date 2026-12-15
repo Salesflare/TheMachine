@@ -28,7 +28,16 @@ try {
   assert.ok(!(await app.frame.content()).includes('&lt;untrusted'), 'never the marks themselves');
   assert.deepEqual(await texts(app.frame, '.head h1'), ['To-dos']);
   assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6']);
-  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Mark done', 'Snooze']);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Write reply', 'Mark done', 'Snooze'], 'its own main action first');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'Mark done', 'Snooze']);
+  await app.page.evaluate(() => { document.querySelector('iframe').style.width = '340px'; });
+  await app.frame.waitForFunction(() => document.querySelectorAll('.row[data-row="a3"] .acts .btn').length === 2);
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'More'], 'buttons that would wrap: the main action and More');
+  await tap(app.frame, '.row[data-row="a3"] [data-act="more"]');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .more .btn'), ['Mark done', 'Snooze']);
+  await tap(app.frame, '.row[data-row="a3"] [data-act="more"]');
+  await app.page.evaluate(() => { document.querySelector('iframe').style.width = ''; });
+  await app.frame.waitForFunction(() => document.querySelectorAll('.row[data-row="a3"] .acts .btn').length === 3);
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .chip'), ['Needs you']);
   await app.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 200);
   // Mark done: its tool, then the state it answered, and a line for the AI
@@ -54,7 +63,7 @@ try {
   assert.deepEqual(app.seen.calls.at(-1), {name: 'get_todo', arguments: {id: 'a3'}});
   assert.deepEqual(await texts(app.frame, '.draft dd'), ['priya@contoso.example', 'Re: NDA for the pilot']);
   assert.match((await texts(app.frame, '.draft p'))[0], /^Hi Priya,/);
-  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Review and send reply', 'More']);
+  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Review and send reply', 'More', 'Open in The Machine']);
   await tap(app.frame, '[data-act="review"]');
   await until(app.page, () => app.seen.opened.length);
   assert.deepEqual(app.seen.opened, ['https://machine.example#send=a3&revision=r2']);
@@ -65,6 +74,7 @@ try {
   assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3'}});
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
+  assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
   // 3. Do it: The Machine prepares it, and the card says so
   await app.send(F.one('a1'));
   await app.frame.waitForSelector('.one [data-act="do"]');
@@ -72,7 +82,8 @@ try {
   await tap(app.frame, '[data-act="do"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Preparing');
   assert.deepEqual(app.seen.calls.at(-1), {name: 'do_todo', arguments: {id: 'a1'}});
-  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Mark done', 'More']);
+  assert.deepEqual(await texts(app.frame, '.one .line'), ['The Machine is working on it. Nothing is sent until you check it.']);
+  assert.deepEqual(await texts(app.frame, '.one .acts .btn'), ['Mark done', 'More', 'Open in The Machine']);
   await until(app.page, () => app.seen.said.some(s => s.startsWith('Started')));
   // Open in The Machine
   await tap(app.frame, '[data-act="open-app"]');

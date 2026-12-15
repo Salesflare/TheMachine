@@ -517,8 +517,9 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   button's tool call goes to the host, which calls the Machine on the same connection: the same level, area, limits,
   Activity line and Undo as when the AI calls it.
 - **The to-do app** (`apps/todos.js`) draws `list_todos`, `get_todo` and `do_todo`, and redraws on `mark_done`,
-  `snooze_todo` and `dismiss_todo`: a list of up to 5 rows (All opens the rest in fullscreen) or one to-do with its
-  text, its draft and its buttons. The buttons are the ones Telegram shows for that to-do (`machine/cards.py`
+  `snooze_todo` and `dismiss_todo`: a list of up to 5 rows (All opens the rest in fullscreen), each with its main action, Mark done and
+  Snooze, its title opening the to-do in the card; or one to-do with its text, its draft and its buttons. A press
+  shows its result in the card at once. The buttons are the ones Telegram shows for that to-do (`machine/cards.py`
   `controls`), mapped to tools (`ai_apps.buttons`): Do it, Mark done, Snooze (the app's own choices), Not needed. A
   button that needs the owner in The Machine (Review and send, a link) opens it there, never in the frame. The result's
   `_meta["the-machine/app"]` carries each to-do's buttons, snooze choices and link, and the page's words in the owner's
