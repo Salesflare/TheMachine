@@ -29,9 +29,10 @@ async function openReply(id,fail,inbox=fail){const n=++replyAt,h='#conversations
  d.ibJump=jump;
  d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
-async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
- if(body==null){b.disabled=false;return}
- const miss=mail&&!subject?t('Add a subject first.'):!body.trim()&&!d.carries?.()?t('Write the message first.'):'';
- if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
+async function replySend(_,later,active){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
+ if(body==null)return;
+ if(mail&&!subject)throw Error(t('Add a subject first.'));
+ if(!body.trim()&&!d.carries?.())throw Error(t('Write the message first.'));
  // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
- await lazyPart('replysent');await replySent({event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()},b,later)}
+ await lazyPart('replysent');
+ if(active())await replySent({event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()},later,active);else throw Error()}

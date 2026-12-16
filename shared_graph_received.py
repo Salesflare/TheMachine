@@ -1,13 +1,111 @@
-"""Prepare the bounded data a teammate's signed blob can add to the Graph."""
+"""Fetch a teammate's signed Graph blobs in order and prepare the bounded data they can add."""
 import json
+import logging
 import re
+import threading
+from datetime import timedelta
 
 import crm_fields
+import network_crypto as nc
 import person_birthday
 import project_about
 import shared_graph_lines
 import shared_graph_logos as logos
+import timeutil
+from machine.config import LOG
 from shared_graph_logos import team_logo
+
+
+def receive_graph(receiver):
+    # A push from the Network and a periodic round can both fetch. Only one owns the cursor.
+    guard = receiver.__dict__.setdefault('_graph_receive_lock', threading.Lock())
+    if not guard.acquire(blocking=False):
+        return
+    try:
+        _fetch(receiver)
+    finally:
+        guard.release()
+
+
+def _fetch(receiver):
+    from shared_graph import ApplyDeferred, Had, HEX, Later, PENDING_DAYS, ensure, now
+    with receiver.connect() as db:
+        ensure(db)
+        waiting = db.execute('SELECT id,item,at FROM team_pending ORDER BY rowid').fetchall()
+    expired = (timeutil.clock() - timedelta(days=PENDING_DAYS)).isoformat()
+    for row in waiting:
+        try:
+            receiver.graph_take(json.loads(row['item']))
+        except ApplyDeferred:
+            return
+        except Later:
+            if row['at'] >= expired:
+                continue
+        except (nc.SealError, ValueError, KeyError, TypeError):
+            pass
+        with receiver.connect() as db:
+            db.execute('DELETE FROM team_pending WHERE id=?', (row['id'],))
+    cursor = int(receiver.meta('graph_cursor', 0) or 0)
+    for _ in range(20):
+        found = receiver.relay.call('GET', f'/graph?after={cursor}&limit=50', timeout=60)
+        before, taken, deferred = cursor, [], False
+        for item in found.get('items') or []:
+            try:
+                receiver.graph_take(item)
+            except ApplyDeferred:
+                deferred = True
+                break
+            except Later:
+                pending = json.dumps(item)
+                with receiver.connect() as db:
+                    db.execute('INSERT OR IGNORE INTO team_pending(id,item,at) VALUES(?,?,?)',
+                               (str((item.get('header') or {}).get('id')) + ':' + str(item.get('by')), pending, now()))
+            except (nc.SealError, ValueError, KeyError, TypeError) as error:  # a catch-up from two teammates: one is enough
+                relayed = item.get('by') not in (None, (item.get('header') or {}).get('from'))
+                LOG.log(logging.DEBUG if isinstance(error, Had) else logging.INFO if relayed else logging.WARNING, 'shared graph blob dropped member=%s by=%s reason=%s',
+                        (item.get('header') or {}).get('from'), item.get('by'), error)
+            cursor = max(cursor, int(item.get('cursor') or 0))
+            if HEX.fullmatch(str((item.get('header') or {}).get('id'))):
+                taken.append(item['header']['id'])
+        if cursor > before:
+            receiver.set_meta('graph_cursor', cursor)
+        if taken:  # kept here now (or waiting here): the Network deletes its copy once every Machine took it
+            receiver.relay.call('POST', '/graph', {'op': 'ack', 'ids': taken}, timeout=60)
+        if deferred:
+            return
+        if not found.get('more'):
+            break
+    receiver.set_meta('graph_fetched_at', now())
+
+
+def caught_up(db, fleet, sender, seq):
+    """How far back this Machine's want got a teammate's threads: they go on below that."""
+    key = 'graph_want:' + fleet
+    row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
+    want = json.loads(row[0]) if row else None
+    if want and not want.get('closed'):
+        got = want.setdefault('got', {})
+        if sender not in got or seq < int(got[sender]):
+            got[sender] = seq
+            db.execute('UPDATE fleet_meta SET value=? WHERE key=?', (json.dumps(want), key))
+
+
+def receive_state(db, fleet, peers):
+    """The stored authorization for this Fleet, without the directory/request cache or writes."""
+    keys = ('directory', 'graph_removed:' + fleet, 'graph_taken_out:' + fleet,
+            'graph_purged:' + fleet, 'graph_purge_done:' + fleet)
+    rows = {key: json.loads(value) for key, value in db.execute(
+        'SELECT key,value FROM fleet_meta WHERE key IN (?,?,?,?,?)', keys)}
+    group = next((g for g in (rows.get('directory') or {}).get('fleets') or [] if g.get('id') == fleet), None)
+    removed = rows.get(keys[1]) or {}
+    return (group, tuple(removed.get(mid) for mid in peers), rows.get(keys[2]),
+            str(rows.get(keys[3]) or ''), str(rows.get(keys[4]) or ''))
+
+
+def mail_version(db, fleet, member, threads):
+    """Only the identities and revisions of mail used to look up file tags."""
+    return dict(db.execute('SELECT tag,seq FROM team_mail WHERE fleet=? AND member=? '
+                           'AND (? IS NULL OR tag IN (SELECT value FROM json_each(?)))', (fleet, member, threads, threads)))
 
 
 def listed_files(db, fleet, member, threads=None, wanted=None):

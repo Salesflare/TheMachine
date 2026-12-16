@@ -1,5 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'compose'): the send dialog. todos-list.js opens it through openSend(), nothing here until it's in.
 let sendTask=null,sendRevision=null,sendDraft=null,sendHeader=null,sendBatch=null;
+let sendPending=null;
 // Review and send opens on the draft itself, ready to edit, with Ask for changes (an instruction I redo the draft from) beside Send.
 function sendShow(){const edit=SENDS.includes(sendDraft.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
  setHTML($('#send-ask-pills'),changePills(sendDraft));
@@ -20,6 +21,7 @@ const task=cardOf(id),draft=taskActions(task).find(a=>revision?a.revision===revi
 if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)){toast('That draft changed. Review the current result.',true);return}
 const st=draft.state||task.action_status;
 if(snoozeConfirming(st))return toast(actionNote(st,draft.kind,draft));
+sendPending?.();
 sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
@@ -112,16 +114,6 @@ function mailModel(root){const blocks=[];let cur=null,foreign=false;
   for(const r of bl.runs){const h=r.h&&r.h!==r.t?r.h:'',m=/^(\s*)([\s\S]*?)(\s*)$/.exec(r.t);add({t:m[1],b:false,i:false,h});add({t:m[2],b:!!r.b,i:!!r.i,h});add({t:m[3],b:false,i:false,h})}
   bl.runs=runs;if(bl.type==='ol'&&bl.start==null)delete bl.start}
  blocks.foreign=foreign;return blocks}
-const MAIL_BARE=/https:\/\/[^\s<>]*[^\s<>.,;:!?)\]]/g;
-const mailMarkText=s=>{let out='',at=0;for(const m of s.matchAll(MAIL_BARE)){out+=s.slice(at,m.index).replace(/[\\*_\[\]]/g,'\\$&')+m[0];at=m.index+m[0].length}return out+s.slice(at).replace(/[\\*_\[\]]/g,'\\$&')};
-const mailWrap=(s,mark)=>{const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);return m[2]?m[1]+mark+m[2]+mark+m[3]:s};
-// Back into the email's marks: links around bold around italic, so the marks always close in order
-function mailBody(blocks){const italic=rs=>rs.map(r=>r.i?mailWrap(mailMarkText(r.t),'_'):mailMarkText(r.t)).join('');
- const bold=rs=>{let out='',k=0;while(k<rs.length){const b=rs[k].b,g=[];while(k<rs.length&&rs[k].b===b)g.push(rs[k++]);out+=b?mailWrap(italic(g),'**'):italic(g)}return out};
- const runs=rs=>{let out='',k=0;while(k<rs.length){const h=rs[k].h,g=[];while(k<rs.length&&rs[k].h===h)g.push(rs[k++]);out+=h?`[${bold(g).replace(/\n/g,' ')}](${h})`:bold(g)}return out};
- let n=1;return blocks.map((bl,k)=>{const text=runs(bl.runs);
-  if(bl.type==='ul')return '- '+text;if(bl.type==='ol'){n=bl.start!=null?bl.start:n+1;return n+'. '+text}
-  return text.replace(/^- /,'\\- ').replace(/^([0-9]{1,3})\. /,'$1\\. ')}).join('\n')}
 const mailSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const mailModelOf=body=>{const d=document.createElement('div');setHTML(d,mailHtml(body,false));return mailModel(d)};
 let mailStart=null;
@@ -176,9 +168,9 @@ $('#send-cancel').onclick=()=>$('#send-dialog').close();
 // head and Draft it for me on it, so a window opened again before then lost them, and the info over it (a CI run, 30 s
 // on a window with no conversation). Closed, the window keeps a promise of that event (closing) for openReply to wait
 // on, as the Inbox's own switch waits (ibOpen, inbox-split.js).
-{const d=$('#send-dialog'),shut=d.close;d.close=function(...a){if(this.open&&!this.closing)this.closing=new Promise(r=>this.addEventListener('close',()=>{this.closing=null;r()},{once:true}));return shut.apply(this,a)}}
+{const d=$('#send-dialog'),shut=d.close;d.close=function(...a){if(this.open&&!this.closing)this.closing=new Promise(r=>this.addEventListener('close',()=>{this.closing=null;r()},{once:true}));sendPending?.();return shut.apply(this,a)}}
 // A closed send panel keeps nothing: the next one fills it again, and a sent or canceled draft never reads as typing
-$('#send-dialog').addEventListener('close',()=>{if($('#send-dialog').open)return;sendBatch=null;if(sendDraft?.compose)sendDraft=null;$('#send-mailapp').hidden=true;$('#send-step').hidden=true;for(const id of ['send-subject','send-body','send-ask-text'])$('#'+id).value='';$('#send-rich-body').replaceChildren();$('#send-error').textContent=''});
+$('#send-dialog').addEventListener('close',()=>{if($('#send-dialog').open)return;sendPending?.();sendBatch=null;if(sendDraft?.compose)sendDraft=null;$('#send-mailapp').hidden=true;$('#send-step').hidden=true;for(const id of ['send-subject','send-body','send-ask-text'])$('#'+id).value='';$('#send-rich-body').replaceChildren();$('#send-error').textContent=''});
 // The subject wraps as it grows (field-sizing, or its height here where that's missing) but stays one line of text:
 // Enter adds no line break and a pasted one becomes a space.
 const subjectFit=()=>{const x=$('#send-subject');if(CSS.supports?.('field-sizing','content')||!x.offsetParent)return;x.style.height='auto';x.style.height=x.scrollHeight+'px'};
@@ -186,24 +178,28 @@ $('#send-subject').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.preventDef
 $('#send-subject').oninput=e=>{const x=e.target,v=x.value.replace(/[ \t]*[\r\n]+[ \t]*/g,' ');if(v!==x.value){const at=x.selectionStart-(x.value.length-v.length);x.value=v;x.setSelectionRange(at,at)}subjectFit()};
 addEventListener('resize',()=>{if($('#send-dialog').open)subjectFit()});
 $('#send-confirm').onclick=()=>sendGo();$('#send-later').onclick=()=>lazyRun('sendlater',()=>laterPick(null,sendGo));
-const sendDone=(later,text)=>{$('#send-dialog').close();toast(later?t('Sends {}.',chatUntil(later)):text);return refresh()};
+const sendDone=(later,text,close=true)=>{if(close)$('#send-dialog').close();toast(later?t('Sends {}.',chatUntil(later)):text);return refresh()};
+function replyKeep(k,b,missing){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null))}
 async function sendGo(later){const d=$('#send-dialog'),b=$('#send-confirm');let s=sendDraft;
-if(b.disabled||b.ariaBusy)return;
-b.disabled=true;const label=b.textContent,go=d.querySelector('.reply-go'),busy=!later&&SENDS.includes(s.kind)&&label!==t('Next')&&t('Sending…');
+if(!d.open||b.disabled||sendPending)return;
+b.disabled=true;const label=b.textContent,go=s.button,busy=!later&&SENDS.includes(s.kind)&&label!==t('Next')&&t('Sending…');
+const active=()=>d.open&&sendPending===release&&sendDraft===s;
+function release(){if(sendPending!==release)return;sendPending=null;if(busy){b.ariaBusy=null;if(b.textContent===busy)b.textContent=label;if(go){go.ariaDisabled=null;go.ariaLabel=t('Send')}}if(sendDraft===s)b.disabled=false}
+sendPending=release;
 if(busy){b.textContent=busy;b.ariaBusy='true';if(go){go.ariaDisabled='true';go.ariaLabel=busy}}
 try{
 // A new email (todos-compose.js) or a reply (events-reply-window.js), there while it's open
-if(sendDraft?.compose){await (sendDraft.go||composeSend)(b,later);return}
-if(!$('#send-editor').hidden){const mail=sendDraft.kind==='email',typed=$('#send-body').value,body=mail?mailOut(draftText(sendDraft)):typed===plainDraft(draftText(sendDraft))?draftText(sendDraft):unplainDraft(typed,draftText(sendDraft)),subject=[...TEXT_SENDS,'finish'].includes(sendDraft.kind)?undefined:$('#send-subject').value;
+if(s.compose){await (s.go||composeSend)(b,later,active);return}
+if(!$('#send-editor').hidden){const mail=s.kind==='email',typed=$('#send-body').value,original=draftText(s),body=mail?mailOut(original):typed===plainDraft(original)?original:unplainDraft(typed,original),subject=[...TEXT_SENDS,'finish'].includes(s.kind)?undefined:$('#send-subject').value;
 if(body==null)return;
-if(body!==draftText(sendDraft)||subject!==undefined&&subject!==(sendDraft.subject||'')){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});if(!d.open||sendDraft!==s)return;sendRevision=r.revision;
+if(body!==original||subject!==undefined&&subject!==(s.subject||'')){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});if(!active())return;sendRevision=r.revision;
  // The saved text is what goes out. When saving changed it (a blank line before the name), it shows first and Send waits.
  if(r.body!=null){sendDraft=s={...s,revision:r.revision,...(subject===undefined?{}:{subject}),[s.kind==='finish'?(s.message?'message':'preview'):'body']:r.body};self.keptGone?.();
   if(r.body.trim()!==body.trim()){if(mail)mailLoad(r.body);else $('#send-body').value=plainDraft(r.body);$('#send-error').textContent=t('Saved with a small change. Check the message, then send.');return}}}}
-const extra={later,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(sendDraft.kind==='email'&&sendDraft.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
+const extra={later,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(s.kind==='email'&&s.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
 // Several: Next keeps this one, the last Send sends each in order
-if(sendBatch){await lazyPart('sendlater');if(sendDraft===s)await sendBatchGo(extra);return}
-await sendConfirmed(sendTask,sendRevision,sendDraft.kind,extra);
-await sendDone(later,sendDraft.kind==='merge'?'Testing and merging the fix…':sendDraft.kind==='finish'?'On it. I’ll report back.':sendDraft.kind==='calendar'?'Changing the calendar…':sendDraft.kind==='doc_write'?docBusy(sendDraft):sendDraft.kind==='linear'?'Changing it in Linear…':'Sending your approved draft…');
-}catch(e){errCaught(e);if(sendDraft===s)$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message}
-finally{if(busy){b.ariaBusy=null;if(b.textContent===busy)b.textContent=label;if(go){go.ariaDisabled=null;go.ariaLabel=t('Send')}}if(sendDraft===s)b.disabled=false}}
+if(sendBatch){await lazyPart('sendlater');if(active())await sendBatchGo(extra,active);return}
+await sendConfirmed(sendTask,sendRevision,s.kind,extra);
+await sendDone(later,s.kind==='merge'?'Testing and merging the fix…':s.kind==='finish'?'On it. I’ll report back.':s.kind==='calendar'?'Changing the calendar…':s.kind==='doc_write'?docBusy(s):s.kind==='linear'?'Changing it in Linear…':'Sending your approved draft…',active());
+}catch(e){errCaught(e);if(active())$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message;else if(s.go)toast(t('Reply not sent.'),true)}
+finally{release()}}

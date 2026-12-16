@@ -312,6 +312,24 @@ try{
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');await shut('#send-dialog')}  // nothing kept for what follows
+  // A save that fails after switching chats belongs to the first chat. It can't touch the new editor or its Send.
+  {const a=rows.find(x=>x.channel==='whatsapp'),b=rows.find(x=>x.channel==='telegram'),box=win.locator('#send-body');
+   const open=async r=>{await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
+    await page.waitForFunction(id=>document.querySelector('#send-dialog').open&&sendDraft?.event===id&&document.querySelector('.reply-go')&&ktIn,r.id)};
+   await open(a);await box.fill('First chat draft');let release;sendGate=new Promise(resolve=>{release=resolve});
+   const failed=page.waitForResponse(q=>q.request().postData()?.includes('First chat draft')).catch(e=>e);
+   try{
+    await Promise.all([page.waitForRequest(q=>q.postData()?.includes('First chat draft')),win.locator('.reply-go').click()]);
+    await shut('#send-dialog');await open(b);
+    await box.fill('Second chat draft');assert.equal(await win.locator('.reply-go').getAttribute('aria-label'),'Send');
+    assert.ok(await win.locator('#send-confirm').isEnabled());
+   }finally{release();sendGate=null}
+   assert.equal((await failed).status?.(),400);await page.locator('#toast.show',{hasText:'Reply not sent.'}).waitFor();
+   assert.equal(await box.inputValue(),'Second chat draft');assert.equal(await win.locator('#send-error').innerText(),'');
+   await shot('reply-save-failed-after-switch');
+   await box.fill('');await shut('#send-dialog');await open(a);
+   await page.waitForFunction(()=>document.querySelector('#send-body').value==='First chat draft');
+   await box.fill('');await shut('#send-dialog')}
   // files: a WhatsApp chat's paperclip inside its pill on the right, a file a chip over the box, Send on with the file
   // alone, what's typed its caption; × takes it back. One file a message: another takes its place
   {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');

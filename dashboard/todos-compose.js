@@ -28,15 +28,15 @@ function composeHead(){const d=sendDraft;if(!d?.compose)return;const froms=d.fro
  setHTML($('#send-head dd'),cmTrigger('from','from',sendFrom,'from-pick',html` id="send-from" translate="no"`))}
 // Send: the subject and the message first; then the draft on its to-do, and that exact revision confirmed. When the
 // confirm doesn't go through, the email waits on its to-do, ready to send from there.
-async function composeSend(b,later){const d=sendDraft,subject=$('#send-subject').value.trim(),body=mailOut(d.body);
+async function composeSend(b,later,active){const d=sendDraft,subject=$('#send-subject').value.trim(),body=mailOut(d.body);
  if(body==null){b.disabled=false;return}
  const miss=!subject?t('Add a subject first.'):!body.trim()?t('Write the message first.'):'';
  if(miss){$('#send-error').textContent=miss;(subject?mailRich():$('#send-subject')).focus();b.disabled=false;return}
  const pick=d.from.find(c=>c.from===sendFrom)||d.from[0];
- const r=await fleetPost('compose_email',{to:d.to[0],account_id:pick.account_id,subject,body});self.keptGone?.();
+ const r=await fleetPost('compose_email',{to:d.to[0],account_id:pick.account_id,subject,body});if(active())self.keptGone?.();
  try{await sendConfirmed(r.suggestion_id,r.revision,'email',{later,...((r.from_options||[]).length>1?{sender:pick.from}:{})})}
- catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The email waits in a to-do.'),r.suggestion_id);await refresh();return}
- await sendDone(later,t('Sending your email…'))}
+ catch(e){errCaught(e);if(active())$('#send-dialog').close();toastOpen(t('Not sent. The email waits in a to-do.'),r.suggestion_id);await refresh();return}
+ await sendDone(later,t('Sending your email…'),active())}
 // Open in email: the address's own mailto, with the subject and the text typed so far
 $('#send-mailapp a').addEventListener('click',e=>{const d=sendDraft;if(!d?.compose)return;e.preventDefault();
  const q=[['subject',$('#send-subject').value.trim()],['body',mailRich().innerText.trim()]].filter(x=>x[1]).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');

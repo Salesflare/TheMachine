@@ -521,10 +521,11 @@ A receiver opens a blob only when:
 - the header's fleet and `to` include it (or a confirmed teammate passed it on, for a catch-up).
 
 A blob from someone not confirmed yet waits in `team_pending` and is tried again each round for 7 days.
-The receiver reads the records and mail needed to prepare a blob before taking the SQLite write lock. If those rows
-change meanwhile, it queues the blob for another try instead of applying that reading. Each blob commits with its
-sequence and the visible rows it changes. The fetch advances its cursor after the page, so an interrupted page can
-replay without adding a second copy.
+The receiver prepares one blob at a time before taking the SQLite write lock. At commit it checks the Fleet's
+membership and purge state and the publisher's sequence and mail it used. Another publisher's records and mail don't
+interrupt it. If preparation is stale, the fetch stops before that blob without acknowledging it or later blobs.
+The next fetch starts there again so a withdrawal still has its predecessor. Each blob commits with its sequence and
+the visible rows it changes, so an interrupted page can replay without adding a second copy.
 
 ### The Network as a mailbox
 

@@ -8,7 +8,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import network_crypto as nc
 import shared_graph as sg
@@ -119,6 +119,67 @@ class GraphWriter(unittest.TestCase):
             self.box._apply(*args)
         with self.store.connect() as db:
             self.assertIsNone(db.execute("SELECT 1 FROM team_blobs WHERE kind='file'").fetchone())
+
+    @staticmethod
+    def update(kind, seq, **body):
+        return {'cursor': seq, 'header': {'id': format(seq, '032x'), 'kind': kind, 'seq': seq,
+                                          'from': MEMBER, 'fleet': FLEET, 'at': AT},
+                'body': body, 'ct': nc.b64(b'test'), 'sig': 'signature'}
+
+    def take(self, item):
+        return self.box._apply({'id': FLEET}, item['header'], item['body'], 'key', item)
+
+    def test_unrelated_publisher_write_does_not_defer_the_delta(self):
+        self.take(self.update('snapshot', 10))
+        records = self.box._records
+
+        def preparing(*args):
+            with self.store.connect() as db:
+                db.execute('INSERT INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)',
+                           (FLEET, 'other', 'a' * 32, 'person', '{}', AT))
+            return records(*args)
+
+        with patch.object(self.box, '_records', side_effect=preparing):
+            self.take(self.update('delta', 11, prev=10))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT seq FROM team_sources WHERE member=?', (MEMBER,)).fetchone()[0], 11)
+
+    def test_a_deferred_delta_holds_the_cursor_and_the_next_withdrawal(self):
+        record = {'r': 'a' * 32, 't': 'person', 'name': 'Example'}
+        self.take(self.update('snapshot', 9, records=[record]))
+        items = [self.update('delta', 11, prev=10), self.update('delta', 12, prev=11, removed=[record['r']])]
+        meta, acknowledgments = {'graph_cursor': 9}, []
+        self.box.meta, self.box.set_meta = meta.get, meta.__setitem__
+        self.box.graph_take = Mock(side_effect=self.take)
+        self.box.relay = Mock()
+
+        def relay(method, route, body=None, **_):
+            if method == 'POST':
+                acknowledgments.extend(body['ids'])
+                return {}
+            self.assertEqual(route, '/graph?after=9&limit=50')
+            return {'items': items}
+
+        self.box.relay.call.side_effect = relay
+        records = self.box._records
+
+        def preparing(*args):
+            with self.store.connect() as db:
+                db.execute('UPDATE team_sources SET seq=10 WHERE fleet=? AND member=?', (FLEET, MEMBER))
+                db.execute('UPDATE team_records SET at=? WHERE fleet=? AND member=?', ('2026-01-02', FLEET, MEMBER))
+            return records(*args)
+
+        with patch.object(self.box, '_records', side_effect=preparing):
+            self.box.graph_fetch()
+        self.box.graph_take.assert_called_once_with(items[0])
+        self.assertEqual(meta['graph_cursor'], 9)
+        self.assertEqual(acknowledgments, [])
+        self.box.graph_fetch()
+        self.assertEqual(meta['graph_cursor'], 12)
+        self.assertEqual(acknowledgments, [item['header']['id'] for item in items])
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM team_records').fetchone())
+            self.assertEqual(db.execute('SELECT seq FROM team_sources').fetchone()[0], 12)
 
 
 if __name__ == '__main__':

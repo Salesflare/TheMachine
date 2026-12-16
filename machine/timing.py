@@ -22,11 +22,6 @@ class StoreConnection(Connection):
     """Time the writer from successful BEGIN IMMEDIATE to release, excluding SQLite's wait for that lock."""
 
     _writer = None
-    _changes = ('INSERT', 'UPDATE', 'DELETE', 'REPLACE')
-
-    def _begin_write(self):
-        super().execute('BEGIN IMMEDIATE')
-        self._writer = (time.monotonic(), sys._getframe(2).f_code.co_name)
 
     def _write_released(self):
         if self._writer and not self.in_transaction:
@@ -37,33 +32,19 @@ class StoreConnection(Connection):
                 LOG.warning('slow database write holder=%s held=%.3fs', name, seconds)
 
     def execute(self, sql, parameters=(), /):
-        if self._writer:
-            try:
-                return super().execute(sql, parameters)
-            finally:
-                self._write_released()
-        if not self.in_transaction:
-            head = sql.lstrip()[:16].upper()
-            if head.startswith(('BEGIN IMMEDIATE', 'BEGIN EXCLUSIVE')):
-                result = super().execute(sql, parameters)
-                self._writer = (time.monotonic(), sys._getframe(1).f_code.co_name)
-                return result
-            if head.startswith(self._changes) and self.isolation_level in ('', 'DEFERRED', 'IMMEDIATE'):
-                self._begin_write()
-        return super().execute(sql, parameters)
-
-    def executemany(self, sql, parameters, /):
-        if not self.in_transaction and sql.lstrip()[:7].upper().startswith(self._changes) and self.isolation_level in ('', 'DEFERRED', 'IMMEDIATE'):
-            self._begin_write()
         try:
-            return super().executemany(sql, parameters)
+            result = super().execute(sql, parameters)
         finally:
             self._write_released()
+        if sql == 'BEGIN IMMEDIATE':
+            self._writer = (time.monotonic(), sys._getframe(1).f_code.co_name)
+        return result
 
     def executescript(self, sql, /):
-        if self._writer:
-            self.commit()  # executescript would commit implicitly before running its statements
-        return super().executescript(sql)
+        try:
+            return super().executescript(sql)
+        finally:
+            self._write_released()
 
     def commit(self):
         try:
