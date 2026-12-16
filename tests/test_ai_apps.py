@@ -51,8 +51,27 @@ class Apps(Base):
             self.assertEqual(self.rpc(bearer, method, {'uri': 'ui://the-machine/x'})['error']['code'], -32601)
         reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
         self.assertNotIn('_meta', reply)
-        self.flag(False)  # only true turns it on
-        self.assertNotIn('resources', self.rpc(bearer, 'initialize', {})['result']['capabilities'])
+
+    def test_on_unless_turned_off(self):
+        _, tokens = self.signed_in('draft')
+        self.app.config.pop('ai_apps')
+        self.assertTrue(ai_apps.on(self.app.config) and ai_apps.on(None))
+        self.assertIn('do_todo', ai_access.flags_on(self.app.config))
+        self.assertIn('resources', self.rpc(tokens['access_token'], 'initialize', {})['result']['capabilities'])
+        self.flag(False)
+        self.assertNotIn('do_todo', ai_access.flags_on(self.app.config))
+
+    def test_a_card_that_fails_never_costs_the_answer(self):
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        plain = self.tool(bearer, 'list_todos')
+        self.flag()
+        self.app.store.suggestion_result = lambda *a, **k: {}['revision']
+        with self.assertLogs(level='WARNING') as logs:
+            reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
+        self.assertNotIn('_meta', reply)
+        self.assertFalse(plain[0] or reply.get('isError'))
+        self.assertIn('KeyError', logs.output[0])
 
     def test_on_tools_that_draw_an_app_link_to_it_and_nothing_else_changes(self):
         self.flag()

@@ -54,8 +54,6 @@ Nach dem Drücken einer Schaltfläche zeigt die Karte direkt an, was passiert is
 
 In ChatGPT wird ein bereiter E-Mail-Entwurf mit **Senden** auf der Karte angezeigt. Die E-Mail wird nur versendet, wenn du selbst darauf drückst. Danach hast du ein paar Sekunden Zeit, um den Versand **Rückgängig** zu machen. Die KI selbst kann nichts versenden. In Claude öffnet **Prüfen und senden** den Entwurf in The Machine.
 
-Das wird gerade getestet: Mit `ai_apps` in der [Konfigurationsanleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) kannst du es aktivieren.
-
 ## Was die KI von dir lernt
 
 Wenn ein Chat beginnt, erhält die KI eine kurze Zusammenfassung: wer du bist, deine wichtigsten Regeln, bald fällige Versprechen und was sich seit ihrem letzten Besuch geändert hat. Sobald sie weiß, worum du gebeten hast, kann sie eine Zusammenfassung nur zu diesem Thema abrufen. Sie kann auch unter **Lernen** passende Regeln und Fakten nachschlagen und lesen, wie du in den einzelnen Kanälen schreibst. Wenn **Nachrichten** aktiviert ist, kann sie außerdem nachsehen, was du der Person kürzlich geschrieben hast, damit ein Entwurf an sie nach dir klingt.

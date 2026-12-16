@@ -53,8 +53,6 @@ After a press the card shows what happened, with **Undo** right there. Your own 
 
 In ChatGPT, a ready email shows in the card with **Send**. It sends only when you press it, with a few seconds to **Undo**. The AI itself can't send. In Claude, **Review and send** opens the draft in The Machine.
 
-This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
-
 ## What it learns from you
 
 When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel. With **Messages** on, it can also look at what you wrote to someone lately, so a draft to them sounds like you.

@@ -162,10 +162,12 @@ _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Wo
 _NODE = {'type': 'string', 'description': 'A person or organization id from search_graph'}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
 CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (ai_app.CHANNEL_KINDS)
-# Tools a connected AI gets only once their config flag is true (off by default, flags_on): until then tools/list,
+# Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
+# A flag in ON_BY_DEFAULT is on unless the config says false; every other one is off unless true.
 FLAGGED, FLAGGED_WORDS = {}, {}
+ON_BY_DEFAULT = frozenset({'ai_apps'})
 PROPOSABLE = 'time zone, work days and hours, when the morning and evening summaries come, language, and which notifications go where'
 TOOLS = {
     'get_started': ('read', "How far the owner's Machine is on its way to its first to-dos: mail and calendar connected, the AI "
@@ -1847,7 +1849,7 @@ def flags_on(config):
     config = config or {}
     services = {a.get('service') for a in config.get('accounts') or () if isinstance(a, dict)}
     return frozenset(name for name, flag in FLAGGED.items() if name in TOOLS and (
-        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else config.get(flag) is True))
+        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else config.get(flag, flag in ON_BY_DEFAULT) is True))
 
 
 def app_tool(resources, name):

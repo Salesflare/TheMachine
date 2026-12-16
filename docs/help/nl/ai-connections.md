@@ -54,8 +54,6 @@ Na een druk op de knop toont de kaart wat er is gebeurd, met **Ongedaan maken** 
 
 In ChatGPT staat een klaar e-mailconcept op de kaart met **Versturen**. Het wordt pas verstuurd als je erop drukt. Daarna heb je een paar seconden om het **Ongedaan maken**. De AI zelf kan niets versturen. In Claude opent **Nakijken en versturen** het concept in The Machine.
 
-Dit wordt getest: met `ai_apps` in de [configuratiehandleiding](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) schakel je het in.
-
 ## Wat de AI van je leert
 
 Wanneer een chat begint, krijgt de AI een korte briefing: wie je bent, je belangrijkste regels, beloftes waarvan de deadline nadert en wat er sinds het vorige bezoek is veranderd. Zodra de AI weet waar je naar vraagt, kan die een briefing over alleen dat onderwerp ophalen. De AI kan ook relevante regels en feiten opzoeken in **Leren** en lezen hoe je in elk kanaal schrijft. Als **Berichten** is ingeschakeld, kan de AI ook bekijken wat je onlangs naar iemand hebt geschreven, zodat een concept aan die persoon klinkt als jij.

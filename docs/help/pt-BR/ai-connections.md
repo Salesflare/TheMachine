@@ -54,8 +54,6 @@ Depois de pressionar um botão, o card mostra o que aconteceu, com **Desfazer** 
 
 No ChatGPT, um rascunho de e-mail pronto aparece no card com **Enviar**. Ele só é enviado quando você pressiona o botão, e você tem alguns segundos para **Desfazer**. A própria IA não pode enviar. No Claude, **Revisar e enviar** abre o rascunho na The Machine.
 
-Este recurso está em fase de testes: `ai_apps` no [guia de configuração](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) ativa o recurso.
-
 ## O que ela aprende com você
 
 Quando um chat começa, a IA recebe um briefing curto: quem você é, suas principais regras, promessas que vencem em breve e o que mudou desde a última visita. Depois de entender o que você pediu, ela pode receber um briefing só sobre esse assunto. Também pode buscar regras e fatos relevantes em **Aprendizado** e ler como você escreve em cada canal. Com **Mensagens** ativado, ela também pode consultar o que você escreveu para alguém recentemente, para que um rascunho para essa pessoa soe como você.

@@ -54,8 +54,6 @@ Après avoir appuyé sur un bouton, la carte indique ce qui s’est passé et af
 
 Dans ChatGPT, un brouillon d’e-mail prêt apparaît dans la carte avec **Envoyer**. Il n’est envoyé que si vous appuyez sur ce bouton, et vous avez quelques secondes pour **Annuler**. L’IA ne peut pas l’envoyer elle-même. Dans Claude, **Vérifier et envoyer** ouvre le brouillon dans The Machine.
 
-Cette fonctionnalité est en test : `ai_apps` dans le [guide de configuration](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) permet de l’activer.
-
 ## Ce qu’elle apprend de vous
 
 Quand une conversation commence, l’IA reçoit un bref résumé : qui vous êtes, vos règles principales, les promesses qui arrivent à échéance et les changements depuis sa dernière visite. Une fois qu’elle sait ce que vous avez demandé, elle peut obtenir un résumé limité à ce sujet. Elle peut aussi consulter les règles et les faits pertinents dans **Apprentissage** et lire votre façon d’écrire dans chaque canal. Si **Messages** est activé, elle peut aussi consulter ce que vous avez écrit récemment à quelqu’un, pour que le brouillon qui lui est destiné vous ressemble.

@@ -54,8 +54,6 @@ Dopo aver premuto un pulsante, la scheda mostra il risultato e **Annulla** è su
 
 In ChatGPT, un’email pronta appare nella scheda con **Invia**. Viene inviata solo quando premi tu il pulsante, e hai qualche secondo per premere **Annulla**. L’IA non può inviarla. In Claude, **Rivedi e invia** apre la bozza in The Machine.
 
-Questa funzionalità è in fase di test: `ai_apps` nella [guida alla configurazione](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) la attiva.
-
 ## Cosa impara da te
 
 Quando inizia una chat, l’IA riceve un breve riepilogo: chi sei, le tue regole principali, le promesse in scadenza e cosa è cambiato dalla sua ultima visita. Una volta capito cosa hai chiesto, può ricevere un riepilogo solo su quell’argomento. Può anche cercare regole e fatti pertinenti in **Apprendimento** e leggere come scrivi in ogni canale. Se **Messaggi** è attivo, può anche consultare ciò che hai scritto di recente a una persona, così la bozza che prepara per lei sembra scritta da te.
