@@ -4,8 +4,8 @@ area: connections
 summary: Melde dich mit ChatGPT an, damit deine Machine mit deinem ChatGPT-Abo läuft. Importiere außerdem deine ChatGPT-Skills.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## Wofür es gedacht ist
 
@@ -15,9 +15,9 @@ Melde dich mit ChatGPT an. Dann liest und entwirft deine Machine mit ChatGPT und
 
 Bei einer gehosteten Machine wählst du auf der Einrichtungsseite **Mit ChatGPT anmelden**. Du hast dich später abgemeldet? Wähle **ChatGPT erneut verbinden**.
 
-**Schritt 1.** Wähle **ChatGPT-Sicherheitseinstellungen öffnen**. Aktiviere ganz unten „Gerätecode-Anmeldung für Codex, Excel, PowerPoint und Word aktivieren“. Ist die Option bereits aktiviert, fahre mit Schritt 2 fort. Wird sie nicht angezeigt? Dann nutzt du ein Arbeitsabo. Weiter unten findest du mehr dazu.
+**Schritt 1.** Öffne die [ChatGPT-Sicherheitseinstellungen](https://chatgpt.com/settings/security). Aktiviere ganz unten „Gerätecode-Anmeldung für Codex, Excel, PowerPoint und Word aktivieren“. Ist die Option bereits aktiviert, fahre mit Schritt 2 fort. Wird sie nicht angezeigt? Dann nutzt du ein Arbeitsabo. Weiter unten findest du mehr dazu.
 
-**Schritt 2.** Wähle **Code kopieren** und dann **OpenAI öffnen**. Füge den Code dort ein oder gib ihn ein.
+**Schritt 2.** Wähle **Code kopieren und OpenAI öffnen** und füge den Code dort ein. Möchtest du ChatGPT lieber nicht nutzen? Wähle **Etwas anderes verwenden**.
 
 Wartest du nach etwa einer Minute immer noch? Überprüfe die Option noch einmal in den [ChatGPT-Sicherheitseinstellungen](https://chatgpt.com/settings/security). Ist der Code abgelaufen, wähle **Neuen Code erstellen**.
 

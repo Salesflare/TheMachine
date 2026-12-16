@@ -4,8 +4,8 @@ area: connections
 summary: Log in met ChatGPT om je Machine op je ChatGPT-abonnement te laten draaien en je ChatGPT-skills te importeren.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## Waarvoor het bedoeld is
 
@@ -15,9 +15,9 @@ Log in met ChatGPT. Je Machine leest en schrijft concepten met ChatGPT, op je ei
 
 Gebruik je een gehoste Machine? Druk dan op **Inloggen met ChatGPT** op je installatiepagina. Later uitgelogd? Druk op **ChatGPT opnieuw koppelen**.
 
-**Stap 1.** Druk op **ChatGPT-beveiligingsinstellingen openen**. Zet onderaan 'Inloggen met een apparaatcode inschakelen voor Codex, Excel, PowerPoint en Word' aan. Staat dit al aan? Ga dan naar stap 2. Zie je deze optie niet? Dan gebruik je een werkabonnement. Bekijk het gedeelte hieronder.
+**Stap 1.** Open [ChatGPT-beveiligingsinstellingen](https://chatgpt.com/settings/security). Zet onderaan 'Inloggen met een apparaatcode inschakelen voor Codex, Excel, PowerPoint en Word' aan. Staat dit al aan? Ga dan naar stap 2. Zie je deze optie niet? Dan gebruik je een werkabonnement. Bekijk het gedeelte hieronder.
 
-**Stap 2.** Druk op **Code kopiëren** en daarna op **OpenAI openen**. Plak of typ de code daar.
+**Stap 2.** Druk op **Kopieer code en open OpenAI** en plak de code daar. Liever geen ChatGPT? Druk op **Iets anders gebruiken**.
 
 Duurt het nog steeds langer dan ongeveer een minuut? Controleer de schakelaar opnieuw in [ChatGPT-beveiligingsinstellingen](https://chatgpt.com/settings/security). Is de code verlopen? Druk op **Nieuwe code**.
 

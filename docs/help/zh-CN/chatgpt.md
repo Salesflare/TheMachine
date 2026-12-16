@@ -4,8 +4,8 @@ area: connections
 summary: 使用ChatGPT登录，让你的Machine在你的ChatGPT套餐下运行，并导入ChatGPT技能。
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## 用途
 
@@ -15,9 +15,9 @@ translated: 2775efe4ff1e0ac1
 
 如果使用托管版Machine，请在设置页面点击**使用ChatGPT登录**。之后退出登录了？点击**重新连接ChatGPT**。
 
-**步骤1。**点击**打开ChatGPT安全设置**。在页面底部，开启“为Codex、Excel、PowerPoint和Word启用设备代码登录”。如果已经开启，请转到步骤2。找不到这个选项？你使用的是工作套餐，请参阅下文。
+**步骤1。**打开[ChatGPT安全设置](https://chatgpt.com/settings/security)。在页面底部，开启“为Codex、Excel、PowerPoint和Word启用设备代码登录”。如果已经开启，请转到步骤2。找不到这个选项？你使用的是工作套餐，请参阅下文。
 
-**步骤2。**点击**复制代码**，然后点击**打开OpenAI**。在打开的页面粘贴或输入代码。
+**步骤2。**点击**复制代码并打开 OpenAI**，然后在打开的页面粘贴代码。不想用ChatGPT？请点击**使用其他方式**。
 
 等了大约一分钟还没反应？请在[ChatGPT安全设置](https://chatgpt.com/settings/security)中再次检查开关。如果代码过期了，请点击**获取新代码**。
 

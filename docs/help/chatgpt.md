@@ -4,7 +4,7 @@ area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
 ---
 ## What it is for
 
@@ -14,9 +14,9 @@ Sign in with ChatGPT and your Machine reads and drafts with it, on your own Chat
 
 On a hosted Machine, press **Sign in with ChatGPT** on your setup page. Signed out later? Press **Reconnect ChatGPT**.
 
-**Step 1.** Press **Open ChatGPT security settings**. At the bottom, turn on "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". If it's already on, go to step 2. Don't see it? You're on a work plan: see below.
+**Step 1.** Open [ChatGPT security settings](https://chatgpt.com/settings/security). At the bottom, turn on "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". If it's already on, go to step 2. Don't see it? You're on a work plan: see below.
 
-**Step 2.** Press **Copy code**, then **Open OpenAI**. Paste or type the code there.
+**Step 2.** Press **Copy code and open OpenAI**, then paste the code there. Rather not use ChatGPT? Press **Use something else**.
 
 Still waiting after about a minute? Check the switch again in [ChatGPT security settings](https://chatgpt.com/settings/security). If the code runs out, press **New code**.
 
