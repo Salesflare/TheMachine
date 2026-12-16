@@ -28,12 +28,14 @@ import preparation_state
 from machine.app.follow_ups import OWNER_WHO, WINDOW_ROWS, activity_who
 from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG
+from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_read_asked, slack_read_drop, slack_read_now
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
-from machine.store import evidence_moments, judged_words
+from machine.store import decision_rows, evidence_moments, judged_words, sent_echo
+from machine.store.promises import sent_job_id
 from machine.store.decisions import HANDED_BACK, HoldSuperseded
 from machine.kinds import TO_PERSON
 
@@ -548,13 +550,17 @@ class HandledCheckApp:
         since = days_ago(DAYS)
         pages = []
         with self.store.connect() as db:
+            pages = self.handled_replies(db, since, wait)
+            linked = {card['id'] for card, _ in pages}
             # Open, not looking done already, not waiting on someone else (the review reads their answer)
             # seen: its newest decision now, so an owner's tap during the turn (Mark done, then Undo) stands (close_handled)
             rows = db.execute(f"SELECT id,title,event_ids,next_action,created_at,(SELECT COALESCE(MAX(rowid),0) FROM decisions d WHERE d.suggestion_id=suggestions.id) seen FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
                               "AND handled_hint IS NULL AND ifnull(json_extract(outcome,'$.state'),'') NOT IN ('waiting','already_done') "
                               'AND created_at>=? ORDER BY created_at DESC LIMIT 120', (since,)).fetchall()
             for row in rows:
-                if wait.spent(row['id']):
+                if len(pages) >= CHECKS_PER_TURN:
+                    break
+                if row['id'] in linked or wait.spent(row['id']):
                     continue
                 try:
                     actions = next_actions.actions(row['next_action']) if row['next_action'] else []
@@ -571,7 +577,9 @@ class HandledCheckApp:
                          # without a message to send: what came in its own conversation, or the owner's own word anywhere
                          and (reaches or x['where'] == 'same conversation' or x['who'] == OWNER_WHO)]
                 if found:
-                    pages.append((dict(row), found))
+                    found = self.without_linked_replies(db, row['id'], found)
+                    if found:
+                        pages.append((dict(row), found))
                 if len(pages) >= CHECKS_PER_TURN:
                     break
         if not pages:
@@ -586,6 +594,43 @@ class HandledCheckApp:
         self._handled_thread.start()
         return 0
 
+    def handled_replies(self, db, since, wait):
+        """Linked sends use the same judgment even if a source stores its conversation as a single event."""
+        pages, seen = [], set()
+        for job in db.execute(f"""SELECT j.*,s.id todo,s.title,s.next_action,s.done_when,
+                               (SELECT max(rowid) FROM decisions WHERE suggestion_id=s.id) seen
+                               FROM decisions d JOIN action_jobs j ON j.id=substr(d.id,12)
+                               JOIN suggestions s ON s.id=d.suggestion_id
+                               WHERE d.id>='reply-sent:' AND d.id<'reply-sent;' AND d.created_at>=? AND j.status='sent'
+                               AND s.status IN {todo_states.sql(todo_states.OPEN)} AND s.handled_hint IS NULL
+                               AND NOT EXISTS(SELECT 1 FROM decisions WHERE suggestion_id=s.id AND rowid>d.rowid
+                                              AND choice IN ('complete','reject','undo','reopen','not_done'))
+                               AND NOT EXISTS(SELECT 1 FROM decisions WHERE id IN ('reply-checked:'||j.id,'handled:reply:'||j.id))
+                               ORDER BY d.created_at DESC LIMIT 24""", (since,)):
+            sid, action = job['todo'], json.loads(job['payload'])
+            if sid in seen or wait.spent(sid):
+                continue
+            eid = sent_echo.reply_copy(db, job, self.config['accounts'], self.store.owner_user_ids, action['reply_event'])
+            if not eid:
+                continue
+            seen.add(sid)
+            pages.append(({'id': sid, 'title': job['title'], 'next_action': job['next_action'], 'seen': job['seen'],
+                           'done_when': job['done_when'], 'reply_job': job['id']},
+                          [{'id': eid, 'at': job['updated_at'], 'who': OWNER_WHO, 'channel': action['kind'], 'where': 'same conversation'}]))
+            if len(pages) >= CHECKS_PER_TURN:
+                break
+        return pages
+
+    @staticmethod
+    def without_linked_replies(db, sid, found):
+        own = [x['id'] for x in found if x['who'] == OWNER_WHO]
+        if not own:
+            return found
+        linked = {e['id'] for e in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(own),))
+                  if (job := sent_job_id(e)) and db.execute('SELECT 1 FROM decisions WHERE id IN (?,?) AND suggestion_id=?',
+                                                           ('reply-sent:' + job, 'reply-wait:' + job, sid)).fetchone()}
+        return [x for x in found if x['id'] not in linked]
+
     def handled_check_text(self, db, pages):
         """The turn's page: each to-do, its step and what came after, message text as data."""
         out = []
@@ -595,6 +640,8 @@ class HandledCheckApp:
                               if a.get('kind') in REACHES) if card['next_action'] else ''
             lines = [f"To-do {card['id']}: <<<{' '.join(str(card['title'] or '').split())[:200]}>>>",
                      f'Waiting for the owner: {steps or "what the to-do says (no message drafted)"}', 'Since then:']
+            if card.get('done_when'):
+                lines.insert(1, 'Done when: ' + prompt_data(card['done_when'], 200))
             said = judged_words.judged(db, [x['id'] for x in found])
             for x in found:
                 lines.append(f"- event {x['id']}: {x['channel']}, {x['at'][:16].replace('T', ' ')} UTC, from {x['who']}"
@@ -637,8 +684,13 @@ class HandledCheckApp:
                 left_out.add(card['id'])
                 continue
             done = self.handled_answer(card, found, answers)
-            if done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen')):
+            job = card.get('reply_job')
+            if done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen'), reply_job=job):
                 closed += 1
+            elif job:
+                with self.store.connect() as db:
+                    decision_rows.write(db, 'reply-checked:' + job, card['id'], 'update', '', 'assistant', now(),
+                                        who=decision_rows.BY_MODEL, ignore=True)
         LOG.info('handled check todos=%s closed=%s', len(pages), closed)
         return closed
 

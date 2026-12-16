@@ -23,6 +23,7 @@ import re
 
 import graph
 from timeutil import now
+from machine import todo_states
 from machine.kinds import KINDS, RECEIPT_SENDS, SENDS, SENT_IDS
 from machine.sources import browser_history
 
@@ -318,6 +319,9 @@ def intercom_synced(db, action, job_id, row, account, at):
     from machine.store.message_view import intercom_turns
     m = row['metadata']
     last = m.get('team_reply') or {}
+    if last.get('id'):
+        return bool(db.execute("SELECT 1 FROM action_jobs WHERE id=? AND status='sent' AND message_id=?",
+                               (job_id, f"intercom:{action['conversation_id']}:{last['id']}")).fetchone())
     admin = str(action.get('admin_id') or (account or {}).get('reply_admin_id') or (account or {}).get('admin_id') or '')
     if not admin or str(last.get('admin_id')) != admin or not (stamp := last.get('at')):
         return False
@@ -351,6 +355,15 @@ def _reply_copy(db, job, account, anchor, owner_slack_ids):
     return copy['id'] if copy else None
 
 
+def reply_copy(db, job, accounts, owner_slack_ids, event):
+    action = json.loads(job['payload'])
+    account = next((a for a in accounts if a['id'] == action.get('account_id')), None)
+    anchor = db.execute('SELECT events.* FROM events JOIN suggestions s ON s.id=? WHERE events.id=? AND events.deleted=0 '
+                        'AND events.id IN (SELECT value FROM json_each(s.event_ids)) AND ' + browser_history.SHOWN.format(e='events'),
+                        (job['suggestion_id'], int(event))).fetchone()
+    return _reply_copy(db, dict(job), account, anchor, owner_slack_ids)
+
+
 def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
     from machine.store import send_later
@@ -366,13 +379,19 @@ def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
                   **({'send_ref': _digest(key)} if key else {})}
         if job['whatsapp_ack'] or (send in RECEIPT_SENDS and send != 'whatsapp'):
             result['delivery'] = 'sent'
-        if event is not None:
-            account = next((a for a in accounts if a['id'] == action.get('account_id')), None)
-            anchor = db.execute('SELECT events.* FROM events JOIN suggestions s ON s.id=? WHERE events.id=? AND events.deleted=0 '
-                                'AND events.id IN (SELECT value FROM json_each(s.event_ids)) AND ' + browser_history.SHOWN.format(e='events'),
-                                (suggestion_id, int(event))).fetchone()
-            if eid := _reply_copy(db, dict(job), account, anchor, owner_slack_ids):
-                result['event_id'] = eid
+        if event is not None and (eid := reply_copy(db, job, accounts, owner_slack_ids, event)):
+            result['event_id'] = eid
+        if sid := action.get('reply_todo'):
+            decision = db.execute('SELECT status,closed_decision_id,outcome FROM suggestions WHERE id=?', (sid,)).fetchone()
+            kept = db.execute('SELECT 1 FROM decisions WHERE id=?', ('reply-wait:' + job['id'],)).fetchone()
+            if decision and decision['closed_decision_id'] == 'handled:reply:' + job['id'] and decision['status'] == todo_states.COMPLETED:
+                result.update(todo_id=sid, todo_state='done')
+            elif decision and decision['status'] in todo_states.OPEN:
+                waiting = kept and decision['status'] == todo_states.PREPARED and json.loads(decision['outcome'] or '{}').get('state') == 'waiting'
+                pending = (not waiting and _time(now()) - _time(job['updated_at']) < dt.timedelta(seconds=12)
+                           and db.execute('SELECT 1 FROM decisions WHERE id=? AND NOT EXISTS(SELECT 1 FROM decisions WHERE id IN (?,?))',
+                                          ('reply-sent:' + job['id'], 'reply-checked:' + job['id'], 'handled:reply:' + job['id'])).fetchone())
+                result.update(todo_id=sid, todo_state='waiting' if waiting else 'checking' if pending else 'open')
         return result
     if send_later.owner_cancelled(db, job):
         return {'state': 'cancelled'}

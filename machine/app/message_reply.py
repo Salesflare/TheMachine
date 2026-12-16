@@ -1,5 +1,5 @@
-"""Reply on a message opened outside its to-do (the message viewer from a timeline, a Graph page or Search, an Inbox
-row): a reply window right there, in the send dialog every draft uses (dashboard/events-reply-window.js). A mixin of
+"""Reply in a conversation opened from a to-do, the Inbox, a timeline, a Graph page, or Search: a reply window
+right there, in the send dialog every draft uses (dashboard/events-reply-window.js). A mixin of
 assistant.App (APP_MIXINS).
 
 message_reply says where the reply goes (machine/reply_target.py: its kind of send, who, the subject and From of an
@@ -9,7 +9,7 @@ shows: the draft is checked as every draft is (CardActionsApp.draft_checked: thr
 quote), then kept on a record of its own, as New email keeps its email (Store.owner_card, accepted so no review or run
 reads it, with the message as its evidence) and returned for the dashboard to send that exact revision with
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
-sent here, and no to-do waits: the record is done once the send went through.
+sent here. The record is done once the send went through; a linked to-do counts the send separately.
 
 Files the window uploaded (chat_files.py, under its own draft key) go with a reply whose send path carries them
 (machine/kinds.py SENDS files: a WhatsApp reply one, the words its caption; an email up to five); the draft keeps them as
@@ -26,6 +26,7 @@ import shutil
 
 import chat_files
 import chat_groups
+import follow_ups
 import help_chat
 import i18n
 import mail_attachments
@@ -35,7 +36,7 @@ import own_addresses
 import signatures
 import slack_send
 import timeutil
-from machine import model_reply, owner_name, reply_target
+from machine import model_reply, owner_name, reply_target, todo_states
 from machine.app import inbox
 from machine.app.conversation import readable as conversation_readable
 from machine.kinds import SENDS
@@ -43,7 +44,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
-from machine.store import message_view, send_later, sent_echo
+from machine.store import inbox_threads, message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
@@ -482,7 +483,7 @@ class MessageReplyApp:
             account = found['account_id']
             action = next_actions.slack_channel_draft({**found, 'to_name': name}, str(args.get('body') or '').strip())
             title = i18n.t('Reply in a thread in {}', name) if found.get('thread_ts') else i18n.t('Post in {}', name)
-            return self.keep_reply(event_id, account, title, action)
+            return self.keep_reply(event_id, account, title, action, args if found.get('thread_ts') else None)
         event_id, view, found = self.message_reply_target(args)
         forward = args.get('forward') is True
         if forward and found['kind'] != 'email':
@@ -529,9 +530,26 @@ class MessageReplyApp:
         who = ' '.join((email.utils.parseaddr(raw)[0] or raw).split())[:80]
         title = i18n.t('Forward this email') if forward else (i18n.t('Follow up with {}', who) if mine else i18n.t('Reply to {}', who)) if who else (
             i18n.t('Follow up on this message') if mine else i18n.t('Reply to this message'))
-        return self.keep_reply(event_id, view['account_id'], title, action)
+        # Editing To/Cc must not turn a message to somebody else into a nudge or an answer.
+        addressed = {a.lower() for a in found.get('to', ())} & {a.lower() for k in ('to', 'cc') for a in action.get(k, ())}
+        return self.keep_reply(event_id, view['account_id'], title, action, args if not forward and (found['kind'] != 'email' or addressed) else None)
 
-    def keep_reply(self, event_id, account, title, action):
+    def keep_reply(self, event_id, account, title, action, args):
+        action = {**action, 'reply_event': event_id}
+        if args is not None:
+            with self.store.connect() as db:
+                requested = args.get('reply_todo')
+                if requested is None:
+                    linked = follow_ups.waiting_todo(db, event_id, unique=True)
+                elif isinstance(requested, str) and 0 < len(requested) <= 64:
+                    anchor = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+                    linked = requested if anchor and inbox_threads.linked(db, anchor, todo_states.OPEN, requested,
+                                                                           slack_thread=action.get('thread_ts')) else None
+                else:
+                    linked = None
+            if linked:
+                action['reply_todo'] = linked
+        action = next_actions.revise(action)  # bind the saved link to this revision along with the message and files
         card = self.store.owner_card(title, account, work=self.is_work([account]), attach=[event_id], accepted=True)
         self.store.prepare(card['id'], i18n.t('A reply you wrote.'), next_action=action, outcome={'state': 'needs_you', 'needs': 'send the reply'})
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}

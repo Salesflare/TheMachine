@@ -102,7 +102,7 @@ def until_for(row, current=None):
 def wait_for_result(db, row, who, stamp, decision_id=None, source='assistant'):
     """The owner's part went out but the result isn't there yet: the to-do waits on `who` (or on the result itself) under
     Waiting on others, nothing drafted left on it, and comes back to chase them at until. Its chat says what it waits for."""
-    waiting_on = ' '.join(str(who or '').split())[:200] or row['done_when'][:200]
+    waiting_on = ' '.join(str(who or '').split())[:200] or (row['done_when'] or '')[:200]
     until = until_for(row)
     db.execute("UPDATE suggestions SET outcome=?,result_check=NULL,next_action=NULL,early=0,snoozed_until=NULL,resume_status=NULL,"
                'undo_until=NULL,deliver_after=NULL,feedback_until=NULL WHERE id=?',
@@ -220,4 +220,3 @@ def handoff_reply(db, row, watch, answer, stamp):
                (encoded({**watch, 'delegated': False, 'answered': answer['title'][:150]}), row['id']))
     decision_rows.write(db, 'answered:' + row['id'], row['id'], 'update', f"{watch['name']} replied: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp, who=decision_rows.BY_RULE, ignore=True)
     return wait_for_result(db, row, watch.get('name'), stamp)
-

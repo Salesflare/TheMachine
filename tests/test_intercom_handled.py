@@ -55,7 +55,7 @@ class Facts(unittest.TestCase):
     def test_only_people_on_the_team_count(self):
         f = self.facts(conversation(part('comment', T, admin()), part('note', T + 5, admin('52')), part('comment', T + 9, BOT),
                                     part('comment', T + 10, admin('53'), from_ai_agent=True)))
-        self.assertEqual(f['team_reply'], {'at': T, 'admin_id': '51', 'name': 'Sam Lee'})
+        self.assertEqual(f['team_reply'], {'at': T, 'admin_id': '51', 'name': 'Sam Lee', 'id': f'comment{T}'})
         self.assertEqual((f['team_closed'], f['customer_at']), (None, 100))
         f = self.facts(conversation(part('comment', T, admin()), part('comment', T + 5, CUSTOMER), part('close', T + 9, BOT, body=None), state='closed'))
         self.assertEqual((f['team_closed'], f['customer_at']), (None, T + 5))  # a bot closing it: not the team

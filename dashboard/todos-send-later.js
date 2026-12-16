@@ -17,4 +17,4 @@ async function laterAct(choice,id){const s=state.suggestions.find(x=>x.id===id),
   catch(e){errCaught(e);toast(e.message,true);refresh().catch(()=>{})}};
  if(choice==='send-time')return laterPick(w.send_at,later=>post(()=>fleetPost('send_later_move',{suggestion_id:id,later}),()=>toast(t('Sends {}.',chatUntil(later)))));
  if(choice==='send-cancel')return post(()=>fleetPost('send_later_cancel',{suggestion_id:id}),()=>toastOpen(t('Canceled. The draft waits in the to-do.'),id));
- await post(()=>fleetPost('send_later_now',{suggestion_id:id}),()=>{toast(t(w.n>1?'Sending your {} approved drafts…':'Sending your approved draft…',w.n));const a=taskActions(s).find(x=>w.revisions.includes(x.revision));if(a)sentWatch.set(id,{revision:a.revision,kind:a.kind,at:Date.now()})})}
+ await post(()=>fleetPost('send_later_now',{suggestion_id:id}),()=>{toast(t(w.n>1?'Sending your {} approved drafts…':'Sending your approved draft…',w.n));const a=taskActions(s).find(x=>w.revisions.includes(x.revision));if(a)sentWatch.set(id,{revision:a.revision,kind:a.kind,reply:!!a.reply_event,at:Date.now()})})}
