@@ -216,6 +216,7 @@ LAZY_WITH = {
     'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
     'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
+    'sendlater': ('compose',),  # the send dialog keeps the batch it approves
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'clearrun': ('clearlive', 'keys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive and keys are in

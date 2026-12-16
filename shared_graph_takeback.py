@@ -112,9 +112,7 @@ class TakeBack:
                 if not header:
                     return
                 state.update(last=header['seq'], threads=listed)
-                with self.connect() as db:
-                    sg.went_records(db, fleet, left)
-                self.set_meta('graph_out:' + fleet, state)
+                self._store_went(fleet, left, state)
                 sg.LOG.info('shared graph taken back while off fleet=%s records=%s removed=%s', fleet, len(changed), len(removed))
         for chain, st in kept.items():  # what was shared by name: the same, for those it went to
             if not st.get('to') or not st.get('last'):

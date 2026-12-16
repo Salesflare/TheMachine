@@ -1198,6 +1198,9 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
             db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
+        if not locked:
+            graph_publish.stage_events(db, event_rows)
+            event_rows = None  # already staged on this connection, still inside the read snapshot
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
         if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write refused by this try's guard: the next try locks

@@ -187,21 +187,23 @@ $('#send-subject').oninput=e=>{const x=e.target,v=x.value.replace(/[ \t]*[\r\n]+
 addEventListener('resize',()=>{if($('#send-dialog').open)subjectFit()});
 $('#send-confirm').onclick=()=>sendGo();$('#send-later').onclick=()=>lazyRun('sendlater',()=>laterPick(null,sendGo));
 const sendDone=(later,text)=>{$('#send-dialog').close();toast(later?t('Sends {}.',chatUntil(later)):text);return refresh()};
-async function sendGo(later){const b=$('#send-confirm');b.disabled=true;try{
+async function sendGo(later){const d=$('#send-dialog'),b=$('#send-confirm');let s=sendDraft;
+if(b.disabled||b.ariaBusy)return;
+b.disabled=true;const label=b.textContent,go=d.querySelector('.reply-go'),busy=!later&&SENDS.includes(s.kind)&&label!==t('Next')&&t('Sending…');
+if(busy){b.textContent=busy;b.ariaBusy='true';if(go){go.ariaDisabled='true';go.ariaLabel=busy}}
+try{
 // A new email (todos-compose.js) or a reply (events-reply-window.js), there while it's open
 if(sendDraft?.compose){await (sendDraft.go||composeSend)(b,later);return}
 if(!$('#send-editor').hidden){const mail=sendDraft.kind==='email',typed=$('#send-body').value,body=mail?mailOut(draftText(sendDraft)):typed===plainDraft(draftText(sendDraft))?draftText(sendDraft):unplainDraft(typed,draftText(sendDraft)),subject=[...TEXT_SENDS,'finish'].includes(sendDraft.kind)?undefined:$('#send-subject').value;
-if(body==null){b.disabled=false;return}
-if(body!==draftText(sendDraft)||subject!==sendDraft.subject){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});sendRevision=r.revision;
+if(body==null)return;
+if(body!==draftText(sendDraft)||subject!==undefined&&subject!==(sendDraft.subject||'')){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});if(!d.open||sendDraft!==s)return;sendRevision=r.revision;
  // The saved text is what goes out. When saving changed it (a blank line before the name), it shows first and Send waits.
- if(r.body!=null){sendDraft={...sendDraft,revision:r.revision,...(subject===undefined?{}:{subject}),...(sendDraft.kind==='finish'?{[sendDraft.message?'message':'preview']:r.body}:{body:r.body})};self.keptGone?.();
-  if(r.body.trim()!==body.trim()){if(mail)mailLoad(r.body);else $('#send-body').value=plainDraft(r.body);$('#send-error').textContent=t('Saved with a small change. Check the message, then send.');b.disabled=false;return}}}}
+ if(r.body!=null){sendDraft=s={...s,revision:r.revision,...(subject===undefined?{}:{subject}),[s.kind==='finish'?(s.message?'message':'preview'):'body']:r.body};self.keptGone?.();
+  if(r.body.trim()!==body.trim()){if(mail)mailLoad(r.body);else $('#send-body').value=plainDraft(r.body);$('#send-error').textContent=t('Saved with a small change. Check the message, then send.');return}}}}
 const extra={later,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(sendDraft.kind==='email'&&sendDraft.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
 // Several: Next keeps this one, the last Send sends each in order
-if(sendBatch){const sb=sendBatch,n=sb.list.length;sb.done[sb.at]={...sb.done[sb.at],revision:sendRevision,kind:sendDraft.kind,extra};
- if(sb.at<n-1){sb.at++;openSend(sb.id,sb.list[sb.at],1);if(sendRevision!==sb.list[sb.at]){sendBatch=null;$('#send-dialog').close()}return}
- let went=0;for(const x of sb.done){try{await sendConfirmed(sb.id,x.revision,x.kind,{...x.extra,later})}catch(e){if(went)e.message=t('Sent {} of {}. {}',went,n,e.message);throw e}went++}
- sendBatch=null;return await sendDone(later,t('Sending your {} approved drafts…',n))}
+if(sendBatch){await lazyPart('sendlater');if(sendDraft===s)await sendBatchGo(extra);return}
 await sendConfirmed(sendTask,sendRevision,sendDraft.kind,extra);
 await sendDone(later,sendDraft.kind==='merge'?'Testing and merging the fix…':sendDraft.kind==='finish'?'On it. I’ll report back.':sendDraft.kind==='calendar'?'Changing the calendar…':sendDraft.kind==='doc_write'?docBusy(sendDraft):sendDraft.kind==='linear'?'Changing it in Linear…':'Sending your approved draft…');
-}catch(e){errCaught(e);$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message;b.disabled=false}}
+}catch(e){errCaught(e);if(sendDraft===s)$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message}
+finally{if(busy){b.ariaBusy=null;if(b.textContent===busy)b.textContent=label;if(go){go.ariaDisabled=null;go.ariaLabel=t('Send')}}if(sendDraft===s)b.disabled=false}}

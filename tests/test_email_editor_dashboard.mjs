@@ -16,14 +16,14 @@ const now=new Date().toISOString(),posts=[];
 const BODY='Hi Noor,\n\nThe plan:\n- **Monday**: kickoff\n- the [brief](https://example.com/brief)\n\nAlex';
 const card=()=>({id:'r1',title:'Send Noor the plan',body:'Draft ready.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[2],
  next_actions:[{kind:'email',revision:'v1',label:'Send to Noor',to:['noor@example.com'],to_name:'Noor',from:'alex@example.com',subject:'Plan',body:BODY}]});
-let cards=[card()],tidy=null;
+let cards=[card()],tidy=null,saveGate=null;
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);posts.push({action:b.action,...b.args});
-  if(b.action==='revise_draft'){const saved=tidy?tidy(b.args.body):b.args.body;res.end(JSON.stringify({status:'revised',revision:'v'+(posts.length+1),body:saved,subject:b.args.subject}));return}}
+  if(b.action==='revise_draft'){await saveGate;const saved=tidy?tidy(b.args.body):b.args.body;res.end(JSON.stringify({status:'revised',revision:'v'+(posts.length+1),body:saved,subject:b.args.subject}));return}}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
@@ -71,7 +71,14 @@ try{
  assert.ok(await page.locator('#send-rich-link').isHidden());assert.equal(await rich.locator('a[href="https://example.com/docs"]').count(),1);
  const expected='Hi Noor,\n\nThe plan:\n- **Monday**: kickoff\n- the [brief](https://example.com/brief)\n\nAlex\n**Note**: read it _today_\n1. first\n2. second\nPlain \\* star, a\\_b and \\[brackets\\] stay text. https://example.com/docs';
  assert.equal(await body(),expected);
- await page.locator('#send-confirm').click();await page.locator('#send-dialog').waitFor({state:'hidden'});
+ const send=page.locator('#send-confirm');let release;
+ saveGate=new Promise(resolve=>{release=resolve});
+ try{
+  await send.click();await page.locator('#send-confirm[aria-busy=true]').waitFor();
+  assert.equal(await send.innerText(),'Sending…');assert.ok(await send.isDisabled());
+  await page.evaluate(()=>sendGo());assert.equal(sent().length,1,'a second send cannot pass the pending save');
+ }finally{release();saveGate=null}
+ await page.locator('#send-dialog').waitFor({state:'hidden'});
  assert.equal(revised().at(-1).body,expected);
  {const i=posts.findLastIndex(p=>p.action==='revise_draft'),j=posts.findLastIndex(p=>p.action==='confirm_action');assert.equal(j,i+1,'saved, then sent');assert.equal(posts[j].revision,'v'+(i+2))}
  // What the editor showed is what the send draws: the saved text, drawn as the mail, reads the same as the page did

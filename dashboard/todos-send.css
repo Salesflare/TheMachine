@@ -72,6 +72,9 @@
 .other-draft>button.link{display:block;margin:0;padding:2px 0;border:0;background:none;box-shadow:none;min-height:0;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}.other-draft>button.link:hover{color:var(--text)}
 .card .dismiss-editor textarea{min-height:40px;resize:vertical}
 .card .dismiss-editor button.primary[aria-busy=true]{opacity:1;cursor:progress}
+#send-dialog .reply-go[aria-disabled=true]:not(#_){width:auto;padding-inline:10px;cursor:progress}
+.reply-go[aria-disabled=true]>*{display:none}
+.reply-go[aria-disabled=true]::after{content:attr(aria-label)}
 @media(min-width:561px){
   .card,.card.card{padding:22px 24px 20px}
   .card h3{font-size:1.28rem;margin-bottom:8px}

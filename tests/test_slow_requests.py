@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
+from machine import timing
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -32,6 +33,22 @@ class SlowRequests(unittest.TestCase):
             db.execute('SELECT 1').fetchone()
             time.sleep(0.15)
         return {'ok': True}
+
+    def test_slow_write_logs_the_holder_once_and_reads_stay_quiet(self):
+        with self.app.store.connect() as db:
+            db.execute('CREATE TABLE slow_write(body TEXT)')
+
+        def holding():
+            with self.app.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                db.execute('INSERT INTO slow_write(body) VALUES(?)', ('non-loggable content',))
+
+        with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
+            clock.monotonic.side_effect = [10, 12.5]
+            with self.app.store.connect() as db:
+                db.execute('SELECT 1').fetchone()
+            holding()
+        warning.assert_called_once_with('slow database write holder=%s held=%.3fs', 'holding', 2.5)
 
     def post(self, port, action, args):
         conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
