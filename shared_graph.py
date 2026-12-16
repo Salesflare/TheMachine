@@ -58,7 +58,7 @@ import shared_graph_since as incremental
 import shared_graph_boards
 import shared_graph_takeback
 from shared_graph_received import (
-    _clean_mail, _clean_record, _clean_text, _mime, caught_up, listed_files, mail_version, receive_graph, receive_state,
+    _clean_mail, _clean_record, _clean_text, _mime, listed_files, mail_version, receive_graph, receive_state,
 )
 from machine.owner_error import OwnerError
 import timeutil
@@ -185,6 +185,32 @@ def ensure(db):
         db.execute("INSERT OR REPLACE INTO share_meta(key,value) VALUES('sorter','2')")
     if own and db.in_transaction:  # (fleet_meta, on another connection) in the same read waited out the database's timeout
         db.commit()
+
+
+def pending_keep(db, item, text):
+    """A blob that can't be opened yet waits here for its key or its Fleet."""
+    db.execute('INSERT OR IGNORE INTO team_pending(id,item,at) VALUES(?,?,?)',
+               (str((item.get('header') or {}).get('id')) + ':' + str(item.get('by')), text, now()))
+
+
+def pending_done(db, pid):
+    db.execute('DELETE FROM team_pending WHERE id=?', (pid,))
+
+
+def store_taken_out(db, fleet, at):
+    db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', ('graph_taken_out:' + fleet, json.dumps(str(at))))
+
+
+def caught_up(db, fleet, sender, seq):
+    """How far back this Machine's want got a teammate's threads: they go on below that."""
+    key = 'graph_want:' + fleet
+    row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
+    want = json.loads(row[0]) if row else None
+    if want and not want.get('closed'):
+        got = want.setdefault('got', {})
+        if sender not in got or seq < int(got[sender]):
+            got[sender] = seq
+            db.execute('UPDATE fleet_meta SET value=? WHERE key=?', (json.dumps(want), key))
 
 
 def _ensure(db):

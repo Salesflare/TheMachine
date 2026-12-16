@@ -196,8 +196,7 @@ class TakeBack:
             if had:
                 self.log(db, 'in', fleet, None, str(group.get('name') or 'Your team')[:80], 'graph', 'What the team shared',
                          'removed from this Machine: an admin took it out of the team Graph')
-            db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)',
-                       ('graph_taken_out:' + fleet, json.dumps(str(at))))
+            sg.store_taken_out(db, fleet, at)  # with the delete, in one write
         sg.LOG.info('shared graph taken out fleet=%s removed=%s', fleet, had)
         return True
 

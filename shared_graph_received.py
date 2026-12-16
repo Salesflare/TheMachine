@@ -28,7 +28,7 @@ def receive_graph(receiver):
 
 
 def _fetch(receiver):
-    from shared_graph import ApplyDeferred, Had, HEX, Later, PENDING_DAYS, ensure, now
+    from shared_graph import ApplyDeferred, Had, HEX, Later, PENDING_DAYS, ensure, now, pending_done, pending_keep
     with receiver.connect() as db:
         ensure(db)
         waiting = db.execute('SELECT id,item,at FROM team_pending ORDER BY rowid').fetchall()
@@ -44,7 +44,7 @@ def _fetch(receiver):
         except (nc.SealError, ValueError, KeyError, TypeError):
             pass
         with receiver.connect() as db:
-            db.execute('DELETE FROM team_pending WHERE id=?', (row['id'],))
+            pending_done(db, row['id'])
     cursor = int(receiver.meta('graph_cursor', 0) or 0)
     for _ in range(20):
         found = receiver.relay.call('GET', f'/graph?after={cursor}&limit=50', timeout=60)
@@ -58,8 +58,7 @@ def _fetch(receiver):
             except Later:
                 pending = json.dumps(item)
                 with receiver.connect() as db:
-                    db.execute('INSERT OR IGNORE INTO team_pending(id,item,at) VALUES(?,?,?)',
-                               (str((item.get('header') or {}).get('id')) + ':' + str(item.get('by')), pending, now()))
+                    pending_keep(db, item, pending)
             except (nc.SealError, ValueError, KeyError, TypeError) as error:  # a catch-up from two teammates: one is enough
                 relayed = item.get('by') not in (None, (item.get('header') or {}).get('from'))
                 LOG.log(logging.DEBUG if isinstance(error, Had) else logging.INFO if relayed else logging.WARNING, 'shared graph blob dropped member=%s by=%s reason=%s',
@@ -76,18 +75,6 @@ def _fetch(receiver):
         if not found.get('more'):
             break
     receiver.set_meta('graph_fetched_at', now())
-
-
-def caught_up(db, fleet, sender, seq):
-    """How far back this Machine's want got a teammate's threads: they go on below that."""
-    key = 'graph_want:' + fleet
-    row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
-    want = json.loads(row[0]) if row else None
-    if want and not want.get('closed'):
-        got = want.setdefault('got', {})
-        if sender not in got or seq < int(got[sender]):
-            got[sender] = seq
-            db.execute('UPDATE fleet_meta SET value=? WHERE key=?', (json.dumps(want), key))
 
 
 def receive_state(db, fleet, peers):
