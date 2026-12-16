@@ -61,12 +61,22 @@ try{
   await page.addInitScript(()=>addEventListener('pointerdown',()=>{if(!self.slideSoon)return;self.slideSoon=false;for(const a of slideTest){a.effect.updateTiming({delay:230});a.currentTime=200}},true));
   page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(1)).waitFor();
+  // Every copy of a leaving to-do, with whether it carries the tick
+  await page.evaluate(()=>{self.ghosts=[];new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.classList?.contains('leave-ghost'))ghosts.push([n.querySelector('h3,h2,.card-title')?.textContent.trim(),!!n.querySelector('.leave-tick')])}).observe(document.querySelector('#suggestions').parentNode,{childList:true})});
+  // A send on its way doesn't make For you's other to-dos look done when the section folds
+  await page.evaluate(i=>{sentWatch.set(i,{revision:'ba21dc43fe65',kind:'email',at:Date.now()})},id(6));
+  const fold=page.locator('#suggestions .section-head[data-fold="foryou"]');
+  await fold.click();await page.locator('#task-'+id(1)).waitFor({state:'detached'});
+  assert.deepEqual(await page.evaluate(()=>ghosts),[]);
+  await fold.click();await page.locator('#task-'+id(1)).waitFor();await page.evaluate(i=>sentWatch.delete(i),id(6));
   // Send: while it goes, the usual line; once it went, where it is now. A reply that does the work says nothing of staying open
   await page.locator(`#task-${id(1)} [data-smart="aa11bb22cc33"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#send-fine').textContent(),'Leaves your inbox for 3 days after sending, or until a reply.');
   await page.locator('#send-confirm').click();
   await page.waitForFunction(()=>/Moved to/.test(document.querySelector('#toast.show')?.textContent||''),null,{timeout:15000});
   assert.equal(await toastText(page),'Sent. Moved to Done. Open');
+  // Only the to-do that went fades with a tick
+  assert.deepEqual(await page.evaluate(()=>ghosts),[['Send Northfield the editable agreements',true]]);
   // Open: Done opens on it, and it leads Done though it came in two days ago
   await page.locator('#toast [data-toast-open]').click();
   await page.waitForFunction(i=>document.querySelector('#finished-list')?.open&&document.querySelector('#finished-list #task-'+i),id(1));
