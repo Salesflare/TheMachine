@@ -76,11 +76,15 @@ const BROKER_LINK={gmail:'#google',calendar:'#google',outlook:'#microsoft',outlo
 // draw the grid again over the source connectOpen just picked
 let connectAddSeq=0,connectAddLast=Promise.resolve();
 // A setup under way (connect_running) resumes at its step, on any device
-let connectResumed=false,connectPicking=false,connectCut=0,connectStopping=false,connectResuming=null;
+let connectResumed=false,connectPicking=0,connectCut=0,connectStopping=false,connectResuming=null;
 // One ask at a time; an answer that comes after Cancel or Back (connectCut), or while a Cancel is on its way, never brings that setup back
-const connectResume=()=>connectResuming||=connectResumeNow().finally(()=>{connectResuming=null});
-async function connectResumeNow(){if(connectPicking||connectStopping)return false;const cut=connectCut;try{const r=await connectPost('connect_running');if(!r?.session||connectRun||connectStopping||cut!==connectCut)return false;
- connectRun=r;connectSignin=null;connectForm=null;connectGbrain=null;$('#connect-add').dataset.sig='';connectPoll();return true}catch{return false}}
+const connectBusy=()=>connectPicking||connectStopping||connectRun||connectSignin||connectForm||connectGbrain;
+const connectResume=async()=>connectBusy()?false:connectResuming||=connectResumeNow().finally(()=>{connectResuming=null});
+async function connectResumeNow(){const cut=connectCut;try{const r=await connectPost('connect_running');if(!r?.session||connectBusy()||cut!==connectCut)return false;
+ connectRun=r;$('#connect-add').dataset.sig='';connectPoll();return true}catch{return false}}
+async function connectPick(){connectPicking++;connectCut++;if(connectRun?.signin)$('#signin-dialog')?.close();
+ connectRun=connectSignin=connectForm=connectGbrain=null;clearTimeout(connectTimer);clearTimeout(signinTimer);
+ try{showTab('health','add');await connectAddNow(true);await connectAddSettled()}finally{connectPicking--}}
 async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&&Date.now()-connectListAt<60000)return;connectListAt=Date.now();
  // before the wait: a later call (a forced one from a sign-in's way back) wins over this one
  const n=++connectAddSeq;
@@ -302,7 +306,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
 // Teams: its own link, which also approves channels, transcripts and Copilot's meeting notes for the organization
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
 const msAdmin=s=>{const path={microsoft:'',microsoft_teams:'/teams',microsoft_todo:'/todo'}[s.provider];if(path==null||s.personal)return '';const link='https://themachine.computer/m365-admin-consent'+path;return html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.slice(8)}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
-const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
+const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&state==='intro')return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(x.both?{both:1}:{}),...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile: #source-<provider>, or one of these.
@@ -417,9 +421,11 @@ async function signinGo(way,b){const s=connectSignin;if(!s)return;
  $('#connect-add').dataset.sig='';renderConnectSignin();signinPoll()}
 // Reconnect on a hosted Machine's card or in Needs you: that provider's sign-in form under + Add, which comes back to it
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hosted-reconnect]');if(!b||!state.manage_url)return;
- connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);const p=b.dataset.hostedReconnect,x=connectList?.sources.find(v=>v.hosted_signin===p);
+ await connectPick();const p=b.dataset.hostedReconnect,x=hostedSource(p);
  connectSignin={...(x?signinOf(x,'intro'):{source:p,provider:p,label:SIGNIN_COPY[p]?.label||p,own:false,hosted:true,state:'intro'}),...(b.dataset.email?{email:b.dataset.email}:{}),...(p==='whatsapp'&&b.dataset.account?{account:b.dataset.account}:{}),...(b.dataset.personal?{personal:true}:{})};
  $('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'))});
+function hostedSource(p){const src=/^(\w+_docs)_/.exec(p)?.[1],docs=src&&connectList?.sources?.find(v=>v.hosted_signin===src);
+ return p==='codex'?connectList?.codex&&codexSource():docs?{...docs,hosted_signin:p}:connectList?.sources?.find(v=>v.hosted_signin===p)}
 const hostedReconnect=(c,label,cls)=>html`<button type="button" class="${cls}" data-hosted-reconnect="${c.hosted_signin}"${c.email?html` data-email="${c.email}"`:''}${c.service==='whatsapp'?html` data-account="${c.id}"`:''}>${label}</button>`;
 // Reconnect on a card or in Needs you: the same steps as + Add, for that account, shown in the + Add pane.
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-reconnect]');if(!b)return;
@@ -447,7 +453,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  let body='';
  const code=r.state==='running'&&r.code?connectCodeHTML(r.code):'';
  if(r.state==='running'&&r.signin&&!q){const n=SIGNIN_SITES[r.signin]?.name||r.signin;body=html`<p class="connect-q">Sign in to ${n} on your Machine. This goes on by itself once you’re in.</p><div class="actions"><button type="button" class="primary" data-connect-site="${r.signin}">Sign in to ${n}</button></div>`;
-  if(connectSiteShown!==r.session){connectSiteShown=r.session;setTimeout(()=>connectSiteSignin(r.signin),0)}}
+  if(connectSiteShown!==r.session){connectSiteShown=r.session;setTimeout(()=>{if(connectRun?.session===r.session)connectSiteSignin(r.signin)},0)}}
  else if(code)body=code;
  else if(r.state==='running'&&q){const lead=q.kind==='choose'&&Number.isInteger(q.phone_first)&&(matchMedia('(max-width:560px)').matches||matchMedia('(pointer:coarse)').matches)?q.phone_first:-1,order=q.kind==='choose'?q.options.map((o,i)=>i).sort((a,b)=>(b===lead)-(a===lead)):[];
   const g=q.google&&/^https:\/\/accounts\.google\.com\//.test(q.google.url||'')?q.google:null;
@@ -474,21 +480,23 @@ function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if
 // Change on a guessed Work or Personal: its card, with Details open on the choice
 function scopeOpen(id){cardShow(id,false);const d=document.getElementById('sync-details-'+id);if(d)d.open=true;setTimeout(()=>$(`select[data-scope="${CSS.escape(id)}"]`)?.focus(),300)}
 async function connectFollow(run){const start=Date.now();await new Promise(r=>setTimeout(r,run.live?800:6000));
- while(connectRun===run&&Date.now()-start<180000){connectList=null;if(await refresh().catch(()=>false)!==false&&connectCard(run)){renderConnectRun();
+ while(connectRun===run&&Date.now()-start<180000){connectList=null;const ready=await refresh().catch(()=>false);if(connectRun!==run)return;if(ready!==false&&connectCard(run)){renderConnectRun();
    if(!$('#health').hidden&&$('#connect-add').dataset.view==='run'){cardShow(run.account,true);if(run.guessed)scopeOpen(run.account)}return}
   if(Date.now()-start>60000&&run.follow!=='slow'){run.follow='slow';renderConnectRun()}await new Promise(r=>setTimeout(r,2500))}}
 // Done, however it got there (a poll, or the last answer finishing it at once): follow the restart once
 function connectPoll(){clearTimeout(connectTimer);if(connectRun?.state==='done'&&(connectRun.restarting||connectRun.live)&&!connectRun.followed){connectRun.followed=true;if(connectRun.restarting)restartSoon();connectFollow(connectRun);return}
- if(!connectRun||connectRun.state!=='running')return;connectTimer=setTimeout(async()=>{try{connectRun={...connectRun,...await connectPost('connect_poll',{session:connectRun.session})};renderConnectRun()}
- catch(e){errCaught(e);connectRun={...connectRun,state:'failed',error:e.message};renderConnectRun()}connectPoll()},connectRun.question?3000:1000)}
+ const run=connectRun;if(run?.state!=='running')return;connectTimer=setTimeout(async()=>{if(connectRun!==run)return;
+ try{const step=await connectPost('connect_poll',{session:run.session});if(connectRun!==run)return;connectRun={...run,...step}}
+ catch(e){if(connectRun!==run)return;errCaught(e);connectRun={...run,state:'failed',error:e.message}}renderConnectRun();connectPoll()},run.question?3000:1000)}
 function connectCodeHTML(c){if(c.kind==='qr'&&Array.isArray(c.matrix))return html`<p class="connect-q">${c.app==='signal'?t('In Signal on your phone: Settings, Linked devices, Link new device. Then scan this code:'):t('In Telegram on your phone: Settings, Devices, Link Desktop Device. Then scan this code:')}</p>${qrSvg(c.matrix.filter(r=>/^[01]+$/.test(r)))}<p class="muted">${t('The code refreshes by itself.')}</p>`;
  const site=c.app||(c.kind==='openai'?'OpenAI':'GitHub');
  const how=c.kind==='pair'?'In WhatsApp on your phone: Settings, Linked devices, Link a device, then Link with phone number instead. Enter this code:':t('Enter this code at {} to sign in:',site);
  return html`<p class="connect-q">${how}</p><p class="connect-code" translate="no">${c.code}</p><div class="actions code-actions"><button type="button" data-copy-command="${c.code}">Copy code</button>${c.url?html`<a class="btn-link primary" href="${safeHref(c.url)}" target="_blank" rel="noopener">${t('Open {}',site)} ↗</a>`:''}</div><p class="muted">This goes on by itself once you’re in.</p>`}
 // LinkedIn or X, while its connect waits for the sign-in: that site's sign-in page opens in the Machine's browser and
 // the sign-in dialog fills it from here; once in, the connect goes on by itself within seconds.
-async function connectSiteSignin(site){try{await connectPost('connect_site_signin',{site})}catch(err){errCaught(err);toast(err.message,true);return}
- const after=()=>connectPoll();after.says='Signed in. Connecting it now.';openSignin(null,true,null,null,site,after)}
+async function connectSiteSignin(site){const session=connectRun?.session;if(!session)return;try{await connectPost('connect_site_signin',{site})}catch(err){errCaught(err);toast(err.message,true);return}
+ const after=()=>connectPoll();after.says='Signed in. Connecting it now.';
+ lazyRun('signin',()=>{if(connectRun?.session===session)signinOpen(null,true,null,null,site,after)})}
 async function connectAnswer(value){const q=connectRun?.question;if(!q)return;try{connectRun={...connectRun,...await connectPost('connect_answer',{session:connectRun.session,question:q.id,value})}}catch(e){errCaught(e);toast(e.message,true)}renderConnectRun();connectPoll()}
 const connectClick=async e=>{const t=e.target;
  const ms=t.closest('[data-connect-ms]');if(ms){const to=ms.closest('form')?.dataset.msTo;if(to)connectMsGo(to);return}
@@ -526,11 +534,12 @@ $('#connect-add').addEventListener('change',e=>{if(e.target.name!=='scope')retur
  co.hidden=personal;co.querySelector('input').required=!personal});
 // "Connect your own Intercom" on a to-do (also its "not synced" line and the first look's ending): Connections, + Add, at that source. A source that signs in here opens its
 // sign-in intro (nothing starts before Continue); one set up on the account page or by questions is shown and focused.
-async function connectOpenNow(name){connectPicking=true;try{showTab('health','add');await connectAdd(true)}finally{connectPicking=false}await connectAddSettled();const box=$('#connect-add'),cat=connSrcCat(name);
+async function connectOpenNow(name){await connectPick();return connectShowSource(name)}
+function connectShowSource(name){const box=$('#connect-add'),cat=connSrcCat(name);
  if(cat){showHealthPane(cat);renderConnectAdd()}
- const item=box.querySelector(`[data-connect-signin="${CSS.escape(name)}"]`);if(item){item.click();viewTop(box);return}
+ const item=box.querySelector(`[data-connect-signin="${CSS.escape(name)}"]`);if(item){item.click();viewTop(box);return true}
  const x=connectList?.sources?.find(v=>v.name===name),el=x&&[...box.querySelectorAll('.connect-source')].find(n=>n.dataset.connect===name||n.querySelector('b')?.textContent.replace(' ↗','')===x.label);
- viewTop(box);if(el){el.classList.add('picked');el.focus()}}
+ viewTop(box);if(el){el.classList.add('picked');el.focus();return true}}
 $('#health-tabs').onclick=e=>{const b=e.target.closest('[data-health-pane]');if(b){connLeave();showHealthPane(b.dataset.healthPane)}};
 // The first Slack import reads the most active conversations first: the last day, then the week, quiet ones last.
 function slackProgress(c){const f=c.first_import,later=f&&f.quiet;

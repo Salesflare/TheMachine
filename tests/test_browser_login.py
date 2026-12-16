@@ -2,6 +2,7 @@
 the actions for the owner on the dashboard only. Made-up credentials only."""
 import http.server, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
 import browser_login
 import moving
@@ -47,6 +48,22 @@ PAGES = {
         <label for="input__email_verification_pin">Enter code</label><input id="input__email_verification_pin" name="pin" type="text" maxlength="6">
         <button type="button" id="resend">Resend code</button><button type="submit" id="email-pin-submit-button">Submit</button></form></main>'''.encode(),
     '/feed': b'<!doctype html><title>Feed</title><p>Home</p>',
+    '/li/refused': b'''<!doctype html><title>LinkedIn Login</title><form action="/li/wrong-password" method="post">
+        <input autocomplete="username" name="session_key"><input name="session_password" type="password"><button>Sign in</button></form>''',
+    '/li/wrong-password': b'''<!doctype html><title>LinkedIn Login</title><form action="/li/wrong-password" method="post">
+        <input autocomplete="username" name="session_key"><input name="session_password" type="password"
+        aria-invalid="true" aria-describedby="error-for-password"><div id="error-for-password" role="alert">Wrong password. Try again.</div>
+        <button>Sign in</button></form>''',
+    '/li/authenticator': b'''<!doctype html><title>LinkedIn Login</title><form action="/checkpoint/challenge/totp" method="post">
+        <input autocomplete="username" name="session_key"><input name="session_password" type="password"><button>Sign in</button></form>''',
+    '/li/sms': b'''<!doctype html><title>LinkedIn Login</title><form action="/checkpoint/challenge/sms" method="post">
+        <input autocomplete="username" name="session_key"><input name="session_password" type="password"><button>Sign in</button></form>''',
+    '/checkpoint/challenge/totp': b'''<!doctype html><title>Security Verification</title><main><h1>Two-step verification</h1>
+        <form action="/feed" method="post"><p>Enter the code from your authenticator app.</p>
+        <input id="authenticator-pin" name="pin" maxlength="6"><button>Verify</button></form></main>''',
+    '/checkpoint/challenge/sms': b'''<!doctype html><title>Security Verification</title><main><h1>Two-step verification</h1>
+        <form action="/feed" method="post"><p>Enter the code sent by text message.</p>
+        <input id="sms-pin" name="pin" maxlength="6"><button>Verify</button></form></main>''',
     # the code taken, and then the sign-in again from the start: the site stopped it
     '/checkpoint/challenge/stop': '''<!doctype html><meta charset="utf-8"><title>Security Verification</title><form action="/li/login" method="post">
         <p>The verification code has been sent to j•••@example.com.</p><input name="pin" id="input__email_verification_pin" maxlength="6">
@@ -125,8 +142,18 @@ class FillTest(unittest.TestCase):
         for tab in browser_login.browser_cdp._http(base, '/json/list'):
             if tab.get('type') == 'page':
                 browser_login.browser_cdp.close_tab(base, tab['id'])
-        browser_login.browser_cdp.open_tab(base, self.origin + path)
-        time.sleep(1)
+        address = self.origin + path
+        target = browser_login.browser_cdp.open_tab(base, address)
+        until = time.monotonic() + 10
+        while time.monotonic() < until:
+            try:
+                ready = browser_login.browser_cdp.evaluate(base, target, '() => [location.href, document.readyState]', timeout_ms=1000)
+                if ready == [address, 'complete']:
+                    return
+            except browser_login.browser_cdp.CdpError:
+                pass
+            time.sleep(0.1)
+        self.fail('The fixture page did not load: ' + path)
 
     def test_fills_submits_and_takes_the_code_next(self):
         Site.posted.clear()
@@ -172,6 +199,24 @@ class FillTest(unittest.TestCase):
         value = browser_login.browser_cdp.evaluate(self.config['browser_cdp_url'], page['id'].split(':', 1)[1],
                                                    "() => document.querySelector('input[type=password]').value")
         self.assertEqual(value, '')
+
+    def test_linkedin_password_refusal_survives_a_form_reload(self):
+        self.open('/li/refused')
+        [page] = browser_login.pages(self.config)
+        done = browser_login.fill(self.config, page['id'], page['host'], USER, SECRET, settle=3)
+        self.assertTrue(done['page']['password'])
+        self.assertEqual(done['result'], 'still_here')
+        self.assertNotIn(SECRET, json.dumps(done))
+
+    def test_linkedin_codes_from_the_authenticator_and_texts_can_finish_signing_in(self):
+        for method, kind in (('authenticator', 'app'), ('sms', 'sms')):
+            with self.subTest(method=method):
+                self.open('/li/' + method)
+                [page] = browser_login.pages(self.config)
+                next_step = browser_login.fill(self.config, page['id'], page['host'], USER, SECRET, settle=3)
+                self.assertEqual((next_step['result'], next_step['page']['code_kind']), ('next', kind))
+                step = next_step['page']
+                self.assertEqual(browser_login.fill(self.config, step['id'], step['host'], code=CODE, settle=3)['result'], 'done')
 
     def test_another_site_is_refused_without_quoting_anything(self):
         self.open('/login')
@@ -475,6 +520,48 @@ class OwnerOnlyTest(unittest.TestCase):
             app.config = {'accounts': [], 'database': '/nonexistent/x.db'}
             with self.assertRaisesRegex(ValueError, 'Only the owner'):
                 app.action(name, {'page': '0:x', 'host': 'example.invalid', 'password': SECRET})
+
+
+class SigninLogTest(unittest.TestCase):
+    def test_the_actions_log_a_site_and_step_without_page_text_or_inputs(self):
+        app = machine_main.App.__new__(machine_main.App)
+        app.config = {'accounts': [], 'database': '/nonexistent/x.db'}
+        act = lambda name, args: app.action('browser_login_' + name, args, owner_dashboard=True)
+        host = 'www.linkedin.com'
+        page = {'host': host, 'username': False, 'password': False, 'code': True, 'code_kind': 'email',
+                'ask': 'PRIVATE_PAGE_TEXT', 'sent_to': 'PRIVATE_DESTINATION', 'origin': 'https://www.linkedin.com/?private=query'}
+        with (
+            patch.object(app, 'signin_page', return_value=page['origin']),
+            patch.object(app, 'signin_reason', return_value=''),
+            patch.object(app, 'signin_tabs', return_value=[{'id': 't', 'url': page['origin']}]),
+            patch('browser_viewer.focus', return_value=page['origin']),
+            patch.object(browser_login.browser_cdp, 'evaluate', return_value=page),
+            patch.object(browser_login, 'fill', side_effect=[{'result': 'next', 'page': page}, {'result': 'approve', 'page': None},
+                                                             {'result': 'still_here', 'page': None}]) as fill,
+            patch.object(browser_login, 'choose', return_value={'result': 'elsewhere', 'page': None}),
+            patch.object(browser_login, 'watch', side_effect=[{'state': 'waiting'}, {'state': 'waiting'},
+                                                              {'state': 'form', 'page': page}, {'state': 'form', 'page': page}]),
+            self.assertLogs('personal-assistant', 'INFO') as captured,
+        ):
+            act('open', {'suggestion_id': 'fixture'})
+            act('fill', {'page': '0:t', 'host': host, 'username': USER, 'password': SECRET, 'code': CODE})
+            act('choose', {'page': '0:t', 'host': host, 'option': 'PRIVATE_OPTION'})
+            act('fill', {'page': '0:t', 'host': host, 'code': CODE})
+            for _ in range(4):
+                act('pages', {'watch': '0:t', 'host': host})
+            act('fill', {'page': '0:u', 'host': 'private-example.invalid', 'password': SECRET})
+        self.assertEqual(fill.call_args_list[0].args[3:6], (USER, SECRET, CODE))
+        lines = [r.getMessage() for r in captured.records]
+        self.assertEqual(lines, [
+            'browser_login_open site=LinkedIn result=next username=0 password=0 code=1 code_kind=unknown',
+            'browser_login_fill site=LinkedIn result=next username=0 password=0 code=1 code_kind=email',
+            'browser_login_choose site=LinkedIn result=elsewhere username=0 password=0 code=0 code_kind=-',
+            'browser_login_fill site=LinkedIn result=approve username=0 password=0 code=0 code_kind=-',
+            'browser_login_watch site=LinkedIn result=next username=0 password=0 code=1 code_kind=email',
+            'browser_login_fill site=other result=refused username=0 password=0 code=0 code_kind=-',
+        ])
+        for private in (USER, SECRET, CODE, 'PRIVATE_', '?private=query', 'private-example.invalid'):
+            self.assertNotIn(private, '\n'.join(lines))
 
 
 if __name__ == '__main__':

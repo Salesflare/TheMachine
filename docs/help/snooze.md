@@ -30,6 +30,6 @@ To have the message itself go out at a time, use [Send later](send-later.md).
 
 The to-do sits under **Coming back later**, and on its day in the [Calendar](calendar.md). **Unsnooze** brings it back now, **Change time** picks another time.
 
-Its conversation stays in the [Inbox](inbox.md), with "To-do snoozed until" and the time under it. To put the conversation away too, snooze it in the Inbox.
+Its conversation stays in the [Inbox](inbox.md), with "To-do snoozed until", the time and the to-do's name under it. To put the conversation away too, snooze it in the Inbox.
 
 In Outlook, Inbox messages move to a Snoozed folder only after Outlook confirms the reply. If it can't confirm, the messages stay put. Look for the warning in **For you** and check Outlook before sending again. See [Microsoft](microsoft.md).

@@ -998,6 +998,9 @@ class Calls(Base):
                           or name in ('mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
                                       'pause_routine', 'resume_routine'), name)
             self.assertIs(hints['openWorldHint'], False, name)
+        listed = {t['name']: t['annotations'] for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
+        self.assertEqual({n for n, h in listed.items() if h['openWorldHint']}, {'start_linkedin_welcome', 'add_to_linkedin_sequence'})  # they reach people on LinkedIn
+        self.assertIn('send_draft', ai_access.OUTSIDE)  # listed only to the card's host
 
 
 class Arguments(Base):

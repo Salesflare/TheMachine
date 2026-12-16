@@ -197,7 +197,9 @@ class ConnectApp:
             # tab. Nothing is typed here.
             site = args.get('site') if isinstance(args.get('site'), str) else ''
             if site not in CONNECT_SIGNIN:
+                browser_login.log_step('browser_login_open', None, 'refused')
                 raise OwnerError('That site signs in another way')
+            host = urllib.parse.urlsplit(CONNECT_SIGNIN[site]).hostname
             try:
                 base = browser_login.endpoints(self.config)[0]
                 hosts = onboarding.SIGNIN_HOSTS[site]
@@ -222,11 +224,13 @@ class ConnectApp:
                 if not under_way or args.get('fresh') is True or stale:
                     localized[tab] = url
             except (browser_login.browser_cdp.CdpError, OSError, IndexError, TypeError, AttributeError, KeyError):
+                browser_login.log_step('browser_login_open', host, 'refused')
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             try:
-                browser_viewer.focus(url, base, target=tab)
+                focused = browser_viewer.focus(url, base, target=tab)
             except (ValueError, OSError):
-                pass
+                focused = None
+            browser_login.log_open(base, tab, url, focused)
             return {'opened': True, 'view': browser_link(self.config)}
         if name in ('connect_start', 'connect_remove') and args.get('account') is not None:
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
@@ -370,6 +374,8 @@ class ConnectApp:
     def connect_run(self, session):
         import google_pair
         import onboarding
+        signin = CONNECT_SIGNIN.get(session['source'])
+        code = '-'
         try:
             account = google_pair.connect(onboarding, self.config_path, session['source'], session['ui'],
                                           account_id=session.get('account_id'), restart=False)
@@ -387,17 +393,28 @@ class ConnectApp:
                 if account.get('member_name') and (account.get('workspace_name') or account.get('workspace')) else None
             session.update(account=account['id'], restarting=restarting, live=live, state='done', guessed=guessed, who=who)
         except onboarding.SetupError as error:
-            if error.code:  # the redacted label behind the owner's words, kept where a later look finds it
+            if signin:
+                code = error.code if re.fullmatch(r'[a-zA-Z0-9_:]{1,64}', error.code) else 'setup_failed'
+            elif error.code:  # the redacted label behind the owner's words, kept where a later look finds it
                 LOG.warning('connect source=%s failed code=%s', session['source'], error.code)
             session.update(state='cancelled' if session['ui'].cancelled else 'failed', error=error.message, fix=error.fix,
                            learn=error.learn)
         except subprocess.TimeoutExpired:  # a step waited on something that never answered: nothing is wrong with what was typed
-            LOG.error('connect source=%s error=TimeoutExpired', session['source'])
+            code = 'TimeoutExpired'
+            if not signin:
+                LOG.error('connect source=%s error=TimeoutExpired', session['source'])
             session.update(state='failed', error='It took too long to answer', fix='try again in a minute')
         except Exception as error:  # the step's own text could quote what was typed: only its kind
-            LOG.error('connect source=%s error=%s', session['source'], type(error).__name__)
+            code = type(error).__name__
+            if not signin:
+                LOG.error('connect source=%s error=%s', session['source'], code)
             session.update(state='failed', error='The setup stopped unexpectedly', fix='try again, or run assistant connect '
                            + session['source'] + ' in a terminal on this computer')
+        if signin:
+            outcome = ('cancelled' if session['state'] == 'cancelled' else 'connected' if session['state'] == 'done'
+                       else 'timed_out' if code in ('signin_timeout', 'TimeoutExpired') else 'failed')
+            LOG.info('browser_login_end site=%s result=%s code=%s', browser_login.signin_site(urllib.parse.urlsplit(signin).hostname),
+                     outcome, '-' if outcome == 'cancelled' else code)
         session['at'] = time.monotonic()
 
     def team_domains(self):

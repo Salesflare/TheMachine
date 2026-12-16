@@ -4,8 +4,8 @@ area: connections
 summary: Accedi con ChatGPT per usare la tua Machine con il tuo piano ChatGPT e importare le tue skill di ChatGPT.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## A cosa serve
 
@@ -15,9 +15,9 @@ Accedi con ChatGPT: la tua Machine leggerà e preparerà bozze con il tuo piano 
 
 Su una Machine ospitata, premi **Accedi con ChatGPT** nella pagina di configurazione. Se in seguito esci dall’account, premi **Riconnetti ChatGPT**.
 
-**Passaggio 1.** Premi **Apri le impostazioni di sicurezza di ChatGPT**. In fondo, attiva «Consenti l’accesso con codice dispositivo per Codex, Excel, PowerPoint e Word». Se è già attiva, vai al passaggio 2. Non la trovi? Hai un piano di lavoro: vedi sotto.
+**Passaggio 1.** Apri le [impostazioni di sicurezza di ChatGPT](https://chatgpt.com/settings/security). In fondo, attiva «Consenti l’accesso con codice dispositivo per Codex, Excel, PowerPoint e Word». Se è già attiva, vai al passaggio 2. Non la trovi? Hai un piano di lavoro: vedi sotto.
 
-**Passaggio 2.** Premi **Copia codice**, poi **Apri OpenAI**. Incolla o inserisci il codice lì.
+**Passaggio 2.** Premi **Copia il codice e apri OpenAI**, poi incolla lì il codice. Preferisci non usare ChatGPT? Premi **Usa un’altra opzione**.
 
 Se dopo circa un minuto è ancora in attesa, controlla di nuovo l’interruttore nelle [impostazioni di sicurezza di ChatGPT](https://chatgpt.com/settings/security). Se il codice scade, premi **Nuovo codice**.
 

@@ -103,6 +103,12 @@ try{
   await shot('split-keys');
   await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>document.activeElement.matches('.ib-sel .ib-row')),'Escape: the list');
   assert.ok(await win.evaluate(d=>d.open),'Escape leaves it open');
+  // Search works next to an open conversation (no window over the page): a click and what is typed go there, / too
+  await page.locator('#side-find').click();await page.waitForSelector('#palette[open]');await page.keyboard.type('dana');
+  assert.equal(await page.locator('#pal-q').inputValue(),'dana');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#palette').open);
+  assert.ok(await win.evaluate(d=>d.open),'the conversation stays open');await page.evaluate(()=>document.activeElement.blur());
+  await page.keyboard.press('/');await page.waitForSelector('#palette[open]');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#palette').open);
+  await list.nth(k0+1).locator('.ib-row').focus();
   await page.keyboard.press('ArrowUp');await shown(k0);
   // a reload opens it again
   await page.reload();await ready();await shown(k0);assert.equal(await sel(),k0);

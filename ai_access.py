@@ -465,6 +465,8 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # The to-do changes (TODO_CHANGES) are no Graph change: each applies at once, Messages on or off (docs/ai-connections.md),
 # through the app's own decide or rename path, with its own daily limit (DONES_PER_DAY each). snooze_todo isn't
 # idempotent: 2h or tomorrow again is a later time.
+# These reach other people, on LinkedIn or in their mailbox (openWorldHint); everything else stays in The Machine
+OUTSIDE = ('start_linkedin_welcome', 'add_to_linkedin_sequence', 'send_draft')
 IDEMPOTENT = ('decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
               'pause_routine', 'resume_routine')
 TODO_CHANGES = ('do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
@@ -1865,12 +1867,11 @@ def tool_list(learnings=False, flags=frozenset(), resources=()):
         read = level == 'read' and name not in ASKS
         needs = ' Needs Messages turned on.' if name in MESSAGE_TOOLS else '' if level == 'read' else ' Needs Read & edit access.'
         # Only CHANGES overwrite what is there or close a to-do without it being done (the directories count that as
-        # destructive, Undo or not); the others add something new or move a to-do as Mark done and Snooze do, and nothing
-        # reaches anyone else
+        # destructive, Undo or not); the others add something new or move a to-do as Mark done and Snooze do
         marked = MARKED_LINE if name in MARKED_TOOLS else ''
         out.append({'name': name, 'title': TITLES[name], 'description': description + marked + needs, 'inputSchema': schema,
                     'annotations': {'title': TITLES[name], 'readOnlyHint': read, 'destructiveHint': name in CHANGES, 'idempotentHint': read or name in IDEMPOTENT,
-                                    'openWorldHint': False}})
+                                    'openWorldHint': name in OUTSIDE}})
         meta = tool_meta(resources, name)
         if meta:
             out[-1]['_meta'] = meta

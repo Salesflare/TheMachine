@@ -4,8 +4,8 @@ area: connections
 summary: ChatGPTでログインすると、ChatGPTのプランでMachineを実行し、ChatGPTのスキルをインポートできます。
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## 何に使うか
 
@@ -15,9 +15,9 @@ ChatGPTでログインすると、ChatGPTのプランを使ってMachineが読�
 
 ホスティング版Machineでは、セットアップページで**ChatGPTでログイン**を押します。後でログアウトした場合は、**ChatGPTに再接続**を押してください。
 
-**ステップ1。** **ChatGPTのセキュリティ設定を開く**を押します。ページの下部にある「Codex、Excel、PowerPoint、Wordのデバイスコードログインを有効にする」をオンにします。すでにオンの場合は、ステップ2に進みます。この設定が見つからない場合は、仕事用プランを利用しています。下記をご覧ください。
+**ステップ1。** [ChatGPTのセキュリティ設定](https://chatgpt.com/settings/security)を開きます。ページの下部にある「Codex、Excel、PowerPoint、Wordのデバイスコードログインを有効にする」をオンにします。すでにオンの場合は、ステップ2に進みます。この設定が見つからない場合は、仕事用プランを利用しています。下記をご覧ください。
 
-**ステップ2。** **コードをコピー**を押してから、**OpenAIを開く**を押します。表示されたコードを貼り付けるか、入力します。
+**ステップ2。** **コードをコピーして OpenAI を開く**を押し、開いたページにコードを貼り付けます。ChatGPTを使わない場合は、**別の方法を使う**を押します。
 
 1分ほど待っても進まない場合は、[ChatGPTのセキュリティ設定](https://chatgpt.com/settings/security)でスイッチをもう一度確認してください。コードの有効期限が切れた場合は、**新しいコード**を押します。
 

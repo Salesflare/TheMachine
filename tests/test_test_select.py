@@ -399,7 +399,8 @@ class WithTheMap(unittest.TestCase):
         impact, idle = self.page_map(part, ran)
         text = (ROOT / css).read_text(encoding='utf-8')
         rule = text.index('.mail-check .mc-line{')
-        old = text[:rule] + text[rule:].replace('gap:6px', 'gap:5px', 1)
+        old = text[:rule] + text[rule:].replace('gap:var(--sp-3)', 'gap:var(--sp-2)', 1)
+        self.assertNotEqual(old, text, 'the rule changed: edit something it still has')
         select.git_text = lambda base, p: old if p == css else None
         got = select.select([css], repo=REPO, impact=impact, base='HEAD')
         self.assertIn(ran, got)
