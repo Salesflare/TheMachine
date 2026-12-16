@@ -3,6 +3,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -69,6 +70,19 @@ class LinkedInSource(unittest.TestCase):
         with patch_everywhere(timeutil, 'now', return_value='2026-10-13T23:30:00+00:00'):  # 01:30 local time
             li.sync(self.store, {}, ACCOUNT, H, src)
         self.assertEqual(len(src.calls), 2)
+
+    def test_collector_waits_its_poll_at_night_even_with_pages_pending(self):
+        account = {**ACCOUNT, 'poll_seconds': 3600}
+        self.store.commit_page(account['id'], {'mode': 'incremental', 'coverage_complete': False}, [])
+        app = object.__new__(machine_main.App)
+        app.config, app.store, app.stop = {}, self.store, threading.Event()
+        with patch_everywhere(timeutil, 'now', return_value='2026-10-13T23:30:00+00:00'), \
+                patch.object(app, 'collector_rest', side_effect=lambda *_: app.stop.set()) as rest, \
+                patch.object(li, 'Source') as source:
+            app.collector(account, at_once=True)
+        rest.assert_called_once_with(account['id'], 3600)
+        source.assert_not_called()
+        self.assertIs(self.store.checkpoint(account['id'])['coverage_complete'], False)
 
     def test_reactions_stay_on_the_message_and_follow_each_read(self):
         # as the reader passes on LinkedIn's reactionSummaries: the emoji, how many, whether the owner is one of them
