@@ -15,7 +15,7 @@ main:has(#conversations:not([hidden])>#ib-head) #page-head{display:none}
 .ib-bar .scope-filter small{margin-inline-start:1px;font-size:var(--fs-xs);line-height:1;font-weight:400;color:var(--faint);font-variant-numeric:tabular-nums}
 .ib-bar .scope-filter :is([aria-pressed=true],.ib-on) small{color:var(--muted)}.ib-bar .scope-filter small:empty{display:none}
 .ib-tools{grid-area:1/1;place-self:center end;display:flex;gap:6px;max-width:65%;margin-bottom:10px}
-#ib-bar .ib-channel{flex-shrink:1;min-width:0;padding-inline-end:28px;text-overflow:ellipsis;background-color:transparent;background-position:right 11px center}
+#ib-bar select.ib-channel{flex-shrink:1;min-width:0;padding-inline-end:28px;text-overflow:ellipsis;background-color:transparent;background-position:right 11px center}
 .ib-split .ib-tools{margin:0 12px 0 0}
 .ib-tools button{display:grid;place-items:center;flex:none;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
 .ib-tools button:is(:hover,[aria-expanded=true]){color:var(--text);background:var(--tile)}

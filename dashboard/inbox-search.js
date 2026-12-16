@@ -37,7 +37,7 @@ function ibSearchDraw(names,messages,notice=html``,off=false){
   const row=list.querySelector(`[data-ib-event="${r.id}"]`),m=r.match;
   if(!m)continue;row.dataset.ibHit=m.event;
   const parts=m.parts.map((p,i)=>i%2?html`<strong>${p}</strong>`:p),line=html`${parts}`;
-  const [before,after]=m.mine?t('You: {}','\0').split('\0'):m.by?t('{}: {}',sender(m.by),'\0').split('\0'):['',''];
+  const [before,after]=m.mine?t('You: {}','\0').split('\0'):m.by&&m.by!==r.who?t('{}: {}',sender(m.by),'\0').split('\0'):['',''];
   setHTML(row.querySelector('.ib-what'),html`${before}${line}${after}`);
   row.querySelector('time').textContent=ibAt(m.at);
  }

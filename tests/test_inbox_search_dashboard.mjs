@@ -72,7 +72,7 @@ try{
   await list.getByText('Messages',{exact:true}).waitFor();
   assert.equal(await rows.count(),4);
   assert.equal(await row(last).locator('strong').innerText(),'jujube');
-  assert.match(await row(last).locator('.ib-what').innerText(),/Quill Forge: We put the jujube/);
+  assert.match(await row(last).locator('.ib-what').innerText(),/^We put the jujube/);
   assert.equal(await row(last).getAttribute('data-ib-hit'),String(old));
   await row(last).locator('..').getByText('Marked done').waitFor();await snap('grouped-done');
   if(shots)writeFileSync(`${shots}/${width}x${height}-${theme}-boxes.json`,JSON.stringify(await page.evaluate(()=>{
