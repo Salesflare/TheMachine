@@ -248,6 +248,7 @@ def upgrade_connectors(config, store, config_path=None):
             continue
         if service == 'ticktic':
             store.migrate_ticktick_events(account['id'])
+            account.update(actions=False, ticktick_taken_over=True)
         paths = config.get('credentials') or {}
         name = account.get('credential') or next((n for n in (service, account['id']) if n in paths), service)
         account.update(service=new, transport='api', credential=name, poll_seconds=300)

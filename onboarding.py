@@ -985,6 +985,8 @@ def set_abilities(config_path, account_id, values):
             account.pop(key, None)
         else:
             account[key] = value
+    if values['actions']:
+        account.pop('ticktick_taken_over', None)
     save(config_path, config)
     return abilities.view(account)
 
@@ -1018,7 +1020,7 @@ def new_account(config, service, account_id=None, ui=None):
     your own naming."""
     ui = ui or UI(False)
     same = siblings(config, service)
-    if same:
+    if same and service != 'ticktick':
         first_ask = next(iter(setup_of(service).get('ask', [])), ('',))[0]
         account = {k: v for k, v in same[-1].items() if k not in IDENTITY and k != first_ask}
         template_id = None
@@ -1082,6 +1084,8 @@ def new_account(config, service, account_id=None, ui=None):
         account['client'] = account.get('client') if same else next(
             (a['client'] for a in config.get('accounts', []) if a.get('transport') == 'gog'), account.get('client', 'default'))
         config.setdefault('credentials', {}).setdefault('gog-password', str(data_dir(config) / 'gog-password'))
+    if service == 'ticktick':
+        account['credential'] = account['id']
     if account.get('credential'):
         config.setdefault('credentials', {}).setdefault(account['credential'], str(data_dir(config) / f'{account["credential"]}.env'))
     return account
@@ -1123,6 +1127,7 @@ def store_secret(config, account, ui, prompt, family=None, transform=None):
         set_env(path, variable, value.split('=', 1)[1].strip() if value.startswith(variable + '=') else value)
     else:
         write_private(path, value + '\n')
+    return True
 
 
 def check(config, account):
@@ -1986,27 +1991,38 @@ def step_plugin(config, account, ui):
             account.pop('credential_variable', None)
             account['credential'] = (setup.get('account') or {}).get('credential') or account['service']
         account.setdefault('credential', account.get('service', 'gmail'))
-        if account.get('service') == 'ticktick':
-            from connectors import ticktick
-            from timeutil import clock
+        store_secret(config, account, ui, setup['secret'], setup.get('family'))
 
-            def keep(value):
-                if ticktick.TOKEN.fullmatch(value) and not value.startswith(('{', 'sealed:')):
-                    return value
-                try:
-                    found = ticktick.sign_in(json.loads(value), clock().timestamp())
-                    if found:
-                        return ticktick.seal_signin(config, found)
-                except (ValueError, OSError, ticktick.message_seal.SealError):
-                    pass
-                raise SetupError('That doesn’t look like a TickTick API token', 'sign in with TickTick again')
 
-            if account.pop('credential_variable', None):
-                # The legacy credential may be in a shared env file. Reconnect to a separate private file.
-                account['credential'] = 'ticktick-' + account['id']
-            store_secret(config, account, ui, setup['secret'], transform=keep)
-        else:
-            store_secret(config, account, ui, setup['secret'], setup.get('family'))
+def step_ticktick(config, account, ui):
+    import abilities
+    from connectors import ticktick
+    from timeutil import clock
+
+    def keep(value):
+        plain = ticktick.TOKEN.fullmatch(value) and not value.startswith(('{', 'sealed:'))
+        try:
+            auth = {'access_token': value} if plain else ticktick.sign_in(json.loads(value), clock().timestamp())
+            if auth:
+                helpers = assistant().CONNECTOR_HELPERS
+                ticktick.check(config, account, helpers, auth)
+                return value if plain else ticktick.seal_signin(config, auth)
+        except assistant().SourceError as error:
+            raise setup_problem('ticktick', str(error), account) from None
+        except (ValueError, OSError, ticktick.message_seal.SealError):
+            pass
+        raise SetupError('That doesn’t look like a TickTick API token', 'sign in with TickTick again')
+
+    if account.pop('credential_variable', None):
+        # Leave the old env file intact. The replacement has its own private credential.
+        account['credential'] = 'ticktick-' + account['id']
+    account.setdefault('credential', ticktick.SERVICE)
+    if not store_secret(config, account, ui, ticktick.SETUP['secret'], transform=keep):
+        check_new(config, account, ui, 'ticktick')
+    if account.pop('ticktick_taken_over', False) and not abilities.actions_on(account):
+        enabled = abilities.check(account, {'signals': True, 'actions': True})
+        account.pop('actions')
+        account['writes_since'] = enabled['writes_since']
 
 
 def step_microsoft(config, account, ui):
@@ -2061,7 +2077,7 @@ def step_microsoft(config, account, ui):
     ui.say('  signed in' if getattr(ui, 'web', False) else '  signed in; the sign-in is saved to ' + str(path))
 
 
-STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare,
+STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare, 'ticktick': step_ticktick,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
          'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step}
@@ -2130,7 +2146,7 @@ def signin_only(service):
     return f'open Connections and choose Sign in with {label(service)}' if service in ('slack', 'zoom') else ''
 
 
-def connect(config_path, name, ui, account_id=None, restart=True):
+def connect(config_path, name, ui, account_id=None, restart=True, another=False):
     """Set up one source: ask, write config and credentials, find IDs, read it once; then restart
     the service and show the first sync. Returns the account. Raises SetupError with a fix."""
     service = SERVICES.get(name, name)
@@ -2143,7 +2159,9 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
     same = [a for a in siblings(config, service) if not a.get('shared') or isinstance(a['shared'], dict) and a['shared'].get('origin')]  # never one from a Fleet grant (shared_connectors.received): an own key would go out as the shared one
-    if account_id:
+    if service == 'ticktick' and another:
+        account = None
+    elif account_id:
         account = next((a for a in same if a['id'] == account_id), None)
     elif any(missing(config, a) for a in same):
         account = next(a for a in same if missing(config, a))
@@ -2169,7 +2187,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     before = place.read_text() if place and place.is_file() else None
     try:
         STEPS.get(service, step_plugin)(config, account, ui)
-        error = check_new(config, account, ui, service)
+        error = None if service == 'ticktick' else check_new(config, account, ui, service)  # TickTick checks before saving
     except SetupError:
         if before is not None and place.read_text() != before:
             write_private(place, before)
@@ -2332,7 +2350,7 @@ def connect_delivered(config_path, args, team_domains=()):
         if isinstance(args.get('answers'), dict) else {}
     if args.get('another') is True:  # a new account next to the ones you have, not one of those again
         answers['You already have'] = f'add another {label(service)} account'
-    account = connect(config_path, source, AnswersUI(answers, {prompt: token}), restart=False)
+    account = connect(config_path, source, AnswersUI(answers, {prompt: token}), restart=False, another=args.get('another') is True)
     result = {'ok': True, 'name': account.get('workspace_name') or account.get('company') or label(service)}
     if service == 'intercom':  # marked as a sign-in, replies or not
         try:

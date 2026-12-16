@@ -9,6 +9,7 @@ import re
 import secrets
 import urllib.error
 import urllib.request
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import abilities
@@ -38,6 +39,8 @@ SETUP = {
                'ticktick_unauthorized': ('TickTick didn’t accept that token', 'copy it again from TickTick and paste it here'),
                'ticktick_credential_unavailable': ('That doesn’t look like a TickTick API token', 'copy it again from TickTick and paste it here'),
                'ticktick_network': ('TickTick didn’t answer', 'try again in a minute'),
+               'ticktick_already_connected': ('That TickTick account is already connected',),
+               'ticktick_identity_unverified': ('Couldn’t verify this is the same TickTick account', 'add it as another TickTick account'),
                'account_identity_mismatch': ('That sign-in is for another TickTick account', 'add it as another TickTick account')},
 }
 API = 'https://api.ticktick.com/open/v1/'
@@ -165,10 +168,10 @@ def date_fields(day, timed, zone):
 
 
 class Source:
-    def __init__(self, config, account, helpers):
+    def __init__(self, config, account, helpers, auth=None):
         self.config, self.account, self.helpers = config, account, helpers
         self.at = stamp(helpers.now())
-        self.auth = credential(config, account, helpers)
+        self.auth = auth if auth is not None else credential(config, account, helpers)
         if self.auth.get('expires_at', math.inf) <= self.at.timestamp():
             raise helpers.SourceError('ticktick_signin_expired', 401)
         self.opener = urllib.request.build_opener(NoRedirect())
@@ -222,14 +225,13 @@ class Source:
         try:
             rows = self.call(f'project/{pid}/members')
         except self.helpers.SourceError as error:
-            if error.status in (403, 404):
+            if error.status in (403, 404) or (pid == INBOX and error.status == 400):
                 return None, None  # cannot inspect this project, which doesn't prove it became shared
             raise
         if not isinstance(rows, list) or not all(isinstance(r, dict) and type(r.get('self')) is bool for r in rows):
             raise self.helpers.SourceError('ticktick_invalid_page')
-        if any(not row['self'] for row in rows):
-            return False, None
-        return True, next((r.get('username') for r in rows if isinstance(r.get('username'), str)), None)
+        return not any(not r['self'] for r in rows), next(
+            (r['username'] for r in rows if r['self'] and isinstance(r.get('username'), str) and r['username']), None)
 
     def project_data(self, pid):
         try:
@@ -308,36 +310,15 @@ def gone_event(aid, key, at):
             'title': '', 'body': '', 'metadata': {}, 'deleted': True, 'reviewed': True, 'gone': 'deleted'}
 
 
-def read_open(source, state, catalog):
-    """One bounded slice of projects. A capped filter falls back to each private project's complete data."""
-    candidates = sorted(pid for pid, p in catalog.items() if p.get('kind') != 'NOTE' and not p.get('closed') and pid != INBOX)
-    offset = state.get('project_offset', 0)
-    offset = offset if offset < len(candidates) else 0
-    group = candidates[offset:offset + PROJECTS_PER_PASS]
-    following = offset + len(group)
-    state['project_offset'] = following if following < len(candidates) else 0
-    private, shared, complete = {}, set(), True
-    for pid in group:
-        own, username = source.members(pid)
-        if own:
-            private[pid] = username
-        elif own is False:
-            shared.add(pid)
-        else:
-            complete = False
-    rows = source.rows(source.call('task/filter', {'projectIds': sorted(private), 'status': [0]}), LIMIT) if private else []
-    if len(rows) == LIMIT:
-        for pid in private:
-            found, more = source.project_data(pid)
-            complete &= found is not None
-            rows.extend(more)
+def read_inbox(source, catalog, fallback=None):
     inbox = source.rows(source.call('task/filter', {'projectIds': [INBOX], 'status': [0]}), LIMIT)
     inbox_ids = {row.get('projectId') for row in inbox if identifier(row.get('projectId'))}
     if len(inbox_ids) > 1 or inbox_ids.intersection(catalog.keys() - {INBOX}):
         raise source.helpers.SourceError('ticktick_invalid_page')
     inbox_id = next(iter(inbox_ids), None)
+    complete = True
     if len(inbox) == LIMIT or inbox_id is None:
-        found, more = source.project_data(inbox_id or state.get('inbox_id') or INBOX)
+        found, more = source.project_data(inbox_id or fallback or INBOX)
         if found and found not in (INBOX, inbox_id) and inbox_id is not None:
             raise source.helpers.SourceError('ticktick_invalid_page')
         if found in catalog and found != INBOX:
@@ -351,13 +332,62 @@ def read_open(source, state, catalog):
             inbox.extend(source.rows(source.call('task/undone', {'projectIds': [INBOX],
                                                                 'startDate': api_time(top - dt.timedelta(days=13)),
                                                                 'endDate': api_time(top)})))
-    inbox_id = inbox_id or state.get('inbox_id') or INBOX
-    if state.get('inbox_id', INBOX) not in (INBOX, inbox_id) and inbox_id != INBOX:
+    return inbox, inbox_id if inbox_id != INBOX else None, complete
+
+
+def identity(account, state=None):
+    state = state or {}
+    return {**account.get('ticktick_identity', {}), **state.get('ticktick_identity', {}),
+            'inbox': next((pid for pid in (state.get('inbox_id'), account.get('member_id')) if pid and pid != INBOX), None),
+            'projects': set(account.get('ticktick_identity', {}).get('projects', ())) |
+            set(state.get('ticktick_identity', {}).get('projects', ())) |
+            {state[k] for k in PROJECT_KEYS.values() if identifier(state.get(k)) and state[k] != INBOX}}
+
+
+def observed_identity(source, inbox_id, members):
+    users = {key_of(name) for _, name in members.values() if name}
+    if len(users) > 1:
+        raise source.helpers.SourceError('ticktick_invalid_page')
+    return {'inbox': inbox_id, 'username': next(iter(users), None),
+            'projects': {pid for pid, (own, _) in members.items() if own and pid not in (inbox_id, INBOX)}}
+
+
+def identity_match(kept, found):
+    for key in ('inbox', 'username'):
+        if kept.get(key) and found.get(key):
+            return kept[key] == found[key]
+    return True if kept['projects'] & found['projects'] else None
+
+
+def read_open(source, state, catalog):
+    """One bounded slice of projects. A capped filter falls back to each private project's complete data."""
+    candidates = sorted(pid for pid, p in catalog.items() if p.get('kind') != 'NOTE' and not p.get('closed') and pid != INBOX)
+    offset = state.get('project_offset', 0)
+    offset = offset if offset < len(candidates) else 0
+    group = candidates[offset:offset + PROJECTS_PER_PASS]
+    following = offset + len(group)
+    state['project_offset'] = following if following < len(candidates) else 0
+    kept = identity(source.account, state)
+    inbox, seen_inbox, complete = read_inbox(source, catalog, kept['inbox'])
+    inbox_id = seen_inbox or kept['inbox'] or INBOX
+    members = {pid: source.members(pid) for pid in group}
+    members[inbox_id] = source.members(seen_inbox or INBOX)
+    found = observed_identity(source, seen_inbox, members)
+    if identity_match(kept, found) is False:
         raise source.helpers.SourceError('account_identity_mismatch')
-    if source.account.get('member_id', inbox_id) not in (INBOX, inbox_id) and inbox_id != INBOX:
-        raise source.helpers.SourceError('account_identity_mismatch')
+    state['ticktick_identity'] = {'username': found['username'] or kept.get('username'),
+                                  'projects': sorted((kept['projects'] & catalog.keys()) | found['projects'])}
     state['inbox_id'] = inbox_id
-    private[inbox_id] = None
+    private = {pid: members[pid][1] for pid in group if members[pid][0]}
+    shared = {pid for pid in group if members[pid][0] is False}
+    complete &= len(private) + len(shared) == len(group)
+    rows = source.rows(source.call('task/filter', {'projectIds': sorted(private), 'status': [0]}), LIMIT) if private else []
+    if len(rows) == LIMIT:
+        for pid in private:
+            full, more = source.project_data(pid)
+            complete &= full is not None
+            rows.extend(more)
+    private[inbox_id] = members[inbox_id][1]
     named = {pid: task_sync.place_of(catalog[pid].get('name')) for pid in private if pid in catalog}
     # All candidates need a look before adopting by name. On a larger account, record only confirmed exact names.
     for pid, side in named.items():
@@ -371,6 +401,19 @@ def read_open(source, state, catalog):
     return rows + inbox, private, sides, shared, all_open, all_open and len(private) == len(catalog.keys() - {INBOX}) + 1
 
 
+def probe_slice(state, name, keys):
+    offset = state.get(name, 0)
+    offset = offset if offset < len(keys) else 0
+    group = keys[offset:offset + PROBES_PER_PASS]
+    state[name] = offset + len(group) if offset + len(group) < len(keys) else 0
+    return group
+
+
+def copy_marker(item):
+    match = MARKER.search(str(item.get('content') or ''))
+    return match[1] if match else None
+
+
 def read_tasks(source, state, catalog, known, links):
     opened, private, sides, nonprivate, full_open, missing_safe = read_open(source, state, catalog)
     done, full_done = source.completed(sorted(private))
@@ -381,17 +424,17 @@ def read_tasks(source, state, catalog, known, links):
             if key not in evidence or str(item.get('completedTime') or '') > str(evidence[key].get('completedTime') or ''):
                 evidence[key] = item
     current = {key_of(row['id']): row for row in opened if allowed(row, private) and row.get('status') == 0}
-    missing, restricted = [], set()
+    missing = []
+    restricted = {key_of(item['id']) for item in opened if not allowed(item, private)}
+    uncertain_repeats = {key for key, item in evidence.items() if not full_open and key not in current and
+                         (item.get('repeatFlag') or known.get(key, {}).get('recurring'))}
     # A targeted read can prove a completion outside the history window. A 404 proves deletion only after full
     # coverage, and only when the task couldn't have moved somewhere we can't safely read.
-    probes = sorted(k for k in known if k not in current and k not in evidence and not known[k].get('done'))
-    offset = state.get('probe_offset', 0)
-    offset = offset if offset < len(probes) else 0
-    subset = probes[offset:offset + PROBES_PER_PASS]
-    state['probe_offset'] = offset + len(subset) if offset + len(subset) < len(probes) else 0
-    for key in subset:
-        before = known[key]
-        tid, pid = before.get('remote_id'), before.get('project_id')
+    probes = sorted(uncertain_repeats | {k for k in known if k not in current and k not in evidence and not known[k].get('done')})
+    for key in probe_slice(state, 'probe_offset', probes):
+        before = known.get(key, {})
+        tid = before.get('remote_id') or evidence.get(key, {}).get('id')
+        pid = before.get('project_id') or evidence.get(key, {}).get('projectId')
         if not identifier(tid) or not identifier(pid) or (pid not in private and (pid in catalog or not missing_safe)):
             continue
         item, status = source.task(pid, tid)
@@ -401,20 +444,32 @@ def read_tasks(source, state, catalog, known, links):
             restricted.add(key)
         elif status == 404 and missing_safe and full_done:
             missing.append(key)
-    # A copy has a stable id and marker. Both survive a lost answer; the marker also handles a returned server id.
     pending = {k.removeprefix(task_sync.NEW) for k in links if k.startswith(task_sync.NEW)}
-    for old in state.get('create_attempts', {}).keys() - pending:
-        state['create_attempts'].pop(old)
-    by_id = {create_id(k): k for k in pending}
+    attempts = state.get('create_attempts', {})
+    for old in attempts.keys() - pending:
+        attempts.pop(old)
+    # Check a lost create by its id AND marker even when another list was unreadable. A 404 at the old
+    # address cannot rule out a move, so it never authorizes a second create.
+    found = {key: item for key, item in evidence.items() if key not in uncertain_repeats and key not in restricted}
+    seen = {copy_marker(item) for item in (*current.values(), *found.values())}
+    probes = sorted(key for key, pid in attempts.items() if pid in private and key not in seen)
+    for key in probe_slice(state, 'create_probe_offset', probes):
+        try:
+            item, _ = source.task(attempts[key], create_id(key))
+        except source.helpers.SourceError as error:
+            if error.category == 'ticktick_network' or (error.status or 0) >= 500:
+                continue
+            raise
+        if item and copy_marker(item) == key and allowed(item, private):
+            current[key_of(item['id'])] = item
     aid, at = source.account['id'], source.at.isoformat()
     events, settled = [], []
     visible = {}
-    for key, item in {**evidence, **current}.items():
+    for key, item in {**found, **current}.items():
         before = known.get(key) or {}
-        text = str(item.get('content') or '')
-        marker = MARKER.search(text)
+        marker = copy_marker(item)
         own = (links.get(key) or {}).get('origin') == 'machine' or before.get('machine')
-        arriving = by_id.get(item['id']) or (marker[1] if marker and marker[1] in pending else None)
+        arriving = marker if marker in pending else None
         if arriving:
             settled.append((arriving, key))
             state.get('create_attempts', {}).pop(arriving, None)
@@ -440,20 +495,23 @@ def read_tasks(source, state, catalog, known, links):
             expected, mark, sent_at = state['update_attempts'].pop(key)
             if expected == update_fingerprint(item):
                 settled.append((None, key, mark, sent_at))
+                if mark.startswith('back:'):
+                    state.get('parked_due', {}).pop(key, None)
         visible[key] = item
         event['metadata']['text_fingerprint'] = task_sync.title_print(event['title'] + '\n' + event['body'])
         if before != event['metadata']:  # a steady snapshot isn't a new reading
             events.append(event)
     # No write goes to unconfirmed tasks. Restrictions end a tie without declaring a deleted copy Not needed.
-    excluded = {key_of(item['id']) for item in opened + done if not allowed(item, private)}
-    excluded |= restricted | {k for k, meta in known.items() if meta.get('project_id') in nonprivate or
-                             (p := catalog.get(meta.get('project_id'), {})).get('closed') or p.get('kind') == 'NOTE'}
-    for key in excluded - visible.keys():
+    excluded = restricted | {key_of(item['id']) for item in done if not allowed(item, private)}
+    excluded |= {k for k, meta in known.items() if meta.get('project_id') in nonprivate or
+                 catalog.get(meta.get('project_id'), {}).get('kind') == 'NOTE'}
+    excluded -= visible.keys()  # a confirmed move supersedes the old list's status
+    for key in excluded:
         if key in known:
             events.append(gone_event(aid, key, at))
     events.extend(gone_event(aid, key, at) for key in missing if key not in excluded)
-    for missed in (state.get('close_attempts', {}), state.get('update_attempts', {})):
-        for key in set(missed) & (set(missing) | excluded):
+    for missed in (state.get('close_attempts', {}), state.get('update_attempts', {}), state.get('parked_due', {})):
+        for key in (missed.keys() - links.keys()) | (missed.keys() & (set(missing) | excluded)):
             missed.pop(key)
     return events, visible, private, sides, settled, excluded, full_open and full_done
 
@@ -484,25 +542,70 @@ def sync(store, config, account, helpers):
 
     store.commit_page(aid, state, events, after=ties)
     if writing:
-        write(source, store, state, catalog, private, sides, visible, complete)
+        write(source, store, state, catalog, private, sides, visible)
     return {'mode': 'incremental' if known else 'full', 'events': len(events), 'more': False}
 
 
-def check(config, account, helpers):
-    source = Source(config, account, helpers)
-    source.projects()
-    # The API has no profile id. When the inbox exposes its actual id, guard a reconnect against a different account.
-    inbox = source.rows(source.call('task/filter', {'projectIds': [INBOX], 'status': [0]}), LIMIT)
-    ids = {row.get('projectId') for row in inbox if identifier(row.get('projectId'))}
-    if len(ids) > 1:
-        raise helpers.SourceError('ticktick_invalid_page')
-    pid = next(iter(ids), None)
-    if not pid:
-        pid, _ = source.project_data(INBOX)
-    if account.get('member_id') and account['member_id'] != pid:
-        raise helpers.SourceError('account_identity_mismatch')
-    if pid and pid != INBOX:
-        account['member_id'] = pid
+def check(config, account, helpers, auth=None):
+    """Prove a replacement before it can be read by the collector. Only private lists/tasks can prove ownership."""
+    from machine.main import Store
+
+    source = Source(config, account, helpers, auth)
+    catalog = source.projects()
+    inbox, pid, _ = read_inbox(source, catalog)
+    peers = [a for a in config.get('accounts', ()) if a.get('service') == SERVICE]
+    database = Path(config['database']).expanduser()
+    store = Store(database) if database.is_file() else None
+    existing = next((a for a in peers if a['id'] == account['id']), account)
+    checks = []
+    for other in [existing, *(a for a in peers if a['id'] != account['id'])]:
+        state = store.checkpoint(other['id']) if store else None
+        known, links = task_sync.previous(store, SERVICE, other['id']) if store else ({}, {})
+        kept = identity(other, state)
+        kept['projects'].update(meta['project_id'] for meta in known.values()
+                                if identifier(meta.get('project_id')) and not meta.get('legacy_unverified')
+                                and meta['project_id'] not in (INBOX, kept['inbox']))
+        try:
+            same_token = credential(config, other, helpers)['access_token'] == source.auth['access_token']
+        except helpers.SourceError:
+            same_token = False
+        has_history = bool(state or known or links or any(kept.values()))
+        if store and not has_history:
+            with store.connect() as db:
+                has_history = db.execute("SELECT 1 FROM events WHERE account_id=? AND kind IN (?, 'ticktic.task') LIMIT 1",
+                                         (other['id'], KIND)).fetchone() is not None
+        checks.append((other, kept, known, same_token, has_history))
+
+    candidates = set(catalog) - {INBOX, pid}
+    members = {pid or INBOX: source.members(pid or INBOX)}
+    found = observed_identity(source, pid, members)
+    known_lists = set().union(*(kept['projects'] for _, kept, _, same, _ in checks
+                                if not same and identity_match(kept, found) is None))
+    # Prefer the known lists so an empty Inbox and a different project order don't hide them.
+    for project in sorted(candidates & known_lists) + sorted(candidates - known_lists)[:PROJECTS_PER_PASS]:
+        members[project] = source.members(project)
+    found = observed_identity(source, pid, members)
+    task_keys = {key_of(row['id']) for row in inbox if allowed(row, {pid or INBOX: members[pid or INBOX][1]})}
+    if any(known and identity_match(kept, found) is None and not same for _, kept, known, same, _ in checks):
+        # Older events may only have a task id. Match it only in the Inbox or a freshly confirmed private list.
+        for start in range(0, len(found['projects']), PROJECTS_PER_PASS):
+            projects = sorted(found['projects'])[start:start + PROJECTS_PER_PASS]
+            rows = source.rows(source.call('task/filter', {'projectIds': projects, 'status': [0]}), LIMIT)
+            task_keys.update(key_of(row['id']) for row in rows if allowed(row, {p: members[p][1] for p in projects}))
+    for other, kept, known, same_token, has_history in checks:
+        match = identity_match(kept, found)
+        matches = match is True or (match is None and (same_token or not task_keys.isdisjoint(known)))
+        if other is existing:
+            if not matches and has_history:
+                reason = 'account_identity_mismatch' if match is False else 'ticktick_identity_unverified'
+                raise helpers.SourceError(reason)
+        elif matches or same_token:
+            raise helpers.SourceError('ticktick_already_connected')
+    kept = checks[0][1]
+    if pid or kept['inbox']:
+        account['member_id'] = pid or kept['inbox']
+    account['ticktick_identity'] = {'username': found['username'] or kept.get('username'),
+                                    'projects': sorted(found['projects'] | (kept['projects'] & candidates))}
 
 
 def writes_on(config, account, helpers, source=None):
@@ -548,7 +651,7 @@ def batch(source, **payload):
     return answer.get('id2etag', {}), answer.get('id2error', {})
 
 
-def copy_rows(source, store, state, news, targets, zone, complete):
+def copy_rows(source, store, state, news, targets, zone):
     payload, keys = [], {}
     attempts = state.setdefault('create_attempts', {})
     aid = source.account['id']
@@ -557,19 +660,6 @@ def copy_rows(source, store, state, news, targets, zone, complete):
             continue
         key = link['external_id'].removeprefix(task_sync.NEW)
         tid = create_id(key)
-        if key in attempts:
-            # The poll looked for a surviving copy by id and marker. Absence in a partial poll is not proof.
-            if not complete:
-                continue
-            old_pid = attempts[key]
-            item, status = source.task(old_pid, tid)
-            if item and MARKER.search(str(item.get('content') or '')):
-                with store.connect() as db:
-                    task_sync.made(db, SERVICE, aid, key, key_of(tid))
-                attempts.pop(key)
-                continue
-            if status != 404:
-                continue
         root = dashboard_link(source.config)
         note = (f"Open in The Machine: {root}#card={link['suggestion_id']}\n" if root else '') + f'tm:{key}'
         day, timed = task_sync.local_due(link['due'], link['due_at'])
@@ -603,7 +693,18 @@ def update_fingerprint(item):
     return [*day_time(item), item.get('status'), task_sync.title_print(item.get('content'))]
 
 
-def write(source, store, state, catalog, private, sides, visible, complete):
+def parked_date(item, day, until, zone):
+    if item.get('isAllDay'):
+        try:
+            zone = ZoneInfo(item.get('timeZone') or '')
+        except (TypeError, ValueError, ZoneInfoNotFoundError):
+            original = stamp(item.get('dueDate') or item.get('startDate'))
+            zone = original.tzinfo if original else zone
+        return api_time(dt.datetime.fromisoformat(day).replace(tzinfo=zone))
+    return api_time(dt.datetime.fromisoformat(until))
+
+
+def write(source, store, state, catalog, private, sides, visible):
     aid, config, at = source.account['id'], source.config, source.at.isoformat()
     accounts, digest = config.get('accounts', []), config.get('digest_at', '08:30')
     since = max(state['writes_since'], source.account.get('writes_since') or '')
@@ -611,7 +712,9 @@ def write(source, store, state, catalog, private, sides, visible, complete):
         db.execute('BEGIN IMMEDIATE')
         for sid in task_sync.to_copy(db, aid, accounts):
             task_sync.reserve(db, SERVICE, aid, sid, at=at)
-        news = task_sync.pending(db, SERVICE, aid, accounts)[:task_sync.COPY_MAX]
+        attempts = state.get('create_attempts', {})
+        news = [link for link in task_sync.pending(db, SERVICE, aid, accounts)
+                if link['external_id'].removeprefix(task_sync.NEW) not in attempts][:task_sync.COPY_MAX]
         moves = [(link, side) for link, side in task_sync.to_move(db, SERVICE, aid, accounts, sides)
                  if link['external_id'] in visible]
         pushes = [(link, ask, mark) for link, ask, mark in task_sync.to_push(db, SERVICE, aid, at, since, digest)
@@ -621,13 +724,14 @@ def write(source, store, state, catalog, private, sides, visible, complete):
     targets = destinations(source, state, catalog, private, sides, {link['side'] for link in news} | {side for _, side in moves})
     save_state(store, aid, state)  # named lists persist even if a task write fails
     zone = local_tz()
-    copy_rows(source, store, state, news, targets, zone, complete)
+    copy_rows(source, store, state, news, targets, zone)
     moves = {link['external_id']: targets[side] for link, side in moves if side in targets}
     if moves:
         source.call('task/move', [{'taskId': visible[k]['id'], 'fromProjectId': visible[k]['projectId'], 'toProjectId': pid}
                                   for k, pid in moves.items()])
     update, marks, closes = {}, {}, {}
     closing = state.setdefault('close_attempts', {})
+    parked = state.setdefault('parked_due', {})
     for link, ask, mark in pushes:
         key = link['external_id']
         if key in moves or key in closing:
@@ -650,10 +754,23 @@ def write(source, store, state, catalog, private, sides, visible, complete):
                     lines.append(task_sync.due_line(real, real_time))
             text = str(item.get('content') or '')
             note = task_sync.noted(text, lines, task_sync.written(link)[2])
-            fields = date_fields(day, timed, zone)
+            # Only the end of the schedule needs to move. The owner's start, time zone and all-day flag stay put.
+            if ask == 'park':
+                due = parked_date(item, day, link['away']['until'], zone)
+                original, previous = parked.get(key, (item.get('dueDate'), None))
+                if previous and stamp(item.get('dueDate')) != stamp(previous):
+                    original = item.get('dueDate')
+                parked[key] = [original, due]
+                fields = {'dueDate': due}
+            elif key in parked:
+                original, previous = parked[key]
+                fields = {'dueDate': original} if stamp(item.get('dueDate')) == stamp(previous) else {}
+            else:
+                fields = {'dueDate': date_fields(day, timed, zone)['dueDate']}
             reopen = link['reopen'] and not json.loads(link['task_meta'] or '{}').get('recurring')
+            shown_day, shown_time = day_time({**item, **fields})
             update[key], marks[key] = {**fields, **({'content': note} if note != text else {}),
-                                       **({'status': 0} if reopen else {})}, task_sync.wrote(mark, timed or day, lines)
+                                       **({'status': 0} if reopen else {})}, task_sync.wrote(mark, shown_time or shown_day, lines)
     for link, title in titles:
         key = link['external_id']
         if key in visible and key not in moves and key not in closes and (key in update or len(update) < task_sync.ARRANGE_MAX):
@@ -678,6 +795,8 @@ def write(source, store, state, catalog, private, sides, visible, complete):
                 if tid in sent or errors.get(tid) in ('NO_PROJECT_PERMISSION', 'NO_TEAM_PERMISSION'):
                     task_sync.mark(db, SERVICE, aid, key, mark, at=at)
                     attempts.pop(key, None)
+                    if mark.startswith('back:'):
+                        parked.pop(key, None)
         if marks:
             save_state(store, aid, state)
     ordinary = {}

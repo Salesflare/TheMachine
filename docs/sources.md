@@ -609,11 +609,11 @@ To Do has its own Microsoft consent (`microsoft_todo`), including `Tasks.ReadWri
 
 ### TickTick
 
-[TickTick](help/ticktick.md) polls the Open API for private projects and the Inbox, without a date filter on open tasks. It checks project membership before reading or writing project tasks. A capped open filter falls back to project data; completed windows are split on a cap. A partial or ambiguous read doesn't close a to-do. Recent completed tasks remain evidence.
+[TickTick](help/ticktick.md) polls the Open API for private projects and the Inbox, without a date filter on open tasks. It checks project membership before reading or writing project tasks. A capped open filter falls back to project data; completed windows are split on a cap. If an open read is partial and only a prior occurrence of a repeating task is found, it looks up the task directly or leaves it alone. Archiving a project pauses its links; sharing it ends them unless the task has already been observed in another private project. Recent completed tasks remain evidence.
 
-The task key is the SHA-256 of the provider task ID and the event kind is `ticktick.task`. The former self-built `ticktic` account keeps its existing ID, credential reference, evidence IDs and to-do ties when the app starts. A removed account stays removed.
+The task key is the SHA-256 of the provider task ID and the event kind is `ticktick.task`. The former self-built `ticktic` account keeps its existing ID, credential reference, evidence IDs and to-do ties when the app starts. It starts with `actions: false` until the owner enables the normal actions switch or reconnects. Reconnect checks the proposed token before saving it, using the real Inbox ID, a hash of the member marked as self, or a known private project or task. Add another refuses a connection that matches one already configured. A removed account stays removed.
 
-`task_sync` governs which tasks surface and what goes back. Copies carry a stable create ID and a marker to recover a lost answer. TickTick documents task order but not setting a task's column. Nothing is deleted from TickTick. OAuth credentials stay sealed on the Machine, without a refresh broker. A pasted token stays in its private credential file.
+`task_sync` governs which tasks surface and what goes back. Copies carry a stable create ID and a marker to recover a lost answer. An uncertain create is checked even during a partial poll and never retried just because its old address returns 404; other copies continue. Snoozing only moves the copy's due date and saves the original for when the copy returns. TickTick documents task order but not setting a task's column. Nothing is deleted from TickTick. OAuth credentials stay sealed on the Machine, without a refresh broker. Disconnect asks TickTick to withdraw a signed-in token; a pasted token stays valid there.
 
 ### Google Tasks
 

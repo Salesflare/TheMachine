@@ -552,8 +552,10 @@ class StatusApp:
                 expires = told.get('ticktick_expires_at')
                 if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:
                     connector['ticktick_reconnect'] = i18n.t('TickTick’s sign-in expires within a week.')
-                if account.get('credential_variable') and not connector.get('error'):
-                    connector['ticktick_reconnect'] = i18n.t('TickTick is still reading with its old token. Reconnect to sync changes back.')
+                elif (account.get('ticktick_taken_over') and 'actions' in connector['ability_switches']
+                      and not connector['actions'] and not connector.get('error')):
+                    connector['ticktick_reconnect'] = i18n.t('This TickTick connection still only reads tasks. Turn on “{}” or reconnect to sync changes back.',
+                                                           i18n.t(connector['ability_labels']['actions']))
             if kind == 'microsoft' and not manage and 'connect_name' in connector:
                 connector['signin'] = fleet.SIGNIN_OF['docs']  # self-hosted: Connect Microsoft documents signs in through the control plane
             if kind and 'edit' not in (connector.get('docs_writes') or ()) and not account.get('shared') and docs_write_offered(self.config, kind):

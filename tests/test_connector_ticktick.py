@@ -10,6 +10,7 @@ import urllib.error
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
+import abilities
 import sources
 import task_sync
 import timeutil
@@ -31,12 +32,13 @@ class Reply(io.BytesIO):
 
 class Fake:
     """Only documented endpoints. Faults happen at the HTTP boundary, including after a write."""
-    def __init__(self, inbox='inbox-one'):
+    def __init__(self, inbox='inbox-one', project='alpha'):
         self.inbox = inbox
-        self.projects = {'alpha': {'id': 'alpha', 'name': 'Home', 'kind': 'TASK'}}
+        self.projects = {project: {'id': project, 'name': 'Home', 'kind': 'TASK'}}
         self.tasks, self.members, self.calls = {}, {}, []
         self.completed_history = []
         self.completed_cut = self.no_inbox_data = False
+        self.hide_open = set()
         self.lose = None
         self.error = None
         self.creates = 0
@@ -72,8 +74,11 @@ class Fake:
                 if self.completed_cut:
                     return Reply([{'id': f'completed-{i}', 'projectId': self.inbox, 'status': 2} for i in range(200)])
                 return Reply([t for t in rows + self.completed_history if t['status'] == 2 and t['projectId'] in ids][:200])
-            return Reply([t for t in rows if t['status'] == 0][:200])
+            return Reply([t for t in rows if t['status'] == 0 and t['id'] not in self.hide_open][:200])
         if endpoint == 'task/batch':
+            if self.lose == 'before-add' and 'add' in body:
+                self.lose = None
+                raise TimeoutError()
             sent = {}
             for row in body.get('add', []):
                 self.assert_new(row['id'])
@@ -174,6 +179,211 @@ class TickTickTest(unittest.TestCase):
 
     def new_todo(self, title='Water the fern'):
         return self.store.owner_card(title, self.account['id'])['id']
+
+    def connect(self, token, another=False):
+        path = self.dir / 'config.json'
+        if not path.exists():
+            onboarding.save(path, self.config)
+        return onboarding.connect_delivered(path, {'source': 'ticktick', 'another': another,
+                                                   'secrets': {'TickTick API token': token}})
+
+    def test_reconnect_without_proof_never_replaces_live_token_after_read(self):
+        self.api.no_inbox_data = self.second.no_inbox_data = True
+        self.api.projects.clear()
+        self.second.projects.clear()
+        self.sync()  # an empty read, but enough for this connection to have started
+        original = self.respond
+
+        def check_before_use(request, timeout):
+            self.assertEqual(self.cred.read_text(), TOKEN)
+            return original(request, timeout)
+
+        with patch('urllib.request.OpenerDirector.open', side_effect=check_before_use):
+            with self.assertRaisesRegex(onboarding.SetupError, 'add it as another TickTick account'):
+                self.connect(SECOND)
+        self.assertEqual(self.cred.read_text(), TOKEN)
+        self.assertTrue(self.connect(TOKEN)['ok'])  # the exact same saved token is sufficient
+
+    def test_replacement_without_proof_before_first_read_is_allowed(self):
+        self.second.no_inbox_data = True
+        self.second.projects.clear()
+        self.assertTrue(self.connect(SECOND)['ok'])
+        self.assertEqual(self.cred.read_text().strip(), SECOND)
+
+    def test_reconnect_without_inbox_can_prove_identity_by_known_private_project(self):
+        self.api.no_inbox_data = self.second.no_inbox_data = True
+        self.api.add('known')
+        self.sync()
+        self.api.tasks.clear()
+        self.second.projects = {'beta': {'id': 'beta', 'name': 'Home'}}
+        with self.assertRaisesRegex(onboarding.SetupError, 'add it as another TickTick account'):
+            self.connect(SECOND)
+        self.second.projects.update(self.api.projects)
+        self.assertTrue(self.connect(SECOND)['ok'])
+
+    def test_reconnect_can_prove_identity_by_self_on_a_shared_project(self):
+        self.api.no_inbox_data = self.second.no_inbox_data = True
+        ours = {'self': True, 'username': 'owner@example.test'}
+        peer = {'self': False, 'username': 'peer@example.test'}
+        self.api.members['alpha'] = [ours, peer]
+        self.sync()
+        self.second.members['alpha'] = [dict(ours, self=False), dict(peer, self=True)]
+        with self.assertRaisesRegex(onboarding.SetupError, 'add it as another TickTick account'):
+            self.connect(SECOND)
+        self.second.members['alpha'] = [ours, peer]
+        self.assertTrue(self.connect(SECOND)['ok'])
+        self.assertFalse(self.events())
+
+    def test_add_another_starts_fresh_and_refuses_duplicate(self):
+        self.api.add('mine', self.api.inbox)
+        self.second.add('theirs', self.second.inbox)
+        self.assertTrue(self.connect(TOKEN)['ok'])
+        self.assertTrue(self.connect(SECOND, another=True)['ok'])
+        with self.assertRaisesRegex(onboarding.SetupError, 'That TickTick account is already connected'):
+            self.connect(TOKEN, another=True)
+        with self.assertRaisesRegex(onboarding.SetupError, 'That TickTick account is already connected'):
+            self.connect('fake-token-three', another=True)  # a different token for the first account
+        config = onboarding.load(self.dir / 'config.json')
+        self.assertEqual(len(config['accounts']), 2)
+        self.assertEqual([ticktick.credential(config, a, self.helpers)['access_token'] for a in config['accounts']],
+                         [TOKEN, SECOND])
+
+    def test_prior_occurrence_on_partial_read_needs_a_current_lookup(self):
+        item = self.api.add('repeat', dueDate='2026-12-16T12:00:00+0000', repeatFlag='RRULE:FREQ=DAILY')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('repeat')['suggestion_id']
+        self.api.completed_history.append({**item, 'status': 2, 'completedTime': NOW})
+        item['dueDate'] = '2026-12-17T12:00:00+0000'
+        self.api.hide_open.add('repeat')
+        self.api.no_inbox_data = True
+        self.sync()
+        self.assertIn(('GET', 'project/alpha/task/repeat', None), self.api.calls)
+        self.assertFalse(self.events()[ticktick.key_of('repeat')]['meta']['done'])
+        self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['status'], 'pending')
+        del self.api.tasks['repeat']
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['status'], 'pending')
+
+    def test_observed_private_move_keeps_link_when_old_project_changes(self):
+        self.api.projects['beta'] = {'id': 'beta'}
+        self.api.projects['gamma'] = {'id': 'gamma'}
+        archived = self.api.add('archived', dueDate=NOW)
+        shared = self.api.add('shared', 'beta', dueDate=NOW)
+        self.sync()
+        self.app.task_sync_step()
+        original = [self.tie(tid)['suggestion_id'] for tid in ('archived', 'shared')]
+        self.api.projects['alpha']['closed'] = True
+        self.api.members['beta'] = [{'self': False, 'username': 'peer@example.test'}]
+        archived['projectId'] = shared['projectId'] = 'gamma'
+        self.sync()
+        self.app.task_sync_step()
+        for tid, sid in zip(('archived', 'shared'), original):
+            self.assertEqual(self.tie(tid)['suggestion_id'], sid)
+            self.assertIsNone(self.tie(tid)['unlinked_at'])
+            self.assertEqual(self.events()[ticktick.key_of(tid)]['meta']['project_id'], 'gamma')
+
+    def test_archive_pauses_task_and_unarchive_resumes(self):
+        item = self.api.add('t', dueDate=NOW)
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('t')['suggestion_id']
+        self.api.projects['alpha']['closed'] = True
+        self.store.decide(sid, 'complete', '', 'fixture-archived', 'dashboard')
+        self.sync()
+        self.assertIsNone(self.tie('t')['unlinked_at'])
+        self.assertFalse(self.events()[ticktick.key_of('t')]['deleted'])
+        self.assertEqual(item['status'], 0)
+        self.api.projects['alpha']['closed'] = False
+        self.sync()
+        self.assertEqual(item['status'], 2)
+
+    def test_snooze_keeps_ticktick_schedule_and_restores_it_exactly(self):
+        sid = self.store.owner_card('Water the fern', self.account['id'], due='2026-12-16')['id']
+        self.sync()
+        item = next(iter(self.api.tasks.values()))
+        custom = {'startDate': '2026-12-15T21:00:00+0000', 'dueDate': '2026-12-16T21:00:00+0000',
+                  'timeZone': 'Asia/Tokyo', 'isAllDay': True}
+        item.update(custom)
+        self.sync()
+        self.app.task_sync_step()
+        self.store.decide(sid, 'snooze', '', 'fixture-custom-snooze', 'dashboard',
+                          snoozed_until='2026-12-20T15:00:00+00:00')
+        self.sync()
+        self.assertEqual({k: item[k] for k in custom if k != 'dueDate'},
+                         {k: v for k, v in custom.items() if k != 'dueDate'})
+        self.assertEqual(ticktick.day_time(item), ('2026-12-20', None))
+        self.sync()
+        self.app.task_sync_step()
+        with pinned('2026-12-20T16:00:00+00:00'):
+            self.store.wake_snoozed()
+            self.sync()
+        self.assertEqual({k: item[k] for k in custom}, custom)
+
+    def test_partial_read_recovers_lost_create_by_direct_id_and_exact_marker(self):
+        sid = self.new_todo()
+        self.api.lose = 'add'
+        with self.assertRaisesRegex(sources.SourceError, 'ticktick_network'):
+            self.sync()
+        item = next(iter(self.api.tasks.values()))
+        tid, pid = item['id'], item['projectId']
+        note = item['content']
+        item['content'] = 'tm:00000000-0000-0000-0000-000000000000'
+        self.api.hide_open.add(tid)
+        self.api.no_inbox_data = True
+        self.sync()
+        self.assertIn(('GET', f'project/{pid}/task/{tid}', None), self.api.calls)
+        self.assertIsNone(self.tie(tid))
+        item['content'] = note
+        self.sync()
+        self.assertEqual(self.tie(tid)['suggestion_id'], sid)
+        self.assertEqual(self.api.creates, 1)
+
+    def test_unresolved_batch_does_not_use_new_copies_slots(self):
+        for i in range(task_sync.COPY_MAX):
+            self.new_todo(f'Fill jug {i}')
+        self.api.lose = 'before-add'
+        with self.assertRaisesRegex(sources.SourceError, 'ticktick_network'):
+            self.sync()
+        self.api.no_inbox_data = True
+        with pinned('2026-12-17T12:00:00+00:00'):
+            self.new_todo('Sweep the steps')
+            self.sync()
+        self.assertEqual([t['title'] for t in self.api.tasks.values()], ['Sweep the steps'])
+
+    def test_every_taken_over_token_uses_the_normal_actions_switch(self):
+        for kind in ('plain', 'env', 'oauth'):
+            with self.subTest(kind=kind):
+                account = {**self.account, 'id': kind, 'service': 'ticktic', 'credential': kind}
+                path = self.dir / kind
+                self.config['accounts'].append(account)
+                self.config['credentials'][kind] = str(path)
+                if kind == 'env':
+                    account['credential_variable'] = 'TICKTIC_TOKEN'
+                path.write_text({'plain': TOKEN, 'env': f'TICKTIC_TOKEN={TOKEN}\n',
+                                 'oauth': ticktick.seal_signin(self.config, {'access_token': TOKEN})}[kind])
+                self.new_todo()
+                main.upgrade_connectors(self.config, self.store)
+                self.sync(account)
+                self.assertEqual(self.api.creates, 0)
+                self.assertIs(account.get('actions'), False)
+                self.assertIn('actions', abilities.view(account)['ability_switches'])
+        account = self.config['accounts'][2]
+        status = lambda: next(c for c in self.app.status_connectors() if c['id'] == account['id'])
+        self.assertIn('Add and close tasks', status()['ticktick_reconnect'])
+        config_path = self.dir / 'config.json'
+        onboarding.save(config_path, self.config)
+        view = onboarding.set_abilities(config_path, account['id'], {'signals': True, 'actions': True})
+        self.assertTrue(view['actions'])
+        loaded = onboarding.load(config_path)
+        updated = next(a for a in loaded['accounts'] if a['id'] == account['id'])
+        account.clear()
+        account.update(updated)
+        self.assertNotIn('ticktick_reconnect', status())
+        self.sync(account)
+        self.assertGreater(self.api.creates, 0)  # the switch works with a legacy env token
 
     def test_all_dates_privacy_and_steady_read(self):
         self.api.projects.update({'crew': {'id': 'crew', 'name': 'Shared'}, 'notes': {'id': 'notes', 'kind': 'NOTE'}})
@@ -394,6 +604,13 @@ class TickTickTest(unittest.TestCase):
         self.sync()
         self.assertIn(ticktick.key_of('t'), self.events())
         self.assertEqual(self.api.creates, 0)
+        self.assertEqual(self.cred.read_text(), 'TICKTIC_TOKEN=' + TOKEN + '\n')
+        self.assertTrue(self.connect(TOKEN)['ok'])
+        config = onboarding.load(self.dir / 'config.json')
+        account = config['accounts'][0]
+        self.assertTrue(abilities.actions_on(account))
+        self.assertIn('writes_since', account)
+        self.assertNotIn('credential_variable', account)
         self.assertEqual(self.cred.read_text(), 'TICKTIC_TOKEN=' + TOKEN + '\n')
 
     def test_401_and_retry_after(self):
