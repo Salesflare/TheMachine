@@ -197,7 +197,7 @@ class StoreCore:
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
         self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
-        self.protected, self._sealed_schema, self._seal_checkpoint_pending = False, None, False
+        self.protected, self._sealed_schema = False, None
         with self.connect() as db:
             db.executescript('''
               PRAGMA journal_mode=WAL;
@@ -803,7 +803,7 @@ class StoreCore:
             with contextlib.closing(sqlite3.connect(self.path, timeout=60)) as db:
                 db.execute('PRAGMA secure_delete=ON')
                 db.execute('VACUUM')
-                self.truncate_seal_wal(db)
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             done = True
         finally:
             if done or changed is None or restored or self.database_ok():
@@ -984,21 +984,11 @@ class StoreCore:
             # Writer connections still run SQLite's default passive autocheckpoint.
             yield
 
-    def truncate_seal_wal(self, db):
-        """Remove old plaintext WAL frames after sealing, even when an idle service connection keeps the WAL file."""
-        self._seal_checkpoint_pending = False
-        try:
-            if not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]:
-                return
-        except sqlite3.Error:
-            self._seal_checkpoint_pending = True
-            raise
-        self._seal_checkpoint_pending = True  # a live reader prevented truncation; try again at upkeep
-
-    def retry_seal_checkpoint(self):
-        if self._seal_checkpoint_pending:
-            with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
-                self.truncate_seal_wal(db)
+    def empty_wal(self):
+        """What was deleted or sealed since leaves the log file too. The service's idle connection keeps that file, so no
+        step's close removes it any more: upkeep calls this every ten minutes. A busy reader keeps it until the next time."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
+            return not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]
 
     @contextlib.contextmanager
     def connect(self):
@@ -1052,7 +1042,7 @@ class StoreCore:
                 sealed_now = message_seal.leftovers(db, seal=True)
             if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
                 LOG.info('message contents sealed in place: %s values', sealed_now)
-                self.truncate_seal_wal(db)
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py

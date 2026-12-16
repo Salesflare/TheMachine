@@ -314,30 +314,21 @@ class Protected(unittest.TestCase):
             pass
         self.assertEqual(sqlite3.connect(self.path).execute("SELECT count(*) FROM network_replies WHERE typeof(body)='blob'").fetchone()[0], 2)
 
-    def test_a_busy_seal_checkpoint_is_retried_with_the_service_keeper_open(self):
+    def test_deleted_text_leaves_the_log_file_at_upkeep_with_the_service_connection_open(self):
         store = machine_main.Store(self.path, protect=True)
         wal = self.path.with_name(self.path.name + '-wal')
         with store.keep_open(), contextlib.closing(sqlite3.connect(self.path)) as reader:
-            with contextlib.closing(sqlite3.connect(self.path)) as legacy, legacy:
-                legacy.execute('DROP TABLE IF EXISTS network_replies')
-                legacy.execute('CREATE TABLE network_replies(ask_id TEXT PRIMARY KEY,body TEXT NOT NULL,at TEXT NOT NULL)')
-                legacy.execute("INSERT INTO network_replies VALUES('a',?,'t')", (CANARY,))
+            with store.connect() as db:
+                db.execute('CREATE TABLE plain_note(body TEXT)')
+                db.execute('INSERT INTO plain_note VALUES(?)', (CANARY,))
+            with store.connect() as db:
+                db.execute('DELETE FROM plain_note')
             self.assertIn(CANARY.encode(), wal.read_bytes())
             reader.execute('BEGIN')
-            self.assertEqual(reader.execute('SELECT body FROM network_replies').fetchone()[0], CANARY)
-
-            def checkpoint_without_waiting(db):
-                db.execute('PRAGMA busy_timeout=0')
-                return truncate(db)
-
-            truncate = store.truncate_seal_wal
-            with unittest.mock.patch.object(store, 'truncate_seal_wal', side_effect=checkpoint_without_waiting):
-                with store.connect() as db:
-                    self.assertEqual(db.execute('PRAGMA secure_delete').fetchone()[0], 1)
-                    self.assertEqual(db.execute('SELECT body FROM network_replies').fetchone()[0], CANARY)
-            self.assertIn(CANARY.encode(), wal.read_bytes())  # the open reader still needs those frames
+            reader.execute('SELECT count(*) FROM plain_note').fetchone()
+            self.assertFalse(store.empty_wal())  # a reader still on it: the next round
             reader.rollback()
-            store.retry_seal_checkpoint()
+            self.assertTrue(store.empty_wal())
             self.assertEqual(wal.stat().st_size, 0)
             self.assertNotIn(CANARY.encode(), files(self.path))
 

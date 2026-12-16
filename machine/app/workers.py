@@ -399,9 +399,9 @@ class WorkersApp:
         minutes; never stops the service."""
         while not self.stop.wait(600):
             try:
-                self.store.retry_seal_checkpoint()  # a reader may have held WAL frames during sealing
+                self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
-                LOG.warning('message protection checkpoint error=%s', type(error).__name__)
+                LOG.warning('database log upkeep error=%s', type(error).__name__)
             try:  # sign-ins older versions kept only to revoke at Google again: dropped, never revoked (mail_grants.retry)
                 import mail_grants
                 mail_grants.retry(self.config, due_only=True)
