@@ -424,6 +424,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `machine/web/local_sign_in.py` (the dashboard at this computer's own address: `assistant open`'s link, its sessions and page),
   `machine/web/passkey.py` (passkeys for the address for AIs: `assistant passkey`'s secret, the page there, what is checked and kept),
   `machine/web/passkey_consent.py` (the consent page there, which takes a passkey instead of the dashboard's sign-in),
+  `machine/app/cert_watch.py` (a certificate for that address this Machine didn't ask for, told to the owner),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
   what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`
@@ -508,7 +509,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   stylesheet part is whole rules and the parts follow each other in the page's order, so the cascade is the one of the
   whole sheet: a rule that overrides another comes after it, in the same part or a later one. A markup part is whole
   elements. `tests/test_dashboard_parts.py` checks both, and that each include line is in its place. The markup is in
-  parts by area (`shell-head.html` the icons and manifest links, `shell-update.html` the Update ready button, `shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
+  parts by area (`shell-head.html` the icons and manifest links, `shell-head-links.html` the header's Update ready, Browser, Help and Settings, `shell-update.html` the Update ready button, `shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.

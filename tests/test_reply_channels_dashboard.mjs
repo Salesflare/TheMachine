@@ -207,6 +207,12 @@ try{
   // a phone's chat is a screen pushed over the list: the whole screen, in from the right, the back arrow at the top left
   // beside its head; Back (the phone's, the browser's) closes it, the list where it was, its words kept
   if(width<=560){const r=rows.find(x=>x.channel==='whatsapp'),still=()=>page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   // the Inbox's view row a hair too long for one line here, so it wraps; with the scrollbar a dialog hides it would fit
+   // again: opening and closing a chat must not refit it, which moved the list by a line
+   await page.evaluate(()=>{if(ib.fold>1)return;const bar=document.querySelector('#ib-bar'),row=bar.firstChild,channel=bar.querySelector('select'),style=document.createElement('style');
+    const used=row.lastElementChild.getBoundingClientRect().right-row.getBoundingClientRect().left;
+    style.textContent=`#ib-bar:not(#_) .ib-channel{width:${channel.offsetWidth+row.clientWidth-used+7}px;max-width:none}`;document.head.append(style);ib.fold=0;ibBar()});
+   assert.equal(await page.evaluate(()=>ib.fold),2,'the view row wraps');
    await page.evaluate(()=>scrollTo(0,120));const at=await page.evaluate(()=>[scrollY,location.href,history.state?.layer]);
    await list.nth(rows.indexOf(r)).locator('.ib-row').click();await opened(r,'the Inbox');
    assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#send-dialog')).transitionProperty.includes('translate')),'it slides');

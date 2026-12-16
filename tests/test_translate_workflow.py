@@ -39,8 +39,8 @@ class TranslateWorkflowTest(unittest.TestCase):
         names = list(steps())
         self.assertLess(names.index('Let the open pull request merge first'), names.index('actions/checkout'))
         wait = steps()['Let the open pull request merge first']
-        self.assertIn('select(.autoMergeRequest != null)', wait)
-        self.assertIn('seq 1 60', wait)  # bounded: then this run replaces it, as before
+        self.assertIn('select(.autoMergeRequest != null or .isInMergeQueue)', wait)  # a queued branch refuses every push
+        self.assertIn('seq 1 120', wait)  # bounded: then this run replaces it, as before
 
     def test_push_runs_on_english_only(self):
         # The run's own pull request changes docs/help/<code>/ and i18n/<code>.json: a filter matching those would loop

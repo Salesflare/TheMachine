@@ -1,16 +1,3 @@
-// Every view is a chip in one row that scrolls sideways (a mouse wheel too) when it doesn't fit.
-const IB_SHOW=[['inbox','Inbox'],['me','To do'],['them','Waiting'],['snoozed','Snoozed'],['done','Done'],['all','All']];
-function ibBar(){const chip=([id,label])=>html`<button type="button" data-ib-show="${id}" aria-pressed="${ib.show===id}">${t(label)}${['me','them','snoozed'].includes(id)?html` <small data-ib-count="${id}">${ib.counts?.[id]??''}</small>`:''}</button>`;
- $('#conversations').classList.add('ib-action-list');setHTML($('#ib-bar'),html`<div class="scope-filter" role="group" aria-label="${t('Show')}">${IB_SHOW.map(chip)}</div>${ib.channels.length>1?html`<select class="ib-channel" aria-label="${t('Channel')}"><option value="">${t('All channels')}</option>${ib.channels.map(([v,name])=>html`<option value="${v}"${ib.channel===v?html` selected`:''}>${name}</option>`)}</select>`:''}`);
- const row=$('#ib-bar .scope-filter');row.onscroll=()=>ibViews();
- row.addEventListener('wheel',e=>{const was=row.scrollLeft;if(!e.deltaX&&!e.ctrlKey)row.scrollLeft+=e.deltaY;if(row.scrollLeft!==was)e.preventDefault()},{passive:false});
- // the row or a chip changing size (the wide layout, a font, a count) redraws the fades; observing draws them first
- ibSized.disconnect();for(const e of [row,...row.children])ibSized.observe(e)}
-const ibSized=new ResizeObserver(()=>ibViews(1));
-// The picked view in sight, and a fade on the edge that hides more.
-function ibViews(reveal){const row=$('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return;
- if(reveal){const r=row.getBoundingClientRect(),c=on.getBoundingClientRect();row.scrollLeft+=Math.min(0,c.left-r.left-24)||Math.max(0,c.right-r.right+24)}
- const x=row.scrollLeft,k=row.classList;k.toggle('ib-fade-s',x>1);k.toggle('ib-fade-e',x<row.scrollWidth-row.clientWidth-1)}
 // Inbox choices use the same Later picker and toast as To-dos.
 const ibPost=(event,choice,more)=>sharePost('inbox_change',{event,choice,...more});
 function ibButtons(id,status){const back=()=>ibButton(id,'reopen',status==='done'?'Reopen':'Unsnooze','M8 6H3v-5m0 5a9 9 0 1 1 0 12');return html`<span class="ib-actions">${status==='done'?back():html`${status==='snoozed'?back():ibButton(id,'snooze','Snooze','M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0')}${ibButton(id,'done','Mark done','m4 12 5 5L20 6')}`}</span>`}
@@ -26,10 +13,7 @@ function ibMenu(more){const head=more.parentElement;head.ibKebab=more;const acti
 // Done, Snooze, Reopen and Undo load their code on the first press (inbox-save.js, part 'ibsave'); a swipe waits for it
 const ibSave=(...a)=>lazyPart('ibsave').then(()=>ibSaveNow(...a),e=>toast(e.message,true));
 const ibSnooze=(id,closed)=>lazyPart('ibsave').then(()=>ibSnoozeNow(id,closed),e=>{toast(e.message,true);closed?.()});
-document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
-document.addEventListener('click',e=>{const chip=e.target.closest('#conversations [data-ib-show]');
- if(chip)ibPick('show',chip.dataset.ibShow);
- const b=e.target.closest('[data-ib-act]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ib-act]');if(!b)return;
  if(b.dataset.ibAct==='snooze')ibSnooze(+b.dataset.ibId);else ibSave(+b.dataset.ibId,b.dataset.ibAct)});
 // Opening a row back from snooze reads it, on every device: no longer new, the Snoozed line gone, its place kept
 // (on the way down, before the side-by-side list's own click handler stops it: this part loads first)

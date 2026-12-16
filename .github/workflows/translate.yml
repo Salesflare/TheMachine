@@ -60,15 +60,18 @@ jobs:
         run: |
           # A run that starts right after the last one (they queue in one concurrency group) would otherwise build on a
           # main without that run's pull request, translate the same strings again, and replace the pull request just
-          # as it merges. Wait while it is open and set to merge itself; its tests take a few minutes.
-          for try in $(seq 1 60); do
-            pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head translate/daily --state open --json number,autoMergeRequest \
-              --jq '.[] | select(.autoMergeRequest != null) | .number')
+          # as it merges. Wait while it is open and set to merge itself, or in the merge queue: there GitHub drops the
+          # auto-merge setting and refuses every push to the branch. The queue runs the tests once more, so allow 40 minutes.
+          for try in $(seq 1 120); do
+            pr=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) { pullRequests(headRefName: "translate/daily", states: OPEN, first: 5) {
+                nodes { number isInMergeQueue autoMergeRequest { enabledAt } } } } }' \
+              --jq '.data.repository.pullRequests.nodes[] | select(.autoMergeRequest != null or .isInMergeQueue) | .number')
             [ -n "$pr" ] || exit 0
             [ "$try" != 1 ] || echo "Waiting for #$pr to merge before building on main."
             sleep 20
           done
-          echo "::notice::#$pr did not merge in 20 minutes: this run replaces it with one built on main as it is now."
+          echo "::notice::#$pr did not merge in 40 minutes: this run replaces it with one built on main as it is now."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false

@@ -7,7 +7,7 @@
 #routines-view>.rt-new{align-items:flex-end}
 @media (max-width:600px){#routines-view>.rt-new{flex-direction:column}#rt-words{flex:none;width:100%}}
 /* Edit and Change when: the field, then Save and Cancel */
-.rt-form{margin-top:12px}.rt-form>:first-child{display:block;width:100%;margin:0}.rt-form-acts{display:flex;gap:8px;margin:8px 0 0}
+.rt-form{margin-top:12px}.rt-form>:first-child{display:block;width:100%;margin:0}.rt-form-acts{display:flex;gap:8px;margin:8px 0 0}#ask-dialog .rt:has(.rt-when){margin:14px 0}
 /* Folded: a short preview, as a to-do's text (todos-cards.css .body.clamp) */
 .rt-body{margin-top:14px}.rt-body>.rt-run:first-child{margin-top:0}.rt-body.clamp{max-height:7.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 2em),transparent);mask-image:linear-gradient(#000 calc(100% - 2em),transparent)}
 /* Stay in touch: who is in it, and close people to add */

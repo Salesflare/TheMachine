@@ -3,7 +3,7 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 ---
@@ -18,7 +18,7 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 - **Inbox** shows all open conversations, newest first.
 - **To do** shows open conversations with a to-do or promise for you to follow through on.
 - **Waiting** shows open conversations where someone else owes you a reply or a next step.
-- **Snoozed**, **Done**, and **All** follow in the same row. On a narrow screen, swipe the row sideways to reach them. The **Snoozed** list shows when each conversation will return below its preview, soonest first.
+- **Snoozed**, **Done**, and **All** are behind the **⋯** button at the end of the row. Once you pick one, the button shows its name. On a narrow screen, **Waiting** can move there too. The **Snoozed** list shows when each conversation will return below its preview, soonest first.
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
 
