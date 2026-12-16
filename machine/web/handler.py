@@ -703,7 +703,7 @@ def make_handler(app):
 
         def get_api_inbox(self, path):
             # the Inbox: every conversation and what came of it, a page at a time (machine/app/inbox.py); the owner's only
-            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
+            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query, keep_blank_values=True).items()}
             try:
                 found = app.inbox_page(args)
                 self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})

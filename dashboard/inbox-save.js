@@ -2,7 +2,7 @@
 // swipe (ibSave and ibSnooze in inbox-actions.js), not with the list.
 // Done, Snooze, Reopen: the row leaves at once and the rest stays while the list refreshes in place (ibFreshNow),
 // however slow the Machine; Undo puts it back. All keeps every row.
-function ibTake(id){const p=pagers.get(ibKey()),i=p?p.items.findIndex(r=>r.id===id):-1;if(ib.show==='all'||i<0)return null;
+function ibTake(id){const p=pagers.get(ibKey()),i=p?p.items.findIndex(r=>r.id===id):-1;if(self.ibSearching?.()||ib.show==='all'||i<0)return null;
  const [row]=p.items.splice(i,1),el=$('#ib-list [data-pager]');el?.querySelector(`.pager-rows [data-ib-event="${id}"]`)?.closest(IB_IN.item)?.remove();
  if(el?._pager===p)pagerFootPaint(el,p);return {p,i,row}}
 function ibGive(g){const el=$('#ib-list [data-pager]'),rows=el?.querySelector('.pager-rows');
@@ -11,7 +11,7 @@ function ibGive(g){const el=$('#ib-list [data-pager]'),rows=el?.querySelector('.
 let ibActBusy=false;
 async function ibSaveNow(id,choice,more,d,taken){if(ibActBusy)return;ibActBusy=true;const gone=choice==='undo'?null:ibTake(id);
  try{const r=await ibPost(id,choice,more);d?.close();const opened=['#send-dialog','#email-dialog'].find(x=>$(x).open&&$(x).querySelector(`[data-ib-id="${id}"]`));if(opened)$(opened).close();
-  ibGive(taken);lazyRun('ibfresh',()=>ibFreshNow());refresh().catch(errCaught);
+  ibGive(taken);self.ibSearchChanged?.(id,r);lazyRun('ibfresh',()=>ibFreshNow());refresh().catch(errCaught);
   if(r.undo){const back=r.until&&r.linked?remindBack(r.until):null;
    toastAct(back?.line||t(r.until?'Snoozed it':'Marked done'),back?.act,'inbox');
    const undo=$('#toast [data-unsnooze]');delete undo.dataset.unsnooze;undo.onclick=()=>ibSaveNow(id,'undo',{undo:r.undo},null,gone)}

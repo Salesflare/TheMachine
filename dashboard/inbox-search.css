@@ -1,0 +1,11 @@
+/*@lazy*/
+.ib-searching #ib-bar>.scope-filter{display:none}
+#ib-search{grid-area:2/1;display:grid;grid-template-columns:1fr auto;align-items:center;margin:0 0 10px;height:32px}
+.ib-split>#ib-search{margin-inline:18px 12px}
+#ib-search input{grid-area:1/1/2/3;height:32px;min-height:0;padding-block:0;padding-inline:12px 38px;font-size:max(16px,var(--fs-sm))}
+#ib-search button{grid-area:1/2;margin-inline-end:3px;height:28px;width:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:var(--fs-lg);line-height:1}
+#ib-search button:hover{color:var(--text);background:var(--tile)}
+.ib-search-heading,.ib-search-note{margin:0;padding:10px 11px 5px;color:var(--muted);font-size:var(--fs-sm)}
+.ib-search-heading{font-weight:var(--fw-medium)}
+.ib-search-note+ .ib-search-note{padding-top:4px}
+.ib-searching .ib-what strong{color:var(--text)}

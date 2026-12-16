@@ -230,6 +230,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     reply window's bare box. On a touch screen a row swipes (`dashboard/inbox-swipe.js`): right for Mark done, left
     for Snooze (or Unsnooze, Reopen), the row's own buttons; a mouse and a keyboard keep the buttons.
     It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
+    Search (`GET /api/inbox?q=…`, `machine/app/inbox_search.py`, lazy `dashboard/inbox-search.js`) covers every view:
+    conversation names and subjects first, then the most recent indexed message match per conversation.
     In the reply window, `message_reply_status` and `replyCopy` (`dashboard/events-reply-sent.js`) follow each send even
     if its synced copy arrives behind the open thread's cursor. `machine/store/sent_echo.py` recognizes stored copies
     by receipt or by an owned message's thread, text and send time. It also collapses old copies for display without removing rows.

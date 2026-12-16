@@ -3,7 +3,7 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 ---
@@ -21,6 +21,12 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 - **Snoozed**, **Done**, and **All** are behind the **⋯** button at the end of the row. Once you pick one, the button shows its name. On a narrow screen, **Waiting** can move there too. The **Snoozed** list shows when each conversation will return below its preview, soonest first.
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
+
+## Search
+
+Select the magnifying glass in the Inbox header and start typing a name, channel, or subject. You can type just the start of each word. Search also finds words in messages and shows the newest matching message per conversation. Open a result, then go back to keep searching where you left off.
+
+Search includes open, snoozed, and done conversations. The channel and Work or Personal filters still apply. If matches are outside those filters, choose **Search everywhere** to clear them.
 
 ## Mark done or snooze
 
