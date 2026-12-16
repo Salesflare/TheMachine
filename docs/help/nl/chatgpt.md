@@ -1,48 +1,50 @@
 ---
 title: ChatGPT
 area: connections
-summary: Log in met ChatGPT om je Machine met je ChatGPT-abonnement te gebruiken en je ChatGPT-skills te importeren.
+summary: Log in met ChatGPT om je Machine op je ChatGPT-abonnement te laten draaien en je ChatGPT-skills te importeren.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Try again, Use Included AI, Use Included AI instead
-translated: 145ac64088278c43
+site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
+translated: 2775efe4ff1e0ac1
 ---
-## Waarvoor het is
+## Waarvoor het bedoeld is
 
-Log in met ChatGPT en je Machine leest en maakt concepten met ChatGPT, via je eigen ChatGPT-abonnement. The Machine heeft geen eigen AI: aanvragen gaan rechtstreeks naar OpenAI, onder je account en hun voorwaarden.
+Log in met ChatGPT. Je Machine leest en schrijft concepten met ChatGPT, op je eigen ChatGPT-abonnement. The Machine heeft geen eigen AI: verzoeken gaan rechtstreeks naar OpenAI, via je account en onder hun voorwaarden.
 
 ## Inloggen
 
-Druk op **Inloggen met ChatGPT** op je installatiepagina en voer de code die daar staat in bij ChatGPT. Later uitgelogd? Druk op **Opnieuw inloggen bij ChatGPT**.
+Gebruik je een gehoste Machine? Druk dan op **Inloggen met ChatGPT** op je installatiepagina. Later uitgelogd? Druk op **ChatGPT opnieuw koppelen**.
 
-Is de code verlopen voordat je hem invoerde, of is het inloggen vastgelopen? Bij de AI-stap kun je **Inbegrepen AI gebruiken** zonder in te loggen, of **Opnieuw proberen** voor een nieuwe code.
+**Stap 1.** Druk op **ChatGPT-beveiligingsinstellingen openen**. Zet onderaan 'Inloggen met een apparaatcode inschakelen voor Codex, Excel, PowerPoint en Word' aan. Staat dit al aan? Ga dan naar stap 2. Zie je deze optie niet? Dan gebruik je een werkabonnement. Bekijk het gedeelte hieronder.
 
-Weigert OpenAI de code? Open je [beveiligingsinstellingen van ChatGPT](https://chatgpt.com/settings/security), scrol naar beneden en schakel "Inloggen met apparaatcode inschakelen voor Codex, Excel, PowerPoint en Word" in. Voer de code daarna opnieuw in.
+**Stap 2.** Druk op **Code kopiëren** en daarna op **OpenAI openen**. Plak of typ de code daar.
 
-Zie je die schakelaar niet? Dan heb je een werkabonnement. Lees hieronder verder.
+Duurt het nog steeds langer dan ongeveer een minuut? Controleer de schakelaar opnieuw in [ChatGPT-beveiligingsinstellingen](https://chatgpt.com/settings/security). Is de code verlopen? Druk op **Nieuwe code**.
+
+Biedt de pagina **Inbegrepen AI gebruiken** aan? Druk erop om zonder in te loggen aan de slag te gaan. De code blijft beschikbaar onder **Ook ChatGPT koppelen**: keur hem goed en ChatGPT neemt het over. Verloopt de code, dan blijft Inbegrepen AI actief en kun je een nieuwe code aanvragen.
 
 Voer op je eigen computer `openclaw models auth login` uit in een terminal.
 
 ## Werkabonnementen
 
-Bij ChatGPT Business, Enterprise of Edu bepaalt de werkruimte of leden met een code kunnen inloggen. Totdat dit is toegestaan, vraagt de pagina van OpenAI je om contact op te nemen met de beheerder van je werkruimte en verloopt de code op je installatiepagina.
+Bij ChatGPT Business, Enterprise of Edu bepaalt de werkruimte of leden kunnen inloggen met een code. Tot dit is toegestaan, vraagt de pagina van OpenAI je om contact op te nemen met de beheerder van je werkruimte en verloopt de code op je installatiepagina.
 
-Een eigenaar of beheerder van de werkruimte kan dit inschakelen in ChatGPT:
+De eigenaar of beheerder van een werkruimte schakelt dit in bij ChatGPT:
 
-1. Open [Werkruimte-instellingen, Machtigingen en rollen](https://chatgpt.com/admin/permissions).
-2. Zoek naar "Codex Local" (in sommige werkruimten heet dit "Codex and Work Local").
-3. Schakel "Leden toestaan Codex lokaal te gebruiken" (of "Leden toestaan Codex en Work lokaal te gebruiken") en "Apparaatcodeverificatie voor Codex CLI inschakelen" in.
+1. Open [Instellingen van de werkruimte, Machtigingen en rollen](https://chatgpt.com/admin/permissions).
+2. Zoek 'Codex lokaal' (in sommige werkruimten 'Codex en Work lokaal').
+3. Schakel 'Leden toestaan Codex lokaal te gebruiken' (of 'Leden toestaan Codex en Work lokaal te gebruiken') en 'Apparaatcodeverificatie voor Codex CLI inschakelen' in.
 
-Druk daarna op **Nieuwe code aanvragen** op je installatiepagina. Ben je geen beheerder? Stuur deze stappen door. Druk intussen onder de code op **Inbegrepen AI gebruiken** (of op **Inbegrepen AI gebruiken** zodra de code is verlopen) om aan de slag te gaan zonder in te loggen. Je kunt later overstappen op ChatGPT.
+Voer daarna de code in of druk op **Nieuwe code** als deze is verlopen. Ben je geen beheerder? Stuur deze stappen naar de beheerder. Ondertussen kun je met **Inbegrepen AI gebruiken** aan de slag zonder in te loggen, als die optie op je installatiepagina staat.
 
 ## Gebruikslimieten
 
-Een ChatGPT-abonnement heeft een limiet van 5 uur en een weeklimiet. Bij **Instellingen** > **Model** zie je hoeveel je van elke limiet hebt gebruikt en wanneer die wordt gereset. Werk op de achtergrond wordt ruim voor het bereiken van een limiet gepauzeerd, zodat er ruimte overblijft voor je eigen chats. Zodra een limiet is bereikt, zie je bovenaan het dashboard wanneer die wordt gereset. Zie [Model](model.md).
+Een ChatGPT-abonnement heeft een limiet van 5 uur en een wekelijkse limiet. In **Instellingen** bij **Model** zie je hoeveel van beide limieten je hebt gebruikt en wanneer ze worden gereset. Werk op de achtergrond wordt ruim vóór een limiet gepauzeerd, zodat er ruimte overblijft voor je eigen chats. Zodra een limiet is bereikt, staat bovenaan het dashboard wanneer deze wordt gereset. Bekijk [Model](model.md).
 
 ## Je ChatGPT-skills importeren
 
-Ga naar **Instellingen** > **Skills**, druk op **Importeren**, kies **Van ChatGPT** en druk op **Zoek mijn skills**. Alleen de instructies worden geïmporteerd. Zie [Skills](skills.md).
+Druk in **Instellingen** bij **Skills** op **Importeren**, kies **Van ChatGPT** en druk op **Zoek mijn skills**. Alleen de instructies van je skills worden geïmporteerd. Bekijk [Skills](skills.md).
 
-## Verwijderen
+## ChatGPT verwijderen
 
-Kies een ander model op je installatiepagina (of log op je eigen computer op dezelfde manier in bij een andere provider). Wil je de toegang ook bij OpenAI intrekken, log dan uit bij de sessie in je beveiligingsinstellingen van ChatGPT.
+Kies een ander model op je installatiepagina. Op je eigen computer kun je ook op dezelfde manier inloggen bij een andere provider. Trek de toegang in bij OpenAI door uit te loggen bij de sessie in je ChatGPT-beveiligingsinstellingen.
