@@ -37,8 +37,9 @@ KINDS = {'rss.item': 'feed'}          # event kind -> short label for to-dos and
 def sync(store, config, account, helpers):
     state = store.checkpoint(account['id']) or {}
     ...                                # read new items since state
-    store.commit_page(account['id'], state, events)
-    return {'mode': 'incremental', 'events': len(events)}
+    state.update(mode='incremental', coverage_complete=True)
+    count = store.commit_page(account['id'], state, events)
+    return {'mode': 'incremental', 'events': count}
 ```
 
 Each kind also gets a row in [`machine/kinds.py`](../machine/kinds.py) (see [The kind registry](#the-kind-registry)).
@@ -51,7 +52,15 @@ that mean it. Start from `**_NO`, as the other rows do. The dashboard gets the r
 checks each row, and counts the hand-written lists and maps of services still in the code, per file (`SERVICE_LISTS`):
 a file with more than its count fails. A video call service also says its `video` key and `video_links`.
 
-The service calls `sync` every `poll_seconds` (default 300) in the account's own thread. `helpers` has:
+The collector calls `sync` in the account's own thread. When a read finishes, it waits `poll_seconds` (default 300).
+Return `mode: 'incremental'` and use the same mode in the checkpoint when caught up, even if the API sends a full
+snapshot each time. For a connector built on a Machine, a mode name alone never asks for a quick follow-up. If another
+page is needed now, return `more: True` and save `page_token` or `coverage_complete: False` in the checkpoint so it
+can resume after a restart. When done, clear the page token, set `coverage_complete: True`, and omit `more` or set
+it to `False`. A connector built on a Machine gets at least a minute between ordinary reads. If three consecutive
+reads ask to continue without storing any new or changed signals, it tries again at its normal poll interval.
+
+`helpers` has:
 
 | Helper | Use |
 |---|---|
@@ -203,6 +212,11 @@ Test with saved fixtures, not live accounts, in `tests/test_connector_<service>.
 - that `304 Not Modified` keeps the checkpoint,
 - that errors raise `SourceError` with a safe label.
 
+For a connector built on a Machine, its own acceptance test must also check the pace with fixtures: a completed
+snapshot returns `incremental` with no continuation markers and waits its configured poll; a page with more work
+goes again soon; repeated empty or duplicate pages return to the normal poll. The hosted builder already runs
+`test_connectors.py`; its `ConnectorPace` tests show how to run the real collector with a fake clock and no live API.
+
 After fixture tests, the owner can run `assistant connect <service>`: setup verifies the account, the running service starts reading it, also a changed account, without a restart, and setup shows its first read. A busy source remains explicitly unverified until that read succeeds. Check it later with `assistant sources`, `assistant doctor` or on the dashboard.
 
 ## 7. Help article and translations
@@ -229,6 +243,7 @@ python3 scripts/test.py test_connector_<service>.py test_connectors.py test_new_
 - [ ] Events and cursor committed together; replays don't duplicate.
 - [ ] Failures raise `SourceError` with a content-free label, readable in the error reports (`test_error_codes.py` says which to add to `error_words.py`).
 - [ ] Fixture tests for parsing, replays, expired cursors and errors.
+- [ ] For a connector built on a Machine, fixture tests for the finished poll, continuation and empty replays.
 - [ ] `SETUP` with what `assistant connect` should ask, plus a supported read-only setup check.
 - [ ] Reading notes in `source-notes/<service>.md` when reviews need to know more than the event says.
 - [ ] A one-color mark in `dashboard/logos/mono/` and `MONO` (`test_source_icons.py`).
