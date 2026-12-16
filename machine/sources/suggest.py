@@ -12,7 +12,7 @@ import re
 import meeting_titles
 import timeutil
 
-from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, only_in
+from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from
 from meet import VIDEO_LINKS, video_call
 
 SHOWN = 3      # at most this many suggestions
@@ -45,7 +45,7 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
     if not open_:
         return []
     since = ((now or timeutil.clock()) - dt.timedelta(days=DAYS)).isoformat()
-    only, ids = only_in(accounts)
+    ids = None if accounts is None else json.dumps(sorted(accounts))
     found = {}
 
     def note(name, why, count):
@@ -56,8 +56,9 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
         if name in open_:
             note(name, 'mail', mails_from(db, domains, since, COUNT_UP_TO, accounts, visible=visible))
     meetings = dict.fromkeys(VIDEO_LINKS, 0)
-    rows = db.execute(f"SELECT * FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=?{only} ORDER BY occurred_at DESC LIMIT 400",
-                      (since, *ids)).fetchall()
+    rows = db.execute("SELECT * FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? "
+                      'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at DESC LIMIT 400',
+                      (since, ids, ids)).fetchall()
     for row in rows:
         if visible is None:
             text = str(row['metadata'] or '').lower()
@@ -75,9 +76,9 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
     wanted = [name for name in LINK_RE if name in open_]
     if wanted:
         links = dict.fromkeys(wanted, 0)
-        marks = ','.join('?' * len(MESSAGE_KINDS))
-        for row in db.execute(f'SELECT * FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
-                              'ORDER BY occurred_at DESC LIMIT ?', (*MESSAGE_KINDS, since, *ids, MESSAGES_READ)):
+        for row in db.execute('SELECT * FROM events WHERE kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
+                              'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at DESC LIMIT ?',
+                              (json.dumps(MESSAGE_KINDS), since, ids, ids, MESSAGES_READ)):
             text = row['body'] if isinstance(row['body'], str) else ''
             for name in wanted:
                 if LINK_RE[name].search(text) and (visible is None or visible(row)):
