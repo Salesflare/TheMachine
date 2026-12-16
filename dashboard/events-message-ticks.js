@@ -5,14 +5,17 @@ function msgTick({delivery,event_id:id,kind,from,pend,call,delivery_pic:pic}){
  const cached=tickSeen.get(id);
  return receiptArt(style,style!=='linkedin'&&tickRanks.indexOf(cached)>tickRanks.indexOf(delivery)?cached:delivery,{id,pic});
 }
-function readTicks(anchor,last,content,current,open){
- const marks=[...content.querySelectorAll('[data-delivery-id]')].filter(n=>n.dataset.deliveryId&&(n.dataset.delivery!=='read'||n.dataset.tickStyle==='linkedin')).slice(-150);
- return request(`api/originals?event=${anchor}&after=${last}`+(open?'&phone_open=1':'')+(marks.length?'&receipts='+marks.map(n=>n.dataset.deliveryId):'')).then(r=>{const {receipts}=r;
-  if(current()&&receipts)for(const n of marks){const {deliveryId:id,delivery:before,tickStyle:style,tickPic:pic}=n.dataset,state=receipts[id];
-   if(style==='linkedin'?state!==before:tickRanks.indexOf(state)>tickRanks.indexOf(before)){
-    if(style!=='linkedin'){tickSeen.set(+id,state);if(tickSeen.size>512)tickSeen.delete(tickSeen.keys().next().value)}
-    n.replaceWith(htmlNodes(receiptArt(style,state,{id,pic})))}}
-  return r});
+function threadUpdates(key,content,current,update){let opened=false;
+ return (anchor,last)=>{
+  const c=around.get(key),marks=[...content.querySelectorAll('[data-delivery-id]')].filter(n=>n.dataset.deliveryId&&(n.dataset.delivery!=='read'||n.dataset.tickStyle==='linkedin')).slice(-150);
+  return request(`api/originals?event=${anchor}&after=${last}`+(!opened&&c?.phone?'&phone_open=1':'')+(marks.length?'&receipts='+marks.map(n=>n.dataset.deliveryId):'')).then(r=>{
+   if(!current())return;
+   if(r.receipts)for(const n of marks){const {deliveryId:id,delivery:before,tickStyle:style,tickPic:pic}=n.dataset,state=r.receipts[id];
+    if(style==='linkedin'?state!==before:tickRanks.indexOf(state)>tickRanks.indexOf(before)){
+     if(style!=='linkedin'){tickSeen.set(+id,state);if(tickSeen.size>512)tickSeen.delete(tickSeen.keys().next().value)}
+     n.replaceWith(htmlNodes(receiptArt(style,state,{id,pic})))}}
+   opened=true;update(phoneArrivals(c,r))});
+ }
 }
 function phoneArrivals(c,{after=[],phone,phone_matches}){
  const changed=phone&&c&&JSON.stringify([phone,phone_matches])!==JSON.stringify([c.phone,c.phone_matches]);

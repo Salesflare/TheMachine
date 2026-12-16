@@ -70,20 +70,21 @@ const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t([
 async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo,error=msg=>setHTML(box,html`<p class="muted">${msg}</p>`);
 let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['msgview','mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart)])}catch(e){errCaught(e);return error(e.message)}
 if(!list.length)return error(t('The original is no longer available.'));
-const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'',bar=replyBar(first);
+const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'';
 if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.event_id,ev.title);return}  // the meeting itself
 // titled by the conversation or message, not by the row or to-do it was opened from
 const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');$('#email-title').textContent=shown;
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
-const wire=()=>{box.querySelectorAll('details.email').forEach(d=>{const fill=()=>{if(d.open)fillMessage(d,all[+d.dataset.msg],src)};fill();d.addEventListener('toggle',fill)});
- box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));openThreadEnd(box,id,ev,keep,first,near)};
+const wire=()=>{box.querySelectorAll('details.email').forEach(d=>wireMessage(d,all[+d.dataset.msg],src));
+ box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));if(!keep)openThreadEnd(box,id,ev,first,near,emailOpen)};
+const chat=isChat(first),related=relatedHTML(chatRelated(rest,chat?all:[]),src,at),bar=replyBar(first);
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
-if(isChat(first)){const others=chatRelated(list,all),main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
- setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
+if(chat){const main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
+ setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${related}${bar}`);
  return wire()}
 // An email: the thread's earlier mail folded above it and the replies below, the opened one open and marked
 const threaded=near.earlier||near.before.length||near.after.length;
-setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${relatedHTML(rest.filter(o=>!isChat(o)),src,at)}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
+setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${related}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
 fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire()}
 // The channel label shared by the conversation header and Conversation info.
 const ciKind=({kind,group})=>{const k=SOURCE_KINDS.sends[kind]?.name||'';return group===true?t(kind==='slack'?'{} channel':'{} group',k):k};

@@ -68,6 +68,7 @@ if(o.kind!=='email'||o.near){(o.kind=='email'?shown:text)();return}
 const view=await emailViewFor(id,o.event_id);if(!view.html){await shown();if(view.failed)emailRetry(container,box,o,id);return}
 // its frame (events-email-frame.js)
 lazyPart('emailframe').then(()=>emailFrame(box,view,o,id),text)}
+function wireMessage(d,o,id=''){const fill=()=>{if(d.open)fillMessage(d,o,id)};fill();d.addEventListener('toggle',fill)}
 // The full email didn't come (Gmail or the Machine didn't answer): the saved text stays, with one line to try again.
 // Not when there is no full email to read (an email from another provider): that is the saved text alone.
 function emailRetry(container,box,o,id){const p=document.createElement('p');p.className='email-retry muted';
