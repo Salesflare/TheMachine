@@ -756,6 +756,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(got['counts'], {'me': 2, 'them': 0, 'snoozed': 0})
         rows = {r['id']: r for r in got['items']}
         self.assertEqual({i: rows[i].get('todo_snoozed_until') for i in rows}, {slept: until, waits: until, both: until, owes: None})
+        self.assertEqual(rows[both]['todo_snoozed_title'], 'Add the Done button')  # named: the promise above it is another thing
         self.assertEqual({i: rows[i]['conversation_state'] for i in rows}, dict.fromkeys(rows, 'open'))
         self.assertEqual(rows[waits]['state'], 'answered')  # the owner wrote last: in Inbox, not Waiting (nobody owes a step)
         self.assertEqual(rows[both]['who'], 'Sam Reed')

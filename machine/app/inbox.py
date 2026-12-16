@@ -216,13 +216,13 @@ def _asleep(todo, stamp):
 def _owed(db, ids, current):
     """What these messages' conversation owes: (open to-dos, promise sides, waits, asleep). waits: the sides an awake
     to-do or an open promise is on, the one rule To do, Waiting and their counts go by. A to-do under Later waits on
-    nobody until it comes back, and leaves the conversation where it is. asleep: the earliest wake time of such
-    to-dos (FOREVER for a Later with none), None when there are none."""
+    nobody until it comes back, and leaves the conversation where it is. asleep: (wake time, title) of the
+    first of such to-dos back (FOREVER for a Later with none), None when there are none."""
     stamp = current.isoformat()
     todos = _todos(db, ids, current)
     promises = _promised(db, ids)
     waits = {side for todo, side in todos if not _asleep(todo, stamp)} | promises
-    asleep = [todo['snoozed_until'] or FOREVER for todo, _ in todos if _asleep(todo, stamp)]
+    asleep = [(todo['snoozed_until'] or FOREVER, todo['title'] or '') for todo, _ in todos if _asleep(todo, stamp)]
     return todos, promises, waits, (min(asleep) if asleep else None)
 
 
@@ -285,7 +285,8 @@ def outcome(db, row, mine, ids, current):
     todos, promises, waits, asleep = _owed(db, ids, current)
     found = _state(db, row, mine, ids, todos, promises)
     if asleep and found['state'] not in ('todo', 'waiting'):
-        found['todo_snoozed_until'] = '' if asleep == FOREVER else asleep
+        found['todo_snoozed_until'] = '' if asleep[0] == FOREVER else asleep[0]
+        found['todo_snoozed_title'] = asleep[1]  # which one: the row may show a promise of its own above it
     return {**found, 'waits': sorted(waits)} if waits else found
 
 
@@ -357,6 +358,7 @@ def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, sa
     until = saved['until'] if state == 'snoozed' else None
     back = back and state == 'open'
     if state != 'open':
+        found.pop('todo_snoozed_title', None)
         found.pop('todo_snoozed_until', None)  # the conversation's own Snoozed or Done line says it
     unread = back and not saved['seen_at'] or saved is None and not mine and inbox_state.came_back(db, thread_id(key))
     found = {**found, 'thread': thread_id(key), 'conversation_state': state,
