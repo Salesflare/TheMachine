@@ -254,7 +254,7 @@ try {
   newer.structuredContent.draft.text = 'Another text altogether.';
   newer._meta['the-machine/app'].todos.a3.send = {revision: 'r3', label: 'Send reply', token: 's-new'};
   await held.send(newer);
-  await held.page.waitForTimeout(200);
+  await held.frame.waitForFunction(() => S.todos.a3.send.revision === 'r3');  // the card has the new one
   assert.equal(await held.frame.$eval('.one .draft', x => x.textContent), before, 'the draft stays while Send is held');
   await held.page.mouse.up();
   await until(held.page, () => held.seen.calls.length);
