@@ -859,6 +859,16 @@ class EventsStore:
         wake = getattr(self, 'first_look_wake', None)
         if wake is not None and changed and not history:
             wake.set()
+        if changed and not history and (ask := getattr(self, 'phone_read', None)):
+            from machine.store.phone_previews import wake_accounts
+            targets = {target for event in events if event['kind'] == 'android.notification'
+                       and not event['deleted'] and event['source_id'] in changed
+                       for target in wake_accounts(self.accounts, event)}
+            for target in targets:
+                try:
+                    ask(target)
+                except (sqlite3.Error, ValueError) as error:
+                    LOG.info('phone read not queued error=%s', type(error).__name__)
         if gone_found:
             import experience
             try:

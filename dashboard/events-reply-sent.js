@@ -44,6 +44,12 @@ async function replyGo(p,s,box){p.pend='waiting';p.cancel_send=null;replyDraw(bo
    if(p.pend!=='failed'&&(was!==p.pend||before?.approval_id!==p.cancel_send?.approval_id))replyDraw(box,s)
   }}
  if(p.pend==='failed')replyDraw(box,s)}
+// A sent reply's copy can land behind the live cursor, or replace an event already in view.
+function replyCopy(box,p,r){const id=r.message?.event_id;
+ if(!id||!r.synced&&p.copy===id)return false;
+ if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes.delete(p.copy)}
+ (box.echoes||=new Map()).set(p.copy=id,r.message);return true
+}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view
 function replySentMark(box){const s=sendDraft;
  replySendMarks(box,p=>replyGo(p,s,box),(why,redraw)=>{

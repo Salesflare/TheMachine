@@ -60,7 +60,7 @@ LAZY = {
     # 'emailframe', which is at its budget
     'replywin': ('events-reply.js', 'events-reply-window.js'),
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
-    'threadend': ('events-thread-end.js',),  # chat and mail readers follow new messages
+    'threadend': ('events-thread-end.css', 'events-thread-end.js'),  # chat and mail readers follow new messages
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     'replyslack': ('events-reply-slack.css', 'events-reply-slack.js'),
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
@@ -251,7 +251,7 @@ LAZY_WITH = {
     'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'replytransfer': ('compose', 'replyattach'),  # replyMore runs it after openReply loads both (clipboard naming and draft)
-    'replysent': ('compose', 'threadend', 'sendcancel'),  # openReply loads these before replySend or the reply's redraw can run
+    'replysent': ('compose', 'sendcancel'),  # openReply loads these before replySend or the reply's redraw can run
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

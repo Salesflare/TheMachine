@@ -1,0 +1,4 @@
+/*@lazy*/
+.thread-pinned{overflow-anchor:none}
+button.thread-new:not([hidden]){position:sticky;bottom:12px;z-index:4;display:flex;align-items:center;gap:6px;flex:none;width:max-content;height:32px;min-height:0;margin:-32px auto 0;padding:0 12px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font-size:var(--fs-xs);box-shadow:0 2px 8px #0002}
+.thread-new>span{translate:0 1.5px}

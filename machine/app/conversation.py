@@ -37,6 +37,20 @@ class ConversationApp:
     def messages_after(self, event, after):
         return readable(self.store.messages_after(event, after))
 
+    def phone_context(self, event, wake=True):
+        try:
+            result = self.store.phone_context(event)
+        except (ValueError, sqlite3.Error) as error:
+            LOG.info('conversation preview unavailable error=%s', type(error).__name__)
+            return {}
+        account = result.pop('account_id', None)
+        if account and wake and result['phone']:
+            try:
+                self.phone_read(account)
+            except (ValueError, sqlite3.Error) as error:
+                LOG.info('conversation read not queued error=%s', type(error).__name__)
+        return result
+
     def message_context(self, suggestion_id, before=None, event=None, also=()):
         """The to-do's source message (or `event`, one opened by itself) with what was said around it
         (Store.message_context), or None. An email thread
@@ -48,6 +62,8 @@ class ConversationApp:
         for part in [found, *found.get('rest', ())]:
             readable(part['before'])
             readable(part['after'])
+        if before is None:
+            found.update(self.phone_context(found['event_id']))
         account = self.mail_account_of(found)
         if not account or found['earlier']:
             return found

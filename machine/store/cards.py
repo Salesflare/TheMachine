@@ -25,6 +25,7 @@ from machine.store import decision_rows, done_checks, graph_identifiers, message
 from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
+from machine.store import phone_previews
 from machine.sources.calendar import calendar_owned, expiry_moment
 from machine.kinds import KINDS
 from machine.store import browsing_refs
@@ -657,10 +658,17 @@ class CardsStore:
             if existing and (not match or set(event_ids) <= set(json.loads(existing['event_ids'] or '[]'))
                              and not edited_news(db, existing, title, body, event_ids)):
                 return {'id': existing['id'], 'status': existing['status'], 'duplicate': True}
-            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchall()
+            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events '
+                              'WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (encoded(event_ids),)).fetchall()
             if {r['id'] for r in rows} != set(event_ids):
                 raise OwnerError('Every evidence event must exist and be live')
             browsing_refs.refuse(db, event_ids)
+            if match and (echo := phone_previews.card_echo(db, self.accounts, rows, card_id or (existing and existing['id']))):
+                card = db.execute('SELECT status,event_ids FROM suggestions WHERE id=?', (echo,)).fetchone()
+                kept = json.loads(card['event_ids'])
+                if new := [i for i in event_ids if i not in kept]:
+                    db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (encoded(kept + new), echo))
+                return {'id': echo, 'status': card['status'], 'duplicate': True}
             expiry = expiry_moment(expires_at, expires_what, sorted(rows, key=lambda r: event_ids.index(r["id"]))) \
                 if expires_at is not None or expires_what is not None else None
             if all(r['kind'] == 'calendar.event' and not calendar_owned(json.loads(r['metadata'])) for r in rows):

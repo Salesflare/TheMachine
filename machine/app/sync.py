@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 
+import abilities
 import chat_groups
 import enrichment
 import graph
@@ -19,7 +20,8 @@ from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
 from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
-from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, sync_report_service
+from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, read_window, sync_report_service
+from machine.services import PHONE_READ_KINDS
 from machine.sources.gateway import sync_gateway
 from machine.sources.gmail import sync_gmail
 from machine.sources.rows import Skips
@@ -61,6 +63,9 @@ SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
 
 
 QUICK_RETRY_SECONDS = 15
+BROWSER_BUSY_WAITS = (45, 60)
+PHONE_READ_GAP = 300
+PHONE_READ_SETTLE = 5
 # Gmail: a read is one history.list from the stored cursor (and the identity check, getProfile): about 3 quota units,
 # no message fetched when nothing changed. So it reads every minute (gmail_pace), unless the account sets its own
 # poll_seconds; after failed reads in a row, and while the night pause holds the checks, every poll_seconds as before.
@@ -962,6 +967,51 @@ class SyncApp:
                 raise waiting from None
             raise
 
+    def phone_read(self, account_id):
+        """Queue one collector wake per account; a burst shares it, including during the five-minute cooldown."""
+        account = next((a for a in self.config.get('accounts', ()) if a['id'] == account_id), None)
+        if not self.phone_readable(account):
+            return
+        with SYNC_LOCKS_LOCK:
+            queue = self.__dict__.setdefault('_phone_reads', {})
+            clock = time.monotonic()
+            allowed, due = queue.get(account_id, (clock, None))
+            if due is None:
+                queue[account_id] = allowed, max(clock + PHONE_READ_SETTLE, allowed)
+
+    def phone_readable(self, account):
+        return (account and account.get('service') in PHONE_READ_KINDS and not account.get('shared')
+                and abilities.signals_on(account) and not self.collector_retired(account))
+
+    def queued_phone_reads(self):
+        """The existing arrival watcher checks the short queue. The collector still owns the read and the retry wait."""
+        if not self.__dict__.get('_phone_reads'):
+            return
+        accounts = {a['id']: a for a in self.config.get('accounts', ()) if self.phone_readable(a)}
+        clock = time.monotonic()
+        with SYNC_LOCKS_LOCK:
+            queue = self._phone_reads
+            ready = []
+            for key, (allowed, due) in list(queue.items()):
+                if key not in accounts or due is None and clock >= allowed:
+                    del queue[key]
+                elif due is not None and clock >= due:
+                    ready.append(key)
+                    queue[key] = clock + PHONE_READ_GAP, None
+        for key in ready:
+            if self.phone_read_allowed(accounts[key]):
+                self.collector_wake(key)
+
+    def phone_read_allowed(self, account):
+        """A phone wake never clears a checkpoint or touches the browser."""
+        at = now()
+        if (read_window(account, at) or {}).get('reads_again_at'):
+            return False
+        with self.store.connect() as db:
+            row = db.execute('SELECT retry_at,error FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+        return not row or not ((row['retry_at'] and dt.datetime.fromisoformat(row['retry_at']) > dt.datetime.fromisoformat(at))
+                               or str(row['error'] or '').endswith(('_signed_out', '_security_check', NOT_SET_UP)))
+
     def slack_source(self, account):
         """The one Slack client of a connection: its collector and its history (machine/app/history.py) share it, so
         they share its pacing too (Slack allows about one history read a minute)."""
@@ -1006,7 +1056,9 @@ class SyncApp:
             wait = 0
         if wait:
             LOG.info('sync account=%s resumes in %ds (last read before the restart)', account['id'], wait)
-            if self.stop.wait(wait):
+            if account.get('service') in PHONE_READ_KINDS:
+                self.collector_rest(account['id'], wait)
+            elif self.stop.wait(wait):
                 return
         while not self.stop.is_set() and not self.collector_retired(account):  # disconnected: it ends (retire_account)
             if own and (left := earliest - time.monotonic()) > 0 and self.stop.wait(left):
@@ -1215,13 +1267,18 @@ class SyncApp:
         Own connectors retry at the collector's pace. A 400 on a quick retry is still the service's hiccup (Graph
         answered one after its own 504, then read fine from the same checkpoint): marked after_busy, so it is only
         reported when it keeps happening."""
-        for attempt in (0, 1):
+        for attempt in range(1 + len(BROWSER_BUSY_WAITS)):
             try:
                 with self.sync_lock(account['id']):
                     if self.collector_retired(account):  # Disconnect took the lock first (retire_account): no read, no rows
                         return {'mode': 'retired', 'events': 0, 'retired': True}
                     return sync_slack(self.store, self.config, account, source) if source else sync_source(self.store, self.config, account)
             except SourceError as error:
+                if error.category in ('linkedin_browser_busy', 'x_browser_busy'):
+                    if attempt < len(BROWSER_BUSY_WAITS) and not self.stop.wait(BROWSER_BUSY_WAITS[attempt]):
+                        continue
+                    error.retry_after = account.get('poll_seconds', self.config.get('poll_seconds', 300))
+                    raise
                 if attempt and error.status == 400:
                     error.after_busy = True
                 wait = error.retry_after or QUICK_RETRY_SECONDS

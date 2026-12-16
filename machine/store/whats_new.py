@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'phone-conversation-preview', 'date': '2026-12-16', 'weight': 2, 'title': 'See messages your phone already showed',
+     'text': 'When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.',
+     'art': 'inboxhistory'},
     {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
      'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
      'art': 'lessnoise'},

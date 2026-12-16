@@ -1068,7 +1068,8 @@ def make_handler(app):
                     self.output(200, {'around': app.message_context(card, int(args['before'][0]), None if card else int(event))})
                     return
                 if event and args.get('after', [''])[0]:
-                    found = {'after': app.messages_after(int(event), int(args['after'][0]))}
+                    found = {'after': app.messages_after(int(event), int(args['after'][0])),
+                             **app.phone_context(int(event), wake=args.get('phone_open') == ['1'])}
                     if receipts := args.get('receipts', [''])[0]:
                         ids = [int(i) for i in receipts.split(',', message_delivery.REFRESH_LIMIT)[:message_delivery.REFRESH_LIMIT]]
                         found['receipts'] = app.store.message_delivery(int(event), ids)
@@ -1077,6 +1078,10 @@ def make_handler(app):
                 found = {'originals': app.originals(card, event, events)}
                 if card or near:  # what was said around it (machine/app/conversation.py)
                     found['around'] = app.message_context_quiet(card, None if card else int(near), events)
+                    if card and found['around']:
+                        anchor = found['around']['event_id']
+                        if all(o['event_id'] != anchor for o in found['originals']):
+                            found['originals'][:0] = app.originals('', anchor)
                 self.output(200, found)
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'Original not available'})

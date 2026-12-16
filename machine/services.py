@@ -156,6 +156,10 @@ for _key, _apps in {'gmail': ('com.google.android.gm', 'com.google.android.gm.li
                     'x': ('com.twitter.android', 'com.twitter.android.lite'), 'intercom': ('com.intercom.android',),
                     'stripe': ('com.stripe.android.dashboard',), 'github': ('com.github.android',), 'teams': ('com.microsoft.teams',)}.items():
     SERVICES[_key]['android'] = _apps
+# Message apps whose direct connection waits for the collector's next round. Telegram, Signal, WhatsApp, mail
+# and Slack have their own arrival paths. Intercom reads a whole conversation as one event, not individual bubbles.
+PHONE_READ_KINDS = {'linkedin': 'linkedin.message', 'x': 'x.dm', 'teams': 'teams.message',
+                    'intercom': 'intercom.conversation'}
 # Each row's `reads` and `does`: the words of a connection's two switches (abilities.labels), what each lets The Machine
 # do there. reads: what Brings in signals brings in, for every service. does: what Can do things does, for every
 # service a connection of which can do things (abilities.can_act), else None. A few words each, never the generic name
