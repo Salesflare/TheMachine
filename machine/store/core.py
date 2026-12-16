@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import time
 
 import activity
@@ -196,7 +197,7 @@ class StoreCore:
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
         self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
-        self.protected, self._sealed_schema = False, None
+        self.protected, self._sealed_schema, self._seal_checkpoint_pending = False, None, False
         with self.connect() as db:
             db.executescript('''
               PRAGMA journal_mode=WAL;
@@ -802,7 +803,7 @@ class StoreCore:
             with contextlib.closing(sqlite3.connect(self.path, timeout=60)) as db:
                 db.execute('PRAGMA secure_delete=ON')
                 db.execute('VACUUM')
-                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                self.truncate_seal_wal(db)
             done = True
         finally:
             if done or changed is None or restored or self.database_ok():
@@ -974,6 +975,32 @@ class StoreCore:
                                                    reason='calendar_title_excluded')}
 
     @contextlib.contextmanager
+    def keep_open(self):
+        """Service lifetime only, after startup migrations and message protection. Never used for queries by workers."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=20, isolation_level=None)) as keeper:
+            keeper.execute('PRAGMA query_only=ON')
+            # Opening SQLite is lazy. Enter WAL mode, then finish the read so no snapshot pins the WAL.
+            keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
+            # Writer connections still run SQLite's default passive autocheckpoint.
+            yield
+
+    def truncate_seal_wal(self, db):
+        """Remove old plaintext WAL frames after sealing, even when an idle service connection keeps the WAL file."""
+        self._seal_checkpoint_pending = False
+        try:
+            if not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]:
+                return
+        except sqlite3.Error:
+            self._seal_checkpoint_pending = True
+            raise
+        self._seal_checkpoint_pending = True  # a live reader prevented truncation; try again at upkeep
+
+    def retry_seal_checkpoint(self):
+        if self._seal_checkpoint_pending:
+            with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
+                self.truncate_seal_wal(db)
+
+    @contextlib.contextmanager
     def connect(self):
         """A connection in a transaction of its own (committed when the block ends, rolled back on an error). During a
         request (the dashboard's, the API's) the connection goes back for the request's next connect instead of being
@@ -983,6 +1010,7 @@ class StoreCore:
         timing = getattr(_REQUEST_TIMING, 'value', None)  # a request being answered on this thread: its database time
         if timing is None:
             with self._connect() as db:
+                db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
             return
         started = time.monotonic()
@@ -1023,7 +1051,7 @@ class StoreCore:
                 sealed_now = message_seal.leftovers(db, seal=True)
             if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
                 LOG.info('message contents sealed in place: %s values', sealed_now)
-                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                self.truncate_seal_wal(db)
             self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py

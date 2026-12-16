@@ -1097,9 +1097,14 @@ class DecisionsStore:
         under way. Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
+            due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
+                   f"AND status IN {todo_states.sql(todo_states.OPEN)}")
+            ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE ' + due, (stamp,))]
+            if not ids:
+                return closed
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute("SELECT * FROM suggestions WHERE expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
-                              f"AND status IN {todo_states.sql(todo_states.OPEN)}", (stamp,)).fetchall()
+            rows = db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) AND ' + due,
+                              (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
@@ -1114,30 +1119,44 @@ class DecisionsStore:
         """Open to-dos made only from Intercom conversations that a teammate has since been assigned close by themselves: Done,
         "{name} took it in Intercom", with Undo for a day. Once per teammate: after an Undo it stays. Not while a send of
         theirs is under way. Returns the closed ids."""
-        stamp, closed, owners = now(), [], {}
+        stamp, closed = now(), []
         with self.connect() as db:
             if not db.execute("SELECT 1 FROM events WHERE kind='intercom.conversation' LIMIT 1").fetchone():
                 return closed  # no Intercom here: no write lock taken
+            owners = {}
+            ids = [row['id'] for row in db.execute(
+                f"SELECT s.id,s.event_ids FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
+                "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='intercom.conversation')").fetchall()
+                   if self.intercom_taken_decision(db, row, owners)]
+            if not ids:
+                return closed
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
-                              "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='intercom.conversation')").fetchall()
+            owners = {}
+            rows = db.execute(f"SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
+                              "AND id IN (SELECT value FROM json_each(?))", (encoded(ids),)).fetchall()
             for row in rows:
-                sid, ids = row['id'], json.loads(row['event_ids'] or '[]')
-                events = db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids).fetchall() if ids else []
-                if not events or any(e['kind'] != 'intercom.conversation' for e in events):
-                    continue  # other evidence too (a mail, the owner's own words): theirs to judge
-                taken = [a for a in self.intercom_assignments(db, events, owners).values() if isinstance(a, tuple)]
-                if len(taken) != len(events):
+                sid = row['id']
+                match = self.intercom_taken_decision(db, row, owners)
+                if not match:
                     continue
-                decision_id = 'intercom-taken:' + hashlib.sha256(f"{sid}:{sorted(set(t[1] for t in taken))}:{sorted(json.loads(e['metadata']).get('admin_assignee_id') or '' for e in events)}".encode()).hexdigest()[:32]
-                if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
-                    continue  # closed for this teammate before and the owner took it back
+                decision_id, why, events = match
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
-                close_by_itself(db, row, decision_id, taken[0][1], 'intercom', stamp, undo_hours)
+                close_by_itself(db, row, decision_id, why, 'intercom', stamp, undo_hours)
                 action_outcomes.closed(db, sid, decision_id, 'taken', 'rule:intercom_assigned', 'proven', [e['id'] for e in events], at=stamp)
                 closed.append(sid)
         return closed
+
+    def intercom_taken_decision(self, db, row, owners):
+        events = self.intercom_only(db, row)
+        taken = [a for a in self.intercom_assignments(db, events, owners).values() if isinstance(a, tuple)] if events else []
+        if not taken or len(taken) != len(events):
+            return None
+        admins = sorted(json.loads(e['metadata']).get('admin_assignee_id') or '' for e in events)
+        identity = f"{row['id']}:{sorted(set(t[1] for t in taken))}:{admins}"
+        decision_id = 'intercom-taken:' + hashlib.sha256(identity.encode()).hexdigest()[:32]
+        if not db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+            return decision_id, taken[0][1], events  # an Undo for this assignment stands
 
     def intercom_only(self, db, row):
         """The Intercom conversations a to-do was made from, when they are all its evidence (other evidence, a mail or the

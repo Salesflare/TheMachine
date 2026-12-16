@@ -1,6 +1,7 @@
 import http.client
 from contextlib import closing
 import json
+import sqlite3
 import tempfile
 import threading
 import time
@@ -10,6 +11,7 @@ from unittest.mock import patch
 
 import assistant as a
 from machine import timing
+from machine.store import review
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -34,7 +36,7 @@ class SlowRequests(unittest.TestCase):
             time.sleep(0.15)
         return {'ok': True}
 
-    def test_slow_write_logs_the_holder_once_and_reads_stay_quiet(self):
+    def test_slow_write_names_its_holder_and_counts_suppressed_warnings(self):
         with self.app.store.connect() as db:
             db.execute('CREATE TABLE slow_write(body TEXT)')
 
@@ -43,25 +45,122 @@ class SlowRequests(unittest.TestCase):
                 db.execute('BEGIN IMMEDIATE')
                 db.execute('INSERT INTO slow_write(body) VALUES(?)', ('non-loggable content',))
 
-        with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
-            clock.monotonic.side_effect = [10, 12.5]
+        with patch.object(timing, '_SLOW_WRITES', {}), patch.object(timing, 'time') as clock, self.assertLogs(a.LOG, 'WARNING') as lines:
+            clock.monotonic.side_effect = [10, 16, 20, 26, 50, 56, 610, 616]
+            clock.thread_time.side_effect = [1, 2, 3, 4, 5, 6, 7, 9]
             with self.app.store.connect() as db:
                 db.execute('SELECT 1').fetchone()
-            holding()
-        warning.assert_called_once_with('slow database write holder=%s held=%.3fs', 'holding', 2.5)
+            for _ in range(4):
+                holding()
+        prefix = f'slow database write holder=holding thread={threading.current_thread().name} held=6.000s'
+        self.assertEqual([r.getMessage() for r in lines.records],
+                         [f'{prefix} cpu=1.000s suppressed=0', f'{prefix} cpu=2.000s suppressed=2'])
+
+    def test_short_writes_and_timed_request_writes_do_not_log_as_background(self):
+        with self.app.store.connect() as db:
+            db.execute('CREATE TABLE slow_write(n INTEGER)')
+        with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
+            clock.monotonic.side_effect = [10, 15]
+            with self.app.store.connect() as db:
+                db.execute('INSERT INTO slow_write VALUES(1)')
+            clock.monotonic.assert_called()
+            self.assertEqual(clock.monotonic.call_count, 2)
+            timing._REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0}
+            try:
+                with self.app.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    db.execute('INSERT INTO slow_write VALUES(2)')
+            finally:
+                timing.close_kept(timing._REQUEST_TIMING.value)
+                timing._REQUEST_TIMING.value = None
+        warning.assert_not_called()
 
     def test_temp_writes_do_not_wait_on_or_take_the_main_writer_lock(self):
         with self.app.store.connect() as owner, self.app.store.connect() as reader:
             reader.execute('PRAGMA busy_timeout=0')
             reader.execute('CREATE TEMP TABLE crm_pick(n INTEGER)')
             owner.execute('BEGIN IMMEDIATE')
-            with patch.object(timing.LOG, 'warning') as warning:
+            with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
                 reader.execute('INSERT INTO temp.crm_pick VALUES(1)')
                 reader.executemany('INSERT INTO temp.crm_pick VALUES(?)', [(2,), (3,)])
                 self.assertEqual(reader.execute('SELECT sum(n) FROM temp.crm_pick').fetchone()[0], 6)
                 reader.commit()
             warning.assert_not_called()
+            clock.monotonic.assert_not_called()
             self.assertTrue(owner.in_transaction)
+
+    def test_service_keeps_wal_between_steps_and_reopens_after_offline_replacement(self):
+        path = self.app.store.path
+        wal, shm = path.with_suffix('.sqlite-wal'), path.with_suffix('.sqlite-shm')
+        self.app.config['database'] = str(path)
+        self.app.reply_wakes = {}
+        self.assertFalse(wal.exists())  # creating a Store alone doesn't keep a connection
+
+        def first_run(_server, _workers):
+            with self.app.store.connect() as db:
+                db.execute('CREATE TABLE keeper_probe(body BLOB)')
+                db.execute('INSERT INTO keeper_probe VALUES(?)', (b'autocheckpoint-probe',))
+                db.execute('INSERT INTO keeper_probe VALUES(zeroblob(5 * 1024 * 1024))')
+            # The writer's passive autocheckpoint already copied this transaction into the main file.
+            self.assertIn(b'autocheckpoint-probe', path.read_bytes())
+            wal_inode, shm_inode = wal.stat().st_ino, shm.stat().st_ino
+            with self.app.store.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM keeper_probe').fetchone()[0], 2)
+            self.assertEqual((wal.stat().st_ino, shm.stat().st_ino), (wal_inode, shm_inode))
+
+        with patch.object(self.app, '_serve', side_effect=first_run):
+            self.app.serve()
+        self.assertTrue(self.app.stop.is_set())
+        self.assertFalse(wal.exists())
+        self.assertFalse(shm.exists())
+
+        replacement = a.Store(path.with_name('replacement.sqlite'))
+        with replacement.connect() as db:
+            db.execute('CREATE TABLE replacement_probe(n INTEGER)')
+            db.execute('INSERT INTO replacement_probe VALUES(1)')
+        replacement.path.replace(path)  # the offline import boundary leaves no live connection on the old inode
+        self.app.store = a.Store(path)
+        self.app.stop.clear()
+
+        def second_run(_server, _workers):
+            with self.app.store.connect() as db:
+                self.assertEqual(db.execute('SELECT n FROM replacement_probe').fetchone()[0], 1)
+            self.assertTrue(wal.exists())
+            self.assertTrue(shm.exists())
+
+        with patch.object(self.app, '_serve', side_effect=second_run):
+            self.app.serve()
+        self.assertFalse(wal.exists())
+        self.assertFalse(shm.exists())
+
+    def test_finish_analysis_commits_after_its_first_lock_timeout(self):
+        store = self.app.store
+        store.commit_page('test', {}, [{'account_id': 'test', 'kind': 'gmail.message', 'source_id': 'test',
+                                        'occurred_at': a.now(), 'title': 'Fixture', 'body': 'Fixture', 'metadata': {}, 'deleted': False}])
+        claim = store.begin_analysis(['test'])
+        self.assertEqual(claim['claimed'], 1)
+        with closing(sqlite3.connect(store.path)) as holder:
+            holder.execute('BEGIN IMMEDIATE')
+            execute = timing.StoreConnection.execute
+
+            def short_wait(db, sql, *args):
+                if sql == 'BEGIN IMMEDIATE':
+                    execute(db, 'PRAGMA busy_timeout=20')
+                return execute(db, sql, *args)
+
+            def release(error):
+                self.assertTrue(review_busy(error))
+                self.assertTrue(holder.in_transaction)
+                holder.rollback()  # only release once SQLite actually returned a busy error
+                return True
+
+            review_busy = review.db_busy
+            with patch.object(timing.StoreConnection, 'execute', short_wait), patch.object(review, 'db_busy', side_effect=release) as busy:
+                self.assertEqual(store.finish_analysis(claim['analysis_id'], 'Fixture complete'), {'status': 'complete'})
+                busy.assert_called_once()
+        with store.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT status,summary FROM analyses').fetchone()), ('complete', 'Fixture complete'))
+            self.assertEqual(tuple(db.execute('SELECT analyzed_version,version FROM events WHERE account_id=?', ('test',)).fetchone()), (1, 1))
 
     def post(self, port, action, args):
         conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
