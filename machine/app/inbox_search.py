@@ -1,0 +1,187 @@
+"""Read-only Inbox search, using the Inbox's thread identity and the existing message word index."""
+import json
+import re
+import time
+import unicodedata
+
+import check_now
+import message_seal
+import own_addresses
+import timeutil
+from machine.app import inbox
+from machine.sources.slack import slack_named
+from machine.store import inbox_state, message_view
+from machine.store.inbox_threads import COLUMNS, EMAIL, KINDS, THREAD_SQL, _key, _latest, _meta, last_word, thread_id
+from machine.store.review import intercom_admin_ids, owner_wrote
+from machine.text import shown_body
+
+
+QUERY_CHARS = 160
+QUERY_WORDS = 12
+NAME_EVENTS = 200_000
+NAME_HEADS = 2_000
+WORD_HITS = 200
+RESULTS = 30
+NAME_SECONDS = 20
+WORD = re.compile(r'[^\W_]+')
+
+# Only routing keys enter the grouping. Titles, bodies and sealed metadata are opened after the limits.
+def _routing(group):
+    return 'COALESCE(' + ','.join(f"NULLIF(NULLIF({THREAD_SQL[k]},''),0)" for k in check_now.THREAD_FIELDS[group]) + ", 'event:' || id)"
+
+
+NAME_SQL = f"""
+    WITH candidates AS MATERIALIZED (
+        SELECT id,account_id,occurred_at,kind IN (SELECT value FROM json_each(:mail)) AS mail,
+               CAST(CASE WHEN kind IN (SELECT value FROM json_each(:mail)) THEN {_routing('email')}
+                         ELSE {_routing('chat')} END AS TEXT) AS thread
+        FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(:accounts))
+             AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY id DESC LIMIT :events
+    ), heads AS (
+        SELECT CAST(substr(max(occurred_at || printf('%020d',id)),-20) AS INTEGER) AS head
+        FROM candidates GROUP BY account_id,mail,thread ORDER BY max(occurred_at || printf('%020d',id)) DESC LIMIT :heads
+    )
+    SELECT {COLUMNS} FROM heads CROSS JOIN events ON id=head ORDER BY occurred_at DESC,id DESC
+"""
+
+WORD_SQL = """
+    SELECT e.id FROM event_search CROSS JOIN events e ON e.id=event_search.rowid
+    WHERE event_search MATCH ? AND e.deleted=0 AND
+          e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))
+    ORDER BY e.occurred_at DESC,e.id DESC LIMIT ?
+"""
+MATCH_ROWS = f'SELECT {COLUMNS},body FROM events WHERE id IN (SELECT value FROM json_each(?))'
+
+
+def fold(text):
+    return ''.join(c for c in unicodedata.normalize('NFKD', str(text or '')) if not unicodedata.combining(c)).casefold()
+
+
+def name_matches(tokens, words):
+    return all(any(token.startswith(w) for token in tokens) for w in words)
+
+
+def excerpt(body, words):
+    text = unicodedata.normalize('NFC', ' '.join(body.split()))
+    spans = ((m.start(), m.end()) for m in WORD.finditer(text) if fold(m[0]) in words)
+    first = next(spans, None)
+    if first is None:
+        return None
+    left, right = first
+    start = max(0, left - 26)
+    end = min(len(text), right + 100)
+    parts = [('…' if start else '') + text[start:left], text[left:right]]
+    start = right
+    for left, right in spans:
+        if left >= end:
+            break
+        parts += [text[start:left], text[left:right]]
+        start = right
+    return parts + [text[start:end] + ('…' if end < len(text) else '')]
+
+
+def search(db, accounts, own, slack_ids, owner_names, query, channel='', area='', cache=None):
+    picked, kinds = inbox.inbox_filters(accounts, channel, area)
+    words = tuple(dict.fromkeys(WORD.findall(fold(query[:QUERY_CHARS]))))[:QUERY_WORDS]
+    empty = {'names': [], 'messages': [], 'elsewhere': False}
+    if not words or not accounts:
+        return empty
+    intercom, primary = intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts)
+    current = timeutil.clock()
+    stamp = current.isoformat()
+
+    def mine(row, meta):
+        return owner_wrote(row['kind'], meta, slack_ids, own, intercom, primary=primary)
+
+    def catalog(ids, kinds):
+        marker = (tuple(ids), tuple(kinds), db.execute('SELECT max(id) FROM events').fetchone()[0])
+        now = time.monotonic()
+        if cache is not None and (saved := cache.get(marker)) and saved[0] > now:
+            return saved[1]
+        ids, kinds_json = json.dumps(ids), json.dumps(kinds)
+        heads, seen = [], set()
+        for row in db.execute(NAME_SQL, {'accounts': ids, 'kinds': kinds_json, 'events': NAME_EVENTS, 'heads': NAME_HEADS,
+                                         'mail': json.dumps([k for k in KINDS if inbox.channel_of(k) == EMAIL])}):
+            meta = _meta(row)
+            if not last_word(row['kind'], meta, row['title']):
+                if not (found := _latest(db, row)):
+                    continue
+                row, meta, key = found
+            else:
+                key = _key(row, meta)
+            if key not in seen:
+                seen.add(key)
+                heads.append((row, meta, key))
+        heads.sort(key=lambda x: (x[0]['occurred_at'], x[0]['id']), reverse=True)
+        crm_ids = [r['id'] for r, _, _ in heads if r['kind'] == 'salesflare.email']
+        bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                        (json.dumps(crm_ids),))}
+        named = slack_named(db, [{**dict(row), 'metadata': meta} for row, meta, _ in heads])
+        names = inbox._address_names(db, (r['metadata'] for r in named))
+        people = message_view.salesflare_people(db, ({**r, 'body': bodies[r['id']], 'mine': mine(r, r['metadata'])}
+                                                   for r in named if r['id'] in bodies), accounts, own)
+        entries = []
+        for (row, _, _), shown in zip(heads, named):
+            meta = shown['metadata']
+            who, place = inbox.row_names(db, row, meta, mine(row, meta), names, people.get(row['id']), slack_ids, owner_names)
+            subject = row['title'] if inbox.channel_of(row['kind']) == EMAIL or row['kind'] in message_view.INTERCOM_KINDS else ''
+            entries.append((row['id'], WORD.findall(fold((place or who) + ' ' + str(subject or '')))))
+        if cache is not None:
+            if len(cache) >= 2:
+                cache.clear()
+            cache[marker] = (now + NAME_SECONDS, entries)
+        return entries
+
+    def hits(ids, kinds, limit, first_only=False):
+        if not ids or not kinds:
+            return [], []
+        by_name, by_message, seen = [], [], set()
+        candidates = [event for event, names in catalog(ids, kinds) if name_matches(names, words)]
+        for row in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) '
+                              'ORDER BY occurred_at DESC,id DESC', (json.dumps(candidates),)):
+            # A cached name may have been edited or deleted. Open the current Inbox anchor, not the cached text.
+            meta = _meta(row)
+            if not last_word(row['kind'], meta, row['title']) or not (anchor := _latest(db, row)):
+                continue
+            row, meta, key = anchor
+            if key in seen or row['account_id'] not in ids or row['kind'] not in kinds:
+                continue
+            seen.add(key)
+            by_name.append((row, meta, key, None))
+            if len(by_name) >= limit:
+                break
+        if by_name and first_only:
+            return by_name, []
+        # An exact indexed word (including in a sealed database); a title alone cannot make a message hit.
+        match = 'body : (' + message_seal.match(db, words, ' AND ') + ')'
+        events = [r[0] for r in db.execute(WORD_SQL, (match, json.dumps(ids), json.dumps(kinds), WORD_HITS))]
+        rows = {r['id']: r for r in db.execute(MATCH_ROWS, (json.dumps(events),))}
+        for event in events:
+            row = rows[event]
+            meta = _meta(row)
+            key = _key(row, meta)
+            if key in seen or not last_word(row['kind'], meta, row['title']):
+                continue
+            parts = excerpt(shown_body(row['body'])[0], words)
+            if not parts or not (anchor := _latest(db, row)) or anchor[0]['kind'] not in kinds:
+                continue
+            sent = mine(row, meta)
+            author = slack_named(db, [{**dict(row), 'metadata': meta}])[0]['metadata']
+            by = inbox.who_with(db, row, author, False)
+            by_message.append((*anchor, {'event': event, 'parts': parts, 'by': by, 'mine': sent, 'at': row['occurred_at']}))
+            seen.add(key)
+            if len(by_message) >= limit:
+                break
+        return by_name, by_message
+
+    names, messages = hits(picked, kinds, RESULTS)
+    if not names and not messages and (area or channel):
+        return {**empty, 'elsewhere': any(hits([a['id'] for a in accounts], KINDS, 1, first_only=True))}
+    items = []
+    for row, meta, key, _ in names + messages:
+        saved = inbox_state.get(db, thread_id(key))
+        items.append(inbox._item(db, row, meta, key, current, own, slack_ids, intercom, primary, saved,
+                                 inbox_state.returned(saved, stamp)))
+    rows = inbox._rows(db, items, accounts, own, slack_ids, owner_names)
+    return {'names': rows[:len(names)], 'messages': [{**row, 'match': hit[-1]} for row, hit in zip(rows[len(names):], messages)],
+            'elsewhere': False}

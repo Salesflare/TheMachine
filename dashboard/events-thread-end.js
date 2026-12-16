@@ -35,8 +35,8 @@ function followThread(d,sc,content,anchor,last,draw){
 
 // The reply window's chat (replyContext): newest at the bottom, new ones added as they come; from a to-do or an Inbox
 // jump, the source message in the middle instead, also once the keyboard shrinks the window
-function followReply(d,box,content,id,draw){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);
- if(convRestore(d,id,f.pause)||!d.todo&&!d.ibJump)return;
+function followReply(d,box,content,id,draw,hit){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);
+ if(!hit&&(convRestore(d,id,f.pause)||!d.todo&&!d.ibJump))return;
  const mid=()=>{const r=box.querySelector('.convo-main,.convo-from')?.getBoundingClientRect();if(r)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
  f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
 

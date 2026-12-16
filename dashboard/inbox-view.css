@@ -1,5 +1,4 @@
 /*@lazy*/
-.ib-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 #ib-list{margin:0 -11px}body.m-ib .site-footer{background:none}
 .ib-item{border-radius:10px;margin-bottom:3px}
 #ib-list .ib-row{display:grid;grid-template:23px 22px/45px minmax(0,1fr) auto;align-items:center;gap:0 14px;width:100%;padding:11px;border:0;background:none;font:inherit;text-align:left}
@@ -15,4 +14,3 @@
 .ib-out b{font-weight:var(--fw-medium)}
 .ib-out a{color:inherit}
 .ib-why{position:sticky;bottom:0;margin:auto 0 0;padding:14px;border-top:1px solid var(--border);background:inherit;color:var(--muted);font-size:var(--fs-sm);text-align:center}
-.ib-split>#ib-bar>.scope-filter{grid-area:2/1;margin:0 0 10px;padding:0 12px 0 18px;scroll-padding-inline:18px 12px}

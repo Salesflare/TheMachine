@@ -194,6 +194,8 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 
 **Open in Inbox** opens the conversation in The Machine's own **Inbox**. Use the same name as the sidebar's **Inbox** in each language, never a source app’s inbox.
 
+**Search conversations** is the Inbox's own search. **Conversations** groups matches by name or subject; **Messages** groups conversations by matching message text. **Search everywhere** clears the channel and Work or Personal filters, within the Inbox.
+
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
 |---|---|---|---|---| --- | --- | --- | --- | --- | --- |
 | Done (a to-do) | Gedaan | Fait | Erledigt | Hecho | Fatto | Feito | 已完成 | 完了 | 완료 | Готово |

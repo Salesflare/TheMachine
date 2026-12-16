@@ -53,7 +53,7 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
 function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
- if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
+ if(on&&!$('#ib-pane')){v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(!on){ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}else if(ibHash())ibOpen(ibHash(),0)}
  if(on)v.style.setProperty('--ib-top',Math.max(0,v.getBoundingClientRect().top+scrollY)+'px')}
@@ -67,7 +67,7 @@ addEventListener('popstate',()=>ibOn&&!$('#conversations').hidden&&ibOpen(ibHash
 // a tap on a row opens it on the right
 addEventListener('click',e=>{const b=ibOn&&e.target.closest(IB_IN.row);if(!b)return;
  e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
-addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
+addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('.ib-more'))return;
  const typing=e.target.closest('input,textarea,select,[contenteditable],[data-ib-act]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
  if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];

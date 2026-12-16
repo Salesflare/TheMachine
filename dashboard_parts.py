@@ -151,6 +151,7 @@ LAZY = {
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
     'ibviews': ('inbox-views.css', 'inbox-views.js'),  # the Inbox's row of views and its ⋯ menu, loaded with 'ibactions' (lazyPeer)
+    'ibsearch': ('inbox-search.css', 'inbox-search.js'),
     'ibsave': ('inbox-save.js',),  # what a press of those does, loaded on the first one; not in 'ibactions', which is at its budget
     'ibswipe': ('inbox-swipe.css', 'inbox-swipe.js'),  # a finger's swipe on an Inbox row, loaded by inboxView
     'messages': ('events-list.css', 'events-list.js'),  # the separate Messages results page
@@ -223,6 +224,7 @@ LAZY_WITH = {
     'keys': ('clearrun', 'clearlive', 'snooze'),  # each runs only in its own open dialog, once that part is in
     'inbox': ('ibactions', 'ibviews', 'receiptart'),  # the Inbox needs the controls, its views and the read receipt marks
     'ibviews': ('inbox',),
+    'ibsearch': ('inbox', 'ibactions', 'ibviews'),
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),

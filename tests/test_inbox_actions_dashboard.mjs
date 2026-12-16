@@ -85,14 +85,15 @@ if(preview){
    if(crop)await crop.screenshot({path:path+'-3x.png',animations:'disabled',scale:'device'})}};
   const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
   // Inbox, To do and Waiting are chips and the rest sit behind the ⋯ pill (Waiting too when the row is short): the row
-  // never scrolls or spills, every chip the channel's height, and on a phone the row and the channel share one center line
+  // The views don't spill. Channel and search sit on one center line beside the title.
   const more=()=>page.locator('#ib-bar .ib-more>summary');
-  const fits=async(want=mobile?2:3)=>{const f=await page.evaluate(mobile=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select');
-   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),els=[...row.querySelectorAll(':scope>button,.ib-more>summary')],rs=els.map(c=>c.getBoundingClientRect()),mid=r=>r.top+r.height/2;
+  const fits=async(want=3)=>{const f=await page.evaluate(()=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select'),search=b.querySelector('.ib-search-toggle');
+   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),icon=search.getBoundingClientRect(),els=[...row.querySelectorAll(':scope>button,.ib-more>summary')],rs=els.map(c=>c.getBoundingClientRect()),mid=r=>r.top+r.height/2;
    const apart=(p,q)=>p.right<=q.left+.5||q.right<=p.left+.5||p.bottom<=q.top+.5||q.bottom<=p.top+.5;
    return {ok:row.scrollWidth<=row.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&rs.every(r=>r.left>=a.left-.5&&r.right<=a.right+.5&&Math.abs(r.height-z.height)<.5&&apart(r,z))&&
-     z.left>=0&&z.right<=innerWidth&&[...els,s].every(e=>e.scrollWidth<=e.clientWidth+1)&&(!mobile||b.matches('.ib-wrap')||rs.every(r=>Math.abs(mid(r)-mid(z))<.5))&&rs.slice(0,-1).every((r,i)=>r.right<=rs[i+1].left),
-    chips:row.querySelectorAll(':scope>button').length,text:row.innerText}},mobile);
+     z.left>=0&&icon.right<=innerWidth&&[...els,s,search].every(e=>e.scrollWidth<=e.clientWidth+1)&&Math.abs(mid(icon)-mid(z))<.5&&
+     apart(icon,z)&&rs.every(r=>r.top>=z.bottom-.5)&&rs.slice(0,-1).every((r,i)=>r.right<=rs[i+1].left),
+    chips:row.querySelectorAll(':scope>button').length,text:row.innerText}});
    assert.ok(f.ok,JSON.stringify(f));if(want)assert.equal(f.chips,want,f.text)};
   // a view from the menu: the pill opens it, and the pick shows on the pill
   const pick=async id=>{if(!await page.locator(`#ib-bar .scope-filter>[data-ib-show="${id}"]`).count()){await more().click();await page.locator('#ib-bar .ib-more[open]').waitFor()}await chip(id).click()};
@@ -108,7 +109,7 @@ if(preview){
   // the menu: Snoozed, Done and All, the same as a ⋯ menu elsewhere; a click outside closes it
   await more().click();const menu=page.locator('#ib-bar .ib-more [role=menu]');await menu.waitFor();
   const listed=await menu.locator('[role=menuitemradio]').evaluateAll(b=>b.map(x=>x.dataset.ibShow));
-  assert.deepEqual(listed,[...mobile?['them']:[],'snoozed','done','all'],'Waiting too, on a phone');
+  assert.deepEqual(listed,['snoozed','done','all']);
   assert.ok(await menu.evaluate(m=>{const r=m.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),'the menu is on screen');
   await shot('menu');{const b=await page.locator('#ib-list').boundingBox();await page.mouse.click(b.x+b.width/2,page.viewportSize().height*.7)}await menu.waitFor({state:'hidden'});
   await shot('inbox');
