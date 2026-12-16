@@ -54,6 +54,8 @@ A page of your Machine can bring the app to the front with its own link, `comput
 
 When **Open in The Machine** or **Chat** on a task in Todoist, Microsoft To Do or Google Tasks opens in your browser, on a computer where you use the desktop app, the page asks **Open this to-do in the desktop app?** **Open** opens it there. The browser page keeps working too.
 
+The **Open in The Machine** link in the body of a TickTick copy works the same way.
+
 To have the dashboard as an app of Chrome or Edge instead, see [Install the app](phone-app.md).
 
 ## The robot

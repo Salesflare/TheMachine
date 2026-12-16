@@ -204,6 +204,8 @@ SAMPLES = {
                      **{'provider': 'linear', 'source_url': 'https://linear.app/example/issue/ENG-12/fix-the-export'}),
     'todoist.task': ev('todoist', 't1', 'todoist.task', 'Send the Q4 numbers', 'Before the **board** call:\n\n- revenue\n- churn',
                        **{'provider': 'todoist', 'source_url': 'https://app.todoist.com/app/task/6X7rM8997g3RQmvh', 'due': '2026-11-20'}),
+    'ticktick.task': ev('ticktick', 'tt1', 'ticktick.task', 'Pick up the library books', 'Bring the returns too.',
+                        **{'provider': 'ticktick', 'source_url': 'https://ticktick.com/webapp/', 'due': '2026-11-20'}),
     'ms_todo.task': ev('ms-todo', 'mt1', 'ms_todo.task', 'Renew the parking permit', 'Bring the form and an ID.',
                        **{'provider': 'ms_todo', 'source_url': 'https://to-do.office.com/tasks', 'due': '2026-11-20'}),
     'google_tasks.task': ev('google-tasks', 'gt1', 'google_tasks.task', 'Renew the parking permit', 'Bring the form and an ID.',

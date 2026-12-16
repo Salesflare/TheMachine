@@ -60,7 +60,7 @@ BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 
 MARKDOWN_KINDS = {'github.notification', 'github.ci', 'shortcut.move', 'trello.action', 'slack.message', 'whatsapp.message',
                   'telegram.message', 'teams.message', 'fleet.message', 'docs.comment', 'docs.mention', 'docs.suggestion',
                   'notion.comment', 'notion.mention', 'notion.task', 'notion.page', 'linear.issue', 'linear.mention', 'linear.comment',
-                  'linear.review', 'linear.triage', 'linear.due', 'todoist.task', 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'fireflies.notes', 'notion.notes', 'notion.transcript', 'meeting.notes',
+                  'linear.review', 'linear.triage', 'linear.due', 'todoist.task', 'ticktick.task', 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'fireflies.notes', 'notion.notes', 'notion.transcript', 'meeting.notes',
                   'obsidian.note'}
 
 # A Markdown task in a note ('- [ ] Call Pat', '- [x] Book the van'): its box, shown as one

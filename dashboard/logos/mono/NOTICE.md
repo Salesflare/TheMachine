@@ -73,6 +73,8 @@ From [Simple Icons](https://simpleicons.org) 16.30, released under
 | `telegram.svg` | Telegram | telegram |
 | `tiktok.svg` | TikTok | tiktok |
 | `todoist.svg` | Todoist | todoist |
+
+`ticktick.svg` is a thin stroke adaptation of the TickTick mark from Simple Icons 16.30 (CC0 1.0).
 | `trello.svg` | Trello | trello |
 | `uber.svg` | Uber | uber |
 | `vinted.svg` | Vinted | vinted |

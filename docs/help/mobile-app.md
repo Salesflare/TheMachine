@@ -27,6 +27,8 @@ When the app can't reach your Machine, it says so and tries again by itself. On 
 
 On a hosted Machine, a link to your dashboard opens in the app when it's on your phone, like **Open in The Machine** or **Chat** on a task in Todoist, Microsoft To Do or Google Tasks. It opens that to-do or its chat.
 
+The **Open in The Machine** link in the body of a TickTick copy also opens that to-do in the app.
+
 Other links to your dashboard, links to someone else's Machine, and any link without the app open in the browser as before. A self-hosted Machine's links keep opening in the browser: an app can only claim addresses it was built with.
 
 ## Notifications

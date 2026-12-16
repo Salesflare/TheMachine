@@ -44,6 +44,7 @@ BUILT_IN_SERVICES = ('gmail', 'outlook', 'calendar', 'outlook_calendar', 'slack'
 # Connector plugins: connectors/<service>.py with sync(store, config, account, helpers) and
 # optional KINDS {kind: label}. Loaded by validated name only. See docs/adding-a-source.md.
 CONNECTORS = ROOT / 'connectors'
+CONNECTOR_REPLACEMENTS = {'ticktic': 'ticktick'}
 
 
 def remember_profiles(store, source, offers):
@@ -70,7 +71,8 @@ _connectors = {}
 
 
 def connector_services():
-    return sorted(p.stem for p in CONNECTORS.glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem))
+    found = {p.stem for p in CONNECTORS.glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem)}
+    return sorted(found - {old for old, new in CONNECTOR_REPLACEMENTS.items() if new in found})
 
 
 def own_connector(service):
@@ -441,7 +443,7 @@ def load_connector(service):
 # (sources/slack.py SLACK_LIMITS), new messages and DMs first, older ones gradually.
 HOSTED_SIGNINS = {'google', 'microsoft', 'zoom', 'stripe', 'intercom', 'trello', 'shortcut', 'notion', 'linear', 'todoist', 'github', 'whatsapp', 'android', 'microsoft_docs',
                   'microsoft_docs_write', 'codex', 'google_meet', 'google_docs', 'google_docs_files', 'google_docs_files_write', 'microsoft_teams',
-                  'microsoft_todo', 'google_tasks', 'slack', 'salesforce'}
+                  'microsoft_todo', 'google_tasks', 'slack', 'salesforce', 'ticktick'}
 
 
 ON_DASHBOARD = ('github', 'whatsapp', 'android', 'codex')
