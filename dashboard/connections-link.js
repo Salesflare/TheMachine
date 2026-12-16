@@ -21,3 +21,10 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
  const command=m[2]&&m[2]!=='stopped'?m[2]:'';
  connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
  if(m[2]&&sessionStorage.askFor)lazyRun('asklink',()=>askBack())}  // an AI's link led here: it says when to go back to the chat
+// Reconnect on the only TickTick account (connections-cards.js): its sign-in, for that account. True once something shows.
+async function ticktickAgain(account){
+ connectRun=connectForm=connectSignin=null;showTab('health','add');await connectAdd(true);await connectAddSettled();
+ if(connectRun)return true;
+ const x=connectList?.sources.find(v=>v.name==='ticktick');
+ if(!x||!(x.hosted_signin||x.signin&&!x.signin_off))return false;
+ connectSignin={...signinOf(x,'intro'),another:false,account};$('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'));return true}

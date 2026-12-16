@@ -413,7 +413,7 @@ async function signinGo(way,b){const s=connectSignin;if(!s)return;
  // The tab opens only once there is a start link: one the control plane refuses opens no tab, and the other way shows.
  // Still within the click's few seconds of user activation; a browser that blocks it goes there in this tab instead.
  const ask=askArg(s.source);if(ask.ask)b.disabled=true;
- try{const r=await connectPost('connect_signin',{name:s.start||s.source,...(s.provider==='ticktick'&&s.another?{another:true}:{}),...ask});if(r.gone)return askGone();
+ try{const r=await connectPost('connect_signin',{name:s.start||s.source,...s.provider==='ticktick'&&s.another&&{another:true},...ask});if(r.gone)return askGone();
   if(r.state==='unavailable'){const x=connectList?.sources?.find(v=>v.name===s.source);if(x)x.signin_off=true;connectSignin={...s,state:'intro',error:'',off:true}}
   // the phone app: in this page, where the app takes it into the phone's sign-in sheet and comes back here when done
   else{const tab=DEV.phoneApp?null:window.open('about:blank','_blank');if(tab){tab.opener=null;tab.location.href=r.url}else location.assign(r.url);
@@ -440,11 +440,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
   viewTop($('#connect-add'));return}
  if(connectRun&&connectRun.state==='running'){showHealthPane('add');$('nav button[data-tab="health"]')?.click();return}
  // TickTick's relay reconnects the only account; a pasted token can target any exact account.
- if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){
-  connectRun=null;connectForm=null;connectSignin=null;showTab('health','add');await connectAdd(true);await connectAddSettled();
-  if(connectRun)return;
-  const x=connectList?.sources.find(v=>v.name==='ticktick');
-  if(x&&(x.hosted_signin||x.signin&&!x.signin_off)){connectSignin={...signinOf(x,'intro'),another:false,account:b.dataset.account};$('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'));return}}
+ if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
  b.disabled=true;try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});

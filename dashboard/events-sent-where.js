@@ -11,3 +11,9 @@ function replyNotice(id,r){
  if(r.state==='not_sent'||r.state==='cancelled')return sentWatch.delete(id);
  const s=r.todo_state;if(r.state!=='sent'||s==='checking'||!sentWatch.delete(id))return;
  toastOpen(t(s==='waiting'?'Sent. Moved to Waiting on others.':s==='done'?'Sent. Moved to Done.':r.todo_id?'Sent. Kept open.':'Sent.'),r.todo_id)}
+// A sent reply's copy can land behind the live cursor, or replace an event already in view.
+function replyCopy(box,p,r){const id=r.message?.event_id;
+ if(!id||!r.synced&&p.copy===id)return false;
+ if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes.delete(p.copy)}
+ (box.echoes||=new Map()).set(p.copy=id,r.message);return true
+}
