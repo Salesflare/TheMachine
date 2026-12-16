@@ -56,24 +56,31 @@ class SlowRequests(unittest.TestCase):
         self.assertEqual([r.getMessage() for r in lines.records],
                          [f'{prefix} cpu=1.000s suppressed=0', f'{prefix} cpu=2.000s suppressed=2'])
 
-    def test_short_writes_and_timed_request_writes_do_not_log_as_background(self):
+    def test_a_short_write_stays_quiet_and_a_request_that_holds_the_lock_is_named(self):
         with self.app.store.connect() as db:
             db.execute('CREATE TABLE slow_write(n INTEGER)')
-        with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
-            clock.monotonic.side_effect = [10, 15]
+
+        def requested():
+            with self.app.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                db.execute('INSERT INTO slow_write VALUES(2)')
+
+        with patch.object(timing, '_SLOW_WRITES', {}), patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
+            clock.monotonic.side_effect = [10, 12]
             with self.app.store.connect() as db:
                 db.execute('INSERT INTO slow_write VALUES(1)')
-            clock.monotonic.assert_called()
             self.assertEqual(clock.monotonic.call_count, 2)
+            warning.assert_not_called()
+            clock.monotonic.side_effect = [20, 22.5]
+            clock.thread_time.side_effect = [1, 2]
             timing._REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0}
             try:
-                with self.app.store.connect() as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    db.execute('INSERT INTO slow_write VALUES(2)')
+                requested()
             finally:
                 timing.close_kept(timing._REQUEST_TIMING.value)
                 timing._REQUEST_TIMING.value = None
-        warning.assert_not_called()
+        warning.assert_called_once()
+        self.assertEqual(warning.call_args.args[1], 'requested')
 
     def test_temp_writes_do_not_wait_on_or_take_the_main_writer_lock(self):
         with self.app.store.connect() as owner, self.app.store.connect() as reader:

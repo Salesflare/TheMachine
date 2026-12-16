@@ -1,4 +1,4 @@
-"""Request timing for the dashboard and API, and write lock timing for background Store steps."""
+"""Request timing for the dashboard and API, and write lock timing for every Store step."""
 import contextlib
 import queue
 import re
@@ -15,7 +15,7 @@ LAYER = 0  # request timing, shared by web and store
 # A dashboard or API request that takes longer than this is logged with its path, its total time and the time it spent
 # getting a database connection (opening it, waiting on the lock) and holding one: never a query, a body or an answer.
 SLOW_REQUEST_SECONDS = 5.0
-SLOW_WRITE_SECONDS = 5.0
+SLOW_WRITE_SECONDS = 2.0
 SLOW_WRITE_WINDOW = 600
 _SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count)
 _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
@@ -24,7 +24,7 @@ _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
 
 
 class StoreConnection(Connection):
-    """Time background writes after SQLite grants the lock, excluding acquisition wait."""
+    """Time writes after SQLite grants the lock, excluding acquisition wait."""
 
     _writer = None
     write_caller = None
@@ -47,7 +47,7 @@ class StoreConnection(Connection):
                         caller.co_name, threading.current_thread().name, ended - started, cpu, skipped)
 
     def _write_started(self, sql):
-        if not self._writer and self.in_transaction and not answering() and _WRITE.match(sql):
+        if not self._writer and self.in_transaction and _WRITE.match(sql):
             # For implicit writes SQLite exposes no timestamp within the statement. Time from its successful return.
             self._writer = time.monotonic(), time.thread_time(), self.write_caller or sys._getframe(2).f_code
 

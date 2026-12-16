@@ -1018,6 +1018,7 @@ class StoreCore:
         try:
             with self._connect(timing, started) as db:
                 held = time.monotonic()
+                db.write_caller = sys._getframe(2).f_code
                 yield db
         finally:
             done = time.monotonic()
