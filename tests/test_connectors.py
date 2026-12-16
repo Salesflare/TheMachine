@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 import socket
 import tempfile
+import threading
 import types
 import unittest
 from unittest.mock import patch
@@ -25,6 +26,7 @@ import machine.sources.telegram as machine_sources_telegram
 import machine.sources.whatsapp as machine_sources_whatsapp
 import machine.store.cards as machine_store_cards
 import sources
+from pinned import pinned
 from connectors import web_page  # noqa: E402 - after the app's modules, as the connectors load them
 
 __getattr__ = assistant_on_use.handed_out('a', 'assistant_plugins')  # `a` for the tests that still import it from here
@@ -213,6 +215,134 @@ class ConnectorPlugins(unittest.TestCase):
                 machine_app_sync.sync_source(self.store, {}, {**FEED, 'service': service})
             self.assertEqual(str(caught.exception), 'unsupported_service')
         self.assertIn('rss', machine_sources_connectors.connector_services())
+
+
+PACE_NOW = '2026-12-01T12:00:00+00:00'
+OWN_CONNECTOR = {'id': 'fixture', 'service': 'fixture', 'poll_seconds': 900}
+
+
+class ConnectorPace(unittest.TestCase):
+    def setUp(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.store = machine_main.Store(Path(folder) / 'events.sqlite')
+        self.app = object.__new__(machine_main.App)
+        self.app.config, self.app.store, self.app.stop = {}, self.store, threading.Event()
+        self.clock = self.enterContext(pinned(PACE_NOW))
+        self.enterContext(patch.object(machine_app_sync.time, 'monotonic', side_effect=lambda: self.clock.at.timestamp()))
+        # Discover a real plugin that isn't shipped, as on a Machine that made its own connector.
+        Path(folder, 'fixture.py').write_text('', encoding='utf-8')
+        self.enterContext(patch.object(machine_sources_connectors, 'CONNECTORS', Path(folder)))
+        self.enterContext(patch.object(machine_sources_connectors, '_connectors', {}))
+        self.plugin = machine_sources_connectors.load_connector('fixture')
+
+    def collect(self, steps, account=OWN_CONNECTOR, early_wake=False):
+        waits = []
+        pages = iter(steps)
+
+        def read(store, config, account, helpers=None):
+            state, result, rows = next(pages)
+            if isinstance(result, Exception):
+                raise result
+            store.commit_page(account['id'], state, rows)
+            return result
+
+        def rest(account_id, seconds):
+            waits.append(seconds)
+            if not early_wake:
+                self.clock.move(seconds=seconds)
+            if len(waits) == len(steps):
+                self.app.stop.set()
+
+        self.app.stop.clear()
+        with patch.object(self.app, 'collector_rest', side_effect=rest), patch.object(machine_app_sync, 'load_connector', return_value=self.plugin), \
+                patch.object(self.plugin, 'sync', side_effect=read, create=True) as called:
+            self.app.collector(account, at_once=True)
+        self.assertEqual(called.call_count, len(steps))
+        return waits
+
+    def test_finished_snapshot_uses_its_poll_in_the_collector_and_after_restart(self):
+        state = {'mode': 'snapshot', 'coverage_complete': True}
+        self.assertEqual(self.collect([(state, {'mode': 'snapshot', 'events': 0}, [])]), [900])
+        self.clock.move(seconds=-800)
+        self.assertEqual(self.app.resume_wait(OWN_CONNECTOR), 800)
+
+    def test_only_explicit_continuation_signals_make_an_own_connector_go_fast(self):
+        quiet = {'mode': 'unknown', 'events': 0}
+        self.assertEqual(self.collect([
+            ({'mode': 'unknown'}, quiet, []),
+            ({}, quiet, []),
+            ({'mode': 'bootstrap'}, quiet, []),
+            ({'mode': 'unknown', 'page_token': 'next'}, quiet, []),
+            ({'mode': 'unknown', 'coverage_complete': False}, quiet, []),
+            ({}, quiet, []),
+            ({'mode': 'unknown'}, {**quiet, 'more': True}, []),
+        ]), [900, 900, 900, 5, 5, 900, 5])
+        self.store.commit_page(OWN_CONNECTOR['id'], {}, [])
+        self.assertEqual(self.app.resume_wait(OWN_CONNECTOR), 900)
+        self.store.commit_page(OWN_CONNECTOR['id'], {'mode': 'unknown', 'coverage_complete': False}, [])
+        self.assertEqual(self.app.resume_wait(OWN_CONNECTOR), 0)
+
+    def test_no_new_signals_slows_a_stuck_connector_and_progress_restores_its_pace(self):
+        state = {'mode': 'snapshot', 'page_token': 'next'}
+        row = {'account_id': OWN_CONNECTOR['id'], 'source_id': 'page-1', 'kind': 'rss.item', 'occurred_at': PACE_NOW,
+               'title': 'First item', 'body': 'Example', 'metadata': {}, 'deleted': False}
+        page = (state, {'mode': 'snapshot', 'more': True, 'events': 1}, [row])
+        empty = (state, {'mode': 'snapshot', 'more': True, 'events': 0}, [])
+        new = (state, page[1], [{**row, 'source_id': 'page-2'}])
+        self.assertEqual(self.collect([page, empty, page, page, page, new, empty]), [5, 5, 5, 900, 900, 5, 5])
+
+    def test_short_configured_poll_and_a_short_failure_retry_respect_the_minute_floor(self):
+        account = {**OWN_CONNECTOR, 'poll_seconds': 10}
+        quiet = ({}, {'mode': 'incremental', 'events': 0}, [])
+        self.assertEqual(self.collect([quiet], account), [60])
+        self.clock.move(seconds=-50)
+        self.assertEqual(self.app.resume_wait(account), 50)
+        error = (None, sources.SourceError('fixture_busy', 503, retry_after=2), [])
+        self.assertEqual(self.collect([error], account), [60])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT retry_at FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()[0],
+                             self.clock.at.isoformat())
+
+    def test_check_now_cannot_wake_a_finished_read_inside_the_minute_floor(self):
+        quiet = ({}, {'mode': 'incremental', 'events': 0}, [])
+
+        def sleep(seconds):
+            self.clock.move(seconds=seconds)
+            return False
+
+        with patch.object(self.app.stop, 'wait', side_effect=sleep) as waited:
+            self.assertEqual(self.collect([quiet, quiet], early_wake=True), [900, 900])
+        waited.assert_called_once_with(60)
+
+    def test_completed_full_read_and_permanent_coverage_gap_wait_their_poll(self):
+        for service, mode, state in (
+                ('todoist', 'full', {'coverage_complete': True}),
+                ('google_meet', 'incremental', {'mode': 'incremental', 'coverage_complete': False, 'coverage_gap': 'Expired history'})):
+            account = {'id': service, 'service': service, 'poll_seconds': 900}
+            with self.subTest(service):
+                self.assertEqual(self.collect([(state, {'mode': mode, 'events': 0, 'more': False}, [])], account), [900])
+                self.clock.move(seconds=-899)
+                self.assertEqual(self.app.resume_wait(account), 899)
+                if service == 'google_meet':
+                    self.store.commit_page(account['id'], {**state, 'window': {'conferences_done': False}}, [])
+                    self.assertEqual(self.app.resume_wait(account), 0)  # an active window can still be read
+
+    def test_shipped_bootstrap_and_resync_keep_the_fast_path_without_an_explicit_more(self):
+        account = {'id': 'mail', 'service': 'gmail', 'poll_seconds': 900}
+        def read(store, config, account):
+            mode = 'bootstrap' if not store.checkpoint(account['id']) else 'resync'
+            store.commit_page(account['id'], {'mode': mode}, [])
+            return {'mode': mode, 'events': 0}
+
+        with patch.object(machine_app_sync, 'sync_gmail', side_effect=read), patch.object(self.app, 'collector_rest') as rest:
+            # Stop after the second round without waiting for real time.
+            def stop_after_two(*args):
+                if rest.call_count == 2:
+                    self.app.stop.set()
+            rest.side_effect = stop_after_two
+            self.app.collector(account)
+        self.assertEqual([call.args[1] for call in rest.call_args_list], [5, 5])
+        self.assertEqual(self.app.resume_wait(account), 0)
 
 
 if __name__ == '__main__':
