@@ -733,8 +733,7 @@ class AiApp:
         return base + '/#card=' + card_id if base else None
 
     def ai_tool_list_connections(self, connection, args):
-        more = {} if args.get('service') or args.get('group') else ai_suggest.found(self, connection)
-        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')), **more}, ''
+        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')), **ai_suggest.found(self, connection, when=not any(args.values()))}, ''
 
     def ai_tool_connect_source(self, connection, args):
         return ai_connect.asked(self, connection, args.get('service'), args.get('account'), args.get('another') is True)
@@ -781,7 +780,7 @@ class AiApp:
             marks = self.ai_marks(db, whole.values())
             came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), whole.values())
         out = [{**self.ai_todo(whole[i], state=states[i], marks=marks[i]), **({'from': came[i]} if i in came else {})} for i in page if i in whole]
-        more = ai_suggest.found(self, connection) if status == 'open' and not offset and args.get('limit') != 1 else {}
+        more = ai_suggest.found(self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
         return {'todos': out, **more_of(len(found), offset, len(page)), **more}, i18n.t('{} to-dos', len(out))
 
     @staticmethod
@@ -2003,8 +2002,7 @@ class AiApp:
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
         gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
-        if channel and not found:  # it asked for a channel the owner hasn't connected
-            gaps.update(ai_suggest.missing_source(self, connection, ai_gaps.channel_services(channel), area))
+        gaps.update(ai_suggest.missing_source(self, connection, None if found else channel, area))
         return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
 
     def ai_accounts_of(self, event_ids):

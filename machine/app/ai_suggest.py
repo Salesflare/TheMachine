@@ -10,7 +10,7 @@ import json
 
 import timeutil
 from machine import names
-from machine.app import ai_connections, offers
+from machine.app import ai_connections, ai_gaps, offers
 from machine.app import connection_state as cs
 from machine.sources.suggest import DAYS
 from machine.store.events import message_check
@@ -75,10 +75,10 @@ def evidence(app, db, connection, ids, area, current):
     return visible
 
 
-def found(app, connection, moment='use', wanted=None, counts=None, area=None):
+def found(app, connection, moment='use', wanted=None, counts=None, area=None, when=True):
     """{'suggestion': {id, why, how}} to add to an answer, or {}. wanted: the source this call needed. counts: what the
-    first look found in the connection's area ({'todos', 'promises'})."""
-    if not on(app.config):
+    first look found in the connection's area ({'todos', 'promises'}). when: this answer may carry one."""
+    if not when or not on(app.config):
         return {}
     current, quiet = timeutil.clock(), app.__dict__.setdefault('ai_suggest_quiet', {})
     if moment == 'use' and not wanted and quiet.get(connection['id'], current) > current:
@@ -117,9 +117,10 @@ def first_look(app, connection, phase, todos):
     return found(app, connection, 'first_look', counts={'todos': todos, 'promises': mine.get('total', len(mine['promises']))})
 
 
-def missing_source(app, connection, services, area=None):
+def missing_source(app, connection, channel, area=None):
     """The source a call asked for by its channel, when it isn't connected here: {'suggestion': ...} or {}."""
-    if not on(app.config) or any(names.account_service(a) in services for a in ai_connections.own(app, app.ai_accounts(connection, area)[0])):
+    services = ai_gaps.channel_services(channel) if channel else ()
+    if not services or not on(app.config) or any(names.account_service(a) in services for a in ai_connections.own(app, app.ai_accounts(connection, area)[0])):
         return {}
     name = next((t['name'] for t in app.connect_catalog() if t['service'] in services), None)
     return found(app, connection, wanted=name, area=area) if name else {}
