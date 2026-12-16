@@ -428,14 +428,13 @@ async () => {
     const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
     const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
     if (!p) return {error: 'no-match'};
-    // Already connected, or a request already waiting, when the answer says so (it does not always: then LinkedIn's
-    // answer to the request itself says it, below).
-    let relationship = null;
-    (j.included || []).filter(x => /MemberRelationship$/.test(x.$type || '')).forEach(x => {
-      const u = x.memberRelationshipUnion || x.memberRelationship || {};
-      if (u.connection) relationship = 'connected';
-      else if (u.noConnection && u.noConnection.invitationUnion && u.noConnection.invitationUnion.invitation) relationship = relationship || 'invited';
-    });
+    // The profile doesn't say whether they are connected or a request is waiting: their relationship does. In this form of
+    // the answer a connection or an invitation is a reference ('*connection'). An answer that says neither is no "not connected".
+    const rel = await get('/voyager/api/voyagerRelationshipsDashMemberRelationships/' + enc(p.entityUrn.replace('fsd_profile', 'fsd_memberRelationship')));
+    const u = (rel.data && rel.data.memberRelationshipUnion) || {};
+    const i = (u.noConnection && u.noConnection.invitationUnion) || {};
+    const relationship = u['*connection'] || u.connection ? 'connected' : i['*invitation'] || i.invitation ? 'invited' : null;
+    if (!relationship && !u.noConnection) throw Object.assign(Error('no relationship in the answer'), {code: 'odd-answer'});
     target = {slug: p.publicIdentifier, member: p.entityUrn, first: txt(p.firstName), name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
               headline: txt(p.headline) || null, relationship};
   } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200)}; }
