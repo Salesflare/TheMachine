@@ -2,7 +2,7 @@
 
 LAYER = 0
 
-ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_setup', 'ai_skills_mcp', 'goals', 'linkedin_reactions'})
+ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'goals', 'linkedin_reactions'})
 
 
 def on(config, flag):

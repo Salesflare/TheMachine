@@ -33,7 +33,7 @@ class Spoken(Base):
         self.pin.__enter__()
         self.addCleanup(self.pin.__exit__, None, None, None)
         super().setUp()
-        self.app.config['ai_spoken_brief'] = True
+        self.app.config.pop('ai_spoken_brief')  # on by default
         self.app.config['accounts'] += [dict(WORK_CAL), dict(HOME_CAL)]
         self.app.config['owner_name'] = 'Pat Lee'
         tz = str(a.local_tz())
@@ -118,8 +118,8 @@ class Spoken(Base):
         self.assertEqual(tool['inputSchema'], {'type': 'object', 'properties': {}})
 
 
-    def test_off_by_default_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
-        self.app.config.pop('ai_spoken_brief')
+    def test_turned_off_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
+        self.app.config['ai_spoken_brief'] = False
         _, tokens = self.signed_in('read')
         bearer = tokens['access_token']
         _, _, listed = self.call(bearer, 'tools/list')

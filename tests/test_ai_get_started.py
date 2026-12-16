@@ -10,6 +10,8 @@ import ai_access
 from machine.store.first_look import note_model_check
 import machine.store.review as store_review
 import models
+from unittest.mock import patch
+
 from seams import patch_everywhere
 from test_ai_access import Base, a
 HAS_MODEL = models.has_model
@@ -37,6 +39,12 @@ class GetStarted(Base):
         self.assertNotIn('@', json.dumps(out))
         self.assertIsNone(SELLING.search(out['text'] + ' ' + out['next']), out)
         return out
+
+    def test_a_failing_suggestion_never_costs_the_answer(self):
+        self.app.config.pop('ai_setup')
+        with patch('machine.app.ai_suggest.first_look', side_effect=ValueError('unreadable offer')), self.assertLogs('personal-assistant', 'WARNING') as log:
+            self.assertIn('phase', self.started())
+        self.assertIn('ai setup extra left out error=ValueError', ''.join(log.output))
 
     def no_todos(self):
         with self.db() as db:  # the two of every test done before the first look

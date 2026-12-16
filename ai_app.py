@@ -950,7 +950,7 @@ class AiApp:
         on a calendar shared with the owner stays out. Never an invite's description or notes, Messages on or off: the
         join link comes from the call and location fields only. Titles and places as meeting_titles has them: an event
         a connected AI may not read (Only you, sensitive, private, or personal for Work only) shows its time alone.
-        Connected AIs get it once ai_calendar is on (ai_access.FLAGGED); the owner's own paths call it directly."""
+        Connected AIs get it unless ai_calendar is false (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, args.get('area'))
         tz = timeutil.local_tz()
         try:
@@ -1752,14 +1752,14 @@ class AiApp:
             phase = 'starting'
         if eta and phase in ('looking', 'starting', 'retrying'):
             out['eta_minutes'] = eta
-        out.update(started_text(phase, out), **self.ai_setup_extra(ai_suggest.first_look, self, connection, phase, todos))
+        out.update(started_text(phase, out), **ai_access.setup_extra(self.config, ai_suggest.first_look, self, connection, phase, todos))
         return {'phase': phase, **out}, ''
 
     def ai_tool_get_spoken_brief(self, connection, args):
         """The morning digest's own parts (App.digest_parts), in the connection's area, said aloud (notify.spoken): for a
         voice assistant's "read me my brief". Titles only where the digest itself would show them (notify_text), each
         marked as list_todos and list_promises mark them; a meeting's as meeting_titles has it, so one this
-        connection may not read is "a meeting" at its time. Connected AIs get it once ai_spoken_brief is on
+        connection may not read is "a meeting" at its time. Connected AIs get it unless ai_spoken_brief is false
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
         keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
