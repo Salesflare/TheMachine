@@ -28,7 +28,7 @@ On a phone, swipe a row to the right to mark it done, or to the left to snooze i
 
 On a computer, hover over or focus a row and choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
-Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
+Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). Finishing the last linked to-do also marks an email conversation done. A chat, such as WhatsApp, Signal, Telegram or Slack, stays in the Inbox until you mark the chat itself done.
 
 Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00 · Send the deck" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
 
