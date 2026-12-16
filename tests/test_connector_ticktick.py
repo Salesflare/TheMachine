@@ -113,7 +113,10 @@ class Fake:
             if parts[2] == 'data':
                 if pid == self.inbox and self.no_inbox_data:
                     self.fail(req, 404)
-                return Reply({'project': {'id': pid}, 'tasks': [t for t in self.tasks.values() if t['projectId'] == pid and t['status'] == 0]})
+                tasks = [t for t in self.tasks.values() if t['projectId'] == pid and t['status'] == 0]
+                if pid == self.inbox:
+                    return Reply({'tasks': tasks, 'columns': []})  # the real service sends no project for the Inbox
+                return Reply({'project': {'id': pid}, 'tasks': tasks})
             if parts[2] == 'task':
                 item = self.tasks.get(parts[3])
                 if item is None or item['projectId'] != pid:
@@ -203,6 +206,17 @@ class TickTickTest(unittest.TestCase):
                 self.connect(SECOND)
         self.assertEqual(self.cred.read_text(), TOKEN)
         self.assertTrue(self.connect(TOKEN)['ok'])  # the exact same saved token is sufficient
+
+    def test_an_empty_inbox_connects_and_syncs(self):
+        self.api.projects.clear()
+        self.assertTrue(self.connect(TOKEN)['ok'])
+        self.sync()
+        self.assertFalse(self.events())
+        self.api.add('first', self.api.inbox)
+        self.sync()
+        self.assertEqual([e['title'] for e in self.events().values()], ['Check the garden gate'])
+        self.api.tasks['first'].update(status=2, completedTime=timeutil.now())
+        self.sync()  # the Inbox is empty again, and the task in it was done
 
     def test_replacement_without_proof_before_first_read_is_allowed(self):
         self.second.no_inbox_data = True
