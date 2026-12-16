@@ -32,7 +32,7 @@ A source you already connected says so in the list, with its account. Pick it to
 
 Fill in what it needs (a key, an address), pick **Work** with its company or **Personal** (mail and calendars ask only when their address doesn't say), and press **Connect**. A site like LinkedIn or X opens its sign-in in your Machine's browser and goes on by itself once you're in. GitHub, WhatsApp and Codex show a code to enter, and Telegram chats and Signal chats a QR code to scan.
 
-If LinkedIn's sign-in gets stuck, choose **Sign in to LinkedIn in your Machine’s browser instead** to continue where you left off.
+If LinkedIn's sign-in gets stuck, choose **Use your Machine’s browser** to continue where you left off.
 
 **Cancel** stops adding it. Left before it finished? Open **Connections** again, on any device, and it picks up at the same step. Once connected, your Machine starts reading it right away and shows how its first sync goes.
 

@@ -2,7 +2,7 @@
 let signinPages=[];
 const SIGNIN_FIELDS=['#signin-user-row','#signin-pass-row','#signin-code-row','#signin-save-row','#signin-go','#signin-saved'];
 // One state of the dialog at a time: waiting (neutral, spinner), the fields, the browser itself, or a real error (red).
-function signinRecovery(on){$('#signin-browser').textContent=on&&signinSite===SIGNIN_SITES.linkedin?t('Sign in to LinkedIn in your Machine’s browser instead'):t('Open the browser')}
+function signinRecovery(on){$('#signin-browser').textContent=on&&signinSite===SIGNIN_SITES.linkedin?t('Use your Machine’s browser'):t('Open the browser')}
 function signinMode(mode,view){signinRecovery(mode==='browser'||mode==='error');for(const id of SIGNIN_FIELDS)if(mode!=='form')$(id).hidden=true;$('#signin-fine').hidden=mode!=='form';
 $('#signin-view').hidden=!(mode==='browser'&&view);if($('#signin-view').hidden)$('#signin-frame')?.removeAttribute('src');
 $('#signin-retry').hidden=!['browser','error'].includes(mode);$('#signin-continue').hidden=!(mode==='browser'&&(signinTask||signinAfter));

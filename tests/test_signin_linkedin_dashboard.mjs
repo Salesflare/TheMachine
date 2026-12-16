@@ -53,7 +53,7 @@ try{
   await page.locator('#signin-error',{hasText:'The site didn’t accept that. Check and try again, or open the browser.'}).waitFor({timeout:5000});
   assert.ok(await page.locator('#signin-pass').isVisible());
   assert.equal(await page.locator('#signin-pass').inputValue(),'');
-  const recovery=page.getByRole('button',{name:catalogText(en,'Sign in to LinkedIn in your Machine’s browser instead')});
+  const recovery=page.getByRole('button',{name:catalogText(en,'Use your Machine’s browser')});
   await recovery.waitFor({timeout:5000});
   await shot(page,'refused',width,scheme);
   for(const [code_kind,title] of [['app','Code from your authenticator app'],['sms','LinkedIn sent a code by text message']]){
