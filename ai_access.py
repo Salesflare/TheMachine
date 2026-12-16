@@ -206,11 +206,11 @@ TOOLS = {
         'type': 'object', 'properties': {
             'id': {'type': 'string', 'description': "The suggestion's id"},
             'later': {'type': 'boolean', 'description': 'True when they only said not now: it may come back with new evidence'}}, 'required': ['id']}),
-    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, with those marked urgent first and dashboard order within each group. "
+    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, For you before Waiting on others, in dashboard order within each section. "
                            "Each has who it came from and its status as the dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
         'type': 'object', 'properties': {
             'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
-                       'description': 'open (default), snoozed, or done: the ones that look done, then those done in the last 30 days'},
+                       'description': 'open (default), snoozed, or done: the ones that look done and those done in the last 30 days, newest first'},
             'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
     'get_todo': ('read', 'One to-do: its text, its ready draft if it has one, and where it came from. With history: why it was '
                          'made, the versions The Machine put forward and which were shown, what was known for each, and what came of it.', {

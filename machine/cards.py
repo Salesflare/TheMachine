@@ -968,17 +968,29 @@ def waits_on_others(row):
     return row['status'] == 'prepared' and not row.get('handled_hint') and outcome_state(row) == 'waiting'
 
 
+def todo_section(row):
+    """Where a stored to-do goes in To-dos (todos-for-you.js), before display-only groups."""
+    if row['status'] == todo_states.REJECTED:
+        return None
+    if row['status'] == todo_states.COMPLETED or looks_done(row):
+        return 'done'
+    if row['status'] == todo_states.SNOOZED:
+        return 'later'
+    return 'waiting' if waits_on_others(row) else 'foryou'
+
+
 def todo_state(row, db=None):
     """An open to-do's state in plain words (talk_live.STATES, or LOOKS_DONE), as the dashboard's lists place it: looksDone,
     waitsOnOthers and placeOf in dashboard.html. A closed one is 'done' or 'dismissed' (Done / dismissed). A prepared one
     with nothing ready, only a need of the owner's (needs_owner), is 'needs you'."""
-    if row['status'] in todo_states.CLOSED:
-        return 'done' if row['status'] == 'completed' else 'dismissed'
-    if looks_done(row):
-        return 'looks done'
-    if row['status'] == 'snoozed':
+    section = todo_section(row)
+    if section is None:
+        return 'dismissed'
+    if section == 'done':
+        return 'done' if row['status'] == todo_states.COMPLETED else 'looks done'
+    if section == 'later':
         return 'snoozed'
-    if waits_on_others(row):
+    if section == 'waiting':
         return 'waiting on others'
     if row['status'] == 'pending' or row.get('preparation_status') == 'blocked' or needs_owner(row, db):
         return 'needs you'

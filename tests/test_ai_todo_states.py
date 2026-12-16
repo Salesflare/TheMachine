@@ -77,10 +77,12 @@ class TodoStates(Base):
             self.assertEqual((error, item['status']), (False, want[key]), key)
         self.assertTrue(self.tool(self.bearer, 'get_todo', id=self.ids['dismissed'])[0])  # as before: not here
 
-    def test_open_is_the_open_lists_and_looks_done_comes_first_under_done(self):
+    def test_open_is_the_open_lists_and_done_is_newest_first(self):
         self.assertEqual({k for k, _ in self.listed()}, OPEN_LIST)
         self.assertEqual([k for k, _ in self.listed(status='snoozed')], ['sleeping'])
-        self.assertEqual([k for k, _ in self.listed(status='done')], ['found_done', 'handled', 'handled_ready', 'done'])
+        # by when each was done or started to look done: the two handled on the same day in November come last
+        handled = sorted(('handled', 'handled_ready'), key=self.ids.get, reverse=True)
+        self.assertEqual([k for k, _ in self.listed(status='done')], ['found_done', 'done', *handled])
 
     def test_priority_matches_dashboard_cards_before_paging_and_respects_area(self):
         with pinned('2026-12-16T12:00:00Z'):
@@ -91,8 +93,8 @@ class TodoStates(Base):
                            ('2026-12-16T08:00:00+00:00', json.dumps(open_ids)))
                 db.execute('UPDATE suggestions SET due=? WHERE id=?', ('2026-12-17', self.ids['ready']))
                 db.execute("UPDATE suggestions SET importance='high' WHERE id=?", (self.ids['stuck'],))
-                db.execute('UPDATE suggestions SET title=?, created_at=? WHERE id=?',
-                           ('File the 911 call report', '2026-11-24T08:00:00+00:00', self.ids['waiting']))
+                db.execute('UPDATE suggestions SET title=?, created_at=?, due=? WHERE id=?',
+                           ('File the 911 call report', '2026-11-24T08:00:00+00:00', '2026-12-16', self.ids['waiting']))
                 db.execute("UPDATE suggestions SET status='pending', urgent=1 WHERE id=?", (self.home_card,))
                 db.execute('UPDATE suggestions SET urgent=1, created_at=? WHERE id=?',
                            ('2026-12-14T08:00:00+00:00', self.ids['changes']))
@@ -101,15 +103,17 @@ class TodoStates(Base):
                 rows = [dict(r) for r in db.execute(MINE, (json.dumps(open_ids),))]
                 self.store.card_views(db, rows, jobs=False)
                 dashboard = [r['id'] for r in notify.open_order(rows, timeutil.clock(timeutil.local_tz()))]
-            self.assertEqual(dashboard[:2], [self.ids[k] for k in ('ready', 'stuck')])
-            urgent = [self.ids[k] for k in ('asks', 'changes')]
-            order = urgent + [sid for sid in dashboard if sid not in urgent]
+            self.assertEqual([sid for sid in dashboard if sid != self.ids['waiting']][:2], [self.ids[k] for k in ('ready', 'stuck')])
+            urgent = {self.ids[k] for k in ('asks', 'changes')}
+            waiting = self.ids['waiting']  # For you in the dashboard's order, then Waiting on others, whatever its priority
+            self.assertNotEqual(dashboard[-1], waiting)
+            order = [sid for sid in dashboard if sid != waiting] + [waiting]
             for offset in (0, 5):
                 error, out = self.tool(key, 'list_todos', limit=5, offset=offset)
                 self.assertFalse(error, out)
                 self.assertEqual(out['total'], len(order))
                 self.assertEqual([x['id'] for x in out['todos']], order[offset:offset + 5])
-                self.assertEqual([x['id'] for x in out['todos'] if x.get('urgent')], urgent if offset == 0 else [])
+                self.assertEqual({x['id'] for x in out['todos'] if x.get('urgent')}, urgent & set(order[offset:offset + 5]))
 
     def test_one_rule_with_the_dashboard_on_stored_rows(self):
         with self.db() as db:

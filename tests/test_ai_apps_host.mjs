@@ -30,6 +30,7 @@ try {
   assert.equal(titles[0], 'Reply to Sam about the Q3 contract');
   assert.ok(!(await app.frame.content()).includes('&lt;untrusted'), 'never the marks themselves');
   assert.deepEqual(await texts(app.frame, '.head h1'), ['To-dos']);
+  assert.deepEqual(await texts(app.frame, '.group h2'), ['For you 6']);
   assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6']);
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Write reply', 'Mark done', 'Snooze'], 'its own main action first');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'Mark done', 'Snooze']);
@@ -52,7 +53,7 @@ try {
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .acts .btn'), [], 'a closed one has no buttons here');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .line .btn'), ['Undo'], 'but Undo, right there');
   assert.deepEqual(await texts(app.frame, '.head .count'), ['5'], 'the count follows');
-  assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6'], 'All counts the rows, the done one too');
+  assert.deepEqual(await texts(app.frame, '.group h2'), ['For you 5']);
   await until(app.page, () => app.seen.said.length);
   assert.match(app.seen.said[0], /^Marked it done “Reply to Sam about the Q3 contract”/);
   // Undo: its tool, the to-do back as it was, the count too
@@ -72,10 +73,9 @@ try {
   await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a2"] .line')?.textContent.startsWith('Snoozed until'));
   assert.deepEqual(app.seen.calls.at(-1), {name: 'snooze_todo', arguments: {id: 'a2', option: 'tomorrow', press: 'p-a2'}});
   assert.deepEqual(await texts(app.frame, '.head .count'), ['4']);
-  // All 6 asks for fullscreen and shows them all
-  await tap(app.frame, '[data-act="all"]');
+  // The host can switch to fullscreen and back with Undo still in view.
+  await app.context({displayMode: 'fullscreen'});
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
-  assert.deepEqual(app.seen.modes, ['fullscreen']);
   await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'fullscreen');
   const openThird = app.frame.locator('.row[data-row="a3"] .title');
   await openThird.hover();
@@ -117,7 +117,7 @@ try {
   assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo']);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
-  assert.equal(await app.frame.locator('.row').count(), 5, 'Show here restored the short list');
+  assert.equal(await app.frame.locator('.group .row').count(), 3, 'only three open rows after three changes');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
   // 3. Do it: The Machine prepares it, and the card says so
   await app.send(F.one('a1'));
@@ -198,17 +198,79 @@ try {
   assert.deepEqual([race.seen.blocked, race.seen.csp], [[], []]);
   await race.close();
 
-  // More than five urgent items still show inline; only the remaining ordinary ones are behind All.
-  const urgentList = structuredClone(F.list);
-  urgentList.structuredContent.todos = [...urgentList.structuredContent.todos.map(x => ({...x, urgent: true})),
-    {...urgentList.structuredContent.todos[5], id: 'ordinary', title: 'Order envelopes'}];
-  urgentList.structuredContent.total = 7;
-  const urgent = await openApp(browser, page, {width: 390, result: urgentList, answer});
-  await urgent.frame.waitForSelector('.row');
-  assert.equal(await urgent.frame.locator('.row').count(), 6);
-  assert.equal(await urgent.frame.locator('.row[data-row="ordinary"]').count(), 0);
-  assert.deepEqual(await texts(urgent.frame, '[data-act="all"]'), ['All 7']);
-  await urgent.close();
+  const sectioned = (forYou, waiting, {waitingTotal = waiting, forYouTotal = forYou} = {}) => {
+    const r = structuredClone(F.list), d = r.structuredContent, m = r._meta['the-machine/app'];
+    const template = d.todos[5];
+    d.todos = d.todos.slice(0, forYou);
+    for (let n = 1; n <= waiting; n++) {
+      const id = `w${n}`;
+      d.todos.push({...template, id, title: 'Waiting task ' + n, status: 'waiting on others', urgent: true});
+      m.todos[id] = {...m.todos.a6, section: 'waiting', buttons: m.todos.a6.buttons.slice(1)};
+    }
+    d.total = forYouTotal + waitingTotal;
+    m.sections = {foryou: forYouTotal, waiting: waitingTotal};
+    return r;
+  };
+  const ids = (frame, sel = '.group .row') => frame.$$eval(sel, rows => rows.map(x => x.dataset.row));
+  const mixed = await openApp(browser, page, {width: 375, result: sectioned(6, 2, {waitingTotal: 18}), answer});
+  const fold = mixed.frame.getByRole('button', {name: 'Waiting on others 18'});
+  await fold.waitFor();
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 6', 'Waiting on others 18']);
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5']);
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  const beforeFold = await mixed.frame.locator('[data-row="a3"] .acts').boundingBox();
+  await fold.press('Enter');
+  assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+  assert.equal(await fold.evaluate(b => document.activeElement === b), true);
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5', 'w1', 'w2']);
+  assert.equal(await mixed.frame.locator('#waiting-more .chip').count(), 0);
+  assert.deepEqual(await mixed.frame.locator('[data-row="a3"] .acts').boundingBox(), beforeFold);
+  await fold.press('Space');
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(await texts(mixed.frame, '[data-act="all"]'), ['All 24']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="done"]');
+  await mixed.frame.waitForSelector('[data-row="a1"] [data-act="undo"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 5', 'Waiting on others 18']);
+  assert.deepEqual(await texts(mixed.frame, '.head .count, [data-act="all"]'), ['23', 'All 23']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="undo"]');
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.head .count, [data-act="all"]'), ['24', 'All 24']);
+  await tap(mixed.frame, '[data-act="all"]');
+  await mixed.frame.waitForSelector('.group [data-row="a6"]');
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'w1', 'w2']);
+  assert.deepEqual(mixed.seen.modes, ['fullscreen']);
+  await mixed.send(sectioned(2, 8));
+  await mixed.context({displayMode: 'inline'});
+  await mixed.frame.waitForSelector('#waiting-more[hidden]', {state: 'attached'});
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'w1', 'w2', 'w3'], 'waiting fills spare inline rows');
+  await mixed.send(sectioned(0, 6));
+  await mixed.frame.waitForFunction(() => document.querySelector('h2')?.textContent.trim() === 'Waiting on others 6');
+  assert.deepEqual(await ids(mixed.frame), ['w1', 'w2', 'w3', 'w4', 'w5']);
+  await mixed.send(sectioned(1, 0, {waitingTotal: 18}));
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 1', 'Waiting on others 18']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="done"]');
+  await mixed.frame.waitForSelector('[data-row="a1"] [data-act="undo"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['Waiting on others 18'], 'the emptied section disappears');
+  await tap(mixed.frame, '[data-row="a1"] [data-act="undo"]');
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 1', 'Waiting on others 18']);
+  for (const [section, label, status] of [['later', 'Later', 'snoozed'], ['done', 'Done', 'done']]) {
+    const r = sectioned(1, 0);
+    const m = r._meta['the-machine/app'];
+    m.sections = {[section]: 1};
+    m.todos.a1.section = section;
+    r.structuredContent.todos[0].status = status;
+    await mixed.send(r);
+    await mixed.frame.getByRole('heading', {name: label + ' 1'}).waitFor();
+    assert.deepEqual(await ids(mixed.frame), ['a1']);
+  }
+  const old = structuredClone(F.list);
+  delete old._meta['the-machine/app'].sections;
+  await mixed.send(old);
+  await mixed.frame.waitForFunction(() => document.querySelectorAll('.row').length === 5);
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), [], 'cached results without section metadata still draw');
+  await mixed.close();
 
   // 5. ChatGPT's window.openai, when ui/initialize gets no answer
   const gptList = structuredClone(F.list);  // on ChatGPT a ready draft carries its Send token (ai_apps.SEND_HOSTS)
@@ -287,33 +349,42 @@ try {
         await shot.close();
       }
     }
-    const demo = structuredClone(F.one('a3'));
-    Object.assign(demo.structuredContent, {title: 'Return the signed agreement', text: 'The **signed copy** is ready to return.',
-      draft: {...demo.structuredContent.draft, to: ['pilot@example.test'], subject: 'Pilot agreement',
-        text: 'Here is the signed agreement. Looking forward to starting the pilot.'}});
-    for (const [width, height] of [[390, 844], [1440, 900], [1440, 700]]) {
+    for (const [width, height] of [[375, 844], [390, 844], [1440, 900], [1440, 700], [1280, 650]]) {
       for (const theme of ['light', 'dark']) {
-        const result = structuredClone(F.list);
+        const result = sectioned(6, 2, {waitingTotal: 18});
         const rows = result.structuredContent.todos;
-        Object.assign(rows[0], {title: 'Reply about the renewal', project: 'Renewal'});
-        rows[2].title = demo.structuredContent.title;
-        Object.assign(rows[5], {title: 'Confirm the evacuation route', urgent: true, due: null});
+        rows.forEach((row, i) => Object.assign(row, {title: ['Reply about the renewal', 'Book a bike tune-up',
+          'Return the signed agreement', 'Review the onboarding guide', 'Confirm the repair appointment',
+          'Renew the company domain', 'Get the printer’s proof', 'Hear back on the room booking'][i], due: null, project: null}));
         const oldResult = structuredClone(result);
-        rows.unshift(rows.pop());
-        const shot = await proof(page, {result, answer, width, height, theme, scale: width === 390 ? 3 : 1});
-        await shot.frame.waitForSelector('.row');
-        await shot.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 300);
-        await shot.page.screenshot({scale: 'css', path: join(folder, `${theme}-${width}x${height}-inline.png`)});
-        if (width === 390) {
-          const shown = await shot.frame.locator('.row').all();
-          for (const [i, row] of shown.entries()) await row.screenshot({path: join(folder, `${theme}-row-${i + 1}-3x.png`)});
-          await shot.send(demo);
-          await shot.frame.waitForSelector('.text strong');
-          await shot.page.screenshot({scale: 'css', path: join(folder, theme + '-390-detail.png')});
-          await tap(shot.frame, more);
-          await tap(shot.frame, dismiss);
-          await shot.frame.waitForSelector(undo);
-          await shot.page.screenshot({scale: 'css', path: join(folder, theme + '-390-undo.png')});
+        oldResult.structuredContent.todos = [rows[6], rows[0], rows[7], ...rows.slice(1, 6)];
+        const shot = await proof(page, {result, answer, width, height, theme, scale: 3});
+        const title = `${theme}-${width}x${height}`;
+        const fit = () => shot.frame.waitForFunction(() => Math.ceil(document.documentElement.getBoundingClientRect().height) === innerHeight);
+        const capture = async state => {
+          const contentHeight = await shot.frame.evaluate(() => innerHeight);
+          await shot.page.setViewportSize({width, height: Math.max(height, contentHeight)});
+          await shot.page.mouse.move(0, 0);
+          await shot.page.evaluate(() => new Promise(resolve => {window.scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(resolve));}));
+          await shot.page.screenshot({scale: 'css', path: join(folder, `${title}-${state}.png`)});
+          await shot.page.setViewportSize({width, height});
+        };
+        await shot.frame.getByRole('button', {name: 'Waiting on others 18'}).waitFor();
+        await fit();
+        await capture('inline');
+        await tap(shot.frame, '[data-act="waiting"]');
+        await shot.frame.waitForSelector('#waiting-more .row');
+        await fit();
+        await capture('unfolded');
+        await tap(shot.frame, '[data-act="all"]');
+        await shot.frame.waitForSelector('[data-row="a6"]');
+        await fit();
+        await capture('fullscreen');
+        if (width === 375 || height === 900) {
+          for (const row of await shot.frame.locator('.group .row').all()) {
+            const id = await row.getAttribute('data-row');
+            await row.screenshot({path: join(folder, `${title}-${id}-3x.png`)});
+          }
         }
         await shot.close();
         if (baseline) {
@@ -321,11 +392,6 @@ try {
           await before.frame.waitForSelector('.row');
           await before.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 300);
           await before.page.screenshot({path: join(folder, 'before-' + theme + '-' + width + 'x' + height + '-inline.png')});
-          if (width === 390) {
-            await before.send(demo);
-            await before.frame.waitForSelector('.text');
-            await before.page.screenshot({path: join(folder, 'before-' + theme + '-390-detail.png')});
-          }
           await before.close();
         }
       }
