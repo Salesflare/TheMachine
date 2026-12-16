@@ -7351,6 +7351,7 @@
  "The file is read once, then deleted from your Machine.": "파일은 한 번 읽은 다음 내 Machine에서 삭제돼요.",
  "The file needs a row of headers and at least one row under it": "파일에는 헤더 행과 그 아래에 최소 한 개의 행이 있어야 해요",
  "The final step’s page is an HTTPS link": "마지막 단계의 페이지는 HTTPS 링크여야 해요",
+ "The first look did not finish.": "첫 번째 확인이 끝나지 않았어요.",
  "The first one expires {}.": "첫 번째 항목은 {}에 만료돼요.",
  "The first one starts when your mail is in.": "메일이 들어오면 첫 확인을 시작해요.",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "검토 후 수정 사항이 변경됐어요. 병합된 내용은 없어요. 다시 받으려면 변경을 탭하세요.",
