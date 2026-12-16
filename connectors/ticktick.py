@@ -240,10 +240,16 @@ class Source:
             if error.status in (403, 404):
                 return None, []
             raise
-        project = data.get('project') if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            raise self.helpers.SourceError('ticktick_invalid_page')
+        rows, project = self.rows(data.get('tasks')), data.get('project')
+        if project is None:
+            # The Inbox comes without its project. Its own id is only on its tasks, so an empty one has none to give.
+            named = {row.get('projectId') for row in rows} or {pid}
+            project = {'id': named.pop()} if len(named) == 1 else None
         if not isinstance(project, dict) or not identifier(project.get('id')) or pid not in (INBOX, project['id']):
             raise self.helpers.SourceError('ticktick_invalid_page')
-        return project['id'], self.rows(data.get('tasks'))
+        return project['id'], rows
 
     def task(self, pid, tid):
         try:
