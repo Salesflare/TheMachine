@@ -683,11 +683,10 @@ no setting, and nothing the owner sets by hand.
   message it came from), a confirmed goal of its area it helps (`goals.helps`, owner dashboard only), how close its
   people are (the Graph's weight: regular +1, close +2), a deadline within a week, and its shape against the days since
   its last news (`still_needed.last_touch`): rising gains a point every 3 quiet days, fading loses one, up to 3.
-- Tiers: ahead (3 points or more), normal, behind (-2 or fewer). The dashboard and AI apps put to-dos about immediate danger or
-  an emergency call first, then other urgent to-dos. Then come to-dos due by tomorrow, then the tiers, newest
-  first within each (`notify.open_order`).
+- Tiers: ahead (3 points or more), normal, behind (-2 or fewer). The open lists put what is due by tomorrow first, then
+  the tiers, newest first within each (`openOrder`, `notify.open_order` for the watch, digests and task sync).
 - Older: important, rising, promised and goal to-dos stay in For you however long nothing new came, unless they fade.
-- Urgency never adds priority points. Ranking doesn't change when anyone is notified.
+- Not urgency: `urgent` still only says a notification can't wait. Importance never changes when anyone is notified.
 
 evals/priority measures it against the order before.
 

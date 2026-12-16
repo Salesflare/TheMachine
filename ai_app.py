@@ -762,7 +762,7 @@ class AiApp:
             marks = self.ai_marks(db, page)
             came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), page)
         out = [{**self.ai_todo(r, state=states[r['id']], marks=marks[r['id']]),
-                **({'urgent': True} if r.get('priority_urgent') else {}),
+                **({'urgent': True} if status == 'open' and r['urgent'] else {}),
                 **({'from': came[r['id']]} if r['id'] in came else {})} for r in page]
         more = ai_suggest.found(self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
         return {'todos': out, **more_of(len(found), offset, len(page)), **more}, i18n.t('{} to-dos', len(out))

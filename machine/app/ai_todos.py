@@ -1,8 +1,10 @@
 """The connected AI's scoped to-do list (ai_app.py); rank before paging, with the dashboard's open order."""
 import datetime as dt
 import json
+import sqlite3
 
 import ai_access
+import graph
 import notify
 import priority
 import timeutil
@@ -25,8 +27,16 @@ def ordered(app, db, status, ids, area):
              and app.ai_visible(r['account_ids'], ids, area, r['area'])]
     if status == 'open':
         tz = timeutil.local_tz()
-        priority.people_and_reopened(db, found)
+        back = priority.reopened(db, found)
+        for row in found:
+            row['reopened_at'] = back.get(row['id'])
+            try:
+                row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True)[1]
+            except (sqlite3.Error, TypeError, ValueError):
+                pass
         priority.annotate(db, found, stamp, tz)
         app.goals_lift(db, found)
-        return notify.open_order(found, timeutil.clock(tz))
+        ranked = notify.open_order(found, timeutil.clock(tz))
+        # Only the AI list promotes stored urgency; retain dashboard order within each group.
+        return sorted(ranked, key=lambda row: not row['urgent'])
     return found

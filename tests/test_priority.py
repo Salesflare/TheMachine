@@ -62,11 +62,6 @@ class Points(unittest.TestCase):
         plain = [{k: v for k, v in r.items() if k != 'priority'} for r in rows]
         self.assertEqual([r['id'] for r in notify.open_order(plain, local)], ['due', 'new', 'behind', 'ahead'], 'without tiers: as before')
 
-    def test_older_safety_tasks_can_still_be_urgent(self):
-        self.assertEqual(priority.urgency({'title': 'Follow up on the **911** call'}), 2)
-        self.assertEqual(priority.urgency({'body': 'Check in because their safety is at risk.'}), 2)
-        self.assertEqual(priority.urgency({'title': 'Review safety training and invoice 911'}), 0)
-
     def test_lift_puts_a_goal_ahead_and_out_of_older(self):
         cards = [{'id': 'a', 'status': 'pending', 'priority': 1, 'priority_points': 0, 'helps': 'Grow the shop', 'older': ago(8)},
                  {'id': 'b', 'status': 'pending', 'priority': 1, 'priority_points': 0, 'older': ago(8)}]

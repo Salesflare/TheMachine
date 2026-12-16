@@ -7,7 +7,7 @@
 // shown here, once, held for Undo as a yes by voice is. Elsewhere Review and send opens the draft in The Machine.
 const I18N={lang:'en',cat:null,en:{}};
 const appMain=document.getElementById('app');
-const INLINE=5;  // rows inline; the rest in fullscreen (All {})
+const INLINE=5;  // rows inline, plus any other urgent rows; All opens the rest
 const S={view:'list',list:[],total:0,todos:{},one:null,fromList:false,all:false,more:{},line:{},busy:{},tight:{},back:null,gone:{}};  // gone: to-dos a press took off the count (Undo puts them back)
 const unwrap=s=>String(s??'').replace(/<\/?untrusted(?:\s[^>]*)?>/g,'');
 const bold=s=>html`${s.split(/\*\*([^*]+)\*\*/g).map((x,i)=>i%2?html`<strong>${x}</strong>`:x)}`;

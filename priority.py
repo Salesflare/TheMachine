@@ -8,7 +8,7 @@ The review that makes or updates a to-do adds at most two words, and only when t
 - shape, how time changes it: 'rising' (waiting makes it worse: an unanswered client, a price that goes up) or
   'fading' (it loses its point: an invitation, a casual catch-up, an offer); left out, it stays as it is (steady).
 
-Neither changes urgency: `urgent` says a notification can't wait (notify.py), and nothing here changes when
+Neither is urgency: `urgent` still says only that a notification can't wait (notify.py), and nothing here changes when
 or whether anyone is notified.
 
 points() adds up, for an open to-do: its importance, an open promise of the owner's on it (committed: their own
@@ -16,8 +16,8 @@ commitment, recorded by a review), a confirmed goal of its own area it helps (go
 only), how close its people are (the Graph's weight), a deadline within DUE_DAYS, and its shape against the days since
 its last news (still_needed.last_touch with news: a new message, the owner's own decision or draft edit; looking at it
 doesn't count): a rising one gains a point every DRIFT_DAYS, a fading one loses one, up to DRIFT_MAX. The open lists
-put urgent to-dos first, then what is due by tomorrow, then the to-dos ahead (AHEAD points or more), the rest and
-those behind (BEHIND or fewer); newest first within each (notify.open_order).
+put what is due by tomorrow first, then the to-dos ahead (AHEAD points or more), then the rest, then those behind
+(BEHIND or fewer); newest first within each (openOrder in dashboard/todos-for-you.js, notify.open_order).
 
 Older (still_needed.older) leaves out what stays(): important or rising, or committed, unless it fades. A fading one
 goes there after a week without news, as any other."""
@@ -25,10 +25,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import re
-import sqlite3
 
-import graph
 import still_needed
 from machine import todo_states
 
@@ -42,26 +39,6 @@ DUE_DAYS = 7  # a deadline within a week (and not due by tomorrow, which comes f
 DRIFT_DAYS, DRIFT_MAX = 3, 3
 AHEAD, BEHIND = 3, -2
 NORMAL = 1  # the tier of a to-do with nothing that moves it (priority on the to-do: 2 ahead, 1, 0 behind)
-EMERGENCY_CALL = re.compile(r'\b(?:(?:call(?:ed|ing)?|dial(?:ed|ing)?)\s+(?:the\s+)?(?:112|911|emergency services)'
-                            r'|(?:112|911)\s+call)\b', re.I)
-SAFETY_RISK = re.compile(r"\b(?:immediate (?:danger|safety risk)|in imminent danger|(?:their|his|her|your) safety is at risk)\b", re.I)
-
-
-def urgency(card):
-    """Immediate danger or an emergency call comes before other urgent to-dos, even on older cards."""
-    texts = [(card.get(key) or '').replace('**', '') for key in ('title', 'body')]
-    return 2 if any(EMERGENCY_CALL.search(text) or SAFETY_RISK.search(text) for text in texts) else int(bool(card.get('urgent')))
-
-
-def people_and_reopened(db, cards):
-    """The ranking inputs for readers that don't need the dashboard's people chips."""
-    back = reopened(db, cards)
-    for card in cards:
-        card['reopened_at'] = back.get(card['id'])
-        try:
-            card['weight'] = graph.card_people(db, json.loads(card.get('event_ids') or '[]'), limit=0, unlinked=True)[1]
-        except (sqlite3.Error, TypeError, ValueError):
-            pass
 
 
 def clean(importance=None, shape=None):
@@ -139,8 +116,6 @@ def annotate(db, cards, stamp, tz=dt.timezone.utc):
     news = still_needed.last_touch(db, rows, tz, news=True)
     mine = committed(db, rows)
     for c in rows:
-        if band := urgency(c):
-            c['priority_urgent'] = band
         since = news.get(c['id'])
         quiet = (current - since).days if since else 0
         c['priority_points'] = points(c, c['id'] in mine, quiet, today)
