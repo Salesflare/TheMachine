@@ -2393,7 +2393,7 @@ def main(argv=None):
     parser.add_argument('--if-bridge-waits', action='store_true', help='do nothing unless a changed bridge still waits to go into OpenClaw (the nightly update uses this)')
     parser.add_argument('--unattended', action='store_true', help='the nightly update: a changed bridge goes in only on a quiet night, with the Gateway restarted around it')
     parser.add_argument('--from-main', action='store_true', help='first install: this checkout as it is, not the newest signed release')
-    parser.add_argument('--health-timeout', type=float, default=30)
+    parser.add_argument('--health-timeout', type=float, default=120)
     args = parser.parse_args(argv)
     interactive = not args.non_interactive and sys.stdin.isatty()
     paths = Paths()
