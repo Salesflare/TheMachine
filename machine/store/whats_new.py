@@ -42,7 +42,7 @@ ENTRIES = [
      'text': 'Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.',
      'art': 'taskimport'},
     {'id': 'connected-ai-todo-sections', 'date': '2026-12-16', 'weight': 2,
-     'title': 'Your to-dos as cards in Claude and ChatGPT',
+     'title': 'To-do cards in Claude and ChatGPT',
      'text': 'Ask your connected AI for your to-dos and they show as cards. Press Do it, mark one done, or undo, right in the chat.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'todosections'},
     {'id': 'inbox-search', 'date': '2026-12-16', 'weight': 2, 'title': 'Search in the Inbox',
