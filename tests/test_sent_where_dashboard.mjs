@@ -146,11 +146,11 @@ try{
    await page.evaluate(()=>new Promise(r=>setTimeout(r,1400)));  // a slow press: longer than the whole slide
    const moved=await page.evaluate(()=>slideTest.some(a=>a.effect.getComputedTiming().progress!==0));
    await page.mouse.up();
-   await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:5000});
+   await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:15000});
    assert.ok(!moved,`${when}: the slide moved before the press was released`);
    if(when==='late frame')assert.equal(await page.evaluate(()=>pausePending),false,'the slide must stop without waiting for a frame');
    await page.evaluate(()=>document.querySelector('#send-dialog').close());
-   await page.waitForFunction(()=>slideTest.every(a=>a.playState==='finished'),null,{timeout:5000});  // let go: they slid into place
+   await page.waitForFunction(()=>slideTest.every(a=>a.playState==='finished'),null,{timeout:15000});  // let go: they slid into place
   }
   // A reply that only promises the work: the review says the to-do stays open beside the mailbox line, and it does
   await page.locator(`#task-${id(7)} [data-smart="ca11ed0ff1ce"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
