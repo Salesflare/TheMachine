@@ -15,6 +15,7 @@ import abilities
 import agent_jobs
 import fleet
 import graph
+import i18n
 from machine.app import ai_signin, inbox
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
@@ -37,7 +38,7 @@ import model_check
 import notify
 from models import claude_plan_route, main_model, model_ready
 from sources import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
-from timeutil import now
+from timeutil import clock, now
 from machine import todo_states
 
 
@@ -547,6 +548,12 @@ class StatusApp:
             connector.update(abilities.view(account) if account else {})
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
+            if account and account.get('service') == 'ticktick':
+                expires = told.get('ticktick_expires_at')
+                if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:
+                    connector['ticktick_reconnect'] = i18n.t('TickTick’s sign-in expires within a week.')
+                if account.get('credential_variable') and not connector.get('error'):
+                    connector['ticktick_reconnect'] = i18n.t('TickTick is still reading with its old token. Reconnect to sync changes back.')
             if kind == 'microsoft' and not manage and 'connect_name' in connector:
                 connector['signin'] = fleet.SIGNIN_OF['docs']  # self-hosted: Connect Microsoft documents signs in through the control plane
             if kind and 'edit' not in (connector.get('docs_writes') or ()) and not account.get('shared') and docs_write_offered(self.config, kind):

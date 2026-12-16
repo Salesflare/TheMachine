@@ -1248,6 +1248,8 @@ class DecisionsStore:
                     out['unlinked'] += 1
                     continue
                 meta = json.loads(link['task_meta'] or '{}')
+                if meta.get('legacy_unverified'):
+                    continue  # no task-app decision until TickTick has confirmed this legacy reading
                 version = task_sync.version_of(link['task_title'], meta)
                 fields = task_sync.changed(link['remote_version'], version)
                 pushed, pushed_at = task_sync.pushed_of(link)

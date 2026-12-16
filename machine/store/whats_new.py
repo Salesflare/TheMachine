@@ -35,6 +35,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ticktick', 'date': '2026-12-16', 'weight': 2, 'title': 'TickTick',
+     'text': 'Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.',
+     'art': 'taskimport'},
     {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
      'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
      'art': 'lessnoise'},

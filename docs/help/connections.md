@@ -57,7 +57,7 @@ A source can bring things in (what comes in becomes to-dos), do things for your 
 - Chats: **Send messages you approve**. Intercom: **Send replies you approve**.
 - Docs and Notion: **Read comments and shares** (Notion: **Read pages and comments**) and **Open docs, make edits you approve** (Notion: **Open pages, make edits you approve**).
 - Linear: **Read issues** and **Add and update issues you approve**.
-- Todoist, Microsoft To Do and Google Tasks: **Add and close tasks**.
+- Todoist, TickTick, Microsoft To Do and Google Tasks: **Add and close tasks**.
 - Obsidian: **Edit notes you approve**.
 
 One stays on: to stop both, disconnect it. A chat, a task app and Obsidian only have the second switch: what they bring in always comes in.

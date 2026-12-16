@@ -89,7 +89,7 @@ from machine.app.wear import WearApp
 from machine.app.workers import WorkersApp
 from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import Calendar, calendar_event
-from machine.sources.connectors import intercom_link, intercom_own_event
+from machine.sources.connectors import CONNECTOR_REPLACEMENTS, connector_services, intercom_link, intercom_own_event
 from machine.sources.exclusions import calendar_title_excluded, default_exclusions
 from machine.sources.gmail import Gmail, message_event
 from machine.sources.slack import slack_event
@@ -237,6 +237,29 @@ def upgrade_accounts(config, config_path=None):
             LOG.warning('accounts not saved in their new form: %s', type(error).__name__)
 
 
+def upgrade_connectors(config, store, config_path=None):
+    """Take over active local connections in place. A removed connection is never recreated."""
+    shipped = set(connector_services())
+    changed = False
+    for account in config.get('accounts', ()):
+        service = account.get('service')
+        new = CONNECTOR_REPLACEMENTS.get(service)
+        if new not in shipped or account.get('replaced_by'):
+            continue
+        if service == 'ticktic':
+            store.migrate_ticktick_events(account['id'])
+        paths = config.get('credentials') or {}
+        name = account.get('credential') or next((n for n in (service, account['id']) if n in paths), service)
+        account.update(service=new, transport='api', credential=name, poll_seconds=300)
+        changed = True
+    if changed and config_path:
+        import onboarding
+        try:
+            onboarding.save(config_path, config, by='system')
+        except (OSError, ValueError, onboarding.SetupError) as error:
+            LOG.warning('connector upgrade not saved: %s', type(error).__name__)
+
+
 class App(*APP_MIXINS):
     # action name -> method, from the mixins' ACTIONS; App.action calls it as method(name, args, owner_dashboard). Who
     # may call an action is still the reviewed sets above (OWNER_ACTIONS, DASHBOARD_ACTIONS, SUPPORT_ACTIONS, ...).
@@ -263,6 +286,7 @@ class App(*APP_MIXINS):
         except OSError:
             self.config_stamp = None
         self.store = Store(config['database'], protect=self.protection_now(config))
+        upgrade_connectors(config, self.store, config_path)
         with self.store.connect() as db:  # the first view reads these: made at start, never by a view waiting behind an import
             notify.ensure(db)
         self.store.exclusions = {a['id']: rules for a in config['accounts'] if (rules := (a.get('exclude') or []) + default_exclusions(config, a))}

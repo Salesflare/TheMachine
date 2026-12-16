@@ -1093,7 +1093,7 @@ def saved_keys(config, family):
             for variable in env_names(path) if variable.startswith(family) and re.search(r'(KEY|TOKEN|SECRET)$', variable)]
 
 
-def store_secret(config, account, ui, prompt, family=None):
+def store_secret(config, account, ui, prompt, family=None, transform=None):
     """Ask for a key without echo and save it (mode 600). Keys of the same kind you already saved,
     in any credential file, are offered first by name. Other lines in a shared file are kept."""
     if family:
@@ -1117,6 +1117,8 @@ def store_secret(config, account, ui, prompt, family=None):
         if has:
             return
         raise SetupError(f'No {prompt.split(" (")[0]} given', 'rerun this when you have it')
+    if transform:
+        value = transform(value)
     if variable:
         set_env(path, variable, value.split('=', 1)[1].strip() if value.startswith(variable + '=') else value)
     else:
@@ -1984,7 +1986,27 @@ def step_plugin(config, account, ui):
             account.pop('credential_variable', None)
             account['credential'] = (setup.get('account') or {}).get('credential') or account['service']
         account.setdefault('credential', account.get('service', 'gmail'))
-        store_secret(config, account, ui, setup['secret'], setup.get('family'))
+        if account.get('service') == 'ticktick':
+            from connectors import ticktick
+            from timeutil import clock
+
+            def keep(value):
+                if ticktick.TOKEN.fullmatch(value) and not value.startswith(('{', 'sealed:')):
+                    return value
+                try:
+                    found = ticktick.sign_in(json.loads(value), clock().timestamp())
+                    if found:
+                        return ticktick.seal_signin(config, found)
+                except (ValueError, OSError, ticktick.message_seal.SealError):
+                    pass
+                raise SetupError('That doesn’t look like a TickTick API token', 'sign in with TickTick again')
+
+            if account.pop('credential_variable', None):
+                # The legacy credential may be in a shared env file. Reconnect to a separate private file.
+                account['credential'] = 'ticktick-' + account['id']
+            store_secret(config, account, ui, setup['secret'], transform=keep)
+        else:
+            store_secret(config, account, ui, setup['secret'], setup.get('family'))
 
 
 def step_microsoft(config, account, ui):
@@ -2194,14 +2216,19 @@ def check_new(config, account, ui, service):
 def disconnect(config_path, account_id):
     """Stop reading one account: it leaves config.json (the old file is kept as config.json.bak). What it already
     brought in stays, and so do sign-ins and keys, which other accounts or tools may share. Telegram chats (logged out
-    at Telegram, its store deleted), Signal (its store and keys go) and Todoist (its sign-in goes) are the exceptions."""
+    at Telegram, its store deleted), Signal (its store and keys go), Todoist and TickTick (private sign-ins go) are exceptions."""
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not account:
         raise SetupError('That account is not connected here')
-    if account.get('service') in ('telegram', 'signal', 'todoist'):  # Telegram's own login ends too; Signal's linked device keys go
-        from connectors.todoist import forget as todoist_forget  # noqa: PLC0415 - not on the installer's path (its time zone may be unset)
-        {'telegram': telegram_remove, 'signal': signal_setup.signal_remove, 'todoist': todoist_forget}[account['service']](config, account)
+    kind = account.get('service')
+    if kind == 'telegram':
+        telegram_remove(config, account)
+    elif kind == 'signal':
+        signal_setup.signal_remove(config, account)
+    elif kind == 'todoist' or (kind == 'ticktick' and not account.get('credential_variable')):
+        from connectors.todoist import forget  # noqa: PLC0415 - not on the installer's path (its time zone may be unset)
+        forget(config, account)  # private keys go unless another account uses them
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account

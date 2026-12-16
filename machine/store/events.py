@@ -398,6 +398,24 @@ PERSONAL_MIN, PERSONAL_SHARE = 3, 0.8  # a project is surely Personal from this 
 class EventsStore:
     """Store methods for the events table and the sync checkpoints."""
 
+    def migrate_ticktick_events(self, account):
+        """Refile the self-built connector's evidence in place. To-do attachments all point to these same IDs."""
+        import task_sync
+        from connectors.ticktick import identifier, key_of
+
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            rows = db.execute("SELECT id,source_id,metadata FROM events WHERE account_id=? AND kind='ticktic.task'", (account,)).fetchall()
+            for row in rows:
+                meta = json.loads(row['metadata'] or '{}')
+                tid = meta.get('task_id')
+                if not identifier(tid) or row['source_id'] != task_sync.SOURCE + key_of(tid):
+                    continue  # evidence of an unknown shape stays available with its original kind
+                key = key_of(tid)
+                task_sync.migrate_ticktic(db, account, key, tid, row['id'])
+                self.update_event_details(db, row['id'], {'added_at': '', **meta, 'provider': 'ticktick', 'remote_id': tid, 'legacy_unverified': True})
+                db.execute("UPDATE events SET kind='ticktick.task',analyzed_version=version WHERE id=?", (row['id'],))
+
     def coalesce_android_history(self, account):
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')

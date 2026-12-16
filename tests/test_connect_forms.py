@@ -12,7 +12,7 @@ import time
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import assistant
 import onboarding
@@ -354,6 +354,28 @@ class FormTest(unittest.TestCase):
         self.assertFalse(calls.get('hosted_signin') or calls.get('signin') or calls.get('account_page') or calls.get('broker'))
         self.assertNotIn('android_calls', [s['name'] for s in self.act('connect_sources', {})['suggested']])
         self.assertFalse(sources['linkedin'].get('account_page') or sources['linkedin'].get('hosted_signin'))
+
+    def test_ticktick_sign_in_only_when_advertised_and_token_is_always_available(self):
+        def ticktick():
+            return next(s for s in self.app.connect_catalog() if s['name'] == 'ticktick')
+
+        start = Mock(return_value='https://sign-in.example/ticktick')
+        self.app.fleet = types.SimpleNamespace(signins=lambda: None, connect_start=start)
+        self.assertNotIn('signin', ticktick())
+        self.assertEqual(self.act('connect_signin', {'name': 'ticktick'}), {'state': 'unavailable'})
+        start.assert_not_called()
+        self.app.fleet.signins = lambda: {'ticktick'}
+        self.assertEqual(ticktick()['signin'], 'ticktick')
+        self.assertEqual(self.act('connect_signin', {'name': 'ticktick', 'another': True})['state'], 'started')
+        start.assert_called_once_with('ticktick', another=True)
+
+        self.app.config['manage_url'] = 'https://setup.example/machine'
+        self.assertNotIn('hosted_signin', ticktick())
+        self.app.config['ticktick_signin'] = True
+        source = ticktick()
+        self.assertEqual(source['hosted_signin'], 'ticktick')
+        self.assertEqual(source['form']['secret'], 'TickTick API token')
+        self.assertFalse(source['form']['scope'])
 
     def test_the_phone_counts_as_connected_for_notifications_only_while_a_phone_says_they_are_on(self):
         from machine.sources import phone_app
