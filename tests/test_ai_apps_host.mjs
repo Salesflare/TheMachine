@@ -242,6 +242,29 @@ try {
   assert.deepEqual(gpt.seen.calls.at(-1), {name: 'undo_change', arguments: {id: 'a3', press: 'p-a3'}});
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);
   await gpt.close();
+  // A draft that changes while Send is held: the press is for the draft on screen, never the new one; then the new one shows
+  const stale = {isError: true, content: [{type: 'text', text: 'This draft changed or is no longer ready. Look at it again, then press Send.'}], structuredContent: {}, _meta: {}};
+  const held = await openApp(browser, page, {result: F.sendable('a3'), answer: (n, x) => n === 'send_draft' ? stale : answer(n, x)});
+  await held.frame.waitForSelector('.one [data-act="send"]');
+  const before = await held.frame.$eval('.one .draft', x => x.textContent);
+  const box = await held.frame.locator('.one [data-act="send"]').boundingBox();
+  await held.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await held.page.mouse.down();
+  const newer = structuredClone(F.sendable('a3'));
+  newer.structuredContent.draft.text = 'Another text altogether.';
+  newer._meta['the-machine/app'].todos.a3.send = {revision: 'r3', label: 'Send reply', token: 's-new'};
+  await held.send(newer);
+  await held.page.waitForTimeout(200);
+  assert.equal(await held.frame.$eval('.one .draft', x => x.textContent), before, 'the draft stays while Send is held');
+  await held.page.mouse.up();
+  await until(held.page, () => held.seen.calls.length);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r2', press: 's-a3'}, 'what was on screen');
+  await held.frame.waitForFunction(() => document.querySelector('.one .draft')?.textContent.includes('Another text altogether.'));
+  await held.frame.waitForSelector('.one .line');
+  await tap(held.frame, '.one [data-act="send"]');
+  await until(held.page, () => held.seen.calls.length > 1);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r3', press: 's-new'}, 'a fresh press sends the new one');
+  await held.close();
   if (process.env.AI_APPS_SHOTS) {
     const folder = process.env.AI_APPS_SHOTS;
     await mkdir(folder, {recursive: true});

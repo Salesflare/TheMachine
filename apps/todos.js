@@ -71,7 +71,7 @@ function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(
  ${S.more[id]==='change'?changeChips(id):S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>${S.more[id]==='snooze'?snoozeChips(id):''}`:''}
  </article>`}
 
-let rendered='',pointer=null,afterDraw=null;
+let rendered='',pointer=null,afterDraw=null,shownSend=null;  // shownSend: the revision and token of the draft on screen
 appMain.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&e.target.closest('button'))pointer={id:e.pointerId}});
 for(const event of ['pointerup','pointercancel','pointerout'])addEventListener(event,e=>{
  if(event==='pointerout'&&e.relatedTarget)return;
@@ -79,6 +79,7 @@ for(const event of ['pointerup','pointercancel','pointerout'])addEventListener(e
 },true);
 function draw(focus){if(focus)afterDraw=focus;if(pointer!==null)return;
  const page=S.view==='one'&&S.one?oneHTML():listHTML(),text=String(page);
+ shownSend=S.view==='one'&&S.one?.draft?sendOf(S.one.id):null;
  if(rendered!==text){const b=document.activeElement,d=b?.dataset;
   rendered=text;setHTML(appMain,page);appMain.removeAttribute('aria-busy');
   if(d?.act&&appMain.isConnected){const same=[...appMain.querySelectorAll('button[data-act]')].find(x=>x.className===b.className&&
@@ -118,9 +119,9 @@ async function change(id,act,args){S.busy[id]=true;S.line[id]=null;draw();
  const title=titleOf(id);
  kit.context(said+(title?' “'+title+'”':'')+(act==='snooze'&&d.until?' until '+d.until:'')+'. The owner can undo it here or in The Machine.');draw()}
 // Send on the draft shown: its token (only in _meta, once), then Undo while it waits, as a yes by voice has
-async function send(id){const s=sendOf(id);if(!s)return;S.busy[id]=true;S.line[id]=null;draw();
+async function send(id,s){if(!s)return;S.busy[id]=true;S.line[id]=null;draw();
  const r=await call('send_draft',{id,revision:s.revision,press:s.token});S.busy[id]=false;S.more[id]=null;
- if(S.todos[id])S.todos[id].send=null;  // spent: a new look at the draft brings a new one
+ if(S.todos[id]?.send===s)S.todos[id].send=null;  // spent: a new look at the draft brings a new one
  if(r?.isError){S.line[id]={bad:true,text:failed(r)};draw();return}
  const d=r?.structuredContent||{},m=words(r).todos?.[id]||{};
  S.line[id]={text:t('Sending…'),undo:true};const title=titleOf(id);draw();
@@ -156,7 +157,7 @@ appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data
  else if(act==='snooze-at')change(id,'snooze',{option:b.dataset.option});
  else if(act==='do'||act==='done'||act==='dismiss')change(id,act,{});
  else if(act==='undo')undo(id);
- else if(act==='send')send(id);
+ else if(act==='send')send(id,shownSend);
  else if(act==='change'){S.more[id]='change';draw(()=>appMain.querySelector('[data-act="change-to"],[data-act="change-say"]'))}
  else if(act==='change-to')askChange(id,b.dataset.change);
  else if(act==='change-say'){S.more[id]=null;S.line[id]={text:t('Say in the chat what to change.')};draw();
