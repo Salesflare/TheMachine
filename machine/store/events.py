@@ -814,7 +814,10 @@ class EventsStore:
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
                 # marks as already reviewed (a watched page's baseline), or a reaction (machine/reactions.py): never a
                 # review or a to-do
-                if (event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata'])
+                own_job = job or event['metadata'].get('linkedin_sent_job')
+                counted = own_job and db.execute('SELECT 1 FROM decisions WHERE id IN (?,?)',
+                                                ('reply-wait:' + own_job, 'handled:reply:' + own_job)).fetchone()
+                if (event['source_id'] in routine or (old and settled) or counted or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata'])
                         or reactions.of(event['kind'], event['metadata'], event['body'])):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below

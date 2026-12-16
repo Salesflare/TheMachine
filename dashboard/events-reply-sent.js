@@ -9,9 +9,9 @@
 // - Its state comes from the send's own job (message_reply_status). Once sent, check for its synced copy even if
 //   it arrived behind the thread cursor or updated a row already shown. Retry confirms the same reply again.
 // - Send later and a forward still close the window, as before; a forward goes to someone new, not this conversation.
-async function replySent(args,b,later){const s=sendDraft;
+async function replySent(args,b,later){const s=sendDraft;args.reply_todo=$('#send-dialog').todo?.id;
  if(later||s.forward){const r=await sharePost('message_reply_send',args);self.keptGone?.();
-  try{await sendConfirmed(r.suggestion_id,r.revision,s.kind,{later,...(r.from_options?.length>1?{sender:s.from}:{})})}
+  try{await sendConfirmed(r.suggestion_id,r.revision,s.kind,{later,...(r.from_options?.length>1?{sender:s.from}:{})},true)}
   catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
   return sendDone(later,t('Sending your reply…'))}
  const c=$('#send-dialog').ctx,box=c?.isConnected?c:null,mail=s.kind==='email',text=$('#send-body'),rich=$('#send-rich-body'),was=[...rich.childNodes],f=box?.mails?.[0]||{},
@@ -27,23 +27,27 @@ async function replySent(args,b,later){const s=sendDraft;
  p.unpreview=self.ibSent?.(s.event,args.body);
  Object.assign(p,{sid:r.suggestion_id,rev:r.revision,as:r.from_options?.length>1?s.from:''});replyGo(p,s,box)}
 async function replyGo(p,s,box){p.pend='waiting';p.cancel_send=null;replyDraw(box,s);
- try{await sendConfirmed(p.sid,p.rev,s.kind,p.as?{sender:p.as}:{})}catch(e){errCaught(e);p.pend='failed'}
+ try{await sendConfirmed(p.sid,p.rev,s.kind,p.as?{sender:p.as}:{},true)}catch(e){errCaught(e);p.pend='failed'}
  for(let n=0;n<180&&p.pend!=='failed';n++){
   if(n)await new Promise(r=>setTimeout(r,p.pend&&n<60?750:5000));
   if(p.pend==='cancelled'||!box?.isConnected||sendDraft!==s)return;
   const r=await sharePost('message_reply_status',{suggestion_id:p.sid,event:s.event}).catch(()=>({}));
-  if(p.pend==='cancelled')return;
-  if(r.state==='cancelled'){p.cancelled();return}
+  if(p.pend==='cancelled'||r.state==='cancelled')return p.cancelled();
   if(r.state==='sent'){
    const first=!!p.pend;p.pend='';p.refs=[r.job_ref,r.send_ref].filter(Boolean);p.delivery=r.delivery;p.occurred_at=r.at||p.occurred_at;
    if(replyCopy(box,p,r)||first)box.rd();if(first)self.ibFresh?.();
-   if(r.synced)return
+   if(r.synced&&!sentWatch.has(p.sid))return
   }else if(r.state){
    const before=p.cancel_send,was=p.pend;p.cancel_send=r.cancel_send;
    p.pend=r.state==='not_sent'?'failed':p.cancel_send?'waiting':'sending';
    if(p.pend!=='failed'&&(was!==p.pend||before?.approval_id!==p.cancel_send?.approval_id))replyDraw(box,s)
-  }}
+  }
+  replyNotice(p.sid,r)}
  if(p.pend==='failed')replyDraw(box,s)}
+function replyNotice(id,r){
+ if(r.state==='not_sent'||r.state==='cancelled')return sentWatch.delete(id);
+ const s=r.todo_state;if(r.state!=='sent'||s==='checking'||!sentWatch.delete(id))return;
+ toastOpen(t(s==='waiting'?'Sent. Moved to Waiting on others.':s==='done'?'Sent. Moved to Done.':r.todo_id?'Sent. Kept open.':'Sent.'),r.todo_id)}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view
 function replySentMark(box){const s=sendDraft;
  replySendMarks(box,p=>replyGo(p,s,box),(why,redraw)=>{

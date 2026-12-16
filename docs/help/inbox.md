@@ -52,6 +52,8 @@ For email, choose **Reply** or **Reply all**. In a chat you can answer, type in 
 
 Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 
+If you opened the conversation from a to-do, a sent reply counts toward that to-do. From the Inbox, a reply can also count when there is one clear waiting to-do linked to the message or email thread. **Open** on the send notice takes you to that to-do when there is one.
+
 Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves the thread, and its text returns to the empty message box. If you’ve already started another draft or the reply has files, choose **Edit** to reopen the canceled draft. Once the reply shows **Sending…**, it’s too late to cancel here.
 
 Typing in a WhatsApp or Signal conversation sends a plain message without quoting an earlier one, whether you open the chat from Inbox or a to-do.

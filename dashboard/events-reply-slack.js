@@ -3,9 +3,9 @@
 // replyBox (events-reply-box.js) starts it with its Send button, in replyContext's drawn conversation (box.rd draws it
 // again; box.mix adds what's here to what it draws).
 function slackReplyBox(dialog,s,box,go){
- const editor=$('#send-editor'),text=$('#send-body'),r=s.slack,draw=()=>box.rd();s.slackButton=go;
+ const editor=$('#send-editor'),text=$('#send-body'),r=s.slack,draw=()=>box.rd();
  // its own Send, no Send later and no Draft it for me (events-reply-window.js leaves those to other replies)
- s.go=b=>slackReplySend(s,b);$('#send-later').hidden=true;
+ s.go=b=>slackReplySend(s,b,go);$('#send-later').hidden=true;
  if(r.why){
   const why=make('p',{class:'sl-why'},r.why);editor.before(why);editor.hidden=true;
   dialog.addEventListener('close',()=>why.remove(),{once:true});return
@@ -56,10 +56,11 @@ function slackReplyBox(dialog,s,box,go){
    for(const [id,v] of Object.entries(r.echo||{})){
     const p=posts.get(id);if(!p)continue;
     const cancel=box.cancelState?.(p,v);if(cancel==='gone')continue;if(cancel)changed=true;
-    const label={sent:t('Sent'),uncertain:t('Send not confirmed'),failed:t('Not sent'),blocked:t('Not sent'),cancelled:t('Not sent')}[v.status]||sendPendingLabel(p.cancel_send);
+    const failed=['failed','blocked','cancelled'].includes(v.status);
+    const label=failed?t('Not sent'):v.status==='sent'?t('Sent'):v.status==='uncertain'?t('Send not confirmed'):sendPendingLabel(p.cancel_send);
     if(v.synced||v.message&&v.message.event_id!==p.message.event_id){p.done=v.synced;p.message=v.message&&{...v.message,...(p.message.thread?{thread:true}:{})};changed=true}
     else if(label&&p.message.echo!==label){p.message.echo=label;changed=true}
-    if(['failed','blocked','cancelled'].includes(v.status)){p.done=true;$('#send-error').textContent=v.error||t('Not sent')}
+    if(failed){p.done=true;$('#send-error').textContent=v.error||label}
    }
    if(changed)draw()
   }catch(e){errCaught(e)}finally{busy=false;if(!closed)timer=setTimeout(poll,3000)}
@@ -74,13 +75,13 @@ function slackReplyBox(dialog,s,box,go){
  slackCancel(box,posts,key,poll);
  dialog.addEventListener('close',()=>{closed=true;clearTimeout(timer);text.removeEventListener('input',warn);line.remove();warning.remove()},{once:true});draw()
 }
-async function slackReplySend(s,b){
- const text=$('#send-body'),body=text.value.trim(),go=s.slackButton;
+async function slackReplySend(s,b,go){
+ const text=$('#send-body'),body=text.value.trim();
  if(!body||text.readOnly){b.disabled=false;return}
  text.readOnly=true;go.disabled=true;$('#send-error').textContent='';
  try{
-  const r=await sharePost('message_reply_send',{event:s.event,inbox:true,thread_event:s.threadEvent,body});
-  try{await sendConfirmed(r.suggestion_id,r.revision,'slack')}
+  const r=await sharePost('message_reply_send',{event:s.event,inbox:true,thread_event:s.threadEvent,body,reply_todo:$('#send-dialog').todo?.id});
+  try{await sendConfirmed(r.suggestion_id,r.revision,'slack',{},true)}
   catch(e){if(sendDraft===s)$('#send-error').textContent=t('Not sent. The reply waits in a to-do.');errCaught(e);return}
   if(sendDraft===s)s.slackSent(r.suggestion_id,r.revision,body);
  }catch(e){errCaught(e);if(sendDraft===s)$('#send-error').textContent=e.message}

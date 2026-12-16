@@ -255,8 +255,7 @@ def handled_facts(raw, parts, truncated):
     ordered = sorted(parts, key=lambda p: (p.get('created_at') or 0, str(p.get('id', ''))))
     closes = [p for p in ordered if p.get('part_type') == 'close']
     closed = by_person(closes[-1]) if raw.get('state') == 'closed' and closes and not truncated else None
-    replies = [by_person(p) for p in ordered if p.get('part_type') == 'comment']
-    replies = [r for r in replies if r]
+    replies = [{**r, 'id': str(p.get('id') or '')[:100]} for p in ordered if p.get('part_type') == 'comment' and (r := by_person(p))]
     source = raw.get('source') if isinstance(raw.get('source'), dict) else {}
     opened = [raw.get('created_at')] if (source.get('author') or {}).get('type') in CUSTOMER else []
     customer = [p.get('created_at') for p in ordered if isinstance(p.get('author'), dict) and p['author'].get('type') in CUSTOMER]

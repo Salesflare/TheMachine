@@ -61,12 +61,13 @@ document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="mailt
  const m=composeLink(a.getAttribute('href'));if(!m)return;e.preventDefault();lazyRun('compose',()=>openCompose(m.to,m.subject,a.href))});
 // The one way a draft goes out from the dashboard: the send dialog's Send and Go through's (todos-clear.js), for exactly
 // the revision the owner saw. The server sends that revision or refuses (Store.confirm_action).
-async function sendConfirmed(id,revision,kind,extra={}){await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'confirm_action',args:{suggestion_id:id,rev:cardOf(id)?.rev,revision,approval_id:crypto.randomUUID(),...extra}})});self.keptGone?.(id,revision);
- if(!extra.later&&SENT_WATCH.includes(kind))sentWatch.set(id,{revision,kind,at:Date.now()})}
+async function sendConfirmed(id,revision,kind,extra={},reply=false){await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'confirm_action',args:{suggestion_id:id,rev:cardOf(id)?.rev,revision,approval_id:crypto.randomUUID(),...extra}})});self.keptGone?.(id,revision);
+ if(!extra.later&&SENT_WATCH.includes(kind))sentWatch.set(id,{revision,kind,reply:reply||cardOf(id)?.next_action?.reply_event,at:Date.now()})}
 // Once its step is sent or done, a toast says where the to-do went, with Open; never over another to-do or a dialog.
 const SENT_WATCH=[...SENDS,'finish'],sentWatch=new Map();
 const sentDay=v=>{const d=new Date(v),days=(d-Date.now())/864e5;return days<6?localeDate(d,DL,{weekday:'short'}):localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})};
 function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=s&&(taskActions(s).find(a=>a.revision===w.revision)?.state||s.action_status),st=a?.status;
+ if(w.reply&&Date.now()-w.at<=6e5){if(!w.poll){w.poll=true;sharePost('message_reply_status',{suggestion_id:id}).then(r=>lazyRun('replysent',()=>replyNotice(id,r))).catch(errCaught).finally(()=>w.poll=false)}continue}
  if(!s||Date.now()-w.at>6e5){sentWatch.delete(id);continue}
  if(snoozeConfirming(a))continue;
  if(snoozeUnconfirmed(a)){sentWatch.delete(id);continue}
@@ -76,7 +77,7 @@ function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=
  const text=closed(s)||looksDone(s)?t(sent?'Sent. Moved to Done.':'Finished. Moved to Done.'):s.status==='snoozed'&&s.snoozed_until?t('Sent. Moved to Later until {}.',sentDay(s.snoozed_until)):waitsOnOthers(s)?t('Sent. Moved to Waiting on others.'):sent&&s.status==='pending'?t('Sent. Kept open.'):sent?t('Sent.'):'';
  if(text){toastOpen(text,s.status==='prepared'&&!waitsOnOthers(s)?'':id);$('#toast').dataset.about=id}}}
 function toastOpen(text,id){toast(text);if(!id)return;const b=make('button',{type:'button','data-toast-open':id},t('Open'));$('#toast').append(' ',b);toastFor(8000)}
-$('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-open]');if(!b)return;$('#toast').classList.remove('show');location.hash='#card='+b.dataset.toastOpen});
+$('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-open]');if(!b)return;b.closest('dialog')?.close();$('#toast').classList.remove('show');location.hash='#card='+b.dataset.toastOpen});
 // A notification's quick button (sw.js quickKeep, #quick=): Snooze (2 hours, or tomorrow on a reminder), Mark done or Write a nudge on its to-do. A browser's
 // notification can't ask for an unlock first, so it opens here and this does it, with Undo. The button comes from the
 // worker only, once: a #quick= link from anywhere else does nothing. A to-do handled meanwhile opens as it is now.

@@ -113,7 +113,7 @@ def todo_threads(db, suggestion_id):
                 yield thread, found[0]
 
 
-def linked(db, row, statuses):
+def linked(db, row, statuses, suggestion_id=None, slack_thread=None):
     """To-dos on the Inbox thread, including older evidence than the row's preview window."""
     field = check_now.thread_field(row['kind'], _meta(row))
     group = check_now.source_group(row['kind'])
@@ -121,12 +121,15 @@ def linked(db, row, statuses):
     return db.execute(
         '''SELECT s.id,s.status,s.snoozed_until,s.due,s.due_at FROM suggestions s
            WHERE s.status IN (SELECT value FROM json_each(:statuses))
+           AND (:suggestion IS NULL OR s.id=:suggestion)
            AND EXISTS(SELECT 1 FROM ref_suggestion_events r JOIN events e ON e.id=r.ref
                       WHERE r.suggestion_id=s.id AND e.deleted=0
+                      AND (:slack_thread IS NULL OR coalesce(nullif(json_extract(e.metadata,'$.thread_ts'),''),
+                                                           json_extract(e.metadata,'$.message_ts'))=:slack_thread)
                       AND e.kind IN (SELECT value FROM json_each(:kinds))
                       AND CASE WHEN :path IS NULL THEN e.id=:event
                                ELSE e.account_id=:account AND json_extract(e.metadata,:path)=:thread END)
            ORDER BY s.created_at DESC,s.id''',
-        {'statuses': json.dumps(statuses), 'kinds': json.dumps(kinds), 'event': row['id'],
-         'account': row['account_id'], 'path': '$.' + field[0] if field else None,
+        {'statuses': json.dumps(statuses), 'kinds': json.dumps(kinds), 'event': row['id'], 'suggestion': suggestion_id,
+         'account': row['account_id'], 'path': '$.' + field[0] if field else None, 'slack_thread': slack_thread,
          'thread': field[1] if field else None}).fetchall()
