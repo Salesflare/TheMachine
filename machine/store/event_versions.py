@@ -54,16 +54,6 @@ COLUMNS = 'kind,occurred_at,title,body,metadata,deleted,content_hash'
 FIRST_SEEN_KEPT = 'first_seen_at=COALESCE(first_seen_at,CASE WHEN version=1 THEN ingested_at END)'
 
 
-def still_current(db, rows):
-    """Recheck a cursor page by event ID. Its cursor must not pass a reading that changed after the probe."""
-    pairs = [(r['id'], r['version']) for r in rows]
-    if not pairs:
-        return True
-    return not db.execute("SELECT 1 FROM json_each(?) j LEFT JOIN events e ON e.id=json_extract(j.value,'$[0]') "
-                          "WHERE e.id IS NULL OR e.deleted<>0 OR e.version<>json_extract(j.value,'$[1]') LIMIT 1",
-                          (json.dumps(pairs),)).fetchone()
-
-
 def ensure(db):
     """The table, the events.first_seen_at column and the two triggers (after any rebuild of `events`)."""
     db.execute('CREATE TABLE IF NOT EXISTS event_versions(event_id INTEGER NOT NULL,version INTEGER NOT NULL,seen_at TEXT NOT NULL,'

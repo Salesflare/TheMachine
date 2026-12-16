@@ -33,7 +33,7 @@ import json
 import re
 
 from machine import stamps
-from machine.store import event_versions
+from machine.store import event_pages
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS email_bounce_events(event_id INTEGER NOT NULL,address TEXT NOT NULL,kind TEXT NOT NULL,status TEXT,
@@ -330,7 +330,7 @@ def scan(db, own=(), limit=PER_PASS, plan=None):
     if plan is None:
         return []
     state, top, rows, reports = plan
-    if db.execute(_SCAN_STATE).fetchone() != state or not event_versions.still_current(db, rows):
+    if db.execute(_SCAN_STATE).fetchone() != state or not event_pages.still_current(db, rows):
         return []
     out = [(row['id'], a, k) for row, found in reports for a, k in record(db, row, found, own)]
     if state is None:
@@ -404,7 +404,7 @@ def clear(db, now, own=(), plan=None):
     cc, proofs = plan
     if cc:
         state, last, flagged, copies, rows = cc
-        if db.execute(_CC_STATE).fetchone() != state or not event_versions.still_current(db, rows):
+        if db.execute(_CC_STATE).fetchone() != state or not event_pages.still_current(db, rows):
             return []
         db.executemany('INSERT OR IGNORE INTO email_bounce_cc(address,event_id) VALUES(?,?)', copies)
         db.execute('INSERT INTO email_bounce_cc_scan(id,last_event,flagged) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET last_event=excluded.last_event,'

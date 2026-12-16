@@ -48,7 +48,7 @@ import json
 import i18n
 import journal_scrub
 from machine import kinds
-from machine.store import event_versions, proposals
+from machine.store import event_pages, proposals
 import next_actions
 from timeutil import now
 
@@ -553,7 +553,7 @@ def replies(db, own=(), limit=REPLY_PASS, plan=None):
     if plan is None:
         return 0
     state, last, rows, matches = plan
-    if db.execute(_REPLY_CURSOR).fetchone() != state or not event_versions.still_current(db, rows):
+    if db.execute(_REPLY_CURSOR).fetchone() != state or not event_pages.still_current(db, rows):
         return 0
     if state is None:
         db.execute('INSERT INTO outcome_reply_scan(id,last_event) VALUES(1,?)', (last,))
