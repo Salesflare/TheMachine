@@ -12,7 +12,7 @@ cd extension/tasks && node --test tests/ && python3 package.py
 
 `package.py` writes `dist/the-machine-tasks-chrome-<version>.zip` (Chrome and Edge) from this folder's files and the
 shared `../address.js`, `../page.css` and `../icons/`. The code is plain and unminified, with no build step, no remote
-code and no `eval`, so the zip is the source.
+code and no `eval`, so the zip is the source without its comments (`../plain.py`).
 
 Each desktop release's GitHub release carries it, built from its signed tag, as
 `the-machine-tasks-extension-<version>.zip` (desktop/README.md, Releases), for those who build or check it themselves.

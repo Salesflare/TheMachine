@@ -21,7 +21,7 @@ cd extension && npm test && npm run package
 `dist/the-machine-browser-history-edge-<version>.zip` (Edge Add-ons: the same files, named "The Machine for Edge", its
 tab group "Your Machine is using Edge"; Edge asks listings not to name other browsers) and
 `dist/the-machine-browser-history-firefox-<version>.zip` (`manifest.firefox.json` as its `manifest.json`). The code is
-plain and unminified, with no build step, no remote code and no `eval`, so the zip is the source.
+plain and unminified, with no remote code and no `eval`: the zip is the source without its comments (`plain.py`).
 
 Each desktop release's GitHub release carries the Chrome and Edge zip, built from its signed tag, as
 `the-machine-browser-extension-<version>.zip` (desktop/README.md, Releases), for those who build or check it
