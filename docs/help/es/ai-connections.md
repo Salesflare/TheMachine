@@ -54,8 +54,6 @@ Después de pulsar un botón, la tarjeta muestra lo que ha ocurrido y ofrece **D
 
 En ChatGPT, el borrador de correo listo aparece en la tarjeta con la opción **Enviar**. Solo se envía si la pulsas, y tienes unos segundos para **Deshacer**. La IA no puede enviarlo por su cuenta. En Claude, **Revisar y enviar** abre el borrador en The Machine.
 
-Esta función está en fase de pruebas: `ai_apps` en la [guía de configuración](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) la activa.
-
 ## Qué aprende de ti
 
 Cuando empieza un chat, la IA recibe un breve resumen: quién eres, tus reglas principales, las promesas que vencen pronto y lo que ha cambiado desde su última visita. Cuando sabe qué le has pedido, puede consultar un resumen solo sobre ese tema. También puede buscar reglas y datos relevantes en **Aprendizaje** y leer cómo escribes en cada canal. Si activas **Mensajes**, también puede consultar lo que escribiste a alguien últimamente para que un borrador dirigido a esa persona suene como tú.

@@ -69,7 +69,8 @@ class Base(unittest.TestCase):
         self.app.owner_token = 'owner-key'
         self.app.ai_limiter = ai_access.Limiter()
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'tailscale_owner': 'owner@example.com',
-                           'dashboard_host': HOST, 'port': 0, 'http_timeout': 2}
+                           'dashboard_host': HOST, 'port': 0, 'http_timeout': 2,
+                           'ai_apps': False}  # the cards have their own tests (test_ai_apps)
 
     def db(self):
         return self.store.connect()
