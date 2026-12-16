@@ -26,7 +26,7 @@ function ibSearchToggle(){const list=ibSearchList(),v=$('#conversations');
 }
 
 function ibCancelSearch(){clearTimeout(ibDebounce);clearTimeout(ibLooking);ibAbort?.abort();return ++ibSeq}
-self.ibSearchFilter=()=>{if(ibSearch.filter!==ibKey()){ibSearch.filter=ibKey();ibQueueSearch()}};
+self.ibSearchFilter=()=>{if(ibSearch.filter!==ibKey()){ibSearch.filter=ibKey();ibSearchDraw([],[]);ibQueueSearch()}};
 
 function ibSearchDraw(names,messages,notice=html``,off=false){
  const list=ibSearchList(),a=document.activeElement,focused=+a.dataset.ibEvent,grouped=names.length&&messages.length;

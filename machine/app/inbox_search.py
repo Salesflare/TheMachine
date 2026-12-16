@@ -20,14 +20,17 @@ QUERY_CHARS = 160
 QUERY_WORDS = 12
 NAME_EVENTS = 200_000
 NAME_HEADS = 2_000
+WORD_EVENTS = 50_000
 WORD_HITS = 200
+WORD_EACH = 3
 RESULTS = 30
 NAME_SECONDS = 20
+MAIL_KINDS = json.dumps([k for k in KINDS if inbox.channel_of(k) == EMAIL])
 WORD = re.compile(r'[^\W_]+')
 
 # Only routing keys enter the grouping. Titles, bodies and sealed metadata are opened after the limits.
-def _routing(group):
-    return 'COALESCE(' + ','.join(f"NULLIF(NULLIF({THREAD_SQL[k]},''),0)" for k in check_now.THREAD_FIELDS[group]) + ", 'event:' || id)"
+def _routing(group, row=''):
+    return 'COALESCE(' + ','.join(f"NULLIF(NULLIF({THREAD_SQL[k].replace('metadata', row + 'metadata')},''),0)" for k in check_now.THREAD_FIELDS[group]) + f", 'event:' || {row}id)"
 
 
 NAME_SQL = f"""
@@ -44,11 +47,21 @@ NAME_SQL = f"""
     SELECT {COLUMNS} FROM heads CROSS JOIN events ON id=head ORDER BY occurred_at DESC,id DESC
 """
 
-WORD_SQL = """
-    SELECT e.id FROM event_search CROSS JOIN events e ON e.id=event_search.rowid
-    WHERE event_search MATCH ? AND e.deleted=0 AND
-          e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))
-    ORDER BY e.occurred_at DESC,e.id DESC LIMIT ?
+# The newest matches of each conversation, so one busy chat leaves room for the others; a few of each, as the newest can
+# be an automated message the Inbox leaves out
+WORD_SQL = f"""
+    WITH hits AS MATERIALIZED (
+        SELECT e.id,e.account_id,e.occurred_at,e.kind IN (SELECT value FROM json_each(:mail)) AS mail,
+               CAST(CASE WHEN e.kind IN (SELECT value FROM json_each(:mail)) THEN {_routing('email', 'e.')}
+                         ELSE {_routing('chat', 'e.')} END AS TEXT) AS thread
+        FROM event_search CROSS JOIN events e ON e.id=event_search.rowid
+        WHERE event_search MATCH :match AND e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(:accounts))
+              AND e.kind IN (SELECT value FROM json_each(:kinds)) ORDER BY event_search.rowid DESC LIMIT :events
+    ), ranked AS (
+        SELECT id,occurred_at,row_number() OVER (PARTITION BY account_id,mail,thread ORDER BY occurred_at DESC,id DESC) AS place
+        FROM hits
+    )
+    SELECT id FROM ranked WHERE place<=:each ORDER BY occurred_at DESC,id DESC LIMIT :hits
 """
 MATCH_ROWS = f'SELECT {COLUMNS},body FROM events WHERE id IN (SELECT value FROM json_each(?))'
 
@@ -101,7 +114,7 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
         ids, kinds_json = json.dumps(ids), json.dumps(kinds)
         heads, seen = [], set()
         for row in db.execute(NAME_SQL, {'accounts': ids, 'kinds': kinds_json, 'events': NAME_EVENTS, 'heads': NAME_HEADS,
-                                         'mail': json.dumps([k for k in KINDS if inbox.channel_of(k) == EMAIL])}):
+                                         'mail': MAIL_KINDS}):
             meta = _meta(row)
             if not last_word(row['kind'], meta, row['title']):
                 if not (found := _latest(db, row)):
@@ -154,7 +167,8 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
             return by_name, []
         # An exact indexed word (including in a sealed database); a title alone cannot make a message hit.
         match = 'body : (' + message_seal.match(db, words, ' AND ') + ')'
-        events = [r[0] for r in db.execute(WORD_SQL, (match, json.dumps(ids), json.dumps(kinds), WORD_HITS))]
+        events = [r[0] for r in db.execute(WORD_SQL, {'match': match, 'accounts': json.dumps(ids), 'kinds': json.dumps(kinds), 'mail': MAIL_KINDS,
+                                                     'events': WORD_EVENTS, 'each': WORD_EACH, 'hits': WORD_HITS})]
         rows = {r['id']: r for r in db.execute(MATCH_ROWS, (json.dumps(events),))}
         for event in events:
             row = rows[event]

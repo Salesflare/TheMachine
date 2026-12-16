@@ -96,6 +96,15 @@ class Search(unittest.TestCase):
         with patch.object(inbox_search, 'RESULTS', 1):
             self.assertEqual(len(app.inbox_page({'q': 'jujube'})['messages']), 1)
 
+    def test_a_busy_chat_leaves_room_for_the_others(self):
+        store = a.Store(self.path, protect=True)
+        app, (_, old, last, garden, later, *_) = setup(store)
+        store.commit_page('home', {}, [chat(f'Another jujube, number {n}.', 'busy@g.us', 1, chat_name='Busy Crew') for n in range(12)])
+        with patch.object(inbox_search, 'WORD_HITS', 10):
+            got = app.inbox_page({'q': 'jujube'})['messages']
+        self.assertEqual([r['id'] for r in got][1:], [garden, last, later])
+        self.assertEqual(got[0]['who'], 'Busy Crew')
+
 
 def browser_fixture(folder):
     from test_message_context import asked
