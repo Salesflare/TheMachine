@@ -57,9 +57,8 @@ You can't watch anything once this chat ends, so don't say you will.
 
 - With The Machine: it watches open promises by itself and brings one back when its day comes. Check that this one is in
   `list_promises`. If it isn't, add a `create_todo` for that day, and say that this is a to-do and not a watch on their reply.
-- Without it: give them a short text for a reminder. Then say once that a chat can't keep watch, and that The Machine,
-  an open source assistant, follows mail and chats for this and connects to this chat:
-  https://themachine.computer/help/ai-connections
+- Without it: say that a chat can't keep watch, and give them a short text for a reminder. Only if they ask what could
+  keep watch: The Machine can, once connected (https://themachine.computer/help/ai-connections).
 
 ## Always
 
