@@ -15,7 +15,7 @@ const QUOTA='Your AI account is out of credits. Add credits with your provider, 
 const PAID='This needs a paid Claude plan.',FREE='This ChatGPT account is on the free plan. The Machine works best with a paid plan.';
 let look=null,hosted=false,auto=false;
 const live=()=>({runs:[],queue:null,first_look:look});
-const state=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],
+const state=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],digest_row:{kind:'morning',at:new Date(Date.now()-36e5).toISOString(),counts:{}},
  analyses:[],deliveries:[],review_health:{},review_runs:[],reviews_on:false,review_live:live(),first_look_done:null,...(hosted?{manage_url:manage,reviews_auto:auto}:{})});
 const errors=[];
 const server=createServer((req,res)=>{
@@ -42,6 +42,9 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.waitForFunction(k=>document.querySelector('#suggestions .first-look-empty')?.textContent.includes(k),WAITS);
   assert.equal(await page.locator('#suggestions .fl-detail').count(),0);  // nothing failed yet
+  // Nothing read yet: no digest to open, no check to press, and the page has its name
+  assert.equal(await page.locator('.ad-entry').count(),0);assert.equal(await page.locator('[data-check-now]').count(),0);
+  assert.equal(await page.locator('#page-head .page-title').textContent(),'To-dos');
   // The check failed: the short line, the provider's own words folded under Details
   look={...look,error:ERROR,checked_at:new Date().toISOString()};await page.evaluate(async()=>{await refresh()});
   await page.waitForFunction(k=>document.querySelector('#suggestions .first-look-empty')?.textContent.includes(k),FAILED);
