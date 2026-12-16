@@ -121,7 +121,7 @@ Seuls les e-mails qui vous sont adressés sont comptés. Vos réponses sont lues
 
 ## Les boutons
 
-Une tâche affiche l’étape suivante, comme **Faire**, **Rédiger une réponse** ou **Vérifier et envoyer**, avec **Mettre en attente** à côté. Voir [Faire](do-it.md) et [Mettre en attente](snooze.md).
+Une tâche affiche l’étape suivante, comme **Faire**, **Rédiger une réponse** ou **Vérifier et envoyer**, avec **Mettre en attente** à côté. Voir [Faire](do-it.md) et [Mettre une tâche en attente](snooze.md).
 
 Dans **Vérifier et envoyer**, la ligne **À** indique le destinataire du message de chat. Pour un groupe, elle affiche d’abord son type, son nom et le nombre de personnes, par exemple « Groupe WhatsApp · Équipe · 5 personnes ». Pour un fil Slack dans un canal, le canal est indiqué sous **Où**. Pour un chat privé, le nom de la personne apparaît.
 
