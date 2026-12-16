@@ -20,8 +20,8 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid'),send=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/brand/avatar.png'){res.setHeader('Content-Type','image/png');res.end(await readFile(new URL('../brand/app-icon-192.png',import.meta.url)));return}
- const logo=/^\/brand\/(logos\/[a-z_]+\.svg)$/.exec(url.pathname)?.[1];
- if(logo){try{res.setHeader('Content-Type','image/svg+xml');res.end(await readFile(new URL('../dashboard/'+logo,import.meta.url)))}catch{res.writeHead(404).end()}return}
+ const logo=/^\/brand\/logos\/([a-z_]+\.svg)$/.exec(url.pathname)?.[1];
+ if(logo){try{res.setHeader('Content-Type','image/svg+xml');res.end(await readFile(new URL('../dashboard/logos/'+logo,import.meta.url)))}catch{res.writeHead(404).end()}return}
  if(url.pathname==='/api/status'){send({manage_url,suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]});return}
  if(url.pathname==='/_machine/connect-qr'){
   res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return
