@@ -18,7 +18,7 @@ VS Code has its install link (`vscode:mcp/install?<JSON>`), which opens it with 
 ### Claude: the connector directory
 
 The official app is listed in Claude's connector directory:
-`https://claude.ai/directory/the-machine` (`AI_CLAUDE_DIRECTORY` in `dashboard/settings-ai.js`). That is the
+`https://claude.ai/directory/the-machine` (`aiApps` in `dashboard/settings-ai.js`). That is the
 one-click way for Claude: **Add in Claude** opens the listing, Connect there starts the official app's sign-in below with
 the shared address, nothing to paste. It shows once the official app is ready (`shared`).
 The shared address stays for a custom connector and other clients.
@@ -26,7 +26,7 @@ The shared address stays for a custom connector and other clients.
 ### ChatGPT: the plugin listing
 
 The official app is also published in ChatGPT:
-`https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4` (`AI_CHATGPT_APP` in
+`https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4` (`aiApps` in
 `dashboard/settings-ai.js`). **Add in ChatGPT** opens it, above Add in Claude, and Install plugin there starts the same
 sign-in with the shared address. Like every official app connection it reaches a hosted Machine or a paired self-hosted
 one. A custom MCP server in ChatGPT stays the way in for the private address, or for a Machine not on the Network.
@@ -861,6 +861,14 @@ the dashboard's page keeps working.
 - **Requests to approve** share the 30 a minute, for everyone together, since the cloud forwards and no address is
   known. Someone flooding it can delay a Connect, not break off one that is under way. `assistant passkey reset` puts
   the dashboard's page back.
+- **Certificates** (`machine/app/cert_watch.py`): once a day the Machine asks the public certificate logs (Cert Spotter,
+  `api.certspotter.com`; all it sends is the address's name) which certificates exist for its address, also a wildcard
+  over it, and compares their public keys with the ones it asked for itself (`data/ai-certificates.json`). Another one
+  means someone could pose as the address: the owner gets the same notices as for a passkey, once (again at the next
+  look when no device got it), and Settings, Apps says so on top for as long as that certificate lasts. Then don't
+  connect AIs there, run `assistant passkey reset`, and tell us. It tells, up to a day or more late; it prevents nothing.
+  Certificates from before the Machine started noting its own are left alone; a damaged list starts again from now and
+  never stops a renewal. The same name in use on another computer of yours at the same time also shows as one.
 - **The limit**: whoever controls the DNS of `themachine.computer` could stand in for the address and get a certificate
   for it, and the passkey would then be asked for by their page. Tailscale has no such dependency, and it keeps
   working unchanged.

@@ -42,6 +42,7 @@ from pathlib import Path
 
 import ai_access
 import onboarding
+from machine.config import AI_CERTIFICATES_NAME
 from machine.web import passkey, passkey_consent
 import timeutil
 from machine.faults import loop_failed
@@ -70,6 +71,7 @@ ALPN_ACME = 'acme-tls/1'
 OID_ACME_IDENTIFIER = '1.3.6.1.5.5.7.1.31'         # RFC 8737: the challenge certificate's critical extension
 CA = 'https://acme-v02.api.letsencrypt.org/directory'  # the only CA: no account binding, no email address needed
 RENEW_DAYS = 30
+KEYS_KEPT = 200                                    # certificates asked for that are remembered: at a try a day, longer than one lasts
 RETRY_FIRST, RETRY_MAX = 600, 86400                # seconds before another certificate try: doubles per failure
 RETRY_AFTER_MAX = 7 * 86400                        # the longest Retry-After from the CA that is honored
 CHUNK_LINE_MAX = 1024                              # bytes of one chunk-size line (with its extensions)
@@ -118,8 +120,8 @@ def folder(config):
 
 
 def drop(config):
-    """Unpair: the certificate, its key, the CA accounts and the passkeys for the address go."""
-    for name in (KEY_FILE, CERT_FILE, ACCOUNT_FILE, passkey.FILE_NAME):
+    """Unpair: the certificate, its key, which ones were asked for, the CA accounts and the passkeys for the address go."""
+    for name in (KEY_FILE, CERT_FILE, ACCOUNT_FILE, passkey.FILE_NAME, AI_CERTIFICATES_NAME):
         (folder(config) / name).unlink(missing_ok=True)
 
 
@@ -158,6 +160,46 @@ def needs_cert(config, host, now=None):
         return True
     now = now or timeutil.clock()
     return ends(cert) - now <= dt.timedelta(days=RENEW_DAYS)
+
+
+_ASKED = threading.Lock()
+
+
+def asked_for(config, host, public=None, told=()):
+    """{'host', 'since', 'keys', 'told'}: the public keys (SHA-256) this Machine asked certificates for this address with,
+    so another's stands out (machine/app/cert_watch.py). public: one more, noted before the CA is asked, so a try cut
+    off halfway never looks like someone else's. told: ones the owner now knows of, so not told again. A new address
+    starts afresh; since: from when this is complete."""
+    path = folder(config) / AI_CERTIFICATES_NAME
+    with _ASKED:
+        try:
+            found = json.loads(path.read_text())
+        except (OSError, ValueError):
+            found = None
+        if not isinstance(found, dict) or found.get('host') != host or not _whole(found):  # damaged: afresh, it never stops a renewal
+            cert = load_cert(config)[0]
+            kept = {'host': host, 'since': timeutil.stamp(), 'keys': [key_hash(cert.public_key())] if cert else [], 'told': []}
+        else:
+            kept = dict(found)
+        if public:
+            kept['keys'] = [*kept['keys'], key_hash(public)][-KEYS_KEPT:]
+        if told:
+            kept['told'] = [*kept['told'], *told][-KEYS_KEPT:]
+        if kept != found:
+            onboarding.write_private(path, json.dumps(kept))
+        return kept
+
+
+def _whole(found):
+    try:
+        since = dt.datetime.fromisoformat(found['since'])
+        return since.tzinfo is not None and all(isinstance(found[k], list) and all(isinstance(v, str) for v in found[k]) for k in ('keys', 'told'))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def key_hash(public):
+    return hashlib.sha256(public.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()
 
 
 def keep_cert(config, key, chain_pem):
@@ -312,9 +354,9 @@ class Acme:
             wait(pause)
         raise AcmeError('took too long')
 
-    def certificate(self, host, challenges, wait=time.sleep):
+    def certificate(self, host, challenges, wait=time.sleep, asking=None):
         """An order for host, its TLS-ALPN-01 challenge answered through challenges (host -> context while it lasts),
-        then finalize. (key, chain pem)"""
+        then finalize. (key, chain pem). asking: told the key before the CA is asked to sign it."""
         _, headers, order = self.post(self.directory()['newOrder'], {'identifiers': [{'type': 'dns', 'value': host}]})
         order_url = headers.get('Location')
         for authz_url in order.get('authorizations', []):
@@ -332,6 +374,8 @@ class Acme:
             finally:
                 challenges.pop(host, None)
         key = new_key()
+        if asking:
+            asking(key.public_key())
         csr = (x509.CertificateSigningRequestBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, host)]))
                .add_extension(x509.SubjectAlternativeName([x509.DNSName(host)]), critical=False).sign(key, hashes.SHA256()))
         self.post(order['finalize'], {'csr': b64u(csr.public_bytes(serialization.Encoding.DER))})
@@ -365,7 +409,7 @@ def obtain(config, host, challenges, ca=CA, wait=time.sleep):
             kept['letsencrypt'] = {'key': key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                                             serialization.NoEncryption()).decode(), 'kid': client.kid}
             onboarding.write_private(folder(config) / ACCOUNT_FILE, json.dumps(kept))
-        cert_key, chain = client.certificate(host, challenges, wait)
+        cert_key, chain = client.certificate(host, challenges, wait, lambda public: asked_for(config, host, public))
         keep_cert(config, cert_key, chain)
     except AcmeError:
         raise

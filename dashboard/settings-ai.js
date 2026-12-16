@@ -18,8 +18,9 @@ function aiConnection(c){const both=(aiView.areas||[]).length>1,lines=aiLines[c.
 <span class="ai-end"><span class="ai-msg-label" aria-hidden="true">Messages</span><button type="button" class="lookup-switch" role="switch" aria-checked="${!!c.messages}" aria-label="Messages" title="Reads email, chats and meeting notes. You approve changes." data-ai-messages></button><button type="button" class="ghost" data-ai-edit aria-expanded="${edit}">Change</button></span></div>${edit?`<div class="ai-edit" data-ai="${esc(c.id)}">${lazyIn('aiedit')?aiEditPanel(c,both,open):(lazyRun('aiedit',renderAi),'')}</div>`:''}${open?`<div class="ai-activity">${!lines?`<p class="muted">${esc(t('Loading…'))}</p>`:lines.length?`<ol class="act-list">${actRows(lines)}</ol>`:`<p class="muted">${esc(t('Nothing yet.'))}</p>`}</div>`:''}`}
 // After an Undo in an AI's own activity: its lines read again
 async function aiActivityReload(){const id=aiOpen;if(!id)return;try{aiLines[id]=(await request('api/activity?kind=ai&actor='+encodeURIComponent(id))).items||[]}catch(err){errCaught(err);aiLines[id]=aiLines[id]||[]}renderAi()}
-function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
- const r=v.reach||{};$('#ai-official').innerHTML=aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
+// r.stranger: a certificate for its address it didn't ask for (machine/app/cert_watch.py), said on top
+function renderAi(){if(!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
+ const r=v.reach||{};$('#ai-official').innerHTML=(r.stranger?`<div><small class="alert">${esc(r.stranger)}</small></div>`:'')+aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
  lazyRun('aitools',()=>aiToolsDraw(r.shared||r.address));
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
@@ -31,17 +32,17 @@ function renderAi(){const box=$('#settings-ai');if(!box||!aiView)return;const v=
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
 // (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Coding tools have their own fold
 // above it (settings-ai-tools.js). Unpair is in Settings, General, Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
-const AI_CLAUDE_DIRECTORY='https://claude.ai/directory/the-machine';
-const AI_CHATGPT_APP='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
 function aiApps(ready){
  if(!ready)return '<div class="ai-later"><span class="grow"><strong translate="no">ChatGPT · Claude</strong><small>Ready once this Machine has its address.</small></span></div>';
- return `<div><span class="grow"><strong translate="no">ChatGPT</strong><small>One click from ChatGPT’s plugins.</small></span><a class="btn-link primary" href="${AI_CHATGPT_APP}" target="_blank" rel="noopener" data-ai-chatgpt>Add in ChatGPT</a></div>`
-  +`<div><span class="grow"><strong translate="no">Claude</strong><small>One click from Claude’s directory.</small></span><a class="btn-link primary" href="${AI_CLAUDE_DIRECTORY}" target="_blank" rel="noopener" data-ai-claude>Add in Claude</a></div>`
+ return `<div><span class="grow"><strong translate="no">ChatGPT</strong><small>One click from ChatGPT’s plugins.</small></span><a class="btn-link primary" href="https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4" target="_blank" rel="noopener" data-ai-chatgpt>Add in ChatGPT</a></div>`
+  +`<div><span class="grow"><strong translate="no">Claude</strong><small>One click from Claude’s directory.</small></span><a class="btn-link primary" href="https://claude.ai/directory/the-machine" target="_blank" rel="noopener" data-ai-claude>Add in Claude</a></div>`
   +`<div><span class="grow"><strong>Claude skill</strong><small>In Claude, add it under Customize, Skills.</small></span><a class="store-badge" href="https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-skill.zip" data-ai-skill>${DL_ICON}<span>Download</span></a></div>`}
+// How far its certificate is (ai_reach.py), where the address can't be used yet
+const aiTls=r=>r.tls==='missing'?'<small class="alert">Install the cryptography package to use this address.</small>':r.tls==='failed'?'<small class="alert">This address isn’t ready yet. The Machine tries again within the hour.</small>':'<small>Getting this address ready. It takes a few minutes.</small>';
 function aiOfficial(r){
  if(r.shared)return aiApps(true);
  if(!r.address)return aiApps(false)+aiAddress(r);
- return aiApps(false)+`<div><span class="grow"><strong>Official app</strong>${r.other?'<small>Set it up on your hosted Machine.</small>':r.tls==='missing'?'<small class="alert">Install the cryptography package to use this address.</small>':r.tls==='failed'?'<small class="alert">This address isn’t ready yet. The Machine tries again within the hour.</small>':'<small>Getting this address ready. It takes a few minutes.</small>'}</span></div>`}
+ return aiApps(false)+`<div><span class="grow"><strong>Official app</strong>${r.other?'<small>Set it up on your hosted Machine.</small>':aiTls(r)}</span></div>`}
 function aiAddresses(r){
  return (r.shared?`<div><span class="grow"><strong>Official app</strong><code class="ai-url" translate="no">${esc(r.shared)}</code></span><button type="button" class="ghost" data-copy-command="${esc(r.shared)}">Copy</button></div>`:'')
   +(r.address?aiAddress(r):'')}
@@ -49,10 +50,10 @@ function aiAddresses(r){
 // paired, or whose account has no name yet, Get your address instead (pairing.py: one page on the account, then the
 // Fleet starts here by itself). The same button pairs from Connections.
 function aiAddress(r){const p=r.pairing;
- if(p&&p.state==='waiting')return `<div><span class="grow"><strong>Confirm on your account</strong><small>${esc(t('Check that the page in the new tab shows {}.',p.code||''))}</small></span>${p.url?`<a class="btn-link ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open it again</a>`:''}</div>`;
- if(r.address)return `<div><span class="grow"><strong>Your address</strong><code class="ai-url" translate="no">${esc(r.address)}</code>${r.other?'<small>Your hosted Machine answers at this address.</small>':r.tls==='missing'?'<small class="alert">Install the cryptography package to use this address.</small>':r.tls==='getting'?'<small>Getting this address ready. It takes a few minutes.</small>':r.tls==='failed'?'<small class="alert">This address isn’t ready yet. The Machine tries again within the hour.</small>':''}${r.passkey?`<small>${esc(t('Passkey added {}',aiDay(r.passkey)))}</small>`:''}</span><button type="button" class="ghost" data-copy-command="${esc(r.address)}">Copy</button></div>`;
+ if(p?.state==='waiting')return `<div><span class="grow"><strong>Confirm on your account</strong><small>${esc(t('Check that the page in the new tab shows {}.',p.code||''))}</small></span>${p.url?`<a class="btn-link ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open it again</a>`:''}</div>`;
+ if(r.address)return `<div><span class="grow"><strong>Your address</strong><code class="ai-url" translate="no">${esc(r.address)}</code>${r.other?'<small>Your hosted Machine answers at this address.</small>':r.shared?'':aiTls(r)}${r.passkey?`<small>${esc(t('Passkey added {}',aiDay(r.passkey)))}</small>`:''}</span><button type="button" class="ghost" data-copy-command="${esc(r.address)}">Copy</button></div>`;
  if(r.hosted)return '<div><span class="grow"><small>This Machine has no name yet.</small></span></div>';
- const gone=p&&p.state==='gone'?'<small class="alert">That didn’t finish. Try again.</small>':'';
+ const gone=p?.state==='gone'?'<small class="alert">That didn’t finish. Try again.</small>':'';
  if(r.paired&&r.away)return `<div><span class="grow"><strong>Your address</strong><small>Your account didn’t answer. Try again in a minute.</small></span><button type="button" class="ghost" data-ai-retry>Try again</button></div>`;
  if(r.paired)return `<div><span class="grow"><strong>Pick a name for your address</strong><small>Your account has no name yet. Pick one there.</small>${gone}</span><button type="button" class="primary" data-ai-get>Set up</button></div>`;
  return `<div><span class="grow"><strong>Get your address</strong><small>Pair this Machine with your account and pick a name. It takes a minute.</small>${gone}</span><button type="button" class="primary" data-ai-get>Set up</button></div>`}
@@ -62,7 +63,7 @@ $('#ai-official').addEventListener('click',async e=>{
 async function aiDo(action,args,done){try{const r=await aiPost(action,args);if(r.connections){aiView=r}else await aiLoad();renderAi();if(done)notice(t(done))}catch(e){errCaught(e);notice(e.message,true)}}
 $('#ai-list').addEventListener('change',e=>{const id=e.target.closest('[data-ai]')?.dataset.ai,k=['level','area','expiry'].find(k=>e.target.matches(`[data-ai-${k}]`));
  if(id&&k&&e.target.value)aiDo('ai_change',{id,[k]:e.target.value},'Saved')});
-$('#ai-list').addEventListener('click',async e=>{const row=e.target.closest('[data-ai]');if(!row)return;const id=row.dataset.ai,name=(aiView?.connections||[]).find(c=>c.id===id)?.name||'';
+$('#ai-list').addEventListener('click',async e=>{const row=e.target.closest('[data-ai]');if(!row)return;const id=row.dataset.ai,name=aiView.connections.find(c=>c.id===id)?.name;
  if(e.target.closest('[data-ai-edit]')){aiEdit=aiEdit===id?'':id;aiOpen='';renderAi();return}
  const sw=e.target.closest('[data-ai-messages]');if(sw){const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);aiDo('ai_change',{id,messages:on},on?'Messages on':'Messages off');return}
  if(e.target.closest('[data-ai-off]'))aiDo('ai_off',{id},'Turned off now');

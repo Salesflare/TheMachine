@@ -211,7 +211,8 @@ AIs such as ChatGPT and Claude can reach a Machine at its private address,
 - A self-hosted Machine dials out for each connection (`mcp-wait`, then `mcp-stream`) with its device token, so it needs
   no open port.
 - The cloud sees which Machine an AI connects to, when, and how many bytes go each way.
-- The certificate comes from Let's Encrypt on an ACME account with no email address.
+- The certificate comes from Let's Encrypt on an ACME account with no email address. Once a day the Machine asks Cert
+  Spotter (`api.certspotter.com`) if the public logs have one for its address that it didn't ask for.
 
 The official app's shared address, `https://mcp.themachine.computer/mcp`, is different: there the cloud reads each
 request's Authorization header to route it, and stores nothing of what passes

@@ -4,7 +4,7 @@ area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Try again, Use Included AI, Use Included AI instead
+site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
 ---
 ## What it is for
 
@@ -12,13 +12,15 @@ Sign in with ChatGPT and your Machine reads and drafts with it, on your own Chat
 
 ## Sign in
 
-On a hosted Machine, press **Sign in with ChatGPT** on your setup page and enter the code it shows at ChatGPT. Signed out later? Press **Reconnect ChatGPT**.
+On a hosted Machine, press **Sign in with ChatGPT** on your setup page. Signed out later? Press **Reconnect ChatGPT**.
 
-The code expired before you entered it, or the sign-in timed out? The AI step offers **Use Included AI instead**, which needs no sign-in, or **Try again** for a new code.
+**Step 1.** Press **Open ChatGPT security settings**. At the bottom, turn on "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". If it's already on, go to step 2. Don't see it? You're on a work plan: see below.
 
-OpenAI turns the code down? Open your [ChatGPT security settings](https://chatgpt.com/settings/security), scroll to the bottom and turn on the switch "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". Then enter the code again.
+**Step 2.** Press **Copy code**, then **Open OpenAI**. Paste or type the code there.
 
-Don't see that switch? You're on a work plan: see below.
+Still waiting after about a minute? Check the switch again in [ChatGPT security settings](https://chatgpt.com/settings/security). If the code runs out, press **New code**.
+
+If the page offers **Use Included AI**, press it to get started without a sign-in. The code stays open under **Connect ChatGPT too**: approve it and ChatGPT takes over. If it runs out, Included AI keeps running and you can get a new code.
 
 On your own computer, run `openclaw models auth login` in a terminal.
 
@@ -32,7 +34,7 @@ A workspace owner or admin turns it on in ChatGPT:
 2. Find "Codex Local" (on some workspaces "Codex and Work Local").
 3. Turn on "Allow members to use Codex locally" (or "Allow members to use Codex and Work Locally") and "Enable device code authentication for Codex CLI".
 
-Then press **Get a new code** on your setup page. Not an admin? Send them these steps. Meanwhile, press **Use Included AI instead** below the code (or **Use Included AI** once it ran out) to get going without a sign-in, and switch to ChatGPT later.
+Then enter the code, or press **New code** if it expired. Not an admin? Send them these steps. Meanwhile, **Use Included AI** gets you going without a sign-in, if your setup page offers it.
 
 ## Usage limits
 
