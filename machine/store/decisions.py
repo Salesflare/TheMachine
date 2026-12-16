@@ -25,6 +25,7 @@ from machine import action_basis
 from machine.cards import (
     ask_blocked,
     asked_snooze_time,
+    back_to_chase,
     blocker_questions,
     CHAT_STOPPED,
     current_title,
@@ -38,6 +39,7 @@ from machine.cards import (
     snooze_time,
     title_kept,
     undated_card,
+    waits_on_others,
 )
 from machine.config import LOG
 from machine.store import browsing_refs, card_explanations
@@ -104,6 +106,8 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
             sent = {}
         return sent if isinstance(sent, dict) else {}
     sent = payload(db.execute('SELECT payload FROM action_jobs WHERE id=?', (job_id,)).fetchone())
+    if sent.get('reply_todo'):
+        settle_conversation_reply(db, sent['reply_todo'], job_id, now())
     sents = [payload(finished[a['revision']]) for a in steps if a['revision'] in finished and finished[a['revision']]['id'] != job_id] + [sent]
     if any(s.get('still_owed') or s.get('owed_unsure') for s in sents):
         # A reply only promised the work (still_owed, judged on the words that went out): the to-do stays open for it.
@@ -124,6 +128,22 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         return True
     store._decide(db, suggestion_id, 'complete', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
     return True
+
+
+def settle_conversation_reply(db, suggestion_id, job_id, stamp):
+    """Apply a confirmed conversation send once; leave a reply the owner owed to the handled check."""
+    row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row or row['status'] in todo_states.CLOSED or looks_done(dict(row)):
+        return
+    if db.execute("SELECT 1 FROM decisions WHERE id IN (?,?)", ('reply-wait:' + job_id, 'reply-sent:' + job_id)).fetchone():
+        return
+    if waits_on_others(dict(row)) or back_to_chase(dict(row)):
+        if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone():
+            return
+        who = json.loads(row['outcome']).get('waiting_on')
+        outcomes.wait_for_result(db, row, who, stamp, 'reply-wait:' + job_id)
+    else:
+        decision_rows.write(db, 'reply-sent:' + job_id, suggestion_id, 'update', '', 'assistant', stamp, who=decision_rows.BY_RULE)
 
 
 # A merged fix to The Machine can be undone this long; one it merged by itself undoes itself when
@@ -1369,7 +1389,15 @@ class DecisionsStore:
                 for e in events:
                     if e['account_id'] not in owners:
                         owners[e['account_id']] = self.intercom_owner(db, e['account_id'])[0]
-                    facts.append(intercom_handled(json.loads(e['metadata'] or '{}'), dict(row), owners[e['account_id']]))
+                    metadata = json.loads(e['metadata'] or '{}')
+                    fact = intercom_handled(metadata, dict(row), owners[e['account_id']])
+                    if fact and fact[0] == 'answered' and (part := metadata['team_reply'].get('id')):
+                        # This exact reply has a meaning-based check for this to-do; sync must not decide again.
+                        if db.execute("SELECT 1 FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
+                                      "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=? AND json_extract(j.payload,'$.account_id')=?",
+                                      (f"intercom:{metadata.get('conversation_id')}:{part}", row['id'], e['account_id'])).fetchone():
+                            fact = None
+                    facts.append(fact)
                 if not facts or not all(facts):
                     continue
                 how = 'closed' if all(f[0] == 'closed' for f in facts) else 'answered'
@@ -1485,14 +1513,15 @@ class DecisionsStore:
             LOG.info('looks done closed=%s', len(closed))
         return closed
 
-    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24, seen=None):
+    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24, seen=None, reply_job=None):
         """An open to-do that newer messages show done already (handled_check.py: someone was already asked or told,
         or answered) closes by itself: Done, "Closed by itself: <reason>", with Undo for a day. Once for the same
         messages: after an Undo it stays. Not while a send of its is under way. seen: its newest decision (rowid) when
         the check read it; a decision since (the owner's Mark done and Undo during the turn) stands, and it stays open.
         True when it closed."""
         stamp = now()
-        decision_id = 'handled:' + hashlib.sha256(f"{suggestion_id}:{sorted(int(i) for i in event_ids)}".encode()).hexdigest()[:32]
+        decision_id = ('handled:reply:' + reply_job if reply_job else
+                       'handled:' + hashlib.sha256(f"{suggestion_id}:{sorted(int(i) for i in event_ids)}".encode()).hexdigest()[:32])
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute(f"SELECT * FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}",

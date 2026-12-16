@@ -11,8 +11,8 @@ async function todoOpen(id){const s=cardOf(id),d=$('#email-dialog'),w=$('#send-d
  try{[l]=await Promise.all([originalsFor(id),...['emailframe','replychat','msgview'].map(lazyPart)])}
  catch(e){clearTimeout(slow);errCaught(e);mailDialog(title);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`);return}
  clearTimeout(slow);const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
- if(m?.reply){d.close();const mail=!isChat(m)&&lazyPart('mailtodo');await lazyPart('replywin');w.todo=todo;await openReply(m.event_id);
-  if(!w.open)return w.todo=null;held(w,todo);if(mail){await mail;todoMail(w,m.event_id)}return}
+ if(m?.reply){d.close();const mail=!isChat(m)&&lazyPart('mailtodo');await lazyPart('replywin');await openReply(m.event_id,0,0,todo);
+  if(mail&&w.todo===todo){await mail;todoMail(w,m.event_id)}return}
  mailDialog(title);held(d,todo);await emailOpen(id,{ev:{ids:todo.ids,title,todo}});if(m)viewMore(m.event_id)}
 // The "This to-do" line over a to-do's email in the reply window (todoMail), as a chat's (its look: events-message.css)
 const todoLine=()=>make('p',{class:'convo-this','data-todo':'','aria-hidden':'true'},t('This to-do'));

@@ -1357,20 +1357,21 @@ def open_card(db, project_id):
                       'ORDER BY f.created_at DESC LIMIT 1', (project_id,)).fetchone()
 
 
-def waiting_todo(db, after_event):
+def waiting_todo(db, after_event, unique=False):
     """An open to-do that already waits on them in this waiting point's conversation: the message itself, or another one
     of its email thread, is on it, and it is Waiting on others (or back as Still waiting on). A follow-up there is that
-    to-do's own nudge, never a second to-do beside it. Its id, newest first, or None."""
-    row = db.execute("SELECT account_id,json_extract(metadata,'$.thread_id') thread FROM events WHERE id=?", (after_event,)).fetchone()
+    to-do's own nudge, never a second to-do beside it. Its id, newest first, or None. A freeform reply needs an
+    unambiguous match (unique), so two waits on the same conversation leave both alone."""
+    row = db.execute("SELECT account_id,kind,json_extract(metadata,'$.thread_id') thread FROM events WHERE id=? AND deleted=0", (after_event,)).fetchone()
     if not row:
         return None
     found = db.execute(
-        "SELECT s.id FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE s.handled_hint IS NULL "
+        "SELECT DISTINCT s.id FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE s.handled_hint IS NULL "
         "AND ((s.status='prepared' AND json_extract(s.outcome,'$.state')='waiting') OR (s.status='pending' AND json_extract(s.outcome,'$.state')='still_waiting')) "
-        "AND (j.ref=? OR (? IS NOT NULL AND j.ref IN (SELECT id FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=?))) "
-        "AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE state='open') ORDER BY s.created_at DESC LIMIT 1",
-        (after_event, row['thread'], row['account_id'], row['thread'])).fetchone()
-    return found[0] if found else None
+        "AND (j.ref=? OR (? IS NOT NULL AND j.ref IN (SELECT id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=?))) "
+        "AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE state='open') ORDER BY s.created_at DESC LIMIT ?",
+        (after_event, row['thread'], row['account_id'], row['kind'], row['thread'], 2 if unique else 1)).fetchall()
+    return found[0][0] if len(found) == 1 else None
 
 
 def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):

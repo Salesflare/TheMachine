@@ -112,6 +112,9 @@ try{
   // it went: its time where Sending… was
   jobs.set('r1','sent');await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
+  const notice=page.locator('#toast.show');
+  assert.equal(await notice.textContent(),english('Sent.'));
+  assert.equal(await notice.locator('[data-toast-open]').count(),0);
   assert.match(await mine(),/^See you Monday\.\s*15:02$/);
   await win.locator('.convo-say').filter({hasText:SAID}).locator('[data-delivery=sent]').waitFor();
   synced=true;await page.evaluate(()=>threadRefresh());

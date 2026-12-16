@@ -61,7 +61,7 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
  const c=gmCompose(d,s,list,draw,()=>fit=0,b=>d.classList.toggle('mail-read',b),undo,on),compose=c.go,
   // another message's: its own window (in the Inbox's pane, by its address)
   reply=(id,m)=>{if(id===s.event)return compose(m);gmWant={id,m};
-   if(/^#conversations\//.test(location.hash))location.hash='#conversations/'+id;else{d.addEventListener('close',()=>lazyRun('replywin',()=>openReply(id)),{once:true});d.close()}};
+   if(/^#conversations\//.test(location.hash))location.hash='#conversations/'+id;else{const todo=d.todo;d.addEventListener('close',()=>lazyRun('replywin',()=>openReply(id,0,0,todo)),{once:true});d.close()}};
  on(list,'click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset;
   if(v.unfold!=null){all=1;draw(1)}
   else if(v.mgTo!=null){e.preventDefault();const m=b.closest('.mg-msg').querySelector('.mg-meta');m.hidden=!m.hidden;b.ariaExpanded=String(!m.hidden)}
