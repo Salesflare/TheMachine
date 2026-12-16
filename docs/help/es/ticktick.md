@@ -1,42 +1,44 @@
 ---
 title: TickTick
 area: connections
-summary: Añade tus tareas de TickTick y mantenlas sincronizadas con tus tareas.
+summary: Importa tus tareas de TickTick y mantenlas al día con tus tareas pendientes.
 covers: connector:ticktick
 code: connectors/ticktick.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: b35692075fbbf8bc
+translated: 5be66ce5c5184b25
 ---
-## Conecta TickTick
+## Conectar TickTick
 
-En **Conexiones**, elige **+ Añadir** y luego **TickTick**. Elige **Iniciar sesión con TickTick** si aparece la opción. También puedes abrir **Ajustes** de TickTick, elegir **Cuenta** y luego **Token de API**. Copia el token y pégalo en The Machine. Elige **Añadir otro** para conectar otra cuenta. The Machine rechaza los inicios de sesión que reconoce como ya conectados.
+En **Conexiones**, elige **+ Añadir** y luego **TickTick**. Elige **Iniciar sesión con TickTick** si está disponible. También puedes abrir **Ajustes** en TickTick, elegir **Cuenta** y luego **Token de API**. Copia el token y pégalo en The Machine. Elige **Añadir otro** para conectar otra cuenta. The Machine rechaza los inicios de sesión que reconoce como ya conectados.
 
-Si TickTick asigna una fecha de caducidad a tu inicio de sesión, la conexión te pedirá que vuelvas a conectarte una semana antes de que caduque. Vuelve a conectarte con la misma cuenta de TickTick. Si The Machine no puede verificar que sea la misma cuenta, conserva el inicio de sesión anterior y te pide que añadas otra cuenta.
+Si TickTick establece una fecha de caducidad para tu inicio de sesión, la conexión te pide que vuelvas a conectarla una semana antes de que caduque. Vuelve a conectarla con la misma cuenta de TickTick. Si The Machine no puede verificar que sea la misma cuenta, conserva el inicio de sesión anterior y te pide que añadas otra cuenta.
 
-Si The Machine se hizo cargo de tu conexión de TickTick creada por tu cuenta, seguirá leyendo solo tareas. Activa **Añadir y cerrar tareas** o vuelve a conectar la cuenta para sincronizar los cambios.
+Si The Machine se hizo cargo de tu conexión de TickTick creada por tu cuenta, seguirá leyendo solo las tareas. Activa **Añadir y cerrar tareas** o vuelve a conectar la cuenta para sincronizar los cambios.
 
-Al desconectar TickTick, The Machine elimina el inicio de sesión guardado y pide a TickTick que lo revoque. El token de API que pegaste seguirá siendo válido en TickTick hasta que lo sustituyas allí.
+Cuando desconectas TickTick, The Machine elimina el inicio de sesión guardado y pide a TickTick que lo revoque. El token de API que pegaste sigue siendo válido en TickTick hasta que lo sustituyas allí.
 
 ## Qué se importa
 
-The Machine lee las tareas abiertas de tus proyectos y de la Bandeja de entrada, incluidas las tareas sin fecha. No se importan los proyectos compartidos, las tareas asignadas a otra persona ni las notas. Las copias de The Machine no vuelven a importarse como tareas nuevas.
+The Machine lee las tareas abiertas de tus proyectos y de la Bandeja de entrada, incluidas las tareas sin fecha. No se importan los proyectos compartidos, las tareas asignadas a otra persona ni las notas. Las copias de The Machine no vuelven a aparecer como tareas nuevas.
 
-Las tareas que vencen hoy o que vencieron en las últimas dos semanas se convierten en tareas. También se convierten las tareas que aparecen por primera vez después de la comprobación inicial. TickTick no le indica a The Machine cuándo se creó una tarea, así que no puede saber qué tareas sin fecha eran nuevas antes de que conectaras la cuenta.
+Las tareas que vencen hoy o que vencieron en las últimas dos semanas se convierten en tareas pendientes. También se convierten las tareas que se detectan por primera vez después de la comprobación inicial.
 
-## Qué se sincroniza de vuelta
+Al marcar una tarea como hecha en TickTick, normalmente se cierra la tarea pendiente vinculada en uno o dos minutos, también en el caso de las tareas recurrentes. Si cambias o saltas la fecha de una tarea recurrente sin marcarla como hecha, solo cambia la fecha.
 
-Si **Añadir y cerrar tareas** está activado, se crean copias de tus demás tareas en **Trabajo - The Machine** o **Personal - The Machine**. Cada copia incluye el título, la fecha y, si está disponible, un enlace a la tarea original. The Machine nunca elimina nada de TickTick.
+## Qué se sincroniza con TickTick
 
-Los estados Hecho y No hace falta, así como la reapertura de una tarea, se sincronizan cuando TickTick lo permite. Si cambias el título o la fecha en TickTick, el cambio se refleja en la tarea de aquí. Si pospones una copia, se cambia su fecha de vencimiento, pero no la fecha de inicio, la zona horaria ni la opción de día completo. Cuando vuelve a aparecer, recupera su fecha de vencimiento anterior, a menos que la hayas cambiado en TickTick.
+Si activas **Añadir y cerrar tareas**, las demás tareas pendientes se copian en **Trabajo - The Machine** o **Personal - The Machine**. Cada copia incluye el título, la fecha y, si está disponible, un enlace a la tarea original. The Machine nunca elimina nada de TickTick.
 
-Si eliminas tu propia tarea en TickTick, la tarea de aquí se conserva y se desvincula. Si eliminas una copia, la tarea puede pasar a No hace falta cuando The Machine pueda confirmar que se eliminó. Si no puede determinar si la tarea se eliminó o dejó de estar visible, no cambia la tarea de aquí.
+Los estados Hecho y No hace falta, así como volver a abrir una tarea, se sincronizan cuando TickTick lo permite. Si cambias el nombre o la fecha en TickTick, el cambio se refleja en la tarea pendiente. Posponer una copia cambia su fecha de vencimiento, pero no modifica la fecha de inicio, la zona horaria ni la opción de todo el día. Cuando vuelve a aparecer, recupera su fecha de vencimiento anterior, salvo que la hayas cambiado en TickTick.
 
-Si una tarea se mueve a otro proyecto privado, conserva su vínculo cuando The Machine detecta el cambio. Al archivar un proyecto, sus vínculos se pausan hasta que lo desarchives. The Machine deja de seguir las tareas de los proyectos que pasan a ser compartidos.
+Si eliminas tu propia tarea en TickTick, la tarea pendiente se conserva aquí y se desvincula. Si eliminas una copia, la tarea pendiente puede pasar a No hace falta cuando The Machine pueda confirmar que se eliminó. Si no puede saber si la tarea se eliminó o dejó de estar visible, no modifica la tarea pendiente.
 
-## Lo que TickTick no permite hacer a The Machine
+Si una tarea se mueve a otro proyecto privado, conserva el vínculo cuando The Machine detecta el cambio. Al archivar un proyecto, se pausan sus vínculos hasta que lo desarchives. The Machine deja de seguir las tareas de un proyecto que pasa a ser compartido.
 
-The Machine puede ordenar las copias dentro de un proyecto, pero TickTick no permite colocarlas en secciones. Las comprobaciones se realizan aproximadamente cada cinco minutos. Si una comprobación solo devuelve parte del historial, The Machine no intenta adivinar qué tareas se completaron o eliminaron.
+## Qué no puede hacer The Machine en TickTick
 
-Si una tarea se repite, The Machine espera hasta que ya no puedas deshacer la acción Hecho antes de completar esa repetición en TickTick. No finaliza la serie. TickTick no permite a The Machine deshacer una repetición completada ni asociarla siempre con la siguiente.
+The Machine puede ordenar las copias de un proyecto, pero TickTick no permite organizarlas en secciones. Las comprobaciones completas se realizan aproximadamente cada cinco minutos. Si una comprobación no puede confirmar qué ocurrió con una tarea, The Machine no modifica la tarea pendiente.
+
+En el caso de una tarea recurrente, The Machine espera a que ya no puedas deshacer la acción Hecho antes de completar esa repetición en TickTick. No termina la serie. TickTick no permite que The Machine deshaga una repetición completada. Si una repetición completada podría pertenecer a más de una serie, The Machine no modifica la tarea pendiente, salvo que la fecha de vencimiento anterior permita identificar la serie.
 
 La extensión de navegador The Machine: Tasks no añade botones a TickTick.
