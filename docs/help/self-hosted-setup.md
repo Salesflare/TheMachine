@@ -32,6 +32,7 @@ The installer finds your accounts, connects them one by one, and shows a preview
 
 - Connect your mail: at the top of **To-dos**, press **Gmail** (or **Outlook**), then **Pair this Machine** to pair it with your account. Without an account, **Use your own app** is right below it.
 - Then press **Sign in with Google** (or **Sign in with Microsoft** for Outlook). Mail and calendar connect together.
+- If you skipped the preview, your Machine starts its first look as soon as your AI passes a short test and the first mail is in. **To-dos** shows its progress and then what it read.
 - Other sources: **Connections**, then the source's kind. Your own Google client or Entra app: `assistant connect` in a terminal.
 - On the computer your Machine runs on, `assistant open` opens your dashboard without Tailscale. A first install opens it for you at the end. That browser stays signed in for 30 days after you last used it. `assistant open --sign-out` signs it out. Not tested on a Mac or on Windows yet.
 - Check everything with `assistant doctor`. It prints a fix for each problem.
