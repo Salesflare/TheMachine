@@ -38,7 +38,8 @@ class Serve(Base):
         for params in ({}, MODERN):
             found = self.rpc('skills/list', params)['result']
             self.assertEqual(found.get('resultType'), 'complete' if params else None)
-            self.assertFalse({'cacheScope', 'ttlMs'} & set(found))  # one shared address serves Machines of other releases
+            hints = {k: found[k] for k in ('ttlMs', 'cacheScope') if k in found}
+            self.assertEqual(hints, {'ttlMs': 0, 'cacheScope': 'private'} if params else {})
             self.assertEqual({s['uri'] for s in found['skills']}, {f'skill://{p.parent.name}/SKILL.md' for p in ai_skill_serve.FOLDER.glob('*/SKILL.md')})
             self.assertEqual(found['skills'][0]['uri'], CORE)
             for skill in found['skills']:
@@ -50,7 +51,9 @@ class Serve(Base):
                     data = content['text'].encode('utf-8')
                     self.assertEqual((file['digest'], file['size']), ('sha256:' + hashlib.sha256(data).hexdigest(), len(data)))
                     self.assertEqual(data, (ai_skill_serve.FOLDER / file['uri'].removeprefix('skill://')).read_bytes())
-                self.assertEqual(self.rpc('skills/get', {'uri': skill['uri'], **params})['result']['skill'], skill)
+                one = self.rpc('skills/get', {'uri': skill['uri'], **params})['result']
+                self.assertEqual(one['skill'], skill)
+                self.assertFalse({'ttlMs', 'cacheScope'} & one.keys())
 
     def test_both_eras_name_the_extension_and_the_tools_stay(self):
         self.on()

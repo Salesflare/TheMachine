@@ -11,11 +11,12 @@ const closed=s=>TODO.CLOSED.includes(s.status);
 // (reopened_at, Store.card_views), not weeks before.
 const dueSoon=s=>{if(!s.due)return false;const at=s.due_at?Date.parse(s.due_at):NaN;if(!isNaN(at)&&at<Date.now())return true;const t=new Date();t.setDate(t.getDate()+1);return s.due<=localDay(t)};
 const cameIn=s=>s.reopened_at||s.created_at,addedAt=s=>Date.parse(cameIn(s))||0,prio=s=>s.priority??1;
-const openOrder=(a,b)=>dueSoon(b)-dueSoon(a)||prio(b)-prio(a)||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
+const urgent=s=>!!(s.priority_urgent||s.urgent);
+const openOrder=(a,b)=>a.open_rank-b.open_rank||urgent(b)-urgent(a)||dueSoon(b)-dueSoon(a)||prio(b)-prio(a)||addedAt(b)-addedAt(a)||(b.weight||0)-(a.weight||0)||String(a.id).localeCompare(String(b.id));
 // For you: due by tomorrow, a Fleet ask, a board's follow-ups, the rest, each in openOrder. Prepared, Needs you and
 // Preparing… are only chips: the order reads the to-do's own fields, so a run starting or ending never moves it.
 const plainTodo=x=>!!x&&typeof x==='object'&&!(x instanceof SafeHTML);
-function forYouList(ready,needs){const rank=(x,fleet)=>!plainTodo(x)?(fleet?1:2):dueSoon(x)?0:3,all=[...ready.map(x=>[x,rank(x)]),...needs.map(x=>[x,rank(x,1)])];
+function forYouList(ready,needs){const rank=(x,fleet)=>!plainTodo(x)?(fleet?1:2):urgent(x)||dueSoon(x)?0:3,all=[...ready.map(x=>[x,rank(x)]),...needs.map(x=>[x,rank(x,1)])];
  return [0,1,2,3].flatMap(r=>{const l=all.filter(([,k])=>k===r).map(([x])=>x);return r%3?l:l.sort(openOrder)})}
 // A to-do that looks done already: its run found it done, or a later message suggests it's handled (LOOKS_DONE_SQL in
 // assistant.py). It waits in one quiet group above Done (lookDoneList), is never late and never counts as waiting for
@@ -50,11 +51,11 @@ const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_writ
 // the to-do's own Not needed (with its Undo); Keep never asks again. Unanswered a week more, it folds into Coming back later (setAside).
 // Its line on the to-do is drawn by the lazy part 'older' (todos-older.js stillNeeded), the old to-dos' part.
 const stillAsks=s=>!!s.still_needed&&!closed(s)&&s.status!=='snoozed'&&!snoozeNeedsAttention(s)&&!looksDone(s)&&!waitsOnOthers(s);
-const setAside=s=>stillAsks(s)&&!!s.still_needed.folded;
+const setAside=s=>!urgent(s)&&stillAsks(s)&&!!s.still_needed.folded;
 // Older (still_needed.older): nothing new on it for a week, not urgent, not due soon, not important, rising or promised
 // unless it fades (priority.stays), not helping a goal, and no send on its way. It waits in
 // Older under For you, where Dismiss all closes them all (todos-older.js); a new message or a tap of the owner's brings it back.
-const isOlder=s=>!!s.older&&!dueSoon(s)&&!fuBusy(s);
+const isOlder=s=>!!s.older&&!urgent(s)&&!dueSoon(s)&&!fuBusy(s);
 // The board's follow-ups as one to-do: "8 follow-ups ready for <board>" once one is written, else
 // "Follow-ups for <board>", in For you either way. Each is in it from the start, also alone: never a to-do of its own in any list, so a board
 // with follow-ups on is one to-do to review, not one per email. While drafts are written it says "Writing 3 follow-ups…".
@@ -103,7 +104,7 @@ function todoLists(shown,fleet=[],lead){
  const older=open.filter(isOlder),young=open.filter(s=>!isOlder(s));
  // For you: prepared, needing the owner and still preparing alike (placeOf is only its chip)
  const needs=[...fleet,...young.filter(s=>placeOf(s)==='needs')],ready=young.filter(s=>placeOf(s)!=='needs');
- const leadFirst=l=>{const i=lead?l.findIndex(s=>s?.id===lead):-1;if(i>0)l.unshift(...l.splice(i,1));return l};
+ const leadFirst=l=>{const i=lead?l.findIndex(s=>s?.id===lead):-1,j=l.findIndex(s=>!urgent(s));if(j>=0&&i>j)l.splice(j,0,...l.splice(i,1));return l};
  // a board's follow-ups are one to-do (fuGroupCard)
  const fuv=fuSplit(ready,needs);
  fuv.foryou=leadFirst(forYouList(fuv.ready,fuv.needs));

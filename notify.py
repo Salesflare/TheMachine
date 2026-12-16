@@ -679,7 +679,7 @@ def brief_line(titles, show_text=True):
 
 def open_order(rows, current):
     """The waiting to-dos [{id, title, due, due_at, created_at}] in the order the dashboard's open lists show them
-    (openOrder in dashboard/todos-for-you.js): overdue or due by tomorrow first, then by its priority tier (priority.py,
+    (openOrder in dashboard/todos-for-you.js): emergencies and then other urgent to-dos, then overdue or due by tomorrow, then by its priority tier (priority.py,
     when the rows have one: ahead, the rest, behind), then newest by reopened_at or created_at, then by people weight
     (when provided) and id. `current` is the owner's local now (an aware datetime)."""
     tomorrow = (current + dt.timedelta(days=1)).date().isoformat()
@@ -697,7 +697,8 @@ def open_order(rows, current):
         due_at = at(row.get('due_at')) if row.get('due_at') else None
         return (due_at is not None and due_at < current.timestamp()) or str(row['due']) <= tomorrow
 
-    return sorted(rows, key=lambda r: (not soon(r), -r.get('priority', 1), -(at(r.get('reopened_at') or r.get('created_at')) or 0),
+    return sorted(rows, key=lambda r: (-(r.get('priority_urgent') or bool(r.get('urgent'))), not soon(r), -r.get('priority', 1),
+                                      -(at(r.get('reopened_at') or r.get('created_at')) or 0),
                                       -(r.get('weight') or 0), str(r.get('id') or '')))
 
 

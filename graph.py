@@ -2181,9 +2181,9 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False):
     ids = [int(i) for i in event_ids or ()]
     if not ids:
         return [], 0.0
-    found = db.execute(f"SELECT n.id,n.name,n.strength,n.info,o.id org_id,o.name org_name,o.info org_info,g.event_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                       f"LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))}) "
-                       "ORDER BY n.strength DESC", ids).fetchall()
+    found = db.execute("SELECT n.id,n.name,n.strength,n.info,o.id org_id,o.name org_name,o.info org_info,g.event_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                       "LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE g.direct=1 AND n.kind='person' "
+                       "AND g.event_id IN (SELECT value FROM json_each(?)) ORDER BY n.strength DESC", (json.dumps(ids),)).fetchall()
     rows = __import__('machine.graph.card_lead', fromlist=['ordered']).ordered(db, ids, found, first, unlinked)
     people = [{'id': r['id'], 'name': (EMAIL_ONLY.fullmatch(r['name'] or '') and address_shown('email:' + r['name'].lower())) or handle_shown(r['name']), 'role': json.loads(r['info']).get('role'),
                **({'lookalike': like, **({'name': like['sender']} if like.get('sender') else {})} if (like := json.loads(r['info']).get('lookalike')) else {}), 'paying': bool(r['org_info'] and json.loads(r['org_info']).get('paying')),

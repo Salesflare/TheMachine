@@ -650,6 +650,8 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   border and names no domains in its CSP (the standard's default: nothing loads). Its frame's domain is the AI's: for
   Claude the first 32 hex characters of the SHA-256 of the address the AI used, then `.claudemcpcontent.com`; for
   ChatGPT `https://themachine.computer`, with the dashboard as its only redirect domain; none for any other AI.
+  For the official app, the OAuth token's registration identifies the shared address even after the proxy replaces
+  Host. Direct connections use their Machine's own endpoint. Requests can't select an app domain with forwarding headers.
 - **Results.** `content` stays the whole JSON, for hosts that draw nothing, and `structuredContent` the same object as
   before. What only a page uses goes in the result's `_meta`, which no answer needs.
 - **The bridge** (`apps/bridge.js`): the standard's JSON-RPC over `postMessage` with the parent frame only
@@ -658,7 +660,9 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   button's tool call goes to the host, which calls the Machine on the same connection: the same level, area, limits,
   Activity line and Undo as when the AI calls it.
 - **The to-do app** (`apps/todos.js`) draws `list_todos`, `get_todo` and `do_todo`, and redraws on `mark_done`,
-  `snooze_todo` and `dismiss_todo`: a list of up to 5 rows (All opens the rest in fullscreen), each with its main action, Mark done and
+  `snooze_todo` and `dismiss_todo`: the open list follows the dashboard's order, with urgent to-dos first. The inline
+  card shows five rows plus any other urgent rows in the result. All opens the rest in fullscreen; Show here returns
+  to the short list. Each row has its main action, Mark done and
   Snooze, its title opening the to-do in the card; or one to-do with its text, its draft and its buttons. A press
   shows its result in the card at once. The buttons are the ones Telegram shows for that to-do (`machine/cards.py`
   `controls`), mapped to tools (`ai_apps.buttons`): Do it, Mark done, Snooze (the app's own choices), Ask for changes
@@ -669,7 +673,8 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   language; the answer itself is unchanged. The page uses the dashboard's own code for its look and words
   (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
 - **Undo on the card.** After Do it, Ask for changes, Mark done, Snooze or Not needed the row or card says what happened and has
-  **Undo** (`undo_change`), and the header's count follows. `_meta` marks the change undoable for the page.
+  **Undo** (`undo_change`), and the header's count follows. A dismissed to-do stays hidden from other tools; only
+  the connection that dismissed it can undo that change, while the original Undo is still available and the area is allowed.
 - **A press is the owner's own.** Each to-do in a result's `_meta` carries a press token (`ai_access.press_token`: HMAC
   over the connection and the to-do, 12 hours, this process's key) that the page sends back as `press` with Do it, Ask for changes, Mark
   done, Snooze, Not needed and Undo; it is in no tool's schema. A valid press is logged as one (`ai_activity.card`) and
@@ -791,7 +796,9 @@ resource methods (Skills over MCP above).
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
   `io.modelcontextprotocol/protocolVersion`, no `initialize`; `server/discover` gives the versions, the same
   capabilities (`tools`, `prompts`, `events`) and the same instructions and brief as `initialize`. Every other method runs the
-  same code as in the legacy era; its result only adds `resultType: "complete"` and the server's name in `_meta`.
+  same code as in the legacy era; its result adds `resultType: "complete"` and the server's name in `_meta`.
+  Discovery, tool, prompt, resource and skill listings, resource template listings, and resource reads also carry
+  `ttlMs: 0` and `cacheScope: "private"`. They can differ by Machine or grant and should be fetched fresh.
   `server/discover` is answered as 2.0 even without a version, since ChatGPT's plugin scan opens with it.
 - A 2.0 request says so in the status too: 404 for a method it doesn't have, 400 for a version it doesn't speak
   (-32022, with the versions it does) and for a header that disagrees with the body (-32020: `MCP-Protocol-Version`,

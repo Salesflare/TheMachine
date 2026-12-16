@@ -87,7 +87,7 @@ import shared_graph
 import shared_graph_logos
 import task_sync
 from sources import SourceError
-from timeutil import now
+from timeutil import clock, local_tz, now
 import voice_input
 import whatsapp_images
 import whatsapp_voice
@@ -641,8 +641,11 @@ def make_handler(app):
             card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
             shown = dashboard_status({**full, 'suggestions': cards})  # its own copies of the cards
             with phase('status_view'):
-                app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
-                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
+                todos = shown.get('suggestions') or []
+                app.goals_helps(todos)  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
+                priority.lift(todos)
+                for rank, todo in enumerate(notify.open_order(todos, clock(local_tz()))):
+                    todo['open_rank'] = rank
                 view = {**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),

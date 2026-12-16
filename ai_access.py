@@ -112,6 +112,7 @@ KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders'
 # connects to this Machine as an ordinary client, sending the owner back to OFFICIAL_CALLBACK + kind. The account checked
 # claude and chatgpt by the AI's own redirect; other is any AI it couldn't check, so it shows by its own name, unverified.
 OFFICIAL_CALLBACK = fleet.CONTROL + '/mcp/connect/callback/'
+OFFICIAL_RESOURCE = 'https://mcp.themachine.computer/mcp'
 OFFICIAL_KINDS = {'claude': 'Claude', 'chatgpt': 'ChatGPT', 'other': None}
 
 SCHEMA = """
@@ -205,7 +206,7 @@ TOOLS = {
         'type': 'object', 'properties': {
             'id': {'type': 'string', 'description': "The suggestion's id"},
             'later': {'type': 'boolean', 'description': 'True when they only said not now: it may come back with new evidence'}}, 'required': ['id']}),
-    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, newest first. Each has who it came from and its status as the "
+    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, in dashboard order, urgent ones first. Each has who it came from and its status as the "
                            "dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
         'type': 'object', 'properties': {
             'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
@@ -855,6 +856,13 @@ def official(redirect_uri):
     return kind if kind in OFFICIAL_KINDS else None
 
 
+def app_resource(db, connection, address):
+    """The app sandbox uses the endpoint the AI signed in to. The shared proxy presents its own upstream token,
+    obtained by redeeming a code sent to the account's callback. Use that token's client, not request headers or
+    the connection's current client (folds can keep tokens from different registrations)."""
+    return OFFICIAL_RESOURCE if app_key(db, connection.get('token_client_id')) else address
+
+
 def host_kind(db, connection):
     """Which AI a connection is, as its app pages need to know (ai_apps.Host): 'claude' or 'chatgpt' when its client
     sends the owner back there (label: verified), else 'other'. Every callback it registered must be that AI's: one
@@ -1297,7 +1305,7 @@ def _credential(db, kind, hashed, at):
     if kind == 'key':
         return db.execute("SELECT * FROM ai_connections WHERE key_hash=? AND kind='key'", (hashed,)).fetchone()
     if kind == 'access':
-        row = db.execute("SELECT c.*, t.ends_by AS token_ends_by FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
+        row = db.execute("SELECT c.*, t.ends_by AS token_ends_by, t.client_id AS token_client_id FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
                          "WHERE t.hash=? AND t.kind='access' AND t.expires_at>?", (hashed, at)).fetchone()
         if not row:
             return None
@@ -1882,6 +1890,8 @@ def tool_list(learnings=False, flags=frozenset(), resources=()):
 #   methods, call(method, params)               that extension's own methods (ai_skill_serve.Skills), None: no such item
 # With no provider (the flags that bring them are off) the server says nothing of resources, as before they existed.
 RESOURCE_METHODS = ('resources/list', 'resources/read', 'resources/templates/list')
+# MCP 2026-07-28 CacheableResult, plus the skills listing (SEP-2640).
+CACHEABLE = ('server/discover', 'tools/list', 'prompts/list', *RESOURCE_METHODS, 'skills/list')
 NOT_FOUND = -32002  # MCP: resource not found
 
 
@@ -1984,6 +1994,9 @@ def handle(db_open, message, connection, why, answer, limiter, brief=None, event
     if reply and isinstance(reply.get('result'), dict):
         result = reply['result']
         reply['result'] = {'resultType': 'complete', **result, '_meta': {**result.get('_meta', {}), META_SERVER: SERVER}}
+        if method in CACHEABLE and reply['result']['resultType'] == 'complete':
+            # One endpoint can serve different releases, flags, and owners. Never reuse across grants or keep stale metadata.
+            reply['result'].update(ttlMs=0, cacheScope='private')
     return reply
 
 

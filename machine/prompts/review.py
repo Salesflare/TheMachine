@@ -50,10 +50,9 @@ FACT_FROM_WORDS = ('A fact or rule from the owner\'s words is only what those wo
 ONLY_OWNER = 'in person or offline (go somewhere, pick something up, attend, meet, hand something over, sign on paper)'
 TOOLS_DO = 'write, send, look up, book or order online, fill in a form'
 # How much a to-do matters and how time changes that, for its order only (priority.py): both reviews' words
-PRIORITY_RULE = ('importance: high when it matters whatever the date (money, a client or deal at stake, family, health, a legal step), '
-                 'low when it is only nice to have; shape: rising when waiting makes it worse, fading when it loses its point with time '
-                 '(an invitation, a casual catch-up); leave either out when neither fits. Neither is urgent, which only says a '
-                 'notification can\'t wait.')
+PRIORITY_RULE = ('importance: high for what matters regardless of date (money, clients, deals, family, health, legal); '
+                 'low if nice to have. Shape: rising if waiting makes it worse, fading if it loses its point with time; '
+                 'omit each when neither fits. Set urgent:true and when:now for immediate safety risks and emergency calls.')
 OWED_NOW = ('A promise is something its maker owes now, also when it waits on a third party. An offer or promise that holds only once '
             'the person it is made to acts first (tries something, answers, sends a file) is none until they do; that comes in as its '
             'own message. Nor is one kept in the same message, politeness, small talk, an auto-reply, marketing or a mailing to many. '

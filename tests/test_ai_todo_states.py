@@ -10,7 +10,10 @@ from unittest.mock import patch
 
 import ai_events
 import ai_learnings
+import notify
+import timeutil
 from machine.cards import looks_done, todo_state
+from pinned import pinned
 from test_ai_access import WORK_PERSON, Base, a
 
 spec = importlib.util.spec_from_file_location('todo_states_cli', Path(__file__).parent.parent.joinpath('cli.py'))
@@ -78,6 +81,29 @@ class TodoStates(Base):
         self.assertEqual({k for k, _ in self.listed()}, OPEN_LIST)
         self.assertEqual([k for k, _ in self.listed(status='snoozed')], ['sleeping'])
         self.assertEqual([k for k, _ in self.listed(status='done')], ['found_done', 'handled', 'handled_ready', 'done'])
+
+    def test_priority_matches_dashboard_cards_before_paging_and_respects_area(self):
+        with pinned('2026-12-16T12:00:00Z'):
+            key = self.signed_in(area='work')[1]['access_token']
+            with self.db() as db:
+                db.execute('UPDATE suggestions SET due=? WHERE id=?', ('2026-12-17', self.ids['ready']))
+                db.execute("UPDATE suggestions SET importance='high' WHERE id=?", (self.ids['stuck'],))
+                db.execute("UPDATE suggestions SET title='Call 112 for emergency help', created_at=? WHERE id=?",
+                           ('2026-11-24T08:00:00+00:00', self.ids['waiting']))
+                db.execute("UPDATE suggestions SET status='pending', urgent=1 WHERE id=?", (self.home_card,))
+                db.execute("UPDATE suggestions SET status='pending', urgent=1, created_at=? WHERE id=?",
+                           ('2026-12-15T08:00:00+00:00', self.ids['changes']))
+                ordinary = [self.ids[k] for k in OPEN_LIST]
+                rows = [dict(r) for r in db.execute(MINE, (json.dumps(ordinary),))]
+                self.store.card_views(db, rows, jobs=False)
+                order = [r['id'] for r in notify.open_order(rows, timeutil.clock(timeutil.local_tz()))]
+            self.assertEqual(order[:4], [self.ids[k] for k in ('waiting', 'changes', 'ready', 'stuck')])
+            for offset in (0, 5):
+                error, out = self.tool(key, 'list_todos', limit=5, offset=offset)
+                self.assertFalse(error, out)
+                self.assertEqual(out['total'], len(order))
+                self.assertEqual([x['id'] for x in out['todos']], order[offset:offset + 5])
+                self.assertEqual([x['id'] for x in out['todos'] if x.get('urgent')], order[:2] if offset == 0 else [])
 
     def test_one_rule_with_the_dashboard_on_stored_rows(self):
         with self.db() as db:
