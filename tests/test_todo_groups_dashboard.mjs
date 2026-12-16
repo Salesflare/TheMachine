@@ -42,6 +42,8 @@ function measure(){
    cards:(g===h?rows:[...g.querySelectorAll('article.card')]).filter(c=>c.matches('article.card')&&c.getClientRects().length).map(c=>{const q=c.getBoundingClientRect();return [Math.round(q.left),Math.round(q.right)]})}});
  return {lines:[...new Set(lines)].sort((a,b)=>a-b),heads}}
 
+// The page has stopped scrolling: the same place for a dozen frames in a row
+const still=page=>page.evaluate(()=>new Promise(r=>{let y=scrollY,n=0;const step=()=>{n=scrollY===y?n+1:0;y=scrollY;n<12?requestAnimationFrame(step):r()};requestAnimationFrame(step)}));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -74,7 +76,7 @@ try{
   const head=page.locator('#section-foryou'),top=()=>head.evaluate(n=>n.getBoundingClientRect().top);
   await page.evaluate(()=>scrollTo(0,document.querySelector('#section-foryou').getBoundingClientRect().top+scrollY-200));
   for(const want of ['false','true']){const before=await top();await head.locator('h2').click();
-   assert.equal(await head.getAttribute('aria-expanded'),want);await page.waitForTimeout(400);
+   assert.equal(await head.getAttribute('aria-expanded'),want);await still(page);
    const moved=Math.abs(await top()-before);assert.ok(moved<1,`${kind}: the heading moved ${moved}px when For you ${want==='true'?'opened':'folded'}`)}
   await context.close()}
  assert.deepEqual(errors,[]);
