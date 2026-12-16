@@ -26,7 +26,7 @@ With Claude Code, the steps don't reach the chat while it works. Its latest step
 
 When it stopped to ask you something, the question shows as a quiet line too, like "Asked: Send it today or Monday?", and your message under it shows only your answer.
 
-Snoozes in a row from Todoist, Microsoft To Do or Google Tasks share one line in the chat. Open the line to see the time and source of each.
+Snoozes in a row from Todoist, TickTick, Microsoft To Do or Google Tasks share one line in the chat. Open the line to see the time and source of each.
 
 ## What to ask
 

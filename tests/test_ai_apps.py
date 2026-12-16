@@ -345,6 +345,52 @@ class DoIt(Apps):
         self.assertIsNone(ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_promises', {}))
 
 
+    def listed(self, bearer, **args):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': args})['result']
+        data = reply['structuredContent']
+        meta = reply['_meta'][ai_apps.APP_META]
+        self.assertEqual(json.loads(reply['content'][0]['text']), data)
+        self.assertNotIn('sections', data)
+        self.assertEqual(sum(meta['sections'].values()), data['total'])
+        self.assertTrue(all('section' not in x for x in data['todos']))
+        return [x['id'] for x in data['todos']], meta
+
+    def test_section_order_and_scoped_totals_before_paging(self):
+        self.flag()
+        with pinned('2026-12-16T12:00:00Z'):
+            _, tokens = self.signed_in('draft', area='work')
+            bearer = tokens['access_token']
+            ready = self.store.suggest('ready', 'Check the schedule', 'Review the dates.', [1], when='now', work=True)['id']
+            other = self.store.suggest('waiting', 'Confirm the proof', 'The printer is checking it.', [1], when='now', work=True)['id']
+            handled = self.store.suggest('handled', 'Check the order', 'The order was delivered.', [1], when='now', work=True)['id']
+            with self.db() as db:
+                db.execute("UPDATE suggestions SET deliver_after=NULL,status='prepared',outcome=? WHERE id IN (?,?,?,?)",
+                           (json.dumps({'state': 'waiting'}), self.work_card, self.home_card, other, handled))
+                db.execute("UPDATE suggestions SET handled_hint=? WHERE id=?", (json.dumps({'at': '2026-12-16T11:00:00+00:00'}), handled))
+                db.execute("UPDATE suggestions SET urgent=1,due='2026-12-16' WHERE id=?", (self.work_card,))
+                db.execute("UPDATE suggestions SET due='2026-12-15' WHERE id=?", (ready,))
+            rows, meta = self.listed(bearer, limit=1)
+            self.assertEqual((rows, meta['sections']), ([ready], {'foryou': 1, 'waiting': 2}))
+            rows, meta = self.listed(bearer, offset=1)
+            self.assertEqual(rows, [self.work_card, other])
+            self.assertEqual([meta['todos'][row]['section'] for row in rows], ['waiting', 'waiting'])
+            self.assertFalse(self.tool(bearer, 'mark_done', id=ready)[0])
+            self.assertEqual(self.listed(bearer, limit=1)[1]['sections'], {'foryou': 0, 'waiting': 2})
+            self.assertEqual(self.listed(bearer, status='done')[0], [ready, handled])
+            self.assertFalse(self.tool(bearer, 'undo_change', id=ready)[0])
+            self.assertEqual(self.listed(bearer, limit=1)[1]['sections'], {'foryou': 1, 'waiting': 2})
+
+    def test_later_rows_are_in_wake_order(self):
+        self.flag()
+        _, tokens = self.signed_in('read')
+        with self.db() as db:
+            for sid, until in [(self.work_card, '2027-01-05'), (self.home_card, '2027-01-04')]:
+                db.execute("UPDATE suggestions SET status='snoozed',snoozed_until=? WHERE id=?", (until, sid))
+        rows, meta = self.listed(tokens['access_token'], status='snoozed')
+        self.assertEqual(rows, [self.home_card, self.work_card])
+        self.assertEqual(meta['sections'], {'later': 2})
+
+
 class Card(Apps):
     """Undo on the card (undo_change) and presses in it: the owner's own, never under the AI's daily limits."""
     def status(self, card):

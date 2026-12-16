@@ -818,6 +818,16 @@ class ReviewStore:
         accounts = list(dict.fromkeys(accounts))
         owner_run = service_run(owner_session, owner_run)
         with self.connect() as db:
+            scope = db.execute('SELECT preview,window_hours,budget,promising FROM review_runs WHERE run_id=?', (owner_run,)).fetchone() if owner_run else None
+            since = ((dt.datetime.fromisoformat(now()) - dt.timedelta(hours=scope['window_hours'] or PREVIEW_DAYS * 24)).isoformat()
+                     if scope and (scope['preview'] or scope['window_hours'] or scope['promising']) else '')
+            quick = bool(scope and (scope['window_hours'] or scope['promising']))
+            budget = (scope and scope['budget']) or RUN_SIGNAL_BUDGET
+            quick_rows = []
+            if quick:
+                claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
+                if claimed < budget and elapsed < 900:
+                    quick_rows = self.most_promising(db, accounts, since, min(max(int(limit), 1), budget - claimed))
             db.execute('BEGIN IMMEDIATE')
             # A retry resumes its own claim, not an unrelated task in the main transcript.
             active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
@@ -862,27 +872,21 @@ class ReviewStore:
                        (now(), (timeutil.clock() - dt.timedelta(hours=1)).isoformat(), REVIEW_SESSION_PREFIX))
             if db.execute("SELECT 1 FROM analyses WHERE status='retryable'").fetchone():
                 return {'busy': True}
-            scope = db.execute('SELECT preview,window_hours,budget,promising FROM review_runs WHERE run_id=?', (owner_run,)).fetchone() if owner_run else None
-            budget = (scope and scope['budget']) or RUN_SIGNAL_BUDGET  # a quick first look: fewer
             if owner_run:
-                run_reviews = db.execute('SELECT items,started_at FROM analyses WHERE owner_session=? AND owner_run=?', (owner_session, owner_run)).fetchall()
-                claimed = sum(claim_weight(json.loads(r['items'])) for r in run_reviews)
-                started = min((r['started_at'] for r in run_reviews), default=None)
-                elapsed = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(started)).total_seconds() if started else 0
+                claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
                 if claimed >= budget or elapsed >= 900:
                     return {'events': [], 'analysis_id': None, 'budget_exhausted': True,
                             'note': f'Catch-up is bounded to {budget} signals per heartbeat. Continue on the next existing heartbeat.'}
                 limit = min(int(limit), budget - claimed)
             limit = min(max(int(limit), 1), budget)
-            # A preview, a quick first look (also the first review once reviews are on) and the first review's next batches
-            # (promising) review the last week only; older backlog waits for the regular reviews.
-            since = ((dt.datetime.fromisoformat(now()) - dt.timedelta(hours=scope['window_hours'] or PREVIEW_DAYS * 24)).isoformat()
-                     if scope and (scope['preview'] or scope['window_hours'] or scope['promising']) else '')
-            # A quick first look takes what most likely needs the owner first (most_promising); other reviews share the
-            # budget out over the sources
-            quick = bool(scope and (scope['window_hours'] or scope['promising']))
-            rows, recovered_from = (self.most_promising(db, accounts, since, limit), None) if quick else (None, None)
-            if not quick:
+            recovered_from = None
+            if quick:
+                # Ranking can open thousands of signals. When a selected version changed meanwhile, it stays pending.
+                current = dict(db.execute('SELECT id,version FROM events WHERE id IN (SELECT value FROM json_each(?)) '
+                                          'AND analyzed_version<version AND deferrals<?',
+                                          (encoded([r['id'] for r in quick_rows]), SET_ASIDE_AFTER)).fetchall())
+                rows = [r for r in quick_rows if current.get(r['id']) == r['version']][:limit]
+            else:
                 # A set-aside message that may need the owner gets one more look, in a regular review and within its budget
                 # (review_last_look.py): a few per review, never one of its own
                 last_look = review_last_look.due(self, db, accounts, min(review_last_look.LAST_LOOK_CAP, limit // 4),
@@ -917,6 +921,14 @@ class ReviewStore:
             if quick and not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone() and self.waiting_since(db, rows[:1]):
                 first = {'waiting_longest': rows[0]['id'], 'first_look': FIRST_LOOK_NOTE}
             return self.review_result(analysis_id, pages, resumed_from=recovered_from, **first)
+
+    @staticmethod
+    def review_budget_used(db, owner_session, owner_run):
+        rows = db.execute('SELECT items,started_at FROM analyses WHERE owner_session=? AND owner_run=?',
+                          (owner_session, owner_run)).fetchall()
+        started = min((r['started_at'] for r in rows), default=None)
+        elapsed = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(started)).total_seconds() if started else 0
+        return sum(claim_weight(json.loads(r['items'])) for r in rows), elapsed
 
     def share_out(self, db, accounts, counts, limit, since, interrupted):
         """A regular review's signals, shared out over the sources by how much waits in each, the oldest and the newest by

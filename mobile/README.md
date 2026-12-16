@@ -58,7 +58,7 @@ dashboard release reaches the app at once, with no store update. The app itself 
   cache through the existing FileProvider. The app doesn't need camera or storage permission. The paperclip uses
   the regular file picker. On iOS, WKWebView handles capture itself.
 - **Links that open the app**: a hosted Machine's dashboard address, `https://<name>.app.themachine.computer/` (a
-  to-do's "Open in The Machine" and "Chat" in Todoist, Microsoft To Do and Google Tasks copies, with `#card=<id>` or
+  to-do's "Open in The Machine" link in Todoist, TickTick, Microsoft To Do and Google Tasks copies (or "Chat" where offered), with `#card=<id>` or
   `#chat=<id>`), opens in the app: Android App Links (`autoVerify`, an intent filter for `*.app.themachine.computer`
   with path `/` only) and iOS universal links (`applinks:*.app.themachine.computer` in `App.entitlements`), verified
   with the files the cloud serves (the cloud repo's `cloud/app_links.py`, which names the app's team, id and signing

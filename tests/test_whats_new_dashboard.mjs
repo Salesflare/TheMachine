@@ -20,6 +20,8 @@ const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'
 const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
 const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
 const en=await readCatalog('en');
+const SECTIONS={id:'connected-ai-todo-sections',title:catalogText(en,'For you comes first in connected AIs'),
+ text:catalogText(en,'Ask Claude or ChatGPT for your to-dos. For you comes first, with Waiting on others in its own section.'),art:'todosections'};
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
  text:catalogText(en,'Tap + and choose Record meeting. Recording starts when you tap Start recording.'),art:'recordplus'};
 const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message before it goes out'),
@@ -70,6 +72,12 @@ try{
   assert.equal(await tasksPage.locator('#whats-new .wn-art.on svg circle').count(),3);
   if(process.env.WHATS_NEW_SHOTS)await tasksPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-${width}-${colorScheme}.png`});
   await tasksContext.close();
+  news={entries:[SECTIONS]};const {context:sectionsContext,page:sectionsPage}=await open(width,'',colorScheme);
+  await dialog(sectionsPage).waitFor();
+  assert.equal(await shown(sectionsPage),SECTIONS.title);
+  assert.equal(await sectionsPage.locator('.wn-art.on svg circle').count(),2);
+  if(process.env.WHATS_NEW_SHOTS)await sectionsPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-sections-${width}-${colorScheme}.png`});
+  await sectionsContext.close();
   news={entries:[INBOX]};const {context:inboxContext,page:inboxPage}=await open(width,'',colorScheme);
   await dialog(inboxPage).waitFor();assert.equal(await shown(inboxPage),INBOX.title);
   assert.equal(await inboxPage.locator('#whats-new .wn-art.on svg rect[height="160"]').count(),3,'the three-column illustration is drawn');

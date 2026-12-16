@@ -61,7 +61,7 @@ Product and brand names stay exactly as they are in every language, and the chec
 The Machine, Machine (an owner's own Machine: "your Machine"), The Machine Network, Network, Graph, Fleet, Telegram,
 Gmail, Google, Outlook, Microsoft, Slack, WhatsApp, LinkedIn, Intercom, Zoom, Stripe, GitHub, Salesflare, OpenClaw,
 ClawHub, Claude, Claude Code, Codex, ChatGPT, Trello, Shortcut, Granola, Fireflies, Tailscale, GPT-6.2 Sol, Sheets, Slides,
-Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
+Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, TickTick, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
 
 ## Terms
 
@@ -194,6 +194,8 @@ The sidebar pages (renamed 2026-11-01): Suggestions is now *To-dos* (the plural 
 The Inbox chip *To do* means the conversation still needs an action from the owner: Te doen, À faire, Zu tun, Por hacer, Da fare, A fazer, 待办, 要対応, 할 일, К выполнению. *Waiting* means the next step is with someone else: In afwachting, En attente, Wartet, En espera, In attesa, Aguardando, 等待对方, 返答待ち, 응답 대기, Ожидание.
 
 **Open in Inbox** opens the conversation in The Machine's own **Inbox**. Use the same name as the sidebar's **Inbox** in each language, never a source app’s inbox.
+
+**Search conversations** is the Inbox's own search. **Conversations** groups matches by name or subject; **Messages** groups conversations by matching message text. **Search everywhere** clears the channel and Work or Personal filters, within the Inbox.
 
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
 |---|---|---|---|---| --- | --- | --- | --- | --- | --- |

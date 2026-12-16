@@ -703,7 +703,7 @@ def make_handler(app):
 
         def get_api_inbox(self, path):
             # the Inbox: every conversation and what came of it, a page at a time (machine/app/inbox.py); the owner's only
-            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
+            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query, keep_blank_values=True).items()}
             try:
                 found = app.inbox_page(args)
                 self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})
@@ -1451,7 +1451,7 @@ def make_handler(app):
                 if op not in ('look', 'hand', 'detail', 'shown', 'confirm', 'decide') or not isinstance(ids, list) or not 0 < len(ids) <= task_sync.PAGE_IDS_MAX \
                         or not all(isinstance(i, str) and TASK_ID.fullmatch(i) for i in ids):
                     raise ValueError('ids')
-                if service not in task_sync.SERVICES:
+                if service not in task_sync.EXTENSION_SERVICES:
                     self.output(200, {'tasks': {}})  # an app this Machine doesn't sync (yet): no buttons
                     return
                 if op in ('look', 'hand'):

@@ -9,34 +9,60 @@ import notify
 import priority
 import timeutil
 from machine import todo_states
-from machine.cards import looks_done
+from machine.cards import looks_done_at, todo_section
+
+
+SECTIONS = {'open': ('foryou', 'waiting'), 'snoozed': ('later',), 'done': ('done',)}
+
+
+class ListResult(dict):
+    """The tool's JSON plus section data, passed in process to the card's _meta."""
+    def __init__(self, result, status, found, page):
+        super().__init__(result)
+        self.sections = dict.fromkeys(SECTIONS[status], 0)
+        for row in found:
+            self.sections[row['section']] += 1
+        self.page_sections = {row['id']: row['section'] for row in page}
 
 
 def ordered(app, db, status, ids, area):
     stamp = ai_access.stamp()
     statuses = (todo_states.SNOOZED,) if status == 'snoozed' else todo_states.OPEN_NOT_SNOOZED
-    rows = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) '
-                                        'ORDER BY created_at DESC,id', (json.dumps(statuses),))
-            if looks_done(dict(r)) == (status == 'done')]
+    rows = map(dict, db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) '
+                                'ORDER BY created_at DESC,id', (json.dumps(statuses),)))
+    def visible(row):
+        return not (row['deliver_after'] and row['deliver_after'] > stamp) and app.ai_visible(row['account_ids'], ids, area, row['area'])
+
+    found = [row for row in rows if visible(row)]
+    for row in found:
+        row['section'] = todo_section(row)
+    found = [row for row in found if row['section'] in SECTIONS[status]]
+    if status == 'snoozed':
+        return sorted(found, key=lambda row: row['snoozed_until'] or '')
     if status == 'done':
         since = (timeutil.clock() - dt.timedelta(days=30)).isoformat(timespec='seconds')
-        rows.extend(map(dict, db.execute("SELECT s.*,coalesce(d.created_at,s.created_at) done_at FROM suggestions s "
-                                        "LEFT JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status='completed' "
-                                        'AND coalesce(d.created_at,s.created_at)>=? ORDER BY done_at DESC,s.id', (since,))))
-    found = [r for r in rows if not (r['deliver_after'] and r['deliver_after'] > stamp)
-             and app.ai_visible(r['account_ids'], ids, area, r['area'])]
-    if status == 'open':
-        tz = timeutil.local_tz()
-        back = priority.reopened(db, found)
         for row in found:
-            row['reopened_at'] = back.get(row['id'])
-            try:
-                row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True)[1]
-            except (sqlite3.Error, TypeError, ValueError):
-                pass
-        priority.annotate(db, found, stamp, tz)
-        app.goals_lift(db, found)
-        ranked = notify.open_order(found, timeutil.clock(tz))
-        # Only the AI list promotes stored urgency; retain dashboard order within each group.
-        return sorted(ranked, key=lambda row: not row['urgent'])
-    return found
+            row['done_at'] = looks_done_at(db, row)
+        found.extend({**row, 'section': 'done'} for row in map(dict, db.execute(
+            "SELECT s.*,coalesce(d.created_at,s.created_at) done_at FROM suggestions s "
+            "LEFT JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status='completed' "
+            'AND coalesce(d.created_at,s.created_at)>=?', (since,))) if visible(row))
+        return sorted(found, key=lambda row: (row['done_at'], row['id']), reverse=True)
+    ranked = open_order(app, db, found, stamp)
+    return [row for section in SECTIONS[status] for row in ranked if row['section'] == section]
+
+
+def open_order(app, db, rows, stamp):
+    if not rows:
+        return []
+    tz = timeutil.local_tz()
+    back = priority.reopened(db, rows)
+    for row in rows:
+        row['reopened_at'] = back.get(row['id'])
+        try:
+            row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True)[1]
+        except (sqlite3.Error, TypeError, ValueError):
+            pass
+    priority.annotate(db, rows, stamp, tz)
+    app.goals_lift(db, rows)
+    return notify.open_order(rows, timeutil.clock(tz))

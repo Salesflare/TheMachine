@@ -25,7 +25,11 @@ const wnChat=history=>wnR('c',90,10,260,160,12)+wnC('m',112,30,9)+wnBar(128,27,9
   +wnC('f',112,history?77:100,9)+wnR('c',128,history?61:84,140,32,14)+wnBar(142,history?74:97,104)
   +(history?wnTick(192,109,8)+wnBar(207,106,48)+wnR('f',215,125,119,32,14)+wnBar(229,138,92,'m')
    :wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<polygon class="k" points="262,146 279,125 296,146"/>');
+const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66);
+const wnTaskRows=n=>wnR('c',30,18,380,144,14)
+ +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
 const WN_ART={
+ todosections:()=>wnTaskRows(2)+wnBar(52,122,96,'s')+'<path class="e" d="M30 105h380m-36 16 6 6 6-6"/>',
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
  stop:()=>WN_ART.chats()+wnR('f',320,130,20,20,4),
@@ -41,8 +45,7 @@ const WN_ART={
  taskimport:()=>wnKept(true),
  // The to-do list clears two rows and leaves one thing to do.
  lessnoise:()=>wnKept(true,true),
- taskactions:()=>wnR('c',30,18,380,144,14)
-  +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')
+ taskactions:()=>wnTaskRows(3)
   +wnR('f',186,67,204,99,12)+wnBar(201,83,103,'s')+wnBar(201,103,166)+wnBar(201,116,125)
   +wnR('m',201,135,66,17,8)+wnBar(218,141,32,'t'),
  // The phone's + menu, with the meeting recorder highlighted.
@@ -110,7 +113,7 @@ const WN_ART={
  // Siri: a spoken request (its sound wave over the words said) becomes a to-do
  siri:()=>wnR('c',34,18,216,148,12)+wnC('f',142,70,30)+`<path class="l" d="M130 66v8M136 58v24M142 52v36M148 58v24M154 66v8"/>`
   +wnBar(82,118,120,'s',8)+wnBar(102,134,80)+wnGo(258,112,22)
-  +`${wnR('c',304,74,118,76,12)}${wnC('m',326,96,9)}`+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66),
+  +wnTask(),
  // The Machine in the middle, with chats, a mailbox and a calendar connected to it, and room for more
  connect:()=>`<path class="l" stroke-dasharray="2 7" d="M118 90h76M246 78l76-36M246 102l76 36"/>`+wnR('f',190,60,60,60,14)+wnStar(220,87.5,13.5)
   +[[62,62,'whatsapp'],[326,14,'gmail'],[326,110,'calendar']]
@@ -122,14 +125,15 @@ const WN_ART={
   +'<path class="e" d="M34 47h216"/>'+wnC('m',232,22,17)+wnC('k',232,22,3)+'<path class="k" d="M222 22q10-14 20 0-10 14-20 0z"/>'
   +wnBar(52,60,118,'s',8)+wnBar(52,76,158)+wnR('f',46,90,192,44,8)+wnBar(58,100,96)+`<path class="q" d="M54 103h104"/>`+wnBar(58,116,124,'m')
   +wnBar(52,146,136)+wnGo(258,112,22)
-  +`${wnR('c',304,74,118,76,12)}${wnC('m',326,96,9)}`+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66),
+  +wnTask(),
  // Sign-ins coming in: a password manager's key and hidden password, on their way into the saved sign-ins, where the
  // one arriving (lit up) is for the same site as the one there: one marked Work (briefcase), one Personal (house)
  logins:()=>wnR('c',40,46,128,88,12)+wnC('m',70,76,16)+wnKey(59,66)
   +wnBar(96,70,52,'s')+wnBar(96,82,36)+[0,1,2,3,4].map(i=>wnC('b',60+i*12,114,3.5)).join('')
   +wnGo(176,90,16)+wnR('c',214,18,160,148,12)+wnBar(230,32,64,'s')+`<path class="e" d="M214 48h160"/>${wnR('f',222,55,144,34,8)}`
-  +[['m',56,'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'],['m',42,'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-7h6v7"/>'],['t',36]].map(([c,w,p],i)=>{const y=72+i*38;
-   return wnR(c,232,y-10,20,20,6)+wnBar(262,y-8,i<2?66:54,'s')+wnBar(262,y+3,w)+(p?`${wnC('t',350,y,12)}<g class="l" transform="translate(342.2 ${y-7.8}) scale(.65)">${p}</g>`:'')}).join(''),
+  +[56,42,36].map((w,i)=>{const y=72+i*38;
+   return wnR(i<2?'m':'t',232,y-10,20,20,6)+wnBar(262,y-8,i<2?66:54,'s')+wnBar(262,y+3,w)
+    +(i<2?wnC('t',350,y,12)+`<path class="l" d="M344 ${y} ${i?'l6-5 6 5v6h-12z':'v-3h12v9h-12z m4-3v-3h4v3'}"/>`:'')}).join(''),
  // A page in the browser whose fields fill in one after another, each done, with a quick mark (a bolt) on it
  formfill:()=>wnR('c',110,18,220,148,12)+[0,1,2].map(i=>wnC('q',128+i*12,33,3.5)).join('')+'<path class="e" d="M110 47h220"/>'
   +[70,102,134].map((y,i)=>wnBar(128,y-3,40,'s')+wnR('f',178,y-12,108,24,6)+wnBar(188,y-3,[72,54,64][i],'m')+wnTick(306,y,9)).join('')

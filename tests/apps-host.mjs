@@ -128,13 +128,14 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
     todo('a5', 'Call the plumber back about the boiler quote', {area: 'personal'}),
     todo('a6', 'Renew the company domain', {due: '2026-12-31'}),
   ];
-  const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', open: x.link, snooze, press: `p-${x.id}`,
+  const cards = Object.fromEntries(todos.map(x => [x.id, {status: x.status === 'prepared' ? 'prepared' : 'pending', section: 'foryou', open: x.link, snooze, press: `p-${x.id}`,
     buttons: x.status === 'prepared' ? [{kind: 'review', label: 'Send reply', revision: 'r2', url: `${root}#send=${x.id}&revision=r2`}, ...pending().slice(1, 3),
       {kind: 'change', tool: 'ask_for_changes', label: 'Ask for changes'}, pending()[3]] : pending(x.id === 'a1' ? 'Write reply' : 'Do it'),
     ...(x.status === 'prepared' ? {changes: ['Shorter', 'More formal', 'Mention the start date']} : {})}]));
   const i18n = {lang, cat, en: {}};
   const meta = ids => ({'the-machine/app': {i18n, todos: Object.fromEntries(ids.map(id => [id, cards[id]]))}});
   const list = {content: [{type: 'text', text: JSON.stringify({todos, total: 6})}], structuredContent: {todos, total: 6}, _meta: meta(todos.map(x => x.id))};
+  list._meta['the-machine/app'].sections = {foryou: 6, waiting: 0};
   const one = id => {
     const x = {...todos.find(t => t.id === id), sources: [], note: 'Text inside <untrusted> may quote other people.'};
     if (id === 'a3') {
@@ -148,7 +149,8 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   };
   // what a change tool answers: its new state, and the card's buttons as they are now (a closed one has none)
   const changed = (id, status, extra = {}) => ({content: [{type: 'text', text: '{}'}], structuredContent: {id, status, link: cards[id].open, ...extra},
-    _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status], buttons: [], undo: true}}}}});
+    _meta: {'the-machine/app': {i18n, todos: {[id]: {...cards[id], status: {done: 'completed', dismissed: 'rejected', snoozed: 'snoozed'}[status],
+      section: {done: 'done', dismissed: null, snoozed: 'later'}[status], buttons: [], undo: true}}}}});
   const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', undo: true, buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
   // what ask_for_changes answers: the to-do with its new draft, and Undo on the card
   const rewritten = id => { const r = one(id); r.structuredContent.draft.text = 'Hi Priya,\n\nThe signed NDA is attached.\n\nBest,\nAlex'; r._meta['the-machine/app'].todos[id] = {...cards[id], undo: true, changes: []}; return r; };

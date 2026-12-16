@@ -398,6 +398,24 @@ PERSONAL_MIN, PERSONAL_SHARE = 3, 0.8  # a project is surely Personal from this 
 class EventsStore:
     """Store methods for the events table and the sync checkpoints."""
 
+    def migrate_ticktick_events(self, account):
+        """Refile the self-built connector's evidence in place. To-do attachments all point to these same IDs."""
+        import task_sync
+        from connectors.ticktick import identifier, key_of
+
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            rows = db.execute("SELECT id,source_id,metadata FROM events WHERE account_id=? AND kind='ticktic.task'", (account,)).fetchall()
+            for row in rows:
+                meta = json.loads(row['metadata'] or '{}')
+                tid = meta.get('task_id')
+                if not identifier(tid) or row['source_id'] != task_sync.SOURCE + key_of(tid):
+                    continue  # evidence of an unknown shape stays available with its original kind
+                key = key_of(tid)
+                task_sync.migrate_ticktic(db, account, key, tid, row['id'])
+                self.update_event_details(db, row['id'], {'added_at': '', **meta, 'provider': 'ticktick', 'remote_id': tid, 'legacy_unverified': True},
+                                          refile_as='ticktick.task')
+
     def coalesce_android_history(self, account):
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -599,10 +617,13 @@ class EventsStore:
         return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
                     and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
 
-    def update_event_details(self, db, event_id, metadata):
+    def update_event_details(self, db, event_id, metadata, *, refile_as=None):
+        """Update bookkeeping on a reading, optionally filing the same reading as a reviewed kind."""
         seal = self.sealer.seal_json if self.protected else str
-        # not a version: details kept beside the reading, outside its content hash
-        db.execute('UPDATE events SET metadata=? WHERE id=?', (seal(encoded(metadata)), event_id))
+        # not a version: the same reading, with updated details or filed under its new connector
+        db.execute('UPDATE events SET metadata=?,kind=COALESCE(?,kind),'
+                   'analyzed_version=CASE WHEN ? IS NULL THEN analyzed_version ELSE version END WHERE id=?',
+                   (seal(encoded(metadata)), refile_as, refile_as, event_id))
 
     def _restore_body_spacing(self, db, row, body, digest):
         seal = self.sealer.seal if self.protected else str

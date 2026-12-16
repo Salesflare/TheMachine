@@ -1,8 +1,8 @@
-"""Task apps (Todoist, Microsoft To Do and Google Tasks): which task there is which to-do here.
+"""Task apps (Todoist, TickTick, Microsoft To Do and Google Tasks): which task there is which to-do here.
 
 One row of task_links ties a task in a task app to a to-do, for one connected account of that app:
 
-    service        the app ('todoist', 'ms_todo' or 'google_tasks')
+    service        the app ('todoist', 'ticktick', 'ms_todo' or 'google_tasks')
     account_id     the connected account it came in on
     external_id    the task's own id in that app; NEW + a uuid while The Machine's copy of a to-do is on its way there
                    (the outbox: the same uuid makes it once, also when an answer got lost, then the real id replaces it)
@@ -54,6 +54,7 @@ from timeutil import WORK_HOURS, hour_minute, local_tz, now
 import todo_areas
 
 SERVICES = service_registry.of(flag='both')  # the task apps: Work and Personal alike (machine/services.py, its one list)
+EXTENSION_SERVICES = tuple(service for service in SERVICES if service != 'ticktick')
 DISPLAY_NAMES = {s: service_registry.SERVICES[s]['name'] for s in SERVICES}
 IMPORTS = ('ms_todo', 'google_tasks')  # apps whose first sync brings in every open task (migrate_until), not only those that surface
 ORIGINS = ('owner', 'machine')
@@ -196,6 +197,17 @@ def of_task(db, service, account_id, external_id):
     row = db.execute('SELECT * FROM task_links WHERE service=? AND account_id=? AND external_id=?',
                      (service, str(account_id), str(external_id))).fetchone()
     return dict(row) if row else None
+
+
+def migrate_ticktic(db, account, key, remote, event_id):
+    """Adopt the link used by the old connector, or the to-do that already used the signal as evidence."""
+    db.execute("UPDATE OR IGNORE task_links SET service='ticktick',external_id=? WHERE service='ticktic' AND account_id=? "
+               "AND external_id IN (?,?)", (key, account, key, remote))
+    if not of_task(db, 'ticktick', account, key):
+        row = db.execute('SELECT s.id FROM suggestions s JOIN json_each(s.event_ids) e WHERE e.value=? '
+                         'ORDER BY s.created_at,s.id LIMIT 1', (event_id,)).fetchone()
+        if row:
+            link(db, 'ticktick', account, key, row['id'], 'owner')
 
 
 def of_card(db, suggestion_id):

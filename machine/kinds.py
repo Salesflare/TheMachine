@@ -105,6 +105,7 @@ KINDS = {
     'linear.triage': {**_NO, 'service': 'linear', 'name': 'Linear triage', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
     'linear.due': {**_NO, 'service': 'linear', 'name': 'Linear due date', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
     'todoist.task': {**_NO, 'service': 'todoist', 'name': 'Todoist task', 'view': 'card', 'family': CARD, 'mark': 'todoist', 'markdown': True},
+    'ticktick.task': {**_NO, 'service': 'ticktick', 'name': 'TickTick task', 'view': 'card', 'family': CARD, 'mark': 'ticktick', 'markdown': True},
     'ms_todo.task': {**_NO, 'service': 'ms_todo', 'name': 'Microsoft To Do task', 'view': 'card', 'family': CARD, 'mark': 'ms_todo'},
     'google_tasks.task': {**_NO, 'service': 'google_tasks', 'name': 'Google Tasks task', 'view': 'card', 'family': CARD, 'mark': 'google_tasks'},
     'shortcut.move': {**_NO, 'service': 'shortcut', 'name': 'Shortcut', 'view': 'card', 'family': CARD, 'mark': 'shortcut', 'markdown': True},

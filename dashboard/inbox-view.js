@@ -30,22 +30,23 @@ function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('
 function ibLoad(cursor){const key=ibKey(),q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(ibKey()===key&&r.channels){const changed=String(ib.channels)!==String(r.channels);ib.channels=r.channels;ib.counts=r.counts;if(changed)ibBar();else for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent=ib.counts?.[e.dataset.ibCount]??''}return r})}
 // fresh: the tab opened again, so its rows load anew
-function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('ibactions'))return lazyRun('ibactions',()=>inboxView(fresh));if(fresh){pagerDrop('inbox');if($('#ib-list'))$('#ib-list').dataset.key=''}const key=ibKey();
- if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
+function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('ibactions'))return lazyRun('ibactions',()=>inboxView(fresh));if(fresh&&!self.ibSearching?.()){pagerDrop('inbox');if($('#ib-list'))$('#ib-list').dataset.key=''}const key=ibKey();
+ if(!v.firstChild)ibMount(v);ibBar();
+ if(self.ibSearching?.())return self.ibSearchFilter();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show])))}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);
  lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());lazyPart('ibswipe').catch(errCaught)}
 // A filter changed: the list starts over from the newest
-function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
+function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;if(!self.ibSearching?.())pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 // A row opened (here, and on the right by inbox-split.js): one that can be answered in the reply window
 // (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
 // any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
 // answer), gone as it closes
 function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id,0,1));
- const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();ibHeader(d,id);openEvent(''+id,row.querySelector('.ib-what').textContent);
+ const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();ibHeader(d,id);openEvent(row.dataset.ibHit||''+id,row.querySelector('.ib-what').textContent);
  if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});
 // m-ib while the Inbox's list shows: the page's footer drops its line there (a page mark, shell-core.js pageMarks)

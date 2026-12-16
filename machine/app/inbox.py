@@ -393,16 +393,12 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
     there only when one more matches after them, so a page is never empty with more to load."""
     if show not in SHOWS:
         raise ValueError('Not an inbox filter')
-    if area not in ('', 'work', 'personal'):
-        raise ValueError('area is work or personal')
     current = current or timeutil.clock()
     stamp = current.isoformat()
     before = cursor_of(cursor)
-    picked = [a for a in accounts if not area or suggestion_scope([a['id']], accounts) == area]
-    kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
+    picked_ids, kinds = inbox_filters(accounts, channel, area)
     primary = own_addresses.mail_primaries(accounts)
     intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
-    picked_ids = [a['id'] for a in picked]
     may = None
     counts = {}
     waits_filter = show in ('me', 'them')
@@ -414,7 +410,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         rows = inbox_state.latest(db, show, picked_ids, kinds, before, stamp)
     elif waits_filter:
         may = _may(ids, values)
-        rows = _candidates(db, picked_ids, kinds, before, ids, raw) if kinds and picked else ()
+        rows = _candidates(db, picked_ids, kinds, before, ids, raw) if kinds and picked_ids else ()
     else:
         rows = heapq.merge(*[_walk(db, a, kinds, before) for a in picked_ids if kinds],
                            key=lambda r: (r['occurred_at'], r['id']), reverse=True)
@@ -457,6 +453,13 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
     position = (lambda r: r['until']) if show == 'snoozed' else sort_at
     return {'items': _rows(db, items, accounts, own, slack_ids, owner_names), 'next': f"{position(items[-1][0])}|{items[-1][0]['id']}" if more else None,
             **({} if before else {'channels': channels(accounts), 'counts': counts})}
+
+
+def inbox_filters(accounts, channel, area):
+    if area not in ('', 'work', 'personal'):
+        raise ValueError('area is work or personal')
+    return ([a['id'] for a in accounts if not area or suggestion_scope([a['id']], accounts) == area],
+            [k for k in KINDS if not channel or channel_of(k) == channel])
 
 
 def _counts(db, accounts, kinds, current, ids):
@@ -587,8 +590,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
         person = crm_people.get(row['id'])
-        who = (person and person['name']) or who_with(db, row, meta, mine, names)
-        place = conversation_title(db, row, meta, slack_ids, owner_names)
+        who, place = row_names(db, row, meta, mine, names, person, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
         what = unnamed(what, who)
@@ -611,6 +613,11 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                     **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),
                     **found})
     return out
+
+
+def row_names(db, row, meta, mine, names, person, slack_ids, owner_names):
+    return ((person and person['name']) or who_with(db, row, meta, mine, names),
+            conversation_title(db, row, meta, slack_ids, owner_names))
 
 
 def channels(accounts):
@@ -714,5 +721,11 @@ class InboxApp:
             names = [self.config.get('owner_name')]
             if event := args.get('event'):
                 return {'row': row_for_event(db, int(event), accounts, own, slack, names)}
+            if 'q' in args:
+                from machine.app.inbox_search import search  # noqa: PLC0415 - uses the Inbox's row builders
+                if not hasattr(self, '_inbox_search_names'):
+                    self._inbox_search_names = {}
+                return search(db, accounts, own, slack, names, args['q'], args.get('channel', ''), args.get('area', ''),
+                              self._inbox_search_names)
             return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'inbox',
                         args.get('channel', ''), args.get('area', ''), owner_names=names)

@@ -25,7 +25,7 @@ With **Read & edit** they can also add a to-do or an email draft, and update you
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
-Say "let's go through my to-dos" to take them one by one: the most urgent first, with its draft in full. You say what happens with each.
+Say "let's go through my to-dos" to take them one by one in **For you** order, with each draft in full. You say what happens with each.
 
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
@@ -41,7 +41,9 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
 
-In the chat's open list, to-dos The Machine has marked urgent come first. The short list shows every urgent to-do in the result. Press **All** to see the rest, then use your chat app's Show here option to return to the short list.
+The short list shows **For you** first. If there's room, it also shows to-dos from **Waiting on others**. Press that heading to show any remaining waiting to-dos in the result. The counts show how many there are, even when the AI asked for fewer.
+
+Press **All** to see the full result, then use your chat app's Show here option to return to the short list. Ask the AI for **Later**, **Done**, or more to-dos if the result didn't include them.
 
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 

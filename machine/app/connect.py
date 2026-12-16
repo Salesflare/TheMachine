@@ -57,7 +57,7 @@ class ConnectApp:
             for source in sources:
                 signin = source['service'] if source['service'] in ON_DASHBOARD else fleet.SIGNIN_OF.get(source['service'])
                 signin = 'microsoft_teams' if source['service'] == 'teams' else signin  # its own Microsoft consent
-                if signin in HOSTED_SIGNINS:
+                if signin in HOSTED_SIGNINS and (signin != 'ticktick' or self.config.get('ticktick_signin') is True):
                     source['hosted_signin'] = signin
             sources = hosted_docs_sources(self.config, sources)
         if not hosted:
@@ -70,6 +70,8 @@ class ConnectApp:
                     source['signin'] = fleet.SIGNIN_OF[source['service']]
                     if available is not None and source['signin'] not in available:
                         source['signin_off'] = True
+                    if source['signin'] == 'ticktick' and (available is None or 'ticktick' not in available):
+                        source.pop('signin')  # opt in only when the control plane advertises it
             # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
             # own sign-in for this owner (for everyone, or only the owners it lists)
             sources = [x for x in sources if x['service'] not in ('google_meet', 'google_tasks')
@@ -176,6 +178,10 @@ class ConnectApp:
                 raise OwnerError('This service cannot save its settings')
             # one already connected is signed in again (onboarding.connect_delivered), as Reconnect does
             try:
+                if source == 'ticktick':
+                    if source not in (self.fleet.signins() or ()):
+                        return {'state': 'unavailable'}
+                    return {'url': self.fleet.connect_start(source, another=args.get('another') is True), 'state': 'started'}
                 return {'url': self.fleet.connect_start(source), 'state': 'started'}
             except fleet.SigninUnavailable:
                 return {'state': 'unavailable'}  # no tab: the dashboard opens the other way

@@ -139,7 +139,7 @@ class TaskSyncApp:
             meta = json.loads(row['metadata'] or '{}')
             account_id = row['account_id']
             # Microsoft To Do's and Google Tasks' import (migrate_until): every open task, not only those that surface
-            if not ' '.join(str(row['title'] or '').split()) or not meta.get('from_me') or meta.get('machine') or meta.get('done') or (
+            if not ' '.join(str(row['title'] or '').split()) or not meta.get('from_me') or meta.get('machine') or meta.get('done') or meta.get('legacy_unverified') or (
                     account_id not in migrating and not task_sync.surfaces(meta, today)):
                 continue
             try:
