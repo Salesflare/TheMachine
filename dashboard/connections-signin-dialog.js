@@ -2,7 +2,8 @@
 let signinPages=[];
 const SIGNIN_FIELDS=['#signin-user-row','#signin-pass-row','#signin-code-row','#signin-save-row','#signin-go','#signin-saved'];
 // One state of the dialog at a time: waiting (neutral, spinner), the fields, the browser itself, or a real error (red).
-function signinMode(mode,view){for(const id of SIGNIN_FIELDS)if(mode!=='form')$(id).hidden=true;$('#signin-fine').hidden=mode!=='form';
+function signinRecovery(on){$('#signin-browser').textContent=on&&signinSite===SIGNIN_SITES.linkedin?t('Sign in to LinkedIn in your Machine’s browser instead'):t('Open the browser')}
+function signinMode(mode,view){signinRecovery(mode==='browser'||mode==='error');for(const id of SIGNIN_FIELDS)if(mode!=='form')$(id).hidden=true;$('#signin-fine').hidden=mode!=='form';
 $('#signin-view').hidden=!(mode==='browser'&&view);if($('#signin-view').hidden)$('#signin-frame')?.removeAttribute('src');
 $('#signin-retry').hidden=!['browser','error'].includes(mode);$('#signin-continue').hidden=!(mode==='browser'&&(signinTask||signinAfter));
 $('#signin-browser').className=mode==='browser'&&!view?'primary':'ghost';if(mode!=='error')$('#signin-error').textContent='';if(mode==='form'||mode==='error')signinStatus('');$('#signin-home').hidden=true}
@@ -29,11 +30,11 @@ $('#signin-others').onclick=async e=>{const btn=e.target.closest('[data-signin-o
 for(const x of document.querySelectorAll('#signin-others button,#signin-go'))x.disabled=true;$('#signin-error').textContent='';signinStatus(`Clicking “${label}” on the page…`,true);
 try{const r=await signinPost('browser_login_choose',{page:f.dataset.page,host:f.dataset.host,option:label});if(run!==signinRun)return;
 if(r.page)signinShow(r.page,'');else signinBrowser({site:f.dataset.host},run)}
-catch(err){errCaught(err);signinStatus('');$('#signin-error').textContent=err.message}finally{for(const x of document.querySelectorAll('#signin-others button,#signin-go'))x.disabled=false}};
+catch(err){errCaught(err);signinStatus('');signinRecovery(true);$('#signin-error').textContent=err.message}finally{for(const x of document.querySelectorAll('#signin-others button,#signin-go'))x.disabled=false}};
 function signinFail(message){signinMode('error');$('#signin-error').textContent=message}
 function signinShow(page,message){const d=$('#signin-dialog');$('#signin-pass').value='';$('#signin-code').value='';
 if(!page){signinFail(message||'No sign-in page is open right now. Open the browser to see what it shows.');return}
-signinMode('form');$('#signin-error').textContent=message||'';
+signinMode('form');if(message||page.error||page.code_kind==='key')signinRecovery(true);$('#signin-error').textContent=message||'';
 $('#signin-title').textContent=signinSite?`Sign in to ${signinSite.name} on your Machine`:'Sign in to '+page.site;$('#signin-form').dataset.page=page.id;$('#signin-form').dataset.host=page.host;
 $('#signin-user-row').hidden=!page.username;$('#signin-pass-row').hidden=!page.password;$('#signin-code-row').hidden=!page.code;if(page.code)signinCode(page,message);$('#signin-save-row').hidden=!(page.username||page.password)||state.security?.settings?.save_logins==='off';$('#signin-go').hidden=false;
 $('#signin-saved').hidden=true;lazyRun('logins',()=>signinAccounts(page));
@@ -59,7 +60,7 @@ for(let first=true;run===signinRun&&$('#signin-dialog').open&&signinApproving===
  if(r.state==='form'){signinApproving=null;signinShow(r.page,'');return}
  if(r.state==='captcha'){signinApproving=null;signinBrowser({site:siteName(page),kind:'captcha'},run);return}
  if(now&&first)signinStatus(`Not approved yet. Approve the sign-in in your ${siteName(page)} app first; I keep checking.`,true);
- else if(Date.now()-since>SIGNIN_STALL&&$('#signin-retry').hidden){signinStatus(t('{} hasn’t moved on. If it stopped the sign-in, press Try again.',siteName(page)),false);signinFresh=true;$('#signin-retry').hidden=false;$('#signin-retry').className='primary';$('#signin-continue').className='ghost'}}}
+ else if(Date.now()-since>SIGNIN_STALL&&$('#signin-retry').hidden){signinStatus(t('{} hasn’t moved on. If it stopped the sign-in, press Try again.',siteName(page)),false);signinRecovery(true);signinFresh=true;$('#signin-retry').hidden=false;$('#signin-retry').className='primary';$('#signin-continue').className='ghost'}}}
 const signinWithin=(promise,ms)=>Promise.race([promise,new Promise((_,no)=>setTimeout(()=>no(Error('The browser took too long to answer.')),ms))]);
 const SIGNIN_SAYS={eid:n=>t('{} signs in with itsme or eID.',n),passkey:n=>t('{} wants a passkey.',n),captcha:n=>t('{} wants a quick check that you’re not a robot.',n),account:n=>t('{} wants you to pick the right account.',n),code:n=>t('{} wants a one-time code.',n)};
 async function signinOpen(account,wait,task,page,site,after){const run=++signinRun;signinFresh=false;signinDirect=false;signinWas='';signinAway(false);signinArgs=[account,wait,task,page,site,after];signinAfter=after||null;signinTask=task||null;signinTab=page||null;signinSite=SIGNIN_SITES[site]||null;signinApproving=null;$('#signin-continue').className='ghost';$('#signin-retry').className='ghost';$('#signin-browser').hidden=false;const d=$('#signin-dialog');$('#signin-user').value='';$('#signin-save').checked=false;$('#signin-pick').hidden=true;
@@ -80,7 +81,7 @@ if(run!==signinRun||!d.open)return;
 if(away){signinExit(away);await new Promise(r=>setTimeout(r,2500));if(run!==signinRun||!d.open)return;continue}
 if(!$('#signin-direct').hidden||signinDirect===1){signinDirect=!!signinDirect;if(signinWas)$('#signin-title').textContent=signinWas;signinWas='';until=Math.max(until,Date.now()+15000);signinAway(false);$('#signin-browser').hidden=false;signinStatus(t('Looking for the sign-in page…'),true)}if(signinPages.length||walls.length||Date.now()>=until)break;await new Promise(r=>setTimeout(r,2500));if(run!==signinRun||!d.open)return}
 setHTML($('#signin-page'),html`${signinPages.map((p,i)=>html`<option value="${i}">${p.site}${p.title?' · '+p.title:''}</option>`)}`);$('#signin-pick').hidden=signinPages.length<2;
-if(signinPages.length){signinShow(signinPages[0]);if(signinSite)$('#signin-title').textContent=`Sign in to ${signinSite.name} on your Machine`;return}
+if(signinPages.length){signinShow(signinPages[0]);return}
 // no form, but a robot check or block page in front of the site: finish it in the browser
 if(walls.length){signinBrowser({site:siteName(walls[0]),kind:'captcha'},run);return}
 if(signinAfter){signinBrowser({site:signinSite?.name},run);return}
@@ -112,13 +113,13 @@ if(r.result==='done'){signinDone(r.resumed);return}if(r.result==='approve'){sign
 if(r.result==='captcha'){signinBrowser({site:siteName(r.page),kind:'captcha'},signinRun);return}
 if(r.result==='blocked'){signinShow(r.page,t('{} went back to the start, so it stopped this sign-in. Wait a minute, then try again.',r.page.brand||siteName(r.page)));signinHome();return}
 if(r.result==='next')signinShow(r.page,'');else signinShow(r.page||null,r.page?.error?`${r.page.brand||r.page.site} says: “${r.page.error}”`:'The site didn’t accept that. Check and try again, or open the browser.')}
-catch(err){errCaught(err);$('#signin-error').textContent=err.message}finally{go.disabled=false;for(const b of saved)b.disabled=false;$('#signin-pass').value='';$('#signin-code').value=''}}
+catch(err){errCaught(err);signinRecovery(true);$('#signin-error').textContent=err.message}finally{go.disabled=false;for(const b of saved)b.disabled=false;$('#signin-pass').value='';$('#signin-code').value=''}}
 $('#signin-form').onsubmit=e=>{e.preventDefault();const args={save:$('#signin-save').checked,account:$('#signin-account')?.value||$('#signin-account-name')?.value.trim()||undefined};
 if(!$('#signin-user-row').hidden&&$('#signin-user').value)args.username=$('#signin-user').value;if(!$('#signin-pass-row').hidden&&$('#signin-pass').value)args.password=$('#signin-pass').value;if(!$('#signin-code-row').hidden&&$('#signin-code').value.trim())args.code=$('#signin-code').value.trim();
 if(!args.username&&!args.password&&!args.code){$('#signin-error').textContent='Fill in what the site asks for.';return}
 // a two-step sign-in: the username typed at the earlier step on this host is saved with the password (never typed again)
 const f=e.target,u=$('#signin-user').value;if(args.username)f.dataset.userHost=f.dataset.host;else if(args.save&&u&&f.dataset.userHost===f.dataset.host)args.save_username=u;signinSend(args)};
-$('#signin-browser').onclick=async()=>{const link=state.browser_link;if(browserPane())$('#signin-dialog').close();else if(link)window.open(link,'_blank','noopener');try{const r=await signinPost('browser_focus',signinTask?{suggestion_id:signinTask}:{page:signinTab});if(!link||!r.shown)toast(r.shown?'The browser is in front now.':r.unknown?'I don’t know which tab this task uses; find it in the browser.':'I couldn’t reach the browser on this computer.',!r.shown)}catch(err){errCaught(err);if(!link)toast(err.message,true)}};
+$('#signin-browser').onclick=async()=>{const link=state.browser_link,linkedin=signinSite===SIGNIN_SITES.linkedin;if(browserPane())$('#signin-dialog').close();else if(link)window.open(link,'_blank','noopener');try{const r=linkedin?await signinPost('connect_site_signin',{site:'linkedin'}):await signinPost('browser_focus',signinTask?{suggestion_id:signinTask}:{page:signinTab});r.shown||=r.opened;if(!link||!r.shown)toast(showNote(r),!r.shown)}catch(err){errCaught(err);if(!link||linkedin)toast(err.message,true)}};
 // Full size: the sign-in's browser over the whole window, for a small screen in the view; the same button goes back.
 const signinFull=on=>{$('#signin-dialog').classList.toggle('signin-full',on);$('#signin-full').setAttribute('aria-pressed',String(on));$('#signin-full').textContent=on?'Exit full size':'Full size'};
 $('#signin-full').onclick=()=>signinFull(!$('#signin-dialog').classList.contains('signin-full'));

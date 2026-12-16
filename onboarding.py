@@ -2173,7 +2173,8 @@ def check_new(config, account, ui, service):
     """The new connection read once (check), waiting for a browser sign-in where it can. A refusal raises SetupError;
     else None or a BUSY code (saved, the first sync reads it)."""
     error = check(config, account)
-    if error and error.endswith('_signed_out') and getattr(ui, 'wait_signin', 0):
+    waited = error and error.endswith('_signed_out') and getattr(ui, 'wait_signin', 0)
+    if waited:
         if hasattr(ui, 'signing_in'):
             ui.signing_in = setup_of(service).get('browser') or service  # the dashboard offers that sign-in right there
         try:
@@ -2184,9 +2185,11 @@ def check_new(config, account, ui, service):
     if error and error.endswith('_signed_out'):
         # in plain words: the raw code and the browser jargon stay out of what the owner reads
         raise SetupError(f'You are not signed in to {label(service)} on your Machine yet',
-                         f'sign in to {label(service)} in your Machine\'s browser, then connect again')
+                         f'sign in to {label(service)} in your Machine\'s browser, then connect again',
+                         code='signin_timeout' if waited else error)
     if error and not error.startswith(BUSY):
-        logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
+        if not getattr(ui, 'wait_signin', 0):
+            logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
         raise setup_problem(service, error, account)
     return error
 

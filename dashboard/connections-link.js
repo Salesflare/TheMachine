@@ -10,16 +10,14 @@ function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
- const known=state.manage_url&&Object.keys(SIGNIN_COPY).includes(n);
- if(!m[2]){let all;connectPicking=true;try{if(known)showTab('health','add');all=(await connectPost('connect_sources').catch(()=>0))?.sources||[]}finally{connectPicking=false}
-  const x=all.find(v=>v.hosted_signin===n)||all.find(v=>v.name===n);
-  if(x){connectRun=connectSignin=connectForm=connectGbrain=null;await connectOpenNow(x.name);if(!connectSignin&&x.form){$(`#connect-add [data-connect="${x.name}"]`)?.click();
+ if(!Object.hasOwn(SIGNIN_COPY,n)){
+  if(m[2]||!(await connectPost('connect_sources').catch(()=>null))?.sources?.some(v=>v.name===n))return}
+ await connectPick();
+ if(!m[2]){const all=connectList?.sources||[],x=all.find(v=>v.hosted_signin===n)||all.find(v=>v.name===n);
+  if(x&&connectShowSource(x.name)){if(!connectSignin&&x.form){$(`#connect-add [data-connect="${x.name}"]`)?.click();
    // its first field has the focus, as from + Add; on a phone its title, so the keyboard doesn't open by itself
    if(matchMedia('(pointer:coarse)').matches)viewTop($('#connect-add'))}return}}
- if(!known)return;
- connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);
- // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source
- const src=/^(\w+_docs)_/.exec(n)?.[1],docs=src&&connectList?.sources.find(v=>v.hosted_signin===src);
- const x=n==='codex'?connectList?.codex&&codexSource():docs?{...docs,hosted_signin:n}:connectList?.sources.find(v=>v.hosted_signin===n);if(!x||!connectList.manage_url)return;const command=m[2]&&m[2]!=='stopped'?m[2]:'';
+ const x=hostedSource(n);if(!x||!connectList.manage_url){toast(t('That sign-in didn’t finish.'),true);return}
+ const command=m[2]&&m[2]!=='stopped'?m[2]:'';
  connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
  if(m[2]&&sessionStorage.askFor)lazyRun('asklink',()=>askBack())}  // an AI's link led here: it says when to go back to the chat

@@ -37,6 +37,17 @@ class MovedOn(Exception):
     """A borrow's blocked run moved on (its retry went elsewhere) before the decision took it."""
 
 
+def signin_submission(action, host, operation, *args, **kwargs):
+    try:
+        response = operation(*args, **kwargs)
+    except OwnerError:
+        browser_login.log_step(action, host, 'refused')
+        raise
+    result = response['result']
+    browser_login.log_step(action, host, 'refused' if result == 'still_here' else result, response.get('page'))
+    return response
+
+
 class BrowserApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'browser_focus': 'browser_focus_action', 'browser_show': 'browser_show_action',
@@ -144,7 +155,21 @@ class BrowserApp:
             return {'resumed': self.watch_sign_ins(now=True)}
         if name == 'browser_login_pages' and isinstance(args.get('watch'), str):
             # the dialog after a sign-in it sent waits on the owner elsewhere (approving it in the site's app)
-            seen = browser_login.watch(self.config, args['watch'])
+            page, host = args['watch'], args.get('host')
+            states = self.__dict__.setdefault('signin_watch_states', {})
+            try:
+                seen = browser_login.watch(self.config, page)
+            except OwnerError:
+                browser_login.log_step('browser_login_watch', host, 'refused')
+                raise
+            step = seen['state']
+            if step == 'waiting':
+                states.pop(page, None)
+            elif states.get(page) != step:
+                states[page] = step
+                if len(states) > 32:
+                    states.pop(next(iter(states)))
+                browser_login.log_step('browser_login_watch', host, 'next' if step == 'form' else step, seen.get('page'))
             if seen['state'] == 'captcha' and isinstance(args.get('host'), str):
                 self.exit_challenges([(args['host'], 'captcha')])
             if seen['state'] == 'done' and isinstance(args.get('host'), str):
@@ -191,7 +216,7 @@ class BrowserApp:
             return {'forgotten': logins.forget(args.get('id') if isinstance(args.get('id'), str) else args.get('site'))}
         host = args.get('host') if isinstance(args.get('host'), str) else ''
         if name == 'browser_login_choose':  # the page's own "use another method" or "resend": a click, nothing typed
-            return browser_login.choose(self.config, args.get('page'), host, args.get('option'))
+            return signin_submission(name, host, browser_login.choose, self.config, args.get('page'), host, args.get('option'))
         username, password = (v if isinstance(v, str) else None for v in (args.get('username'), args.get('password')))
         task = args.get('suggestion_id') if isinstance(args.get('suggestion_id'), str) else None
         origins, used = None, args.get('use_saved')
@@ -200,11 +225,15 @@ class BrowserApp:
             # ever goes into a page on one of its own exact origins (fill checks).
             saved = logins.get(used if isinstance(used, str) else host)
             if not saved:
+                browser_login.log_step(name, host, 'refused')
                 raise OwnerError('Nothing is saved for ' + browser_login.site(host))
             username, password, origins = username or saved.get('username'), saved.get('password'), list(saved.get('origins') or [])
         code = args.get('code') if isinstance(args.get('code'), str) else None
         seen = {}
-        done = browser_login.fill(self.config, args.get('page'), host, username, password, code, origins=origins, seen=seen)
+        done = signin_submission(name, host, browser_login.fill, self.config, args.get('page'), host,
+                                 username, password, code, origins=origins, seen=seen)
+        if done['result'] == 'approve':
+            self.__dict__.get('signin_watch_states', {}).pop(args.get('page'), None)
         if isinstance(used, str) and task:
             logins.remember(task, used)  # asked once: this to-do uses that account from now on
         may_save = True
@@ -332,12 +361,14 @@ class BrowserApp:
         page = self.signin_page(suggestion_id)
         view = browser_link(self.config)
         if not page:
+            browser_login.log_step('browser_login_open', None, 'elsewhere')
             return {'state': 'unknown', 'site': None, 'kind': None, 'view': view}
         reason = self.signin_reason(suggestion_id)
         opened = self.__dict__.setdefault('signin_opened', {})
         try:
             tabs = self.signin_tabs()
         except (browser_login.browser_cdp.CdpError, OSError, TypeError, AttributeError):
+            browser_login.log_step('browser_login_open', urllib.parse.urlsplit(page).hostname, 'refused')
             raise OwnerError('I couldn’t reach the browser on this computer') from None
         mine = [t for t in tabs if t['id'] == opened.get(suggestion_id)] + [t for t in tabs if same_site(t['url'], page)]
         if mine:  # followed from here on, also through an identity provider on another host
@@ -353,13 +384,17 @@ class BrowserApp:
                 if blocked:
                     self.__dict__.setdefault('signin_created', {})[suggestion_id] = {'job': blocked[0], 'tab': opened[suggestion_id], 'tried': False}
             except (browser_login.browser_cdp.CdpError, OSError):
+                browser_login.log_step('browser_login_open', urllib.parse.urlsplit(page).hostname, 'refused')
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             state = 'opened'
+        base = browser_login.endpoints(self.config)[0]
         try:
-            browser_viewer.focus(url, browser_login.endpoints(self.config)[0])
+            focused = browser_viewer.focus(url, base)
         except (ValueError, OSError):
-            pass
-        return {'state': state, 'site': signin_name(reason, page), 'kind': signin_kind(reason, [url]), 'view': view}
+            focused = None
+        kind = signin_kind(reason, [url])
+        browser_login.log_open(base, opened[suggestion_id], url, focused, kind)
+        return {'state': state, 'site': signin_name(reason, page), 'kind': kind, 'view': view}
 
     def browser_show(self, suggestion_id):
         """View in browser: the page a task's own run worked on, in front in the Machine's browser (its own tab, still as

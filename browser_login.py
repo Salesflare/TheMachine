@@ -31,6 +31,7 @@ import browser_cdp  # noqa: E402
 import message_seal  # noqa: E402
 import portable  # noqa: E402
 import timeutil
+from machine.config import LOG
 from machine.owner_error import OwnerError
 
 LOOPBACK = ('127.0.0.1', 'localhost', '::1')
@@ -41,6 +42,8 @@ DEFAULT_ACCOUNT = 'Default'
 OPENSSL = 'openssl'
 FALLBACK_MAGIC = b'TMLOGIN2\0'  # older fallback files start directly with OpenSSL's Salted__ header
 SETTLE = 10  # seconds a submitted page has to move on before the dialog says it is still there
+SIGNIN_SITES = {'LinkedIn': ('linkedin.com',), 'X': ('x.com',), 'ChatGPT': ('chatgpt.com', 'openai.com'),
+                'Claude': ('claude.ai',), 'Facebook': ('facebook.com',)}
 
 # Finds the sign-in fields on the page: {u, p, c, next} (username, password, one-time code, a Next/Sign in button).
 # Read-only, and never returns what is in a field.
@@ -137,7 +140,7 @@ DETECT = '() => {' + _FIELDS + _WORDS + '''
     Object.assign(found, {ask: asks(f.c, f), error: flagged(f.c), others: others(f).map(o => o.label), step: location.pathname.slice(0, 200),
       field: [f.c.name, f.c.id, f.c.autocomplete, f.c.getAttribute('aria-label')].join(' ').slice(0, 200),
       name: meta ? clean(meta.content).slice(0, 40) : ''});
-  }
+  } else if (f.p) found.refused = f.p.getAttribute('aria-invalid') === 'true' || !!flagged(f.p);
   return found;
 }'''
 
@@ -334,6 +337,31 @@ def describe(form):
     return form
 
 
+def signin_site(host):
+    host = site(host)
+    return next((name for name, domains in SIGNIN_SITES.items() if any(host == d or host.endswith('.' + d) for d in domains)), 'other')
+
+
+def log_step(action, host, result, page=None):
+    page = page or {}
+    kind = page.get('code_kind') if page.get('code') else '-'
+    LOG.info('%s site=%s result=%s username=%d password=%d code=%d code_kind=%s', action, signin_site(host), result,
+             bool(page.get('username')), bool(page.get('password')), bool(page.get('code')),
+             kind if kind in ('-', 'app', 'sms', 'email', 'key') else 'unknown')
+
+
+def log_open(base, tab, address, focused, kind=None):
+    host = urllib.parse.urlsplit(address).hostname
+    form = None
+    if isinstance(focused, str) and isinstance(tab, str) and origin(focused) == origin(address):
+        try:
+            form = describe(browser_cdp.evaluate(base, tab, DETECT, timeout_ms=1500))
+        except (browser_cdp.CdpError, OSError):
+            pass
+    result = 'next' if form else 'captcha' if kind == 'captcha' else 'elsewhere'
+    log_step('browser_login_open', host, result, form)
+
+
 def pages(config, store=None, account=None):
     """The open tabs that show a sign-in form: [{id, host, origin, title, username, password, code, saved, accounts}].
     `accounts`: the saved sign-ins bound to that page's exact origin, [{id, account, username}], never a password;
@@ -453,7 +481,7 @@ def fill(config, page, host, username=None, password=None, code=None, settle=SET
             shown = describe(browser_cdp.evaluate(base, target, DETECT, timeout_ms=3000))
         except browser_cdp.CdpError:
             raise OwnerError('The browser did not answer after submitting; could not confirm the sign-in') from None
-        if state == 'same':
+        if state == 'same' or (shown and 'p' in wanted and shown.pop('refused', False)):
             return {'result': 'still_here', 'page': shown and {**shown, 'id': page, 'site': site(shown['host'])}}
         if shown:
             # a code sent, and the site asks for the username and password again: it stopped this sign-in

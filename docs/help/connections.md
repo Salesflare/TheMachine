@@ -32,11 +32,15 @@ A source you already connected says so in the list, with its account. Pick it to
 
 Fill in what it needs (a key, an address), pick **Work** with its company or **Personal** (mail and calendars ask only when their address doesn't say), and press **Connect**. A site like LinkedIn or X opens its sign-in in your Machine's browser and goes on by itself once you're in. GitHub, WhatsApp and Codex show a code to enter, and Telegram chats and Signal chats a QR code to scan.
 
+If LinkedIn's sign-in gets stuck, choose **Sign in to LinkedIn in your Machine’s browser instead** to continue where you left off.
+
 **Cancel** stops adding it. Left before it finished? Open **Connections** again, on any device, and it picks up at the same step. Once connected, your Machine starts reading it right away and shows how its first sync goes.
 
 On a hosted Machine, sources with a sign-in of their own sign in right here: Google, Microsoft (Outlook, OneDrive and Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce and Trello.
 
 Pick **Work** or **Personal** and press its sign-in button, like **Sign in with Google**. You come back to this form, which shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
+
+If LinkedIn or X is still waiting for you to sign in, the other connection still shows its own code or result. Press **Back** from that form to pick up the waiting sign-in. If you try to add a different source that also runs its setup on your Machine, it asks you to finish or stop the waiting one.
 
 On your own computer, the same sources sign in once your Machine is paired with your account: press **Pair this Machine** the first time. Some also have another way, like your own app or a key.
 
