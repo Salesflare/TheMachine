@@ -4,8 +4,8 @@ area: connections
 summary: ChatGPT로 로그인해 ChatGPT 요금제로 내 Machine을 실행하고, ChatGPT 스킬을 가져오세요.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## 용도
 
@@ -15,9 +15,9 @@ ChatGPT로 로그인하면 내 Machine이 내 ChatGPT 요금제로 내용을 읽
 
 호스팅된 Machine에서는 설정 페이지에서 **ChatGPT로 로그인**을 눌러요. 나중에 로그아웃했다면 **ChatGPT 다시 연결**을 눌러요.
 
-**1단계.** **ChatGPT 보안 설정 열기**를 눌러요. 페이지 맨 아래에서 "Codex, Excel, PowerPoint 및 Word의 기기 코드 로그인을 사용하도록 설정"을 켜요. 이미 켜져 있다면 2단계로 넘어가요. 이 설정이 보이지 않나요? 업무용 요금제를 사용 중이에요. 아래 내용을 참고하세요.
+**1단계.** [ChatGPT 보안 설정](https://chatgpt.com/settings/security)을 열어요. 페이지 맨 아래에서 "Codex, Excel, PowerPoint 및 Word의 기기 코드 로그인을 사용하도록 설정"을 켜요. 이미 켜져 있다면 2단계로 넘어가요. 이 설정이 보이지 않나요? 업무용 요금제를 사용 중이에요. 아래 내용을 참고하세요.
 
-**2단계.** **코드 복사**를 누른 다음 **OpenAI 열기**를 눌러요. 열린 페이지에 코드를 붙여 넣거나 입력해요.
+**2단계.** **코드 복사하고 OpenAI 열기**를 누른 다음 열린 페이지에 코드를 붙여 넣어요. ChatGPT를 쓰고 싶지 않나요? **다른 방법 사용**을 눌러요.
 
 1분쯤 지났는데도 계속 기다리고 있나요? [ChatGPT 보안 설정](https://chatgpt.com/settings/security)에서 스위치를 다시 확인해요. 코드가 만료되면 **새 코드**를 눌러요.
 

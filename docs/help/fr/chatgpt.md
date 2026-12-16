@@ -4,8 +4,8 @@ area: connections
 summary: Connectez-vous avec ChatGPT pour utiliser votre Machine avec votre forfait ChatGPT et importer vos compétences ChatGPT.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## À quoi ça sert
 
@@ -15,9 +15,9 @@ Connectez-vous avec ChatGPT : votre Machine l’utilisera pour lire et rédiger,
 
 Sur une Machine hébergée, appuyez sur **Se connecter avec ChatGPT** sur la page de configuration. Vous vous êtes déconnecté depuis ? Appuyez sur **Reconnecter ChatGPT**.
 
-**Étape 1.** Appuyez sur **Ouvrir les paramètres de sécurité de ChatGPT**. Tout en bas, activez « Autoriser la connexion par code d’appareil pour Codex, Excel, PowerPoint et Word ». Si l’option est déjà activée, passez à l’étape 2. Vous ne la voyez pas ? Vous utilisez un forfait professionnel : consultez la section ci-dessous.
+**Étape 1.** Ouvrez les [paramètres de sécurité de ChatGPT](https://chatgpt.com/settings/security). Tout en bas, activez « Autoriser la connexion par code d’appareil pour Codex, Excel, PowerPoint et Word ». Si l’option est déjà activée, passez à l’étape 2. Vous ne la voyez pas ? Vous utilisez un forfait professionnel : consultez la section ci-dessous.
 
-**Étape 2.** Appuyez sur **Copier le code**, puis sur **Ouvrir OpenAI**. Collez ou saisissez le code sur la page qui s’ouvre.
+**Étape 2.** Appuyez sur **Copier le code et ouvrir OpenAI**, puis collez-y le code. Vous préférez ne pas utiliser ChatGPT ? Appuyez sur **Utiliser autre chose**.
 
 Vous attendez depuis environ une minute ? Vérifiez à nouveau l’option dans les [paramètres de sécurité de ChatGPT](https://chatgpt.com/settings/security). Si le code expire, appuyez sur **Nouveau code**.
 
