@@ -52,6 +52,16 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+(kind==='phone'?'/?phone':'/'));await page.locator('#task-aaaaaaaaaaaaaaaa').waitFor();await page.locator('#finished-head').waitFor();
+  // Each group's arrow turns as it folds and opens, For you's too: its head stays the same node and its arrow animates
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const turned=await page.evaluate(async()=>{const out=[],frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   for(const id of ['foryou',...[...document.querySelectorAll('#suggestions>details')].map(d=>d.id)])for(let i=0;i<2;i++){
+    const find=()=>id==='foryou'?document.querySelector('#section-foryou'):document.getElementById(id).querySelector(':scope>summary'),head=find();head.click();await frame();
+    out.push({id,same:find()===head,turns:document.getAnimations().some(a=>a.transitionProperty==='transform'&&a.effect.target===head&&a.effect.pseudoElement==='::before')});
+    await new Promise(r=>setTimeout(r,250))}
+   return out});
+  assert.ok(turned.length>=8,JSON.stringify(turned));assert.deepEqual(turned.filter(x=>!x.same||!x.turns),[],kind);
+  await page.emulateMedia({reducedMotion:'reduce'});
   for(const open of [false,true]){
    await page.evaluate(want=>{for(const d of document.querySelectorAll('#suggestions>details'))if(d.open!==want)d.querySelector(':scope>summary').click();
     const f=document.querySelector('#section-foryou');if((f.getAttribute('aria-expanded')==='true')!==want)f.click()},open);
