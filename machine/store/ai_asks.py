@@ -1,5 +1,5 @@
 """Ask links: one thing a connected AI asked for that only the owner can do, like connecting WhatsApp, behind a link it
-gives them in the chat (docs/ai-connections.md, Ask links). Off until the ai_setup flag is true. connect_source makes
+gives them in the chat (docs/ai-connections.md, Ask links). On unless ai_setup is false. connect_source makes
 them (machine/app/ai_connect.py).
 
 An ask is a random id in the link (only its hash is kept), which AI asked, what kind it is and exactly what, for

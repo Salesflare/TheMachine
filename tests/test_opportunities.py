@@ -5,6 +5,7 @@ Machine keeps only clear, Graph-tied work; value first, at most CAP a week. Made
 import datetime as dt
 import json
 import re
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -142,6 +143,16 @@ class Opportunities(unittest.TestCase):
         self.assertIsNone(self.app.opportunity_step())
         self.assertFalse(opportunities.on({}))
         self.assertTrue(opportunities.on({'opportunities': True}))
+
+    def test_failed_goal_ranking_leaves_connect_the_dots_working(self):
+        a, b = self.boxes()
+        proposal = self.proposal(a, b)
+        self.verdict = lambda events, sample: proposal if {a, b} <= events else None
+        with mock.patch('goals.confirmed', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+            made, cards = self.run_once()
+        self.assertEqual(made, 1)
+        self.assertEqual(cards[0]['title'], proposal['title'])
+        self.assertIn('goals opportunity error=OperationalError', log.output[0])
 
     def test_two_threads_about_one_thing_make_a_to_do_without_made_up_dates(self):
         a, b = self.boxes()

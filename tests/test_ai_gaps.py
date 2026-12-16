@@ -2,6 +2,7 @@
 read isn't reading well, behind the ai_setup flag. Fake fixture data only."""
 import datetime as dt
 import json
+import sqlite3
 from pathlib import Path
 import sys
 import unittest
@@ -23,7 +24,7 @@ EXTRA = [{'id': 's', 'boundary': 'work:acme.example', 'service': 'slack', 'trans
 class Gaps(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_setup'] = True
+        self.app.config.pop('ai_setup')
         self.app.config['accounts'] += [dict(x) for x in EXTRA]
         self.now = timeutil.clock()
         for x in self.app.config['accounts']:
@@ -51,10 +52,11 @@ class Gaps(Base):
         return {g['id']: g for g in self.ask(*args, **more).get('gaps', [])}
 
     def test_nothing_said_and_one_query_while_all_is_well(self):
-        with patch.object(self.store, 'connector_views', side_effect=AssertionError('looked into a source that reads well')):
+        with patch.object(self.store, 'connector_views') as looked:
             for name in ('search_messages', 'get_brief'):
                 self.assertNotIn('gaps', self.ask(name))
             self.assertNotIn('gaps', self.app.ai_tool_list_events(self.connection(), {})[0])
+        looked.assert_not_called()
 
     def connection(self):
         with self.db() as db:
@@ -143,12 +145,23 @@ class Gaps(Base):
         self.read('cal', 3000, 'calendar_unauthorized')
         on = self.ask()
         self.assertIn('gaps', on)
-        self.app.config.pop('ai_setup')
-        with patch.object(ai_gaps, 'maybe', side_effect=AssertionError('looked')):
+        self.app.config['ai_setup'] = False
+        with patch.object(ai_gaps, 'maybe') as looked:
             off = self.ask()
             for name in ('list_events', 'get_brief'):
                 self.assertNotIn('gaps', getattr(self.app, 'ai_tool_' + name)(self.connection(), {})[0])
+        looked.assert_not_called()
         self.assertEqual(json.dumps(off), json.dumps({k: v for k, v in on.items() if k != 'gaps'}))
+
+    def test_a_failed_gap_read_preserves_messages(self):
+        self.read('s', 3000, 'slack_signed_out')
+        on = self.ask()
+        self.assertTrue(on['messages'])
+        self.assertIn('gaps', on)
+        with patch.object(ai_gaps, 'maybe', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+            failed = self.ask()
+        self.assertEqual(json.dumps(failed), json.dumps({k: v for k, v in on.items() if k != 'gaps'}))
+        self.assertIn('ai setup extra left out error=OperationalError', log.output[0])
 
 
 if __name__ == '__main__':

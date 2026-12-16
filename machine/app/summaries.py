@@ -325,8 +325,11 @@ class SummariesApp:
         try:
             aims = {}
             if goals.on(self.config):  # the owner's confirmed goals, each area its own: they only order what was proposed, in code
-                with self.store.connect() as db:
-                    aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
+                try:
+                    with self.store.connect() as db:
+                        aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
+                except (sqlite3.Error, ValueError, KeyError, TypeError) as failure:
+                    LOG.warning('goals opportunity error=%s', type(failure).__name__)
             kept, read = opportunities.run_pass(self.store.connect, accounts, current, ask,
                                                 person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
             if dry:

@@ -33,7 +33,7 @@ As boas-vindas do LinkedIn abaixo seguem uma programação própria depois que v
 
 O LinkedIn não oferece uma maneira oficial de fazer isso. Ler mensagens e enviar ocasionalmente uma mensagem aprovada por você dificilmente causará problemas; envios em massa ou automatizados podem bloquear uma conta.
 
-As reações aparecem na mensagem correspondente. Use o próprio LinkedIn para reagir a uma mensagem. Esta conexão não pode enviar reações.
+As reações aparecem na mensagem correspondente. Passe o cursor sobre uma mensagem ou mantenha-a pressionada para reagir com sua conta do LinkedIn conectada. Selecione o mesmo emoji novamente para removê-lo.
 
 ## Boas-vindas do LinkedIn
 

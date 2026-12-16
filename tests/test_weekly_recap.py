@@ -10,6 +10,8 @@ import test_ux as ux
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt  # noqa: E402
+import sqlite3
+import goals
 import machine.actions as machine_actions
 import machine.app.recap as machine_app_recap
 import machine.delivery.push as machine_delivery_push
@@ -368,6 +370,23 @@ class WeeklyRecap(unittest.TestCase):
         self.assertEqual(edit['messageId'], '444')
         self.assertIn('1. School parents (Phone WhatsApp): 30 this week, no to-dos · **Filtered**', edit['message'])
         self.assertEqual(self.labels(edit), [['Undo 1']])
+
+    def test_a_failed_goal_read_leaves_the_recap_and_choices_alone(self):
+        with patch.object(goals, 'neglected', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+            sent = self.send()
+        self.assertNotIn('on your goal:', sent[0]['message'])
+        self.assertEqual(self.items()[0]['message_id'], '556')
+        self.assertIn('goals recap read error=OperationalError', log.output[0])
+
+    def test_a_failed_goal_nudge_write_leaves_the_recap_sent(self):
+        with patch.object(goals, 'neglected', return_value={'id': 1, 'text': 'Run a marathon'}), \
+                patch.object(goals, 'nudged', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+            sent = self.send()
+        self.assertIn('Run a marathon', sent[0]['message'])
+        self.assertEqual(self.items()[0]['message_id'], '556')
+        self.assertIn('goals recap write error=OperationalError', log.output[0])
+        with self.store.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT status,message_id FROM recaps').fetchone()), ('sent', '555'))
 
     def test_layout_dump(self):
         """The brief as Telegram gets it, message by message with its button rows (printed with RECAP_DUMP=1)."""

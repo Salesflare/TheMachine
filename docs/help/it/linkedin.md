@@ -33,7 +33,7 @@ Il **Benvenuto LinkedIn** qui sotto segue il suo programma dopo che ne approvi i
 
 LinkedIn non offre un modo ufficiale per farlo. Leggere e inviare ogni tanto un messaggio che hai approvato difficilmente causerà problemi; l’invio massivo o automatico può portare al blocco dell’account.
 
-Le reazioni compaiono sul messaggio a cui si riferiscono. Per reagire a un messaggio, usa LinkedIn. Questa connessione non può inviare reazioni.
+Le reazioni compaiono sul messaggio a cui si riferiscono. Passa il cursore sul messaggio o tienilo premuto per reagire dal tuo account LinkedIn collegato. Scegli di nuovo la stessa emoji per rimuoverla.
 
 ## Benvenuto LinkedIn
 

@@ -28,6 +28,7 @@ import hmac
 import html
 import ipaddress
 import json
+import logging
 import math
 import re
 import secrets
@@ -42,7 +43,8 @@ import fleet
 import grant_history
 import i18n
 import journal_scrub
-from machine import todo_states
+from machine import feature_flags, todo_states
+from machine.feature_flags import ON_BY_DEFAULT as ON_BY_DEFAULT
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -165,9 +167,7 @@ CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'int
 # Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
-# A flag in ON_BY_DEFAULT is on unless the config says false; every other one is off unless true.
 FLAGGED, FLAGGED_WORDS = {}, {}
-ON_BY_DEFAULT = frozenset({'ai_apps'})
 PROPOSABLE = 'time zone, work days and hours, when the morning and evening summaries come, language, and which notifications go where'
 TOOLS = {
     'get_started': ('read', "How far the owner's Machine is on its way to its first to-dos: mail and calendar connected, the AI "
@@ -1844,12 +1844,21 @@ def tool_error(ident, message):
 
 
 def flags_on(config):
-    """The FLAGGED tools this Machine's config turned on: its flag true, or for 'service:<service>|<service>' an
-    account of one of those services connected."""
+    """The FLAGGED tools enabled by config and defaults, or by a connected account for a 'service:' flag."""
     config = config or {}
     services = {a.get('service') for a in config.get('accounts') or () if isinstance(a, dict)}
     return frozenset(name for name, flag in FLAGGED.items() if name in TOOLS and (
-        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else config.get(flag, flag in ON_BY_DEFAULT) is True))
+        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else feature_flags.on(config, flag)))
+
+
+def setup_extra(config, read, *args, **kwargs):
+    """Optional suggestions and gaps must not stop the answer they accompany."""
+    if feature_flags.on(config, 'ai_setup'):
+        try:
+            return read(*args, **kwargs)
+        except Exception as error:
+            logging.getLogger('personal-assistant').warning('ai setup extra left out error=%s', type(error).__name__)
+    return {}
 
 
 def app_tool(resources, name):

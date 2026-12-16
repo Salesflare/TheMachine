@@ -1,5 +1,5 @@
 """connect_source: a connected AI helps its owner connect a source, or sign one in again that stopped
-(docs/ai-connections.md, Connecting a source). Off until the ai_setup flag is true.
+(docs/ai-connections.md, Connecting a source). On unless ai_setup is false.
 
 It connects nothing. It gives a link (machine/store/ai_asks.py) to that source's own form or sign-in on this Machine's dashboard, and
 the button there is the one press. Called again, it says how that went: the same tool is how an AI picks up the owner's

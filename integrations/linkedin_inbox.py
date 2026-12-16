@@ -1091,7 +1091,7 @@ CONVERSATION_URN = r'urn:li:msg_conversation:\(urn:li:fsd_profile:[\w-]+,[\w=+/-
 
 def cmd_react(a):
     """The owner's dashboard reaction on one message: the same send log, lock, tab and checks as an approved reply.
-    Off unless the Machine's linkedin_reactions setting is on (the caller checks it). Never retried by itself."""
+    The caller checks the Machine's linkedin_reactions setting. Never retried by itself."""
     if (not a.yes or not re.fullmatch(CONVERSATION_URN, a.conversation) or not re.fullmatch(MESSAGE_URN, a.message)
             or a.message.split(',')[0].removeprefix('urn:li:msg_message:') != a.conversation.split(',')[0].removeprefix('urn:li:msg_conversation:')
             or not a.emoji or len(a.emoji) > 32 or not a.token):

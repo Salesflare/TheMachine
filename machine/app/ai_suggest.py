@@ -1,6 +1,6 @@
 """The one `suggestion` an answer to a connected AI may carry, and the owner's no to it (docs/ai-connections.md,
 Suggestions). offers.py picks it and remembers what the owner said; here is what this Machine knows for that, in the
-connection's area, and the words the AI gets. Off until the ai_setup flag is true: then nothing is looked up.
+connection's area, and the words the AI gets. With ai_setup off, nothing is looked up.
 
 One at a time: an AI often makes several calls for one answer, so after one went out the next waits ANSWER. Nothing
 while a source is being connected, and nothing from in use before the first look is over. With nothing to suggest, the
@@ -9,7 +9,7 @@ import datetime as dt
 import json
 
 import timeutil
-from machine import names
+from machine import feature_flags, names
 from machine.app import ai_connections, ai_gaps, offers
 from machine.app import connection_state as cs
 from machine.sources.suggest import DAYS
@@ -24,10 +24,6 @@ WHY = {'unfinished': 'Connecting {label} was started and did not finish.',
        'mentions': '{n} recent emails point to WhatsApp, which is not connected here.',
        'missing': 'No calendar is connected here, so meetings are missing from what The Machine prepares.',
        'wanted': 'This needs {label}, which is not connected here.'}
-
-
-def on(config):
-    return (config or {}).get('ai_setup') is True
 
 
 def _at(stamp):
@@ -78,7 +74,7 @@ def evidence(app, db, connection, ids, area, current):
 def found(app, connection, moment='use', wanted=None, counts=None, area=None, when=True):
     """{'suggestion': {id, why, how}} to add to an answer, or {}. wanted: the source this call needed. counts: what the
     first look found in the connection's area ({'todos', 'promises'}). when: this answer may carry one."""
-    if not when or not on(app.config):
+    if not when or not feature_flags.on(app.config, 'ai_setup'):
         return {}
     current, quiet = timeutil.clock(), app.__dict__.setdefault('ai_suggest_quiet', {})
     if moment == 'use' and not wanted and quiet.get(connection['id'], current) > current:
@@ -111,7 +107,7 @@ def found(app, connection, moment='use', wanted=None, counts=None, area=None, wh
 
 def first_look(app, connection, phase, todos):
     """An offer after the first look, using the same area's open to-do and promise counts as the read tools."""
-    if phase != 'done' or not on(app.config):
+    if phase != 'done' or not feature_flags.on(app.config, 'ai_setup'):
         return {}
     mine = app.ai_tool_list_promises(connection, {'direction': 'mine', 'limit': 1})[0]
     return found(app, connection, 'first_look', counts={'todos': todos, 'promises': mine.get('total', len(mine['promises']))})
@@ -120,7 +116,7 @@ def first_look(app, connection, phase, todos):
 def missing_source(app, connection, channel, area=None):
     """The source a call asked for by its channel, when it isn't connected here: {'suggestion': ...} or {}."""
     services = ai_gaps.channel_services(channel) if channel else ()
-    if not services or not on(app.config) or any(names.account_service(a) in services for a in ai_connections.own(app, app.ai_accounts(connection, area)[0])):
+    if not services or not feature_flags.on(app.config, 'ai_setup') or any(names.account_service(a) in services for a in ai_connections.own(app, app.ai_accounts(connection, area)[0])):
         return {}
     name = next((t['name'] for t in app.connect_catalog() if t['service'] in services), None)
     return found(app, connection, wanted=name, area=area) if name else {}

@@ -13,7 +13,7 @@ import mail_senders
 import next_actions
 import signal_send
 import slack_api
-from machine import reactions, reply_target
+from machine import feature_flags, reactions, reply_target
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError
 from machine.sources import browser_history
@@ -80,8 +80,8 @@ def allowed(config, account):
 
 
 def linkedin_on(config):
-    """Off until the owner turns on linkedin_reactions; only the bundled reader has the react command."""
-    return config.get('linkedin_reactions') is True and config.get('linkedin_inbox', str(next_actions.LINKEDIN_INBOX)) == str(next_actions.LINKEDIN_INBOX)
+    """On by default; only the bundled reader has the react command."""
+    return feature_flags.on(config, 'linkedin_reactions') and config.get('linkedin_inbox', str(next_actions.LINKEDIN_INBOX)) == str(next_actions.LINKEDIN_INBOX)
 
 
 def target(row, m, account):

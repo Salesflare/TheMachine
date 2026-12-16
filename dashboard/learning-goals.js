@@ -1,8 +1,4 @@
-// Goals on What I've learned (goals.py; off by default, and then state.goals is null and nothing here draws). The one
-// question for now on top (Is this something you're actively trying to achieve?, then how important, then what success
-// would look like; the next one a day later), then the goals: active ones, important first, and those done lately.
-// The owner adds, edits, marks done (with Undo) and removes them here. Loaded when first needed (goalsBox).
-let goalEdit=null;  // the goal being edited, or 'new' while one is added
+let goalEdit=null;
 const GOAL_WEIGHT={high:'Very important',medium:'Somewhat important',low:'Not very important'};
 function goalsSection(){const g=state.goals;if(!g)return '';const items=g.items||[],ask=g.ask,active=items.filter(i=>i.status==='active').length;
  const area=a=>t(a==='work'?'Work':'Personal');

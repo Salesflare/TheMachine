@@ -625,7 +625,10 @@ class StatusApp:
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)
-        result['goals'] = self.goals_view()  # What I've learned, Goals: None with goals off (goals.py)
+        try:
+            result['goals'] = self.goals_view()  # What I've learned, Goals: None with goals off (goals.py)
+        except Exception as error:
+            LOG.warning('goals status error=%s', type(error).__name__); result['goals'] = None
         try:  # the hello on a new owner's first views, with who has waited longest on them (Store.greeting)
             result['greeting'] = self.store.greeting(owner)
         except sqlite3.Error as error:

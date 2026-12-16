@@ -4,6 +4,7 @@ import json
 
 import ai_access
 import timeutil
+from machine import feature_flags
 from machine.app import offers
 from machine.owner_error import OwnerError
 from machine.sources.connectors import reconnect_help
@@ -19,7 +20,7 @@ class AiAsksApp:
         {gone: true} for any link that no longer works."""
         if not owner_dashboard:
             raise OwnerError('Only the owner answers what a connected AI asks for, on the dashboard')
-        if self.config.get('ai_setup') is not True:
+        if not feature_flags.on(self.config, 'ai_setup'):
             return {'gone': True}
         current = timeutil.clock()
         with self.store.connect() as db:
@@ -72,7 +73,7 @@ class AiAsksApp:
         current = timeutil.clock()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            ask = ai_asks.find(self, db, args.get('ask'), current) if self.config.get('ai_setup') is True else None
+            ask = ai_asks.find(self, db, args.get('ask'), current) if feature_flags.on(self.config, 'ai_setup') else None
             used = ai_asks.settle(db, ask, 'pressed', current) if ask and ask['kind'] in ai_asks.STARTS else []
             if used:
                 self.ai_ask_wanted(db, ask, current)

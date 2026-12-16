@@ -33,7 +33,7 @@ Die LinkedIn-Begrüßung weiter unten folgt nach deiner Freigabe der festgelegte
 
 LinkedIn bietet keine offizielle Möglichkeit, das zu tun. Lesen und gelegentliche, von dir freigegebene Nachrichten verursachen sehr wahrscheinlich keine Probleme. Massenversand oder automatisierter Versand kann dazu führen, dass ein Konto gesperrt wird.
 
-Reaktionen werden an der jeweiligen Nachricht angezeigt. Reagiere auf Nachrichten direkt auf LinkedIn. Über diese Verbindung lassen sich keine Reaktionen senden.
+Reaktionen werden an der jeweiligen Nachricht angezeigt. Fahre mit der Maus über eine Nachricht oder halte sie gedrückt, um mit deinem verknüpften LinkedIn-Konto zu reagieren. Wähle dasselbe Emoji erneut, um es zu entfernen.
 
 ## LinkedIn-Begrüßung
 

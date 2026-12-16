@@ -1,5 +1,5 @@
 """propose_routine and propose_setting: a connected AI proposes a routine or one of a few settings, and the owner's press
-makes it so (docs/ai-connections.md, Proposing a routine or a setting). Off until the ai_setup flag is true.
+makes it so (docs/ai-connections.md, Proposing a routine or a setting). On unless ai_setup is false.
 
 Neither changes anything. Each makes an ask (machine/store/ai_asks.py): its page says in plain words what would happen and has one
 button, which does what the owner could do in The Machine themselves, through the same action and its checks.

@@ -21,7 +21,8 @@ class Propose(Base):
         super().setUp()
         path = Path(self.store.path).parent / 'config.json'
         path.write_text(json.dumps({**self.app.config, 'timezone': 'Europe/Brussels', 'digest_at': '08:30'}, default=str))
-        self.app.config.update(ai_setup=True, timezone='Europe/Brussels', digest_at='08:30')
+        self.app.config.pop('ai_setup')
+        self.app.config.update(timezone='Europe/Brussels', digest_at='08:30')
         self.app.config_path = path
         self.reviews = {}
         before = (dict(timeutil.WORK_HOURS), timeutil.local_tz())
@@ -193,7 +194,7 @@ class Propose(Base):
         self.assertEqual((self.app.config['timezone'], self.routines()), ('Europe/Brussels', []))
 
     def test_unknown_with_the_flag_off(self):
-        self.app.config.pop('ai_setup')
+        self.app.config['ai_setup'] = False
         for name in ('propose_routine', 'propose_setting'):
             self.assertIn(name, ai_access.FLAGGED)
             _, _, refused = self.call(self.tokens['access_token'], params={'name': name, 'arguments': {}})
