@@ -30,7 +30,7 @@ On a computer, hover over or focus a row and choose **Mark done** or **Snooze**.
 
 Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
 
-Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
+Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00 · Send the deck" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
 
 When a conversation's snooze ends, it returns near the top of the Inbox. It is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
 
