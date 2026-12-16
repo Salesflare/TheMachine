@@ -124,7 +124,8 @@ const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
-const newest=!mark&&!quiet&&msgs.findLast(about),isMain=o=>newest?o===newest:about(o);
+// What a phone notification said of several messages at once: the newest of those is the to-do's
+const told=!mark&&!quiet&&msgs.some(o=>!main.includes(o.event_id)&&about(o))&&msgs.findLast(about),isMain=o=>told?o===told:about(o);
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();

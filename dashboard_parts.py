@@ -60,7 +60,7 @@ LAZY = {
     # 'emailframe', which is at its budget
     'replywin': ('events-reply.js', 'events-reply-window.js'),
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
-    'threadend': ('events-thread-end.js',),  # chat and mail readers follow new messages
+    'threadend': ('events-thread-end.css', 'events-thread-end.js'),  # chat and mail readers follow new messages
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     'replyslack': ('events-reply-slack.css', 'events-reply-slack.js'),
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
