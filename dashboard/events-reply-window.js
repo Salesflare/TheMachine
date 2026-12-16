@@ -35,4 +35,4 @@ async function replySend(_,later,active){const d=sendDraft,mail=d.kind==='email'
  if(!body.trim()&&!d.carries?.())throw Error(t('Write the message first.'));
  // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
  await lazyPart('replysent');
- if(active())await replySent({event:d.event,subject,body,reply_todo:d.todo?.id,...d.sendTo?.(),...d.attach?.()},later,active);else throw Error()}
+ if(active())await replySent({event:d.event,subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(),...d.attach?.()},later,active);else throw Error()}
