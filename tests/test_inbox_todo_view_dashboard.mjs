@@ -67,7 +67,7 @@ try{
   await page.locator('.ib-item').first().waitFor();
   // Inbox: a to-do under Later says so under its row; the one someone wrote in since its snooze is on top, new
   await page.waitForFunction(n=>document.querySelectorAll('.ib-todo-later').length===n,later.length,{timeout:5000});
-  for(const e of await page.locator('.ib-todo-later').all())assert.match(await e.innerText(),/^To-do snoozed until \S/);
+  for(const e of await page.locator('.ib-todo-later').all())assert.match(await e.innerText(),/^To-do snoozed until \S.* · \S/);
   assert.match(await rows().first().getAttribute('class'),/\bib-new\b/);
   assert.equal(await rows().first().locator('.ib-out').count(),0);
   await shot('inbox');

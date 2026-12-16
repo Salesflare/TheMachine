@@ -4,8 +4,8 @@ area: connections
 summary: Войдите через ChatGPT, чтобы Machine работала по вашему тарифу ChatGPT, и импортируйте навыки из ChatGPT.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Open ChatGPT security settings, Copy code, Open OpenAI, New code, Use Included AI, Connect ChatGPT too
-translated: 2775efe4ff1e0ac1
+site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: 7c5c7de48c449a5b
 ---
 ## Для чего это нужно
 
@@ -15,9 +15,9 @@ translated: 2775efe4ff1e0ac1
 
 На размещенной Machine нажмите **Войти через ChatGPT** на странице настройки. Уже вышли из аккаунта? Нажмите **Подключить ChatGPT повторно**.
 
-**Шаг 1.** Нажмите **Открыть настройки безопасности ChatGPT**. Внизу включите «Разрешить вход по коду устройства для Codex, Excel, PowerPoint и Word». Если этот параметр уже включен, перейдите к шагу 2. Не видите его? Значит, у вас рабочий тариф. Подробнее ниже.
+**Шаг 1.** Откройте [настройки безопасности ChatGPT](https://chatgpt.com/settings/security). Внизу включите «Разрешить вход по коду устройства для Codex, Excel, PowerPoint и Word». Если этот параметр уже включен, перейдите к шагу 2. Не видите его? Значит, у вас рабочий тариф. Подробнее ниже.
 
-**Шаг 2.** Нажмите **Копировать код**, затем **Открыть OpenAI**. Вставьте или введите там код.
+**Шаг 2.** Нажмите **Скопировать код и открыть OpenAI** и вставьте там код. Не хотите использовать ChatGPT? Нажмите **Использовать другой способ**.
 
 Всё ещё ждёте примерно через минуту? Проверьте переключатель в [настройках безопасности ChatGPT](https://chatgpt.com/settings/security). Если срок действия кода истёк, нажмите **Новый код**.
 
