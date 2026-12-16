@@ -241,6 +241,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   next one waits and an error goes to the error reports once an hour. The first look and Review now don't count
   (`machine/app/review_loop.py`).
 
+  Before the first review, a live page commit or a passing AI check wakes the review worker. The quick look takes
+  up to 20 signals already saved, without waiting for the rest of the import or for hosted reviews to turn on.
+  The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
+  The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
+
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
   is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A Work

@@ -877,6 +877,9 @@ class WorkersApp:
 
     def stop_all(self):
         self.stop.set()
+        wake = getattr(self, 'review_wake', None)
+        if wake is not None:
+            wake.set()
         self.wake_replies()
         for wake in list(getattr(self, 'collector_wakes', {}).values()):
             wake.set()  # a collector resting till its next read stops now too

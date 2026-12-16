@@ -18,9 +18,9 @@ if(shots)await mkdir(shots,{recursive:true});
 const NOW=Date.parse('2026-12-15T20:00:00Z'),iso=s=>new Date(NOW+s*1000).toISOString();
 const manage='https://control.example/setup';
 const mail=[{id:'work',display_name:'Work mail',service:'gmail',email:'owner@example.com',status:'ok'}];
-let reviewsOn=false,reviewsAuto=true,hosted=true,look=null,dig=null,runs=[],eta=null,done=null,check=null,conns=mail;
+let reviewsOn=false,reviewsAuto=true,hosted=true,look=null,dig=null,runs=[],eta=null,done=null,endingAt=null,check=null,conns=mail;
 const live=()=>({runs,queue:reviewsOn&&!runs.length?{waiting:87,planned:87,starts_at:iso(0),why:'gap',first:!dig?.read}:null,
- first_look:look,first_dig:dig,first_eta:eta,cards:{count:0,newest:null},ai_connecting:null});
+ first_look:look,first_dig:dig,first_look_end:endingAt,first_eta:eta,cards:{count:0,newest:null},ai_connecting:null});
 const state=()=>({suggestions:[],promises:[],connectors:conns,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
  review_health:{},review_runs:[],reviews_on:reviewsOn,reviews_auto:reviewsAuto,...(hosted?{manage_url:manage}:{}),
  greeting:{name:'Robin'},review_live:live(),first_look_done:done,...(check?{check}:{})});
@@ -46,7 +46,7 @@ const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of sizes)for(const scheme of schemes){
-  reviewsOn=true;reviewsAuto=false;hosted=true;done=null;conns=mail;runs=[];dig=null;
+  reviewsOn=true;reviewsAuto=false;hosted=true;done=endingAt=null;conns=mail;runs=[];dig=null;
   check={waiting:87,reviewing:false,reading:false,phase:null,soon:true};
   look={state:'waiting',why:'model',starting:true,waiting:0,total:0,batch:0,days:7,unit:'email'};eta=3;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,isMobile:width<600,hasTouch:width<600,locale:'en-US',timezoneId:'UTC'});
@@ -87,6 +87,11 @@ try{
    assert.deepEqual(broken,[],'visible images in '+name);await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   await page.goto(base);
   await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&drawnWhole);
+  await page.evaluate(()=>{
+   window.emptyBeforeSummary=false;
+   new MutationObserver(()=>{if(document.querySelector('#suggestions .poke-line'))window.emptyBeforeSummary=true})
+    .observe(document.querySelector('#suggestions'),{childList:true,subtree:true});
+  });
   // 1. Gateway starting, before the total is known: empty bar, no count text, no Pick your AI
   let s=await read();
   assertBar(s,'gateway-starting-unknown',{empty:true,maxVal:null});
@@ -151,11 +156,33 @@ try{
   runs=[];dig=null;look={state:'due',quick:true,waiting:20,total:87,batch:20,days:7,unit:'email'};
   await poll();s=await read();
   assertBar(s,'stale-due',{on:false,count:say('Reading {} of {} emails…',20,87),minWidth:Math.round(100*30/87)});
-  // 8. First look ended: transitions to the ending
-  look=null;dig=null;done={at:iso(70),days:7,kinds:{email:87},read:{newsletters:70,notifications:17},todos:0,acted:false,next:[]};
+  // 8. The live poll sees the end first, while /api/status still has an older snapshot without the summary.
+  look=null;dig=null;eta=null;endingAt=iso(70);check={reviewed:iso(65),waiting:0,reviewing:false,reading:false,phase:null};
+  const liveEnded=page.waitForResponse(r=>r.url()===base+'api/reviews/live');
+  await page.clock.fastForward(5000);await liveEnded;
   await poll();
+  s=await read();
+  assert.ok(s.hasBar&&!s.plain&&s.pending,'the bar stays while the summary catches up: '+JSON.stringify(s));
+  assert.equal(s.count,say('Reading {} of {} emails…',20,87));
+  assert.equal(await page.locator('#side-cards .side-empty').count(),0);
+  assert.equal(await page.locator('#suggestions .first-look-end').count(),0);
+  await shot('waiting-for-summary');
+  // 9. The next scheduled poll brings the summary. No interaction or generic 30 s refresh needed.
+  done={at:endingAt,days:7,kinds:{email:87},read:{newsletters:70,notifications:17},todos:0,acted:false,next:[]};
+  await page.clock.fastForward(5000);
   await page.locator('#suggestions .first-look-end').waitFor();
   assert.equal(await page.locator('#suggestions .first-look-empty').count(),0);
+  assert.equal(await page.evaluate(()=>window.emptyBeforeSummary),false);
+  assert.equal(await page.locator('#side-cards .side-empty').textContent(),say('No to-dos yet.'));
+  await shot('summary');
+  // A first look that never finished does not say the week was empty.
+  done={...done,kinds:{},read:{},failed:true};
+  await poll();
+  const failure=page.locator('#suggestions .first-look-end');
+  assert.equal(await failure.locator('.fl-read').textContent(),say('The first look did not finish.'));
+  assert.equal(await failure.locator('[data-check-now]').count(),1);
+  assert.equal(await page.locator('#suggestions .poke-line').count(),0);
+  await shot('failed');
   await context.close();
  }
  // Guard cases: AI not connected, failed check, usage limit, first_look off, already reviewed
@@ -164,7 +191,7 @@ try{
   const page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
-  reviewsOn=true;reviewsAuto=false;hosted=false;done=null;runs=[];dig=null;eta=null;
+  reviewsOn=true;reviewsAuto=false;hosted=false;done=endingAt=null;runs=[];dig=null;eta=null;
   check={waiting:87,reviewing:false,reading:false,phase:null,soon:true};
   look={state:'waiting',why:'model',waiting:87,total:87,batch:20,days:7,unit:'email'};
   await page.goto(base);await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&drawnWhole);
@@ -183,6 +210,11 @@ try{
   await page.evaluate(()=>refresh());
   await page.locator('#suggestions .poke-line').waitFor();
   assert.equal(await page.locator('#suggestions .first-look-empty').count(),0,'already reviewed shows normal all clear');
+  hosted=reviewsAuto=true;reviewsOn=false;
+  endingAt=iso(80);done={at:endingAt,kinds:{email:1},todos:0};
+  await page.evaluate(()=>refresh());
+  await page.locator('#suggestions .first-look-end').waitFor();
+  assert.equal(await page.locator('#suggestions .first-look-empty').count(),0,'a preview can finish before hosted activation');
   await context.close();
  }
  assert.deepEqual(errors,[]);

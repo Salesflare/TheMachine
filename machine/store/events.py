@@ -856,6 +856,9 @@ class EventsStore:
             db.execute('DELETE FROM android_receipts WHERE processed_at<?',((dt.datetime.fromisoformat(now())-dt.timedelta(days=30)).isoformat(),))
             if after is not None:
                 after(db, rules, left)
+        wake = getattr(self, 'first_look_wake', None)
+        if wake is not None and changed and not history:
+            wake.set()
         if gone_found:
             import experience
             try:

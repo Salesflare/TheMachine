@@ -7439,6 +7439,7 @@
  "The file is read once, then deleted from your Machine.": "The file is read once, then deleted from your Machine.",
  "The file needs a row of headers and at least one row under it": "The file needs a row of headers and at least one row under it",
  "The final step’s page is an HTTPS link": "The final step’s page is an HTTPS link",
+ "The first look did not finish.": "The first look did not finish.",
  "The first one expires {}.": "The first one expires {}.",
  "The first one starts when your mail is in.": "The first one starts when your mail is in.",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.",

@@ -7,6 +7,7 @@ nothing is sent."""
 import datetime as dt, importlib.util, json, tempfile, time, unittest
 from pathlib import Path
 from unittest.mock import patch
+from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('first_review_dig_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -104,6 +105,83 @@ class FirstReviewDig(unittest.TestCase):
         self.assertIsNone(self.step(Runner(), 5))
         with self.store.connect() as db:
             self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['dig'], 'covered')
+
+    def test_restart_mailbox_and_live_arrival_keep_one_quick_review(self):
+        with pinned('2026-12-16T12:00:00+00:00') as clock:
+            self.app.config['review_worker']['enabled'] = False
+            self.app.config['accounts'].append({'id': 'home', 'service': 'gmail'})
+            self.app.watch_first_look()
+            self.store.commit_page('home', {'mode': 'bootstrap'}, [])
+            old = {**mail('old'), 'occurred_at': a.now()}
+            self.store.commit_page('work', None, [old], history=True)
+            self.assertFalse(self.app.review_wake.is_set())
+            self.assertIsNone(self.app.review_step(Runner()))
+
+            self.store.commit_page('work', {'mode': 'incremental'}, [{**old, 'source_id': 'first'}])
+            self.assertTrue(self.app.review_wake.is_set())
+            warm = Runner('admitted')
+            self.assertEqual(self.app.review_step(warm), 'admitted')
+            first, = self.runs()
+            self.assertEqual(first['planned'], 1)
+            claim = self.store.begin_analysis(['work', 'home'], 120, a.REVIEW_SESSION_PREFIX + first['run_id'], first['run_id'])
+            self.assertEqual(len(claim['events']), 1)  # even recent history is not eligible
+
+            clock.move(seconds=5)
+            restart = object.__new__(a.App)
+            restart.config = {**self.app.config, 'review_worker': {'enabled': True}}  # activation and restart
+            restart.store = a.Store(self.store.path)
+            restart.batch_review_on = lambda: False
+            restart.watch_first_look()
+            self.assertIsNone(getattr(restart.store, 'first_look_wake', None))
+            poll = Runner('running', 'ok')
+            self.assertEqual(restart.review_step(poll), 'running')
+            self.assertEqual([(r['action'], r['job_id']) for r in poll.requests], [('status', first['run_id'])])
+
+            for account in ('work', 'home'):
+                self.assertEqual(restart.store.commit_page(account, {'mode': 'incremental'}, [
+                    {**old, 'source_id': 'during', 'account_id': account}]), 1)
+            restart.store.finish_analysis(claim['analysis_id'], '', a.REVIEW_SESSION_PREFIX + first['run_id'], first['run_id'])
+            self.assertEqual(restart.review_step(poll), 'ok')
+            clock.move(seconds=4)
+            self.assertEqual(restart.review_step(Runner('admitted')), 'admitted')
+            quick, follow = self.runs()
+            self.assertEqual((quick['run_id'], follow['promising'], follow['window_hours'], follow['planned']),
+                             (first['run_id'], 1, None, 2))
+
+    def test_summary_waits_for_the_last_batch_receipt(self):
+        with pinned('2026-12-16T12:00:00+00:00') as clock:
+            self.store.commit_page('work', {}, [{**mail('first'), 'occurred_at': a.now()}])
+            self.assertEqual(self.app.review_step(Runner('admitted')), 'admitted')
+            run, = self.runs()
+            session = a.REVIEW_SESSION_PREFIX + run['run_id']
+            claim = self.store.begin_analysis(['work'], 120, session, run['run_id'])
+            self.store.finish_analysis(claim['analysis_id'], '', session, run['run_id'])
+            live = self.app.review_live()
+            self.assertEqual(live['first_dig']['read'], 1)
+            self.assertIsNone(live['first_look_end'])
+            self.assertIsNone(self.app.first_look_done())
+
+            clock.move(seconds=4)
+            self.assertEqual(self.app.review_step(Runner('ok')), 'ok')
+            ended = self.app.review_live()
+            self.assertIsNone(ended['first_dig'])
+            summary = self.app.first_look_done()
+            self.assertEqual(ended['first_look_end'], summary['at'])
+            self.assertEqual(summary['kinds'], {'email': 1})
+
+    def test_a_first_look_that_runs_out_of_time_after_failing_still_says_it_failed(self):
+        with pinned('2026-12-16T12:00:00+00:00') as clock:
+            self.store.commit_page('work', {}, [{**mail('first'), 'occurred_at': a.now()}])
+            self.assertEqual(self.app.review_step(Runner('admitted')), 'admitted')
+            clock.move(seconds=4)
+            self.assertEqual(self.app.review_step(Runner('error')), 'error')
+            self.assertTrue(self.app.review_live()['first_dig']['failing'])
+            self.assertIsNone(self.app.first_look_done())
+            clock.move(hours=a.FIRST_DIG_HOURS + 1)
+            ended = self.app.review_live()
+            summary = self.app.first_look_done()
+            self.assertEqual(ended['first_look_end'], summary['at'])
+            self.assertTrue(summary['failed'])
 
     def test_the_dashboard_sees_one_count_over_the_week_also_between_batches(self):
         # 2026-11-04: a small Outlook mailbox showed "0 of 20 signals", then the sleepy All clear while the first look

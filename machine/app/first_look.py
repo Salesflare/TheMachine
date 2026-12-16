@@ -7,6 +7,7 @@ import json
 import threading
 import time
 
+import abilities
 import activity
 import chat_model
 import graph
@@ -151,6 +152,16 @@ class FirstLookApp:
                 fresh.append(account['id'])
         return {'filling': filling, 'fresh': fresh}
 
+    def first_mail_pending(self, db, mail):
+        """Wait for live mail from one mailbox, or for the connected mailboxes to finish empty or fail."""
+        boxes = [a['id'] for a in self.config['accounts'] if a.get('service', 'gmail') in MAIL_SERVICES and abilities.signals_on(a)]
+        if not boxes:
+            return False
+        marks = ','.join('?' for _ in boxes)
+        waiting = any(a in boxes for a in mail['filling']) or db.execute(
+            f'SELECT count(*) FROM checkpoints WHERE account_id IN ({marks})', boxes).fetchone()[0] < len(boxes)
+        return waiting and not db.execute(f'SELECT 1 FROM events WHERE history=0 AND account_id IN ({marks}) LIMIT 1', boxes).fetchone()
+
     def first_look(self, db, current=None, wait=True):
         """The first look: on a new install with reviews still off, previews start by itself once a model and a source
         are connected. First a quick one: the QUICK_LOOK_SIGNALS of the week that most likely need the owner, as soon
@@ -195,9 +206,10 @@ class FirstLookApp:
         # With reviews on, model_check_kick already refreshes model readiness. Reporting it must not request a read.
         model_wait = None if enabled else wait
         ready = has_model(self.config, wait=model_wait, unknown=True if wait and model_wait is not None else None)
-        if not ready:  # not read yet for a new main model: still connecting (or Gateway starting)
+        answered = ready is None and has_model(self.config, wait=None, answered=db)
+        if not (ready or answered):  # not read yet for a new main model: still connecting (or Gateway starting)
             return {**out, 'state': 'waiting', 'why': 'model', **({'starting': True} if ready is None else {})}
-        if not has_model(self.config, wait=model_wait, answered=db):
+        if not (answered or has_model(self.config, wait=model_wait, answered=db)):
             # Signed in, but the AI hasn't answered its real check yet (model_check.py): still checking, or it failed,
             # with the provider's own error for Details, and a usage limit or no credits said as such (model_check.limit_note,
             # kept with the check: the health report says the same to the setup page)
@@ -214,15 +226,13 @@ class FirstLookApp:
             recent = self.quick_first_review(db) if enabled else db.execute(
                 f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
                 (SET_ASIDE_AFTER, (current - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat(), *sources)).fetchone()[0]
-            # A mailbox still on its first page: its newest mail is what the quick look is for, wait for it
-            first_page = mail['filling'] and not db.execute('SELECT 1 FROM events WHERE account_id IN (' + ','.join('?' for _ in mail['filling'])
-                                                             + ') LIMIT 1', mail['filling']).fetchone()
-            if recent and (enabled or not first_page):
+            first_page = (recent or mail['filling']) and self.first_mail_pending(db, mail)
+            if first_page:
+                return {**out, 'state': 'waiting', 'why': 'mail'}
+            if recent:
                 quick = {**out, 'waiting': min(recent, QUICK_LOOK_SIGNALS), 'batch': min(recent, QUICK_LOOK_SIGNALS), 'quick': True, 'hours': QUICK_LOOK_HOURS}
                 retry = first_look_retry_at(runs, current)
                 return {**quick, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)} if retry else {**quick, 'state': 'due'}
-            if first_page:
-                return {**out, 'state': 'waiting', 'why': 'mail'}
         if mail['filling'] and (not waiting or newest > (current - dt.timedelta(minutes=review_max_wait(settings))).isoformat()) \
                 and not (digging and waiting):
             return {**out, 'state': 'waiting', 'why': 'mail'}
@@ -337,6 +347,9 @@ class FirstLookApp:
                     claude_signin.stale()  # a Claude sign-in that ended shows on Needs you at the next poll, not an hour later
                 if found['ok']:
                     claude_signin.answered()
+                    wake = getattr(self.store, 'first_look_wake', None)
+                    if wake is not None:
+                        wake.set()
                     self.agent_warm_up(run)
             with self.store.connect() as db:
                 look = not self.first_look_over(db) and (not found['ok'] or self.first_look_failing(db)) and not found.get('key_refused')
@@ -348,6 +361,9 @@ class FirstLookApp:
             if other is not None:
                 with self.store.connect() as db:
                     note_model_check(db, other)
+                wake = getattr(self.store, 'first_look_wake', None)
+                if wake is not None and other.get('fallback'):
+                    wake.set()
                 LOG.info('model check fallback=%s', bool(other.get('fallback')))
                 found = other
             return found
@@ -417,8 +433,10 @@ class FirstLookApp:
                           (SET_ASIDE_AFTER, (current - dt.timedelta(days=PREVIEW_DAYS)).isoformat(), *sources)).fetchone()[0] if sources else 0
         why = 'cards' if cards >= FIRST_DIG_CARDS else 'usage' if self.first_dig_spent(db, start) else \
             'expired' if since < (current - dt.timedelta(hours=FIRST_DIG_HOURS)).isoformat() else None
-        if not why and not left and not self.mail_backfill(db)['filling']:  # a mailbox still importing may bring more
-            why = 'covered'
+        if why != 'cards' and (why or not left and not self.mail_backfill(db)['filling']):
+            active = db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') "
+                                "AND (window_hours IS NOT NULL OR promising=1) LIMIT 1").fetchone()
+            why = None if active else why or 'covered'
         if why:
             db.execute("INSERT OR IGNORE INTO milestones(name,at,detail) VALUES('first_dig_done',?,?)", (now(), why))
             LOG.info('first review done why=%s cards=%s', why, cards)
@@ -487,10 +505,17 @@ class FirstLookApp:
                 'unit': signal_unit(self.config), 'names': self.store.first_look_names(db, runs, self.config.get('owner_name')),
                 'first': {'id': first['id'], 'title': first['title']} if first else None, 'failing': self.store.reviews_failing(db)}
 
+    def first_look_ending(self, db, current=None):
+        """An ending still shown in To-dos. An expired look only shows if it failed."""
+        current = current or dt.datetime.fromisoformat(now())
+        row = db.execute("SELECT at,detail FROM milestones WHERE name='first_dig_done' AND at>=?",
+                         ((current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat(),)).fetchone()
+        return row if row and (row['detail'] != 'expired' or self.first_look_failing(db)) else None
+
     def first_look_done(self, current=None):
         """The first look's ending, for the dashboard: what it read and what came of it, so an empty list says what the
         Machine did instead of only "Nothing to report". Shown for FIRST_LOOK_DONE_HOURS after it stopped digging
-        (first_dig: found its to-dos, looked through the week, or used its share; not after one that expired). Counts
+        (first_dig: found its to-dos, looked through the week, used its share or failed). Counts
         and codes only, never a message's text: {'at', 'days', 'kinds': {email, meeting, message, other}, 'read': the
         groups its reviewer sorted them into (FIRST_LOOK_READ, finish_analysis read; empty when it gave none), 'todos',
         'acted' (the owner decided a to-do since), 'next': the setup steps that would help most ('calendar': no calendar
@@ -498,11 +523,12 @@ class FirstLookApp:
         often and aren't connected (first_look_connect)}. None before, after, or on an install that had no first look."""
         current = current or dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
-            done = db.execute("SELECT at,detail FROM milestones WHERE name='first_dig_done'").fetchone()
-            if not done or done['detail'] == 'expired' or done['at'] < (current - dt.timedelta(hours=FIRST_LOOK_DONE_HOURS)).isoformat():
+            ending = self.first_look_ending(db, current)
+            if not ending:
                 return None
+            ended = ending['at']
             runs = [r[0] for r in db.execute('SELECT run_id FROM review_runs WHERE ((preview=1 AND auto=1) OR window_hours IS NOT NULL OR promising=1) '
-                                             'AND started_at<=?', (done['at'],))]
+                                             'AND started_at<=?', (ended,))]
             if not runs:
                 return None
             start = db.execute(f"SELECT min(started_at) FROM review_runs WHERE run_id IN ({','.join('?' * len(runs))})", runs).fetchone()[0]
@@ -519,16 +545,17 @@ class FirstLookApp:
             # Its to-dos up to when its last batch ended: a batch still running as it stopped digging saves its to-dos
             # after that, and its reads already count above (2026-11-09: "found 3 to-dos" over a list of 4)
             last = db.execute(f"SELECT max(CASE WHEN status IN ('starting','running','recovering') THEN ? ELSE coalesce(finished_at,?) END) "
-                              f"FROM review_runs WHERE run_id IN ({','.join('?' * len(runs))})", (current.isoformat(), done['at'], *runs)).fetchone()[0]
-            todos = db.execute('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (start, max(done['at'], last or ''))).fetchone()[0]
+                              f"FROM review_runs WHERE run_id IN ({','.join('?' * len(runs))})", (current.isoformat(), ended, *runs)).fetchone()[0]
+            todos = db.execute('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (start, max(ended, last or ''))).fetchone()[0]
             acted = bool(db.execute('SELECT 1 FROM decisions WHERE source IN (' + ','.join('?' * len(TIP_SOURCES)) + ') AND choice IN ('
                                     + ','.join('?' * len(FIRST_ACTIONS)) + ') AND created_at>=? LIMIT 1', (*TIP_SOURCES, *FIRST_ACTIONS, start)).fetchone())
+            failed = (not seen or ending['detail'] == 'expired') and self.first_look_failing(db)
         services = [a.get('service') for a in self.config.get('accounts', []) if a.get('service') not in SYSTEM_SERVICES]
         nxt = [step for step, missing in (('calendar', not any(s in CALENDAR_SERVICES for s in services)),
                                           ('inbox', sum(s in MAIL_SERVICES for s in services) == 1)) if missing]
         connect = self.first_look_connect(services) if todos <= FIRST_LOOK_FEW else []
-        return {'at': done['at'], 'days': PREVIEW_DAYS, 'kinds': dict(kinds), 'read': dict(read), 'todos': todos, 'acted': acted, 'next': nxt,
-                'connect': connect}
+        return {'at': ended, 'days': PREVIEW_DAYS, 'kinds': dict(kinds), 'read': dict(read), 'todos': todos, 'acted': acted, 'next': nxt,
+                'connect': connect, **({'failed': True} if failed else {})}
 
     def first_look_connect(self, services):
         """For an ending with few to-dos: the services that mail the owner often and aren't connected (mailing_sources), at
