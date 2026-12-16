@@ -49,6 +49,38 @@ class FormTest(unittest.TestCase):
     def forms(self):
         return {s['name']: s['form'] for s in self.act('connect_sources', {})['sources']}
 
+    def test_a_local_start_refuses_a_different_waiting_source_and_replaces_its_own(self):
+        with patch('threading.Thread.start'):
+            first = self.act('connect_start', {'name': 'linkedin'})
+            with self.assertRaisesRegex(ValueError, 'Another source is being added; finish or stop that one first'):
+                self.act('connect_start', {'name': 'rss'})
+            self.assertEqual(self.act('connect_running', {})['session'], first['session'])
+            new = self.act('connect_start', {'name': 'linkedin'})
+        self.assertNotEqual(new['session'], first['session'])
+        self.assertEqual(self.act('connect_poll', {'session': first['session']})['state'], 'cancelled')
+        self.assertEqual(self.act('connect_running', {})['session'], new['session'])
+
+    def test_browser_setup_logs_each_end_once_with_only_its_code(self):
+        for result, code, failure in (
+                ('connected', '-', None),
+                ('cancelled', '-', onboarding.SetupError('PRIVATE_PAGE_TEXT')),
+                ('timed_out', 'signin_timeout', onboarding.SetupError('PRIVATE_PAGE_TEXT', code='signin_timeout')),
+                ('failed', 'linkedin_security_check', onboarding.SetupError('PRIVATE_PAGE_TEXT', code='linkedin_security_check')),
+                ('failed', 'setup_failed', onboarding.SetupError('PRIVATE_PAGE_TEXT', code='?private=query'))):
+            ui = onboarding.WebUI()
+            if result == 'cancelled':
+                ui.cancel()
+            session = {'source': 'linkedin', 'state': 'running', 'ui': ui}
+            with (
+                self.subTest(result=result, code=code),
+                patch('google_pair.connect', return_value={'id': 'private-account-id'}, side_effect=failure),
+                patch.object(self.app, 'take_accounts', return_value=(True, False)),
+                self.assertLogs('personal-assistant', 'INFO') as captured,
+            ):
+                self.app.connect_run(session)
+            self.assertEqual([r.getMessage() for r in captured.records],
+                             [f'browser_login_end site=LinkedIn result={result} code={code}'])
+
     def test_each_source_asks_what_the_setup_page_asks_and_never_a_terminal_command(self):
         forms = self.forms()
         self.assertEqual((forms['linkedin']['ask'], forms['linkedin']['browser'], forms['linkedin']['secret']), ([], 'linkedin', None))
