@@ -157,10 +157,11 @@ class FirstLookApp:
         boxes = [a['id'] for a in self.config['accounts'] if a.get('service', 'gmail') in MAIL_SERVICES and abilities.signals_on(a)]
         if not boxes:
             return False
-        marks = ','.join('?' for _ in boxes)
+        ids = json.dumps(boxes)
         waiting = any(a in boxes for a in mail['filling']) or db.execute(
-            f'SELECT count(*) FROM checkpoints WHERE account_id IN ({marks})', boxes).fetchone()[0] < len(boxes)
-        return waiting and not db.execute(f'SELECT 1 FROM events WHERE history=0 AND account_id IN ({marks}) LIMIT 1', boxes).fetchone()
+            'SELECT count(*) FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))', (ids,)).fetchone()[0] < len(boxes)
+        return waiting and not db.execute('SELECT 1 FROM events WHERE history=0 AND account_id IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                          (ids,)).fetchone()
 
     def first_look(self, db, current=None, wait=True):
         """The first look: on a new install with reviews still off, previews start by itself once a model and a source
