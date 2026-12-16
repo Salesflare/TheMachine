@@ -14,7 +14,7 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  said.nodeValue='';text.placeholder=s.kind==='slack'&&s.who?t('Message {}',s.who):t('Message');text.setAttribute('aria-label',t('Message'));
  rich.dataset.hint=t('Compose email');blank();watch.observe(rich,{childList:true,subtree:true,characterData:true});d.classList.add(chat?'reply-chat':'reply-mail');lazyRun('pushed',()=>pushed(d,1));
  // Send
- const go=make('button',{type:'button',class:'reply-go','aria-label':t('Send'),title:t('Send')}),send=()=>$('#send-confirm').click();
+ const go=s.button=make('button',{type:'button',class:'reply-go','aria-label':t('Send'),title:t('Send')}),send=()=>$('#send-confirm').click();
  if(s.slack)slackReplyBox(d,s,box,go);  // a Slack channel's own (events-reply-slack.js)
  setHTML(go,html`<svg viewBox="-.25 .25 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-6.2 16.5-2.6-6.8z"/><path d="m11.2 13.7 8.8-9.7"/></svg>`);go.onclick=send;
  const ready=()=>{go.disabled=chat&&!text.value.trim()};
@@ -22,10 +22,9 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
   if(!s.slack)on(text,'keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(text.value.trim())send()}})}
  else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}  // its rows and page (events-reply-inline.js)
  // kept till it's sent
- const go0=s.go;s.go=async(...a)=>{await go0(...a);if(!d.open)self.ktWrite?.(s.key,()=>null)};
  lazyRun('kept',()=>ktReady.then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);
   if(e?.v&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else mailLoad(e.v.b,false)}
-  const keep=()=>{if(sendDraft!==s)return;const b=chat?text.value:mailBody(mailModel(rich)),k=s.key;ktWrite(k,()=>b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null)};
+  const keep=e=>{if(e.detail!=='reply-send'&&sendDraft===s)replyKeep(s.key,chat?text.value:mailBody(mailModel(rich)))};
   on(text,'input',keep);on(rich,'input',keep)}));
  lazyRun('replymore',()=>{if(d.open&&sendDraft===s)replyMore(d,chat,box,go)});  // its title, Draft it for me, Send later, an email's thread (events-reply-more.js)
  d.addEventListener('close',()=>{watch.disconnect();for(const f of undo)f();said.nodeValue=was;text.placeholder='';text.removeAttribute('aria-label');rich.classList.remove('reply-blank');

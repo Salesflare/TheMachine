@@ -2,10 +2,12 @@
 Store.connect (which adds the time spent getting and holding a database connection). Moved out of assistant.py as is."""
 import contextlib
 import queue
+import sys
 import threading
 import time
 
 from machine.config import LOG
+from message_seal import Connection
 
 LAYER = 0  # request timing, shared by web and store
 
@@ -13,6 +15,54 @@ LAYER = 0  # request timing, shared by web and store
 # A dashboard or API request that takes longer than this is logged with its path, its total time and the time it spent
 # getting a database connection (opening it, waiting on the lock) and holding one: never a query, a body or an answer.
 SLOW_REQUEST_SECONDS = 5.0
+SLOW_WRITE_SECONDS = 2.0
+
+
+class StoreConnection(Connection):
+    """Time the writer from successful BEGIN IMMEDIATE to release, excluding SQLite's wait for that lock."""
+
+    _writer = None
+
+    def _write_released(self):
+        if self._writer and not self.in_transaction:
+            started, name = self._writer
+            self._writer = None
+            seconds = time.monotonic() - started
+            if seconds > SLOW_WRITE_SECONDS:
+                LOG.warning('slow database write holder=%s held=%.3fs', name, seconds)
+
+    def execute(self, sql, parameters=(), /):
+        try:
+            result = super().execute(sql, parameters)
+        finally:
+            self._write_released()
+        if sql == 'BEGIN IMMEDIATE':
+            self._writer = (time.monotonic(), sys._getframe(1).f_code.co_name)
+        return result
+
+    def executescript(self, sql, /):
+        try:
+            return super().executescript(sql)
+        finally:
+            self._write_released()
+
+    def commit(self):
+        try:
+            return super().commit()
+        finally:
+            self._write_released()
+
+    def rollback(self):
+        try:
+            return super().rollback()
+        finally:
+            self._write_released()
+
+    def __exit__(self, *error):
+        try:
+            return super().__exit__(*error)
+        finally:
+            self._write_released()
 
 
 _REQUEST_TIMING = threading.local()  # this thread's request, while one is answered (Store.connect adds to it)

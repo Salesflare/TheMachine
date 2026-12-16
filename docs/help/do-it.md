@@ -27,6 +27,7 @@ When such a skill's steps stop working on three to-dos in a row, your Machine tu
 ## Nothing goes out before your yes
 
 - A reply comes back as a draft. **Review and send** opens it ready to edit; it only goes out when you press **Send now** (or Ctrl+Enter, ⌘Enter on a Mac).
+- The button says **Sending…** while it saves any edits and starts the send. If the save fails, the button comes back and the window tells you why.
 - Two emails or more on one to-do: in its chat, one button reviews them all. Each shows in turn with **Next**, and the last step sends them all. Each one shows as sent only once it went out.
 - An email shows as it will look, with its bold, lists and links. A Slack or chat message is plain text.
 - **Ask for changes** in the same window: say what to change and your Machine redoes the draft.

@@ -45,7 +45,6 @@ from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KI
 from machine.timing import _REQUEST_TIMING
 import network_crypto as nc
 import own_addresses
-import person_birthday
 import project_about
 import security_levels
 import shared_graph_kept
@@ -58,6 +57,9 @@ from shared_graph_logos import team_logo
 import shared_graph_since as incremental
 import shared_graph_boards
 import shared_graph_takeback
+from shared_graph_received import (
+    _clean_mail, _clean_record, _clean_text, _mime, listed_files, mail_version, receive_graph, receive_state,
+)
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -164,6 +166,10 @@ class Later(ValueError):
     """Not now: from a teammate whose confirmation this Machine hasn't seen yet. Kept and tried again."""
 
 
+class ApplyDeferred(Later):
+    """The receive changed during preparation. Leave the relay cursor before it and retry in order."""
+
+
 class Had(ValueError):
     """Already here: a second copy (the publisher's own and one passed on), or older than what this Machine has."""
 
@@ -181,6 +187,32 @@ def ensure(db):
         db.commit()
 
 
+def pending_keep(db, item, text):
+    """A blob that can't be opened yet waits here for its key or its Fleet."""
+    db.execute('INSERT OR IGNORE INTO team_pending(id,item,at) VALUES(?,?,?)',
+               (str((item.get('header') or {}).get('id')) + ':' + str(item.get('by')), text, now()))
+
+
+def pending_done(db, pid):
+    db.execute('DELETE FROM team_pending WHERE id=?', (pid,))
+
+
+def store_taken_out(db, fleet, at):
+    db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', ('graph_taken_out:' + fleet, json.dumps(str(at))))
+
+
+def caught_up(db, fleet, sender, seq):
+    """How far back this Machine's want got a teammate's threads: they go on below that."""
+    key = 'graph_want:' + fleet
+    row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
+    want = json.loads(row[0]) if row else None
+    if want and not want.get('closed'):
+        got = want.setdefault('got', {})
+        if sender not in got or seq < int(got[sender]):
+            got[sender] = seq
+            db.execute('UPDATE fleet_meta SET value=? WHERE key=?', (json.dumps(want), key))
+
+
 def _ensure(db):
     [db.execute(s) for s in SCHEMA.split(';') if s.strip()] if db.in_transaction else db.executescript(SCHEMA)  # it commits first
     if 'sorted_at' not in {r[1] for r in db.execute('PRAGMA table_info(share_threads)')}:
@@ -193,7 +225,7 @@ def _ensure(db):
     import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
-    stamps.watch(db, shared_graph_kept.WATCHED)
+    stamps.watch(db, (*shared_graph_kept.WATCHED, 'team_mail'))
     stamps.watch_graph_who(db)
     stamps.watch_events_shared(db)
     stamps.watch_graph_shared(db)
@@ -321,11 +353,16 @@ def open_blob(item, private, me, wrapper_keys, sender_sign):
     return header, decrypt(dk, header, data), inner['dk']
 
 
-def keep_blob(db, header, ct, sig, dk):
+def blob_values(header, ct, sig, dk):
+    return (header['id'], header['fleet'], header['from'], header['kind'], header.get('tag'), int(header['seq']),
+            dk, json.dumps(header), digest(header, nc.unb64(ct)), ct, sig, now()) if header['kind'] in RELAYED else None
+
+
+def keep_blob(db, header, values):
     """This Machine's own copy of a blob as its publisher signed it, to pass on to a teammate who missed it: the newest
     of each thread or file, the last snapshot and the deltas since. Keys, asks and wants are never passed on."""
     kind, fleet, member, seq = header['kind'], header['fleet'], header['from'], int(header['seq'])
-    if kind not in RELAYED:
+    if values is None:
         return
     if kind == 'snapshot' and header.get('only'):  # the chain of teammates something was shared with by name (its tag)
         db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind IN ('snapshot','delta') AND tag=? AND seq<?",
@@ -337,7 +374,7 @@ def keep_blob(db, header, ct, sig, dk):
         # Keep the signed tombstone too. A teammate who missed it must not regain the previous content
         # through catch-up, and its sequence remains the high-water mark after the visible row is gone.
     db.execute('INSERT OR IGNORE INTO team_blobs(id,fleet,member,kind,tag,seq,dk,header,sha,ct,sig,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-               (header['id'], fleet, member, kind, header.get('tag'), seq, dk, json.dumps(header), digest(header, nc.unb64(ct)), ct, sig, now()))
+               values)
 
 
 def _iso_ago(days):
@@ -1003,12 +1040,13 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
     return records, out_threads, stats, files
 
 
-def went_records(db, fleet, hashes):
+def went_records(db, fleet, hashes, encoded=False):
     """share_out's records for a Fleet: {rid: hash} of what its Machines have of this one's now (only what changed)."""
-    have = {r[0]: r[1] for r in db.execute("SELECT key,hash FROM share_out WHERE fleet=? AND kind='record'", (fleet,))}
-    db.executemany("DELETE FROM share_out WHERE fleet=? AND kind='record' AND key=?", [(fleet, k) for k in have if k not in hashes])
-    db.executemany('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)',
-                   [(fleet, 'record', k, h, now()) for k, h in hashes.items() if have.get(k) != h])
+    values = hashes if encoded else json.dumps(hashes)
+    db.execute("DELETE FROM share_out WHERE fleet=? AND kind='record' AND key NOT IN (SELECT key FROM json_each(?))", (fleet, values))
+    db.execute("INSERT INTO share_out(fleet,kind,key,hash,at) SELECT ?,'record',key,value,? FROM json_each(?) WHERE true "
+               "ON CONFLICT(fleet,kind,key) DO UPDATE SET hash=excluded.hash,at=excluded.at WHERE share_out.hash<>excluded.hash",
+               (fleet, now(), values))
 
 
 def header_addresses(body):
@@ -1424,9 +1462,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         blob, dk = make(self._private(), header, body, recipients)
         self.relay.call('POST', '/graph', {'op': 'put', 'fleet': group['id'], 'blob': blob}, timeout=120 if kind == 'file' else 60)
         self._spent(gone=body is None and kind in ('mail', 'file'))
+        values = blob_values(header, blob['ct'], blob['sig'], dk)
         with self.connect() as db:
             ensure(db)
-            keep_blob(db, header, blob['ct'], blob['sig'], dk)  # this Machine passes on its own, too
+            keep_blob(db, header, values)  # this Machine passes on its own, too
         return header
 
     def _puts(self, gone=False):
@@ -1761,14 +1800,17 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         with self.connect() as db:
             ensure(db)
             fleet_learnings.ensure(db)
+            db.execute('BEGIN IMMEDIATE')
+            done = db.execute('SELECT value FROM fleet_meta WHERE key=?', ('graph_purge_done:' + fleet,)).fetchone()
+            if done and when <= (json.loads(done[0]) or ''):
+                return False
             for table in ('team_records', 'team_mail', 'team_files', 'team_blobs', 'team_sources', 'team_wants', 'share_out',
                           'fleet_learnings', 'fleet_learn_seen'):  # a removal holds, also after a purge
                 db.execute(FLEET_DELETE[table], (fleet,))
             db.execute('DELETE FROM fleet_meta WHERE key LIKE ?', ('graph_served:' + fleet + ':%',))
-        for key in ('graph_out:', 'graph_chains:', 'graph_want:', 'graph_start:', 'graph_week:'):
-            self.set_meta(key + fleet, None)
-        self.set_meta('graph_purged:' + fleet, when)
-        self.set_meta('graph_purge_done:' + fleet, when)
+            db.executemany('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)',
+                           [(key + fleet, 'null') for key in ('graph_out:', 'graph_chains:', 'graph_want:', 'graph_start:', 'graph_week:')]
+                           + [(key + fleet, json.dumps(when)) for key in ('graph_purged:', 'graph_purge_done:')])
         LOG.info('shared graph removed by an admin fleet=%s', fleet)
         return True
 
@@ -2195,9 +2237,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     return
                 state.update(last=header['seq'], **logo_state)
         state['threads'] = listed
-        with self.connect() as db:
-            went_records(db, fleet, hashes)
-        self.set_meta('graph_out:' + fleet, state)
+        self._store_went(fleet, hashes, state)
         out = {}
         for chain, c in chains.items():
             c_listed = sorted(set(c['threads']) | held)
@@ -2251,6 +2291,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         self.set_meta('graph_week:' + fleet, {**stats, 'at': now()})
         if complete and keep:
             incremental.kept(self, fleet, state, keep, records, chains)
+
+    def _store_went(self, fleet, hashes, state):
+        # The outgoing chain's sequence and what it contained must advance together.
+        values, saved = json.dumps(hashes), json.dumps(state)
+        with self.connect() as db:
+            went_records(db, fleet, values, encoded=True)
+            db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', ('graph_out:' + fleet, saved))
 
     def _unshare(self, group, me, to, tag, before):
         """A thread no longer shared: an empty blob for it and each of its files. Returns how many blobs went."""
@@ -2314,44 +2361,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
 
     # -- receiving
     def graph_fetch(self):
-        with self.connect() as db:
-            ensure(db)
-            waiting = db.execute('SELECT id,item,at FROM team_pending ORDER BY at').fetchall()
-        expired = (timeutil.clock() - dt.timedelta(days=PENDING_DAYS)).isoformat()
-        for row in waiting:
-            try:
-                self.graph_take(json.loads(row['item']))
-            except Later:
-                if row['at'] >= expired:
-                    continue
-            except (nc.SealError, ValueError, KeyError, TypeError):
-                pass
-            with self.connect() as db:
-                db.execute('DELETE FROM team_pending WHERE id=?', (row['id'],))
-        cursor = int(self.meta('graph_cursor', 0) or 0)
-        for _ in range(20):
-            found = self.relay.call('GET', f'/graph?after={cursor}&limit=50', timeout=60)
-            taken = []
-            for item in found.get('items') or []:
-                try:
-                    self.graph_take(item)
-                except Later:
-                    with self.connect() as db:
-                        db.execute('INSERT OR IGNORE INTO team_pending(id,item,at) VALUES(?,?,?)',
-                                   (str((item.get('header') or {}).get('id')) + ':' + str(item.get('by')), json.dumps(item), now()))
-                except (nc.SealError, ValueError, KeyError, TypeError) as error:  # a catch-up from two teammates: one is enough
-                    relayed = item.get('by') not in (None, (item.get('header') or {}).get('from'))
-                    LOG.log(logging.DEBUG if isinstance(error, Had) else logging.INFO if relayed else logging.WARNING, 'shared graph blob dropped member=%s by=%s reason=%s',
-                            (item.get('header') or {}).get('from'), item.get('by'), error)
-                cursor = max(cursor, int(item.get('cursor') or 0))
-                if HEX.fullmatch(str((item.get('header') or {}).get('id'))):
-                    taken.append(item['header']['id'])
-            self.set_meta('graph_cursor', cursor)
-            if taken:  # kept here now (or waiting here): the Network deletes its copy once every Machine took it
-                self.relay.call('POST', '/graph', {'op': 'ack', 'ids': taken}, timeout=60)
-            if not found.get('more'):
-                break
-        self.set_meta('graph_fetched_at', now())
+        receive_graph(self)
 
     def graph_take(self, item):
         """One blob, taken only when everything checks out (module docstring): sealed for this Machine by its publisher,
@@ -2361,10 +2371,17 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         me = group and self._me_in(group)
         if not me:
             raise ValueError('not a Work Fleet of this Machine')
+        mine = me['member_id']
+        sender, by = header.get('from'), item.get('by') or header.get('from')
+        peers = (mine, sender, by)
+        with self.connect() as db:
+            state = receive_state(db, group['id'], peers)
+        if state[0] != group:
+            raise ApplyDeferred('the Fleet changed before reading the blob')
         found, trusted, _ = self.confirmed(group)
         members = {m.get('member_id') for m in group.get('members', [])}
-        sender, by = header.get('from'), item.get('by') or header.get('from')
-        if by == sender and me['member_id'] in (header.get('to') or []):
+        catchup = by != sender or mine not in (header.get('to') or [])
+        if not catchup:
             with self.connect() as db:
                 ensure(db)
                 source = db.execute('SELECT * FROM team_sources WHERE fleet=? AND member=?', (group['id'], sender)).fetchone()
@@ -2399,12 +2416,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             else:
                 raise ValueError('what someone who left shared is passed on only by a confirmed admin')
             opened = open_blob(item, self._private(), me['member_id'], self._public(group, by), sign)
-            if header.get('kind') in ('mail', 'file'):
-                self._caught_up(group['id'], sender, int(header['seq']))
         header, body, dk = opened
         if header['kind'] in RELAYED and me['member_id'] not in found and me['member_id'] in (self.meta('graph_removed:' + group['id']) or {}):
             return LOG.info('shared graph blob dropped member=%s reason=taken-out', sender)  # was on its way while this Machine was away
-        if header['kind'] in RELAYED and str(header.get('at') or '') < str(self.meta('graph_purge_done:' + group['id']) or ''):
+        if header['kind'] in RELAYED and str(header.get('at') or '') < max(*state[-2:], ft.purged(group, trusted) or ''):
             raise ValueError('from before an admin removed what the Fleet shared')
         if header['kind'] == 'key' and sender not in trusted:
             raise ValueError('a graph key from someone who is not a confirmed admin')
@@ -2413,33 +2428,71 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             return
         if header['kind'] == 'want' and sender not in found:
             raise ValueError('a want from someone who is not a confirmed member')
-        self._apply(group, header, body, dk, item)
-
-    def _caught_up(self, fleet, sender, seq):
-        """How far back this Machine's want got a teammate's threads: they go on below that."""
-        want = self.meta('graph_want:' + fleet) or {}
-        if want and not want.get('closed'):
-            got = want.setdefault('got', {})
-            got[sender] = min(int(got.get(sender) or seq), seq)
-            self.set_meta('graph_want:' + fleet, want)
+        self._apply(group, header, body, dk, item, (peers, state), catchup)
 
     def _pinned(self, mid):
         with self.connect() as db:
             row = db.execute('SELECT keys FROM network_pins WHERE member_id=?', (mid,)).fetchone()
         return json.loads(row['keys']) if row else None
 
-    def _apply(self, group, header, body, dk, item):
+    def _apply(self, group, header, body, dk, item, authorization=None, catchup=False):
         fleet, sender, kind, seq = group['id'], header['from'], header['kind'], int(header['seq'])
         name = next((str(m.get('label') or m.get('name') or '') for m in group.get('members', []) if m.get('member_id') == sender), '')
         if not isinstance(body, dict):
             raise ValueError('not a blob body')
+        tag = header.get('tag')
+        if not HEX.fullmatch(str(tag)):
+            if kind == 'mail':
+                raise ValueError('mail without a tag')
+            if kind == 'file':
+                raise ValueError('a file without a tag')
+        blob = blob_values(header, item['ct'], item['sig'], dk)
         with self.connect() as db:
             ensure(db)
-            row = db.execute('SELECT * FROM team_sources WHERE fleet=? AND member=?', (fleet, sender)).fetchone()
+            source_sql = 'SELECT * FROM team_sources WHERE fleet=? AND member=?'
+            source = db.execute(source_sql, (fleet, sender)).fetchone()
+            before_seq = source['seq'] if source else 0
+            sealer = getattr(db, 'sealer', None) if getattr(db, 'protected', False) else None
+            seal = sealer.seal if sealer else lambda value: value
+            tags = self._tags(body) if kind in ('snapshot', 'delta') else []
+            threads = json.dumps(tags)
+            listed = set()
+            mail_scope = threads if kind == 'snapshot' and tags else None
+            check_mail = mail_scope is not None or kind == 'file' and bool(body) and seq < before_seq
+            if check_mail:
+                version = mail_version(db, fleet, sender, mail_scope)
+                listed = listed_files(db, fleet, sender, mail_scope, wanted=tag if kind == 'file' else None)
+            if kind == 'file' and body:
+                data = nc.unb64(body.get('data'))
+                if len(data) > MAX_FILE:
+                    raise ValueError('a file over the limit')
+                file = (seal(_clean_text(body.get('name'), 120) or 'attachment'), _mime(body.get('mime')), len(data), seal(nc.b64(data)))
+            if kind == 'snapshot':
+                files = json.dumps(sorted(listed))
+            if kind == 'mail' and body:
+                mail = seal(json.dumps(_clean_mail(body, tag)))
+            if kind in ('snapshot', 'delta'):
+                records, learnings = self._records(body.get('records'), header, logos.had(db, fleet, sender), seal)
+                removed = json.dumps([str(rid) for rid in body.get('removed') or []]) if kind == 'delta' else '[]'
+            sign = (self._public(group, sender) or {}).get('sign')
+            if blob:
+                blob = (*blob[:6], seal(blob[6]), *blob[7:])
+            db.execute('BEGIN IMMEDIATE')
+            if authorization:
+                peers, state = authorization
+                # The proof was checked outside SQLite. The directory and durable removal/purge markers must
+                # still be the ones it was checked against, including when the cleanup has already finished.
+                if receive_state(db, fleet, peers) != state:
+                    raise ApplyDeferred('the Fleet changed while reading the blob')
+            row = db.execute(source_sql, (fleet, sender)).fetchone()
+            current_seq = row['seq'] if row else 0
+            records_changed = kind in ('snapshot', 'delta') and before_seq != current_seq
+            file_now_old = kind == 'file' and body and check_mail != (seq < current_seq)
+            if records_changed or file_now_old or check_mail and version != mail_version(db, fleet, sender, mail_scope):
+                raise ApplyDeferred('the publisher changed while reading the blob')
             if not row:
-                sign = (self._public(group, sender) or {}).get('sign')
                 db.execute('INSERT INTO team_sources(fleet,member,name,sign,at) VALUES(?,?,?,?,?)', (fleet, sender, name[:80], sign, now()))
-                row = db.execute('SELECT * FROM team_sources WHERE fleet=? AND member=?', (fleet, sender)).fetchone()
+                row = db.execute(source_sql, (fleet, sender)).fetchone()
             elif name and name != row['name']:
                 db.execute('UPDATE team_sources SET name=? WHERE fleet=? AND member=?', (name[:80], fleet, sender))
             if kind in ('mail', 'file'):
@@ -2448,7 +2501,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                                     (fleet, sender, kind, header.get('tag'))).fetchone()[0]
                 if latest is not None and seq <= latest:
                     raise ValueError('older mail or file')
-            keep_blob(db, header, item['ct'], item['sig'], dk)
+            keep_blob(db, header, blob)
             if kind == 'key':
                 kv, key = body.get('kv'), body.get('key')
                 if isinstance(kv, str) and re.fullmatch(r'[a-f0-9]{16}', kv) and isinstance(key, str):
@@ -2466,36 +2519,31 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             if kind == 'snapshot':
                 if seq <= row['snapshot']:
                     raise Had('an older snapshot')
-                had = logos.had(db, fleet, sender)
                 db.execute('DELETE FROM team_records WHERE fleet=? AND member=?', (fleet, sender))
-                self._records(db, fleet, sender, body.get('records'), header, had)
+                self._write_records(db, fleet, sender, records, learnings, name, header['at'])
                 db.execute('UPDATE team_sources SET snapshot=?,seq=?,threads=?,at=? WHERE fleet=? AND member=?',
-                           (seq, seq, json.dumps(self._tags(body)), now(), fleet, sender))
+                           (seq, seq, threads, now(), fleet, sender))
                 db.execute('DELETE FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
-                           (fleet, sender, json.dumps(self._tags(body))))
+                           (fleet, sender, threads))
                 db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='mail' AND tag NOT IN (SELECT value FROM json_each(?))",
-                           (fleet, sender, json.dumps(self._tags(body))))
-                listed = {a.get('file') for r in db.execute('SELECT body FROM team_mail WHERE fleet=? AND member=?', (fleet, sender))
-                          for m in json.loads(r['body']).get('messages') or [] for a in m.get('attachments') or []}
-                for r in db.execute('SELECT tag FROM team_files WHERE fleet=? AND member=?', (fleet, sender)).fetchall():
-                    if r['tag'] not in listed:
-                        db.execute('DELETE FROM team_files WHERE fleet=? AND member=? AND tag=?', (fleet, sender, r['tag']))
-                        db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='file' AND tag=?", (fleet, sender, r['tag']))
+                           (fleet, sender, threads))
+                db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='file' AND tag IN "
+                           "(SELECT tag FROM team_files WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?)))",
+                           (fleet, sender, fleet, sender, files))
+                db.execute('DELETE FROM team_files WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
+                           (fleet, sender, files))
             elif kind == 'delta':
                 if seq <= row['seq']:
                     raise Had('a delta it has already')
                 if body.get('prev') != row['seq']:
                     raise ValueError('a delta out of order: waits for the next snapshot')
-                self._records(db, fleet, sender, body.get('records'), header, logos.had(db, fleet, sender))
-                for rid in body.get('removed') or []:
-                    db.execute('DELETE FROM team_records WHERE fleet=? AND member=? AND rid=?', (fleet, sender, str(rid)))
-                db.execute('UPDATE team_sources SET seq=?,threads=?,at=? WHERE fleet=? AND member=?', (seq, json.dumps(self._tags(body)), now(), fleet, sender))
+                self._write_records(db, fleet, sender, records, learnings, name, header['at'])
+                db.execute('DELETE FROM team_records WHERE fleet=? AND member=? AND rid IN (SELECT value FROM json_each(?))',
+                           (fleet, sender, removed))
+                db.execute('UPDATE team_sources SET seq=?,threads=?,at=? WHERE fleet=? AND member=?', (seq, threads, now(), fleet, sender))
                 db.execute('DELETE FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
-                           (fleet, sender, json.dumps(self._tags(body))))
+                           (fleet, sender, threads))
             elif kind == 'mail':
-                tag = header.get('tag')
-                if not HEX.fullmatch(str(tag)):
-                    raise ValueError('mail without a tag')
                 old = db.execute('SELECT seq FROM team_mail WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag)).fetchone()
                 if old and old['seq'] >= seq:
                     raise ValueError('older mail')
@@ -2505,27 +2553,18 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     db.execute('DELETE FROM team_mail WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag))
                 else:
                     db.execute('INSERT OR REPLACE INTO team_mail(fleet,member,tag,seq,body,at) VALUES(?,?,?,?,?,?)',
-                               (fleet, sender, tag, seq, json.dumps(_clean_mail(body, tag)), header['at']))
+                               (fleet, sender, tag, seq, mail, header['at']))
             elif kind == 'file':
-                tag = header.get('tag')
-                if not HEX.fullmatch(str(tag)):
-                    raise ValueError('a file without a tag')
                 old = db.execute('SELECT seq FROM team_files WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag)).fetchone()
                 if old and old['seq'] >= seq:
                     raise ValueError('an older file')
-                listed = {a.get('file') for r in db.execute('SELECT body FROM team_mail WHERE fleet=? AND member=?', (fleet, sender))
-                          for m in json.loads(r['body']).get('messages') or [] for a in m.get('attachments') or []}
                 if body and row['seq'] and seq < row['seq'] and tag not in listed:
                     raise ValueError('no longer shared')  # a file of a thread its publisher unshared, passed on late
                 if not body:
                     db.execute('DELETE FROM team_files WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag))
                 else:
-                    data = nc.unb64(body.get('data'))
-                    if len(data) > MAX_FILE:
-                        raise ValueError('a file over the limit')
                     db.execute('INSERT OR REPLACE INTO team_files(fleet,member,tag,seq,name,mime,size,data,at) VALUES(?,?,?,?,?,?,?,?,?)',
-                               (fleet, sender, tag, seq, _clean_text(body.get('name'), 120) or 'attachment', _mime(body.get('mime')), len(data),
-                                nc.b64(data), header['at']))
+                               (fleet, sender, tag, seq, *file, header['at']))
             elif kind == 'want':  # a teammate's Machine asks for what it missed (_graph_serve)
                 old = db.execute('SELECT seq FROM team_wants WHERE fleet=? AND member=?', (fleet, sender)).fetchone()
                 if old and old['seq'] >= seq:
@@ -2549,35 +2588,43 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     raise ValueError('an ask without its time')
                 db.execute('INSERT OR REPLACE INTO team_asks(fleet,member,off,asked,seq,at) VALUES(?,?,?,?,?,?)',
                            (fleet, sender, int(body.get('off') is True), asked, seq, now()))
+            if catchup and kind in ('mail', 'file'):
+                caught_up(db, fleet, sender, seq)
 
     @staticmethod
     def _tags(body):
         return [t for t in body.get('threads') or [] if isinstance(t, str) and HEX.fullmatch(t)][:MAX_THREADS]
 
-    def _records(self, db, fleet, sender, records, header, had=None):
+    @staticmethod
+    def _records(records, header, had, seal):
+        rows, learnings = [], []
         for r in (records or [])[:MAX_RECORDS + fleet_learnings.MAX_ACTIVE + 200]:
             if not isinstance(r, dict) or not HEX.fullmatch(str(r.get('r'))):
                 continue
             if r.get('t') in ('learning', 'unlearn'):  # team learnings (fleet_learnings.py): shown, and used as data in Work to-dos
                 learned = fleet_learnings.clean_record(r)
                 if learned:
-                    db.execute('INSERT OR REPLACE INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)',
-                               (fleet, sender, r['r'], r['t'], json.dumps(learned), header['at']))
-                    self._learning_taken(db, fleet, sender, learned)
+                    rows.append((r['r'], r['t'], seal(json.dumps(learned))))
+                    learnings.append(learned)
                 continue
             if r.get('t') not in ('person', 'org', 'project'):
                 continue
-            r['kv'] = header.get('kv')
-            db.execute('INSERT OR REPLACE INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)',
-                       (fleet, sender, r['r'], r['t'], json.dumps(logos.carry(_clean_record(r), had)), header['at']))
+            cleaned = logos.carry(_clean_record({**r, 'kv': header.get('kv')}), had)
+            rows.append((r['r'], r['t'], seal(json.dumps(cleaned))))
+        return rows, learnings
 
-    def _learning_taken(self, db, fleet, sender, learned):
+    def _write_records(self, db, fleet, sender, records, learnings, name, at):
+        db.executemany('INSERT OR REPLACE INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)',
+                       ((fleet, sender, *row, at) for row in records))
+        for learned in learnings:
+            self._learning_taken(db, fleet, sender, learned, name)
+
+    def _learning_taken(self, db, fleet, sender, learned, name):
         """A teammate's team learning, or their removal of one: logged once in Activity; a removal holds here too."""
         what = fleet_learnings.taken(db, fleet, sender, learned)
         if not what:
             return
-        member = next((m for m in self.teammates(fleet) if m.get('member_id') == sender), None) if hasattr(self, 'teammates') else None
-        name = (member or {}).get('name') or 'A teammate'
+        name = name or 'A teammate'
         if what == 'new':
             self.log(db, 'in', fleet, sender, name, 'learning', learned['text'], 'a team learning, from team conversations')
         else:
@@ -2598,11 +2645,15 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                                 'graph_want:', 'graph_confirmed:'):
                         db.execute('DELETE FROM fleet_meta WHERE key=?', (key + fleet,))
                     db.execute('DELETE FROM fleet_meta WHERE key LIKE ?', ('graph_served:' + fleet + ':%',))
+                    db.commit()  # each lost Fleet disappears atomically; the next round finishes the rest
             for group in groups:
                 now_in = {m.get('member_id') for m in group.get('members', [])}
-                for row in db.execute('SELECT member FROM team_sources WHERE fleet=? AND left_at IS NULL', (group['id'],)).fetchall():
-                    if row['member'] not in now_in:
-                        db.execute('UPDATE team_sources SET left_at=? WHERE fleet=? AND member=?', (now(), group['id'], row['member']))
+                left = [(now(), group['id'], row['member']) for row in
+                        db.execute('SELECT member FROM team_sources WHERE fleet=? AND left_at IS NULL', (group['id'],))
+                        if row['member'] not in now_in]
+                if left:
+                    db.executemany('UPDATE team_sources SET left_at=? WHERE fleet=? AND member=? AND left_at IS NULL', left)
+                    db.commit()
 
     # -- the owner's controls
     def graph_unjudged(self, limit=120):
@@ -3133,68 +3184,3 @@ def resolve(entry, local=None):
     out['score'] = max((c['score'] for c in cands), default=0)
     out['last'] = max((str(c['record'].get('last') or '') for c in cands), default='') or None
     return out
-
-
-def _clean_text(value, chars):
-    return ' '.join(str(value).split())[:chars] if isinstance(value, (str, int, float)) and str(value).strip() else None
-
-
-def _clean_record(r):
-    """A teammate's record in a fixed form: short text, hashes and numbers only."""
-    text = lambda k, n: _clean_text(r.get(k), n)
-    hashes = lambda v: [h for h in (v if isinstance(v, list) else [v]) if isinstance(h, str) and HEX.fullmatch(h)][:40]
-    org = r.get('org') if isinstance(r.get('org'), dict) else None
-    out = {'r': r['r'], 't': r['t'], 'name': text('name', 100) or '?', 'name_hand': r.get('name_hand') is True, 'role': text('role', 80),
-           'role_hand': r.get('role_hand') is True, 'score': float(r['score']) if isinstance(r.get('score'), (int, float)) else 0.0,
-           'last': text('last', 10), 'kv': text('kv', 16),
-           **({'owner_pick': r['owner_pick']} if isinstance(r.get('owner_pick'), str) and MEMBER_ID.fullmatch(r['owner_pick']) else {}),
-           'timeline': [{'at': _clean_text(x.get('at'), 25), 'line': _clean_text(x.get('line'), 160), **({'private': True} if x.get('private') else {}),
-                         **({'tag': x['tag']} if HEX.fullmatch(str(x.get('tag'))) else {}), **shared_graph_lines.cleaned(x)}
-                        for x in (r.get('timeline') or [])[:TIMELINE_PROJECT if r.get('t') == 'project' else TIMELINE] if isinstance(x, dict) and _clean_text(x.get('line'), 160)]}
-    if org:
-        out['org'] = {'name': _clean_text(org.get('name'), 100), **({'d': hashes(org['d'] if isinstance(org.get('d'), list) else [org.get('d')])} if org.get('d') else {}),
-                      **({'logo': org['logo']} if team_logo(org.get('logo')) else {})}
-        out['org_hand'] = r.get('org_hand') is True
-    out['threads'] = hashes(r.get('threads'))[:40] if r['t'] != 'org' else []
-    fields = [f for f in (r.get('fields') or [])[:crm_fields.MAX_FIELDS] if isinstance(f, dict)] if isinstance(r.get('fields'), list) else []
-    fields = [{'name': _clean_text(f.get('name'), 40), 'type': f.get('type') if f.get('type') in crm_fields.TYPES else 'text',
-               'value': _clean_text(f.get('value'), crm_fields.MAX_TEXT)} for f in fields]
-    fields = [f for f in fields if f['name'] and f['value'] and not person_birthday.is_name(f['name'])]  # personal, never the team's
-    if fields:
-        out['fields'] = fields
-    tags = [_clean_text(t, 40) for t in (r.get('tags') or [])[:crm_fields.MAX_TAGS]] if isinstance(r.get('tags'), list) else []
-    if any(tags):
-        out['tags'] = [t for t in tags if t]
-    if r['t'] in ('person', 'org'):
-        out.update(d=hashes(r.get('d')), **({'ids': hashes(r.get('ids'))} if r['t'] == 'person' else {}))
-        logos.clean(r, out)  # an organization's logo (LinkedIn's, else its own site's) or a person's photo, checked and drawn again
-    else:
-        stages = [s for s in (r.get('stages') or []) if _clean_text(s, 40)][:8] if isinstance(r.get('stages'), list) else None
-        out.update(board=text('board', 60), stages=[_clean_text(s, 40) for s in stages] if stages else None, stage=text('stage', 40),
-                   stage_hand=r.get('stage_hand') is True, stage_at=text('stage_at', 25), since=text('since', 25), waiting=text('waiting', 25),
-                   why=text('why', 160), next=text('next', 120),
-                   about=text('about', project_about.OWNER_CHARS), people=hashes(r.get('people')))
-        out.update({'board_seen': r['board_seen']} if r.get('board_seen') in ('team', 'people') else {})  # the whole team's, or by name
-    return out
-
-
-def _mime(value):
-    value = str(value or '').strip().lower()
-    return value if re.fullmatch(r'[a-z0-9.+-]{1,40}/[a-z0-9.+-]{1,60}', value) else 'application/octet-stream'
-
-
-def _clean_mail(body, tag):
-    if body.get('private'):
-        return {'tag': tag, 'private': True, 'at': _clean_text(body.get('at'), 25), 'line': _clean_text(body.get('line'), 120) or 'Private thread'}
-    messages = []
-    for m in (body.get('messages') or [])[:MAX_MESSAGES]:
-        if isinstance(m, dict):
-            messages.append({'at': _clean_text(m.get('at'), 25), 'from': _clean_text(m.get('from'), 200), 'to': _clean_text(m.get('to'), 500),
-                             'cc': _clean_text(m.get('cc'), 500), 'body': str(m.get('body') or '')[:MAX_BODY],
-                             **({'ref': m['ref']} if HEX.fullmatch(str(m.get('ref'))) else {}),
-                             'attachments': [{'name': _clean_text(a.get('name'), 120) or 'attachment', 'size': a.get('size') if isinstance(a.get('size'), int) else None,
-                                              **({'file': a['file']} if HEX.fullmatch(str(a.get('file'))) else {'too_large': True} if a.get('too_large') else {'not_shared': True} if a.get('not_shared') else {})}
-                                             for a in (m.get('attachments') or [])[:20] if isinstance(a, dict)]})
-    kind = body.get('kind') if body.get('kind') in ITEM_WORDS else None  # a meeting, Intercom or a chat, not mail
-    return {'tag': tag, 'subject': _clean_text(body.get('subject'), 200), 'at': _clean_text(body.get('at'), 25), 'messages': messages,
-            **({'kind': kind} if kind else {})}

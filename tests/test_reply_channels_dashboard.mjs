@@ -42,7 +42,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_CHANNELS_SHOTS;
-let actions=[],posted=[],sends=[],uploads=[],removed=[],refuse=false,noReply=false,fwdGate=null,fwdFail=false,fwdClip=false,infoFail=false;  // infoFail: Conversation info's load fails;  // fwd*: Forward's lookup held, failing, cut  // noReply: as a message that can't be answered
+let actions=[],posted=[],sends=[],uploads=[],removed=[],refuse=false,noReply=false,fwdGate=null,fwdFail=false,fwdClip=false,infoFail=false,sendGate=null;  // infoFail: Conversation info's load fails;  // fwd*: Forward's lookup held, failing, cut  // noReply: as a message that can't be answered
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -53,7 +53,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
   // Send: what it was asked to keep, then held here, so nothing is ever confirmed or sent
-  if(b.action==='message_reply_send'){sends.push(b.args);res.statusCode=400;res.end('{"error":"Held in this test"}');return}
+  if(b.action==='message_reply_send'){sends.push(b.args);await sendGate;res.statusCode=400;res.end('{"error":"Held in this test"}');return}
   // a file the window uploads (chat_files.py), and taken back
   if(b.action==='chat_upload'){uploads.push(b.args);res.end(JSON.stringify({id:'cf_'+String(uploads.length).padStart(20,'0'),name:b.args.name,type:/\.png$/.test(b.args.name)?'image/png':'application/pdf',size:99}));return}
   if(b.action==='chat_file_remove'){removed.push(b.args);res.end('{"removed":true}');return}
@@ -85,8 +85,14 @@ try{
   const shot=async name=>{if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})}};
   const shut=sel=>page.evaluate(s=>{const d=document.querySelector(s);if(d?.open)d.close()},sel);
   // a send, held by the test server: its own answer, not the words still shown from the one before
-  const held=async go=>{const r=page.waitForResponse(q=>q.request().postData()?.includes('"message_reply_send"'));await go();await r;
-   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));};
+  const held=async go=>{const r=page.waitForResponse(q=>q.request().postData()?.includes('"message_reply_send"')),button=win.locator('.reply-go');let release;
+   sendGate=new Promise(resolve=>{release=resolve});
+   try{await go();assert.equal(await button.getAttribute('aria-label'),'Sending…');assert.ok(await button.isDisabled());
+    assert.equal(await button.evaluate(b=>getComputedStyle(b,'::after').content),'"Sending…"');
+    await page.evaluate(()=>sendGo());await shot('sending');
+   }finally{release();sendGate=null}
+   await r;await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   assert.equal(await button.getAttribute('aria-label'),'Send');assert.ok(await button.isEnabled())};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
@@ -192,8 +198,12 @@ try{
    // its thread with Reply under it, never the viewer first
    await firstFrames(()=>page.evaluate(id=>openEvent(String(id),'Robin with Owner'),r.id),r);assert.ok(!await viewer.evaluate(d=>d.open),`${r.kind}: no viewer`);
    await opened(r,'anywhere');
+   const checkSend=['linkedin','slack'].includes(r.channel);
+   if(checkSend){await win.locator('#send-body').fill('Checking the reply');sends=[];
+    await held(()=>win.locator('.reply-go').click());assert.equal(sends.length,1);
+    await win.locator('#send-body').fill('')}
    await shut('#send-dialog');await shut('#email-dialog');
-   assert.deepEqual(actions,['message_reply','message_reply'],`${r.kind}: only the window was asked for, twice`)}
+   assert.deepEqual(actions,['message_reply','message_reply',...(checkSend?['message_reply_send']:[])],`${r.kind}: no extra save or send`)}
   // the first frame without the slide in: the whole screen as it opens
   if(shots&&width<=560){const r=rows.find(x=>x.channel==='whatsapp');await page.emulateMedia({reducedMotion:'reduce'});
    await firstFrames(()=>list.nth(rows.indexOf(r)).locator('.ib-row').click(),r);await page.screenshot({path:`${shots}/first-frame-still-${width}x${height}-${scheme}.png`});
@@ -302,6 +312,24 @@ try{
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');await shut('#send-dialog')}  // nothing kept for what follows
+  // A save that fails after switching chats belongs to the first chat. It can't touch the new editor or its Send.
+  {const a=rows.find(x=>x.channel==='whatsapp'),b=rows.find(x=>x.channel==='telegram'),box=win.locator('#send-body');
+   const open=async r=>{await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
+    await page.waitForFunction(id=>document.querySelector('#send-dialog').open&&sendDraft?.event===id&&document.querySelector('.reply-go')&&ktIn,r.id)};
+   await open(a);await box.fill('First chat draft');let release;sendGate=new Promise(resolve=>{release=resolve});
+   const failed=page.waitForResponse(q=>q.request().postData()?.includes('First chat draft')).catch(e=>e);
+   try{
+    await Promise.all([page.waitForRequest(q=>q.postData()?.includes('First chat draft')),win.locator('.reply-go').click()]);
+    await shut('#send-dialog');await open(b);
+    await box.fill('Second chat draft');assert.equal(await win.locator('.reply-go').getAttribute('aria-label'),'Send');
+    assert.ok(await win.locator('#send-confirm').isEnabled());
+   }finally{release();sendGate=null}
+   assert.equal((await failed).status?.(),400);await page.locator('#toast.show',{hasText:'Reply not sent.'}).waitFor();
+   assert.equal(await box.inputValue(),'Second chat draft');assert.equal(await win.locator('#send-error').innerText(),'');
+   await shot('reply-save-failed-after-switch');
+   await box.fill('');await shut('#send-dialog');await open(a);
+   await page.waitForFunction(()=>document.querySelector('#send-body').value==='First chat draft');
+   await box.fill('');await shut('#send-dialog')}
   // files: a WhatsApp chat's paperclip inside its pill on the right, a file a chip over the box, Send on with the file
   // alone, what's typed its caption; × takes it back. One file a message: another takes its place
   {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');

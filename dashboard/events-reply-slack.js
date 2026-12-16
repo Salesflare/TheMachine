@@ -3,9 +3,9 @@
 // replyBox (events-reply-box.js) starts it with its Send button, in replyContext's drawn conversation (box.rd draws it
 // again; box.mix adds what's here to what it draws).
 function slackReplyBox(dialog,s,box,go){
- const editor=$('#send-editor'),text=$('#send-body'),r=s.slack,draw=()=>box.rd();
+ const editor=$('#send-editor'),text=$('#send-body'),r=s.slack,draw=()=>box.rd();s.slackButton=go;
  // its own Send, no Send later and no Draft it for me (events-reply-window.js leaves those to other replies)
- s.go=b=>slackReplySend(s,b,go);$('#send-later').hidden=true;
+ s.go=(b,_,active)=>slackReplySend(s,b,active);$('#send-later').hidden=true;
  if(r.why){
   const why=make('p',{class:'sl-why'},r.why);editor.before(why);editor.hidden=true;
   dialog.addEventListener('close',()=>why.remove(),{once:true});return
@@ -73,17 +73,16 @@ function slackReplyBox(dialog,s,box,go){
   text.value='';text.dispatchEvent(new Event('input'));draw();box.scrollTop=box.scrollHeight;poll();
  };
  slackCancel(box,posts,key,poll);
- dialog.addEventListener('close',()=>{closed=true;clearTimeout(timer);text.removeEventListener('input',warn);line.remove();warning.remove()},{once:true});draw()
+ dialog.addEventListener('close',()=>{closed=true;clearTimeout(timer);text.readOnly=false;text.removeEventListener('input',warn);line.remove();warning.remove()},{once:true});draw()
 }
-async function slackReplySend(s,b,go){
- const text=$('#send-body'),body=text.value.trim();
- if(!body||text.readOnly){b.disabled=false;return}
+async function slackReplySend(s,b,active){
+ const text=$('#send-body'),body=text.value.trim(),go=s.slackButton;
+ if(!body||text.readOnly)return;
  text.readOnly=true;go.disabled=true;$('#send-error').textContent='';
  try{
   const r=await sharePost('message_reply_send',{event:s.event,inbox:true,thread_event:s.threadEvent,body,reply_todo:$('#send-dialog').todo?.id});
   try{await sendConfirmed(r.suggestion_id,r.revision,'slack',{},true)}
-  catch(e){if(sendDraft===s)$('#send-error').textContent=t('Not sent. The reply waits in a to-do.');errCaught(e);return}
-  if(sendDraft===s)s.slackSent(r.suggestion_id,r.revision,body);
- }catch(e){errCaught(e);if(sendDraft===s)$('#send-error').textContent=e.message}
- finally{if(sendDraft===s){text.readOnly=false;go.disabled=!text.value.trim();b.disabled=false}}
+  catch(e){errCaught(e);const why=t('Not sent. The reply waits in a to-do.');if(active())$('#send-error').textContent=why;else toastOpen(why,r.suggestion_id);return}
+  if(active())s.slackSent(r.suggestion_id,r.revision,body);
+ }finally{if(active()){text.readOnly=false;go.disabled=!text.value.trim()}}
 }

@@ -46,7 +46,7 @@ from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacin
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
-from machine.timing import _REQUEST_TIMING, aside
+from machine.timing import StoreConnection, _REQUEST_TIMING, aside
 import mail_cleanup
 import reading_digest
 import discoveries
@@ -1002,7 +1002,7 @@ class StoreCore:
         kept = None if timing is None else timing.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
         db = kept.pop() if kept else None
         if db is None:
-            db = sqlite3.connect(self.path, timeout=20, factory=message_seal.Connection)
+            db = sqlite3.connect(self.path, timeout=20, factory=StoreConnection)
             db.row_factory = sqlite3.Row
             db.protected = self.protected
             if self.sealer:

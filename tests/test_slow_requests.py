@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
+from machine import timing
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -32,6 +33,35 @@ class SlowRequests(unittest.TestCase):
             db.execute('SELECT 1').fetchone()
             time.sleep(0.15)
         return {'ok': True}
+
+    def test_slow_write_logs_the_holder_once_and_reads_stay_quiet(self):
+        with self.app.store.connect() as db:
+            db.execute('CREATE TABLE slow_write(body TEXT)')
+
+        def holding():
+            with self.app.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                db.execute('INSERT INTO slow_write(body) VALUES(?)', ('non-loggable content',))
+
+        with patch.object(timing, 'time') as clock, patch.object(timing.LOG, 'warning') as warning:
+            clock.monotonic.side_effect = [10, 12.5]
+            with self.app.store.connect() as db:
+                db.execute('SELECT 1').fetchone()
+            holding()
+        warning.assert_called_once_with('slow database write holder=%s held=%.3fs', 'holding', 2.5)
+
+    def test_temp_writes_do_not_wait_on_or_take_the_main_writer_lock(self):
+        with self.app.store.connect() as owner, self.app.store.connect() as reader:
+            reader.execute('PRAGMA busy_timeout=0')
+            reader.execute('CREATE TEMP TABLE crm_pick(n INTEGER)')
+            owner.execute('BEGIN IMMEDIATE')
+            with patch.object(timing.LOG, 'warning') as warning:
+                reader.execute('INSERT INTO temp.crm_pick VALUES(1)')
+                reader.executemany('INSERT INTO temp.crm_pick VALUES(?)', [(2,), (3,)])
+                self.assertEqual(reader.execute('SELECT sum(n) FROM temp.crm_pick').fetchone()[0], 6)
+                reader.commit()
+            warning.assert_not_called()
+            self.assertTrue(owner.in_transaction)
 
     def post(self, port, action, args):
         conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)

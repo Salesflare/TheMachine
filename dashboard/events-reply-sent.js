@@ -9,21 +9,23 @@
 // - Its state comes from the send's own job (message_reply_status). Once sent, check for its synced copy even if
 //   it arrived behind the thread cursor or updated a row already shown. Retry confirms the same reply again.
 // - Send later and a forward still close the window, as before; a forward goes to someone new, not this conversation.
-async function replySent(args,b,later){const s=sendDraft;args.reply_todo=$('#send-dialog').todo?.id;
- if(later||s.forward){const r=await sharePost('message_reply_send',args);self.keptGone?.();
+async function replySent(args,later,active){const s=sendDraft,k=s.key,kept=typeof ktGet==='function'&&ktGet(k),
+ gone=()=>{if(kept)ktWrite(k,x=>x?.at===kept.at&&x.by===kept.by?null:x)};
+ if(later||s.forward){const r=await sharePost('message_reply_send',args);gone();
   try{await sendConfirmed(r.suggestion_id,r.revision,s.kind,{later,...(r.from_options?.length>1?{sender:s.from}:{})},true)}
-  catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
-  return sendDone(later,t('Sending your reply…'))}
- const c=$('#send-dialog').ctx,box=c?.isConnected?c:null,mail=s.kind==='email',text=$('#send-body'),rich=$('#send-rich-body'),was=[...rich.childNodes],f=box?.mails?.[0]||{},
+  catch(e){errCaught(e);if(active())$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
+  return sendDone(later,t('Sending your reply…'),active())}
+ const c=$('#send-dialog').ctx,box=c?.isConnected?c:null,mail=s.kind==='email',text=$('#send-body'),rich=$('#send-rich-body'),was=mail?[...rich.childNodes]:text.value,f=box?.mails?.[0]||{},
   p={event_id:null,kind:f.kind,chat:f.chat,from:'You',body:args.body,media:args.files?.length?'file':'',occurred_at:new Date().toISOString(),pend:'waiting'},
-  put=v=>{if(mail){rich.replaceChildren(...v||[]);rich.dispatchEvent(new Event('input'))}else{text.value=v??'';text.dispatchEvent(new Event('input'))}};
+  put=(v,detail)=>{if(mail)rich.replaceChildren(...v||[]);else text.value=v??'';(mail?rich:text).dispatchEvent(new CustomEvent('input',{detail}))};
  p.cancelled=()=>{if(p.pend==='cancelled')return;p.pend='cancelled';if(box){box.pend=box.pend.filter(x=>x!==p);replyDraw(box,s);
   replyCancelled(p,box,()=>{if(s.forward||args.files?.length||s.hasFiles?.()||(mail?rich.textContent:text.value).trim())return false;
-   put(mail?was:args.body);return true})}p.unpreview?.()};
- $('#send-error').textContent='';if(box)(box.pend||=[]).push(p);put();replyDraw(box,s);
+   put(was);return true})}p.unpreview?.()};
+ $('#send-error').textContent='';if(box)(box.pend||=[]).push(p);put(null,'reply-send');replyDraw(box,s);
  let r;try{r=await sharePost('message_reply_send',args)}
- catch(e){if(box){box.pend=box.pend.filter(x=>x!==p);replyDraw(box,s)}put(mail?was:args.body);throw e}
- self.keptGone?.();self.ktWrite?.(s.key,()=>null);s.sent?.();b.disabled=false;(mail?rich:text).focus({preventScroll:true});
+ catch(e){if(box){box.pend=box.pend.filter(x=>x!==p);replyDraw(box,s)}if(active()&&s.key===k&&!(mail?rich.textContent:text.value))put(was);
+  if(k&&!kept)lazyRun('kept',()=>ktReady.then(()=>replyKeep(k,mail?args.body:was,true)));throw e}
+ gone();if(active()&&s.key===k){s.sent?.();(mail?rich:text).focus({preventScroll:true})}
  p.unpreview=self.ibSent?.(s.event,args.body);
  Object.assign(p,{sid:r.suggestion_id,rev:r.revision,as:r.from_options?.length>1?s.from:''});replyGo(p,s,box)}
 async function replyGo(p,s,box){p.pend='waiting';p.cancel_send=null;replyDraw(box,s);

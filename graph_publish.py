@@ -56,11 +56,18 @@ EVENTS_STAGED = (
 )
 
 
-def _staged_events(db, rows):
-    create, stage, delete, insert, drop = EVENTS_STAGED
+def stage_events(db, rows):
+    """Coalesce the build's event links in TEMP, without the main database's writer."""
+    create, stage, _, _, _ = EVENTS_STAGED
     db.execute(create)
     db.execute('DELETE FROM temp.staged_graph_events')
     db.executemany(stage, ((row[0], int(row[1]), row[2], int(row[3]), int(row[4])) for row in rows))
+
+
+def _staged_events(db, rows):
+    if rows is not None:
+        stage_events(db, rows)
+    _, _, delete, insert, drop = EVENTS_STAGED
     out = db.execute(delete).rowcount + db.execute(insert).rowcount
     db.execute(drop)
     return out

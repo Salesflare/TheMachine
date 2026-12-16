@@ -22,6 +22,28 @@ import timeutil
 
 class SharedGraphMore(base.SharedGraph):
     # -- seamless, and still safe: removal, new devices, pause
+    def test_removal_during_receive_preparation_cannot_restore_a_share(self):
+        self.olive_mail()
+        self.rounds()
+        group = self.own._group(FLEET)
+        header = self.own._put(group, self.own._me_in(group), 'mail',
+                               {'messages': [{'body': 'Example'}]}, ['mem3'], tag='a' * 32)
+        item = next(i for i in self.net.graph_get('mem3', 0)['items'] if i['header']['id'] == header['id'])
+        clean = sg._clean_mail
+
+        def preparing(*args):
+            self.adm.graph_remove(FLEET, 'mem3')
+            self.assertTrue(self.mem.graph_look(FLEET))
+            self.assertTrue(self.mem.meta('graph_taken_out:' + FLEET))
+            self.assertEqual(self.from_others(self.mem), {})
+            return clean(*args)
+
+        with patch.object(sg, '_clean_mail', side_effect=preparing), self.assertRaises(sg.Later):
+            self.mem.graph_take(item)
+        self.assertEqual(self.from_others(self.mem), {})
+        self.mem.graph_take(item)
+        self.assertEqual(self.from_others(self.mem), {})
+
     def test_someone_taken_out_gets_nothing_new_even_if_the_network_keeps_them_in(self):
         self.olive_mail()
         self.rounds()
