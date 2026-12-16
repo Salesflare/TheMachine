@@ -1302,7 +1302,7 @@ class SyncApp:
                         sync_source(self.store, self.config, account)
             except Exception as error:  # noqa: BLE001 - the next poll reads it anyway
                 LOG.warning('sync_soon account=%s error=%s', account_id, type(error).__name__)
-        threading.Thread(target=read, name='sync-soon-' + account_id, daemon=True).start()
+        threading.Thread(target=read, name='sync-soon', daemon=True).start()
 
     def whatsapp_source(self, account):
         """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""

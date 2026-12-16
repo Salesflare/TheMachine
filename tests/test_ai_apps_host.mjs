@@ -397,6 +397,11 @@ try {
       }
     }
   }
+} catch (e) {
+  // a wait that ran out says only what it waited for: show what each open card had, and what it asked the Machine
+  for (const page of browser.contexts().flatMap(c => c.pages())) for (const frame of page.frames().slice(1))
+    console.error('card:', await frame.evaluate(() => document.activeElement?.outerHTML.slice(0, 200) + '\n' + document.querySelector('main')?.outerHTML.slice(0, 3000)).catch(x => x.message));
+  throw e;
 } finally {
   await browser.close();
 }

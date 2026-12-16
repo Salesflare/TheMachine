@@ -314,6 +314,24 @@ class Protected(unittest.TestCase):
             pass
         self.assertEqual(sqlite3.connect(self.path).execute("SELECT count(*) FROM network_replies WHERE typeof(body)='blob'").fetchone()[0], 2)
 
+    def test_deleted_text_leaves_the_log_file_at_upkeep_with_the_service_connection_open(self):
+        store = machine_main.Store(self.path, protect=True)
+        wal = self.path.with_name(self.path.name + '-wal')
+        with store.keep_open(), contextlib.closing(sqlite3.connect(self.path)) as reader:
+            with store.connect() as db:
+                db.execute('CREATE TABLE plain_note(body TEXT)')
+                db.execute('INSERT INTO plain_note VALUES(?)', (CANARY,))
+            with store.connect() as db:
+                db.execute('DELETE FROM plain_note')
+            self.assertIn(CANARY.encode(), wal.read_bytes())
+            reader.execute('BEGIN')
+            reader.execute('SELECT count(*) FROM plain_note').fetchone()
+            self.assertFalse(store.empty_wal())  # a reader still on it: the next round
+            reader.rollback()
+            self.assertTrue(store.empty_wal())
+            self.assertEqual(wal.stat().st_size, 0)
+            self.assertNotIn(CANARY.encode(), files(self.path))
+
     def stopped_run(self, store):
         """A preparation that stopped on a question, a permission it asked for, and a review's why: all through the app's
         own code."""
