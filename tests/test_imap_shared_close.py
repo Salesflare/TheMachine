@@ -53,7 +53,8 @@ class SharedCloseTest(unittest.TestCase):
 
                 def release(self):
                     real.release()
-                    thread.join(0.3)
+                    if threading.current_thread() is not thread:
+                        thread.join(0.3)
             thread.start()
             waiting.wait(5)
             thread.join(0.1)
