@@ -121,7 +121,7 @@ Solo cuenta el correo que recibes. Tus respuestas se leen para entender el conte
 
 ## Los botones
 
-Una tarea muestra su siguiente paso, como **Hazlo**, **Redactar respuesta** o **Revisar y enviar**, con **Posponer** al lado. Consulta [Hazlo](do-it.md) y [Posponer](snooze.md).
+Una tarea muestra su siguiente paso, como **Hazlo**, **Redactar respuesta** o **Revisar y enviar**, con **Posponer** al lado. Consulta [Hazlo](do-it.md) y [Posponer una tarea](snooze.md).
 
 En **Revisar y enviar**, la línea **Para** indica adónde va el mensaje de chat. Si es un grupo, se indica primero con el nombre y el número de miembros, como «Grupo de WhatsApp · Equipo · 5 personas». Si se trata de un hilo de Slack en un canal, el canal aparece bajo **Dónde**. En un chat privado se muestra la persona.
 

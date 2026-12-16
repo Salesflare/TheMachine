@@ -1,36 +1,36 @@
 ---
 title: Zurückstellen
 area: cards
-summary: Eine Aufgabe später wieder anzeigen lassen, an einem Arbeitstag und zur gewünschten Uhrzeit.
+summary: Lass eine Aufgabe später wiederkommen. An einem Arbeitstag und zur gewünschten Uhrzeit.
 covers: snooze
 code: dashboard.html, assistant.py
 order: 3
-translated: e650b00f09f477ba
+translated: cab90e9dcde8eb11
 ---
 ## Aufgabe zurückstellen
 
-Drück bei einer Aufgabe auf „**Zurückstellen**“. Im Menü findest du einige Zeitvorschläge, etwa in 2 Stunden, morgen oder in einer Woche. Für einen anderen Zeitpunkt wählst du „**Datum wählen**“ und „**Uhrzeit**“ und dann „**Uhrzeit speichern**“. Im Menü stehen der Name der Aufgabe und ihre Fälligkeit. Liegt die Deadline noch ein paar Tage in der Zukunft, wird auch ein Zeitpunkt davor vorgeschlagen, zum Beispiel „Vor der Fälligkeit · Mi., 9:00“. Du kannst weiterhin eine beliebige Uhrzeit wählen, auch nach der Deadline.
+Wähle bei einer Aufgabe **Zurückstellen**. Das Menü bietet einige Zeiten an, zum Beispiel in 2 Stunden, morgen oder in einer Woche. Für einen anderen Zeitpunkt wählst du **Datum wählen** und **Uhrzeit** und dann **Uhrzeit speichern**. Im Menü stehen der Name der Aufgabe und ihr Fälligkeitsdatum. Liegt die Frist noch ein paar Tage in der Zukunft, wird auch ein Zeitpunkt davor angeboten, zum Beispiel „Vor dem Fälligkeitsdatum · Mi., 9:00“. Du kannst weiterhin jede beliebige Uhrzeit wählen, auch nach Ablauf der Frist.
 
-Am Computer kannst du das Menü mit der Tastatur bedienen: Mit `↑` und `↓` wechselst du zwischen den Optionen, mit Enter wählst du eine aus. Für jede Uhrzeit gibt es eine Zahlentaste, zum Beispiel `2` für die zweite Option. Mit Esc schließt du das Menü. Unter „**Datum wählen**“ wechselst du mit den Pfeiltasten um einen Tag oder eine Woche weiter und speicherst mit Enter.
+Am Computer kannst du das Menü über die Tastatur bedienen: Mit `↑` und `↓` bewegst du dich, mit Enter wählst du aus. Jede Zeit hat eine Zifferntaste, zum Beispiel `2` für den zweiten Eintrag. Mit Esc schließt du das Menü. Unter **Datum wählen** wechselst du mit den Pfeiltasten um einen Tag oder eine Woche und speicherst mit Enter.
 
-Die Nachricht danach zeigt an, bis wann die Aufgabe zurückgestellt ist, zum Beispiel „Zurückgestellt bis morgen 08:00“. Versehentlich zurückgestellt? Mit „**Rückgängig**“ in der Nachricht ist die Aufgabe sofort wieder da.
+Die anschließende Nachricht gibt an, bis wann die Aufgabe zurückgestellt ist, zum Beispiel „Zurückgestellt bis morgen 08:00“. Aus Versehen zurückgestellt? Mit **Rückgängig** in der Nachricht kommt die Aufgabe sofort zurück.
 
-Aufgaben, die mindestens einen Tag zurückgestellt werden, kommen zur eingestellten Uhrzeit zurück. Aufgaben aus dem Arbeitsbereich warten bis zu einem Arbeitstag. Beides stellst du unter [Arbeitszeiten](work-hours.md) ein.
+Aufgaben, die mindestens einen Tag zurückgestellt sind, kommen zur eingestellten Uhrzeit „Zurückstellungen kommen um“ zurück. Aufgaben bei der Arbeit warten bis zu einem Arbeitstag. Beides kannst du unter [Arbeitszeiten](work-hours.md) einstellen.
 
-Du kannst es auch unter „**Änderungen anfragen**“ schreiben, zum Beispiel „Erinnere mich nächsten Dienstag daran“.
+Du kannst es auch unter **Änderungen anfragen** formulieren, zum Beispiel: „Erinnere mich nächsten Dienstag daran“.
 
 ## Wenn die Aufgabe zurückkommt
 
-Die Aufgabe erscheint als Benachrichtigung auf jedem Gerät, auf dem Benachrichtigungen aktiviert sind, und auch auf Telegram, wenn du es nutzt. Ob sie als „**Erinnerungen**“ in [Benachrichtigungen](notifications.md) erscheint, hängt von deinen Einstellungen ab. Die Nachricht zeigt dir, wo die Aufgabe zurückgekommen ist. Wenn beides nicht verfügbar ist, erscheint sie wieder auf dem Dashboard, direkt neben „**Benachrichtigungen einschalten**“. Auf iPhone und iPad brauchst du die [Handy-App](mobile-app.md), um Benachrichtigungen zu erhalten.
+Die Aufgabe erscheint als Benachrichtigung auf allen Geräten, auf denen Benachrichtigungen aktiviert sind, und auf Telegram, wenn du es verwendest. Außerdem erscheint sie als **Erinnerungen**, sofern das in [Benachrichtigungen](notifications.md) erlaubt ist. In der Nachricht steht, wo sie zu finden ist. Wenn keine dieser Möglichkeiten verfügbar ist, erscheint die Aufgabe wieder auf dem Dashboard, zusammen mit **Benachrichtigungen einschalten**. Auf iPhone und iPad kannst du die [Handy-App](mobile-app.md) installieren, um Benachrichtigungen zu erhalten.
 
-Eine Aufgabe, die The Machine bereits erledigt hat, kommt unverändert zurück. The Machine bearbeitet sie nur erneut, wenn während des Zurückstellens etwas Neues eingegangen ist.
+Eine Aufgabe, die The Machine bereits erledigt hat, kommt unverändert zurück. The Machine arbeitet nur dann erneut daran, wenn während der Zurückstellung etwas Neues eingegangen ist.
 
-Damit die Nachricht selbst erst später gesendet wird, nutze [Später senden](send-later.md).
+Damit die Nachricht selbst zu einem bestimmten Zeitpunkt gesendet wird, nutze [Später senden](send-later.md).
 
 ## Während die Aufgabe zurückgestellt ist
 
-Die Aufgabe findest du unter „**Kommt später zurück**“ und an ihrem jeweiligen Tag im [Kalender](calendar.md). Mit „**Nicht mehr zurückstellen**“ holst du sie sofort zurück. Über „**Uhrzeit ändern**“ wählst du einen anderen Zeitpunkt.
+Die Aufgabe steht unter **Kommt später zurück** und wird an dem betreffenden Tag im [Kalender](calendar.md) angezeigt. Mit **Nicht mehr zurückstellen** kommt sie sofort zurück, mit **Uhrzeit ändern** kannst du einen anderen Zeitpunkt auswählen.
 
-Die Unterhaltung bleibt im [Posteingang](inbox.md). Darunter stehen „Aufgabe zurückgestellt bis“ und der Zeitpunkt. Wenn du auch die Unterhaltung ablegen möchtest, stell sie im Posteingang zurück.
+Die Unterhaltung bleibt im [Posteingang](inbox.md). Darunter stehen „Aufgabe zurückgestellt bis“, die Uhrzeit und der Name der Aufgabe. Wenn du auch die Unterhaltung aus dem Posteingang entfernen möchtest, stelle sie dort zurück.
 
-In Outlook werden Nachrichten aus dem Posteingang erst dann in einen Ordner für zurückgestellte Nachrichten verschoben, wenn Outlook die Antwort bestätigt. Kann Outlook das nicht bestätigen, bleiben die Nachrichten im Posteingang. Achte auf den Hinweis unter „**Für dich**“ und prüfe Outlook, bevor du die Nachricht erneut sendest. Siehe [Microsoft](microsoft.md).
+In Outlook werden Nachrichten aus dem Posteingang erst dann in einen Ordner für zurückgestellte Nachrichten verschoben, wenn Outlook die Antwort bestätigt. Wenn Outlook die Antwort nicht bestätigen kann, bleiben die Nachrichten im Posteingang. Achte auf die Warnung unter **Für dich** und überprüfe Outlook, bevor du die Nachricht erneut sendest. Weitere Informationen findest du unter [Microsoft](microsoft.md).
