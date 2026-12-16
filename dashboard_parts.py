@@ -76,6 +76,7 @@ LAZY = {
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
     'replytransfer': ('events-reply-transfer.css', 'events-reply-transfer.js'),
     'replysent': ('events-reply-sent.js',),  # Send keeps the window open, what went at its bottom
+    'sentwhere': ('events-sent-where.js',),  # where a to-do went once its step was sent, as a toast
     'sendcancel': ('events-send-cancel.css', 'events-send-cancel.js'),
     'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens

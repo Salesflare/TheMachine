@@ -42,12 +42,8 @@ async function replyGo(p,s,box){p.pend='waiting';p.cancel_send=null;replyDraw(bo
    p.pend=r.state==='not_sent'?'failed':p.cancel_send?'waiting':'sending';
    if(p.pend!=='failed'&&(was!==p.pend||before?.approval_id!==p.cancel_send?.approval_id))replyDraw(box,s)
   }
-  replyNotice(p.sid,r)}
+  lazyRun('sentwhere',()=>replyNotice(p.sid,r))}
  if(p.pend==='failed')replyDraw(box,s)}
-function replyNotice(id,r){
- if(r.state==='not_sent'||r.state==='cancelled')return sentWatch.delete(id);
- const s=r.todo_state;if(r.state!=='sent'||s==='checking'||!sentWatch.delete(id))return;
- toastOpen(t(s==='waiting'?'Sent. Moved to Waiting on others.':s==='done'?'Sent. Moved to Done.':r.todo_id?'Sent. Kept open.':'Sent.'),r.todo_id)}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view
 function replySentMark(box){const s=sendDraft;
  replySendMarks(box,p=>replyGo(p,s,box),(why,redraw)=>{
