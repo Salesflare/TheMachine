@@ -159,7 +159,7 @@ function digestName(kind,at){if(kind==='today'||!at)return t('Today so far');con
 const digestCounted=(done,open)=>done&&open?t('{} done, {} open',done,open):done?t('{} done',done):open?t('{} open',open):'';
 const digestToday=(s,f)=>/^(work|personal)$/.test(s.scope)&&(f==='all'||s.scope===f)&&!s.digest&&!s.cleanup;
 const digestEntry=()=>{const f=scopeFilter,day=new Date().toDateString(),hide=t('Hide until the next digest'),row=state?.digest_row===undefined?{kind:'today'}:state.digest_row;
- if(!row||digestHiding)return '';let done=0,open=0;
+ if(!row||digestHiding||firstLookInfo(state?.review_live||{}))return '';let done=0,open=0;
  if(row.kind==='today'){for(const s of state?.suggestions||[])if(digestToday(s,f))if(/^(pending|accepted|prepared|instructions)$/.test(s.status))open++;else if(s.status==='completed'&&new Date(closedAt(s)).toDateString()===day)done++;
   if(!done&&!open)return '';if(f==='all'&&state?.done_tally?.week)done=0}  // the counters over the list show today's done already
  else for(const a of f==='all'?['work','personal']:[f]){done+=Number(row.counts?.[a]?.done)||0;open+=Number(row.counts?.[a]?.open)||0}

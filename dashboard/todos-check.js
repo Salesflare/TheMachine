@@ -47,7 +47,7 @@ function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions 
  if(!clear){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
   if(k==='said')return html`<span>${n.line}</span>`;
   if(k==='failed'||k==='late')return html`<span class="hc-alert">${n.line}</span>${checkButton()}`;
-  if(k==='first')return checkButton()}
+  if(k==='first')return firstLookInfo(state.review_live||{})?'':checkButton()}  // the first look comes by itself: nothing to press
  return at?html`<button type="button" class="hc-open" data-check-open aria-expanded="${checkOpen}" aria-controls="head-panel"><span>${t('Checked {}',at)}</span>${raw(CHEVRON)}</button>`:''}
 function checkSlot(){const s=$('#head-check'),p=$('#head-panel');if(!s)return;
  const now=checkHead(),put=(e,h)=>{const v=h.s||'';if(e.drawn!==v){setHTML(e,h);e.drawn=v}};put(s,now);
