@@ -92,6 +92,14 @@ class BackgroundWrites(unittest.TestCase):
                     with self.subTest(step=step.__name__):
                         step()
 
+    def test_a_broken_old_value_does_not_stop_the_start(self):
+        sid = self.card()
+        with self.store.connect() as db:
+            for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'suggestions_%' AND sql IS NOT NULL").fetchall():
+                db.execute(f'DROP INDEX {name}')
+            db.execute("UPDATE suggestions SET awaiting='{',outcome='{',status='done' WHERE id=?", (sid,))
+        Store(self.store.path)  # its indexes are made again over that row
+
     def test_snoozed_between_selection_and_claim_is_not_sent(self):
         self.card()
         with self.change_before_lock("UPDATE suggestions SET status='snoozed',snoozed_until='2099-01-01'"), patch.object(deliver, 'telegram') as send:

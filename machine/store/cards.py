@@ -1450,7 +1450,7 @@ class CardsStore:
     def _awaiting_rows(db, delegated, sid=None):
         if delegated:
             sql = (f"SELECT id,awaiting,done_when FROM suggestions s WHERE status IN {todo_states.sql(todo_states.SNOOZED, todo_states.PREPARED)} "
-                   "AND json_extract(awaiting,'$.delegated')=1")
+                   "AND awaiting IS NOT NULL AND json_extract(awaiting,'$.delegated')=1")
         else:
             sql = ("SELECT s.id,s.awaiting FROM suggestions s JOIN deliveries d ON d.suggestion_id=s.id WHERE s.awaiting IS NOT NULL "
                    f"AND d.message_id IS NULL AND d.status='queued' AND s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}")

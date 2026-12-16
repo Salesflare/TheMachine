@@ -682,8 +682,8 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS suggestions_undo ON suggestions(undo_until) WHERE undo_until IS NOT NULL")
             db.execute("CREATE INDEX IF NOT EXISTS suggestions_snoozed ON suggestions(snoozed_until) WHERE status='snoozed'")
             db.execute("CREATE INDEX IF NOT EXISTS suggestions_pending ON suggestions(id) WHERE status='pending'")
-            db.execute("CREATE INDEX IF NOT EXISTS suggestions_waiting ON suggestions(id) WHERE status='prepared' AND handled_hint IS NULL AND json_extract(outcome,'$.state')='waiting'")
-            db.execute("CREATE INDEX IF NOT EXISTS suggestions_delegated ON suggestions(id) WHERE json_extract(awaiting,'$.delegated')=1")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_waiting ON suggestions(id) WHERE status='prepared' AND handled_hint IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_awaiting ON suggestions(id) WHERE awaiting IS NOT NULL")  # no JSON read in an index: one broken old value would stop the start
             db.execute("CREATE INDEX IF NOT EXISTS suggestions_owner_created ON suggestions(created_at) WHERE origin='owner'")
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
