@@ -15,7 +15,7 @@ import json
 
 from timeutil import local_tz
 from machine.owner_error import OwnerError
-from machine.store import message_delivery
+from machine.store import message_delivery, phone_previews
 
 # kind -> the plain (unsealed, message_seal.PLAIN_METADATA) metadata key its conversation is matched on in SQL
 CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
@@ -102,7 +102,7 @@ def same_day_run(before, anchor_at):
     return before[-max(len(today), BEFORE_MIN):]
 
 
-def context_anchor(db, suggestion_id):
+def context_anchor(db, suggestion_id, accounts=()):
     """The to-do's main message that has a conversation to show (its first such source), or None."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row:
@@ -110,13 +110,21 @@ def context_anchor(db, suggestion_id):
     ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)][:20]
     if not ids:
         return None
-    return event_anchor(db, ids)
+    native = event_anchor(db, ids)
+    if native:
+        return native
+    for note in db.execute("SELECT * FROM events WHERE kind='android.notification' AND deleted=0 "
+                           "AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC", (json.dumps(ids),)):
+        name, parts = phone_previews.unpack(note)
+        if parts and (match := phone_previews.resolve(db, accounts, note, name)):
+            return match[0]
+    return None
 
 
 def event_anchor(db, ids):
     """The first of these messages that has a conversation to show (a chat or an email thread, still kept), or None."""
-    found = {r['id']: r for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN ('
-                                            + ','.join('?' * len(ids)) + ')', ids)}
+    found = {r['id']: r for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 '
+                                            'AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     return next((found[i] for i in ids if i in found and found[i]['kind'] in CONTEXT_KEYS and _meta(found[i]).get(CONTEXT_KEYS[found[i]['kind']])), None)
 
 
@@ -150,7 +158,16 @@ class ConversationStore:
     """Store methods for a source message's conversation."""
 
     def context_anchor(self, db, suggestion_id):
-        return context_anchor(db, suggestion_id)
+        return context_anchor(db, suggestion_id, self.accounts)
+
+    def phone_context(self, event):
+        """On the owner dashboard only: temporary rows, separate from the native paging cursor."""
+        with self.connect() as db:
+            anchor = event_anchor(db, [int(event)])
+            if not anchor or anchor['kind'] not in phone_previews.PHONE_READ_KINDS.values():
+                return {}
+            previews, matches = phone_previews.thread(db, self.accounts, anchor)
+        return {'phone': previews, 'phone_matches': matches, 'account_id': anchor['account_id']}
 
     def conversation_ids(self, db, anchor, side, cursor=None):
         return conversation_ids(db, anchor, side, cursor)

@@ -122,8 +122,9 @@ function convSaid(o,text){
 const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
-const isMain=o=>main.includes(o.event_id);
+const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+const newest=!mark&&!quiet&&msgs.findLast(about),isMain=o=>newest?o===newest:about(o);
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
@@ -137,7 +138,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(o.react||o.mark){days.at(-1).turns.push({line:o.mark?markLine(o):rxLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
- const say=html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
+ const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
@@ -152,13 +153,15 @@ function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the
 // messages before it and the replies after it, the source tinted and in view, and a quiet Show earlier for older ones.
 const earlierButton=()=>html`<button type="button" class="link convo-earlier" data-convo-earlier>${t('Show earlier')}</button>`;
+const chatRelated=(list,all)=>{const covered=new Set(all.flatMap(o=>[o.phone,...o.phone_match||[]]));return list.filter(o=>!isChat(o)&&!covered.has(o.event_id))};
 const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
  const a=c.after.filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
  // what the owner did, in place (an email's reply window places them itself: markThread)
  const f=list[0]||{},at=Date.parse(f.occurred_at),by=(x,y)=>Date.parse(x.occurred_at)-Date.parse(y.occurred_at),
   m=isChat(f)||!$('#send-dialog').open?marksAmong(c,f,Math.min(...[...b,f].map(o=>Date.parse(o.occurred_at)))):[];
- return {before:b.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)<at)).sort(by),after:a.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)>=at)).sort(by),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
+ for(const o of [...list,...a,...b])if(c.phone_matches)o.phone_match=c.phone_matches[o.event_id];
+ return {before:b.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)<at)).sort(by),after:a.filter(o=>k.has(o)).concat(m.filter(o=>Date.parse(o.occurred_at)>=at),c.phone?.map(o=>({...o,kind:f.kind}))||[]).sort(by),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
 async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;if(!c||from==null)return;
  button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  // what was in view stays in view

@@ -277,6 +277,7 @@ class App(*APP_MIXINS):
         self.graph_dirty = threading.Event()
         # Check now (check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()
+        self.store.phone_read = self.phone_read
         self.model_usage = None
         self.chat_catalog = chat_model.Catalog()  # the models a chat can pick, from the Gateway (chat_model.py)
         # The Fleet (fleet.py): only when the control plane put this Machine in one.

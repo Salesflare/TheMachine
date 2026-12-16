@@ -5,14 +5,22 @@ function msgTick({delivery,event_id:id,kind,from,pend,call,delivery_pic:pic}){
  const cached=tickSeen.get(id);
  return receiptArt(style,style!=='linkedin'&&tickRanks.indexOf(cached)>tickRanks.indexOf(delivery)?cached:delivery,{id,pic});
 }
-function readTicks(anchor,last,content,current){
+function readTicks(anchor,last,content,current,open){
  const marks=[...content.querySelectorAll('[data-delivery-id]')].filter(n=>n.dataset.deliveryId&&(n.dataset.delivery!=='read'||n.dataset.tickStyle==='linkedin')).slice(-150);
- return request(`api/originals?event=${anchor}&after=${last}`+(marks.length?'&receipts='+marks.map(n=>n.dataset.deliveryId):'')).then(({after,receipts})=>{
+ return request(`api/originals?event=${anchor}&after=${last}`+(open?'&phone_open=1':'')+(marks.length?'&receipts='+marks.map(n=>n.dataset.deliveryId):'')).then(r=>{const {receipts}=r;
   if(current()&&receipts)for(const n of marks){const {deliveryId:id,delivery:before,tickStyle:style,tickPic:pic}=n.dataset,state=receipts[id];
    if(style==='linkedin'?state!==before:tickRanks.indexOf(state)>tickRanks.indexOf(before)){
     if(style!=='linkedin'){tickSeen.set(+id,state);if(tickSeen.size>512)tickSeen.delete(tickSeen.keys().next().value)}
     n.replaceWith(htmlNodes(receiptArt(style,state,{id,pic})))}}
-  return after});
+  return r});
+}
+function phoneArrivals(c,{after=[],phone,phone_matches}){
+ const changed=phone&&c&&JSON.stringify([phone,phone_matches])!==JSON.stringify([c.phone,c.phone_matches]);
+ const seen=id=>c?.phone?.some(o=>o.phone===id||o.phone_match?.includes(id));
+ const added=after.some(o=>!(phone_matches?.[o.event_id]||[]).some(seen))||phone?.some(o=>!seen(o.phone));
+ if(phone&&c)Object.assign(c,{phone,phone_matches});
+ for(const o of after)o.phone_match=phone_matches?.[o.event_id];
+ return {after,changed,added}
 }
 function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
  for(const o of [...items,...box.echoes?.values()||[]]){

@@ -20,6 +20,7 @@
 .convo-this::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint)}
 .convo-turn.me>.convo-this{flex-direction:row-reverse}
 .convo-this[data-todo]{margin:6px 0 -8px}
+.convo-phone{display:block;font-size:var(--fs-xs);margin-top:2px}
 :is(#email-content,#send-ctx) .convo-say p+p{margin-top:var(--sp-2)}
 /* Messenger chats look like their app: bubbles on both sides without a line, the owner's in the accent, each with its
    time in its corner, a run's bubbles close together */

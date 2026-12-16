@@ -69,6 +69,7 @@ class CheckNowApp:
         while not self.stop.wait(live_arrival.LOOK_SECONDS):
             try:
                 watch.look(self.config.get('accounts') or [], self.collector_wake)
+                self.queued_phone_reads()
             except Exception as error:  # noqa: BLE001 - the rounds still read them
                 LOG.error('live arrival error=%s', type(error).__name__)
 
