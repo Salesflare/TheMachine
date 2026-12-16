@@ -47,6 +47,12 @@ def hours_settings(config, changes):
     return {'timezone': zone, 'digest_at': digest, 'evening_at': evening, 'work_hours': work_hours(merged)}
 
 
+def hours_to_save(config, changes):
+    values = hours_settings(config, changes)
+    values['digest_at'] = digest_floor(values['digest_at'], values['work_hours'])
+    return values
+
+
 def activity_report(db, timezone=None, current=None):
     """Per local day, the last 7 days: plain counts of what the owner did (to-dos shown and opened, Do it, Send,
     sent, Mark done, Not needed, snoozed, chat messages, visits, active hours), for the hosted health report next to
@@ -230,8 +236,7 @@ class SettingsActionsApp:
         """The owner's Work hours from the dashboard: checked, saved in config.json and in use at once."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This can’t be changed on this Machine.')
-        values = hours_settings(self.config, args)
-        values['digest_at'] = digest_floor(values['digest_at'], values['work_hours'])  # after the morning's snoozes
+        values = hours_to_save(self.config, args)
         save_hours(self.config_path, values)
         self.config.update(values)
         set_timezone(values['timezone'])

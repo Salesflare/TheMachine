@@ -202,6 +202,9 @@ who changed a record outlives the 90 days of Undo.
 |---|---|---|
 | `get_started` | Read | How far a new Machine is on its way to its first to-dos, for an AI the owner just added. Mail and calendar connected (`mail`, `calendar`: services, never addresses), a source that didn't grant all it needs (`needs_access`), the AI model's check (`model`: ok, checking or failed; never the provider's words), the to-dos open in the connection's area (`todos`), and `phase`: `connect_mail`, `check_model`, `starting`, `retrying`, `looking` (with `read` of `of` messages, from `App.first_dig_live` or the running first look) or `done` (with `read` and `days` from `App.first_look_done` while it shows). `eta_minutes` (`first_eta_minutes`, as the dashboard's empty state) while no to-do is there yet. `text`: a few short sentences that stand on their own, an empty look saying what it read ("Looked at 40 messages from the last 7 days: nothing needs you right now"); `next`: one step for the AI (call `list_todos`, check back in about N min, or what the owner connects or fixes). Counts only, no model call. The server's instructions tell the AI to call it first on a new Machine, and not to take an empty `list_todos` for "nothing to do" while the first look runs |
 | `list_connections` | Read | Off until `ai_setup` is true ([Behind a flag](#behind-a-flag)). The owner's own connections in the connection's area (`connected`: `id`, `service`, `name`, `area`, `state`, `says` in Connections' words, `since` the last read when it isn't reading, `progress` as counts) and the sources this Machine can add (`available`: what each `brings`, `how` (signin, key, code, app or address), `can_add`), as + Add lists them (`connect_catalog`). Optional `service` and `group`. The states are `machine/app/connection_state.py`'s, the same for Search's answers. One limited to Work or Personal gets `area` and never hears of the other area's connections, not even as a count; `available` is the same for everyone. Never one shared from a Fleet, Browser history, an error code or a setting |
+| `connect_source` | Read | Off until `ai_setup` is true. A link for the owner to connect a `service`, one more account of it (`another`) or sign a connection in again (`account`), and how that went when called again ([Connecting a source](#connecting-a-source)). Connects nothing itself |
+| `propose_routine`, `propose_setting` | Read & edit | Off until `ai_setup` is true. A link to a page where the owner adds the routine or changes the setting with one press. Nothing changes before that ([Proposing a routine or a setting](#proposing-a-routine-or-a-setting)) |
+| `decline_suggestion` | Read | Off until `ai_setup` is true. Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
 | `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
@@ -225,7 +228,7 @@ who changed a record outlives the 90 days of Undo.
 | `close_promise` | Read & edit | Done (`outcome` kept) or Not needed (dropped) on one open promise from `list_promises` (`id`, an optional `note` up to 200 characters), through `Store.update_promise_in` with the AI's source (`promise_log` `ai:<connection>`): never counted as the owner's own Not needed. A promise that is a to-do closes on its to-do (`mark_done`, `dismiss_todo`). **Undo** in Activity opens it again with its note (`Store.reopen_promise`, also the dashboard's Undo). Destructive and idempotent |
 | `move_promise_due` | Read & edit | Move date on one open promise that has a date (`id`, `due`), as the Promises list does. One that is a to-do moves with its to-do (`snooze_todo`), whose area and Undo hold. **Undo** puts the date back. Destructive and idempotent |
 | `list_routines` | Read | The owner's routines (`routines.view`), only for a connection that sees both Work and Personal: a routine's `work` flag isn't a reliable area: name, what it does (500 characters), when, on or paused, next run. Never a run's results |
-| `pause_routine`, `resume_routine` | Read & edit | Pause or Resume on the Routines page (`routines.set_state`, under the routines' lock). **Undo** sets it back. Idempotent; creating or editing a routine stays in the app, where the owner approves its first run |
+| `pause_routine`, `resume_routine` | Read & edit | Pause or Resume on the Routines page (`routines.set_state`, under the routines' lock). **Undo** sets it back. Idempotent; a new one is only proposed (`propose_routine`), and editing one stays in the app |
 | `save_fact` | Read & edit | A fact about a person or organization (`id`, `text`, `kind`: fact, preference, commitment or event, optional `until`), through `Store.remember_fact`, source "AI: <name>" |
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields; a project's `about`, its description, as the owner's own through `project_about.edit`), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
@@ -439,18 +442,27 @@ someone goes through `save_fact`), through `facts.save_learned`:
 
 ## Suggestions
 
-Not shown anywhere yet: the picking and the memory only (`machine/app/offers.py`). After the first look, or when a
-request would be helped by it, The Machine can name one thing worth adding: a source it has evidence for, a mail
-cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here, and no
-model reads anything for it. The AI judges whether it helps with what the owner asked, and the owner decides.
+Behind the `ai_setup` flag. An answer can carry one `suggestion` (`id`, `why`, `how`): a source The Machine has evidence
+for, a mail cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here
+(`machine/app/offers.py`, `machine/app/ai_suggest.py`), and no model reads anything for it. The AI judges whether it
+helps with what the owner is doing, and the owner decides. `decline_suggestion` keeps their no.
+
+It comes with `get_started` once the first look is done (first a connection that stopped, then a missing calendar, a
+source with evidence, and WhatsApp once when the look found to-dos or promises), and after that with `list_todos`,
+`list_connections` and `list_routines`. `search_messages` in a channel that isn't connected in the area searched names that one. Never
+while a source is being connected, and after one went out the next waits 5 minutes, since one answer often takes
+several calls.
 
 - **One at a time**, and never the same one twice in a conversation. Where an AI's app doesn't say which conversation a
   call is from, 24 hours count as one.
 - **"No" is final**, in every connected AI and on the dashboard, until the owner brings it up themselves. A no given on
   the dashboard counts here too, and the other way around (`offers.said`, `offers.tell_dashboard`). Bringing a closed
-  row of the setup to-do back counts as bringing it up.
+  row of the setup to-do back counts as bringing it up, and so does pressing the button on a link to connect it.
 - **"Not now"** comes back only with new evidence: at least 3 more signals, and half as many again.
-- **An AI limited to Work or Personal** gets only what that area's accounts say, and no routines.
+- **An AI limited to Work or Personal** checks for connections and evidence in that area only, and gets no routines.
+  A connection in another area neither shows up nor prevents a suggestion here. Evidence counts only messages the AI
+  may read with Messages on and meetings it may see in more detail than just their times. These limits don't change
+  the dashboard's own counts.
 - Never Stay in touch.
 
 It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a message's text, a name or an address.
@@ -876,7 +888,7 @@ the dashboard's page keeps working.
 
 ## Ask links
 
-Behind the `ai_setup` flag, and no tool makes one yet. Some things a connected AI may ask for but never do, like
+Behind the `ai_setup` flag. Some things a connected AI may ask for but never do, like
 connecting a source: only the owner can, with one press. For those The Machine makes an ask (`machine/store/ai_asks.py`; its actions in `machine/app/ai_asks.py`)
 and the AI passes its link on.
 
@@ -890,7 +902,7 @@ and the AI passes its link on.
   token. It works once and does what was kept when the AI asked, never anything from the link. A source's form or sign-in
   sends the ask's id with its start (`connect_start`, `connect_signin`): the Machine checks it there, starts the source
   that was kept and uses the ask up; a start that fails leaves the link open. Hosted, the account runs the sign-in: the Machine checks
-  the ask right before the page goes there and doesn't use it up, so someone who cancels at the provider can open the
+  the ask right before the page goes there, notes the press and doesn't use it up, so someone who cancels at the provider can open the
   link again. It ends with its 15 minutes; pressed twice, it only starts the owner's own sign-in twice.
 - **Which source.** Any AI that is still connected may ask for any source, whatever its level and area: the owner presses
   it themselves and picks Work or Personal. An AI that sees one area only has that one picked to start with.
@@ -898,6 +910,44 @@ and the AI passes its link on.
   connected and, for anything but a source, that it may still ask for it. Used, expired, replaced, someone else's or made up: the same answer, without details.
 - **At most** 3 open at once per connection (a new one ends the oldest) and 20 a day. The same thing asked twice has two links that
   both work until one is answered, which answers both. It never notifies. A used or ended one is dropped after a week.
+
+### Connecting a source
+
+`connect_source` (`machine/app/ai_connect.py`) makes the first kind of ask. It works with Read access, because it
+changes nothing: it gives a link, and only the owner's press on that source's own page connects it. It is listed as not
+read-only all the same, and each call is in Activity.
+
+- **One tool from start to end.** The first call gives `url`, `expires_at` and `steps` for the AI to pass on, with the
+  state `waiting_for_owner`. Called again it says how it went: `connecting`, `failed` with a new link, or the
+  connection's own state as `list_connections` has it, so the AI goes on with what the owner asked.
+- **Connected already?** Then it says so, without a link. One that needs its owner gets the link to sign in again, as
+  Reconnect on its card does. `another` is for one more account of the same service.
+- **One press.** The form's or the provider's own button is the press. A connection that starts right away on Reconnect
+  asks once first, on that page. Signing in again is for the connection that was kept, like the source.
+- **Back to the chat.** No AI's app gives a link back to a conversation, so the page says when it is connected and the
+  owner can go back.
+- **Never** an argument for a password, key or code, a provider's address in the answer, or a word about a connection
+  outside the AI's area.
+
+With the flag on, the instructions also tell the AI to say what `gaps` an answer has and to use this tool.
+
+### Proposing a routine or a setting
+
+`propose_routine` and `propose_setting` (`machine/app/ai_propose.py`) need Read & edit, and change nothing by themselves.
+Each gives a link to a page that says what would happen, with one button. The press does it through the dashboard's own
+action, with its checks. One that can't be done says why there, and the link keeps working.
+
+- **A routine**: the owner's words, read exactly as **New routine** reads them, or one The Machine suggested. The page shows
+  when it runs and what it does. A suggested routine shows the same preview as Routines, including saved script steps
+  and the most recent preview result. Only for a connection that sees both Work and Personal, like `list_routines`.
+- **A setting**: one of a fixed list (`ai_propose.SETTINGS`): time zone, work days and hours, when the morning starts,
+  when the two summaries come, language, and each notification per channel. The page shows the old and new value for
+  each change the press would make. Starting the morning at 09:00, for example, also moves an 08:30 morning summary
+  to 09:05. Changing the end of work hours can move the default evening summary.
+- **If the preview changes** before the owner presses the button, nothing is saved and the page shows the new preview
+  to confirm. If someone already chose **No thanks** on the suggestion, the link no longer works.
+- **Never**: a connected AI's access or expiry, Messages, the security level, sending, sharing, the AI model, billing, or
+  deleting or disconnecting anything.
 
 ## Pairing
 

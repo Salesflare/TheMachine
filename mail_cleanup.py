@@ -88,7 +88,7 @@ def _rows(db, accounts, since, lag=False):
     marks = ','.join('?' * len(accounts))
     start = (dt.datetime.fromisoformat(since) - SYNC_LAG).isoformat() if lag else since
     out = []
-    for r in db.execute(f"SELECT id,account_id,source_id,kind,title,body,metadata,occurred_at,ingested_at,version FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+    for r in db.execute(f"SELECT id,account_id,source_id,kind,title,body,metadata,occurred_at,ingested_at,version,deleted FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
                         f"AND account_id IN ({marks}) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT 2000",
                         (*MAIL_KINDS, *accounts, start)):
         if r['occurred_at'] < since and not (r['version'] == 1 and str(r['ingested_at'] or '') >= since):
@@ -359,13 +359,14 @@ def _newsletter_mail(db, accounts, since, own=()):
             yield r, m, name, address, via
 
 
-def newsletter_count(db, accounts, since):
+def newsletter_count(db, accounts, since, *, visible=None):
     """How many newsletters came since then, and from how many senders: what Newsletter cleanup would list, counted
     (routine_offers.py). Plain code, no model."""
     senders, n = set(), 0
-    for _, _, _, address, _ in _newsletter_mail(db, accounts, since):
-        senders.add(address)
-        n += 1
+    for row, _, _, address, _ in _newsletter_mail(db, accounts, since):
+        if visible is None or visible(row):
+            senders.add(address)
+            n += 1
     return n, len(senders)
 
 
@@ -415,7 +416,7 @@ def _marked_rows(db, accounts, days=MARKS_DAYS):
     if not accounts:
         return []
     start = (timeutil.clock() - dt.timedelta(days=days)).isoformat()
-    rows = db.execute(f"SELECT id,account_id,kind,title,metadata,ingested_at FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+    rows = db.execute(f"SELECT id,account_id,kind,title,body,metadata,ingested_at,deleted FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
                       f"AND account_id IN ({','.join('?' * len(accounts))}) AND deleted=0 AND occurred_at>=? AND version>1 "
                       "AND instr(json_extract(metadata,'$.labels'),'\"SPAM\"')>0 ORDER BY ingested_at DESC LIMIT 500",
                       (*MAIL_KINDS, *accounts, start)).fetchall()
@@ -445,11 +446,12 @@ def learn_marks(db, accounts, stamp, own=()):
     return n
 
 
-def marks_count(db, accounts, days, own=()):
+def marks_count(db, accounts, days, own=(), *, visible=None):
     """How many mails the owner moved to spam themselves in the past days (_marked_rows), never counting mail from
     someone they wrote to (routine_offers.py). Plain code, no model."""
     known = Known(db)
-    return sum(1 for _, m in _marked_rows(db, accounts, days) if (address := spam_sender(m, own)[1]) and not known.wrote_to(address))
+    return sum(1 for row, m in _marked_rows(db, accounts, days) if (address := spam_sender(m, own)[1]) and not known.wrote_to(address)
+               and (visible is None or visible(row)))
 
 
 def marked_examples(db, accounts, own=()):

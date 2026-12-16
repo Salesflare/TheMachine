@@ -55,7 +55,7 @@ import shared_graph
 import talk_live
 import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connections, ai_gaps, ask_memory, cert_watch, passkey_notice
+from machine.app import ai_connect, ai_connections, ai_gaps, ai_propose, ai_suggest, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
@@ -733,7 +733,19 @@ class AiApp:
         return base + '/#card=' + card_id if base else None
 
     def ai_tool_list_connections(self, connection, args):
-        return ai_connections.listed(self, connection, args.get('service'), args.get('group')), ''
+        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')), **ai_suggest.found(self, connection, when=not any(args.values()))}, ''
+
+    def ai_tool_connect_source(self, connection, args):
+        return ai_connect.asked(self, connection, args.get('service'), args.get('account'), args.get('another') is True)
+
+    def ai_tool_propose_routine(self, connection, args):
+        return ai_propose.routine(self, connection, args.get('words'), args.get('suggestion'))
+
+    def ai_tool_propose_setting(self, connection, args):
+        return ai_propose.setting(self, connection, args.get('setting'), args.get('value'))
+
+    def ai_tool_decline_suggestion(self, connection, args):
+        return ai_suggest.decline(self, connection, args.get('id'), args.get('later') is True), ''
 
     def ai_tool_list_todos(self, connection, args):
         ids, want = self.ai_accounts(connection, args.get('area'))
@@ -768,7 +780,8 @@ class AiApp:
             marks = self.ai_marks(db, whole.values())
             came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), whole.values())
         out = [{**self.ai_todo(whole[i], state=states[i], marks=marks[i]), **({'from': came[i]} if i in came else {})} for i in page if i in whole]
-        return {'todos': out, **more_of(len(found), offset, len(page))}, i18n.t('{} to-dos', len(out))
+        more = ai_suggest.found(self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
+        return {'todos': out, **more_of(len(found), offset, len(page)), **more}, i18n.t('{} to-dos', len(out))
 
     @staticmethod
     def ai_states(db, rows):
@@ -1636,7 +1649,7 @@ class AiApp:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
                 'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
-        return {'routines': out}, i18n.t('{} routines', len(out))
+        return {'routines': out, **ai_suggest.found(self, connection)}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
         """Pause or Resume on the Routines page (routines.set_state, under the routines' lock as there), asked through
@@ -1744,7 +1757,7 @@ class AiApp:
             phase = 'starting'
         if eta and phase in ('looking', 'starting', 'retrying'):
             out['eta_minutes'] = eta
-        out.update(started_text(phase, out))
+        out.update(started_text(phase, out), **ai_suggest.first_look(self, connection, phase, todos))
         return {'phase': phase, **out}, ''
 
     def ai_tool_get_spoken_brief(self, connection, args):
@@ -1989,6 +2002,7 @@ class AiApp:
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
         gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
+        gaps.update(ai_suggest.missing_source(self, connection, None if found else channel, area))
         return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
 
     def ai_accounts_of(self, event_ids):

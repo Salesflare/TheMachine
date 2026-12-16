@@ -372,11 +372,7 @@ class RoutinesApp:
                     routine['test']['on'] = {'id': routine['test']['on'], 'title': ' '.join(str(got and (got['title'] or got['body']) or '').split())[:90]
                                              or i18n.t('(no subject)')}
         for routine in out['routines'] + out['suggested'] + out['trying']:
-            key = routine['template'] = routine_templates.key_of(routine['origin'])
-            # a template's routine shows its words in the owner's language while they are its own; edited: Back to the template
-            routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
-            if key and not routine['edited']:
-                routine['instructions'] = routine_templates.words(key)
+            key = self.routine_view_words(routine)
             if key == 'digest':  # what it picks for, on its card to see and edit (reading_digest_app.py)
                 routine['interests'] = self.template('digest').digest_interests()
             if key == 'touch':  # who is in it and who to add, on its card (stay_in_touch_app.py)
@@ -385,14 +381,22 @@ class RoutinesApp:
                 routine['search'] = self.template('secondhand').secondhand_view(routine['id'])
             routine['from_openclaw'] = str(routine.pop('origin') or '').startswith('openclaw:')
             routine.pop('accepted_at', None)
-            for run in routine['runs'] + ([routine['test']] if routine['test'] else []):  # a run that didn't work says why
-                if run['state'] == 'failed':  # a script step's own words under it: the owner's script, not provider text
-                    run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                    run['why'] = self.routine_why(run['error'])  # in a few plain words, never the error itself
-                run.pop('error', None)
         if made:
             out['made'] = made
         return out
+
+    def routine_view_words(self, routine):
+        """Words on a routine's preview, shared by Routines and the approval page."""
+        key = routine['template'] = routine_templates.key_of(routine['origin'])
+        routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
+        if key and not routine['edited']:
+            routine['instructions'] = routine_templates.words(key)
+        for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
+            if run['state'] == 'failed':
+                run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
+                run['why'] = self.routine_why(run['error'])
+            run.pop('error', None)
+        return key
 
     # --- the run's own report ----------------------------------------------------------------------------------------
 

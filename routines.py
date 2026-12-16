@@ -727,12 +727,14 @@ def last_run(db, routine_id):
     return row[0] if row else None
 
 
-def view(db, states=LIVE, today=None):
+def view(db, states=LIVE, today=None, *, routine_id=None):
     """The Routines page: the owner's routines (or the suggestions), with their rhythm and last runs, newest first
     (today: the owner's day, for a trigger's runs used up)."""
     out = []
     marks = ','.join('?' * len(states))
-    for r in db.execute(f'SELECT * FROM routines WHERE state IN ({marks}) ORDER BY created_at', states).fetchall():
+    only = ' AND id=?' if routine_id is not None else ''
+    args = (*states, routine_id) if only else states
+    for r in db.execute(f'SELECT * FROM routines WHERE state IN ({marks}){only} ORDER BY created_at', args).fetchall():
         runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps,events FROM routine_runs '
                                             'WHERE routine_id=? ORDER BY started_at DESC LIMIT ?', (r['id'], HISTORY + 2))]
         for x in runs:
