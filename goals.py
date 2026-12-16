@@ -101,8 +101,14 @@ def on(config):
     return feature_flags.on(config, FLAG)
 
 
+def made(db):
+    """The tables are there. A read answers without them, so a first view never waits for the write lock to make them."""
+    return db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('goals','goal_evidence','goal_runs')").fetchone()[0] == 3
+
+
 def ensure(db):
-    db.executescript(SCHEMA)
+    if not made(db):
+        db.executescript(SCHEMA)
 
 
 def _iso(current):
@@ -510,7 +516,8 @@ def change(db, op, args, current=None):
 
 def asking(db, current=None):
     """The one question to ask now, or None: the oldest goal with a step, not within ASK_GAP_HOURS of the last answer."""
-    ensure(db)
+    if not made(db):
+        return None
     current = current or timeutil.clock()
     last = db.execute('SELECT max(answered_at) FROM goals').fetchone()[0]
     if last and last > _iso(current - dt.timedelta(hours=ASK_GAP_HOURS)):
@@ -527,7 +534,8 @@ def asking(db, current=None):
 def view(db, current=None):
     """What I've learned's Goals: {'items': the active goals (important first) and those done lately, 'ask': the one
     question for now or None}."""
-    ensure(db)
+    if not made(db):
+        return {'items': [], 'ask': None}
     current = current or timeutil.clock()
     since = _iso(current - dt.timedelta(days=DONE_SHOWN_DAYS))
     rank = {'high': 0, 'medium': 1, None: 2, 'low': 3}
@@ -540,7 +548,8 @@ def view(db, current=None):
 
 def confirmed(db, area=None):
     """The active goals, important first: [{'text', 'area', 'importance', 'success'}]; area: only that area's."""
-    ensure(db)
+    if not made(db):
+        return []
     rank = {'high': 0, 'medium': 1, None: 2, 'low': 3}
     rows = [dict(r) for r in db.execute("SELECT text,area,importance,success FROM goals WHERE status='active'")
             if area is None or r['area'] == area]
@@ -639,7 +648,6 @@ def helps(db, cards):
     came from (events.side); with neither, or signals on both sides, none. A Personal goal never reaches a Work to-do
     or the other way round. Only the owner's dashboard answer (api/status) calls this, on its own copies of the cards:
     never stored on the to-do, never in the status the CLI and agents read, never in a prompt."""
-    ensure(db)
     aims = {area: [] for area in AREAS}
     for g in confirmed(db):
         if g['importance'] != 'low' and g['area'] in aims:
@@ -671,7 +679,8 @@ def neglected(db, accounts, current=None):
     """The one goal to mention in the weekly recap, or None: important (high), confirmed QUIET_DAYS ago or more, with
     ACTIVITY_MIN to-dos on it (sharing two words with it) before the last QUIET_DAYS and none since, in its own area;
     not mentioned in NUDGE_AGAIN_DAYS, and no goal mentioned in NUDGE_GAP_DAYS."""
-    ensure(db)
+    if not made(db):
+        return None
     current = current or timeutil.clock()
     quiet = _iso(current - dt.timedelta(days=QUIET_DAYS))
     last = db.execute('SELECT max(nudged_at) FROM goals').fetchone()[0]
