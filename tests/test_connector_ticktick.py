@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import types
 import unittest
 import urllib.error
@@ -16,6 +17,7 @@ import task_sync
 import timeutil
 from connectors import ticktick
 from machine import main
+from machine.app.sync import read_has_more
 from machine.sources import connectors
 import onboarding
 from pinned import pinned
@@ -44,8 +46,24 @@ class Fake:
         self.creates = 0
 
     def add(self, tid, pid='alpha', **changes):
-        self.tasks[tid] = {'id': tid, 'projectId': pid, 'title': 'Check the garden gate', 'kind': 'TEXT', 'status': 0, **changes}
+        created = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc) + dt.timedelta(milliseconds=len(self.tasks))
+        self.tasks[tid] = {'id': tid, 'projectId': pid, 'title': 'Check the garden gate', 'kind': 'TEXT', 'status': 0,
+                           'createdTime': created.isoformat(timespec='milliseconds'), **changes}
         return self.tasks[tid]
+
+    def complete(self, tid):
+        item = self.tasks[tid]
+        if not item.get('repeatFlag'):
+            item.update(status=2, completedTime=timeutil.now())
+            return tid
+        occurrence = f'occurrence-{len(self.completed_history)}'
+        finished = {**item, 'id': occurrence, 'status': 2, 'completedTime': timeutil.now()}
+        del finished['repeatFlag']
+        self.completed_history.append(finished)
+        step = 2 if 'INTERVAL=2' in item['repeatFlag'] else 1
+        day = ticktick.stamp(item['dueDate']) + dt.timedelta(days=step)
+        item.update(startDate=ticktick.api_time(day), dueDate=ticktick.api_time(day))
+        return occurrence
 
     @staticmethod
     def fail(req, code, headers=None):
@@ -73,7 +91,9 @@ class Fake:
             if endpoint == 'task/completed':
                 if self.completed_cut:
                     return Reply([{'id': f'completed-{i}', 'projectId': self.inbox, 'status': 2} for i in range(200)])
-                return Reply([t for t in rows + self.completed_history if t['status'] == 2 and t['projectId'] in ids][:200])
+                start, end = map(ticktick.stamp, (body['startDate'], body['endDate']))
+                return Reply([t for t in rows + self.completed_history if t['status'] == 2 and t['projectId'] in ids
+                              and start <= ticktick.stamp(t['completedTime']) <= end][:200])
             return Reply([t for t in rows if t['status'] == 0 and t['id'] not in self.hide_open][:200])
         if endpoint == 'task/batch':
             if self.lose == 'before-add' and 'add' in body:
@@ -98,7 +118,7 @@ class Fake:
             return Reply([])
         if endpoint == 'task/completeTasks':
             for tid in body['taskIds']:
-                self.tasks[tid].update(status=2, completedTime=timeutil.now())
+                self.complete(tid)
             if self.lose == 'complete':
                 self.lose = None
                 raise TimeoutError()
@@ -122,12 +142,7 @@ class Fake:
                 if item is None or item['projectId'] != pid:
                     self.fail(req, 404)
                 if len(parts) == 5 and parts[4] == 'complete':
-                    if item.get('repeatFlag'):
-                        self.completed_history.append({**item, 'status': 2, 'completedTime': timeutil.now()})
-                        day = ticktick.stamp(item['dueDate']) + dt.timedelta(days=2)
-                        item.update(startDate=ticktick.api_time(day), dueDate=ticktick.api_time(day))
-                    else:
-                        item.update(status=2, completedTime=timeutil.now())
+                    self.complete(parts[3])
                     if self.lose == 'complete':
                         self.lose = None
                         raise TimeoutError()
@@ -263,23 +278,24 @@ class TickTickTest(unittest.TestCase):
                          [TOKEN, SECOND])
 
     def test_prior_occurrence_on_partial_read_needs_a_current_lookup(self):
-        item = self.api.add('repeat', dueDate='2026-12-16T12:00:00+0000', repeatFlag='RRULE:FREQ=DAILY')
+        self.api.add('repeat', dueDate='2026-12-16T12:00:00+0000', repeatFlag='RRULE:FREQ=DAILY')
         self.sync()
         self.app.task_sync_step()
         sid = self.tie('repeat')['suggestion_id']
-        self.api.completed_history.append({**item, 'status': 2, 'completedTime': NOW})
-        item['dueDate'] = '2026-12-17T12:00:00+0000'
+        with pinned('2026-12-16T12:00:15+00:00'):
+            self.api.complete('repeat')
         self.api.hide_open.add('repeat')
         self.api.no_inbox_data = True
-        self.sync()
+        with pinned('2026-12-16T12:01:00+00:00'):
+            self.sync()
         self.assertIn(('GET', 'project/alpha/task/repeat', None), self.api.calls)
         self.assertFalse(self.events()[ticktick.key_of('repeat')]['meta']['done'])
         self.app.task_sync_step()
-        self.assertEqual(self.card(sid)['status'], 'pending')
+        self.assertEqual(self.card(sid)['status'], 'completed')
         del self.api.tasks['repeat']
         self.sync()
         self.app.task_sync_step()
-        self.assertEqual(self.card(sid)['status'], 'pending')
+        self.assertEqual(self.card(sid)['status'], 'completed')
 
     def test_observed_private_move_keeps_link_when_old_project_changes(self):
         self.api.projects['beta'] = {'id': 'beta'}
@@ -558,11 +574,235 @@ class TickTickTest(unittest.TestCase):
                 self.sync()
             self.sync()
             self.app.task_sync_step()
+            self.assertEqual(self.card(sid)['status'], 'completed')
+            self.assertTrue(self.events()[ticktick.key_of('occurrence-0')]['meta']['completion_by_machine'])
+            self.assertEqual(self.events()[ticktick.key_of('repeat')]['meta']['completions'], 0)
         self.assertEqual(len(self.api.completed_history), 1)
         self.assertEqual(item['status'], 0)
         with pinned('2026-12-18T12:00:00+00:00'):
             self.sync()
             self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['status'], 'pending')
+
+    def add_repeat(self, key, day=16, project='alpha', **extra):
+        return self.api.add(key, project, dueDate=f'2026-12-{day}T12:00:00+0000', repeatFlag='RRULE:FREQ=DAILY', **extra)
+
+    def test_two_completions_count_once_across_restart_and_keep_their_evidence(self):
+        self.account['actions'] = False
+        self.add_repeat('series', day=15)
+        with pinned('2026-12-15T12:00:00+00:00'):
+            earlier = self.api.complete('series')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('series')['suggestion_id']
+        with pinned('2026-12-16T12:00:15.321+00:00'):
+            first = self.api.complete('series')
+        with pinned('2026-12-16T12:00:45.321+00:00'):
+            second = self.api.complete('series')
+        self.store = self.app.store = main.Store(self.path, protect=True)
+        self.store.config = self.config
+        with pinned('2026-12-16T12:01:00+00:00'):
+            self.sync()
+            self.assertEqual(self.store.follow_tasks('ticktick')['closed'], 1)
+            self.assertEqual(self.card(sid)['status'], 'completed')
+            key = ticktick.key_of('series')
+            events = self.events()
+            self.assertEqual(events[key]['meta']['completions'], 2)
+            for copy in (earlier, first, second):
+                self.assertEqual(events[ticktick.key_of(copy)]['meta']['occurrence_of'], key)
+                self.assertTrue(events[ticktick.key_of(copy)]['meta']['done'])
+                self.assertIsNone(self.tie(copy))
+            self.assertEqual(self.sync()['events'], 0)
+            self.assertEqual(self.app.task_sync_step(), 0)
+            self.api.add(first, dueDate=NOW)  # a finished ID does not become a second task even if read open later
+            self.sync()
+            self.assertEqual(self.app.task_sync_step(), 0)
+            self.assertIsNone(self.tie(first))
+        self.assertFalse(any(method == 'POST' and endpoint not in ('task/filter', 'task/completed', 'task/undone')
+                             for method, endpoint, _ in self.api.calls))
+
+    def test_creation_collisions_need_a_distinct_previous_due_date(self):
+        self.account['actions'] = False
+        created = '2026-12-01T09:00:00.123+0000'
+        self.add_repeat('series', createdTime=created)
+        self.add_repeat('other-date', day=18, createdTime=created)
+        ambiguous = '2026-12-01T09:00:00.124+0000'
+        self.add_repeat('unclear', createdTime=ambiguous)
+        self.add_repeat('same-date', createdTime=ambiguous)
+        self.sync()
+        with pinned('2026-12-16T12:01:00+00:00'):
+            first = self.api.complete('series')
+            second = self.api.complete('unclear')
+            self.sync()
+        events = self.events()
+        self.assertEqual(events[ticktick.key_of('series')]['meta']['completions'], 1)
+        for name in ('other-date', 'unclear', 'same-date'):
+            self.assertEqual(events[ticktick.key_of(name)]['meta']['completions'], 0)
+        self.assertIn('occurrence_of', events[ticktick.key_of(first)]['meta'])
+        self.assertNotIn('occurrence_of', events[ticktick.key_of(second)]['meta'])
+
+    def test_moved_series_does_not_inherit_completion_from_its_old_list(self):
+        self.account['actions'] = False
+        self.api.projects['beta'] = {'id': 'beta'}
+        item = self.add_repeat('series')
+        self.add_repeat('collision-in-old-list', day=18, createdTime=item['createdTime'])
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('series')['suggestion_id']
+        with pinned('2026-12-16T12:01:00+00:00'):
+            copy = self.api.complete('series')
+            item['projectId'] = 'beta'
+            self.sync()
+            self.store.follow_tasks('ticktick')
+            self.sync()
+        self.assertEqual(self.card(sid)['status'], 'pending')
+        self.assertEqual(self.tie('series')['list_id'], 'beta')
+        self.assertEqual(self.events()[ticktick.key_of('collision-in-old-list')]['meta']['completions'], 0)
+        self.assertNotIn('occurrence_of', self.events()[ticktick.key_of(copy)]['meta'])
+
+    def test_reschedule_without_a_completion_only_updates_the_date(self):
+        self.account['actions'] = False
+        item = self.add_repeat('series')
+        self.sync()
+        self.app.task_sync_step()
+        item['dueDate'] = '2026-12-20T12:00:00+0000'
+        with pinned('2026-12-16T12:01:00+00:00'):
+            self.sync()
+            self.assertEqual(self.store.follow_tasks('ticktick')['closed'], 0)
+        row = self.card(self.tie('series')['suggestion_id'])
+        self.assertEqual((row['status'], row['due']), ('pending', '2026-12-20'))
+
+    def test_old_checkpoint_does_not_replay_pre_upgrade_history(self):
+        self.account['actions'] = False
+        self.add_repeat('series')
+        self.sync()
+        self.app.task_sync_step()
+        key = ticktick.key_of('series')
+        old = {k: v for k, v in self.events()[key]['meta'].items()
+               if k not in ('created_at', 'scheduled_at', 'repeat_seen_at', 'seen_open')}
+        checkpoint = {k: v for k, v in self.store.checkpoint('ticktick').items() if k not in ('completion_projects', 'repeat_tracking_since')}
+        checkpoint.update(coverage_complete=False, partial_open_cycle=True)
+        self.store.commit_page('ticktick', checkpoint, [{
+            'account_id': 'ticktick', 'source_id': 'task:' + key, 'kind': 'ticktick.task', 'title': 'Check the garden gate',
+            'body': '', 'metadata': old, 'occurred_at': NOW, 'deleted': False, 'reviewed': True,
+        }])
+        self.assertFalse(read_has_more('ticktick', checkpoint, False))
+        with pinned('2026-12-16T12:01:00+00:00'):
+            self.api.complete('series')
+        with pinned('2026-12-16T12:02:00+00:00'):
+            self.sync()
+            self.assertEqual(self.store.follow_tasks('ticktick')['closed'], 0)
+        with pinned('2026-12-16T12:03:00+00:00'):
+            self.api.complete('series')
+            self.sync()
+            self.assertEqual(self.store.follow_tasks('ticktick')['closed'], 1)
+        self.assertEqual(self.events()[key]['meta']['completions'], 1)
+
+    def run_collector(self, seconds, during_rest=None):
+        self.app.stop = threading.Event()
+        elapsed, waits = 0, []
+
+        def rest(_aid, delay):
+            nonlocal elapsed
+            waits.append(delay)
+            if during_rest:
+                during_rest(elapsed)
+            elapsed += delay
+            pin.move(seconds=delay)
+            if elapsed >= seconds:
+                self.app.stop.set()
+
+        with pinned(NOW) as pin, patch('machine.app.sync.time.monotonic', side_effect=lambda: 1000 + elapsed):
+            with patch.object(self.app, 'collector_rest', side_effect=rest):
+                self.app.collector(self.account)
+        return waits
+
+    def test_large_cycle_rests_with_unreadable_list_and_follows_done_during_rest(self):
+        self.account['actions'] = False
+        for i in range(12):
+            self.api.projects[f'list-{i:02d}'] = {'id': f'list-{i:02d}'}
+        self.api.members['list-11'] = 'unavailable'
+        self.add_repeat('series')
+        gone = self.api.add('missing', dueDate=NOW)
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('series')['suggestion_id']
+        self.sync()  # finish the initial two-slice cycle
+        del self.api.tasks[gone['id']]
+
+        def during_rest(elapsed):
+            if elapsed == 5:  # full cycle has ended
+                self.assertEqual(self.card(sid)['status'], 'pending')
+                self.api.complete('series')
+            elif elapsed == 65:
+                self.assertEqual(self.card(sid)['status'], 'completed')
+                self.assertEqual(self.store.follow_tasks('ticktick')['reopened'], 0)
+
+        self.api.calls.clear()
+        waits = self.run_collector(125, during_rest)
+        self.assertEqual(waits, [5, 60, 60])
+        self.assertFalse(self.store.checkpoint('ticktick')['coverage_complete'])
+        self.assertFalse(self.events()[ticktick.key_of('missing')]['deleted'])
+        last = self.api.calls[-1]
+        self.assertEqual(last[:2], ('POST', 'task/completed'))
+        self.assertEqual(last[2]['projectIds'], ['alpha'])
+
+    def test_idle_25_list_account_makes_no_completion_peeks(self):
+        self.account['actions'] = False
+        for i in range(24):
+            self.api.projects[f'list-{i:02d}'] = {'id': f'list-{i:02d}'}
+        self.run_collector(3600)
+        self.assertEqual(len(self.api.calls), 516)
+        self.assertEqual(sum(endpoint == 'task/completed' for _, endpoint, _ in self.api.calls), 36)
+
+    def test_ordinary_completion_closes_on_the_completion_peek(self):
+        self.account['actions'] = False
+        self.api.add('once', dueDate=NOW)
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('once')['suggestion_id']
+
+        def during_rest(elapsed):
+            if elapsed == 0:
+                self.api.complete('once')
+            elif elapsed == 60:
+                self.assertEqual(self.card(sid)['status'], 'completed')
+
+        self.api.calls.clear()
+        self.assertEqual(self.run_collector(120, during_rest), [60, 60])
+        self.assertEqual(self.api.calls[-1][1], 'task/completed')
+
+    def test_completion_peek_obeys_rate_limit_without_retrying(self):
+        self.account['actions'] = False
+        self.api.add('once', dueDate=NOW)
+        self.sync()
+        self.app.task_sync_step()
+
+        def during_rest(elapsed):
+            if elapsed == 0:
+                self.api.error = (429, {'Retry-After': '90'})
+
+        self.api.calls.clear()
+        self.assertEqual(self.run_collector(150, during_rest), [60, 90])
+        self.assertEqual(self.api.calls[-1][1], 'task/completed')
+        self.assertEqual(sum(endpoint == 'task/completed' for _, endpoint, _ in self.api.calls), 2)
+        with self.store.connect() as db:
+            self.assertEqual(ticktick.stamp(db.execute('SELECT retry_at FROM checkpoints').fetchone()[0]),
+                             ticktick.stamp(NOW) + dt.timedelta(seconds=150))
+
+    def test_successful_local_repeat_close_does_not_reopen_before_the_next_date_is_read(self):
+        self.add_repeat('repeat')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.tie('repeat')['suggestion_id']
+        self.store.decide(sid, 'complete', '', 'fixture-repeat', 'dashboard')
+        with pinned('2026-12-17T12:01:00+00:00'):
+            self.sync()
+            self.assertEqual(len(self.api.completed_history), 1)
+            self.assertEqual(self.store.follow_tasks('ticktick')['reopened'], 0)
+            self.sync()
+            self.assertEqual(self.store.follow_tasks('ticktick')['reopened'], 1)
+            self.assertEqual(self.events()[ticktick.key_of('repeat')]['meta']['completions'], 0)
         self.assertEqual(self.card(sid)['status'], 'pending')
 
     def test_all_day_stays_in_task_zone(self):

@@ -23,7 +23,7 @@ class CheckNowApp:
         return {'check': self.check_view()} if args.get('status') is True else self.check_start()
 
     def collector_rest(self, account_id, seconds):
-        """A collector's wait until its next read; ends early on stop or when Check now wakes it (wake_collectors)."""
+        """Wait until the next read. True if Check now or a push woke the collector early."""
         wakes = self.__dict__.get('collector_wakes')
         if wakes is None:  # an App made without __init__ (a test's): no Check now
             self.stop.wait(seconds)
@@ -36,11 +36,11 @@ class CheckNowApp:
         self.collector_resting.add(account_id)
         try:
             if self.collector_pushed(account_id):  # after wake.clear(): a push past this check sets wake again
-                return
+                return True
             while not self.stop.is_set() and (left := end - time.monotonic()) > 0:
                 if wake.wait(min(left, 60)):
                     self.collector_pushed(account_id)
-                    return
+                    return True
         finally:
             self.collector_resting.discard(account_id)
             until.pop(account_id, None)

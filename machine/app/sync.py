@@ -12,6 +12,7 @@ import time
 
 import abilities
 import chat_groups
+from connectors import ticktick
 import enrichment
 import graph
 import imap_mail
@@ -36,6 +37,7 @@ from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
+import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
@@ -503,6 +505,9 @@ def read_has_more(service, state, own, result=None):
     result = result or {}
     if result.get('stopped') or state.get('stopped'):
         return False
+    if service == ticktick.SERVICE:
+        # Coverage controls what a 404 proves, not whether another project slice is waiting.
+        return bool(result.get('more') or state.get('project_offset') or not state.get('caught_up'))
     if result.get('more') or state.get('page_token'):
         return True
     if state.get('coverage_complete') is False and (own or not state.get('coverage_gap')):
@@ -958,9 +963,10 @@ class SyncApp:
             return None
         return SourceError(account.get('service', 'gmail') + NOT_SET_UP) if why else None
 
-    def read_account(self, account, source):
+    def read_account(self, account, source, *, completion_only=False):
         try:
-            return self.sync_retrying(account, source)
+            return (self.sync_retrying(account, completion_only=True) if completion_only else
+                    self.sync_retrying(account, source))
         except FileNotFoundError:
             waiting = self.not_set_up(account)
             if waiting:
@@ -1047,6 +1053,7 @@ class SyncApp:
         report = sync_report_service(account)  # the service, never the id; own:<service> for an owner's own connector
         own = own_connector(service)
         empty_rounds, earliest = 0, 0
+        completion_only, full_due = False, 0
         try:
             wait = 0 if at_once else self.resume_wait(account)
             if at_once:  # the old collector's wake (retire_accounts) is this very read: never a second one right after
@@ -1064,6 +1071,7 @@ class SyncApp:
             if own and (left := earliest - time.monotonic()) > 0 and self.stop.wait(left):
                 break  # Check now may wake a collector, but cannot bring its next read inside the minute
             fast = False
+            completion_rest = False
             try:
                 with self.store.connect() as db:
                     row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
@@ -1078,7 +1086,8 @@ class SyncApp:
                     delay = max(delay, OWN_MIN_POLL)
                     read_started = now()
                 try:
-                    result = self.read_account(account, source)
+                    result = (self.read_account(account, source, completion_only=True) if completion_only else
+                              self.read_account(account, source))
                     if result.get('retired'):  # disconnected before its read began (sync_retrying): nothing read
                         break
                     if account.get('transport') in PUSHED:  # the phones and browsers push and their uploads wake it (collector_wake);
@@ -1087,7 +1096,10 @@ class SyncApp:
                         delay = min(delay, result.get('settles_in') or delay)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))
                     if result['events']:
-                        self.answered_soon()
+                        if service in task_sync.SERVICES:
+                            self.store.follow_tasks(service, accounts={account['id']})
+                        else:
+                            self.answered_soon()
                     if result.get('waiting'):  # Outlook messages Graph failed to serve: read again next round, never dropped
                         LOG.info('sync account=%s waiting=%d since=%s', account['id'], result['waiting'], result.get('waiting_since'))
                     state = self.store.checkpoint(account['id']) or {}  # none yet: a first read outside its hours wrote nothing
@@ -1105,6 +1117,12 @@ class SyncApp:
                     if more:
                         fast = True
                         delay = account.get('poll_seconds', 3600) if service == 'x' else 30 if service == 'linkedin' else 0 if source else 5
+                    elif service == ticktick.SERVICE:
+                        if not completion_only:
+                            full_due = time.monotonic() + delay
+                        delay = max(0, full_due - time.monotonic())
+                        completion_rest = delay > ticktick.COMPLETION_POLL
+                        delay = min(delay, ticktick.COMPLETION_POLL)
                     elif service == 'salesflare':
                         # A finished round: the next one opens with the slow account lists. Rounds of teammates' Machines
                         # take about as long, so two that started close stay together for hours (both answered 504 in a
@@ -1167,7 +1185,8 @@ class SyncApp:
                 earliest = 0 if fast else time.monotonic() + OWN_MIN_POLL
                 if not fast:
                     delay = max(delay, OWN_MIN_POLL)
-            self.collector_rest(account['id'], delay)
+            woken = self.collector_rest(account['id'], delay)
+            completion_only = completion_rest and not woken and time.monotonic() < full_due
 
     def collector_failed(self, account, error, report):
         """A collector's failed read, kept on its card and in the error feed (Store.failed); False, keeping nothing,
@@ -1260,7 +1279,7 @@ class SyncApp:
             self.sync_soon(account['id'])
         return {'ok': True, 'do': do, **({'changes': shown} if do == 'preview' else {}), 'crm': plugin.card(account, state)}
 
-    def sync_retrying(self, account, source=None):
+    def sync_retrying(self, account, source=None, *, completion_only=False):
         """One sync of the account; when the service answers 429 or a transient 5xx, one more try shortly after (its
         Retry-After when that is short, else QUICK_RETRY_SECONDS). A second failure goes to the caller. Not for Slack's
         rate limit: its reads keep their own round (Slack.read_went), and a quick extra read would spend the next one.
@@ -1272,6 +1291,8 @@ class SyncApp:
                 with self.sync_lock(account['id']):
                     if self.collector_retired(account):  # Disconnect took the lock first (retire_account): no read, no rows
                         return {'mode': 'retired', 'events': 0, 'retired': True}
+                    if completion_only:
+                        return ticktick.sync_completions(self.store, self.config, account, CONNECTOR_HELPERS)
                     return sync_slack(self.store, self.config, account, source) if source else sync_source(self.store, self.config, account)
             except SourceError as error:
                 if error.category in ('linkedin_browser_busy', 'x_browser_busy'):
@@ -1282,7 +1303,8 @@ class SyncApp:
                 if attempt and error.status == 400:
                     error.after_busy = True
                 wait = error.retry_after or QUICK_RETRY_SECONDS
-                if attempt or not upstream_busy(error) or (source and rate_limited(error)) or wait > QUICK_RETRY_MAX \
+                if attempt or completion_only or not upstream_busy(error) or ((source or account.get('service') == ticktick.SERVICE)
+                                                                               and rate_limited(error)) or wait > QUICK_RETRY_MAX \
                         or self.stop.is_set() or own_connector(account.get('service', 'gmail')):
                     raise
                 LOG.info('sync account=%s service busy (%s%s), retrying in %ds', account['id'], error, error_route(error), wait)

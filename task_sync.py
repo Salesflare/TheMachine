@@ -237,6 +237,13 @@ def linked(db, service, account_id):
                                                           (service, str(account_id)))}
 
 
+def open_links(db, service, account_id):
+    """The task and list ids of the account's open to-dos, for a lightweight completion check."""
+    return dict(db.execute('SELECT l.external_id,l.list_id FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '
+                           'WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL AND l.list_id IS NOT NULL '
+                           'AND s.status IN ' + todo_states.sql(todo_states.OPEN), (service, account_id)))
+
+
 def card_for(db, service, external_id):
     """The to-do a task is tied to now (any account of that app), or None: what a button on the task app's page opens."""
     row = db.execute('SELECT suggestion_id FROM task_links WHERE service=? AND external_id=? AND unlinked_at IS NULL ORDER BY created_at LIMIT 1',
