@@ -33,6 +33,7 @@ import json
 import re
 
 from machine import stamps
+from machine.store import event_pages
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS email_bounce_events(event_id INTEGER NOT NULL,address TEXT NOT NULL,kind TEXT NOT NULL,status TEXT,
@@ -283,101 +284,147 @@ def repeated_soft(db, address):
     return len(times) >= SOFT_TIMES and (parse_time(times[-1]) - parse_time(times[0])) >= dt.timedelta(days=SOFT_DAYS)
 
 
-def scan(db, own=(), limit=PER_PASS):
-    """Reads the messages collected since the last pass for reports and records them. The first pass is the one-time
-    backfill: every message collected before, from mail systems' senders. Returns [(event_id, address, kind)] flagged."""
-    ensure(db)
-    state = db.execute('SELECT last_event,backfilled_at FROM email_bounce_scan WHERE id=1').fetchone()
-    out = []
+_SCAN_STATE = 'SELECT last_event,backfilled_at FROM email_bounce_scan WHERE id=1'
+_CC_STATE = 'SELECT last_event,flagged FROM email_bounce_cc_scan WHERE id=1'
+_REPORT_COLUMNS = 'id,kind,account_id,occurred_at,version,metadata'
+
+
+def scan_due(db, limit=PER_PASS):
+    """Read the cursor's next page and parse just reports, opening bodies only for the legacy fallback."""
+    state = db.execute(_SCAN_STATE).fetchone()
+    scope = " FROM events WHERE kind='gmail.message' AND deleted=0 AND history=0"
     if state is None:
         top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
-        rows = db.execute("SELECT * FROM events WHERE kind='gmail.message' AND deleted=0 AND history=0 AND id<=? AND ("
+        rows = db.execute('SELECT ' + _REPORT_COLUMNS + scope + " AND id<=? AND ("
                           "lower(json_extract(metadata,'$.from')) LIKE '%mailer-daemon@%' OR lower(json_extract(metadata,'$.from')) LIKE '%mail-daemon@%' "
                           "OR lower(json_extract(metadata,'$.from')) LIKE '%postmaster@%' OR lower(json_extract(metadata,'$.from')) LIKE '%microsoftexchange%') "
                           'ORDER BY occurred_at,id', (top,)).fetchall()
-        for row in rows:
-            out += _one(db, row, own)
-        db.execute("INSERT INTO email_bounce_scan(id,last_event,backfilled_at) VALUES(1,?,strftime('%Y-%m-%dT%H:%M:%SZ','now'))", (top,))
-        return out
-    rows = db.execute("SELECT * FROM events WHERE id>? AND kind='gmail.message' AND deleted=0 AND history=0 ORDER BY id LIMIT ?", (state['last_event'], limit)).fetchall()
+    else:
+        rows = db.execute('SELECT ' + _REPORT_COLUMNS + scope + ' AND id>? ORDER BY id LIMIT ?', (state['last_event'], limit)).fetchall()
+        if not rows:
+            return None
+        top = rows[-1]['id']
+    reports = []
     for row in rows:
-        out += _one(db, row, own)
-    if rows:
-        db.execute('UPDATE email_bounce_scan SET last_event=? WHERE id=1', (rows[-1]['id'],))
+        try:
+            m = json.loads(row['metadata'] or '{}')
+            event = dict(row)
+            if not isinstance(m.get('bounce'), dict) and system_sender(m.get('from')) and 'SENT' not in (m.get('labels') or ()):
+                body = db.execute('SELECT body FROM events WHERE id=? AND version=?', (row['id'], row['version'])).fetchone()
+                if not body:
+                    return None  # changed during the read; keep the cursor for the next pass
+                event['body'] = body[0]
+            found = from_event(event)
+        except (ValueError, TypeError):
+            continue
+        if found:
+            reports.append((row, found))
+    return state, top, rows, reports
+
+
+def scan(db, own=(), limit=PER_PASS, plan=None):
+    """Record the planned reports and advance their cursor together."""
+    if plan is None:
+        ensure(db)
+        plan = scan_due(db, limit)
+    if plan is None:
+        return []
+    state, top, rows, reports = plan
+    if db.execute(_SCAN_STATE).fetchone() != state or not event_pages.still_current(db, rows):
+        return []
+    out = [(row['id'], a, k) for row, found in reports for a, k in record(db, row, found, own)]
+    if state is None:
+        db.execute("INSERT INTO email_bounce_scan(id,last_event,backfilled_at) VALUES(1,?,strftime('%Y-%m-%dT%H:%M:%SZ','now'))", (top,))
+    else:
+        db.execute('UPDATE email_bounce_scan SET last_event=? WHERE id=1', (top,))
     return out
 
 
-def _one(db, row, own):
-    try:
-        found = from_event(row)
-    except (ValueError, TypeError):
-        return []
-    if not found:
-        return []
-    return [(row['id'], address, kind) for address, kind in record(db, dict(row), found, own)]
-
-
-def copied(db, own=(), limit=PER_PASS):
-    """Keeps which sent mails copied (cc) a flagged address, in email_bounce_cc: with message protection on, cc is
-    sealed, so SQL cannot find them (message_seal.PLAIN_METADATA) and the rows are read here instead. Each pass reads
-    only the mail collected since the last one; a newly flagged address starts it over, from the oldest open flag (a
-    cleared one does not)."""
-    open_flags = db.execute('SELECT address,bounced_at FROM email_bounces WHERE cleared_at IS NULL ORDER BY address').fetchall()
-    flagged = '\n'.join(r['address'] for r in open_flags)  # as in email_bounces: nothing new is kept in the clear
-    state = db.execute('SELECT last_event,flagged FROM email_bounce_cc_scan WHERE id=1').fetchone()
-    last = state['last_event'] if state and {r['address'] for r in open_flags} <= set(state['flagged'].split('\n')) else 0
-    if open_flags:
-        since = {r['address']: r['bounced_at'] for r in open_flags}
+def copied_due(db, open_flags, own, limit):
+    """The next CC page (CC is sealed), or a reset when an address was newly flagged."""
+    since = {r['address']: r['bounced_at'] for r in open_flags}
+    flagged = '\n'.join(sorted(since))
+    state = db.execute(_CC_STATE).fetchone()
+    last = state['last_event'] if state and since.keys() <= set(state['flagged'].split('\n')) else 0
+    copies, rows = [], []
+    if since:
         own = sorted({str(o).lower() for o in own if o})
         mine = ''.join(" OR instr(lower(json_extract(metadata,'$.from')),?)>0" for _ in own)
-        rows = db.execute("SELECT id,occurred_at,metadata FROM events WHERE id>? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
+        rows = db.execute("SELECT id,occurred_at,version,metadata FROM events WHERE id>? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
                           f"AND (instr(metadata,'\"SENT\"')>0{mine}) ORDER BY id LIMIT ?", (last, min(since.values()), *own, limit)).fetchall()
         for r in rows:
             m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata'] or {}
-            for address in set(addresses_in(m.get('cc'))) & set(since):
+            for address in set(addresses_in(m.get('cc'))) & since.keys():
                 if r['occurred_at'] > since[address]:
-                    db.execute('INSERT OR IGNORE INTO email_bounce_cc(address,event_id) VALUES(?,?)', (address, r['id']))
+                    copies.append((address, r['id']))
         last = rows[-1]['id'] if rows else last
-    db.execute('INSERT INTO email_bounce_cc_scan(id,last_event,flagged) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET last_event=excluded.last_event,'
-               'flagged=excluded.flagged', (last, flagged))
+    if not state or tuple(state) != (last, flagged):
+        return state, last, flagged, copies, rows
+    return None
 
 
-def clear(db, now, own=()):
-    """Clears a flag when the address works again: a later message from it, or a later send to it with no bounce of it
-    within CLEAR_HOURS. Returns [(address, how)]."""
-    if not _table(db):
+def _clear_proof(db, b, r, settled, own):
+    address = b['address']
+    if db.execute('SELECT 1 FROM email_bounce_events WHERE event_id=? AND address=?', (r['id'], address)).fetchone():
+        return None
+    m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata']
+    sent = 'SENT' in (m.get('labels') or ()) or address_of(m.get('from')) in own
+    if not sent and address_of(m.get('from')) == address:
+        return 'reply'
+    if sent and r['occurred_at'] <= settled and address in addresses_in(m.get('to')) + addresses_in(m.get('cc')):
+        end = (parse_time(r['occurred_at']) + dt.timedelta(hours=CLEAR_HOURS)).isoformat()
+        if not db.execute('SELECT 1 FROM email_bounce_events WHERE address=? AND at>? AND at<=?',
+                          (address, r['occurred_at'], end)).fetchone():
+            return 'delivered'
+    return None
+
+
+def clear_due(db, now, own=()):
+    flags = db.execute('SELECT address,bounced_at,event_id FROM email_bounces WHERE cleared_at IS NULL').fetchall()
+    cc = copied_due(db, flags, own, PER_PASS)
+    settled = (parse_time(now) - dt.timedelta(hours=CLEAR_HOURS)).isoformat()
+    later = _mail_about(db, flags, cc[3] if cc else ())
+    proofs = []
+    for b in flags:
+        for r in later.get(b['address'], ()):
+            if how := _clear_proof(db, b, r, settled, own):
+                proofs.append((b, r['id'], how))
+                break
+    return (cc, proofs) if cc or proofs else None
+
+
+def clear(db, now, own=(), plan=None):
+    """Clear only flags whose selected proof still holds; save CC rows with their cursor."""
+    if plan is None:
+        if not _table(db):
+            return []
+        plan = clear_due(db, now, own)
+    if plan is None:
         return []
-    ensure(db)
-    copied(db, own)
+    cc, proofs = plan
+    if cc:
+        state, last, flagged, copies, rows = cc
+        if db.execute(_CC_STATE).fetchone() != state or not event_pages.still_current(db, rows):
+            return []
+        db.executemany('INSERT OR IGNORE INTO email_bounce_cc(address,event_id) VALUES(?,?)', copies)
+        db.execute('INSERT INTO email_bounce_cc_scan(id,last_event,flagged) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET last_event=excluded.last_event,'
+                   'flagged=excluded.flagged', (last, flagged))
     cleared = []
     settled = (parse_time(now) - dt.timedelta(hours=CLEAR_HOURS)).isoformat()
-    flags = db.execute('SELECT * FROM email_bounces WHERE cleared_at IS NULL').fetchall()
-    later_mail = _mail_about(db, flags)
-    for b in flags:
-        address = b['address']
-        bounce_ids = {r[0] for r in db.execute('SELECT event_id FROM email_bounce_events WHERE address=?', (address,))}
-        how = None
-        for r in later_mail.get(address, ()):
-            if r['id'] in bounce_ids:
-                continue
-            m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata']
-            sent = 'SENT' in (m.get('labels') or ()) or address_of(m.get('from')) in own
-            if not sent and address_of(m.get('from')) == address:
-                how = ('reply', r['id'], r['occurred_at'])
-                break
-            if sent and address in addresses_in(m.get('to')) + addresses_in(m.get('cc')) and r['occurred_at'] <= settled:
-                later = db.execute('SELECT 1 FROM email_bounce_events WHERE address=? AND at>? AND at<=?',
-                                   (address, r['occurred_at'], (parse_time(r['occurred_at']) + dt.timedelta(hours=CLEAR_HOURS)).isoformat())).fetchone()
-                if not later:
-                    how = ('delivered', r['id'], r['occurred_at'])
-                    break
-        if how:
-            db.execute('UPDATE email_bounces SET cleared_at=?,cleared_by=?,cleared_event=?,updated_at=? WHERE address=?', (how[2], how[0], how[1], now, address))
-            cleared.append((address, how[0]))
+    for flag, eid, how in proofs:
+        b = db.execute('SELECT address,bounced_at,event_id FROM email_bounces WHERE address=? AND cleared_at IS NULL', (flag['address'],)).fetchone()
+        if b != flag:
+            continue
+        r = db.execute("SELECT id,occurred_at,metadata FROM events WHERE id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>?",
+                       (eid, b['bounced_at'])).fetchone()
+        if r and _clear_proof(db, b, r, settled, own) == how:
+            db.execute('UPDATE email_bounces SET cleared_at=?,cleared_by=?,cleared_event=?,updated_at=? WHERE address=?',
+                       (r['occurred_at'], how, eid, now, b['address']))
+            cleared.append((b['address'], how))
     return cleared
 
 
-def _mail_about(db, flags):
+def _mail_about(db, flags, pending_copies=()):
     """{address: [mail rows]} for the open flags: each mail since its bounce that comes from it, goes to it, or copied it
     (email_bounce_cc), oldest first. One read of the mailbox for all of them: one read per flag held the write lock
     of bounce_step for seconds with a few dozen flags, and every writer waited behind it."""
@@ -385,9 +432,11 @@ def _mail_about(db, flags):
         return {}
     since = {b['address']: b['bounced_at'] for b in flags}
     copies = {}
-    for address, event_id in db.execute('SELECT address,event_id FROM email_bounce_cc'):
-        if address in since:
+    for address in since:
+        for event_id, in db.execute('SELECT event_id FROM email_bounce_cc WHERE address=?', (address,)):
             copies.setdefault(event_id, set()).add(address)
+    for address, event_id in pending_copies:
+        copies.setdefault(event_id, set()).add(address)
     found, wanted = {}, []
     # from and to are kept in the clear; a mail that only copied the address comes from email_bounce_cc (copied)
     for event_id, at, sender, to in db.execute("SELECT id,occurred_at,lower(json_extract(metadata,'$.from')),lower(json_extract(metadata,'$.to')) "
@@ -403,7 +452,8 @@ def _mail_about(db, flags):
         rows.update((r['id'], r) for r in db.execute(f"SELECT id,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(part))})", part))
     for event_id, about in wanted:
         for address in about:
-            found.setdefault(address, []).append(rows[event_id])
+            if event_id in rows:
+                found.setdefault(address, []).append(rows[event_id])
     return found
 
 

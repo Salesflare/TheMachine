@@ -676,6 +676,18 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_edits ON deliveries(edit_retry_at) WHERE needs_edit=1 AND message_id IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_notified ON deliveries(last_notified_at) WHERE last_notified_at IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_pushed ON deliveries(pushed_at) WHERE pushed_at IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_undo ON suggestions(undo_until) WHERE undo_until IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_snoozed ON suggestions(snoozed_until) WHERE status='snoozed'")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_pending ON suggestions(id) WHERE status='pending'")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_waiting ON suggestions(id) WHERE status='prepared' AND handled_hint IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_awaiting ON suggestions(id) WHERE awaiting IS NOT NULL")  # no JSON read in an index: one broken old value would stop the start
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_owner_created ON suggestions(created_at) WHERE origin='owner'")
+            db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
+            db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps

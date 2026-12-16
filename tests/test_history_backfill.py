@@ -166,7 +166,7 @@ class TheLine(Base):
             self.assertEqual([r['id'] for r in embeddings.pending(db, {'model': 'm', 'dims': 4}, 10)], [self.new])
             db.execute("UPDATE events SET metadata=json_set(metadata,'$.from','MAILER-DAEMON@example.org')")
             seen = []
-            with mock.patch.object(bounces, '_one', side_effect=lambda db, row, own: seen.append(row['id']) or []):
+            with mock.patch.object(bounces, 'from_event', side_effect=lambda row: seen.append(row['id'])):
                 bounces.scan(db)  # the first pass over every message collected before
                 db.execute("UPDATE email_bounce_scan SET last_event=0")
                 bounces.scan(db)  # and the passes over new ones

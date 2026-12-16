@@ -167,11 +167,11 @@ def rule(key):
     return TEMPLATES[key].get('rule', DAILY)
 
 
-def hourly_spam(db, stamp):
+def hourly_spam(db, stamp, ids=None):
     """A Spam cleanup added while it ran daily, still on the template's time (the owner never changed when): hourly
     from now on, its first hourly run right away. Changed when: left as the owner set it."""
     import routines  # routines.py owns the table
-    routines.rerule(db, 'template:spam', {'unit': 'day', 'n': 1}, AT, routines.HOURLY, stamp)
+    return routines.rerule(db, 'template:spam', {'unit': 'day', 'n': 1}, AT, routines.HOURLY, stamp, ids)
 
 
 def key_of(origin):

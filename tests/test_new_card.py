@@ -390,6 +390,7 @@ class Upgrade(unittest.TestCase):
         store.commit_page('w', {}, [mail('m1')])
         sid = store.suggest('w:sam', 'Send Sam the contract', 'Sam asked for it.', [1])['id']
         with sqlite3.connect(path) as db:
+            db.execute('DROP INDEX suggestions_owner_created')  # it came after origin
             for column in ('origin', 'owner_words', 'title_suggested', 'merge_offer', 'title_source'):
                 db.execute('ALTER TABLE suggestions DROP COLUMN ' + column)
             before = db.execute('SELECT * FROM suggestions').fetchall()

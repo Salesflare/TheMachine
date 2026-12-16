@@ -2,6 +2,7 @@
 soft bounce), recorded per address, cleared when the address works again, shown on the person, kept off drafts' To,
 and used by automated follow-ups (another channel, or "Email bounced") and the review. No live sends."""
 import base64
+import contextlib
 import datetime as dt
 import json
 import tempfile
@@ -237,8 +238,7 @@ class Recording(unittest.TestCase):
         self.assertEqual(self.flags()['sam@client.example']['at'], '2026-10-15T10:00:04+00:00')
 
     def test_many_open_flags_do_not_keep_other_writers_waiting(self):
-        """The check for flags that work again runs under bounce_step's write lock: one read of the mail for all open
-        flags, not one per flag (a few dozen flags held every writer for seconds, every five minutes)."""
+        """One mailbox read with no writer lock, then a bounded write for the flag that changed."""
         self.add(*[mail(f'm{i}', f'2026-10-14T{i // 60:02d}:{i % 60:02d}:00+00:00', who=f'p{i}@other.example') for i in range(300)])
         self.add(mail('in1', '2026-10-15T09:00:00+00:00', who='flag1@client.example'))  # a reply: that flag clears
 
@@ -248,29 +248,31 @@ class Recording(unittest.TestCase):
                 db.execute('DELETE FROM email_bounces')
                 db.executemany('INSERT INTO email_bounces(address,kind,bounced_at,updated_at) VALUES(?,?,?,?)',
                                [(f'flag{i}@client.example', 'hard', '2026-10-13T09:00:00+00:00', NOW) for i in range(flags)])
-            steps, blocked, clear = [0], [], bounces.clear
+            steps, clear, discover = [0], bounces.clear, bounces.clear_due
+
+            def writer():
+                return contextlib.closing(sqlite3.connect(self.store.path, timeout=0))
+
+            def read(db, *args, **kwargs):
+                with writer() as other:
+                    other.execute('BEGIN IMMEDIATE')
+                    return discover(db, *args, **kwargs)  # discovery still works with a competing writer
 
             def counted(db, *args, **kwargs):
                 def tick():
                     steps[0] += 1
-                    if not blocked:  # another writer meanwhile: the lock is held, it can't get in
-                        other = sqlite3.connect(self.store.path, timeout=0)
-                        try:
-                            other.execute('INSERT INTO email_bounce_scan(id,last_event) VALUES(1,0) ON CONFLICT(id) DO NOTHING')
-                            blocked.append(False)
-                        except sqlite3.OperationalError as error:
-                            blocked.append('locked' in str(error))
-                        finally:
-                            other.close()
                     return 0
-                db.set_progress_handler(tick, 100)
+                with writer() as other, self.assertRaisesRegex(sqlite3.OperationalError, 'locked'):
+                    other.execute('BEGIN IMMEDIATE')
+                db.set_progress_handler(tick, 1)
                 try:
                     return clear(db, *args, **kwargs)
                 finally:
                     db.set_progress_handler(None, 0)
-            with patch.object(bounces, 'clear', counted):
+            with patch.object(bounces, 'clear_due', read), patch.object(bounces, 'clear', counted):
                 self.app().bounce_step()
-            self.assertEqual(blocked, [True])
+            self.assertGreater(steps[0], 0)
+            self.assertLess(steps[0], 500)
             return steps[0]
 
         few, many = work_under_the_lock(2), work_under_the_lock(40)
