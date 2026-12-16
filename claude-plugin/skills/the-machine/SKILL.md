@@ -11,8 +11,8 @@ The Machine knows the owner's to-dos, promises, people and how they like things 
 ## At the start of a chat
 
 Read the brief: the server's instructions end with it, or call `get_brief`. Once you know what the owner wants, call it
-with that as `topic`, which goes to their Machine. Don't repeat it back. Without `get_brief`, start with
-`list_todos`. On a new Machine, call `get_started` first and follow its `next`.
+with that as `topic` (sent to their Machine). Don't repeat it back. Without `get_brief`, use `list_todos`. On a new
+Machine, call `get_started` first and follow its `next`.
 
 ## Before you draft anything for the owner
 
