@@ -12,6 +12,8 @@ The **Connections** tab lists your sources by kind, with **Sign-ins** and **Chec
 
 A failed sync that a later one made up for is shown in gray; only a failure that is still the latest one is shown as a problem, with when it tries again.
 
+A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new.
+
 Its counts show everything it brought in, its [history](history.md) too, what came in the last 24 hours and what isn't checked yet. A calendar counts its events.
 
 Each source is named after its account, the way the service names it: your address, an X profile, a Slack workspace, or whose Signal or Telegram it is. Under the name: **Work** or **Personal** first, plus the address or handle when the name doesn't already say it. Two sources of one kind with the same name also say what tells them apart, like Slack or X, or the workspace’s address.
