@@ -20,7 +20,7 @@ BROWSER = {'id': 'b', 'boundary': 'personal:pat@home.example', 'service': 'brows
 class ListConnections(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_setup'] = True
+        self.app.config.pop('ai_setup')
         self.app.config['accounts'] += [dict(SLACK), dict(SHARED), dict(BROWSER)]
 
     def ask(self, area='both', **args):
@@ -110,8 +110,8 @@ class ListConnections(Base):
         ways = self.ways()
         self.assertEqual((ways['intercom']['how'], ways['gmail']['how'], ways['gmail']['can_add']), ('signin', 'signin', True))
 
-    def test_off_by_default_the_tools_are_as_before(self):
-        self.app.config.pop('ai_setup')
+    def test_off_the_tools_are_as_before(self):
+        self.app.config['ai_setup'] = False
         _, tokens = self.signed_in('read')
         _, _, listed = self.call(tokens['access_token'], 'tools/list')
         self.assertEqual([t['name'] for t in listed['result']['tools']], LISTED)

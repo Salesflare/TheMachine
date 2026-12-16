@@ -1,6 +1,6 @@
 """The owner's goals, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
-Off by default (config `goals`, goals.py). With it on, once a week from the service's ten-minute step, after the first
+On by default (config `goals`, goals.py). Once a week from the service's ten-minute step, after the first
 look and within the usage budget like every background turn (background_pause, background_spaced), a run reads the
 owner's own messages and finds at most one goal per area to ask about (goals.find). Each proposal gets one quiet
 to-do in its area (goals_todos), where the owner answers it inline; they can also answer on What I've learned, and
@@ -17,7 +17,7 @@ import priority
 import timeutil
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself
-from models import background_model
+from models import background_model, has_model
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -95,6 +95,8 @@ class GoalsApp:
         with self.store.connect() as db:
             if not (goals.due(db) and self.store.first_magic_done(db)):
                 return None
+        if not getattr(self, 'goals_model', None) and not has_model(self.config, wait=False):
+            return None
         if self.background_pause(job='goals') or not self.background_spaced():
             return None
         with self.store.connect() as db:

@@ -20,6 +20,14 @@ const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'
 const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
 const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
 const en=await readCatalog('en');
+const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
+ text:catalogText(en,'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.'),
+ action:{label:catalogText(en,'Open What I’ve learned'),run:'go-learning'},art:'goals'};
+const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your connected AI'),
+ text:catalogText(en,'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
+const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
+ text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};
 const SECTIONS={id:'connected-ai-todo-sections',title:catalogText(en,'For you comes first in connected AIs'),
  text:catalogText(en,'Ask Claude or ChatGPT for your to-dos. For you comes first, with Waiting on others in its own section.'),art:'todosections'};
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
@@ -40,7 +48,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 const base=()=>'http://127.0.0.1:'+server.address().port;
-const open=async(width,hash='',colorScheme='light')=>{const context=await browser.newContext({viewport:{width,height:800},hasTouch:width<600,colorScheme});
+const open=async(width,hash='',colorScheme='light',height=800)=>{const context=await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base()+'/'+hash);await page.locator('#task-'+ID).first().waitFor({state:'attached'});return {context,page}};
@@ -57,6 +65,19 @@ const swipe=(page,dx)=>page.evaluate(dx=>{const d=document.querySelector('#whats
 const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')].find(s=>!s.hidden)?.id);
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
+  news={entries:[GOALS,SETUP,REACT]};const {context,page}=await open(width,'',colorScheme,height);
+  await dialog(page).waitFor();
+  for(const entry of news.entries){
+   assert.equal(await shown(page),entry.title);
+   await page.locator('#whats-new .wn-art.on svg').waitFor({state:'visible'});
+   const box=await dialog(page).boundingBox();
+   assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
+   if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
+   if(entry!==REACT)await page.locator('#whats-new .wn-acts .primary').click();
+  }
+  await context.close();
+ }
  for(const width of [1440,390])for(const colorScheme of ['light','dark']){
   news={entries:[IMPORT]};const {context,page}=await open(width,'',colorScheme);
   await dialog(page).waitFor();assert.equal(await shown(page),IMPORT.title);

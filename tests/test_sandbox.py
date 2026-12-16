@@ -126,7 +126,7 @@ class SealTest(unittest.TestCase):
 
 class StatesTest(unittest.TestCase):
     def test_every_state_loads(self):
-        for state in ('fresh', 'reviews-off', 'busy', 'all,expired'):
+        for state in ('fresh', 'reviews-off', 'busy', 'all,expired', 'goals'):
             with self.subTest(state=state), tempfile.TemporaryDirectory() as folder:
                 code = f'import sys;sys.path.insert(0,"sandbox");import load;load.load({folder!r}, load.parse_states({state!r}))'
                 subprocess.run([sys.executable, '-c', code], cwd=ROOT, check=True, capture_output=True, timeout=120)
@@ -147,6 +147,11 @@ class StatesTest(unittest.TestCase):
                 phones = db.execute('SELECT label FROM notify_app_devices').fetchall() if state != 'fresh' else []
                 robot = db.execute("SELECT count(*) FROM milestones WHERE name='desktop_app'").fetchone()[0]
                 self.assertEqual((len(phones), robot), (0, 0) if state == 'fresh' else (1, 1))
+                if state == 'goals':
+                    self.assertNotIn('goals', config)
+                    self.assertEqual(db.execute('SELECT area,status FROM goals ORDER BY area,status').fetchall(),
+                                     [('personal', 'active'), ('personal', 'proposed'), ('work', 'active'), ('work', 'proposed')])
+                    self.assertEqual(db.execute("SELECT count(*) FROM suggestions WHERE dedupe_key LIKE 'goal:%'").fetchone()[0], 2)
 
 
 class MeetingsTest(unittest.TestCase):

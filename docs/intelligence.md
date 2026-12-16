@@ -625,8 +625,8 @@ Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joine
 
 ### Goals
 
-`goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. An experiment,
-off by default (config `goals`): off, nothing runs, no model is asked and the dashboard shows nothing of it. Its eval:
+`goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
+Set `goals` to `false` to hide Goals and stop its background run. Its eval:
 [evals/goal-discovery](../evals/goal-discovery/README.md).
 
 - Once a week, on a work day in the owner's hours, after the first look (`GoalsApp.goals_step`), with the other

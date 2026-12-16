@@ -29,6 +29,7 @@ const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s'
 const wnTaskRows=n=>wnR('c',30,18,380,144,14)
  +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
 const WN_ART={
+ goals:()=>wnTaskRows(3),
  todosections:()=>wnTaskRows(2)+wnBar(52,122,96,'s')+'<path class="e" d="M30 105h380m-36 16 6 6 6-6"/>',
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),

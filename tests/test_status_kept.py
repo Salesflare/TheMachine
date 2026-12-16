@@ -54,6 +54,15 @@ class StatusKept(unittest.TestCase):
         self.app.action('status', {'full': True})  # another Done page (the CLI): its own build
         self.assertEqual(self.builds, [None])
 
+    def test_failed_goals_read_does_not_cost_the_status(self):
+        self.assertEqual(self.status()['goals'], {'items': [], 'ask': None})
+        self.store.commit_page('work', {}, [mail(1)])  # force a new build
+        with patch('goals.view', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+            reply = self.status()
+        self.assertIsNone(reply['goals'])
+        self.assertEqual([c['id'] for c in reply['connectors']], ['work'])
+        self.assertIn('goals status error=OperationalError', log.output[0])
+
     def test_a_change_in_the_database_builds_it_again(self):
         self.status()
         self.store.commit_page('work', {}, [mail(1)])  # this process

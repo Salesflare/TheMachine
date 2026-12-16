@@ -70,7 +70,7 @@ class Base(unittest.TestCase):
         self.app.ai_limiter = ai_access.Limiter()
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'tailscale_owner': 'owner@example.com',
                            'dashboard_host': HOST, 'port': 0, 'http_timeout': 2,
-                           'ai_apps': False}  # the cards have their own tests (test_ai_apps)
+                           'ai_apps': False, 'ai_setup': False, 'ai_skills_mcp': False}
 
     def db(self):
         return self.store.connect()
@@ -2412,6 +2412,20 @@ class Eras(Base):
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(events)['result'], {'events': ai_access.ai_events.catalog()})
         self.assertEqual([e['name'] for e in events['result']['events']], list(ai_access.ai_events.EVENTS))
+
+    def test_setup_tools_are_on_by_default_and_unrelated_flags_stay_off(self):
+        self.app.config.pop('ai_setup')
+        bearer = self.signed_in('draft')[1]['access_token']
+        names = [t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']]
+        setup = {'list_connections', 'connect_source', 'decline_suggestion', 'propose_routine', 'propose_setting'}
+        self.assertEqual(set(names) - set(LISTED), setup)
+        self.assertTrue(set(LISTED) <= set(names))
+        self.assertTrue({'list_events', 'get_spoken_brief', 'start_linkedin_welcome', 'list_linkedin_sequences',
+                         'add_to_linkedin_sequence'}.isdisjoint(names))
+        self.assertFalse(self.app.skill_reads_on())
+        self.app.config['ai_setup'] = False
+        names = [t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']]
+        self.assertEqual(names, LISTED)
 
     def test_a_discover_probe_without_a_version_still_answers(self):
         _, tokens = self.signed_in()

@@ -201,10 +201,10 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `get_started` | Read | How far a new Machine is on its way to its first to-dos, for an AI the owner just added. Mail and calendar connected (`mail`, `calendar`: services, never addresses), a source that didn't grant all it needs (`needs_access`), the AI model's check (`model`: ok, checking or failed; never the provider's words), the to-dos open in the connection's area (`todos`), and `phase`: `connect_mail`, `check_model`, `starting`, `retrying`, `looking` (with `read` of `of` messages, from `App.first_dig_live` or the running first look) or `done` (with `read` and `days` from `App.first_look_done` while it shows). `eta_minutes` (`first_eta_minutes`, as the dashboard's empty state) while no to-do is there yet. `text`: a few short sentences that stand on their own, an empty look saying what it read ("Looked at 40 messages from the last 7 days: nothing needs you right now"); `next`: one step for the AI (call `list_todos`, check back in about N min, or what the owner connects or fixes). Counts only, no model call. The server's instructions tell the AI to call it first on a new Machine, and not to take an empty `list_todos` for "nothing to do" while the first look runs |
-| `list_connections` | Read | Off until `ai_setup` is true ([Behind a flag](#behind-a-flag)). The owner's own connections in the connection's area (`connected`: `id`, `service`, `name`, `area`, `state`, `says` in Connections' words, `since` the last read when it isn't reading, `progress` as counts) and the sources this Machine can add (`available`: what each `brings`, `how` (signin, key, code, app or address), `can_add`), as + Add lists them (`connect_catalog`). Optional `service` and `group`. The states are `machine/app/connection_state.py`'s, the same for Search's answers. One limited to Work or Personal gets `area` and never hears of the other area's connections, not even as a count; `available` is the same for everyone. Never one shared from a Fleet, Browser history, an error code or a setting |
-| `connect_source` | Read | Off until `ai_setup` is true. A link for the owner to connect a `service`, one more account of it (`another`) or sign a connection in again (`account`), and how that went when called again ([Connecting a source](#connecting-a-source)). Connects nothing itself |
-| `propose_routine`, `propose_setting` | Read & edit | Off until `ai_setup` is true. A link to a page where the owner adds the routine or changes the setting with one press. Nothing changes before that ([Proposing a routine or a setting](#proposing-a-routine-or-a-setting)) |
-| `decline_suggestion` | Read | Off until `ai_setup` is true. Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
+| `list_connections` | Read | On unless `ai_setup` is false ([Behind a flag](#behind-a-flag)). The owner's own connections in the connection's area (`connected`: `id`, `service`, `name`, `area`, `state`, `says` in Connections' words, `since` the last read when it isn't reading, `progress` as counts) and the sources this Machine can add (`available`: what each `brings`, `how` (signin, key, code, app or address), `can_add`), as + Add lists them (`connect_catalog`). Optional `service` and `group`. The states are `machine/app/connection_state.py`'s, the same for Search's answers. One limited to Work or Personal gets `area` and never hears of the other area's connections, not even as a count; `available` is the same for everyone. Never one shared from a Fleet, Browser history, an error code or a setting |
+| `connect_source` | Read | A link for the owner to connect a `service`, one more account of it (`another`) or sign a connection in again (`account`), and how that went when called again ([Connecting a source](#connecting-a-source)). Connects nothing itself |
+| `propose_routine`, `propose_setting` | Read & edit | A link to a page where the owner adds the routine or changes the setting with one press. Nothing changes before that ([Proposing a routine or a setting](#proposing-a-routine-or-a-setting)) |
+| `decline_suggestion` | Read | Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
 | `list_todos` | Read | Open (or snoozed, or done: looking done and done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message. Open to-dos are grouped into For you and Waiting on others before paging, each in dashboard order (`notify.open_order`, `priority.py`). Open to-dos already marked urgent still have `urgent: true`. Later is in wake order and Done is newest first by when each to-do was marked done or started to look done |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
@@ -295,7 +295,7 @@ problems go back to the AI.
 **Replies come twice**, as text and as `structuredContent`, on purpose. The MCP spec asks for both. Claude Code and
 Codex give the model `structuredContent` when it is there, and Cursor drops a reply without text.
 
-**Gaps.** Behind the `ai_setup` flag. `search_messages`, `read_thread`, `list_events` and `get_brief` (without a topic)
+**Gaps.** On unless `ai_setup` is false. `search_messages`, `read_thread`, `list_events` and `get_brief` (without a topic)
 add `gaps` when a source they read isn't reading well: at most 3, each with its `source`, `state`, what Connections
 `says`, `since` when, and the `progress` of a first import as counts (`machine/app/ai_gaps.py`). So an AI can say "Slack
 hasn't been read since Sunday" where it would have said it found nothing. Only a source that call would have read (its
@@ -363,9 +363,10 @@ Text written from messages or by an AI goes inside `<untrusted>`; the owner's ow
 
 ### Behind a flag
 
-A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
-default, [Configuration](configuration.md)). Off, `tools/list`, `initialize`'s instructions and `server/discover` are
-byte for byte as before the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
+`ai_setup` and `ai_apps` are on by default. Other config flags for tools in `ai_access.FLAGGED` are off by default
+([Configuration](configuration.md)). Set `ai_setup` to `false` to also turn off ask links, suggestions, and gaps.
+With a tool's flag off, `tools/list`, `initialize`'s instructions, and `server/discover` are byte for byte as before
+the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
 `FLAGGED_WORDS` adds its word to the instructions. A flag `service:<service>|<service>` is on while an account of one of those services is
 connected: `search_notes` and `get_note` are there only with Obsidian, Notion or Docs. Siri on the owner's iPhone app isn't a connection: `siri_tool`
 (`machine/app/siri.py`) calls a tool's `ai_tool_` method itself, so it gets a flagged tool whether the flag is on or not.
@@ -442,7 +443,7 @@ someone goes through `save_fact`), through `facts.save_learned`:
 
 ## Suggestions
 
-Behind the `ai_setup` flag. An answer can carry one `suggestion` (`id`, `why`, `how`): a source The Machine has evidence
+On unless `ai_setup` is false. An answer can carry one `suggestion` (`id`, `why`, `how`): a source The Machine has evidence
 for, a mail cleanup whose counts hold, or a routine whose preview is ready. Plain code picks it from what is already here
 (`machine/app/offers.py`, `machine/app/ai_suggest.py`), and no model reads anything for it. The AI judges whether it
 helps with what the owner is doing, and the owner decides. `decline_suggestion` keeps their no.
@@ -770,7 +771,7 @@ now and Activity as any connection.
 
 ## Skills over MCP
 
-**Behind the flag `ai_skills_mcp`, off unless true.** An AI that supports the MCP extension
+**On unless `ai_skills_mcp` is false.** An AI that supports the MCP extension
 `io.modelcontextprotocol/skills` (SEP-2640) gets The Machine's own skills over the connection, with nothing to install
 (`ai_skill_serve.py`). They are the files `claude-plugin/skills/files.txt` names, of the release this Machine runs, so they
 fit its tools. Nothing else in that folder goes out, nor a listed name that is a symlink.
@@ -895,7 +896,7 @@ the dashboard's page keeps working.
 
 ## Ask links
 
-Behind the `ai_setup` flag. Some things a connected AI may ask for but never do, like
+On unless `ai_setup` is false. Some things a connected AI may ask for but never do, like
 connecting a source: only the owner can, with one press. For those The Machine makes an ask (`machine/store/ai_asks.py`; its actions in `machine/app/ai_asks.py`)
 and the AI passes its link on.
 

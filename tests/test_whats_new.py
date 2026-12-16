@@ -146,6 +146,18 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(self.morning(5, entries=team), ['one'])
         self.assertEqual(self.morning(5, self.machine(), team, team=True), ['boards', 'one'])
 
+    def test_default_on_entries_respect_config_and_linkedin_connection(self):
+        ids = {'goals', 'connected-ai-setup', 'linkedin-send-reactions'}
+        entries = [e for e in whats_new.ENTRIES if e['id'] in ids]
+        with self.store.connect() as db:
+            current = at(16, month=12)
+            visible = lambda config: {e['id'] for e in whats_new.candidates(db, current, entries, config=config)}
+            self.assertEqual(visible({}), ids - {'linkedin-send-reactions'})
+            linkedin = {'accounts': [{'service': 'linkedin'}]}
+            self.assertEqual(visible(linkedin), ids)
+            for flag, entry in (('goals', 'goals'), ('ai_setup', 'connected-ai-setup'), ('linkedin_reactions', 'linkedin-send-reactions')):
+                self.assertEqual(visible({**linkedin, flag: False}), ids - {entry})
+
     def test_model_entries_only_where_it_is_the_main_model(self):
         sol = ENTRIES + [{'id': 'sol', 'date': '2026-03-05', 'weight': 3, 'model': 'gpt-6.2-sol', 'title': 'Sol', 'text': 'Faster.', 'art': 'sol'}]
         for model in (None, '', 'claude-cli/claude-opus-5-5', 'anthropic/claude-opus-5-5', 'openai/gpt-6.1-sol', 'openai/gpt-6.2-sol-mini'):

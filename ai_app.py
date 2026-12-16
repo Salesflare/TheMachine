@@ -737,7 +737,8 @@ class AiApp:
         return base + '/#card=' + card_id if base else None
 
     def ai_tool_list_connections(self, connection, args):
-        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')), **ai_suggest.found(self, connection, when=not any(args.values()))}, ''
+        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')),
+                **ai_access.setup_extra(self.config, ai_suggest.found, self, connection, when=not any(args.values()))}, ''
 
     def ai_tool_connect_source(self, connection, args):
         return ai_connect.asked(self, connection, args.get('service'), args.get('account'), args.get('another') is True)
@@ -766,7 +767,7 @@ class AiApp:
         out = [{**self.ai_todo(r, state=states[r['id']], marks=marks[r['id']]),
                 **({'urgent': True} if status == 'open' and r['urgent'] else {}),
                 **({'from': came[r['id']]} if r['id'] in came else {})} for r in page]
-        more = ai_suggest.found(self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
+        more = ai_access.setup_extra(self.config, ai_suggest.found, self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
         result = {'todos': out, **more_of(len(found), offset, len(page)), **more}
         return ai_todos.ListResult(result, status, found, page), i18n.t('{} to-dos', len(out))
 
@@ -1015,7 +1016,7 @@ class AiApp:
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
             result['due_todos_more'] = f'The first {TODOS_DUE} of {len(due)}. list_todos has them all.'
-        return {**result, **ai_gaps.found(self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
+        return {**result, **ai_access.setup_extra(self.config, ai_gaps.found, self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
 
     def ai_node_ok(self, view, want):
         if view['id'] == graph.ME or str(view['id']).startswith('team:'):
@@ -1643,7 +1644,7 @@ class AiApp:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
                 'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
-        return {'routines': out, **ai_suggest.found(self, connection)}, i18n.t('{} routines', len(out))
+        return {'routines': out, **ai_access.setup_extra(self.config, ai_suggest.found, self, connection)}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
         """Pause or Resume on the Routines page (routines.set_state, under the routines' lock as there), asked through
@@ -1704,7 +1705,7 @@ class AiApp:
 
     def ai_tool_get_brief(self, connection, args):
         topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
-        gaps = {} if topic else ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS)
+        gaps = {} if topic else ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS))
         return {'brief': self.ai_brief_text(connection, topic), **gaps}, ''
 
     def ai_tool_get_started(self, connection, args):
@@ -1751,7 +1752,7 @@ class AiApp:
             phase = 'starting'
         if eta and phase in ('looking', 'starting', 'retrying'):
             out['eta_minutes'] = eta
-        out.update(started_text(phase, out), **ai_suggest.first_look(self, connection, phase, todos))
+        out.update(started_text(phase, out), **self.ai_setup_extra(ai_suggest.first_look, self, connection, phase, todos))
         return {'phase': phase, **out}, ''
 
     def ai_tool_get_spoken_brief(self, connection, args):
@@ -1995,8 +1996,8 @@ class AiApp:
         files, carriers = self.ai_email_files(connection, area, query) if query and channel in (None, 'email') and person_ids is None else ([], [])
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
-        gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
-        gaps.update(ai_suggest.missing_source(self, connection, None if found else channel, area))
+        gaps = ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids)))
+        gaps.update(ai_access.setup_extra(self.config, ai_suggest.missing_source, self, connection, None if found else channel, area))
         return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
 
     def ai_accounts_of(self, event_ids):
@@ -2037,7 +2038,7 @@ class AiApp:
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))
-        gaps = ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows))
+        gaps = ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows)))
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, NOTES_CHARS if r['kind'] in ai_meetings.KINDS else MESSAGE_CHARS) for r in rows],
                 **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(rows)
 

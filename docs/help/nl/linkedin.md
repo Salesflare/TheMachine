@@ -33,7 +33,7 @@ De LinkedIn-welkomstberichten hieronder volgen hun eigen schema nadat je de teks
 
 LinkedIn biedt geen officiële manier om dit te doen. Lezen en af en toe een bericht versturen dat je hebt goedgekeurd, leidt zeer waarschijnlijk niet tot problemen. Bij massaal of automatisch versturen kan een account worden geblokkeerd.
 
-Reacties worden weergegeven bij het bericht waarop ze zijn geplaatst. Gebruik LinkedIn zelf om op een bericht te reageren. Deze koppeling kan geen reacties versturen.
+Reacties staan bij het bericht waarop ze zijn geplaatst. Beweeg de muis over een bericht of houd het ingedrukt om met je gekoppelde LinkedIn-account te reageren. Kies dezelfde emoji opnieuw om de reactie te verwijderen.
 
 ## LinkedIn-welkomstberichten
 

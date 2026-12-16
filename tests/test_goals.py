@@ -1,4 +1,4 @@
-"""The owner's goals (goals.py, goals_app.py): off unless turned on, and then nothing runs, asks a model or shows; found
+"""The owner's goals (goals.py, goals_app.py): on by default, with no runs, model calls or view when off; found
 only in the owner's own words, never someone else's, each area on its own; checked in code and by a second turn; asked
 about one step at a time, a day apart on What I've learned, or all at once on the proposal's own quiet to-do, which
 closes by itself once answered; added, edited, completed and removed by the owner on the dashboard only; used in code,
@@ -11,6 +11,8 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import goals
 import machine.main as machine_main
@@ -45,7 +47,7 @@ class Goals(unittest.TestCase):
         self.addCleanup(setattr, machine_main.Store, 'accounts', [])
         self.app = object.__new__(machine_main.App)
         self.app.store, self.app.fleet = self.store, None
-        self.app.config = {'accounts': ACCOUNTS, 'goals': True, 'review_worker': {'enabled': True}}
+        self.app.config = {'accounts': ACCOUNTS, 'review_worker': {'enabled': True}}
         self.app.goals_model = self.model
         self.prompts, self.n = [], 0
         self.labels = {'work': lambda texts: [], 'personal': lambda texts: []}  # area -> [M texts] -> items
@@ -103,9 +105,47 @@ class Goals(unittest.TestCase):
             self.app.goal_action('goal_change', {'op': 'add', 'text': 'Learn Spanish'}, True)
         with self.store.connect() as db:
             self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='goals'").fetchone())
-        del self.app.config['goals']  # and off when never set
-        self.assertIsNone(self.app.goals_step())
-        self.assertIsNone(self.app.goals_view())
+
+    def test_new_and_existing_database_with_no_flag(self):
+        path = Path(self.temp.name) / 'older.sqlite'
+        with machine_main.Store(path).connect() as db:
+            db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (NOW.isoformat(),))
+        self.app.store = machine_main.Store(path)
+        self.assertEqual(self.app.goals_view(), {'items': [], 'ask': None})
+        with self.app.store.connect() as db:
+            self.assertTrue(self.app.store.first_magic_done(db))
+            goal = goals.change(db, 'add', {'text': 'Learn Spanish', 'area': 'personal'})
+        self.app.store = machine_main.Store(path)
+        self.assertEqual(self.app.goals_view()['items'][0]['id'], goal)
+
+    def test_first_look_model_usage_and_weekly_gate_with_no_flag(self):
+        del self.app.goals_model
+        self.enterContext(patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('UTC')))
+        with patch('models.main_model', return_value=None) as model, patch('model_service.run') as run:
+            self.assertIsNone(self.app.goals_step())
+            model.assert_not_called()  # even model readiness waits for the first look
+            with self.store.connect() as db:
+                db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (NOW.isoformat(),))
+            self.assertIsNone(self.app.goals_step())
+            model.assert_called_once()
+            run.assert_not_called()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM goal_runs').fetchone()[0], 0)
+        self.app.goals_model = self.model
+        with patch.object(self.app, 'background_spaced', return_value=True), patch.object(self.app, 'background_started'), \
+                patch.object(self.app, 'background_pause', return_value={'window': 'week'}) as paused:
+            self.assertIsNone(self.app.goals_step())
+            self.assertEqual(self.prompts, [])
+            paused.assert_called_once_with(job='goals')
+            paused.return_value = None
+            self.assertIsNotNone(self.app.goals_step())
+            self.app._goals_thread.join(timeout=5)
+            self.assertFalse(self.app._goals_thread.is_alive())
+            self.assertTrue(self.prompts)
+            self.assertIsNone(self.app.goals_step())
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM goal_runs').fetchall()[0][0], 'done')
+            self.assertEqual(db.execute('SELECT count(*) FROM goal_runs').fetchone()[0], 1)
 
     def test_a_goal_in_the_owners_own_words_is_proposed_and_nothing_else(self):
         self.labels['personal'] = self.marathon
@@ -266,6 +306,19 @@ class Goals(unittest.TestCase):
         self.app.goal_action('goal_answer', {'id': other, 'step': 'active', 'value': 'yes'}, True)
         self.app.goal_action('goal_change', {'op': 'remove', 'id': other}, True)  # removed there: nothing left open
         self.assertEqual([t['status'] for t in self.goal_todos()], ['completed', 'rejected'])
+
+    def test_missing_goal_evidence_does_not_break_the_todo_list(self):
+        self.labels['personal'] = self.marathon
+        self.run_once()
+        self.assertEqual(self.app.goals_todos(), 1)
+        [card] = self.goal_todos()
+        with self.store.connect() as db:
+            db.execute('DROP TABLE goal_evidence')
+        with self.assertLogs('personal-assistant', 'WARNING') as log:
+            status = self.store.snapshot(ACCOUNTS)
+        [shown] = [s for s in status['suggestions'] if s['id'] == card['id']]
+        self.assertNotIn('goal', shown)
+        self.assertIn('goals to-do view error=OperationalError', log.output[0])
 
     def test_a_goal_started_now_needs_one_message_and_a_photos_words_are_never_quoted(self):
         import whatsapp_images

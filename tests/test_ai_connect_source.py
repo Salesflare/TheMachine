@@ -20,7 +20,7 @@ SHARED = {'id': 'f', 'boundary': 'work:acme.example', 'service': 'intercom', 'tr
 class ConnectSource(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_setup'] = True
+        self.app.config.pop('ai_setup')
         _, self.tokens = self.signed_in('read')
 
     def ask(self, tokens=None, **args):
@@ -162,7 +162,7 @@ class ConnectSource(Base):
     def test_the_instructions_name_it_only_with_the_flag(self):
         said = lambda: self.call(self.tokens['access_token'], 'initialize', {'protocolVersion': '2025-06-18'})[2]['result']['instructions']
         self.assertIn(ai_access.SETUP_LINE, said())
-        self.app.config.pop('ai_setup')
+        self.app.config['ai_setup'] = False
         self.assertNotIn('connect_source', said())
         _, _, listed = self.call(self.tokens['access_token'], 'tools/list')
         self.assertEqual([t['name'] for t in listed['result']['tools']], LISTED)

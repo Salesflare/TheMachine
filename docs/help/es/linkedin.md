@@ -33,7 +33,7 @@ La bienvenida de LinkedIn que aparece más abajo sigue su propio calendario desp
 
 LinkedIn no ofrece una forma oficial de hacer esto. Leer y enviar de vez en cuando un mensaje que hayas aprobado difícilmente te causará problemas. Los envíos masivos o automatizados pueden bloquear una cuenta.
 
-Las reacciones aparecen en el mensaje correspondiente. Usa LinkedIn para reaccionar a un mensaje. Esta conexión no puede enviar reacciones.
+Las reacciones aparecen en el mensaje correspondiente. Pasa el cursor sobre un mensaje o mantenlo pulsado para reaccionar desde tu cuenta de LinkedIn conectada. Elige el mismo emoji de nuevo para quitarlo.
 
 ## Bienvenida de LinkedIn
 

@@ -1,7 +1,7 @@
 """The owner's goals: found in their own words, asked about one question at a time, kept next to what was learned.
 
-An experiment, off by default (config `goals`): with it off nothing here runs, no model is asked and the dashboard shows
-nothing of it (state.goals is None).
+On by default (config `goals`): with it off nothing here runs, no model is asked and the dashboard shows nothing of it
+(state.goals is None).
 
 Found (find), once a week (EVERY_DAYS) on a work day within the owner's hours, after the first look:
 
@@ -39,13 +39,15 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
+import sqlite3
 import uuid
 
 import i18n
 import timeutil
 import todo_areas
 from ai_access import untrusted
-from machine import todo_states
+from machine import feature_flags, todo_states
 from machine.owner_error import OwnerError
 from machine.store.facts import suggestion_scope, terms
 from machine.text import quoted_in
@@ -96,7 +98,7 @@ def now():
 
 
 def on(config):
-    return (config or {}).get(FLAG) is True
+    return feature_flags.on(config, FLAG)
 
 
 def ensure(db):
@@ -593,14 +595,20 @@ def todo_view(db, suggestion_id):
     'declined' or 'removed' with no words once it is gone. Its question is the goal's step now: the to-do asks them
     one after another, with no day between."""
     goal_id = _goal_of(db, suggestion_id)
-    if goal_id is None or 'goals' not in {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}:
+    if goal_id is None:
         return None
-    row = db.execute('SELECT id,text,area,status,step FROM goals WHERE id=?', (goal_id,)).fetchone()
-    if not row:
+    try:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='goals'").fetchone():
+            return None
+        row = db.execute('SELECT id,text,area,status,step FROM goals WHERE id=?', (goal_id,)).fetchone()
+        if not row:
+            return None
+        quotes = [r[0] for r in db.execute('SELECT quote FROM goal_evidence WHERE goal_id=? ORDER BY id LIMIT 2', (goal_id,))] \
+            if row['step'] == 'active' else []
+        return dict(row, quotes=quotes)
+    except sqlite3.Error as error:
+        logging.getLogger('personal-assistant').warning('goals to-do view error=%s', type(error).__name__)
         return None
-    quotes = [r[0] for r in db.execute('SELECT quote FROM goal_evidence WHERE goal_id=? ORDER BY id LIMIT 2', (goal_id,))] \
-        if row['step'] == 'active' else []
-    return dict(row, quotes=quotes)
 
 
 def todo_settled(db, goal_id):

@@ -81,6 +81,8 @@ Just started your Machine? Ask the AI how it's getting on. It says what is conne
 
 If your mail or calendar isn't connected yet, the AI knows, and where you connect it in **Connections**. It mentions it at most once in a conversation. Once both are connected, or you put that step away on the dashboard, it stops.
 
+Ask the AI what sources are connected or for a link to add one. It can also suggest a routine or a setting change. You review and confirm any change in The Machine.
+
 The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
 
 To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add.

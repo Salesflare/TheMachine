@@ -18,7 +18,7 @@ from test_ai_access import Base
 class Suggest(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_setup'] = True
+        self.app.config.pop('ai_setup')
         self.at, self.n = timeutil.clock(), 0
         clock = patch.object(timeutil, 'clock', side_effect=lambda *a: self.at.astimezone(*a))
         clock.start()
@@ -196,9 +196,18 @@ class Suggest(Base):
 
     def test_with_the_flag_off_nothing_is_looked_up(self):
         self.slack_mails()
-        self.app.config.pop('ai_setup')
-        with patch('machine.app.offers.pick', side_effect=AssertionError('looked')):
+        self.app.config['ai_setup'] = False
+        with patch('machine.app.offers.pick') as pick:
             self.assertNotIn('suggestion', self.ask('list_todos'))
+        pick.assert_not_called()
+
+    def test_an_optional_suggestion_failure_preserves_the_tool_answer(self):
+        self.slack_mails()
+        with patch('machine.app.offers.pick', side_effect=ValueError('unreadable offer')), self.assertLogs('personal-assistant', 'WARNING') as log:
+            failed = self.ask('list_todos')
+        self.app.config['ai_setup'] = False
+        self.assertEqual(json.dumps(failed), json.dumps(self.ask('list_todos')))
+        self.assertIn('ai setup extra left out error=ValueError', log.output[0])
 
 
 if __name__ == '__main__':

@@ -33,7 +33,7 @@ Le message de bienvenue LinkedIn ci-dessous suit son propre calendrier une fois 
 
 LinkedIn ne propose pas de méthode officielle pour cela. La lecture et l’envoi ponctuel d’un message que vous avez approuvé ne devraient poser aucun problème. Les envois massifs ou automatisés peuvent entraîner le blocage d’un compte.
 
-Les réactions s’affichent sur le message concerné. Utilisez LinkedIn pour réagir à un message. Cette connexion ne peut pas envoyer de réactions.
+Les réactions s’affichent sur le message concerné. Survolez un message ou appuyez longuement dessus pour réagir depuis votre compte LinkedIn connecté. Sélectionnez de nouveau le même emoji pour le retirer.
 
 ## Message de bienvenue LinkedIn
 
