@@ -257,6 +257,7 @@ def deliver_one(store, config, edit_cards=True):
     if not in_hours(timeutil.clock(local_tz())):
         return  # quiet outside the owner's hours (work_hours.start–end)
     with store.connect() as db:
+        seen = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
         awaiting = [store.awaiting_due(db, delegated) for delegated in (False, True)]
     if any(awaiting):
         with store.connect() as db:
@@ -287,6 +288,11 @@ def deliver_one(store, config, edit_cards=True):
         if not db.execute('SELECT 1' + QUEUED.replace("d.status='queued'", "+d.status='queued'", 1) +
                           ' AND d.suggestion_id=?', (*eligible, sid)).fetchone():
             return  # canceled, snoozed, or claimed while we waited for the lock
+        # The reply it waits for may have come in since the look above: no nudge then
+        answered = [store.awaiting_due(db, delegated, sid, after=seen) for delegated in (False, True)]
+        if any(answered):
+            store.settle_awaiting(db, answered)
+            return
         row = dict(db.execute(shown_rows(db, CLAIM_ROW), (sid,)).fetchone())
         # Its push went already, with a Telegram message that failed: queued with that error it is tried again, and only
         # Telegram is. A new notification about the to-do clears the error.

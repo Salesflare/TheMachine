@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import time
 
 import activity
@@ -986,6 +987,22 @@ class StoreCore:
                                                    reason='calendar_title_excluded')}
 
     @contextlib.contextmanager
+    def keep_open(self):
+        """Service lifetime only, after startup migrations and message protection. Never used for queries by workers."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=20, isolation_level=None)) as keeper:
+            keeper.execute('PRAGMA query_only=ON')
+            # Opening SQLite is lazy. Enter WAL mode, then finish the read so no snapshot pins the WAL.
+            keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
+            # Writer connections still run SQLite's default passive autocheckpoint.
+            yield
+
+    def empty_wal(self):
+        """What was deleted or sealed since leaves the log file too. The service's idle connection keeps that file, so no
+        step's close removes it any more: upkeep calls this every ten minutes. A busy reader keeps it until the next time."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
+            return not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]
+
+    @contextlib.contextmanager
     def connect(self):
         """A connection in a transaction of its own (committed when the block ends, rolled back on an error). During a
         request (the dashboard's, the API's) the connection goes back for the request's next connect instead of being
@@ -995,6 +1012,7 @@ class StoreCore:
         timing = getattr(_REQUEST_TIMING, 'value', None)  # a request being answered on this thread: its database time
         if timing is None:
             with self._connect() as db:
+                db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
             return
         started = time.monotonic()
@@ -1002,6 +1020,7 @@ class StoreCore:
         try:
             with self._connect(timing, started) as db:
                 held = time.monotonic()
+                db.write_caller = sys._getframe(2).f_code
                 yield db
         finally:
             done = time.monotonic()

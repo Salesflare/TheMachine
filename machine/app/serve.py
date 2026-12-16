@@ -65,14 +65,15 @@ class ServeApp:
         Handler = make_handler(app)
 
         reply_workers = []
-        try:
-            with loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler) as server:
-                self._serve(server, reply_workers)
-        finally:
-            # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
-            self.stop_all()
-            for worker in reply_workers:
-                worker.join()
+        with self.store.keep_open():
+            try:
+                with loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler) as server:
+                    self._serve(server, reply_workers)
+            finally:
+                # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
+                self.stop_all()
+                for worker in reply_workers:
+                    worker.join()
 
     def _serve(self, server, reply_workers):
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)

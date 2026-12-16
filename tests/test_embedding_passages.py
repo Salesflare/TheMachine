@@ -153,7 +153,8 @@ class Passages(unittest.TestCase):
         held.assert_not_called()
         with patch.object(machine_main.App, 'history_hold', return_value=None):
             self.assertEqual(self.app.passage_step(SETTINGS), app_history.PASSAGE_GAP_SECONDS)
-            with patch.object(app_history.time, 'monotonic', side_effect=[100.0, 109.0]):
+            with patch.object(app_history, 'time', wraps=app_history.time) as clock:  # its own clock only: the database times its writes
+                clock.monotonic.side_effect = [100.0, 109.0]
                 self.assertEqual(self.app.passage_step(SETTINGS), 9.0 * app_history.PASSAGE_REST)
             self.split()
             self.assertEqual(self.app.passage_step(SETTINGS), app_history.WAIT_SECONDS)

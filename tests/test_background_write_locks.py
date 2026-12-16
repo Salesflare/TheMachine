@@ -18,6 +18,7 @@ from pinned import pinned
 
 NOW = '2026-12-16T12:00:00+00:00'
 OLD = '2026-12-15T12:00:00+00:00'
+NEWER = '2026-12-16T11:59:00+00:00'
 
 
 class BackgroundWrites(unittest.TestCase):
@@ -93,11 +94,12 @@ class BackgroundWrites(unittest.TestCase):
                         step()
 
     def test_a_broken_old_value_does_not_stop_the_start(self):
-        sid = self.card()
+        self.card()
         with self.store.connect() as db:
             for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'suggestions_%' AND sql IS NOT NULL").fetchall():
                 db.execute(f'DROP INDEX {name}')
-            db.execute("UPDATE suggestions SET awaiting='{',outcome='{',status='done' WHERE id=?", (sid,))
+            changed = db.execute("UPDATE suggestions SET awaiting='{',outcome='{',status='completed'").rowcount
+        self.assertEqual(changed, 1)
         Store(self.store.path)  # its indexes are made again over that row
 
     def test_snoozed_between_selection_and_claim_is_not_sent(self):
@@ -105,6 +107,20 @@ class BackgroundWrites(unittest.TestCase):
         with self.change_before_lock("UPDATE suggestions SET status='snoozed',snoozed_until='2099-01-01'"), patch.object(deliver, 'telegram') as send:
             self.assertIsNone(self.deliver())
             send.assert_not_called()
+
+    def test_a_reply_between_selection_and_claim_stops_the_nudge(self):
+        self.card()
+        watch = {'account_id': 'mail', 'kind': 'gmail.message', 'thread_id': 't1', 'since': OLD, 'from': 'sam@example.com'}
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET awaiting=?', (json.dumps(watch),))
+        meta = json.dumps({'thread_id': 't1', 'from': 'sam@example.com'})
+        with self.change_before_lock("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
+                                     "VALUES('mail','reply','gmail.message',?,'Re: Example','',?,'reply',?)", (NEWER, meta, NEWER)), \
+                patch.object(deliver, 'telegram') as send:
+            self.assertIsNone(self.deliver())
+            send.assert_not_called()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions').fetchone()[0], 'completed')
 
     def test_two_workers_only_send_the_selected_delivery_once(self):
         self.card()

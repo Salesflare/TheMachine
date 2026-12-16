@@ -144,11 +144,11 @@ def awaiting_match(watch, event, owner_slack_ids=(), theirs=()):
     return not watch['sender'] or (m.get('sender_id') or m.get('from') or '') == watch['sender']
 
 
-def awaiting_answer(db, watch, owner_slack_ids, event_id=None):
-    """Find a reply, or recheck just the chosen event before acting on it."""
+def awaiting_answer(db, watch, owner_slack_ids, event_id=None, after=0):
+    """Find a reply, or recheck just the chosen event before acting on it. `after`: only among events newer than this ID."""
     theirs = awaited_addresses(db, watch)
-    where = 'id=? AND ' if event_id is not None else ''
-    params = (event_id,) if event_id is not None else ()
+    where = 'id=? AND ' if event_id is not None else 'id>? AND ' if after else ''
+    params = (event_id,) if event_id is not None else (after,) if after else ()
     return next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE ' + where +
                                        'account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
                                        (*params, watch['account_id'], watch['kind'], watch['since']))
@@ -1456,10 +1456,10 @@ class CardsStore:
                    f"AND d.message_id IS NULL AND d.status='queued' AND s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}")
         return db.execute(sql + (' AND s.id=?' if sid is not None else ''), (sid,) if sid is not None else ())
 
-    def awaiting_due(self, db, delegated):
+    def awaiting_due(self, db, delegated, sid=None, after=0):
         due = []
-        for row in self._awaiting_rows(db, delegated).fetchall():
-            answer = awaiting_answer(db, json.loads(row['awaiting']), self.owner_user_ids)
+        for row in self._awaiting_rows(db, delegated, sid).fetchall():
+            answer = awaiting_answer(db, json.loads(row['awaiting']), self.owner_user_ids, after=after)
             if answer:
                 due.append((row['id'], row['awaiting'], answer['id']))
         return due

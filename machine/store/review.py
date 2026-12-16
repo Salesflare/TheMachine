@@ -18,6 +18,7 @@ import graph_board_reviews
 import project_org_checks
 import project_spread
 from machine.config import LOG
+from machine.faults import db_busy
 from machine.mail_quotes import sends_on
 import mail_senders
 import meeting_mail
@@ -772,6 +773,22 @@ def review_result(analysis_id, pages, **extra):
     return result
 
 
+def begin_review_write(db):
+    """One extra lock wait for a review. Retry only admission; no writes or external steps can have run."""
+    try:
+        db.execute('BEGIN IMMEDIATE')
+    except sqlite3.OperationalError as error:
+        if not db_busy(error):
+            raise
+        timeout = db.execute('PRAGMA busy_timeout').fetchone()[0]
+        # Leave room after the normal 20s wait for the plugin's 30s HTTP deadline.
+        db.execute(f'PRAGMA busy_timeout={min(timeout, 5000)}')
+        try:
+            db.execute('BEGIN IMMEDIATE')
+        finally:
+            db.execute(f'PRAGMA busy_timeout={timeout}')
+
+
 class ReviewStore:
     """Store methods for a review pass: claiming signals, the context it reads, and keeping its result."""
 
@@ -789,6 +806,7 @@ class ReviewStore:
             raise OwnerError('Use a redacted review failure class')
         owner_run = service_run(owner_session, owner_run)
         with self.connect() as db:
+            begin_review_write(db)
             db.execute("UPDATE analyses SET last_error=CASE WHEN ? IN ('review_not_finished','run_interrupted') AND last_error IS NOT NULL THEN last_error ELSE ? END,error_at=?,status=CASE WHEN ? THEN 'retryable' ELSE status END WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
                        (reason, reason, now(), int(terminal), owner_session, owner_run))
         return {'recorded': True}
@@ -828,7 +846,7 @@ class ReviewStore:
                 claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
                 if claimed < budget and elapsed < 900:
                     quick_rows = self.most_promising(db, accounts, since, min(max(int(limit), 1), budget - claimed))
-            db.execute('BEGIN IMMEDIATE')
+            begin_review_write(db)
             # A retry resumes its own claim, not an unrelated task in the main transcript.
             active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
             same_owner = active and owner_session and active['owner_session'] == owner_session
@@ -1572,7 +1590,7 @@ class ReviewStore:
         # A move to a board's last stage proven by a live page: opened here, before the write transaction (project_success.py)
         checked = project_success.check_links(self.connect, self.accounts, stages if isinstance(stages, list) else [])
         with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
+            begin_review_write(db)
             row = db.execute('SELECT * FROM analyses WHERE id=?', (analysis_id,)).fetchone()
             if not row:
                 raise ValueError('Unknown analysis')
