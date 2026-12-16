@@ -81,7 +81,7 @@ if(run!==signinRun||!d.open)return;
 if(away){signinExit(away);await new Promise(r=>setTimeout(r,2500));if(run!==signinRun||!d.open)return;continue}
 if(!$('#signin-direct').hidden||signinDirect===1){signinDirect=!!signinDirect;if(signinWas)$('#signin-title').textContent=signinWas;signinWas='';until=Math.max(until,Date.now()+15000);signinAway(false);$('#signin-browser').hidden=false;signinStatus(t('Looking for the sign-in page…'),true)}if(signinPages.length||walls.length||Date.now()>=until)break;await new Promise(r=>setTimeout(r,2500));if(run!==signinRun||!d.open)return}
 setHTML($('#signin-page'),html`${signinPages.map((p,i)=>html`<option value="${i}">${p.site}${p.title?' · '+p.title:''}</option>`)}`);$('#signin-pick').hidden=signinPages.length<2;
-if(signinPages.length){signinShow(signinPages[0]);return}
+if(signinPages.length){signinShow(signinPages[0]);if(signinSite&&signinSite!==SIGNIN_SITES.linkedin)$('#signin-title').textContent=`Sign in to ${signinSite.name} on your Machine`;return}
 // no form, but a robot check or block page in front of the site: finish it in the browser
 if(walls.length){signinBrowser({site:siteName(walls[0]),kind:'captcha'},run);return}
 if(signinAfter){signinBrowser({site:signinSite?.name},run);return}
