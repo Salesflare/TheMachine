@@ -6,13 +6,15 @@ import http.client
 import json
 import math
 import re
+import secrets
 import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import abilities
 from ai_reach import retry_after
-from connectors.todoist import NoRedirect, oneline, stamp
+from connectors.todoist import NoRedirect, forget as forget_key, oneline, stamp
+from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 import message_seal
 import task_sync
@@ -39,6 +41,7 @@ SETUP = {
                'account_identity_mismatch': ('That sign-in is for another TickTick account', 'add it as another TickTick account')},
 }
 API = 'https://api.ticktick.com/open/v1/'
+REVOKE = 'https://api.ticktick.com/oauth/revoke'
 INBOX = 'inbox'
 LIMIT = 200
 PROJECT_PAGES = 5
@@ -109,6 +112,29 @@ def credential(config, account, helpers):
     except (KeyError, OSError, ValueError, message_seal.SealError):
         pass
     raise helpers.SourceError('ticktick_credential_unavailable', 401)
+
+
+def forget(config, account, helpers):
+    """On disconnect (onboarding.disconnect): the kept sign-in goes, unless another account uses it, and TickTick is asked
+    to withdraw it. A pasted API token stays valid there: the owner may use it elsewhere. No answer never blocks the disconnect."""
+    name = account.get('credential') or SERVICE
+    if any((a.get('credential') or SERVICE) == name and a.get('id') != account.get('id') for a in config.get('accounts', [])
+           if a.get('service') == SERVICE or a.get('credential')):
+        return
+    try:
+        auth = credential(config, account, helpers)
+    except helpers.SourceError:
+        auth = {}
+    forget_key(config, account)
+    if 'scope' not in auth:
+        return
+    line = 'tm' + secrets.token_hex(16)
+    body = f'--{line}\r\nContent-Disposition: form-data; name="token"\r\n\r\n{auth["access_token"]}\r\n--{line}--\r\n'
+    try:
+        urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(REVOKE, data=body.encode(), method='POST', headers={
+            'Content-Type': 'multipart/form-data; boundary=' + line}), timeout=5).close()
+    except (OSError, http.client.HTTPException) as error:
+        LOG.info('ticktick sign-in not withdrawn error=%s', type(error).__name__)
 
 
 def day_time(item):

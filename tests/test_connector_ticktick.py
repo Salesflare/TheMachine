@@ -445,6 +445,32 @@ class TickTickTest(unittest.TestCase):
                          {key: row['id'] for key, row in old.items()})
         self.assertEqual({r['kind'] for r in self.events('removed').values()}, {'ticktic.task'})
 
+    def disconnect(self, kept):
+        self.cred.write_text(kept)
+        path = self.dir / 'config.json'
+        path.write_text(json.dumps(self.config))
+        onboarding.disconnect(path, 'ticktick')
+        self.assertEqual(json.loads(path.read_text())['accounts'], [])
+        self.assertFalse(self.cred.exists())
+
+    def test_disconnect_withdraws_only_a_sign_in_and_never_waits_on_the_answer(self):
+        asked = []
+
+        def answer(req, timeout=None):
+            asked.append((req.full_url, req.data, req.get_header('Authorization'), req.get_header('Content-type')))
+            self.assertLessEqual(timeout, 5)
+            raise TimeoutError
+
+        with patch('urllib.request.OpenerDirector.open', side_effect=answer):
+            self.disconnect(TOKEN)  # a pasted token is the owner's: it stays valid at TickTick
+            self.assertEqual(asked, [])
+            self.disconnect(ticktick.seal_signin(self.config, {'access_token': TOKEN, 'scope': 'tasks:read tasks:write'}))
+        [(url, body, auth, kind)] = asked
+        self.assertEqual(url, 'https://api.ticktick.com/oauth/revoke')
+        self.assertIsNone(auth)
+        line = kind.removeprefix('multipart/form-data; boundary=')
+        self.assertEqual(body.decode(), f'--{line}\r\nContent-Disposition: form-data; name="token"\r\n\r\n{TOKEN}\r\n--{line}--\r\n')
+
     def test_two_accounts_keep_distinct_tasks_and_reject_changed_identity(self):
         self.api.add('same-id', self.api.inbox, title='Read a book', dueDate='2026-12-16T00:00:00+0000')
         self.second.add('same-id', self.second.inbox, title='Clean the bike', dueDate='2026-12-16T00:00:00+0000')

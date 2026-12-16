@@ -2226,9 +2226,12 @@ def disconnect(config_path, account_id):
         telegram_remove(config, account)
     elif kind == 'signal':
         signal_setup.signal_remove(config, account)
-    elif kind == 'todoist' or (kind == 'ticktick' and not account.get('credential_variable')):
+    elif kind == 'todoist':
         from connectors.todoist import forget  # noqa: PLC0415 - not on the installer's path (its time zone may be unset)
         forget(config, account)  # private keys go unless another account uses them
+    elif kind == 'ticktick' and not account.get('credential_variable'):
+        from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
+        forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account

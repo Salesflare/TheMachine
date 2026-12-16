@@ -12,6 +12,8 @@ In **Connections**, choose **+ Add**, then **TickTick**. Choose **Sign in with T
 
 When TickTick gives your sign-in an expiry, its connection asks you to reconnect a week before it runs out. When it stops accepting your sign-in, reconnect from its connection. If you have more than one TickTick account, paste the token for the account you’re reconnecting.
 
+When you disconnect TickTick, The Machine deletes its sign-in and asks TickTick to withdraw it. An API token you pasted stays valid in TickTick until you replace it there.
+
 ## What comes in
 
 The Machine reads open tasks in your own projects and Inbox, including tasks with no date. Shared projects, tasks assigned to someone else, and notes stay out. The Machine’s copies don’t come back as new to-dos.
