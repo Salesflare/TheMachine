@@ -39,7 +39,7 @@ SETUP = {
                'ticktick_unauthorized': ('TickTick didn’t accept that token', 'copy it again from TickTick and paste it here'),
                'ticktick_credential_unavailable': ('That doesn’t look like a TickTick API token', 'copy it again from TickTick and paste it here'),
                'ticktick_network': ('TickTick didn’t answer', 'try again in a minute'),
-               'ticktick_already_connected': ('That TickTick account is already connected',),
+               'ticktick_already_connected': ('That TickTick account is already connected', 'sign in with another TickTick account to add it'),
                'ticktick_identity_unverified': ('Couldn’t verify this is the same TickTick account', 'add it as another TickTick account'),
                'account_identity_mismatch': ('That sign-in is for another TickTick account', 'add it as another TickTick account')},
 }

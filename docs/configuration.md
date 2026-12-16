@@ -160,6 +160,7 @@
 | `started_at` | its first activity | When this Machine started (a hosted Machine's signup) |
 | `docs_consent`, `docs_write_consent`, `docs_files_consent`, `docs_files_write_consent`, `teams_consent` | unset | A hosted Machine: set by the control plane once its account page offers the Docs, Docs edits, Sheets and Slides, or Teams consent (`true`, or the providers, like `["microsoft"]`); `docs_files_write_consent` (`["google", "google_pick"]`, once the control plane serves Give access) turns on Sheets and Slides edits, which need no consent of their own (`drive.file`, with Give access per file); `["google"]` alone leaves them off |
 | `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
+| `ticktick_signin` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Sign in with TickTick |
 | `accounts` | `[]` | Sources, below |
 
 ### Local Shop prototype
