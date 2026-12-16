@@ -69,6 +69,13 @@ try{
    if(open){const edges=m.heads.flatMap(h=>h.cards),fy=m.heads.find(h=>h.name==='section-foryou').cards[0];
     assert.ok(edges.length>=6,where+': cards drawn in the open groups');
     for(const e of edges)assert.deepEqual(e,fy,`${where}: every group's cards on For you's edges: `+JSON.stringify(m.heads.map(h=>[h.name,h.left,h.cards])))}}
+  // Opening a group by its heading leaves the page where it is: the heading stays under the pointer, its rows come below
+  await page.setViewportSize({width,height:500});
+  const head=page.locator('#section-foryou'),top=()=>head.evaluate(n=>n.getBoundingClientRect().top);
+  await page.evaluate(()=>scrollTo(0,document.querySelector('#section-foryou').getBoundingClientRect().top+scrollY-200));
+  for(const want of ['false','true']){const before=await top();await head.locator('h2').click();
+   assert.equal(await head.getAttribute('aria-expanded'),want);await page.waitForTimeout(400);
+   const moved=Math.abs(await top()-before);assert.ok(moved<1,`${kind}: the heading moved ${moved}px when For you ${want==='true'?'opened':'folded'}`)}
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
