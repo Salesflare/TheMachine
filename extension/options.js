@@ -77,7 +77,7 @@ async function render() {
   }
   // Removals waiting on a Machine from before that can't take them by key (Sync.flush, retryRevoke)
   $('update-note').hidden = !(state.ops.some(o => o.op === 'remove' && state.status.keys === false ||
-    o.op === 'remove_site' && state.status.sites === false) || Object.values(state.revokes).some(r => r.keys === false || r.sites === false));
+    o.op === 'remove_site' && state.status.sites === false) || Object.values(state.revokes).some(r => r.keys === false));
   const hosts = [...new Set(Object.values(state.revokes).map(r => r.host))];
   $('revoke-note').hidden = !hosts.length;
   if (hosts.length) {
@@ -85,12 +85,15 @@ async function render() {
     $('revoke-note').textContent = (removals ? 'Your deletions didn’t reach ' + hosts.join(', ') + ' yet, and removing this browser from it didn’t finish.'
       : 'Removing this browser from ' + hosts.join(', ') + ' didn’t finish yet.') + ' The extension tries again by itself.';
   }
-  // Removals a Machine never took (its token ended first), or a clear that may have left pages (stored before its update, or another browser's)
+  // Removals a Machine never took, or a deletion that may have left pages there
   const missed = Object.entries(state.missed || {});
+  const notice = missed.map(([host, kind]) => kind === 'site'
+    ? 'Earlier history may still be on ' + host + ', including from excluded sites. On its Browser history card, choose Delete shared history.'
+    : (kind === 'failed' ? 'Your deletions didn’t reach ' + host + '.'
+      : kind === 'elsewhere' ? 'A page you deleted came from another device, so ' + host + ' may still have it from that browser.'
+      : 'Clearing history may have left some pages on ' + host + '.') + ' Use Delete shared history there.').join(' ');
   $('missed').hidden = !missed.length;
-  $('missed-note').textContent = missed.map(([host, kind]) => (kind === 'failed' ? 'Your deletions didn’t reach ' + host + '.'
-    : kind === 'elsewhere' ? 'A page you deleted came from another device, so ' + host + ' may still have it from that browser.'
-    : 'Clearing history may have left some pages on ' + host + '.') + ' Use Delete shared history there.').join(' ');
+  if ($('missed-note').textContent !== notice) $('missed-note').textContent = notice;
   $('synced').checked = !!state.settings.synced;
   $('paused').checked = !!state.settings.paused;
   const list = $('excluded');

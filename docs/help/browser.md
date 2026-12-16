@@ -73,7 +73,9 @@ Loaded it by hand from a zip before it was in the store? Remove that copy and ad
 
 The extension's button shows the latest pages it sent. **Remove** takes one off your Machine. **Exclude site** stops sharing from that site and its subdomains and removes all their previously shared visits and searches, even ones no longer on the list.
 
-**Pause** stops reading until you turn it back on. Visits while paused are never sent. If your Machine is too old to take a removal, the extension keeps it until your Machine is updated.
+**Pause** stops reading until you turn it back on. Visits while paused are never sent. While connected, the extension keeps removals that need a Machine update.
+
+If you disconnect or withdraw before an older Machine can remove an excluded site, the browser still disconnects. The extension tells you if earlier history may still be there. To remove it, open Browser history in **Connections** and choose **Delete shared history**. This deletes all shared history.
 
 When you delete a page from your browser's history, it goes from your Machine too, and never comes back, also not after you connect again. A later visit to the page does come in. Clearing all history clears it there as well. Clearing a time range doesn't fully reach your Machine: Chrome only reports pages with no visit left. Use **Delete shared history** after one.
 

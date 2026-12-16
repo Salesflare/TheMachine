@@ -77,7 +77,7 @@ themselves. People install it from the store.
   - Your Machine keeps it, sealed, until you remove it. A page you remove from the extension or delete from your
     browser's history goes from your Machine too, while sharing is on. History you delete while sharing is off doesn't
     reach your Machine: delete it there (Browser history card, Delete shared history). Excluding a site also removes
-    all previously shared visits and searches from it and its subdomains.
+    all previously shared visits and searches from it and its subdomains on Machines that support site removal.
   - If an update changes how your Machine cleans addresses, pair again: your browser sends back what it still has.
     History your browser no longer keeps can't come back.
 
@@ -156,6 +156,8 @@ only sends history (`manifest.firefox.json`).
   history cleared; a time range cleared in Chrome reaches it only for pages with no visit left, so after one, and for
   history deleted while sharing is off, the user deletes it on the Machine's Browser history card, Delete shared history).
   Excluding a site sends a key for the site and removes earlier shared visits and searches from it and its subdomains.
+  An older Machine needs an update for this. Disconnect or Withdraw still disconnects the browser and points the user
+  to Delete shared history on their Machine if any excluded history may remain there.
   An individual page deletion goes to the Machine as one-way keys of the page's address, never the address, and only removes that
   page's visits; after an update from 0.1, whose pairings didn't record what each Machine had, it goes to any Machine
   paired again, also for a page that Machine never had.

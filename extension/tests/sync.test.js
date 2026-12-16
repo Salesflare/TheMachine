@@ -803,6 +803,33 @@ test('a Disconnect offline forgets the pairing here and keeps telling the Machin
   assert.deepEqual(sent[3].body, {ops: [], end: true}, 'then an empty end');
 });
 
+for (const supportsSites of [false, true]) {
+  test(`Disconnect after an exclusion retries offline and server errors before reaching a Machine ${supportsSites ? 'with' : 'without'} site removal`, async () => {
+    const answers = ['offline', {status: 503}];
+    const {api, sent, store} = fake({answers});
+    await Sync.exclude(api, 'example.org');
+    const [site] = store.ops;
+    const host = new URL(LINK.machine).hostname;
+    assert.equal(await Sync.unpair(api), false);
+    assert.equal(await Sync.retryRevoke(api), false);
+    assert.deepEqual(store.revokes[LINK.device].ops, [site]);
+    assert.deepEqual(store.missed || {}, {});
+    assert.deepEqual(sent.map(s => s.body.ops), [[site], [site]]);
+
+    const answered = supportsSites ? counted({ops: [site]}) : {status: 200, body: {accepted: 0, left_out: 1, removed: []}};
+    answers.push(answered, 'offline');
+    assert.equal(await Sync.retryRevoke(api), false, 'the Machine answered the removal but the ending was interrupted');
+    assert.deepEqual(store.revokes[LINK.device].ops, []);
+    assert.deepEqual(store.missed || {}, supportsSites ? {} : {[host]: 'site'});
+    await Sync.clearMissed(api);
+    assert.equal(await Sync.retryRevoke(api), true);
+    assert.deepEqual(store.revokes, {});
+    assert.deepEqual(store.missed, {}, 'retrying the ending does not show the dismissed warning again');
+    assert.deepEqual(sent.slice(2).map(s => s.body.ops), [[site], [], []]);
+    assert.deepEqual(sent.slice(3).map(s => s.body), Array(2).fill({ops: [], end: true}));
+  });
+}
+
 test('a Disconnect with more removals than one batch takes sends them in batches, keeps what was counted, then ends', async () => {
   const ops = Array.from({length: 1200}, (_, i) => ({id: 'r' + i, op: 'remove', url: WIKI + 'Gone' + i, at_ms: NOW - 1}));
   const {api, sent, store} = fake({stored: {ops}});

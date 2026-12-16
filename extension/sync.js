@@ -108,8 +108,7 @@
       // The removals kept from background.js's journal (by its id), in the same write as what they changed: one
       // replayed after a restart is never applied twice
       applied: got.applied || [],
-      // Machines (by host) that removals never reached: 'failed' (its token ended first, so they can't go any more) or
-      // 'partial' (a clear it took may have left pages it stored before its update). Shown until the person closes it
+      // Machines (by host) that may still have history the browser tried to remove. Shown until the person closes it
       missed: got.missed || {},
       // The latest time of a visit from another device this browser left out (Include visits from my other devices
       // off): a clear before it (this clock set back since) may leave it on the Machine from another browser (noteRemoved)
@@ -455,10 +454,7 @@
     let asked;
     // (an index that let addresses go, SENT_MAX: one of them may be on this Machine, from this browser: said without asking)
     const mayStay = async () => (device !== undefined || state.history === 'on') && (state.sentCut || (asked = asked ?? await othersNow(api, state)));
-    const elsewhere = () => {
-      const host = hostOf(state.link.machine);
-      state.missed = {...state.missed, [host]: state.missed[host] === 'failed' ? 'failed' : 'elsewhere'};
-    };
+    const elsewhere = () => Object.assign(state, missedWith(state, hostOf(state.link.machine), 'elsewhere'));
     if (removed.allHistory) {
       // another device's visit left out here stamped after the clear (this clock set back since)
       if (state.elsewhere > now && await mayStay()) elsewhere();
@@ -773,17 +769,23 @@
         const took = new Set(keyed(data) ? data.removed : []);
         const sent = new Set(body.ops.filter(o => o.op !== 'remove_site' || took.has(o.id)).map(o => o.id));
         const aside = body.ops.filter(o => o.op === 'remove' && !took.has(o.id)).length;
-        const sites = !body.ops.some(o => o.op === 'remove_site' && !took.has(o.id));
-        revoke = await keepRevoke(api, device, {...revoke, sites, ops: ops.filter(o => !sent.has(o.id))}, aside);
-        if (!sites) break;  // older Machine: keep the ending and try after an update
+        const pendingSite = body.ops.some(o => o.op === 'remove_site' && !took.has(o.id));
+        const skipSites = pendingSite && data.site_removals !== true;
+        const remaining = ops.filter(o => !sent.has(o.id) && !(skipSites && o.op === 'remove_site'));
+        revoke = await keepRevoke(api, device, {...revoke, ops: remaining}, aside, skipSites);
+        if (pendingSite && !skipSites) break;
       }
     }
     return !Object.keys((await load(api)).revokes).length;
   }
 
   // Saves one ending's progress (null: it landed), leaving any other ending that came meanwhile as it is
-  // A Machine removals didn't (all) reach: 'failed' stays over 'partial'
-  const missedWith = (state, host, kind) => ({missed: {...state.missed, [host]: state.missed[host] === 'failed' ? 'failed' : kind}});
+  // A Machine removals didn't (all) reach: the site warning covers other misses too, and 'failed' stays over 'partial'
+  function missedWith(state, host, kind) {
+    const previous = state.missed[host];
+    const keep = previous === 'site' || previous === 'failed' && kind !== 'site';
+    return {missed: {...state.missed, [host]: keep ? previous : kind}};
+  }
   const removalsIn = ops => (ops || []).some(o => o.op === 'remove' || o.op === 'clear' || o.op === 'remove_site');
   const partialIn = (data, ops) => Array.isArray(data.partial) && ops.some(o => o.op === 'clear' && data.partial.includes(o.id));
 
@@ -795,11 +797,12 @@
     await api.storage.set({missed: {}});
   }
 
-  async function keepRevoke(api, device, revoke, setAside = 0) {
+  async function keepRevoke(api, device, revoke, setAside = 0, skippedSites = false) {
     const state = await load(api);
     const revokes = {...state.revokes};
     if (revoke) revokes[device] = revoke; else delete revokes[device];
-    await api.storage.set({revokes, ...setAside && {quarantined: state.quarantined + setAside}});
+    await api.storage.set({revokes, ...setAside && {quarantined: state.quarantined + setAside},
+      ...skippedSites && missedWith(state, revoke.host, 'site')});
     return revoke;
   }
 

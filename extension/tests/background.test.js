@@ -205,6 +205,32 @@ test('Remove, then Disconnect while its journal write waits: the removal is appl
   assert.equal(w.store.link, null);
 });
 
+for (const op of ['disconnect', 'withdraw']) {
+  for (const supportsSites of [false, true]) {
+    test(`Exclude, then ${op} reaches a Machine ${supportsSites ? 'with' : 'without'} site removal`, async () => {
+      let listed = true;
+      const w = worker({stored: {migrated: 99, status: {keys: true, wait_until: NOW + 60000}}, onFetch: async body => {
+        if (body.end) listed = false;
+        const took = body.ops.filter(o => supportsSites || o.op !== 'remove_site');
+        return {accepted: took.length, left_out: body.ops.length - took.length,
+          removed: took.map(o => o.id), ...supportsSites && {site_removals: true}};
+      }});
+      assert.equal((await w.ask({op: 'exclude', args: {domain: 'example.org'}})).result, true);
+      const [site] = w.store.ops;
+      assert.equal(site.op, 'remove_site');
+      assert.equal((await w.ask({op})).ok, true);
+      assert.equal(listed, false, 'the Machine received the ending');
+      assert.equal(w.store.link, null);
+      assert.deepEqual(w.store.revokes, {});
+      assert.deepEqual(w.sent.map(b => b.ops), [[site], []]);
+      assert.deepEqual(w.sent.at(-1), {ops: [], end: true});
+      assert.deepEqual(w.store.missed || {}, supportsSites ? {} : {[new URL(LINK.machine).hostname]: 'site'});
+      assert.equal(Boolean(w.store.consent), op === 'disconnect');
+      assert.equal(w.granted.history, op === 'disconnect');
+    });
+  }
+}
+
 test('Remove, then Disconnect with the Machine away: the removal is kept with the ending, and said not to have reached it', async () => {
   const PAGE = 'https://www.example.com/clinic';
   const keyOf = url => require('node:crypto').createHash('sha256').update('browser\n' + url).digest('hex').slice(0, 32);
