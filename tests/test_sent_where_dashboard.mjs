@@ -130,7 +130,10 @@ try{
      self.slideTest=list.getAnimations({subtree:true}).filter(a=>a.constructor===Animation&&!running.includes(a));
      if(!slideTest.some(a=>a.effect.target===card))throw Error('The pressed to-do must have a slide')};
    });
-   const at=await button.evaluate(b=>{const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
+   // Measured once the list rests: while the to-do before still leaves, the button moves on and the press lands beside it
+   const at=await button.evaluate(b=>new Promise(done=>{let last='',since=0;const look=()=>{const r=b.getBoundingClientRect(),now=[r.left+r.width/2,r.top+r.height/2],t=performance.now();
+    if(''+now!==last||document.querySelector('.leave-ghost')||document.querySelector('#suggestions').getAnimations({subtree:true}).some(a=>a.constructor===Animation&&a.playState==='running')){last=''+now;since=t}
+    if(t-since>250)done(now);else requestAnimationFrame(look)};requestAnimationFrame(look)}));
    await page.mouse.move(...at);
    if(early)await page.evaluate(()=>{goneAbove();slideTest.forEach(a=>a.effect.updateTiming({delay:1e6}));self.slideSoon=true});  // waits for the press, however slow the runner
    if(when==='late frame'){
@@ -146,11 +149,11 @@ try{
    await page.evaluate(()=>new Promise(r=>setTimeout(r,1400)));  // a slow press: longer than the whole slide
    const moved=await page.evaluate(()=>slideTest.some(a=>a.effect.getComputedTiming().progress!==0));
    await page.mouse.up();
-   await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:15000});
+   await page.waitForFunction(()=>document.querySelector('#send-dialog').open,null,{timeout:5000});
    assert.ok(!moved,`${when}: the slide moved before the press was released`);
    if(when==='late frame')assert.equal(await page.evaluate(()=>pausePending),false,'the slide must stop without waiting for a frame');
    await page.evaluate(()=>document.querySelector('#send-dialog').close());
-   await page.waitForFunction(()=>slideTest.every(a=>a.playState==='finished'),null,{timeout:15000});  // let go: they slid into place
+   await page.waitForFunction(()=>slideTest.every(a=>a.playState==='finished'),null,{timeout:5000});  // let go: they slid into place
   }
   // A reply that only promises the work: the review says the to-do stays open beside the mailbox line, and it does
   await page.locator(`#task-${id(7)} [data-smart="ca11ed0ff1ce"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
