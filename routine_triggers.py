@@ -308,7 +308,7 @@ def updated(db, trigger, account_ids, watch):
     written in an Intercom conversation again): candidates reads them."""
     if not account_ids or not watch.get('looked') or not watch.get('seen'):
         return False
-    return bool(db.execute(SCOPE + UPDATED + 'LIMIT 1', (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']),
+    return bool(db.execute(SCOPE.replace('SELECT *', 'SELECT 1', 1) + UPDATED + 'LIMIT 1', (json.dumps(list(account_ids)), json.dumps(list(trigger['kinds']) or ['-']),
                                                        watch['seen'], watch['looked'])).fetchone())
 
 

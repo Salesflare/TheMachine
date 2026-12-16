@@ -180,7 +180,7 @@ def sent(db, today, tz):
     """New mails the owner sends on a rhythm: the same subject (without dates and numbers) to the same people."""
     since = (today - dt.timedelta(days=LOOK_DAYS)).isoformat()
     groups = {}
-    for r in db.execute("SELECT id,occurred_at,title,body,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? "
+    for r in db.execute("SELECT id,occurred_at,title,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? "
                         "AND EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT') ORDER BY occurred_at",
                         (since,)):
         m = _meta(r['metadata'])
@@ -190,7 +190,7 @@ def sent(db, today, tz):
         topic, to = recurring.title_key(subject), tuple(_addresses(m.get('to')) + _addresses(m.get('cc')))
         moment = _local(r['occurred_at'], tz)
         if len(topic) >= 4 and to and moment:
-            groups.setdefault((topic, to), []).append((moment, subject, r['body'], r['id']))
+            groups.setdefault((topic, to), []).append((moment, subject, r['id']))
     out = []
     for (topic, to), items in groups.items():
         got = rhythm([i[0] for i in items], today)
@@ -200,11 +200,14 @@ def sent(db, today, tz):
         anchor, at = _when(rule, tail, [i[0] for i in items], today)
         kept = [i for i in items if i[0].date() in set(tail)]
         latest = kept[-1]
-        body = unquoted(latest[2])
+        row = db.execute('SELECT body FROM events WHERE id=? AND deleted=0', (latest[2],)).fetchone()
+        if row is None:
+            continue
+        body = unquoted(row['body'])
         out.append({'key': 'pattern:sent:' + _key(topic, *to), 'kind': 'sent', 'rule': rule, 'anchor': anchor, 'at': at, 'count': len(tail),
                     'name': latest[1][:80], 'titles': [topic],
                     'evidence': [f'To {len(to)} {"person" if len(to) == 1 else "people"}: {", ".join(to[:4])}']
-                    + [_line(m, s) + f' (event {i})' for m, s, _, i in kept[-EVIDENCE:]]
+                    + [_line(m, s) + f' (event {i})' for m, s, i in kept[-EVIDENCE:]]
                     + [f'The latest one, as written: {" ".join(body.split())[:800]}'],
                     'why': {'kind': 'sent', 'n': len(tail)}})
     return out
@@ -219,9 +222,10 @@ def _person(value):
     return address, first[:40] or address
 
 
-def _sent_mail(db, since):
+def _sent_mail(db, since, with_body=False):
     """The owner's sent mail since a date: (row, metadata, subject) per mail, oldest first."""
-    for r in db.execute("SELECT id,account_id,occurred_at,title,body,metadata FROM events WHERE kind='gmail.message' AND deleted=0 "
+    for r in db.execute("SELECT id,account_id,occurred_at,title,metadata" + (",body" if with_body else "") +
+                        " FROM events WHERE kind='gmail.message' AND deleted=0 "
                         "AND occurred_at>=? AND EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT') "
                         'ORDER BY occurred_at', (since,)):
         yield r, _meta(r['metadata']), str(r['title'] or '')
@@ -233,7 +237,7 @@ def forward(db, today, tz):
     to the owner's own address. The rhythm is weekly, on the day they forward most."""
     since = (today - dt.timedelta(weeks=FORWARD_WEEKS)).isoformat()
     groups = {}
-    for r, m, title in _sent_mail(db, since):
+    for r, m, title in _sent_mail(db, since, with_body=True):
         body = str(r['body'] or '')
         if not (_FWD.match(title) or (not _RE.match(title) and _FWD_BODY.search(body))):
             continue
@@ -353,7 +357,7 @@ def slack(db, today, tz, owner_ids=()):
     since = (today - dt.timedelta(weeks=4)).isoformat()
     owner_ids = {str(i) for i in owner_ids or ()}
     channels = {}
-    for r in db.execute("SELECT id,occurred_at,body,metadata FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? "
+    for r in db.execute("SELECT id,occurred_at,metadata FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? "
                         'ORDER BY occurred_at', (since,)):
         m = _meta(r['metadata'])
         channel = str(m.get('channel_id') or '')
@@ -366,7 +370,7 @@ def slack(db, today, tz, owner_ids=()):
             c['own'] += 1
             continue
         c['weeks'][moment.isocalendar()[:2]] += 1
-        c['latest'] = (c['latest'] + [(moment, r['body'], r['id'])])[-EVIDENCE:]
+        c['latest'] = (c['latest'] + [(moment, r['id'])])[-EVIDENCE:]
     out = []
     for channel, c in channels.items():
         busy = [w for w, n in c['weeks'].items() if n >= SLACK_WEEK]
@@ -374,11 +378,13 @@ def slack(db, today, tz, owner_ids=()):
             continue
         rule = {'unit': 'week', 'n': 1}
         per_week = round(sum(c['weeks'].values()) / 4)
+        recent = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                                                       (json.dumps([i for _, i in c['latest']]),))}
         out.append({'key': 'pattern:slack:' + channel, 'kind': 'slack', 'rule': rule,
                     'anchor': recurring.anchor_for(rule, today + dt.timedelta(days=1), weekday=DIGEST_DAY), 'at': DIGEST_AT,
                     'count': sum(c['weeks'].values()), 'name': '#' + c['name'].lstrip('#'), 'titles': [],
                     'evidence': [f"Slack channel #{c['name'].lstrip('#')} (channel_id {channel}): about {per_week} messages a week by others, "
-                                 f"{c['own']} by the owner in four weeks. Latest:"] + [_line(m, b) + f' (event {i})' for m, b, i in c['latest']],
+                                 f"{c['own']} by the owner in four weeks. Latest:"] + [_line(m, recent[i]) + f' (event {i})' for m, i in c['latest'] if i in recent],
                     'why': {'kind': 'slack', 'n': per_week}})
     return out
 
@@ -392,8 +398,12 @@ def find(db, today, tz, owner_ids=()):
 def candidates(db, today, tz, owner_ids=(), skip=()):
     """Every new candidate, not in skip (origins and offer keys asked before), strongest first: by kind (KINDS), then by
     how often. A candidate whose to-do titles a recurring to-do series or offer already has is recurring.py's."""
+    return available(db, find(db, today, tz, owner_ids), skip)
+
+
+def available(db, patterns, skip=()):
     taken = {r[0] for r in db.execute('SELECT key FROM recurring_offers')} | set(skip)
     running = {recurring.title_key(r[0]) for r in db.execute('SELECT text FROM recurring_series WHERE stopped_at IS NULL')}
-    out = [c for c in find(db, today, tz, owner_ids)
+    out = [c for c in patterns
            if c['key'] not in taken and not any(t in running or 'title:' + t in taken for t in c['titles'])]
     return sorted(out, key=lambda c: (KINDS.index(c['kind']), -c['count']))

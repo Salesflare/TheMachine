@@ -223,16 +223,27 @@ class FollowUpsApp:
         ones collected before too: bounces.scan), clears addresses that work again, marks a follow-up that bounced and
         queues a fresh look-up of a bounced person (people enrichment, when it's on)."""
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            follow_ups.ensure(db)
             own = self.follow_up_own(db)['emails']
-            flagged = bounces.scan(db, own)
-            cleared = bounces.clear(db, now(), own)
-            for event_id, address, _ in flagged:
-                bounces.requeue_lookup(db, address)
-                follow_ups.bounced(db, event_id, address, now())
-            # the first reply to an email a to-do sent, read from new mail once (bounded per pass, its own cursor)
-            replied = action_outcomes.replies(db, own)
+            scan = bounces.scan_due(db)
+            flagged = []
+            if scan:
+                db.execute('BEGIN IMMEDIATE')
+                flagged = bounces.scan(db, own, plan=scan)
+                for event_id, address, _ in flagged:
+                    bounces.requeue_lookup(db, address)
+                    follow_ups.bounced(db, event_id, address, now())
+                db.commit()
+            # A newly flagged address is eligible to clear in this pass as before.
+            stamp = now()
+            clearing = bounces.clear_due(db, stamp, own)
+            replies = action_outcomes.replies_due(db, own)
+            cleared, replied = [], 0
+            if clearing or replies:
+                db.execute('BEGIN IMMEDIATE')
+                if clearing:
+                    cleared = bounces.clear(db, stamp, own, plan=clearing)
+                if replies:
+                    replied = action_outcomes.replies(db, own, plan=replies)
         if replied:
             LOG.info('outcomes replies=%s', replied)
         if flagged or cleared:

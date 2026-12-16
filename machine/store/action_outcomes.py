@@ -48,7 +48,7 @@ import json
 import i18n
 import journal_scrub
 from machine import kinds
-from machine.store import proposals
+from machine.store import event_versions, proposals
 import next_actions
 from timeutil import now
 
@@ -508,32 +508,28 @@ def _sent_emails(db, since):
     return threads, ids
 
 
-def replies(db, own=(), limit=REPLY_PASS):
-    """New messages read once, in order: one in the thread of an email sent from a to-do, from someone else and after it
-    went, is that job's reply (its first only). In-Reply-To or References naming the sent message proves it; the same
-    thread only makes it likely. Returns how many were written."""
+_REPLY_CURSOR = 'SELECT last_event FROM outcome_reply_scan WHERE id=1'
+
+
+def replies_due(db, own=(), limit=REPLY_PASS):
+    """Plan the first replies and their next cursor with no write transaction."""
     if not on(db) or not _has(db):
-        return 0
-    state = db.execute('SELECT last_event FROM outcome_reply_scan WHERE id=1').fetchone()
-    if state is None:  # from now on: messages from before were never read for this
-        top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
-        db.execute('INSERT INTO outcome_reply_scan(id,last_event) VALUES(1,?)', (top,))
-        return 0
+        return None
+    state = db.execute(_REPLY_CURSOR).fetchone()
     top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+    if state is None:
+        return state, top, [], []
     if top <= state['last_event']:
-        return 0
-    rows = db.execute(f"SELECT id,account_id,occurred_at,version,metadata FROM events WHERE id>? AND kind IN ({','.join('?' * len(MAIL))}) AND deleted=0 "
-                      'ORDER BY id LIMIT ?', (state['last_event'], *MAIL, limit)).fetchall()
-    # past every message read; a full pass stops at its last one and the next pass goes on from there
-    db.execute('UPDATE outcome_reply_scan SET last_event=? WHERE id=1', (rows[-1]['id'] if len(rows) >= limit else top,))
+        return None
+    rows = db.execute(f"SELECT id,account_id,occurred_at,version,metadata FROM events WHERE id>? AND id<=? AND kind IN ({','.join('?' * len(MAIL))}) AND deleted=0 "
+                      'ORDER BY id LIMIT ?', (state['last_event'], top, *MAIL, limit)).fetchall()
+    last = rows[-1]['id'] if len(rows) >= limit else top
     if not rows:
-        return 0
+        return state, last, [], []
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=REPLY_DAYS)).isoformat()
     threads, ids = _sent_emails(db, since)
-    if not threads and not ids:
-        return 0
     own = {str(o).lower() for o in own}
-    written = 0
+    matches, seen = [], set()
     for e in rows:
         meta = _json(e['metadata'])
         sender = str(meta.get('from') or '').lower()
@@ -543,11 +539,36 @@ def replies(db, own=(), limit=REPLY_PASS):
         proven = [ids[n] for n in named if n in ids]
         jobs = proven or threads.get((e['account_id'], meta.get('thread_id') or meta.get('conversation_id')), [])
         for job in jobs:
-            if str(e['occurred_at']) <= str(job['sent_at']):
+            if job['id'] in seen or str(e['occurred_at']) <= str(job['sent_at']):
                 continue
-            written += write(db, 'reply:' + job['id'], 'action_job', job['id'], 'replied', 'rule:in_reply_to' if proven else 'rule:same_thread',
-                             'proven' if proven else 'likely', [('action_job', job['id'], None), ('event', e['id'], e['version'])],
-                             at=e['occurred_at'], latency=_seconds(job['sent_at'], e['occurred_at']), suggestion_id=job['suggestion_id'])
+            seen.add(job['id'])
+            matches.append((e, job, bool(proven)))
+    return state, last, rows, matches
+
+
+def replies(db, own=(), limit=REPLY_PASS, plan=None):
+    """Record each sent email's first reply and the cursor in the same transaction."""
+    if plan is None:
+        plan = replies_due(db, own, limit)
+    if plan is None:
+        return 0
+    state, last, rows, matches = plan
+    if db.execute(_REPLY_CURSOR).fetchone() != state or not event_versions.still_current(db, rows):
+        return 0
+    if state is None:
+        db.execute('INSERT INTO outcome_reply_scan(id,last_event) VALUES(1,?)', (last,))
+        return 0
+    # A changed match has to be read again, not lost behind the cursor.
+    for _, job, _ in matches:
+        if not db.execute("SELECT 1 FROM action_jobs WHERE id=? AND status='sent' AND updated_at=?",
+                          (job['id'], job['updated_at'])).fetchone():
+            return 0
+    written = 0
+    for e, job, proven in matches:
+        written += write(db, 'reply:' + job['id'], 'action_job', job['id'], 'replied', 'rule:in_reply_to' if proven else 'rule:same_thread',
+                         'proven' if proven else 'likely', [('action_job', job['id'], None), ('event', e['id'], e['version'])],
+                         at=e['occurred_at'], latency=_seconds(job['sent_at'], e['occurred_at']), suggestion_id=job['suggestion_id'])
+    db.execute('UPDATE outcome_reply_scan SET last_event=? WHERE id=1', (last,))
     return written
 
 

@@ -43,7 +43,7 @@ from machine.cards import (
 )
 from machine.config import LOG
 from machine.store import browsing_refs, card_explanations
-from machine.store.cards import rename_in, return_waiting, source_line
+from machine.store.cards import rename_in, return_waiting, source_line, waiting_due
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
@@ -514,16 +514,17 @@ def skill_update_reviewed(db, suggestion_id, source, reviewed):
     db.execute('UPDATE skill_clusters SET reviewed_sha=? WHERE id=?', (sha, cluster['id']))
 
 
-def rewait_handoffs(db):
+def handoffs_due(db, suggestion_id=None):
     """A card that came back early from a teammate's handoff, by an older check-in rule (an urgent card after 3 hours),
     while they still haven't answered and nothing else happened on it: back to Later until its check-in now."""
     try:
         rows = db.execute("SELECT s.id,s.urgent,s.due,d.created_at FROM suggestions s JOIN decisions d ON d.rowid="
                           "(SELECT MAX(rowid) FROM decisions WHERE suggestion_id=s.id) WHERE s.status='pending' "
-                          "AND d.source='fleet' AND d.choice='snooze' AND d.id LIKE 'fleet-handoff-wait-%'").fetchall()
+                          "AND d.source='fleet' AND d.choice='snooze' AND d.id LIKE 'fleet-handoff-wait-%'"
+                          + (' AND s.id=?' if suggestion_id is not None else ''),
+                          (suggestion_id,) if suggestion_id is not None else ()).fetchall()
     except sqlite3.OperationalError:
-        return 0
-    moved = 0
+        return
     for row in rows:
         if not handoff_wait(db, {'id': row['id'], 'status': 'snoozed'}):
             continue  # answered, declined or gone: it is back for a reason
@@ -532,8 +533,15 @@ def rewait_handoffs(db):
         except ValueError:
             continue
         if until > now():
-            if todo_moves.transition(db, row['id'], todo_states.SNOOZED, 'handoff_rewait', only=todo_states.PENDING):
-                db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=? WHERE id=?', (until, todo_states.PENDING, row['id']))
+            yield row['id'], until
+
+
+def rewait_handoffs(db, ids=None):
+    moved = 0
+    rows = handoffs_due(db) if ids is None else (r for sid in ids for r in handoffs_due(db, sid))
+    for sid, until in list(rows):
+        if todo_moves.transition(db, sid, todo_states.SNOOZED, 'handoff_rewait', only=todo_states.PENDING):
+            db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=? WHERE id=?', (until, todo_states.PENDING, sid))
             moved += 1
     return moved
 
@@ -1559,18 +1567,29 @@ class DecisionsStore:
             db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')",(suggestion_id,))
 
     def wake_snoozed(self):
+        stamp = now()
+        undos = 'SELECT id FROM suggestions WHERE undo_until<=?'
+        snoozes = ("SELECT id FROM suggestions WHERE status='snoozed' AND snoozed_until<=? AND NOT EXISTS("
+                   "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')")
         with self.connect() as db:
+            undo_ids = [r[0] for r in db.execute(undos, (stamp,))]
+            snooze_ids = [r[0] for r in db.execute(snoozes, (stamp,))]
+            waiting = [r['id'] for r in waiting_due(db, stamp)]
+            handoffs = [sid for sid, _ in handoffs_due(db)]
+            if not (undo_ids or snooze_ids or waiting or handoffs):
+                return 0
             db.execute('BEGIN IMMEDIATE')
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE message_id IS NOT NULL AND suggestion_id IN (SELECT id FROM suggestions WHERE undo_until<=?)',(now(),))
-            db.execute('UPDATE suggestions SET undo_until=NULL WHERE undo_until<=?',(now(),))
-            # One that waits for a message to go at that time (Send later) is woken by it, not by the clock
-            rows = db.execute("SELECT id,resume_status FROM suggestions WHERE status='snoozed' AND snoozed_until<=? AND NOT EXISTS("
-                              "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')",(now(),)).fetchall()
-            for row in rows:
-                self.wake_snoozed_todo(db, row['id'], now())
-            return_waiting(db)  # those the review left waiting on someone else, when it is time to chase
-            self.rewait_handoffs(db)
-            return len(rows)
+            for sid in undo_ids:
+                if db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=? AND undo_until<=?', (sid, stamp)).rowcount:
+                    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
+            woke = []
+            for sid in snooze_ids:
+                if db.execute(snoozes + ' AND id=?', (stamp, sid)).fetchone():
+                    self.wake_snoozed_todo(db, sid, stamp)
+                    woke.append(sid)
+            return_waiting(db, dict.fromkeys(waiting + woke))
+            rewait_handoffs(db, dict.fromkeys(handoffs + woke + waiting))
+            return len(woke)
 
     def rewait_handoffs(self, db):
         return rewait_handoffs(db)

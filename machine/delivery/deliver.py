@@ -67,18 +67,27 @@ def reconcile_uncertain(store, config, grace_minutes=30):
     send did not happen, so queue it again."""
     current = timeutil.clock()
     with store.connect() as db:
-        rows = [dict(r) for r in db.execute("SELECT d.*,s.status suggestion_status FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id "
-                                            "WHERE d.status='uncertain' AND d.updated_at<?", ((current - dt.timedelta(minutes=2)).isoformat(),))]
+        rows = db.execute("SELECT suggestion_id,updated_at,send_kind,message_id,notification_message_id,previous_message_ids "
+                          "FROM deliveries WHERE status='uncertain' AND updated_at<?",
+                          ((current - dt.timedelta(minutes=2)).isoformat(),)).fetchall()
     for row in rows:
         attempted = dt.datetime.fromisoformat(row['updated_at'])
-        notice=row.get('send_kind')=='notice'
+        notice=row['send_kind']=='notice'
         try:
-            excluded={str(row['message_id']),str(row.get('notification_message_id')), *map(str,json.loads(row['previous_message_ids']))}
+            excluded={str(row['message_id']),str(row['notification_message_id']), *map(str,json.loads(row['previous_message_ids']))}
             ids = [i for i in cached_card_ids(config, row['suggestion_id'], (attempted - dt.timedelta(minutes=5)).timestamp())
                    if str(i) not in excluded]
         except (sqlite3.Error, OSError, ValueError):
             continue  # cache unavailable: keep holding rather than risk a duplicate
+        if not ids and current - attempted < dt.timedelta(minutes=grace_minutes):
+            continue
         with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            latest = db.execute("SELECT s.status FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id "
+                                "WHERE d.suggestion_id=? AND d.status='uncertain' AND d.updated_at=?",
+                                (row['suggestion_id'], row['updated_at'])).fetchone()
+            if not latest:
+                continue
             if ids:
                 if notice:
                     db.execute("UPDATE deliveries SET status='sent',notification_message_id=?,error=NULL,reminder=0,updated_at=? WHERE suggestion_id=? AND status='uncertain'",
@@ -93,8 +102,8 @@ def reconcile_uncertain(store, config, grace_minutes=30):
                            "WHERE suggestion_id=? AND status='uncertain'", (str(max(ids)), encoded(previous), now(), row['suggestion_id']))
                 notify.reached(db, row['suggestion_id'], 'telegram')
                 LOG.info('delivery suggestion=%s reconciled=sent', row['suggestion_id'])
-            elif current - attempted >= dt.timedelta(minutes=grace_minutes):
-                if row['suggestion_status'] in todo_states.OPEN_NOT_SNOOZED:
+            else:
+                if latest['status'] in todo_states.OPEN_NOT_SNOOZED:
                     # Not in the chat: it was never delivered. An earlier card exists, so this is a reminder. Its push
                     # went: the error stays, so it is known as a retry (deliver_one).
                     db.execute("UPDATE deliveries SET status='queued',reminder=?,error=CASE WHEN pushed_at IS NULL THEN NULL ELSE error END,updated_at=? WHERE suggestion_id=? AND status='uncertain'",
@@ -162,6 +171,16 @@ CARD_COLUMNS = ('p.status preparation_status,p.reason preparation_reason,p.error
 EDIT_ROWS = ('SELECT s.*,d.message_id,d.edit_failures,'+CARD_COLUMNS+' FROM suggestions s '
              'JOIN deliveries d ON s.id=d.suggestion_id LEFT JOIN preparations p ON s.id=p.suggestion_id '
              'WHERE d.needs_edit=1 AND d.message_id IS NOT NULL')
+QUEUED = (" FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.status='queued' "
+          "AND (d.error IS NULL OR d.updated_at<?) AND ((s.status='pending' AND s.handled_hint IS NULL) "
+          f"OR (d.reminder=1 AND s.status IN {todo_states.sql(todo_states.TAKEN_ON)} AND s.handled_hint IS NULL "
+          "AND coalesce(json_extract(s.outcome,'$.state'),'') NOT IN ('already_done','waiting'))) "
+          "AND ((d.reminder=1 AND s.early=0) OR s.deliver_after IS NULL OR s.deliver_after<=?)")
+INTERRUPTED = "WHERE status='sending' AND updated_at<?"
+CLAIM_ROW = ('SELECT s.*,d.reminder,d.message_id,d.previous_message_ids,d.last_notified_at,d.pushed_at,d.error delivery_error,'
+             'd.needs_edit,d.edit_failures,' + CARD_COLUMNS +
+             ' FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id LEFT JOIN preparations p ON p.suggestion_id=s.id '
+             'WHERE d.suggestion_id=?')
 # The same for to-dos by id (a json list as its one parameter), for a connected AI's card (ai_app.ai_apps_meta)
 CARD_ROWS = ('SELECT s.*,'+CARD_COLUMNS+' FROM suggestions s LEFT JOIN preparations p ON s.id=p.suggestion_id '
              'WHERE s.id IN (SELECT value FROM json_each(?))')
@@ -186,6 +205,23 @@ def deliver_mail(store, config, row, status, telegram_id, silenced):
     lead = row.get('_lead', 'Ready')
     title = (i18n.t(lead + ': {}', row['title']) if lead else row['title']) if ready else i18n.t('Reminder: {}', row['title']) if shown_as_reminder(row) and not row['_result_notice'] else row['title']
     hold_mail(store, config, notify.kind_of(row), title, 'suggestion:' + row['id'], work, why=row['_why'], once=status != 'sent' or bool(row['_pushed']))
+
+
+def delivery_disposition(db, row, config, edit_cards):
+    """Whether this notification updates quietly, waits for work hours or an edit, or can go now."""
+    if row['reminder'] and (unseen_ping(db, row) or ahead_hold.quiet(db, row)):
+        return 'quiet', None
+    if not row['reminder'] or (not row['message_id'] and row.get('early')):
+        work = row.get('area') != 'personal' and any(
+            a['id'] in json.loads(row['account_ids']) and a.get('boundary', '').startswith('work:') for a in config.get('accounts', []))
+        held = delivery_time('now', work=work, urgent=bool(row.get('urgent')))
+        if held:
+            return 'held', held
+    notice = (row['reminder'] and row['message_id'] and (row['status'] == 'prepared' or row.get('preparation_status') == 'blocked')
+              and config.get('dashboard_host'))
+    if notice and edit_cards and row['needs_edit'] and (row['edit_failures'] or 0) < 3:
+        return 'edit', None
+    return ('notice' if notice else 'card'), None
 
 
 def deliver_one(store, config, edit_cards=True):
@@ -221,21 +257,43 @@ def deliver_one(store, config, edit_cards=True):
     if not in_hours(timeutil.clock(local_tz())):
         return  # quiet outside the owner's hours (work_hours.start–end)
     with store.connect() as db:
+        awaiting = [store.awaiting_due(db, delegated) for delegated in (False, True)]
+    if any(awaiting):
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            store.settle_awaiting(db, awaiting)
+    with store.connect() as db:
+        interrupted_at = (timeutil.clock() - dt.timedelta(minutes=3)).isoformat()
+        interrupted = [r[0] for r in db.execute('SELECT suggestion_id FROM deliveries ' + INTERRUPTED, (interrupted_at,))]
+        eligible = ((timeutil.clock() - dt.timedelta(minutes=1)).isoformat(), now())
+        picked = db.execute('SELECT d.suggestion_id' + QUEUED + ' ORDER BY d.reminder DESC,s.created_at LIMIT 1', eligible).fetchone()
+        if picked and edit_cards and config.get('dashboard_host') and db.execute(
+                'SELECT 1 FROM deliveries WHERE suggestion_id=? AND reminder=1 AND message_id IS NOT NULL '
+                'AND needs_edit=1 AND coalesce(edit_failures,0)<3', (picked[0],)).fetchone():
+            candidate = db.execute(shown_rows(db, CLAIM_ROW), (picked[0],)).fetchone()
+            if candidate is None or delivery_disposition(db, dict(candidate), config, edit_cards)[0] == 'edit':
+                picked = None
+        if not interrupted and not picked:
+            return
         db.execute('BEGIN IMMEDIATE')
         # A crash/timeout after sending may have delivered. Never blindly resend.
-        db.execute("UPDATE deliveries SET status='uncertain',error='interrupted_delivery' WHERE status='sending' AND updated_at<?",
-                   ((timeutil.clock() - dt.timedelta(minutes=3)).isoformat(),))
-        retry_cutoff = (timeutil.clock() - dt.timedelta(minutes=1)).isoformat()
-        store.settle_awaiting(db)
-        rows = db.execute(shown_rows(db, "SELECT s.*,d.reminder,d.message_id,d.previous_message_ids,d.last_notified_at,d.pushed_at,d.error delivery_error,p.status preparation_status,p.reason preparation_reason,p.error preparation_error,p.questions preparation_questions,(SELECT choice FROM decisions WHERE id=p.decision_id) preparation_cause,"+FEEDBACK_COLUMN+f" FROM suggestions s JOIN deliveries d ON s.id=d.suggestion_id LEFT JOIN preparations p ON s.id=p.suggestion_id WHERE d.status='queued' AND (d.error IS NULL OR d.updated_at<?) AND ((s.status='pending' AND s.handled_hint IS NULL) OR (d.reminder=1 AND s.status IN {todo_states.sql(todo_states.TAKEN_ON)} AND s.handled_hint IS NULL AND coalesce(json_extract(s.outcome,'$.state'),'') NOT IN ('already_done','waiting'))) AND ((d.reminder=1 AND s.early=0) OR s.deliver_after IS NULL OR s.deliver_after<=?) ORDER BY d.reminder DESC,s.created_at LIMIT 1"),(retry_cutoff,now())).fetchall()
-        if not rows:
+        for sid in interrupted:
+            db.execute("UPDATE deliveries SET status='uncertain',error='interrupted_delivery' " + INTERRUPTED + ' AND suggestion_id=?',
+                       (interrupted_at, sid))
+        if not picked:
             return
-        row = dict(rows[0])
+        sid = picked[0]
+        # The unary + keeps SQLite from choosing the status index over the selected delivery's key.
+        if not db.execute('SELECT 1' + QUEUED.replace("d.status='queued'", "+d.status='queued'", 1) +
+                          ' AND d.suggestion_id=?', (*eligible, sid)).fetchone():
+            return  # canceled, snoozed, or claimed while we waited for the lock
+        row = dict(db.execute(shown_rows(db, CLAIM_ROW), (sid,)).fetchone())
         # Its push went already, with a Telegram message that failed: queued with that error it is tried again, and only
         # Telegram is. A new notification about the to-do clears the error.
         row['_pushed'] = row['pushed_at'] if row['delivery_error'] else None
         row['_first'] = not row['message_id']  # never delivered before: its notification is no reminder (push.first_result)
-        if row['reminder'] and (unseen_ping(db, row) or ahead_hold.quiet(db, row)):
+        disposition, held = delivery_disposition(db, row, config, edit_cards)
+        if disposition == 'quiet':
             # A rerun's newer result while the earlier notification is still unseen, or a draft that waited (ahead_hold.py):
             # the card is edited, no new ping
             db.execute("UPDATE deliveries SET status='sent',reminder=0,error=NULL,needs_edit=1,updated_at=? WHERE suggestion_id=?", (now(), row['id']))
@@ -245,20 +303,15 @@ def deliver_one(store, config, edit_cards=True):
         # Owner-selected snoozes/preparations are reminders and keep their timing. A to-do The Machine prepared by
         # itself (early) before its first delivery is no reminder: like any new to-do it waits for a work day, unless
         # urgent (its send time already holds, the query above).
-        work=row.get('area')!='personal' and any(a['id'] in json.loads(row['account_ids']) and a.get('boundary','').startswith('work:') for a in config.get('accounts',[]))
-        held=delivery_time('now',work=work,urgent=bool(row.get('urgent')))
-        if (not row['reminder'] or (row['_first'] and row.get('early'))) and held:
+        if disposition == 'held':
             db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?',(held,row['id']))
             return
+        # Keep one full card: a Ready notice waits for the edit, or for three failed edits.
+        if disposition == 'edit':
+            return
         row.update(store.suggestion_result(row,db))
-        row['_result_notice']=bool(row['reminder'] and row['message_id'] and (row['status']=='prepared' or row.get('preparation_status')=='blocked') and config.get('dashboard_host'))
+        row['_result_notice'] = disposition == 'notice'
         row['_lead']=result_lead(db,row)  # "Ready" only when something waits for the owner's review
-        if row['_result_notice'] and edit_cards:
-            # Keep one full task card. Do not notify Ready before its edit landed.
-            # ...unless the card can't be edited (deleted, too old): after three failed
-            # edits, notify anyway rather than hold the result back indefinitely.
-            edit=db.execute('SELECT needs_edit,edit_failures FROM deliveries WHERE suggestion_id=?',(row['id'],)).fetchone()
-            if edit['needs_edit'] and (edit['edit_failures'] or 0) < 3:return
         # A batch (morning digest, several snoozes coming back at 09:00) buzzes once: only
         # the first card in a three-minute window notifies, the rest arrive silently.
         # An automated follow-up (follow_ups.py: drafted on The Machine's own schedule) never pings: no buzz, no push, no
@@ -270,7 +323,7 @@ def deliver_one(store, config, edit_cards=True):
             todo_kinds.quiet(db,row['id'])
         window=(row['id'],(dt.datetime.fromisoformat(now())-dt.timedelta(minutes=3)).isoformat())
         row['_silent']=row['_quiet'] or bool(db.execute("SELECT 1 FROM deliveries WHERE suggestion_id!=? AND last_notified_at>? "
-            "AND suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE state='open')",window).fetchone())
+            "AND NOT EXISTS (SELECT 1 FROM follow_up_cards f WHERE f.suggestion_id=deliveries.suggestion_id AND f.state='open') LIMIT 1",window).fetchone())
         # The phone buzzed for one whose Telegram message failed: this one's push is silent, its Telegram message isn't
         row['_push_silent']=row['_silent'] or bool(db.execute('SELECT 1 FROM deliveries WHERE suggestion_id!=? AND pushed_at>?',window).fetchone())
         # Calm (notify.calm_reason): only what can't wait buzzes. The rest arrives quietly (the dashboard, a silent

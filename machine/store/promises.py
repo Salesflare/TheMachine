@@ -18,7 +18,7 @@ import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
 from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
-from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
+from machine.store.cards import awaiting_answer, awaiting_key, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.facts import SAME_ITEM_MAX
 from machine.store.voices import OWN_KINDS
@@ -599,13 +599,13 @@ def owed_line(feedback=''):
     return i18n.t('Kept open for the work the reply promised')
 
 
-def retitle_cut_promises(db):
+def cut_promise_titles(db, sid=None):
     """An open promise to-do whose title an older version cut off at 90 characters, mid-sentence ("... and verify
     they still"): the title it gets now (promise_title). Only while its title is still exactly that cut one: a
     rename (theirs or a review's) or another language since leaves it as it is."""
     rows = db.execute("SELECT s.id,s.title,p.direction,p.who,p.what,e.occurred_at made_at,p.due FROM suggestions s "
                       "JOIN promises p ON p.suggestion_id=s.id AND s.dedupe_key='promise:'||p.id JOIN events e ON e.id=p.event_id "
-                      f"WHERE p.status='carded' AND s.title_source!='user' AND s.status IN ({','.join('?' * len(CARD_OPEN))})", CARD_OPEN).fetchall()
+                      f"WHERE p.status='carded' AND s.title_source!='user' AND s.status IN ({','.join('?' * len(CARD_OPEN))})" + (" AND s.id=?" if sid is not None else ""), (*CARD_OPEN, sid) if sid is not None else CARD_OPEN).fetchall()
     for row in rows:
         p = dict(row)
         old = (p['what'][:1].upper() + p['what'][1:] if p['direction'] == 'mine' else i18n.t('Waiting on {}: {}', p['who'], p['what']))
@@ -619,8 +619,14 @@ def retitle_cut_promises(db):
         named = promise_who_named(db, p)
         title = promise_title(named, promise_text(named)[0])
         if title != row['title']:
-            db.execute('UPDATE suggestions SET title=? WHERE id=?', (title, row['id']))
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
+            yield row['id'], title
+
+
+def retitle_cut_promises(db, ids=None):
+    rows = cut_promise_titles(db) if ids is None else (row for sid in ids for row in cut_promise_titles(db, sid))
+    for sid, title in rows:
+        db.execute('UPDATE suggestions SET title=? WHERE id=?', (title, sid))
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
 
 
 def place_promise(db, promise_id, area):
@@ -894,10 +900,11 @@ class PromisesStore:
         promise_logged(db, row['id'], status, 'dashboard')
         return {'id': row['id'], 'status': status, **({'card': card['id']} if card else {})}
 
-    def close_seen_done(self, db):
+    def promises_seen_done(self, db, pid=None):
         """A promise whose to-do The Machine saw done (looks_handled: a later message shows it): the to-do goes to Done
         and the promise closes as kept, with a short line saying so. The owner can reopen the to-do from Done."""
-        for row in db.execute("SELECT id,suggestion_id FROM promises WHERE status='carded' AND suggestion_id IS NOT NULL").fetchall():
+        sql = "SELECT id,suggestion_id FROM promises WHERE status='carded' AND suggestion_id IS NOT NULL"
+        for row in db.execute(sql + (' AND id=?' if pid is not None else ''), (pid,) if pid is not None else ()).fetchall():
             card = promise_card(db, row['suggestion_id'])
             line = card_looks_done(card)
             if not line or row['id'] in after_theirs(db, row['suggestion_id']):
@@ -910,54 +917,96 @@ class PromisesStore:
             if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('reopen','undo','not_done') AND created_at>=?",
                           (card['id'], seen_at)).fetchone():
                 continue
+            yield row, card, line
+
+    def close_seen_done(self, db, ids=None):
+        rows = self.promises_seen_done(db) if ids is None else (r for pid in ids for r in self.promises_seen_done(db, pid))
+        for row, card, line in rows:
             owners_part_next(db, card['id'], now())  # what the owner promised for it comes next
             self._decide(db, card['id'], 'complete', line, 'promise-seen:' + uuid.uuid4().hex, 'assistant')
             change_log.change(db, 'promises', (row['id'],), {'note': line}, now(), 'machine')  # the note before, kept first
             db.execute('UPDATE promises SET note=?,updated_at=? WHERE id=?', (line, now(), row['id']))
             promise_logged(db, row['id'], 'seen', card['id'])
 
-    def settle_promises(self, db):
-        """Someone else's email promise notes when that sender replies in the same thread (address only when the
-        original has no thread) and stays open: their new message is reviewed as usual. A promise whose message was deleted is dropped."""
-        change_log.change_rows(db, 'promises', db.execute("SELECT * FROM promises WHERE status='open' AND event_id IN (SELECT id FROM events WHERE deleted=1)"),
-                               {'note': 'The message was deleted'}, now(), 'machine')  # the notes before, kept first
-        db.execute("UPDATE promises SET status='dropped',note='The message was deleted',updated_at=? WHERE status='open' "
-                   "AND event_id IN (SELECT id FROM events WHERE deleted=1)", (now(),))
-        # The same open promise twice (stored before promise() caught it): keep one, the owner's when both sides said it
+    def promise_settlement(self, db):
+        """Read the promises and their evidence without reserving SQLite's writer."""
+        deleted = [r[0] for r in db.execute(self._deleted_promises)]
         groups = {}
-        for row in db.execute("SELECT p.id,p.who,p.what,p.direction,p.due,p.together,e.occurred_at made_at FROM promises p "
-                              "JOIN events e ON e.id=p.event_id WHERE p.status='open' ORDER BY p.id").fetchall():
-            groups.setdefault((row['who'].casefold(), ' '.join(row['what'].split()).casefold()), []).append(row)
-        for rows in groups.values():
-            if len(rows) < 2:
-                continue
-            keep = next((r for r in rows if r['direction'] == 'mine'), rows[0])
-            if len({r['direction'] for r in rows}) > 1 and not (keep['together'] and keep['direction'] == 'mine'):
-                db.execute("UPDATE promises SET together=1,direction='mine',check_at=?,updated_at=? WHERE id=?",
-                           (promise_check_at('mine', keep['due'], keep['made_at']), now(), keep['id']))
-                promise_logged(db, keep['id'], 'together')
-            for r in rows:
-                if r['id'] != keep['id']:
-                    change_log.change(db, 'promises', (r['id'],), {'note': f"The same as promise {keep['id']}"}, now(), 'machine')
-                    db.execute("UPDATE promises SET status='dropped',note=?,updated_at=? WHERE id=?", (f"The same as promise {keep['id']}", now(), r['id']))
-                    promise_logged(db, r['id'], 'merged', keep['id'])
-        # Their reply is no sign it was kept ("Sure", an auto-reply, part of it): it is logged once and the promise stays
-        # open, for the review that reads the reply (kept or a new date) or else the check when due, which reads it too
-        for row in db.execute("SELECT id,watch FROM promises WHERE status='open' AND watch IS NOT NULL "
-                              "AND id NOT IN (SELECT promise_id FROM promise_log WHERE kind='replied')").fetchall():
+        for row in db.execute(self._open_promise + " ORDER BY p.id"):
+            if not row['deleted']:
+                groups.setdefault(self._promise_group(row), []).append(row['id'])
+        twins = [ids for ids in groups.values() if len(ids) > 1]
+        replies = []
+        for row in db.execute(self._unanswered_promises).fetchall():
             watch = {**json.loads(row['watch']), 'promise': True}
-            theirs = awaited_addresses(db, watch)
-            answer = next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
-                                                 (watch['account_id'], watch['kind'], watch['since'])) if awaiting_match(watch, dict(e), self.owner_user_ids, theirs)), None)
-            if answer:
-                promise_logged(db, row['id'], 'replied', answer['id'])
-        # A to-do with a deadline that came to hold someone else's promise after it was made: checked before that deadline
-        for row in db.execute("SELECT id,event_id,check_at FROM promises WHERE status='open' AND direction='theirs'").fetchall():
-            sooner = before_blocked(db, row['event_id'], row['check_at'], thread=False)
-            if sooner != row['check_at']:
-                db.execute('UPDATE promises SET check_at=? WHERE id=?', (sooner, row['id']))
-        self.close_seen_done(db)
-        self.retitle_cut_promises(db)
+            if answer := awaiting_answer(db, watch, self.owner_user_ids):
+                replies.append((row['id'], row['watch'], answer['id']))
+        # Folding duplicates can also move check_at, so check those survivors again before their deadlines.
+        grouped = {pid for ids in twins for pid in ids}
+        deadlines = [r['id'] for r in db.execute(self._promise_deadline)
+                     if r['id'] in grouped or before_blocked(db, r['event_id'], r['check_at'], thread=False) != r['check_at']]
+        return deleted, twins, replies, deadlines, [r['id'] for r, _, _ in self.promises_seen_done(db)], [sid for sid, _ in cut_promise_titles(db)]
+
+    _open_promise = ("SELECT p.id,p.who,p.what,p.direction,p.due,p.together,e.occurred_at made_at,e.deleted FROM promises p "
+                     "JOIN events e ON e.id=p.event_id WHERE p.status='open'")
+    _deleted_promises = ("SELECT p.id FROM promises p JOIN events e ON e.id=p.event_id WHERE p.status='open' AND e.deleted=1")
+    _unanswered_promises = ("SELECT id,watch FROM promises WHERE status='open' AND watch IS NOT NULL "
+                            "AND NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=promises.id AND l.kind='replied')")
+    _promise_deadline = "SELECT id,event_id,check_at FROM promises WHERE status='open' AND direction='theirs'"
+
+    @staticmethod
+    def _promise_group(row):
+        return row['who'].casefold(), ' '.join(row['what'].split()).casefold()
+
+    def settle_promises(self, db, plan=None):
+        """Apply the periodic settlement, rechecking by ID before changing a promise or its to-do."""
+        deleted, twins, replies, deadlines, seen, titles = self.promise_settlement(db) if plan is None else plan
+        for pid in deleted:
+            if db.execute(self._deleted_promises + ' AND p.id=?', (pid,)).fetchone():
+                change_log.change(db, 'promises', (pid,), {'note': 'The message was deleted'}, now(), 'machine')
+                db.execute("UPDATE promises SET status='dropped',note='The message was deleted',updated_at=? WHERE id=?", (now(), pid))
+        for ids in twins:
+            groups = {}
+            for pid in ids:
+                row = db.execute(self._open_promise + ' AND p.id=? AND e.deleted=0', (pid,)).fetchone()
+                if row:
+                    groups.setdefault(self._promise_group(row), []).append(row)
+            for rows in groups.values():
+                if len(rows) < 2:
+                    continue
+                keep = next((r for r in rows if r['direction'] == 'mine'), rows[0])
+                if len({r['direction'] for r in rows}) > 1 and not (keep['together'] and keep['direction'] == 'mine'):
+                    db.execute("UPDATE promises SET together=1,direction='mine',check_at=?,updated_at=? WHERE id=?",
+                               (promise_check_at('mine', keep['due'], keep['made_at']), now(), keep['id']))
+                    promise_logged(db, keep['id'], 'together')
+                for r in rows:
+                    if r['id'] != keep['id']:
+                        note = f"The same as promise {keep['id']}"
+                        change_log.change(db, 'promises', (r['id'],), {'note': note}, now(), 'machine')
+                        db.execute("UPDATE promises SET status='dropped',note=?,updated_at=? WHERE id=?", (note, now(), r['id']))
+                        promise_logged(db, r['id'], 'merged', keep['id'])
+        # Their reply isn't proof it was kept. Record it once; the review still judges what it means.
+        for pid, original_watch, eid in replies:
+            row = db.execute(self._unanswered_promises + ' AND id=?', (pid,)).fetchone()
+            if row and row['watch'] == original_watch:
+                watch = {**json.loads(row['watch']), 'promise': True}
+                if awaiting_answer(db, watch, self.owner_user_ids, eid):
+                    promise_logged(db, pid, 'replied', eid)
+        for pid in deadlines:
+            row = db.execute(self._promise_deadline + ' AND id=?', (pid,)).fetchone()
+            if row:
+                sooner = before_blocked(db, row['event_id'], row['check_at'], thread=False)
+                if sooner != row['check_at']:
+                    db.execute('UPDATE promises SET check_at=? WHERE id=?', (sooner, pid))
+        self.close_seen_done(db, seen)
+        retitle_cut_promises(db, titles)
+
+    def settle_due_promises(self):
+        with self.connect() as db:
+            plan = self.promise_settlement(db)
+            if any(plan):
+                db.execute('BEGIN IMMEDIATE')
+                self.settle_promises(db, plan)
 
     def retitle_cut_promises(self, db):
         return retitle_cut_promises(db)
