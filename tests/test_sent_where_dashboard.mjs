@@ -130,7 +130,10 @@ try{
      self.slideTest=list.getAnimations({subtree:true}).filter(a=>a.constructor===Animation&&!running.includes(a));
      if(!slideTest.some(a=>a.effect.target===card))throw Error('The pressed to-do must have a slide')};
    });
-   const at=await button.evaluate(b=>{const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
+   // Measured once the list rests: while the to-do before still leaves, the button moves on and the press lands beside it
+   const at=await button.evaluate(b=>new Promise(done=>{let last='',since=0;const look=()=>{const r=b.getBoundingClientRect(),now=[r.left+r.width/2,r.top+r.height/2],t=performance.now();
+    if(''+now!==last||document.querySelector('.leave-ghost')||document.querySelector('#suggestions').getAnimations({subtree:true}).some(a=>a.constructor===Animation&&a.playState==='running')){last=''+now;since=t}
+    if(t-since>250)done(now);else requestAnimationFrame(look)};requestAnimationFrame(look)}));
    await page.mouse.move(...at);
    if(early)await page.evaluate(()=>{goneAbove();slideTest.forEach(a=>a.effect.updateTiming({delay:1e6}));self.slideSoon=true});  // waits for the press, however slow the runner
    if(when==='late frame'){
