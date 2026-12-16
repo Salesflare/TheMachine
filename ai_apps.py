@@ -283,7 +283,8 @@ class Host:
 
     def result_meta(self, connection, tool, result):
         """A result's extras for the to-do app, under the-machine/app: the owner's language and the page's words in it
-        (catalog), and each to-do's buttons and links (extras: ai_app.ai_apps_meta). None for any other tool."""
+        (catalog), list totals by section, and each to-do's section, buttons and links (extras: ai_app.ai_apps_meta).
+        None for any other tool."""
         if tool not in META_TOOLS:
             return None
         found = self.extras(connection, tool, result) if self.extras else None

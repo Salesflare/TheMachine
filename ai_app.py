@@ -57,7 +57,7 @@ import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_gaps, ai_propose, ai_suggest, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, todo_state
+from machine.cards import looks_done, todo_section, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -507,13 +507,15 @@ class AiApp:
             return None
         ids = [str(x.get('id')) for x in result.get('todos') or () if isinstance(x, dict)] or ([str(result['id'])] if result.get('id') else [])
         root, todos = self.ai_issuer() or '', {}
+        listing = isinstance(result, ai_todos.ListResult)
         with self.store.connect() as db:
             for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
                 changeable = self.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
                 buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not self.ai_hides(changeable))]
-                todos[row['id']] = {'status': row['status'], 'buttons': buttons,
+                section = result.page_sections[row['id']] if listing else todo_section(row)
+                todos[row['id']] = {'status': row['status'], 'section': section, 'buttons': buttons,
                                     'press': ai_access.press_token(connection['id'], row['id']),
                                     'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
                                     'changes': ai_apps.change_pills(changeable),  # Ask for changes' chips
@@ -529,7 +531,7 @@ class AiApp:
                 waiting = self.ai_card_send(db, connection['id'], row['id']) if tool == 'send_draft' else None
                 if waiting:
                     todos[row['id']].update(undo=True, undo_until=waiting['retry_at'])
-        return {'todos': todos}
+        return {'todos': todos, **({'sections': result.sections} if listing else {})}
 
     def ai_sendable(self, row):
         """The draft Send in the card may send (row: as controls() reads it), or None: the one email Telegram would also
@@ -765,7 +767,8 @@ class AiApp:
                 **({'urgent': True} if status == 'open' and r['urgent'] else {}),
                 **({'from': came[r['id']]} if r['id'] in came else {})} for r in page]
         more = ai_suggest.found(self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
-        return {'todos': out, **more_of(len(found), offset, len(page)), **more}, i18n.t('{} to-dos', len(out))
+        result = {'todos': out, **more_of(len(found), offset, len(page)), **more}
+        return ai_todos.ListResult(result, status, found, page), i18n.t('{} to-dos', len(out))
 
     @staticmethod
     def ai_states(db, rows):
