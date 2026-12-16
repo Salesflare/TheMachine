@@ -608,6 +608,11 @@ def undo_allowed(db, row):
     return _undo_error(db, row) is None
 
 
+def task_due_again(meta, today):
+    return (meta.get('recurring') and not meta.get('done') and not meta.get('next_due_unconfirmed')
+            and (task_sync.due_moment(meta)[0] or '9999') <= today)
+
+
 class DecisionsStore:
     """Store methods for what the owner decides about a to-do and for preparing it."""
 
@@ -1270,14 +1275,37 @@ class DecisionsStore:
         accounts' ties (a disconnected one's wait). Returns the counts."""
         stamp, out, moves = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked', 'moved'), 0), []
         today = dt.datetime.fromisoformat(stamp).astimezone(local_tz()).date().isoformat()
+        select = ('SELECT l.rowid AS link_row, l.*,e.id AS event_id,e.version AS event_version,e.title AS task_title,'
+                  'e.metadata AS task_meta,e.deleted AS task_gone,e.occurred_at AS task_at,s.status AS card_status,'
+                  's.closed_decision_id AS card_close FROM task_links l LEFT JOIN events e ON e.account_id=l.account_id '
+                  'AND e.source_id=?||l.external_id AND e.kind=? LEFT JOIN suggestions s ON s.id=l.suggestion_id '
+                  'WHERE l.service=? AND l.unlinked_at IS NULL')
+        params = (task_sync.SOURCE, task_sync.kind_of(service), service)
         with self.connect() as db:
-            if not db.execute('SELECT 1 FROM task_links WHERE service=? AND unlinked_at IS NULL LIMIT 1', (service,)).fetchone():
+            read, read_params = select, params
+            if accounts is not None:
+                read += ' AND l.account_id IN (SELECT value FROM json_each(?))'
+                read_params += (json.dumps(sorted(accounts)),)
+            pending = []
+            for link in db.execute(read, read_params):
+                if link['task_gone'] or link['card_status'] is None or (link['event_id'] is None and link['origin'] != 'machine'):
+                    pending.append(link['link_row'])
+                    continue
+                if link['event_id'] is None:
+                    continue
+                meta = json.loads(link['task_meta'] or '{}')
+                if meta.get('legacy_unverified'):
+                    continue
+                due_again = task_due_again(meta, today)
+                if task_sync.version_of(link['task_title'], meta) != link['remote_version'] or (
+                        due_again and link['card_status'] == todo_states.COMPLETED and (
+                            str(link['card_close']).startswith('task-done:') or
+                            task_sync.pushed_of(link)[0] == 'close:' + str(link['card_close']))):
+                    pending.append(link['link_row'])
+            if not pending:
                 return out
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute('SELECT l.*,e.id AS event_id,e.version AS event_version,e.title AS task_title,e.metadata AS task_meta,'
-                              'e.deleted AS task_gone,e.occurred_at AS task_at FROM task_links l LEFT JOIN events e ON e.account_id=l.account_id '
-                              'AND e.source_id=?||l.external_id AND e.kind=? WHERE l.service=? AND l.unlinked_at IS NULL',
-                              (task_sync.SOURCE, task_sync.kind_of(service), service)).fetchall()
+            rows = db.execute(select + ' AND l.rowid IN (SELECT value FROM json_each(?))', (*params, json.dumps(pending))).fetchall()
             for link in rows:
                 if accounts is not None and link['account_id'] not in accounts:
                     continue
@@ -1301,11 +1329,13 @@ class DecisionsStore:
                 fields = task_sync.changed(link['remote_version'], version)
                 pushed, pushed_at = task_sync.pushed_of(link)
                 day, at = task_sync.due_moment(meta)
-                due_again = bool(meta.get('recurring')) and (day or '9999') <= today and not meta.get('done')
+                due_again = task_due_again(meta, today)
                 # closed there by the owner, or by The Machine for a to-do closed here (a change there before that isn't an answer to it)
                 closed_there = card['status'] == todo_states.COMPLETED and (
                     str(card['closed_decision_id']).startswith('task-done:')
-                    or pushed == 'close:' + str(card['closed_decision_id']) and (due_again or str(link['task_at'] or '') > pushed_at))
+                    or pushed == 'close:' + str(card['closed_decision_id']) and (
+                        str(link['task_at'] or '') > pushed_at or due_again and (
+                            service != 'ticktick' or meta.get('repeat_close_observed_at') == pushed_at)))
                 if not fields and not (due_again and closed_there):
                     continue
                 before = json.loads(link['remote_version'] or '{}')

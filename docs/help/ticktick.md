@@ -20,7 +20,9 @@ When you disconnect TickTick, The Machine deletes the saved sign-in and asks Tic
 
 The Machine reads open tasks in your own projects and Inbox, including tasks with no date. Shared projects, tasks assigned to someone else, and notes stay out. The Machine’s copies don’t come back as new to-dos.
 
-A task due today or in the last two weeks becomes a to-do. So does a newly seen task after the first check. TickTick doesn’t tell The Machine when a task was created, so it can’t tell which undated tasks were new before you connected.
+A task due today or in the last two weeks becomes a to-do. So does a newly seen task after the first check.
+
+Ticking off a task in TickTick usually closes its linked to-do within a minute or two, including for repeating tasks. Moving or skipping a repeating task’s date without ticking it off just changes the date.
 
 ## What goes back
 
@@ -34,8 +36,8 @@ A task that moves to another private project keeps its link when The Machine see
 
 ## What TickTick doesn’t let The Machine do
 
-The Machine can order copies in a project, but TickTick doesn’t let it put them into sections. Checks run about every five minutes. When a check returns only part of the history, The Machine doesn’t guess which tasks were completed or deleted.
+The Machine can order copies in a project, but TickTick doesn’t let it put them into sections. Full checks run about every five minutes. If a check can’t confirm what happened to a task, The Machine leaves the to-do alone.
 
-For a repeating task, The Machine waits until you can no longer undo Done before completing that occurrence in TickTick. It doesn’t end the series. TickTick doesn’t let The Machine undo a completed occurrence or always match it to its next one.
+For a repeating task, The Machine waits until you can no longer undo Done before completing that occurrence in TickTick. It doesn’t end the series. TickTick doesn’t let The Machine undo a completed occurrence. If a finished occurrence could belong to more than one series, The Machine leaves the to-do alone unless the previous due date settles it.
 
 The Machine’s Tasks browser extension doesn’t add buttons to TickTick.

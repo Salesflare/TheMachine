@@ -52,6 +52,7 @@ PROJECTS_PER_PASS = 10
 PROBES_PER_PASS = 12
 COMPLETED_READS = 8
 COMPLETED_DAYS = 30
+COMPLETION_POLL = 60
 MAX_RESPONSE = 10_000_000
 PROJECT_KEYS = {'work': 'project_id', 'personal': 'personal_project_id'}
 ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
@@ -262,17 +263,20 @@ class Source:
             raise self.helpers.SourceError('ticktick_invalid_page')
         return got, 200
 
-    def completed(self, projects):
+    def completed(self, projects, since=None):
         """Split only capped time windows, with a fixed ceiling on calls and no claim of coverage from a cap."""
         if not projects:
             return [], True
-        top = self.at.replace(microsecond=0)
+        top = self.at.replace(microsecond=0) + dt.timedelta(seconds=1)
+        if since is not None:
+            rows = self.completed_window(projects, since, top)
+            return rows, len(rows) < LIMIT
         windows, found = [(top - dt.timedelta(days=COMPLETED_DAYS), top)], {}
         for _ in range(COMPLETED_READS):
             if not windows:
                 return list(found.values()), True
             start, end = windows.pop()
-            rows = self.rows(self.call('task/completed', {'projectIds': projects, 'startDate': api_time(start), 'endDate': api_time(end)}), LIMIT)
+            rows = self.completed_window(projects, start, end)
             found.update(((row['id'], row.get('completedTime')), row) for row in rows)
             if len(rows) == LIMIT:
                 middle = start + (end - start) // 2
@@ -281,6 +285,9 @@ class Source:
                     return list(found.values()), False
                 windows.extend(((start, middle), (middle, end)))
         return list(found.values()), not windows
+
+    def completed_window(self, projects, start, end):
+        return self.rows(self.call('task/completed', {'projectIds': projects, 'startDate': api_time(start), 'endDate': api_time(end)}), LIMIT)
 
 
 def allowed(item, projects):
@@ -299,10 +306,18 @@ def event_of(aid, key, item, before, at, sides, copy, completions):
             'completions': completions, 'from_me': True, 'added_at': before.get('added_at', at),
             'source_url': 'https://ticktick.com/webapp/', 'sort_order': item.get('sortOrder'),
             **({'machine': True} if copy else {'side': sides[pid]} if pid in sides else {})}
-    if before.get('completion_at'):
-        meta['completion_at'] = before['completion_at']
-    if completed and meta['recurring']:
-        meta['completion_at'] = max(meta.get('completion_at', ''), completed.isoformat())
+    if created := stamp(item.get('createdTime')):
+        meta['created_at'] = created.isoformat()
+    if scheduled := stamp(item.get('dueDate') or item.get('startDate')):
+        meta['scheduled_at'] = scheduled.isoformat()
+    for name in ('completion_at', 'occurrence_of', 'completion_by_machine', 'occurrence_ambiguous', 'completion_ids',
+                 'repeat_seen_at', 'repeat_close_observed_at'):
+        if name in before:
+            meta[name] = before[name]
+    if meta['recurring'] and not done:
+        meta.setdefault('repeat_seen_at', at)
+    if before.get('seen_open') or not done:
+        meta['seen_open'] = True
     title = oneline(item.get('title'), 500) or 'TickTick task'
     body = '\n\n'.join(str(item[k]).strip() for k in ('content', 'desc') if item.get(k))[:4000]
     if copy:
@@ -393,6 +408,7 @@ def read_open(source, state, catalog):
             full, more = source.project_data(pid)
             complete &= full is not None
             rows.extend(more)
+    # The Inbox is personal, including the documented Inbox alias on accounts that cannot inspect its members.
     private[inbox_id] = members[inbox_id][1]
     named = {pid: task_sync.place_of(catalog[pid].get('name')) for pid in private if pid in catalog}
     # All candidates need a look before adopting by name. On a larger account, record only confirmed exact names.
@@ -402,7 +418,9 @@ def read_open(source, state, catalog):
     if not state['project_offset']:
         state['adopted'] = True
     sides = {state[key]: side for side, key in PROJECT_KEYS.items() if state.get(key) in private}
-    state['partial_open_cycle'] = bool(state.get('partial_open_cycle')) or not complete
+    confirmed = state.get('completion_projects', {})
+    state['completion_projects'] = {**{pid: owner for pid, owner in confirmed.items() if pid in candidates and pid not in group},
+                                    **{pid: key_of(owner) if owner else None for pid, owner in private.items() if members[pid][0]}}
     all_open = complete and len(candidates) == len(group)
     return rows + inbox, private, sides, shared, all_open, all_open and len(private) == len(catalog.keys() - {INBOX}) + 1
 
@@ -420,16 +438,126 @@ def copy_marker(item):
     return match[1] if match else None
 
 
+def completion_rows(rows, eligible):
+    evidence = {}
+    earliest = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    for item in rows:
+        if item.get('status') == 2 and eligible(item):
+            key = key_of(item['id'])
+            if key not in evidence or (stamp(item.get('completedTime')) or earliest) > (
+                    stamp(evidence[key].get('completedTime')) or earliest):
+                evidence[key] = item
+    return evidence
+
+
+def repeat_completions(source, state, known, current, evidence):
+    """Attach finished copies to a series. A same-id completion remains valid for older responses.
+
+    current contains open task metadata, with fresh observations taking precedence over stored list and date.
+    Positive evidence may be used with partial coverage, but never across lists or an ambiguous creation time.
+    """
+    groups = {}
+    for key, meta in current.items():
+        if created := stamp(meta.get('created_at')):
+            groups.setdefault((meta['project_id'], created), []).append(key)
+            previous = known.get(key, {}).get('project_id')
+            if previous and previous != meta['project_id']:
+                groups.setdefault((previous, created), []).append(key)
+    series, copies, settled = {}, {}, []
+    horizon = source.at - dt.timedelta(days=COMPLETED_DAYS)
+    upgrade = stamp(state['repeat_tracking_since'])
+    attempts = state.get('close_attempts', {})
+    for copy, item in evidence.items():
+        when = stamp(item.get('completedTime'))
+        if not when or not horizon <= when <= source.at:
+            continue
+        old = known.get(copy, {})
+        if old.get('occurrence_ambiguous'):
+            continue
+        due = stamp(item.get('dueDate') or item.get('startDate'))
+        if copy in current:
+            key = copy
+        elif old.get('occurrence_of'):
+            key = old['occurrence_of']
+            copies[copy] = {k: old[k] for k in ('occurrence_of', 'completion_by_machine') if k in old}
+        elif (copy in known and (not old.get('done') or old.get('seen_open'))) or item.get('repeatFlag'):
+            continue
+        else:
+            matches = groups.get((item['projectId'], stamp(item.get('createdTime'))), [])
+            if len(matches) > 1:
+                # Use the last schedule before this read, if still in the same list.
+                dates = {k: stamp((known[k] if k in known and known[k].get('project_id') == item['projectId']
+                                   else current[k]).get('scheduled_at')) for k in matches}
+                matches = [k for k, date in dates.items() if due and date == due] if all(dates.values()) else []
+                if len(matches) != 1:
+                    copies[copy] = {'occurrence_ambiguous': True}
+            if len(matches) != 1:
+                continue
+            key = matches[0]
+        meta = current.get(key, {})
+        if meta and meta['project_id'] != item['projectId']:
+            if not old.get('occurrence_of'):
+                copies[copy] = {'occurrence_ambiguous': True}  # never reassign this row after forgetting the old list
+            continue
+        if not meta.get('recurring'):
+            continue
+        if copy != key:
+            copies.setdefault(copy, {'occurrence_of': key})
+        before = known.get(key, {})
+        if before.get('legacy_unverified'):
+            continue
+        floor = (stamp(before.get('repeat_seen_at')) or upgrade) if before else source.at
+        attempt = attempts.get(key)
+        if attempt:
+            old_date, mark, sent_at = attempt
+            if old_date is not None and list(day_time(item)) == old_date and when >= stamp(sent_at):
+                settled.append((None, key, mark, sent_at))
+                del attempts[key]
+                if copy != key:
+                    copies[copy]['completion_by_machine'] = True
+                continue
+        if when <= max(upgrade, floor) or copy in before.get('completion_ids', {}) or copies.get(copy, {}).get('completion_by_machine'):
+            continue
+        # A previously seen same-id completion was counted under the old format, even without its occurrence ID.
+        if copy == key and when <= (stamp(before.get('completion_at')) or horizon):
+            continue
+        series.setdefault(key, {})[copy] = when.isoformat()
+    return series, copies, settled
+
+
+def count_repeats(meta, added, at):
+    seen = {key: when for key, when in meta.get('completion_ids', {}).items()
+            if stamp(when) >= at - dt.timedelta(days=COMPLETED_DAYS)}
+    seen.update(added)
+    if seen or 'completion_ids' in meta:
+        meta['completion_ids'] = seen
+    if added:
+        meta['completions'] = int(meta.get('completions') or 0) + len(added)
+        meta['completion_at'] = max(filter(None, (meta.get('completion_at'), *added.values())), key=stamp)
+
+
+def awaiting_repeat_date(meta, additions, evidence):
+    """A completed occurrence can arrive before a snapshot of the next schedule."""
+    scheduled = stamp(meta.get('scheduled_at'))
+    for key in additions:
+        item = evidence[key]
+        due = stamp(item.get('dueDate') or item.get('startDate'))
+        if not scheduled or not due or due >= scheduled:
+            return True
+    return False
+
+
+def mark_settled(db, aid, links, key, mark, sent_at):
+    if key in links and task_sync.pushed_of(links[key])[1] < sent_at:
+        task_sync.mark(db, SERVICE, aid, key, mark, at=sent_at)
+
+
 def read_tasks(source, state, catalog, known, links):
     opened, private, sides, nonprivate, full_open, missing_safe = read_open(source, state, catalog)
     done, full_done = source.completed(sorted(private))
-    evidence = {}
-    for item in done:
-        if allowed(item, private) and item.get('status') == 2:
-            key = key_of(item['id'])
-            if key not in evidence or str(item.get('completedTime') or '') > str(evidence[key].get('completedTime') or ''):
-                evidence[key] = item
-    current = {key_of(row['id']): row for row in opened if allowed(row, private) and row.get('status') == 0}
+    evidence = completion_rows(done, lambda item: allowed(item, private))
+    current = {key: row for row in opened if allowed(row, private) and row.get('status') == 0
+               and not known.get(key := key_of(row['id']), {}).get('occurrence_of')}
     missing = []
     restricted = {key_of(item['id']) for item in opened if not allowed(item, private)}
     uncertain_repeats = {key for key, item in evidence.items() if not full_open and key not in current and
@@ -456,7 +584,7 @@ def read_tasks(source, state, catalog, known, links):
         attempts.pop(old)
     # Check a lost create by its id AND marker even when another list was unreadable. A 404 at the old
     # address cannot rule out a move, so it never authorizes a second create.
-    found = {key: item for key, item in evidence.items() if key not in uncertain_repeats and key not in restricted}
+    found = {key: item for key, item in evidence.items() if key not in restricted and (key not in uncertain_repeats or key in current)}
     seen = {copy_marker(item) for item in (*current.values(), *found.values())}
     probes = sorted(key for key, pid in attempts.items() if pid in private and key not in seen)
     for key in probe_slice(state, 'create_probe_offset', probes):
@@ -469,34 +597,47 @@ def read_tasks(source, state, catalog, known, links):
         if item and copy_marker(item) == key and allowed(item, private):
             current[key_of(item['id'])] = item
     aid, at = source.account['id'], source.at.isoformat()
-    events, settled = [], []
+    anchors = {key: meta for key, meta in known.items() if not meta.get('done') and meta.get('project_id') in private}
+    anchors.update({key: {'project_id': item['projectId'], 'created_at': item.get('createdTime'),
+                          'scheduled_at': item.get('dueDate') or item.get('startDate'), 'recurring': bool(item.get('repeatFlag'))}
+                    for key, item in current.items() if item.get('status') == 0})
+    anchors = {key: (meta if key in current and current[key].get('status') == 0 else {**meta, 'recurring': False})
+               for key, meta in anchors.items()}
+    closing = state.get('close_attempts', {}).copy()
+    additions, occurrences, settled = repeat_completions(source, state, known, anchors, found)
+    events = []
     visible = {}
     for key, item in {**found, **current}.items():
         before = known.get(key) or {}
         marker = copy_marker(item)
         own = (links.get(key) or {}).get('origin') == 'machine' or before.get('machine')
-        arriving = marker if marker in pending else None
+        arriving = marker if marker in pending and key not in occurrences else None
         if arriving:
             settled.append((arriving, key))
             state.get('create_attempts', {}).pop(arriving, None)
-        if marker and not arriving and not own:
+        if marker and not arriving and not own and key not in occurrences:
             continue  # a historical or disconnected Machine copy
-        completion = stamp(evidence.get(key, {}).get('completedTime'))
         comps = int(before.get('completions') or 0)
-        if before and completion and completion.isoformat() > before.get('completion_at', before.get('added_at') or at) and item.get('repeatFlag'):
-            comps += 1
-        first = before if before else {'added_at': at if state.get('caught_up') else ''}
-        event = event_of(aid, key, item, first, at, sides, bool(own or arriving), comps)
-        if completion and event['metadata']['recurring']:
-            event['metadata']['completion_at'] = max(event['metadata'].get('completion_at', ''), completion.isoformat())
-        if key in state.get('close_attempts', {}):
-            old_date, mark, sent_at = state['close_attempts'][key]
-            if event['metadata']['done'] or old_date is not None and (
-                    comps > int(before.get('completions') or 0) or list(day_time(item)) != old_date):
-                settled.append((None, key, mark, sent_at))
-                del state['close_attempts'][key]
-            elif old_date is None:
-                del state['close_attempts'][key]  # confirmed still open; an ordinary close can go again
+        first = before or {'added_at': at if state.get('caught_up') else ''}
+        if before.get('recurring') and 'repeat_seen_at' not in before:
+            first = {**first, 'repeat_seen_at': state['repeat_tracking_since']}
+        event = event_of(aid, key, item, first, at, sides, bool(own or arriving or marker), comps)
+        meta = event['metadata']
+        meta.update(occurrences.get(key, {}))
+        count_repeats(meta, additions.get(key, {}), source.at)
+        still_due = awaiting_repeat_date(meta, additions.get(key, {}), found)
+        if not meta['done'] and (still_due or before.get('next_due_unconfirmed') and meta.get('scheduled_at') == before.get('scheduled_at')):
+            meta['next_due_unconfirmed'] = True
+        if key in closing:
+            old_date, mark, sent_at = closing[key]
+            moved_on = old_date is not None and list(day_time(item)) != old_date
+            if moved_on:
+                meta['repeat_close_observed_at'] = sent_at
+            if key in state['close_attempts']:
+                if meta['done'] or moved_on:
+                    settled.append((None, key, mark, sent_at))
+                if meta['done'] or old_date is None or (source.at - stamp(sent_at)).days >= COMPLETED_DAYS:
+                    del state['close_attempts'][key]
         if key in state.get('update_attempts', {}):
             expected, mark, sent_at = state['update_attempts'].pop(key)
             if expected == update_fingerprint(item):
@@ -504,8 +645,8 @@ def read_tasks(source, state, catalog, known, links):
                 if mark.startswith('back:'):
                     state.get('parked_due', {}).pop(key, None)
         visible[key] = item
-        event['metadata']['text_fingerprint'] = task_sync.title_print(event['title'] + '\n' + event['body'])
-        if before != event['metadata']:  # a steady snapshot isn't a new reading
+        meta['text_fingerprint'] = task_sync.title_print(event['title'] + '\n' + event['body'])
+        if before != meta:  # a steady snapshot isn't a new reading
             events.append(event)
     # No write goes to unconfirmed tasks. Restrictions end a tie without declaring a deleted copy Not needed.
     excluded = restricted | {key_of(item['id']) for item in done if not allowed(item, private)}
@@ -526,12 +667,14 @@ def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     aid, at = account['id'], source.at.isoformat()
     state = store.checkpoint(aid) or {}
+    state.setdefault('repeat_tracking_since', at)
+    state.pop('partial_open_cycle', None)  # older checkpoints carried this across slices
     catalog = source.projects()
     known, links = task_sync.previous(store, SERVICE, aid)
     events, visible, private, sides, settled, excluded, complete = read_tasks(source, state, catalog, known, links)
     expiry = source.auth.get('expires_at')
     state.update(provider=SERVICE, writes=[], coverage_complete=complete, ticktick_expires_at=expiry)
-    if not state['project_offset'] and not state.pop('partial_open_cycle', False):
+    if not state['project_offset']:
         state['caught_up'] = True
     writing = abilities.actions_on(account) and 'tasks:write' in source.auth.get('scope', 'tasks:write').split()
     if writing:
@@ -544,12 +687,77 @@ def sync(store, config, account, helpers):
             if new:
                 task_sync.made(db, SERVICE, aid, new, key, at=at)
             else:
-                task_sync.mark(db, SERVICE, aid, key, pushed[0], at=pushed[1])
+                mark_settled(db, aid, links, key, *pushed)
 
     store.commit_page(aid, state, events, after=ties)
     if writing:
         write(source, store, state, catalog, private, sides, visible)
-    return {'mode': 'incremental' if known else 'full', 'events': len(events), 'more': False}
+    return {'mode': 'incremental' if known else 'full', 'events': len(events), 'more': bool(state['project_offset'])}
+
+
+def sync_completions(store, config, account, helpers):
+    """One narrow positive-only read between project cycles. Full reads still confirm moves, dates and membership."""
+    aid = account['id']
+    result = {'mode': 'completions', 'events': 0}
+    state = store.checkpoint(aid) or {}
+    private = state.get('completion_projects', {})
+    if not private or not state.get('repeat_tracking_since'):
+        return result
+    with store.connect() as db:
+        watching = task_sync.open_links(db, SERVICE, aid)
+    projects = sorted(set(watching.values()) & private.keys())
+    if not projects:
+        return result
+    source = Source(config, account, helpers)
+    previous = stamp(state.get('completion_peek_at'))
+    if previous and (source.at - previous).total_seconds() < COMPLETION_POLL:
+        return result
+    fallback = source.at - dt.timedelta(minutes=2)
+    since = max(fallback, previous or fallback)
+    rows, _ = source.completed(projects, since)
+    evidence = completion_rows(rows, lambda item: isinstance(item.get('projectId'), str) and item['projectId'] in private
+                               and item['projectId'] in projects and item.get('kind') != 'NOTE' and (
+        not item.get('assigneeUsername') or isinstance(item['assigneeUsername'], str) and
+        key_of(item['assigneeUsername']) == private[item['projectId']]))
+    known, links = task_sync.previous(store, SERVICE, aid) if evidence else ({}, {})
+    current = {key: meta for key, meta in known.items() if not meta.get('done') and meta.get('project_id') in projects}
+    additions, occurrences, settled = repeat_completions(source, state, known, current, evidence)
+    at, events = source.at.isoformat(), []
+    for key, item in evidence.items():
+        before = known.get(key, {})
+        if key in occurrences:
+            if occurrences[key].get('occurrence_of') not in watching and not occurrences[key].get('completion_by_machine'):
+                continue
+        elif (key not in watching or key not in current or before.get('legacy_unverified')
+              or before.get('recurring') or before.get('project_id') != item['projectId']):
+            continue
+        event = event_of(aid, key, item, before, at, {}, bool(before.get('machine') or copy_marker(item)), 0)
+        meta = event['metadata']
+        meta.update(occurrences.get(key, {}))
+        if before.get('side'):
+            meta['side'] = before['side']
+        meta['text_fingerprint'] = task_sync.title_print(event['title'] + '\n' + event['body'])
+        if meta != before:
+            events.append(event)
+    with store.connect() as db:
+        for key in additions.keys() & watching.keys():
+            row = db.execute('SELECT source_id,kind,title,body,deleted FROM events WHERE account_id=? AND source_id=? AND kind=?',
+                             (aid, task_sync.SOURCE + key, KIND)).fetchone()
+            if not row or row['deleted']:
+                continue
+            meta = dict(known[key])
+            if awaiting_repeat_date(meta, additions[key], evidence):
+                meta['next_due_unconfirmed'] = True
+            count_repeats(meta, additions[key], source.at)
+            events.append({**dict(row), 'account_id': aid, 'occurred_at': at, 'metadata': meta, 'reviewed': True})
+    state['completion_peek_at'] = at
+
+    def ties(db, _rules, _left):
+        for _, key, mark, sent_at in settled:
+            mark_settled(db, aid, links, key, mark, sent_at)
+
+    changed = store.commit_page(aid, state, events, record_sync=False, empty_receipt=False, after=ties)
+    return {**result, 'events': changed}
 
 
 def check(config, account, helpers, auth=None):
@@ -740,7 +948,7 @@ def write(source, store, state, catalog, private, sides, visible):
     parked = state.setdefault('parked_due', {})
     for link, ask, mark in pushes:
         key = link['external_id']
-        if key in moves or key in closing:
+        if key in moves or (key in closing and closing[key][2] > task_sync.pushed_of(link)[1]):
             continue
         item = visible[key]
         if ask == 'close':
@@ -842,5 +1050,4 @@ def write(source, store, state, catalog, private, sides, visible):
             continue
         with store.connect() as db:
             task_sync.mark(db, SERVICE, aid, key, mark, at=at)
-        closing.pop(key)
-        save_state(store, aid, state)
+        # Keep the old schedule with the successful mark until the completed copy has been read back.
