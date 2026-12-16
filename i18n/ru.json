@@ -7615,6 +7615,7 @@
  "The file is read once, then deleted from your Machine.": "Файл считывается один раз, затем удаляется с вашей Machine.",
  "The file needs a row of headers and at least one row under it": "В файле должна быть строка заголовков и хотя бы одна строка данных",
  "The final step’s page is an HTTPS link": "Страница последнего шага должна быть ссылкой HTTPS",
+ "The first look did not finish.": "Первый просмотр не завершился.",
  "The first one expires {}.": "Первый сброс истекает {}.",
  "The first one starts when your mail is in.": "Первая запустится, когда поступит почта.",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "Исправление изменилось после проверки. Ничего не объединено. Нажмите «Изменить», чтобы получить его снова.",

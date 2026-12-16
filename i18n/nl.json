@@ -7439,6 +7439,7 @@
  "The file is read once, then deleted from your Machine.": "Het bestand wordt één keer gelezen en daarna verwijderd van je Machine.",
  "The file needs a row of headers and at least one row under it": "Het bestand heeft een rij kopteksten nodig en minstens één rij eronder",
  "The final step’s page is an HTTPS link": "De pagina van de laatste stap is een HTTPS-link",
+ "The first look did not finish.": "De eerste blik is niet voltooid.",
  "The first one expires {}.": "De eerste vervalt {}.",
  "The first one starts when your mail is in.": "De eerste start wanneer je mail binnen is.",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "De fix is gewijzigd nadat je hem nakeek. Er is niets gemerged; tik op Wijzigen om hem opnieuw te krijgen.",

@@ -7439,6 +7439,7 @@
  "The file is read once, then deleted from your Machine.": "Die Datei wird einmal ausgelesen und danach von deiner Machine gelöscht.",
  "The file needs a row of headers and at least one row under it": "Die Datei braucht eine Kopfzeile und mindestens eine Zeile darunter",
  "The final step’s page is an HTTPS link": "Die Seite des letzten Schritts ist ein HTTPS-Link",
+ "The first look did not finish.": "Der erste Überblick wurde nicht abgeschlossen.",
  "The first one expires {}.": "Der erste läuft {} ab.",
  "The first one starts when your mail is in.": "Die erste startet, sobald deine E-Mails da sind.",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "Die Korrektur hat sich geändert, nachdem du sie geprüft hast. Nichts wurde gemergt; tippe auf Ändern, um sie erneut zu bekommen.",

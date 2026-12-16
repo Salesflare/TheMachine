@@ -7351,6 +7351,7 @@
  "The file is read once, then deleted from your Machine.": "ファイルは一度読み込まれた後、Machineから削除されます。",
  "The file needs a row of headers and at least one row under it": "ファイルにはヘッダー行と、その下に少なくとも1行のデータが必要です",
  "The final step’s page is an HTTPS link": "最後のステップのページはHTTPSリンクです",
+ "The first look did not finish.": "最初の確認は完了しませんでした。",
  "The first one expires {}.": "最初の項目の有効期限は{}です。",
  "The first one starts when your mail is in.": "メールが届いたら最初の確認を始めます。",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "修正内容は確認後に変更されました。何もマージされていません。「変更」をタップしてもう一度取得してください。",

@@ -7351,6 +7351,7 @@
  "The file is read once, then deleted from your Machine.": "文件只会读取一次，然后从你的Machine中删除。",
  "The file needs a row of headers and at least one row under it": "文件需要包含一行表头，且表头下至少有一行内容",
  "The final step’s page is an HTTPS link": "最后一步的页面是一个HTTPS链接",
+ "The first look did not finish.": "初次查看未能完成。",
  "The first one expires {}.": "第一个会在{}过期。",
  "The first one starts when your mail is in.": "邮件到达后开始第一轮检查。",
  "The fix changed after you reviewed it. Nothing was merged; tap Change to get it again.": "你查看后，修复内容又有了更改。未合并任何内容；点击“更改”以重新获取。",
