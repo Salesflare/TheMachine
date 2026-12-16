@@ -20,7 +20,7 @@ class Suggest(Base):
         super().setUp()
         self.app.config['ai_setup'] = True
         self.at, self.n = timeutil.clock(), 0
-        clock = patch.object(timeutil, 'clock', side_effect=lambda: self.at)
+        clock = patch.object(timeutil, 'clock', side_effect=lambda *a: self.at.astimezone(*a))
         clock.start()
         self.addCleanup(clock.stop)
         with self.db() as db:

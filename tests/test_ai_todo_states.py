@@ -10,7 +10,10 @@ from unittest.mock import patch
 
 import ai_events
 import ai_learnings
+import notify
+import timeutil
 from machine.cards import looks_done, todo_state
+from pinned import pinned
 from test_ai_access import WORK_PERSON, Base, a
 
 spec = importlib.util.spec_from_file_location('todo_states_cli', Path(__file__).parent.parent.joinpath('cli.py'))
@@ -78,6 +81,35 @@ class TodoStates(Base):
         self.assertEqual({k for k, _ in self.listed()}, OPEN_LIST)
         self.assertEqual([k for k, _ in self.listed(status='snoozed')], ['sleeping'])
         self.assertEqual([k for k, _ in self.listed(status='done')], ['found_done', 'handled', 'handled_ready', 'done'])
+
+    def test_priority_matches_dashboard_cards_before_paging_and_respects_area(self):
+        with pinned('2026-12-16T12:00:00Z'):
+            key = self.signed_in(area='work')[1]['access_token']
+            open_ids = [self.ids[k] for k in OPEN_LIST]
+            with self.db() as db:
+                db.execute('UPDATE suggestions SET created_at=? WHERE id IN (SELECT value FROM json_each(?))',
+                           ('2026-12-16T08:00:00+00:00', json.dumps(open_ids)))
+                db.execute('UPDATE suggestions SET due=? WHERE id=?', ('2026-12-17', self.ids['ready']))
+                db.execute("UPDATE suggestions SET importance='high' WHERE id=?", (self.ids['stuck'],))
+                db.execute('UPDATE suggestions SET title=?, created_at=? WHERE id=?',
+                           ('File the 911 call report', '2026-11-24T08:00:00+00:00', self.ids['waiting']))
+                db.execute("UPDATE suggestions SET status='pending', urgent=1 WHERE id=?", (self.home_card,))
+                db.execute('UPDATE suggestions SET urgent=1, created_at=? WHERE id=?',
+                           ('2026-12-14T08:00:00+00:00', self.ids['changes']))
+                db.execute('UPDATE suggestions SET urgent=1, created_at=? WHERE id=?',
+                           ('2026-12-15T08:00:00+00:00', self.ids['asks']))
+                rows = [dict(r) for r in db.execute(MINE, (json.dumps(open_ids),))]
+                self.store.card_views(db, rows, jobs=False)
+                dashboard = [r['id'] for r in notify.open_order(rows, timeutil.clock(timeutil.local_tz()))]
+            self.assertEqual(dashboard[:2], [self.ids[k] for k in ('ready', 'stuck')])
+            urgent = [self.ids[k] for k in ('asks', 'changes')]
+            order = urgent + [sid for sid in dashboard if sid not in urgent]
+            for offset in (0, 5):
+                error, out = self.tool(key, 'list_todos', limit=5, offset=offset)
+                self.assertFalse(error, out)
+                self.assertEqual(out['total'], len(order))
+                self.assertEqual([x['id'] for x in out['todos']], order[offset:offset + 5])
+                self.assertEqual([x['id'] for x in out['todos'] if x.get('urgent')], urgent if offset == 0 else [])
 
     def test_one_rule_with_the_dashboard_on_stored_rows(self):
         with self.db() as db:

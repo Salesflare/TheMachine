@@ -205,7 +205,7 @@ who changed a record outlives the 90 days of Undo.
 | `connect_source` | Read | Off until `ai_setup` is true. A link for the owner to connect a `service`, one more account of it (`another`) or sign a connection in again (`account`), and how that went when called again ([Connecting a source](#connecting-a-source)). Connects nothing itself |
 | `propose_routine`, `propose_setting` | Read & edit | Off until `ai_setup` is true. A link to a page where the owner adds the routine or changes the setting with one press. Nothing changes before that ([Proposing a routine or a setting](#proposing-a-routine-or-a-setting)) |
 | `decline_suggestion` | Read | Off until `ai_setup` is true. Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
-| `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message |
+| `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message. Open to-dos already marked urgent have `urgent: true` and come first, before paging. The urgent and other groups each follow the dashboard's open order (`notify.open_order`, `priority.py`) |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. With Messages on, `notes`: the ids of the event's [meeting notes](#meeting-notes), for `read_thread`. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
@@ -650,6 +650,8 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   border and names no domains in its CSP (the standard's default: nothing loads). Its frame's domain is the AI's: for
   Claude the first 32 hex characters of the SHA-256 of the address the AI used, then `.claudemcpcontent.com`; for
   ChatGPT `https://themachine.computer`, with the dashboard as its only redirect domain; none for any other AI.
+  For the official app, the OAuth token's registration identifies the shared address even after the proxy replaces
+  Host. Direct connections use their Machine's own endpoint. Requests can't select an app domain with forwarding headers.
 - **Results.** `content` stays the whole JSON, for hosts that draw nothing, and `structuredContent` the same object as
   before. What only a page uses goes in the result's `_meta`, which no answer needs.
 - **The bridge** (`apps/bridge.js`): the standard's JSON-RPC over `postMessage` with the parent frame only
@@ -658,7 +660,10 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   button's tool call goes to the host, which calls the Machine on the same connection: the same level, area, limits,
   Activity line and Undo as when the AI calls it.
 - **The to-do app** (`apps/todos.js`) draws `list_todos`, `get_todo` and `do_todo`, and redraws on `mark_done`,
-  `snooze_todo` and `dismiss_todo`: a list of up to 5 rows (All opens the rest in fullscreen), each with its main action, Mark done and
+  `snooze_todo` and `dismiss_todo`: the open list puts to-dos already marked urgent first and keeps dashboard order
+  within each group. The inline card shows five rows plus any other urgent rows in the result, so urgent rows are
+  never behind All. All opens the rest in fullscreen; Show here returns
+  to the short list. Each row has its main action, Mark done and
   Snooze, its title opening the to-do in the card; or one to-do with its text, its draft and its buttons. A press
   shows its result in the card at once. The buttons are the ones Telegram shows for that to-do (`machine/cards.py`
   `controls`), mapped to tools (`ai_apps.buttons`): Do it, Mark done, Snooze (the app's own choices), Ask for changes
@@ -669,7 +674,8 @@ spec 2026-01-26), which both run (`ai_apps.py`). **Behind the flag `ai_apps`, of
   language; the answer itself is unchanged. The page uses the dashboard's own code for its look and words
   (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
 - **Undo on the card.** After Do it, Ask for changes, Mark done, Snooze or Not needed the row or card says what happened and has
-  **Undo** (`undo_change`), and the header's count follows. `_meta` marks the change undoable for the page.
+  **Undo** (`undo_change`), and the header's count follows. A dismissed to-do stays hidden from other tools; only
+  the connection that dismissed it can undo that change, while the original Undo is still available and the area is allowed.
 - **A press is the owner's own.** Each to-do in a result's `_meta` carries a press token (`ai_access.press_token`: HMAC
   over the connection and the to-do, 12 hours, this process's key) that the page sends back as `press` with Do it, Ask for changes, Mark
   done, Snooze, Not needed and Undo; it is in no tool's schema. A valid press is logged as one (`ai_activity.card`) and
@@ -791,7 +797,9 @@ resource methods (Skills over MCP above).
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
   `io.modelcontextprotocol/protocolVersion`, no `initialize`; `server/discover` gives the versions, the same
   capabilities (`tools`, `prompts`, `events`) and the same instructions and brief as `initialize`. Every other method runs the
-  same code as in the legacy era; its result only adds `resultType: "complete"` and the server's name in `_meta`.
+  same code as in the legacy era; its result adds `resultType: "complete"` and the server's name in `_meta`.
+  Discovery, tool, prompt, resource and skill listings, resource template listings, and resource reads also carry
+  `ttlMs: 0` and `cacheScope: "private"`. They can differ by Machine or grant and should be fetched fresh.
   `server/discover` is answered as 2.0 even without a version, since ChatGPT's plugin scan opens with it.
 - A 2.0 request says so in the status too: 404 for a method it doesn't have, 400 for a version it doesn't speak
   (-32022, with the versions it does) and for a header that disagrees with the body (-32020: `MCP-Protocol-Version`,

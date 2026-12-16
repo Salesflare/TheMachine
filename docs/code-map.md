@@ -120,6 +120,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `corrections_app.py` (`CorrectionsApp`): fix it where it came from (a chat turn finds where a wrong thing came from
     and fixes it there).
   - `ai_app.py` (`AiApp`): connected AIs: `/mcp`, the OAuth endpoints, the consent page and its tools (`AI_ACTIONS`).
+    `machine/app/ai_todos.py` scopes the to-do list to the connection and orders it before paging.
     Ask for changes' turn is `machine/prompts/draft_change.py`.
   - `missed_work_app.py` (`MissedWorkApp`): the weekly missed-work audit's background turn and the owner's label on a
     miss (`missed_work_label`).

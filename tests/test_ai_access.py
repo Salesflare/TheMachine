@@ -2378,6 +2378,8 @@ class Eras(Base):
         result = dict(reply['result'])
         self.assertEqual(result.pop('resultType'), 'complete')
         self.assertEqual(result.pop('_meta'), {'io.modelcontextprotocol/serverInfo': ai_access.SERVER})
+        if 'tools' in result or 'prompts' in result:
+            self.assertEqual((result.pop('ttlMs'), result.pop('cacheScope')), (0, 'private'))
         return {**reply, 'result': result}
 
     def test_the_scanner_finds_the_tools_and_events_through_server_discover(self):

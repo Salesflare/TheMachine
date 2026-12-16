@@ -41,6 +41,8 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
 
+In the chat's open list, to-dos The Machine has marked urgent come first. The short list shows every urgent to-do in the result. Press **All** to see the rest, then use your chat app's Show here option to return to the short list.
+
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
 On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine rewrites only the draft's words and shows the new one. It keeps who it goes to and what's attached, and you still press Send yourself. Undo brings the old draft back.

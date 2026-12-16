@@ -4,6 +4,8 @@
 // language, and each button calls the tool that does the same through the host, then draws what it answered. With no
 // answer to ui/initialize it runs on ChatGPT's window.openai. It never fetches anything.
 import assert from 'node:assert/strict';
+import {mkdir, readFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {builtApps, launch, openApp, todoFixtures} from './apps-host.mjs';
 
 const [, page] = builtApps().todos;
@@ -74,8 +76,15 @@ try {
   await tap(app.frame, '[data-act="all"]');
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
   assert.deepEqual(app.seen.modes, ['fullscreen']);
+  await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'fullscreen');
+  const openThird = app.frame.locator('.row[data-row="a3"] .title');
+  await openThird.hover();
+  await app.page.mouse.down();
+  await app.context({displayMode: 'inline'});
+  await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'inline');
+  assert.equal(await app.frame.locator('.row').count(), 6, 'a visible list change also waits until the press ends');
   // 2. One to-do, opened from its title: its draft to read, Review and send opens it in The Machine
-  await tap(app.frame, '.row[data-row="a3"] .title');
+  await app.page.mouse.up();
   await app.frame.waitForSelector('.one');
   assert.deepEqual(app.seen.calls.at(-1), {name: 'get_todo', arguments: {id: 'a3'}});
   assert.deepEqual(await texts(app.frame, '.draft dd'), ['priya@contoso.example', 'Re: NDA for the pilot']);
@@ -108,6 +117,7 @@ try {
   assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo']);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
+  assert.equal(await app.frame.locator('.row').count(), 5, 'Show here restored the short list');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
   // 3. Do it: The Machine prepares it, and the card says so
   await app.send(F.one('a1'));
@@ -125,8 +135,11 @@ try {
   await until(app.page, () => app.seen.opened.length > 1);
   assert.equal(app.seen.opened.at(-1), 'https://machine.example/#card=a1');
   // the host's theme
+  const beforeTheme = await app.frame.locator('.one').elementHandle();
   await app.context({theme: 'dark'});
   await app.frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  assert.equal(await beforeTheme.evaluate(card => card.isConnected), true, 'a theme-only update keeps the existing card');
+  await beforeTheme.dispose();
   // a message from anywhere but the host is ignored
   await app.frame.evaluate(() => window.postMessage({jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: {structuredContent: {todos: []}}}, '*'));
   assert.equal(await app.frame.$$eval('.one', x => x.length), 1);
@@ -145,6 +158,57 @@ try {
   assert.deepEqual(await texts(refused.frame, '.row[data-row="a1"] .chip'), ['Needs you']);
   assert.deepEqual([refused.seen.blocked, refused.seen.csp], [[], []]);
   await refused.close();
+
+  // Hold each press until the host echo actually arrives, across the full delay range seen in testing.
+  const raceResult = structuredClone(F.one('a3'));
+  raceResult.structuredContent.text = 'Read **the signed copy**. **<img src=x onerror=alert(1)>**';
+  raceResult._meta['the-machine/app'].todos.a3.buttons.reverse();
+  const race = await openApp(browser, page, {width: 390, height: 844, result: raceResult, answer});
+  const f = race.frame;
+  const more = '.one [data-act="more"]', dismiss = '.one .more [data-act="dismiss"]', undo = '.one [data-act="undo"]';
+  await f.waitForSelector('.one');
+  assert.deepEqual(await texts(f, '.one .text strong'), ['the signed copy', '<img src=x onerror=alert(1)>']);
+  assert.equal(await f.locator('.one img').count(), 0);
+  await tap(f, more);
+  assert.deepEqual(await texts(f, '.one .more [data-act="done"], .one .more [data-act="snooze"]'), ['Mark done', 'Snooze']);
+  await tap(f, dismiss);
+  const heldPress = async (selector, delay, theme) => {
+    const target = f.locator(selector);
+    const before = await target.elementHandle();
+    await target.hover();
+    await race.page.mouse.down();
+    await race.page.evaluate(({delay, theme}) => {
+      setTimeout(() => window.send({jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: {theme}}), delay);
+    }, {delay, theme});
+    await f.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
+    assert.equal(await before.evaluate(b => b.isConnected), true, 'host echo must leave the pressed button in place');
+    await race.page.mouse.up();
+    await before.dispose();
+  };
+  for (let i = 0; i < 24; i++) {
+    await tap(f, undo);
+    await f.waitForFunction(() => document.querySelector('.chip')?.textContent === 'Prepared');
+    await heldPress(more, (i % 6) * 30, 'dark');
+    assert.equal(await f.locator(more).evaluate(b => document.activeElement === b), true, 'focus stays on More');
+    await heldPress(dismiss, (i % 6) * 30, 'light');
+    await f.waitForFunction(() => document.querySelector('.chip')?.textContent === 'Not needed');
+  }
+  assert.equal(race.seen.calls.filter(c => c.name === 'dismiss_todo').length, 25);
+  assert.equal(race.seen.calls.filter(c => c.name === 'undo_change').length, 24);
+  assert.deepEqual([race.seen.blocked, race.seen.csp], [[], []]);
+  await race.close();
+
+  // More than five urgent items still show inline; only the remaining ordinary ones are behind All.
+  const urgentList = structuredClone(F.list);
+  urgentList.structuredContent.todos = [...urgentList.structuredContent.todos.map(x => ({...x, urgent: true})),
+    {...urgentList.structuredContent.todos[5], id: 'ordinary', title: 'Order envelopes'}];
+  urgentList.structuredContent.total = 7;
+  const urgent = await openApp(browser, page, {width: 390, result: urgentList, answer});
+  await urgent.frame.waitForSelector('.row');
+  assert.equal(await urgent.frame.locator('.row').count(), 6);
+  assert.equal(await urgent.frame.locator('.row[data-row="ordinary"]').count(), 0);
+  assert.deepEqual(await texts(urgent.frame, '[data-act="all"]'), ['All 7']);
+  await urgent.close();
 
   // 5. ChatGPT's window.openai, when ui/initialize gets no answer
   const gptList = structuredClone(F.list);  // on ChatGPT a ready draft carries its Send token (ai_apps.SEND_HOSTS)
@@ -178,6 +242,95 @@ try {
   assert.deepEqual(gpt.seen.calls.at(-1), {name: 'undo_change', arguments: {id: 'a3', press: 'p-a3'}});
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);
   await gpt.close();
+  // A draft that changes while Send is held: the press is for the draft on screen, never the new one; then the new one shows
+  const stale = {isError: true, content: [{type: 'text', text: 'This draft changed or is no longer ready. Look at it again, then press Send.'}], structuredContent: {}, _meta: {}};
+  const held = await openApp(browser, page, {result: F.sendable('a3'), answer: (n, x) => n === 'send_draft' ? stale : answer(n, x)});
+  await held.frame.waitForSelector('.one [data-act="send"]');
+  const before = await held.frame.$eval('.one .draft', x => x.textContent);
+  const box = await held.frame.locator('.one [data-act="send"]').boundingBox();
+  await held.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await held.page.mouse.down();
+  const newer = structuredClone(F.sendable('a3'));
+  newer.structuredContent.draft.text = 'Another text altogether.';
+  newer._meta['the-machine/app'].todos.a3.send = {revision: 'r3', label: 'Send reply', token: 's-new'};
+  await held.send(newer);
+  await held.frame.waitForFunction(() => S.todos.a3.send.revision === 'r3');  // the card has the new one
+  assert.equal(await held.frame.$eval('.one .draft', x => x.textContent), before, 'the draft stays while Send is held');
+  await held.page.mouse.up();
+  await until(held.page, () => held.seen.calls.length);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r2', press: 's-a3'}, 'what was on screen');
+  await held.frame.waitForFunction(() => document.querySelector('.one .draft')?.textContent.includes('Another text altogether.'));
+  await held.frame.waitForSelector('.one .line');
+  await tap(held.frame, '.one [data-act="send"]');
+  await until(held.page, () => held.seen.calls.length > 1);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r3', press: 's-new'}, 'a fresh press sends the new one');
+  await held.close();
+  if (process.env.AI_APPS_SHOTS) {
+    const folder = process.env.AI_APPS_SHOTS;
+    await mkdir(folder, {recursive: true});
+    const baseline = process.env.AI_APPS_BASE_PAGE ? await readFile(process.env.AI_APPS_BASE_PAGE, 'utf8') : null;
+    const proof = async (markup, options) => {
+      const shot = await openApp(browser, markup, options);
+      await shot.page.addStyleTag({content: `body {background: ${options.theme === 'dark' ? '#202020' : '#fff'}}`});
+      return shot;
+    };
+    if (process.env.AI_APPS_PROXY_FIXTURE) {
+      const {page: resource, listed, detail} = JSON.parse(await readFile(process.env.AI_APPS_PROXY_FIXTURE, 'utf8'));
+      for (const theme of ['light', 'dark']) {
+        const shot = await proof(resource, {result: listed, width: 390, height: 844, theme});
+        await shot.frame.waitForSelector('.row');
+        await shot.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 100);
+        await shot.page.screenshot({path: join(folder, 'proxy-' + theme + '-390-inline.png')});
+        await shot.send(detail);
+        await shot.frame.waitForSelector('.text strong');
+        await shot.page.screenshot({path: join(folder, 'proxy-' + theme + '-390-detail.png')});
+        await shot.close();
+      }
+    }
+    const demo = structuredClone(F.one('a3'));
+    Object.assign(demo.structuredContent, {title: 'Return the signed agreement', text: 'The **signed copy** is ready to return.',
+      draft: {...demo.structuredContent.draft, to: ['pilot@example.test'], subject: 'Pilot agreement',
+        text: 'Here is the signed agreement. Looking forward to starting the pilot.'}});
+    for (const [width, height] of [[390, 844], [1440, 900], [1440, 700]]) {
+      for (const theme of ['light', 'dark']) {
+        const result = structuredClone(F.list);
+        const rows = result.structuredContent.todos;
+        Object.assign(rows[0], {title: 'Reply about the renewal', project: 'Renewal'});
+        rows[2].title = demo.structuredContent.title;
+        Object.assign(rows[5], {title: 'Confirm the evacuation route', urgent: true, due: null});
+        const oldResult = structuredClone(result);
+        rows.unshift(rows.pop());
+        const shot = await proof(page, {result, answer, width, height, theme, scale: width === 390 ? 3 : 1});
+        await shot.frame.waitForSelector('.row');
+        await shot.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 300);
+        await shot.page.screenshot({scale: 'css', path: join(folder, `${theme}-${width}x${height}-inline.png`)});
+        if (width === 390) {
+          const shown = await shot.frame.locator('.row').all();
+          for (const [i, row] of shown.entries()) await row.screenshot({path: join(folder, `${theme}-row-${i + 1}-3x.png`)});
+          await shot.send(demo);
+          await shot.frame.waitForSelector('.text strong');
+          await shot.page.screenshot({scale: 'css', path: join(folder, theme + '-390-detail.png')});
+          await tap(shot.frame, more);
+          await tap(shot.frame, dismiss);
+          await shot.frame.waitForSelector(undo);
+          await shot.page.screenshot({scale: 'css', path: join(folder, theme + '-390-undo.png')});
+        }
+        await shot.close();
+        if (baseline) {
+          const before = await proof(baseline, {result: oldResult, answer, width, height, theme});
+          await before.frame.waitForSelector('.row');
+          await before.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 300);
+          await before.page.screenshot({path: join(folder, 'before-' + theme + '-' + width + 'x' + height + '-inline.png')});
+          if (width === 390) {
+            await before.send(demo);
+            await before.frame.waitForSelector('.text');
+            await before.page.screenshot({path: join(folder, 'before-' + theme + '-390-detail.png')});
+          }
+          await before.close();
+        }
+      }
+    }
+  }
 } finally {
   await browser.close();
 }
