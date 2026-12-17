@@ -88,7 +88,7 @@ DERIVED = {'ai_asks': ('asked_for',),  # what a connected AI asked its owner for
            'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
                            'source_line'),  # the line may name a meeting (machine/store/cards.py)
            'feedback_prompts': ('title',),
-           'email_bounce_backfill': ('state',),  # a mailbox cursor and the sender filters it is repairing
+           'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
            'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
