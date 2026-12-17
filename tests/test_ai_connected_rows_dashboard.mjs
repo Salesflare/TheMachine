@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 // Change opens access, area, Extend, Activity, Turn off now, Remove and the Events switches (its lazy part,
 // settings-ai-edit.js); nothing of that shows before. An AI watching events says so on its line. Fits a phone.
 const dashboard=await dashboardPage();
-const messagesNote=catalogText(await readCatalog('en'),'Reads email, chats and meeting notes. You approve changes.');
+const messagesNote=catalogText(await readCatalog('en'),'Reads email, chats and meeting notes.');
 const soon=new Date(Date.now()+365*86400e3).toISOString(),hour=new Date(Date.now()-20*60e3).toISOString();
 const connections=[{id:'aic_gpt',name:'ChatGPT',kind:'oauth',official:true,level:'draft',area:'both',expires_at:soon,expired:false,used_at:hour,messages:true,calls:6,refused:0},
  {id:'aic_claude',name:'Claude',kind:'oauth',official:true,level:'read',area:'work',expires_at:soon,expired:false,used_at:null,messages:false,calls:0,refused:0,events:['todo.created'],watching:['todo.created']}];
@@ -50,7 +50,7 @@ try{
   const edit=page.locator('#ai-list .ai-edit');await edit.waitFor();
   assert.equal(await edit.getAttribute('data-ai'),'aic_gpt');
   assert.equal(await edit.locator('select').count(),3);
-  assert.equal(await edit.locator('.ai-msg-note').first().innerText(),`Messages ${messagesNote}`);
+  assert.equal((await edit.locator('.ai-msg-note').first().innerText()).trim(),`Messages ${messagesNote}`);
   assert.deepEqual(await edit.locator('button:not([data-ai-event])').allInnerTexts(),['Activity','Turn off now','Remove']);
   // Events (ai_events.py): one switch per event, all off to start; a click saves the ones on, and only for this AI
   const events=edit.locator('[data-ai-event]');

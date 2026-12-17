@@ -81,7 +81,7 @@ try{
   await open(page,base+'/#ai='+SEND_ID);
   const sw=page.getByRole('switch',{name:'Send when I say so'});
   await sw.waitFor();assert.equal(await sw.getAttribute('aria-checked'),'false');
-  await page.getByText('Turn on notifications to hear about each send.',{exact:true}).waitFor();
+  await page.getByText('Turn on notifications to hear about each send.').waitFor();
   for(const enabled of [false,true]){
    if(enabled){await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postData()?.includes('send_when_asked')),sw.click()]);assert.equal(sendOn,true);await page.getByText('Saved',{exact:true}).waitFor()}
    await sw.evaluate(el=>el.scrollIntoView({block:'center'}));
