@@ -16,7 +16,10 @@ const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === '
   : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
   : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : name === 'ask_for_changes' ? F.rewritten(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
-const tap = async (frame, sel) => { await frame.click(sel); };
+// The host gives the card its height a moment after it's drawn. A press in that moment is lost: the button moves away
+// between down and up. So a press waits until the frame is as tall as the card (a frame with a height of its own: 1 s).
+const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 1000}).catch(() => {});
+const tap = async (frame, sel) => { await frame.waitForSelector(sel); await sized(frame); await frame.click(sel); };
 const browser = await launch();
 try {
   // 1. MCP Apps' bridge: the list
@@ -78,6 +81,7 @@ try {
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
   await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'fullscreen');
   const openThird = app.frame.locator('.row[data-row="a3"] .title');
+  await sized(app.frame);
   await openThird.hover();
   await app.page.mouse.down();
   await app.context({displayMode: 'inline'});
@@ -175,6 +179,7 @@ try {
   const heldPress = async (selector, delay, theme) => {
     const target = f.locator(selector);
     const before = await target.elementHandle();
+    await sized(f);
     await target.hover();
     await race.page.mouse.down();
     await race.page.evaluate(({delay, theme}) => {
@@ -218,6 +223,7 @@ try {
   assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 6', 'Waiting on others 18']);
   assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5']);
   assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  await sized(mixed.frame);
   const beforeFold = await mixed.frame.locator('[data-row="a3"] .acts').boundingBox();
   await fold.press('Enter');
   assert.equal(await fold.getAttribute('aria-expanded'), 'true');
@@ -309,6 +315,7 @@ try {
   const held = await openApp(browser, page, {result: F.sendable('a3'), answer: (n, x) => n === 'send_draft' ? stale : answer(n, x)});
   await held.frame.waitForSelector('.one [data-act="send"]');
   const before = await held.frame.$eval('.one .draft', x => x.textContent);
+  await sized(held.frame);
   const box = await held.frame.locator('.one [data-act="send"]').boundingBox();
   await held.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await held.page.mouse.down();
