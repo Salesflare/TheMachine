@@ -213,14 +213,11 @@ SENDS_AHEAD = ('A to-do prepared ahead never sends anything: the owner has not a
                'next_actions (email, LinkedIn, Slack, X, WhatsApp, Telegram) so they read it and tap Send.')
 
 
-# What work asked for in Slack may call (docs/slack-bot.md): The Machine's named reads, saving its draft or question,
-# and other tools' reads (the plugin's read_only and routineRead). Nothing that tells someone or changes something.
-SLACK_ACTIONS = ('status', 'events', 'preparation_history', 'read_around', 'filter_messages', 'related', 'graph', 'slack_read',
-                 'mail_attachment', 'correction_sources', 'shop_search', 'prepare', 'preparation_blocked')
-
-
 def slack_step(args):
+    """What work asked for in Slack may call (docs/slack-bot.md): other tools' reads (the plugin's read_only and
+    routineRead), and of The Machine's own tool only SLACK_ACTIONS."""
     if args.get('tool') == 'assistant_signals':
+        from machine.actions import SLACK_ACTIONS  # noqa: PLC0415 - it imports much of the app
         return args.get('tool_action') in SLACK_ACTIONS
     return bool(args.get('read_only') or args.get('reads'))
 

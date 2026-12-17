@@ -648,7 +648,9 @@ class SlackHistory(Base):
         client.last_limited = app_history.time.monotonic() - 500
         with mock.patch.object(client, 'slot_wait', return_value=0):
             self.assertEqual(client.limited_wait(), 0)
-        self.assertTrue(client.limited_lock.acquire(blocking=False)); client.limited_lock.release()
+        client.take_turn(False)  # one limited read at a time on the client: free now, taken until given back
+        self.assertTrue(client.busy); client.give_turn()
+        self.assertFalse(client.busy)
 
 
 class TeamsHistory(Base):

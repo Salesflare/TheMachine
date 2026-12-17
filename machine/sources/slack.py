@@ -99,7 +99,7 @@ class Slack:
         self.limited_reads = {'conversations.history', 'conversations.replies'}
         # The collector, the history backfill (machine/app/history.py history_slack) and the bot's checks (first) share
         # this client: one limited read at a time (busy), never two in Slack's minute, a waiting check next in line.
-        self.turn, self.busy, self.firsts = threading.Condition(), False, 0
+        self.turn, self.busy, self.firsts, self.checked = threading.Condition(), False, 0, 0
         self.read_seconds = max(limits['floor'], int(config.get('slack_read_seconds', limits['read_seconds'])))
         self.last_limited = time.monotonic()
         # Machines on one workspace (a team's hosted servers, an own install) share that one read a minute. Each reads
@@ -219,6 +219,7 @@ class Slack:
             stamp = time.monotonic()
             self.nap(max(0, 2 - (stamp - self.last_call), self.FIRST_GAP - (stamp - self.last_limited)))
             self.last_call = self.last_limited = time.monotonic()
+            self.checked += 1
             return self.read(method, params, paced=False)
         finally:
             self.give_turn()
@@ -244,14 +245,13 @@ class Slack:
     def own_read(self, method, params):
         """A history or replies read of the collector's: its turn of the round, again after a check that went meanwhile."""
         while True:
-            before = self.last_limited
-            self.nap(self.limited_wait())
+            before = self.checked
+            self.pace(method)
             self.take_turn(False)
-            if self.last_limited == before:
+            if self.checked == before:
                 break
             self.give_turn()
         try:
-            self.last_call = self.last_limited = time.monotonic()
             return self.read(method, params)
         finally:
             self.give_turn()
