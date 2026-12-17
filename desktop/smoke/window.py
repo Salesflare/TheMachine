@@ -3,6 +3,7 @@ same throwaway computers only. What differs is in on_mac.py, on_windows.py and o
 import contextlib
 import importlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -805,10 +806,11 @@ def _():
     if not (root / 'sandbox' / 'run.py').exists():
         return 'NOT TESTED: no sandbox here'
     with log.open('w') as told_to:
-        runs = subprocess.Popen([sys.executable, str(root / 'sandbox/run.py'), '--state', 'busy', '--port', '8970', '--dir', str(out.parent / 'sandbox-dir')], stdout=told_to, stderr=told_to)
+        runs = subprocess.Popen([sys.executable, str(root / 'sandbox/run.py'), '--state', 'busy', '--port', '8970', '--dir', str(out.parent / 'sandbox-dir')],
+                                stdout=told_to, stderr=told_to, env={**os.environ, 'PYTHONUTF8': '1'})  # Windows would read the pages as cp1252
     try:
-        if not until(lambda: 'sandbox (' in log.read_text() or runs.poll() is not None, 60) or runs.poll() is not None:
-            return 'NOT TESTED: ' + log.read_text()[-300:]
+        if not until(lambda: 'sandbox (' in log.read_text('utf-8', 'replace') or runs.poll() is not None, 60) or runs.poll() is not None:
+            return 'NOT TESTED: ' + log.read_text('utf-8', 'replace')[-300:]
         stop()
         fresh()
         start(account=elsewhere.at)
