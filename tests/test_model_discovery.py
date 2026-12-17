@@ -95,7 +95,10 @@ class Discovery(unittest.TestCase):
                 if old.startswith('google/gemini-4-'):
                     self.add(*(f'google/gemini-99-{tier}' for tier in ('carbon', 'neon', 'argon', 'hydrogen', 'pro', 'flash')
                                if not old.endswith('-' + tier)))
-                self.assertTrue(discovery.step({**self.config, **config}, self.folder, self.run_cli, 100000 + index))
+                # A folder each: two writes within one clock tick leave the same file time, which reads as already checked.
+                folder = self.folder / f'case-{index}'
+                folder.mkdir()
+                self.assertTrue(discovery.step({**self.config, **config}, folder, self.run_cli, 100000 + index))
                 self.assertEqual(self.defaults(), {**before, 'models': {**before['models'], new: entry}})
 
     def test_astra_only_on_chatgpt_and_a_key_adds_sol_on_first_check_and_preserves_removal(self):
