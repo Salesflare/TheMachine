@@ -51,7 +51,7 @@ class FirstReview(unittest.TestCase):
                                         {'id': 'cal', 'service': 'outlook_calendar', 'transport': 'broker'}],
                            'review_worker': {'enabled': True, 'min_signals': 40, 'max_wait_minutes': 15, 'gap_seconds': 600},
                            'delivery_enabled': False}
-        for name, value in (('Gmail', Mailbox), ('message_event', lambda account, raw, config: signal(raw['id'], account['id']))):
+        for name, value in (('Gmail', Mailbox), ('message_event', lambda account, raw, config, **_: signal(raw['id'], account['id']))):
             patcher = patch_everywhere(a, name, value); patcher.start(); self.addCleanup(patcher.stop)
 
     def later(self, minutes):
