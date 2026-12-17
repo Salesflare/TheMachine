@@ -64,7 +64,8 @@ try{
     assert.equal(await lane.locator('.lane-more').textContent(),width===390?'Show 236 more':'Show 234 more');
     const measured=await page.locator('.lane').evaluateAll(lanes=>lanes.filter(l=>l.offsetWidth).map(l=>{
      const r=l.getBoundingClientRect();
-     return {name:l.dataset.lane,lane:r.width,over:Math.max(0,...[...l.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().right-r.right))};
+     return {name:l.dataset.lane,lane:r.width,over:Math.max(0,...[...l.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().right-r.right)),
+      inside:Math.max(-1,...[...l.querySelectorAll('.tile')].flatMap(t=>{const g=document.createRange();return [...t.querySelectorAll('.chip,.tile-fu,[data-same]')].map(c=>{g.selectNodeContents(c);return g.getBoundingClientRect().right-t.getBoundingClientRect().right})}))};
     }));
     console.log(theme,width,measured.map(m=>[m.name,+m.lane.toFixed(2),+m.over.toFixed(2)]));
     if(shotDir){
@@ -72,7 +73,7 @@ try{
      assert.deepEqual(await page.locator('img:visible').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src)),[]);
      await page.screenshot({path:shotDir+'/'+theme+'-'+width+(height===700?'-700':'')+(baseline?'-before':'')+'.png'});
     }
-    if(!baseline)assert.ok(measured.every(m=>m.over<1),JSON.stringify(measured));
+    if(!baseline)assert.ok(measured.every(m=>m.over<1&&m.inside<0),JSON.stringify(measured));
     if(!baseline&&width===1440&&height===900&&theme==='light'){
      const pair=lane.locator('.tile-fu:has([data-same])');
      await pair.getByRole('button',{name:'Merge',exact:true}).click();
