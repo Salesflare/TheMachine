@@ -1060,6 +1060,7 @@ def load_boards(db, fixture, ids, base):
     """Graph > Projects > Board: each project labeled with its messages and moved through its stages by them, as a review
     would (graph.set_stage), one dragged by hand; their organizations' names as an enrichment service would give them."""
     import graph
+    booked = False
     for board in fixture.get('boards') or ():
         if board.get('suggestion'):  # projects on no board yet, and a review's suggestion of a board for them
             sug = board['suggestion']
@@ -1084,6 +1085,15 @@ def load_boards(db, fixture, ids, base):
                     project_success.record_proof(db, pid, ids[p['success']['event']], p['success']['url'], base.isoformat())
             db.execute("INSERT OR IGNORE INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,'found',?,?)",
                        (p['org'], json.dumps({'name': p['org_name'], 'industry': 'Software'}), base.isoformat()))
+            if not booked and p['next'] and p['org']:
+                booked = True
+                event = {'key': 'board-booked-call', 'kind': 'calendar.event', 'account_id': 'work-calendar',
+                         'title': 'Project call', 'body': '', 'minutes_ago': 0, 'metadata': {
+                             'start_minutes_ago': -2880, 'duration_minutes': 30, 'status': 'confirmed',
+                             'created': base.isoformat(), 'organizer': 'alex@lumenlabs.example',
+                             'attendees': ['alex@lumenlabs.example', 'contact@' + p['org']]}}
+                call = insert_events(db, [event], base)
+                graph.label(db, call.values(), p['name'], 'review', base.isoformat())
     # Follow-ups on for the partner board (follow_ups.py), asking first: the header and the cards show the next one
     import follow_ups
     follow_ups.ensure(db)

@@ -33,7 +33,7 @@
     ["email:elif@brightpathlogistics.example", 352, "2026-03-12T11:30:00+00:00", 0, 1],
     ["email:eliot@nimbusandnook.example", 388, "2026-03-08T07:53:00+00:00", 0, 1],
     ["email:esme@quillfeather.example", 359, "2026-03-07T07:53:00+00:00", 0, 1],
-    ["email:events@devsummit.example", 427, "2026-03-01T09:30:00+00:00", 0, 1],
+    ["email:events@devsummit.example", 428, "2026-03-01T09:30:00+00:00", 0, 1],
     ["email:felix@hazelbrook.example", 368, "2026-03-01T08:00:00+00:00", 0, 1],
     ["email:felix@hazelbrook.example", 369, "2026-03-09T07:53:00+00:00", 0, 1],
     ["email:femi@kestrelenergy.example", 412, "2026-03-10T08:51:00+00:00", 0, 1],
@@ -121,8 +121,8 @@
     ["email:noor@brightpathlogistics.example", 314, "2026-03-10T04:36:00+00:00", 0, 1],
     ["email:noor@brightpathlogistics.example", 35, "2026-03-06T08:44:00+00:00", 0, 1],
     ["email:noor@brightpathlogistics.example", 76, "2026-03-07T14:21:00+00:00", 0, 1],
-    ["email:orders@tickets.example", 425, "2026-03-05T09:30:00+00:00", 0, 1],
-    ["email:orders@tickets.example", 426, "2026-03-08T09:30:00+00:00", 0, 1],
+    ["email:orders@tickets.example", 426, "2026-03-05T09:30:00+00:00", 0, 1],
+    ["email:orders@tickets.example", 427, "2026-03-08T09:30:00+00:00", 0, 1],
     ["email:oskar@ironbarkoutdoor.example", 134, "2026-03-08T14:40:00+00:00", 0, 1],
     ["email:oskar@ironbarkoutdoor.example", 22, "2026-03-05T22:07:00+00:00", 0, 1],
     ["email:oskar@ironbarkoutdoor.example", 229, "2026-03-09T16:01:00+00:00", 0, 1],
@@ -141,7 +141,7 @@
     ["email:rafe@cobaltandfinch.example", 282, "2026-03-10T00:20:00+00:00", 0, 1],
     ["email:ravi@gullwingclinics.example", 392, "2026-03-01T08:00:00+00:00", 0, 1],
     ["email:ravi@gullwingclinics.example", 393, "2026-03-08T07:53:00+00:00", 0, 1],
-    ["email:rides@cabs.example", 423, "2026-03-09T13:30:00+00:00", 0, 1],
+    ["email:rides@cabs.example", 424, "2026-03-09T13:30:00+00:00", 0, 1],
     ["email:robin.morgan@harborlinehealth.example", 154, "2026-03-08T20:50:00+00:00", 0, 1],
     ["email:robin.morgan@harborlinehealth.example", 160, "2026-03-08T22:30:00+00:00", 0, 1],
     ["email:robin.morgan@harborlinehealth.example", 205, "2026-03-09T10:10:00+00:00", 0, 1],
@@ -151,7 +151,7 @@
     ["email:saskia@driftwooddocs.example", 371, "2026-03-06T07:53:00+00:00", 0, 1],
     ["email:signe@kittiwake.example", 398, "2026-03-08T08:00:00+00:00", 0, 1],
     ["email:signe@mossgate.example", 405, "2026-03-07T08:30:00+00:00", 0, 1],
-    ["email:stay@alfama-garden.example", 421, "2026-03-09T03:30:00+00:00", 0, 1],
+    ["email:stay@alfama-garden.example", 422, "2026-03-09T03:30:00+00:00", 0, 1],
     ["email:sunniva@quarrylanestudios.example", 182, "2026-03-09T05:10:00+00:00", 0, 1],
     ["email:teo@copperleafapps.example", 364, "2026-03-04T08:00:00+00:00", 0, 1],
     ["email:teodor@glasswingapps.example", 235, "2026-03-09T16:38:00+00:00", 0, 0],
@@ -177,9 +177,9 @@
     ["email:thibault@meridianrobotics.example", 304, "2026-03-10T03:26:00+00:00", 0, 1],
     ["email:thibault@meridianrobotics.example", 32, "2026-03-06T07:52:00+00:00", 0, 1],
     ["email:thibault@meridianrobotics.example", 79, "2026-03-07T15:33:00+00:00", 0, 1],
-    ["email:tickets@fado.example", 424, "2026-03-09T15:30:00+00:00", 0, 1],
+    ["email:tickets@fado.example", 425, "2026-03-09T15:30:00+00:00", 0, 1],
     ["email:tickets@harborrail.example", 410, "2026-03-10T08:55:00+00:00", 0, 1],
-    ["email:tickets@rail.example", 422, "2026-03-09T07:30:00+00:00", 0, 1],
+    ["email:tickets@rail.example", 423, "2026-03-09T07:30:00+00:00", 0, 1],
     ["email:tobiah@gullwing.example", 403, "2026-03-01T08:30:00+00:00", 0, 1],
     ["email:tobiah@gullwing.example", 404, "2026-03-08T08:21:00+00:00", 0, 1],
     ["email:wren@harborlinehealth.example", 190, "2026-03-09T06:50:00+00:00", 0, 1],
@@ -244,6 +244,7 @@
     ["project:4", 190, "2026-03-09T06:50:00+00:00", 0, 0],
     ["project:4", 212, "2026-03-09T11:50:00+00:00", 0, 0],
     ["project:8", 354, "2026-03-09T08:00:00+00:00", 0, 0],
+    ["project:8", 420, "2026-03-12T08:00:00+00:00", 0, 0],
     ["project:9", 359, "2026-03-07T07:53:00+00:00", 0, 0],
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", 317, "2026-03-10T05:10:00+00:00", 0, 1],
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", 318, "2026-03-10T05:12:00+00:00", 0, 1],
@@ -468,7 +469,7 @@
     ["email:yara@saltmarshmedia.example", "org:saltmarshmedia.example", "member", 1.1407, null],
     ["email:yara@saltmarshmedia.example", "project:3", "project", 0.5479, "2026-03-04"]
   ]},
-  "graph_merges": {"columns": ["a", "b", "same", "created_at", "source"], "rows": [
+  "graph_merges": {"columns": ["a", "b", "same", "created_at", "source", "project_why", "project_undo"], "rows": [
 
   ]},
   "graph_names": {"columns": ["node_id", "name", "created_at"], "rows": [
@@ -637,7 +638,7 @@
     ["project:33", "project", "Hire: product designer", 0.1818, "2026-03-07", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": null, \"stage\": null, \"next_meeting\": null}"],
     ["project:4", "project", "Harborline pilot", 0.3883, "2026-03-09", 2, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-02-08T09:30:00+00:00\", \"probable\": 0, \"board_id\": null, \"stage\": null, \"next_meeting\": null}"],
     ["project:7", "project", "Bramblebox", 0.0, null, 0, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T04:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": null}"],
-    ["project:8", "project", "Paperkite", 0.1942, "2026-03-09", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": null}"],
+    ["project:8", "project", "Paperkite", 0.1942, "2026-03-09", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": \"2026-03-12T08:00:00+00:00\"}"],
     ["project:9", "project", "Quillfeather", 0.1818, "2026-03-07", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": null}"],
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", "person", "Dana Kerrigan", 0.6, "2026-03-10", 2, null, 0, null, "{\"ids\": [\"sig:5a5d1e00-0000-4000-8000-00000000da0a\"], \"org\": null, \"org_by\": null, \"has_headline\": false, \"wrote\": 0, \"heard\": 1, \"met\": 0, \"engaged\": false, \"accounts\": [\"home-signal\"], \"next_meeting\": null, \"colleague\": false, \"role\": null, \"role_by\": null, \"role_id\": null, \"identifiers\": [\"sig:5a5d1e00-0000-4000-8000-00000000da0a\"], \"hints\": [], \"seen_only\": false, \"profile\": null, \"edited\": [], \"side\": \"personal\", \"side_by\": null, \"side_why\": \"account\", \"manual\": false, \"notes\": null, \"phones\": [], \"emails\": []}"],
     ["tg:7001", "person", "Sam Whitlock", 0.8645, "2026-03-09", 3, null, 0, null, "{\"ids\": [\"Telegram\"], \"org\": null, \"org_by\": null, \"has_headline\": false, \"wrote\": 0, \"heard\": 2, \"met\": 0, \"engaged\": false, \"accounts\": [\"home-telegram\"], \"next_meeting\": null, \"colleague\": false, \"role\": null, \"role_by\": null, \"role_id\": null, \"identifiers\": [\"tg:7001\"], \"hints\": [], \"seen_only\": false, \"profile\": null, \"edited\": [], \"side\": \"personal\", \"side_by\": null, \"side_why\": \"account\", \"manual\": false, \"notes\": null, \"phones\": [], \"emails\": []}"]
@@ -664,7 +665,7 @@
     ["email:nina.k@saltmarshmedia.example", "email:nina@saltmarshmedia.example", "Similar name, both at saltmarshmedia.example", 1.1468]
   ]},
   "graph_state": {"columns": ["id", "built_at", "signals"], "rows": [
-    [1, "2026-03-10T09:30:00+00:00", 424]
+    [1, "2026-03-10T09:30:00+00:00", 425]
   ]},
   "graph_unnamed": {"columns": ["key", "event_ids", "people", "titles", "size", "last_at"], "rows": [
 
