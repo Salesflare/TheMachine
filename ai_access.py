@@ -1844,11 +1844,16 @@ def tool_error(ident, message):
 
 
 def flags_on(config):
-    """The FLAGGED tools enabled by config and defaults, or by a connected account for a 'service:' flag."""
+    """The FLAGGED tools enabled by config and defaults, or by a connected account for a 'service:' flag.
+    LinkedIn outreach tools also need a LinkedIn account of the owner's."""
     config = config or {}
-    services = {a.get('service') for a in config.get('accounts') or () if isinstance(a, dict)}
+    accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
+    services = {a.get('service') for a in accounts}
+    linkedin = any(a.get('service') == 'linkedin' and not a.get('shared') for a in accounts)
     return frozenset(name for name, flag in FLAGGED.items() if name in TOOLS and (
-        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else feature_flags.on(config, flag)))
+        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else
+        feature_flags.on(config, flag) and (linkedin or flag not in ('linkedin_welcome', 'linkedin_sequences'))
+        and (flag != 'linkedin_welcome' or feature_flags.linkedin_welcome_on(config))))
 
 
 def setup_extra(config, read, *args, **kwargs):

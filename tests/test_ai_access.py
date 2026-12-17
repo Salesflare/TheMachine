@@ -2430,6 +2430,24 @@ class Eras(Base):
         names = [t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']]
         self.assertEqual(names, LISTED)
 
+    def test_linkedin_tools_are_on_for_connected_linkedin_and_respect_each_override(self):
+        bearer = self.signed_in('draft')[1]['access_token']
+        welcome = {'start_linkedin_welcome'}
+        sequences = {'list_linkedin_sequences', 'add_to_linkedin_sequence'}
+
+        def listed():
+            return {t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']} & (welcome | sequences)
+
+        self.assertEqual(listed(), set())
+        self.app.config['accounts'].append({'id': 'li', 'service': 'linkedin'})
+        self.assertEqual(listed(), welcome | sequences)
+        self.app.config['linkedin_welcome'] = False
+        self.assertEqual(listed(), sequences)
+        self.app.config.update(linkedin_welcome=True, linkedin_sequences=False)
+        self.assertEqual(listed(), welcome)
+        del self.app.config['linkedin_welcome']
+        self.assertEqual(listed(), set())
+
     def test_a_discover_probe_without_a_version_still_answers(self):
         _, tokens = self.signed_in()
         for params in ({}, {'_meta': {'io.modelcontextprotocol/clientCapabilities': {}}}):

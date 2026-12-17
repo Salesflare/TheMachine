@@ -37,6 +37,10 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
+     'title': 'Set up LinkedIn follow-ups',
+     'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'liseq'},
     {'id': 'goals', 'date': '2026-12-16', 'weight': 3, 'flag': 'goals', 'title': 'Goals in What I’ve learned',
      'text': 'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.',
      'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'goals'},
@@ -78,7 +82,8 @@ ENTRIES = [
     {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
      'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
      'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},
-    {'id': 'linkedin-personal-line', 'date': '2026-12-15', 'weight': 1, 'flag': 'linkedin_sequences', 'title': 'A personal line in LinkedIn sequences',
+    {'id': 'linkedin-personal-line', 'date': '2026-12-15', 'weight': 1, 'flag': 'linkedin_sequences', 'service': 'linkedin',
+     'title': 'A personal line in LinkedIn sequences',
      'text': 'Give each person a line of their own in the invite note or a message. People shows each message as it will go out.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'chats'},
     {'id': 'intercom-reply-files', 'date': '2026-12-15', 'weight': 2, 'title': 'Files on Intercom replies',

@@ -37,7 +37,9 @@ As reações aparecem na mensagem correspondente. Passe o cursor sobre uma mensa
 
 ## Boas-vindas do LinkedIn
 
-Ainda não está disponível em todas as Machines. Ela dá as boas-vindas às pessoas adicionadas por uma das suas conexões, como uma etapa de cadastro no Zapier: envia uma solicitação de conexão com uma nota, depois uma mensagem duas horas após a pessoa aceitar e outra três dias depois.
+A função dá as boas-vindas às pessoas adicionadas por uma das suas conexões, como uma etapa de cadastro no Zapier: envia uma solicitação de conexão com uma nota, depois uma mensagem duas horas após a pessoa aceitar e outra três dias depois.
+
+O modelo de boas-vindas a novos cadastros fica em **Sequências do LinkedIn**. Se as sequências estiverem desativadas, use a opção de boas-vindas separada:
 
 1. No cartão do LinkedIn em **Conexões**, abra **Boas-vindas do LinkedIn** e pressione **Configurar**.
 2. Escreva a nota e as duas mensagens. Coloque `first_name` entre chaves em qualquer um dos três campos para inserir o primeiro nome da pessoa. O contador da nota estima o tamanho usando um primeiro nome longo.
@@ -52,7 +54,7 @@ A chave inicia a sequência para alguém com a ferramenta `start_linkedin_welcom
 
 ## Sequências do LinkedIn
 
-Ainda não está disponível em todas as Machines. Onde estiver disponível, a experiência de boas-vindas do LinkedIn acima se torna uma das suas sequências, com as mensagens, as pessoas e a aprovação que já estavam configuradas. Uma sequência envia automaticamente para cada pessoa adicionada as etapas aprovadas, dentro dos limites definidos.
+As sequências ficam disponíveis ao conectar o LinkedIn. Cada nova sequência fica desativada até você aprová-la. Se você já configurou as boas-vindas, as mensagens, as pessoas e a aprovação são mantidas.
 
 No cartão do LinkedIn em **Conexões**, abra **Sequências do LinkedIn**. Quando fechada, ela mostra quantas sequências estão ativas ou pausadas e quando será o próximo envio. Ela abre automaticamente quando precisa da sua atenção. Caso contrário, permanece como você a deixou.
 

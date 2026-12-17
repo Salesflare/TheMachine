@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
@@ -12,6 +14,9 @@ const {chromium}=await import('./browser.mjs');
 // it seen on the Machine (whats_new_seen). Never over another dialog, an open to-do or the hello, and at most once per
 // opening.
 const dashboard=await dashboardPage();
+const assets=JSON.parse(execFileSync('python3',['-c',
+ 'import json; from machine.config import BRAND_ASSETS; print(json.dumps({k: str(v) for k, v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
+const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
 const now=new Date().toISOString();
 const ROUTINES={id:'routines',title:'Routines run work for you',text:'Tell The Machine what to do and how often.',action:{label:'Open Routines',run:'go-routines'},art:'later'};
 const SEARCH={id:'ask',title:'Search answers questions',text:'Type a question into Search.',action:{label:'Open Search',run:'search'},art:'mail'};
@@ -28,6 +33,9 @@ const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your conn
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
 const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
  text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};
+const LINKEDIN={id:'linkedin-sequences',title:catalogText(en,'Set up LinkedIn follow-ups'),
+ text:catalogText(en,'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.'),
+ action:{label:catalogText(en,'Open Connections'),run:'go-connections'},art:'liseq'};
 const SECTIONS={id:'connected-ai-todo-sections',title:catalogText(en,'For you comes first in connected AIs'),
  text:catalogText(en,'Ask Claude or ChatGPT for your to-dos. For you comes first, with Waiting on others in its own section.'),art:'todosections'};
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
@@ -43,7 +51,9 @@ const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promis
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ if(Object.hasOwn(assets,url.pathname)){
+  res.setHeader('Content-Type',assetType[url.pathname.split('.').at(-1)]||'image/png');
+  res.end(await readFile(assets[url.pathname]));return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);
   if(b.action==='whats_new_seen'){seen++;news=null;res.end(JSON.stringify({whats_new:null}));return}}
  res.end('{}')});
@@ -68,7 +78,7 @@ const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')]
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
-  news={entries:[GOALS,SETUP,REACT]};const {context,page}=await open(width,'',colorScheme,height);
+  news={entries:[GOALS,SETUP,REACT,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
    assert.equal(await shown(page),entry.title);
@@ -76,7 +86,7 @@ try{
    const box=await dialog(page).boundingBox();
    assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
-   if(entry!==REACT)await page.locator('#whats-new .wn-acts .primary').click();
+   if(entry!==LINKEDIN)await page.locator('#whats-new .wn-acts .primary').click();
   }
   await context.close();
  }

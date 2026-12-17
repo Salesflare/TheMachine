@@ -76,7 +76,7 @@
   {
    "id": "work-linkedin",
    "service": "linkedin",
-   "transport": "browser",
+   "transport": "linkedin-inbox",
    "email": "alex@lumenlabs.example",
    "display_name": "LinkedIn",
    "boundary": "work:Lumen Labs",

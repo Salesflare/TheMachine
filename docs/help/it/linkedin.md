@@ -37,7 +37,9 @@ Le reazioni compaiono sul messaggio a cui si riferiscono. Passa il puntatore su 
 
 ## Benvenuto LinkedIn
 
-Non è ancora disponibile su tutte le Machine. Dà il benvenuto alle persone aggiunte da una tua Connessione, come una procedura di iscrizione in Zapier: prima una richiesta di connessione con una nota, poi un messaggio 2 ore dopo che l’hanno accettata e un altro 3 giorni dopo.
+La funzione dà il benvenuto alle persone aggiunte da una tua Connessione, come una procedura di iscrizione in Zapier: prima una richiesta di connessione con una nota, poi un messaggio 2 ore dopo che l’hanno accettata e un altro 3 giorni dopo.
+
+Trovi il modello di benvenuto per le nuove iscrizioni in **Sequenze LinkedIn**. Se le sequenze sono disattivate, usa la funzione di benvenuto separata:
 
 1. Sulla scheda LinkedIn in **Connessioni**, apri **Benvenuto LinkedIn** e premi **Configura**.
 2. Scrivi la nota e i due messaggi. Inserisci `first_name` tra parentesi graffe in uno dei tre campi per aggiungere il nome della persona. Il contatore della nota ne stima la lunghezza usando un nome lungo.
@@ -52,7 +54,7 @@ La chiave lo avvia per una persona usando lo strumento `start_linkedin_welcome` 
 
 ## Sequenze LinkedIn
 
-Non è ancora disponibile su tutte le Machine. Dove è attiva, la funzione Benvenuto LinkedIn descritta sopra diventa una delle tue sequenze, con i testi, le persone e l’approvazione già impostati. Una sequenza invia automaticamente a ogni persona che aggiungi i passaggi che hai approvato, rispettando i limiti.
+Le sequenze sono disponibili quando colleghi LinkedIn. Ogni nuova sequenza resta disattivata fino alla tua approvazione. Se hai già configurato il benvenuto, conserva testi, persone e approvazione.
 
 Sulla scheda LinkedIn in **Connessioni**, apri **Sequenze LinkedIn**. Quando è chiusa, indica quante sequenze sono attive o in pausa e quando è previsto il prossimo invio. Si apre automaticamente quando serve il tuo intervento; altrimenti resta nello stato in cui l’hai lasciata.
 
