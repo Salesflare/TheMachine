@@ -1,27 +1,21 @@
-// A lazy part (dashboard_parts.LAZY 'lsqpeople'): a LinkedIn sequence's people, in the sequences' dialog
-// (connections-li-seq-form.js): add a pasted list of profile links or a CSV file, and each person's step and
-// state (waiting and for what, sent, accepted, done, stopped and why) with Stop and Remove. Where the texts use
-// {personal_line}, each person's messages as they will be sent, their line marked, and Edit line (the sequence runs on).
-// In the server's order (linkedin_sequences.in_order), in three parts: who needs a line, who goes next (the first
-// LSQ_OPEN with their messages open, the rest behind Show messages) and, folded when long, who is done or stopped.
 const LSQ_OPEN=10;
-let lsqLine=null;  // whose line is being written
-const LSQ_WAIT={hour:'Waits for the hourly limit',day:'Waits for tomorrow’s limit'};
+let lsqLine=null;
 async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{id});lsqLine=null;lsqPeopleDraw()}catch(e){errCaught(e);toast(e.message,true)}}
 const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
+function lsqEstimate(at,now=new Date()){
+ const d=new Date(at),day=localDay(d),tomorrow=new Date(now),rounded=new Date(Math.round(+d/3e5)*3e5);
+ tomorrow.setDate(tomorrow.getDate()+1);
+ const time=localDay(rounded)===day?rounded:new Date(Math.floor(+d/3e5)*3e5);
+ return day===localDay(now)?t('Around {}',fmtHM(time)):day===localDay(tomorrow)?t('Tomorrow, around {}',fmtHM(time)):localeDate(d,DL,{weekday:'long'})}
 function lsqNow(p){
  if(p.needs_line)return t('No personal line: add one to send');
  if(p.state==='done')return t('Done');
  if(p.state!=='waiting')return [t(p.state==='expired'?'Expired':'Stopped'),p.why].filter(Boolean).join(': ');
  if(p.step==='accept')return [p.step_no&&t('Step {}: connection request',p.step_no),t('Invited, waits for an accept')].filter(Boolean).join(' · ');
  const what=t(p.step_type==='invite'?'Step {}: connection request':p.step_type==='either'?'Step {}: message or invite':'Step {}: message',p.step_no);
- if(p.wait==='hours'||p.wait==='pace')return [what,t('Sends at {}',lsqWhen(p.wait_at))].join(' · ');
- if(p.wait)return [what,t(LSQ_WAIT[p.wait]||'Next in line')].join(' · ');
- return [what,new Date(p.due_at)>new Date()?t('Sends at {}',lsqWhen(p.due_at)):t('Next in line')].join(' · ')}
-// The message with their line marked: where it isn't written yet, its placeholder
+ return p.send_at?[what,p.sends_next?t('Sends at {}',lsqWhen(p.send_at)):lsqEstimate(p.send_at)].join(' · '):what}
 function lsqSays(p,m){const line=p.personal_line||'{personal_line}',[a,...rest]=m.text.split(line);
  return html`<p class="lsq-says"><small class="muted">${t(m.type==='invite'?'Connection request':'Message')}${m.when==='always'?'':' · '+t(LSQ_WHEN.find(x=>x[0]===m.when)[1])}</small><span translate="no">${a}${rest.map(x=>html`<mark>${line}</mark>${x}`)}</span></p>`}
-// A line being written and not saved: anything else asks first
 const lsqLineLeft=()=>{const x=$('#lsq-people [name=line]');return !x||x.value===x.defaultValue||confirm(t('Close without saving your changes?'))};
 const lsqWrite=p=>html`<div class="lsq-write"><label class="lsq-field"><span>${t('Personal line')}</span><textarea name="line" rows="2" maxlength="${lsqCur.line_max}">${p.personal_line||''}</textarea></label>
 <div class="sf-actions"><button type="button" class="head-link" data-lsqp="line" data-id="${p.id}">${t('Save')}</button><button type="button" class="head-link" data-lsqp="keep">${t('Cancel')}</button></div></div>`;
