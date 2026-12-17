@@ -1,6 +1,9 @@
-"""The changelog (scripts/changelog.py, docs/changelog.md): what the model reads, what is kept of its answer, the
-file it makes, and that a run asks only for days it doesn't have."""
+"""The changelog: what the model reads, what the generated files publish, and when a run asks for new copy."""
+import contextlib
+import io
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,13 +15,14 @@ import changelog  # noqa: E402
 
 class ChangelogTest(unittest.TestCase):
     def test_the_file_is_the_caches(self):
-        self.assertEqual(changelog.OUT.read_text(encoding='utf-8'), changelog.render(changelog.load()),
-                         'run python3 scripts/changelog.py render')
+        changelog.render(changelog.load(), changelog.load(changelog.WEEK_CACHE), changelog.places(), check=True)
 
     def test_the_file_holds_no_email_or_em_dash(self):
-        text = changelog.OUT.read_text(encoding='utf-8')
-        self.assertIsNone(changelog.EMAIL.search(text))
-        self.assertNotIn('—', text)
+        for path in [changelog.OUT, changelog.FEED, *changelog.ARCHIVE.glob('*.md')]:
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding='utf-8')
+                self.assertIsNone(changelog.EMAIL.search(text))
+                self.assertNotIn('—', text)
 
     def test_author_line(self):
         self.assertEqual(changelog.author_line('Fixes a thing.\n\nChangelog: Fixed: long titles fit on phones\n'),
@@ -52,9 +56,10 @@ class ChangelogTest(unittest.TestCase):
                                 'release': 'release-20261102-1200'},
                  '2026-11-01': {'improved': [{'text': 'C', 'refs': ['ocabcdef1234']}]},
                  '2026-10-31': {'added': [{'text': 'D', 'refs': ['o1']}]}, '2026-10-30': {}}
-        text = changelog.render(cache)
-        self.assertLess(text.index('## November 2026'), text.index('### November 2, 2026'))
-        self.assertLess(text.index('### November 1, 2026'), text.index('## October 2026'))
+        text = changelog.rendered_files(cache, {}, changelog.places())[changelog.OUT]
+        self.assertLess(text.index('## Week of November 2, 2026'), text.index('### November 2, 2026'))
+        self.assertLess(text.index('## Week of October 26, 2026'), text.index('### November 1, 2026'))
+        self.assertLess(text.index('### November 1, 2026'), text.index('### October 31, 2026'))
         self.assertIn('Released in [release-20261102-1200](https://github.com/Salesflare/TheMachine/releases/tag/release-20261102-1200).', text)
         self.assertIn('- A ([#5](https://github.com/Salesflare/TheMachine/pull/5))\n', text)
         self.assertIn('- B\n', text)  # the hosted service's repository is private: no link
@@ -85,6 +90,155 @@ class ChangelogTest(unittest.TestCase):
             changelog.update(cache, until='2026-10-16')
         self.assertEqual(asked, ['2026-10-16'])
         self.assertFalse(cache['2026-10-16']['cloud'])
+
+    def test_explicit_pointers_stay_out_of_the_text_and_unsafe_ones_are_dropped(self):
+        changes = [{'id': 'o1', 'title': 'AI', 'body': 'Changelog: Added: Connect other AIs [app:settings/apps] [help:ai-connections]'},
+                   {'id': 'c2', 'title': 'Calls', 'body': 'Changelog: Improved: Calls sound clearer [app:fake] [help:invented]'}]
+        with mock.patch.object(changelog, 'ask', return_value={'added': [{'text': 'Connect other AIs', 'refs': ['o1']}],
+                                                               'improved': [{'text': 'Calls sound clearer', 'refs': ['c2']}]}) as ask:
+            result = changelog.make_day('2026-12-16', changes)
+        self.assertEqual(json.loads(ask.call_args.args[0])['changes'][0]['author_line'], 'Added: Connect other AIs')
+        self.assertEqual(result['added'], [{'text': 'Connect other AIs', 'refs': ['o1'],
+                                           'app': 'settings/apps', 'help': 'ai-connections'}])
+        self.assertEqual(result['improved'], [{'text': 'Calls sound clearer', 'refs': ['c2']}])
+
+
+class WeeksTest(unittest.TestCase):
+    def setUp(self):
+        self.allowed = changelog.places()
+        self.cache = {
+            '2026-12-10': {'added': [{'text': 'Connect other AIs', 'refs': ['o1'], 'app': 'settings/apps'}],
+                           'fixed': [{'text': 'Rescheduled meetings stay in the calendar', 'refs': ['o2']}],
+                           'release': 'release-20261210-1200'},
+            '2026-12-09': {'improved': [{'text': 'Meeting locations are easier to see', 'refs': ['c2']}],
+                           'release': 'release-20261210-1200'},
+            '2026-12-01': {'added': [{'text': 'See what changed', 'refs': ['o3']}]},
+        }
+        self.answer = {
+            'summary': ['Connect other AIs in Settings.', 'Meeting locations are easier to see.'],
+            'highlights': [
+                {'text': 'Connect other AIs', 'app': 'fake', 'help': 'ai-connections', 'refs': ['o1', 'o9']},
+                {'text': 'A calendar fix', 'refs': ['o2']},
+                {'text': 'Click [here](https://example.invalid)', 'refs': ['c2']},
+            ],
+            'pointers': [
+                {'line': 1, 'app': 'calendar', 'help': 'ai-connections'},  # the author's app pointer wins
+                {'line': 2, 'app': 'calendar', 'help': 'calendar'},  # fixed
+                {'line': 3, 'app': 'calendar', 'help': 'invented'},
+                {'line': 600, 'app': 'calendar'},
+            ],
+        }
+
+    def test_brussels_sunday_midnight_in_winter_and_summer(self):
+        for utc, day, start in (
+            ('2026-12-13T22:59:59Z', '2026-12-13', '2026-12-07'),
+            ('2026-12-13T23:00:00Z', '2026-12-14', '2026-12-14'),
+            ('2026-10-18T21:59:59Z', '2026-10-18', '2026-10-12'),
+            ('2026-10-18T22:00:00Z', '2026-10-19', '2026-10-19'),
+        ):
+            self.assertEqual(changelog.day_of(utc), day)
+            self.assertEqual(changelog.week_start(changelog.day_of(utc)), start)
+
+    def test_running_week_refreshes_on_new_finished_days_past_weeks_only_when_lines_change(self):
+        weekly = {}
+        with mock.patch.object(changelog, 'ask', return_value=self.answer) as ask:
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
+            self.assertEqual(ask.call_count, 2)
+            self.assertEqual(ask.call_args.kwargs, {'instructions': changelog.WEEK_INSTRUCTIONS, 'attempts': 1})
+            ask.reset_mock()
+            self.cache['2026-12-11'] = {'cloud': True}  # a finished day even though it has no public lines
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
+            ask.assert_called_once()
+            self.assertEqual(json.loads(ask.call_args.args[0])['start'], '2026-12-07')
+            self.assertEqual(weekly['2026-12-07']['days'][0], '2026-12-11')
+            ask.reset_mock()
+            self.cache['2026-12-13'] = {'cloud': True, 'release': 'release-20261213-1000'}
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
+            ask.assert_not_called()
+            self.cache['2026-12-13']['improved'] = [{'text': 'Do something new', 'refs': ['o8']}]
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
+            ask.assert_called_once()
+            payload = json.loads(ask.call_args.args[0])
+            self.assertEqual(payload['lines'][0], {'line': 1, 'kind': 'improved', 'day': '2026-12-13',
+                                                   'text': 'Do something new', 'refs': ['o8']})
+            self.assertEqual(payload['places']['help']['ai-connections'], 'Connect other AIs')
+
+    def test_failed_week_drops_the_stale_summary_and_does_not_stop_other_weeks(self):
+        weekly = {}
+        with mock.patch.object(changelog, 'ask', return_value=self.answer):
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
+        self.cache['2026-12-11'] = {}
+        self.cache['2026-12-01']['added'][0]['text'] = 'See the changes by week'
+        with mock.patch.object(changelog, 'ask', side_effect=[SystemExit('HTTP 403'), self.answer]) as ask, \
+                contextlib.redirect_stdout(io.StringIO()):
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
+        self.assertEqual(ask.call_count, 2)
+        first, second = changelog.weekly_feed(self.cache, weekly, self.allowed)['weeks']
+        self.assertNotIn('summary', first)
+        self.assertNotIn('highlights', first)
+        self.assertTrue(first['added'])
+        self.assertIn('summary', second)
+        with mock.patch.object(changelog, 'ask', return_value=self.answer) as ask:
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
+            ask.assert_called_once()
+
+    def test_feed_is_the_shared_format_and_drops_invented_pointers(self):
+        weekly = {}
+        with mock.patch.object(changelog, 'ask', return_value=self.answer):
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
+        feed = json.loads(changelog.rendered_files(self.cache, weekly, self.allowed)[changelog.FEED])
+        self.assertEqual(set(feed), {'weeks'})
+        first, second = feed['weeks']
+        self.assertEqual(second['start'], '2026-11-30')
+        self.assertEqual(first, {
+            'start': '2026-12-07', 'end': '2026-12-13',
+            'summary': 'Connect other AIs in Settings. Meeting locations are easier to see.',
+            'highlights': [{'text': 'Connect other AIs', 'help': 'ai-connections', 'refs': ['o1']}],
+            'added': [{'text': 'Connect other AIs', 'day': '2026-12-10', 'refs': ['o1'],
+                       'app': 'settings/apps', 'help': 'ai-connections'}],
+            'improved': [{'text': 'Meeting locations are easier to see', 'day': '2026-12-09', 'refs': ['c2'], 'app': 'calendar'}],
+            'fixed': [{'text': 'Rescheduled meetings stay in the calendar', 'day': '2026-12-10', 'refs': ['o2']}],
+            'releases': ['release-20261210-1200'],
+        })
+        no_help = {**self.allowed, 'help': {}}
+        self.assertNotIn('help', changelog.weekly_feed(self.cache, weekly, no_help)['weeks'][0]['highlights'][0])
+
+    def test_fix_only_weeks_can_highlight_a_fix(self):
+        cache = {'2026-12-10': {'fixed': self.cache['2026-12-10']['fixed']}}
+        week, = changelog.weeks_from_days(cache, self.allowed)
+        result = changelog.week_answer(self.answer, week, self.allowed)
+        self.assertEqual(result['highlights'], [{'text': 'A calendar fix', 'refs': ['o2']}])
+
+    def test_dry_run_prints_only_requests_from_finished_lines_and_writes_nothing(self):
+        out = io.StringIO()
+        with mock.patch.object(changelog, 'ask') as ask, mock.patch.object(changelog, 'changes') as changes, \
+                contextlib.redirect_stdout(out):
+            weekly = {}
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-09', dry_run=True)
+        changes.assert_not_called()
+        ask.assert_not_called()
+        self.assertFalse(weekly)
+        self.assertIn('Meeting locations are easier to see', out.getvalue())
+        self.assertNotIn('"day": "2026-12-10"', out.getvalue())
+
+    def test_check_covers_json_main_markdown_and_every_archive_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive, feed, out = root / 'changelog', root / 'changelog.json', root / 'changelog.md'
+            cache = {**self.cache, '2026-11-08': {'added': [{'text': 'Browse safely', 'refs': ['o4'], 'help': 'browser'}]}}
+            with mock.patch.multiple(changelog, ROOT=root, ARCHIVE=archive, FEED=feed, OUT=out):
+                changelog.render(cache, {}, self.allowed)
+                changelog.render(cache, {}, self.allowed, check=True)
+                old = archive / '2026-11-02.md'
+                self.assertIn('[Help](../help/browser.md)', old.read_text(encoding='utf-8'))
+                self.assertIn(f'(changelog/{old.name})', out.read_text(encoding='utf-8'))
+                for path in (out, feed, old):
+                    with self.subTest(path=path.name):
+                        path.write_text('stale\n', encoding='utf-8')
+                        with self.assertRaisesRegex(SystemExit, path.name):
+                            changelog.render(cache, {}, self.allowed, check=True)
+                        self.assertEqual(path.read_text(encoding='utf-8'), 'stale\n')
+                        changelog.render(cache, {}, self.allowed)
 
 
 if __name__ == '__main__':
