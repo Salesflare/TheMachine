@@ -1,0 +1,17 @@
+{
+ "todos": "To-dos",
+ "conversations": "Inbox",
+ "calendar": "Calendar",
+ "routines": "Routines",
+ "graph": "Graph",
+ "learning": "Learning",
+ "connections": "Connections",
+ "settings/general": "Settings: General",
+ "settings/security": "Settings: Security",
+ "settings/activity": "Settings: Activity",
+ "settings/notify": "Settings: Notifications",
+ "settings/writing": "Settings: Writing",
+ "settings/skills": "Settings: Skills",
+ "settings/apps": "Settings: Apps",
+ "settings/model": "Settings: Model"
+}

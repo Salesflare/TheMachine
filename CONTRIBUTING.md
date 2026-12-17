@@ -137,10 +137,18 @@ What every pull request needs:
 
 - Every pull request ends with a `Changelog:` line (the pull request template has it): one plain line a person who
   uses the app understands, starting with `Added:`, `Improved:` or `Fixed:`, or `Changelog: none` for internal work
-  (tests, CI, refactors, docs only). No names, emails or other personal data. The daily run
-  (`scripts/changelog.py`, in `.github/workflows/translate.yml`) puts it in [docs/changelog.md](docs/changelog.md)
-  as written; without one, the model writes the line from the title and description. Not the same as What's new:
-  the changelog lists everything, What's new picks a few things to tell people in the app.
+  (tests, CI, refactors, docs only). No names, emails or other personal data. The daily run uses the line as written;
+  without one, the model writes it from the title and description.
+- An added or improved line can name a specific place at the end, for example:
+  `Changelog: Added: connect other AIs [app:settings/apps] [help:ai-connections]`. Either pointer can be left out.
+  Use an address from [the app list](scripts/changelog_places.json), without `#`, or an English help filename
+  from [docs/help](docs/help/) without `.md`. Unknown pointers are ignored.
+- The daily workflow groups finished days into Monday-to-Sunday weeks in Europe/Brussels. It writes the
+  [GitHub changelog](docs/changelog.md), with two recent weeks and links to older ones, and the site's
+  [JSON feed](docs/changelog.json). Weekly summaries, highlights and suggested pointers come from the cached day
+  lines. `python3 scripts/changelog.py update --dry-run` prints the pending weekly requests from the existing cache
+  without calling services. `python3 scripts/changelog.py render --check` checks all generated files against the caches.
+  The changelog lists what changed; What's new picks a few things to tell people in the app.
 
 ### Where code goes
 
