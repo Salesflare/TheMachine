@@ -110,7 +110,10 @@ class Preparation(unittest.TestCase):
         refused=intent(job,'write')
         self.assertEqual(refused['active'],True);self.assertIn('only prepares',refused['refused'])
         self.assertEqual([intent(job,'look',reads=True),intent(job,'read',read_only=True)],[{'active':True}]*2)
-        self.assertEqual(self.app.action('preparation_tool_intent',{'job_id':job,'call_id':'save','tool':'assistant_signals','params':{'action':'prepare'},'read_only':False}),{'active':True})
+        signals=lambda call,action:self.app.action('preparation_tool_intent',{'job_id':job,'call_id':call,'tool':'assistant_signals','tool_action':action,'params':{'action':action},'read_only':False})
+        self.assertEqual([signals('save','prepare'),signals('look','read_around')],[{'active':True}]*2)
+        for action in ('handoff_on_it','remember_fact','suggest','meeting_notes'):  # tells someone or changes something
+            self.assertIn('only prepares',signals(action,action)['refused'],action)
         with self.store.connect() as db:db.execute("UPDATE preparations SET status='running' WHERE job_id=?",(job,))
         self.assertTrue(self.store.resume_slack_run(self.sid,job))
         with self.store.connect() as db:db.execute("UPDATE preparation_runs SET status='ok',finished_at=?",(timeutil.now(),))

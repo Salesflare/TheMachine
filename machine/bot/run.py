@@ -10,6 +10,7 @@ import logging
 import re
 
 import ai_access
+import chat_model
 import i18n
 from machine import action_basis, todo_states
 from machine.bot import jobs
@@ -240,6 +241,8 @@ def carry_out(app, entry, card):
     """New to-do and Do it, or the owner's next words in the chat of the to-do under way."""
     sid = entry['suggestion_id'] or (card['id'] if card else card_of(entry))
     text = str(entry['body']['text']).strip()
+    if not chat_model.tools_hooked(app.config):  # its AI's own shell would pass the prepare-only check (docs/slack-bot.md)
+        return say(app, entry, i18n.t('Can’t do that from Slack on this Machine. Ask for it in The Machine.'))
     try:
         with app.store.connect() as db:
             there = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()

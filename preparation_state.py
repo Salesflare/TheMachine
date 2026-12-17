@@ -213,6 +213,18 @@ SENDS_AHEAD = ('A to-do prepared ahead never sends anything: the owner has not a
                'next_actions (email, LinkedIn, Slack, X, WhatsApp, Telegram) so they read it and tap Send.')
 
 
+# What work asked for in Slack may call (docs/slack-bot.md): The Machine's named reads, saving its draft or question,
+# and other tools' reads (the plugin's read_only and routineRead). Nothing that tells someone or changes something.
+SLACK_ACTIONS = ('status', 'events', 'preparation_history', 'read_around', 'filter_messages', 'related', 'graph', 'slack_read',
+                 'mail_attachment', 'correction_sources', 'shop_search', 'prepare', 'preparation_blocked')
+
+
+def slack_step(args):
+    if args.get('tool') == 'assistant_signals':
+        return args.get('tool_action') in SLACK_ACTIONS
+    return bool(args.get('read_only') or args.get('reads'))
+
+
 OWNER_ASKED = ('todo', 'telegram', 'voice', 'chat', 'doit')  # action_basis kinds: the owner's own tap or words
 
 
@@ -420,8 +432,8 @@ def tool_intent(db, args, stamp, *, once=False):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
     if args.get('sends') and prepared_ahead(db, run):
         return {'active': True, 'refused': SENDS_AHEAD}
-    if not (args.get('read_only') or args.get('reads') or args.get('tool') == 'assistant_signals') and slack_asked(db, run):
-        return {'active': True, 'refused': SLACK_PREPARES}  # the plugin's reads (routineRead); the Machine's own tool saves drafts
+    if not slack_step(args) and slack_asked(db, run):
+        return {'active': True, 'refused': SLACK_PREPARES}
     if not insert_call(db, args, stamp) and once:
         return {'active': True, 'existing': True}
     note_basis(db, run, args)
