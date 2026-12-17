@@ -18,7 +18,8 @@ const browsers=[{id:'br_00000000000000aa',label:'Chrome on Linux',paired_at:ago(
  {id:'br_00000000000000ab',label:'Firefox on Windows',paired_at:ago(60),last_seen:null,synced:false}];
 const card={id:'browser',service:'browser',transport:'extension',email:'',boundary:'personal:browser',group:'other',read_window:{},failures_24h:0,pending:0,
  poll_seconds:15,card_subtitle:'Personal',display_name:'Browser history',card_title:'Browser history',last_success:at,last_sync_signals:12,
- sync_activity:[{at:ago(3),status:'success',signals:12}],total:340,signals_24h:58,state:'{}',browsers};
+ sync_activity:[{at:ago(3),status:'success',signals:12}],total:340,signals_24h:58,state:'{}',browsers,
+ ability_switches:['browser_prepare'],ability_labels:{browser_prepare:switchName},ability_note:switchNote};
 let connectors=[card];
 const tiles=()=>[{name:'browser',service:'browser',group:'other',label:'Browser history',
  what:'Pages you visit and your Google searches, from the browser extension.',connected:connectors.length,broker:false,browser_ext:true}];
@@ -58,11 +59,11 @@ try{
   const setting=art.getByRole('switch',{name:switchName});
   await setting.waitFor();
   assert.equal(await setting.getAttribute('aria-checked'),'true','older status without a saved setting shows on');
-  assert.equal(await setting.getAttribute('aria-describedby'),'browser-prepare-note');
+  assert.equal(await art.getByRole('switch',{name:`${switchName} ${switchNote}`,exact:true}).count(),1,'a screen reader gets its name and what it does');
   await art.getByText(switchNote,{exact:true}).waitFor();
   if(shots){await art.scrollIntoViewIfNeeded();await quiet(page);await page.screenshot({path:`${shots}/on-${size}.png`})}
   assert.deepEqual(await callAfter(page,'connect_abilities',()=>setting.click()),
-   {action:'connect_abilities',args:{account:'browser',browser_prepare:false}});
+   {action:'connect_abilities',args:{account:'browser',signals:true,actions:true,browser_prepare:false}});
   await page.goto('about:blank');await page.goto(url+'/#connections=other');
   const header=art.locator('[data-conn-open]');
   if(await header.getAttribute('aria-expanded')!=='true')await header.click();
@@ -70,7 +71,7 @@ try{
   assert.equal(await setting.getAttribute('aria-checked'),'false','off persists across reload');
   if(shots){await art.scrollIntoViewIfNeeded();await quiet(page);await page.screenshot({path:`${shots}/off-${size}.png`})}
   assert.deepEqual(await callAfter(page,'connect_abilities',()=>setting.click()),
-   {action:'connect_abilities',args:{account:'browser',browser_prepare:true}});
+   {action:'connect_abilities',args:{account:'browser',signals:true,actions:true,browser_prepare:true}});
   // Browse with, on the browser whose Chrome is connected: Change sends the other choice to the extension
   await art.getByText('Prefer this computer').waitFor();
   assert.deepEqual(await callAfter(page,'browser_control_prefer',()=>art.locator('[data-browser-prefer="machine"]').click()),

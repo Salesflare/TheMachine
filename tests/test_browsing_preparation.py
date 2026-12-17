@@ -153,6 +153,10 @@ class BrowsingPreparation(unittest.TestCase):
         with self.store.connect() as db:
             card = next(c for c in self.store.connector_views(db, self.app.config['accounts']) if c['id'] == ACCOUNT['id'])
         self.assertIs(card['browser_prepare'], False)
+        shown = next(c for c in self.app.status_connectors() if c['id'] == ACCOUNT['id'])  # its switch's words come along
+        self.assertEqual((shown['ability_switches'], shown['browser_prepare']), (['browser_prepare'], False))
+        self.assertEqual(shown['ability_labels'], {'browser_prepare': 'Use it to prepare to-dos'})
+        self.assertIn('After you agree in the extension', shown['ability_note'])
         with patch.object(self.app, 'search_ask_browsing', side_effect=AssertionError) as lookup:
             self.assertEqual(self.attempt(sid, rid=rid)[1]['message'].encode(), before.encode())
             lookup.assert_not_called()

@@ -134,7 +134,7 @@ details.tech{margin:6px 0 0;font-size:.82rem}details.tech>summary{cursor:pointer
 .conn-more{margin-top:auto;padding-top:6px}
 .conn-more details p{margin:4px 0;font-size:.85rem}
 .conn-scope label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.conn-scope select{margin:0;font:inherit}
-.conn-abilities{display:grid;gap:6px;margin:8px 0}.conn-ability{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.85rem;color:var(--muted);cursor:pointer}.conn-ability .lookup-switch{min-height:0;box-shadow:inset 0 0 0 1px var(--border)}.conn-ability .lookup-switch[aria-checked=true]{background:var(--mint)}
+.conn-abilities{display:grid;gap:6px;margin:8px 0}.conn-ability{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.85rem;color:var(--muted);cursor:pointer}.conn-ability :has(small)::first-line{color:var(--text);font-weight:600}.conn-ability .lookup-switch{min-height:0;box-shadow:inset 0 0 0 1px var(--border)}.conn-ability .lookup-switch[aria-checked=true]{background:var(--mint)}
 /* Fleet cards (under Suggestions): the follow-up split as a 2-column grid, stacked on a phone. */
 /* Fleet and Network buttons: whole words; on a phone one row by width (an ask with three: two-rows) */
 .fleet-card .actions :is(button,summary){white-space:nowrap;overflow-wrap:normal}

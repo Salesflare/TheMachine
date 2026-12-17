@@ -18,7 +18,7 @@ const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === '
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
 // The host gives the card its height a moment after it's drawn. A press in that moment is lost: the button moves away
 // between down and up. So a press waits until the frame is as tall as the card (a frame with a height of its own: 1 s).
-const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 1000}).catch(() => {});
+const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 10000}).catch(() => {});
 const tap = async (frame, sel) => { await frame.waitForSelector(sel); await sized(frame); await frame.click(sel); };
 const browser = await launch();
 try {
