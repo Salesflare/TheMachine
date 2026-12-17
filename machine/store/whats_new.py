@@ -40,7 +40,7 @@ from timeutil import local_day, local_tz, now
 
 ENTRIES = [
     {'id': 'new-model-picker-versions', 'date': '2026-12-17', 'weight': 2, 'who': 'own-ai', 'title': 'New models in the picker',
-     'text': 'When OpenClaw sees a newer version of a model from your AI plan, it can show up in the picker. Your current choice stays the same.',
+     'text': 'When your AI plan gets a newer version of a model, your Machine can add it to the picker. Your current choice stays the same.',
      'action': {'label': 'Open Model settings', 'run': 'go-settings-model'}, 'art': 'picker'},
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',

@@ -26,7 +26,7 @@ const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'
 const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
 const en=await readCatalog('en');
 const MODEL_PICKER={id:'new-model-picker-versions',title:catalogText(en,'New models in the picker'),
- text:catalogText(en,'When OpenClaw sees a newer version of a model from your AI plan, it can show up in the picker. Your current choice stays the same.'),
+ text:catalogText(en,'When your AI plan gets a newer version of a model, your Machine can add it to the picker. Your current choice stays the same.'),
  action:{label:catalogText(en,'Open Model settings'),run:'go-settings-model'},art:'picker'};
 const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
  text:catalogText(en,'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.'),

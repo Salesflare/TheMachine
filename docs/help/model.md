@@ -38,7 +38,7 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 Under **Chats**, pick the model and thinking level for your to-do chats and Help. You only see the models and levels your sign-in offers.
 
-When OpenClaw sees a newer version of a model already in your list, your Machine adds it to the picker. It checks daily and after an update or sign-in. Your current model stays selected, and a model you remove stays removed. Included AI keeps its own models.
+When a newer version of a model already in your list comes out, your Machine can add it to the picker. It checks daily and after an update or sign-in. Your current model stays selected, and a model you remove stays removed. Included AI keeps its own models.
 
 More thinking answers hard questions better, but is slower and uses more of your plan. **Ultra thinking** brings in helpers for the hardest questions, and uses the most. A new Machine starts at **Low thinking**: good results for much less of your plan. A change applies from the next message.
 
