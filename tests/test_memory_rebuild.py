@@ -86,11 +86,11 @@ class MemoryRebuildTest(unittest.TestCase):
         self.cron = FakeCron([job('beat', 'heartbeat'), job('brief', 'agentTurn'), job('backup', 'command'),
                               job('sync', 'script'), job('old', 'agentTurn', enabled=False)])
 
-    def save_meta(self, version, model=GEMMA, provider='local'):
+    def save_meta(self, version, model=GEMMA, provider='local', chunking=6):
         with sqlite3.connect(self.agent / 'openclaw-agent.sqlite') as db:
             db.execute('CREATE TABLE IF NOT EXISTS memory_index_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             db.execute('INSERT OR REPLACE INTO memory_index_meta VALUES (?, ?)', ('memory_index_meta_v1', json.dumps(
-                {'provider': provider, 'model': model, 'embeddingInputFormatVersion': version, 'chunkingVersion': 6})))
+                {'provider': provider, 'model': model, 'embeddingInputFormatVersion': version, 'chunkingVersion': chunking})))
             db.execute('INSERT OR REPLACE INTO memory_index_meta VALUES (?, ?)', ('memory_vector_rebuild_v1', 'clean'))
 
     def log(self, day, *times):
@@ -125,6 +125,32 @@ class MemoryRebuildTest(unittest.TestCase):
         self.assertIsNone(memory_rebuild.stuck(self.settings, [self.agent], at(8, day=16).timestamp()))
         self.assertEqual(memory_rebuild.agent_dirs({'agents': {'list': [{'agentDir': str(self.tmp / 'x')}]}}, self.state),
                          [self.agent, self.tmp / 'x'])
+
+    def test_chunks_older_than_this_openclaw_makes_count_as_behind(self):
+        now = at(8).timestamp()
+        touched = lambda version: {**self.settings, 'meta': {'lastTouchedVersion': version}}
+        behind = {'format_behind': True, 'interrupted': 0}
+        self.save_meta(1)
+        for version, expected in (('2026.11.10', None), ('2026.11.33', behind), ('2026.12.14', behind), ('', None), (None, None)):
+            self.assertEqual(memory_rebuild.stuck(touched(version), [self.agent], now), expected, version)
+        self.assertIsNone(memory_rebuild.stuck({**self.settings, 'meta': 'x'}, [self.agent], now))
+        self.save_meta(0, model='nomic-embed-text')  # every model's chunks, not only embeddinggemma's
+        self.assertEqual(memory_rebuild.stuck(touched('2026.11.33'), [self.agent], now), behind)
+        self.assertEqual(memory_rebuild.behind_agents(touched('2026.11.33'), self.state), ['main'])
+        self.save_meta(1, provider='openai')  # a remote model: not hours
+        self.assertIsNone(memory_rebuild.stuck(touched('2026.11.33'), [self.agent], now))
+        self.save_meta(1, chunking=7)
+        self.assertIsNone(memory_rebuild.stuck(touched('2026.11.33'), [self.agent], now))
+
+    def test_the_window_stays_open_until_the_chunks_are_new(self):
+        self.settings['meta'] = {'lastTouchedVersion': '2026.11.33'}
+        self.save_meta(1)
+        self.assertEqual(self.step(at(23)), 'opened')
+        self.rebuilding(at(23, minute=10))
+        self.assertEqual(self.step(at(23, minute=11)), 'open')
+        self.assertEqual(self.step(at(23, minute=30)), 'open')  # its copy is quiet, the saved index still has the old chunks
+        self.save_meta(1, chunking=7)
+        self.assertEqual(self.step(at(23, minute=40)), 'done')
 
     def test_a_log_file_openclaw_json_names_is_read(self):
         path = self.tmp / 'gateway.log'
