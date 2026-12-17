@@ -103,12 +103,15 @@ def stop_gateway():
 
 
 def journal(**doing):
-    """DOING, updated with `doing`; None clears it."""
+    """DOING, updated with `doing`, synced to the disk; None clears it."""
     if not doing:
         DOING.unlink(missing_ok=True)
         return {}
     now = {**(load(DOING) or {}), **doing}
-    DOING.write_text(json.dumps(now))
+    temp = DOING.with_name(DOING.name + '.new')
+    temp.write_text(json.dumps(now))
+    os.sync()  # it and what it points at are on the disk before any step that needs them after a reset
+    os.replace(temp, DOING)
     return now
 
 
@@ -314,19 +317,23 @@ def back_to(have, step=None):
     stamp = doing.get('stamp') or time.strftime('%Y%m%d%H%M%S')
     journal(have=have, stamp=stamp, action=doing.get('action') or 'back')
     if step not in ('switching', 'switched'):
-        stage_package(have)
-        stop_gateway()
         try:
-            stage_data()
+            stage_package(have)
+            stop_gateway()
+            try:
+                stage_data()
+            except Refused:
+                gateway('start')
+                raise
         except Refused:
-            gateway('start')
+            journal()  # nothing changed: no start of the agent tries it again by itself
             raise
     else:
         stop_gateway()
     journal(step='switching')
     try:
         switch(stamp)
-        journal(step='switched')
+        journal(step='switched')  # syncs the switch too
         gateway('restart')
         if version() == have and healthy(bridge=False):
             shutil.rmtree(LIVE_PACKAGE, ignore_errors=True)

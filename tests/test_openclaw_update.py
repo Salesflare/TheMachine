@@ -75,6 +75,7 @@ class Update(unittest.TestCase):
         self.enterContext(patch.object(up.openclaw_gateway, 'port', return_value=18789))
         self.enterContext(patch.object(up.openclaw_gateway, 'accepts', return_value=True))
         self.enterContext(patch.object(up.time, 'sleep'))
+        self.syncs = self.enterContext(patch.object(up.os, 'sync'))
         self.enterContext(patch('builtins.print'))
         (self.home / '.openclaw/state').mkdir(parents=True)
         self.config = self.home / '.openclaw/openclaw.json'
@@ -166,6 +167,7 @@ class Update(unittest.TestCase):
                 self.assertIn(why, str(self.go('back', fake)))
                 self.assertEqual((up.package_version(up.PACKAGE), self.rows()), ('2026.11.33', before))
                 self.assertFalse(list(self.home.rglob('*.putback')) or list(self.home.rglob('*.after-update-*')))
+                self.assertFalse(up.DOING.exists())  # nothing to go on with at the next start
         with closing(sqlite3.connect(up.KEPT / 'db/state/openclaw.sqlite')) as db, db:  # a copy that can't take the sign-ins
             db.execute('DROP TABLE config_machine_state')
             db.execute('CREATE TABLE t(x)')
@@ -173,6 +175,7 @@ class Update(unittest.TestCase):
         self.assertIn('could not be made ready', str(self.go('back', fake)))
         self.assertEqual(self.rows(), before)
         self.assertEqual(fake.ran[-1], ('systemctl', '--user', 'start', up.GATEWAY))  # started again
+        self.assertFalse(up.DOING.exists())
 
     def test_an_old_one_that_does_not_run_brings_the_live_set_back_as_it_was(self):
         self.updated()
@@ -190,8 +193,8 @@ class Update(unittest.TestCase):
                 replace, done = up.os.replace, []
 
                 def cut_off(*a):  # the second rename of the switch, or the health check after it
-                    done.append(a)
-                    if cut == 'switch' and len(done) == 3:
+                    done.append(a) if Path(a[1]) != up.DOING else None
+                    if cut == 'switch' and len(done) == 2:
                         raise Reset()
                     return replace(*a)
                 with patch.object(up.os, 'replace', side_effect=cut_off), \
