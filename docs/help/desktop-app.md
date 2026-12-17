@@ -2,7 +2,7 @@
 title: The desktop app
 area: getting-started
 summary: The Machine on Windows, Mac and Linux: your dashboard in a window of its own, and a robot in a corner of the screen.
-code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
+code: desktop/README.md, desktop/src/record.rs, desktop/src/record/mac.rs, desktop/src/record/mac_start.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
 ---
@@ -66,11 +66,13 @@ Its box says when your Machine is restarting, or doesn't answer three tries in a
 
 ## Record a meeting
 
-On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track.
+On Mac and Linux, the app can record a call without a bot joining. On Mac, recording works on Apple silicon and Intel. The signed download on macOS 14.4 or later can record your microphone and the sound your Mac plays. The Mac App Store app and older macOS versions record just the microphone; the app says so before it starts. On Linux the app records both when computer sound is available.
+
+On Mac, choose **Record a meeting** in the robot’s menu or the menu bar. macOS can ask for microphone and system audio access after you choose Record. If microphone access is off, the app can open Microphone Settings. If computer sound can’t be checked, play a sound and choose Check Again, open System Audio Settings, or choose Record Microphone Only. Meeting recording doesn't capture the screen.
 
 When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; Record a meeting in the robot's menu records any call.
 
-While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
+While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops after 2 hours, or when the app can tell the call ended. If it can’t tell, use **Stop**. Tell the people in the meeting you're recording. When computer sound is included, mute other apps you don't want to record.
 
 Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer, readable only by you, and go later. A recording only ever goes to the Machine you were signed in to when you made it.
 

@@ -313,7 +313,7 @@
   function recTick() {
     if (!rec.on) return;
     const time = clock(rec.before + (rec.paused ? 0 : Math.max(0, Date.now() - rec.since) / 1000));
-    $('rec-what').textContent = (rec.paused ? t.recordingPaused : t.recording) + ' · ' + time;
+    $('rec-what').textContent = (rec.paused ? t.recordingPaused : rec.mic_only ? t.recordingMicOnly : t.recording) + ' · ' + time;
   }
   function recorded(s) {
     const was = rec;
@@ -325,9 +325,10 @@
     $('rec-waits').hidden = !(rec.waiting && !rec.on);
     $('rec-waits-text').textContent = rec.held === 'record_other' ? words(rec.held) : t.recordWaiting; // the Machine's own words go in the title
     $('rec-waits-text').title = rec.held && rec.held !== 'record_other' ? words(rec.held) : '';
-    const privacy = rec.problem === 'record_mic_privacy';
+    const privacy = rec.problem === 'record_mic_privacy' || rec.problem === 'record_mac_mic_privacy';
     const micProblem = privacy || rec.problem === 'record_mic_lost' ||
-      rec.problem === 'record_windows_sound' || (rec.problem === 'record_mic' && navigator.platform.startsWith('Win'));
+      rec.problem === 'record_windows_sound' || rec.problem === 'record_mac_mic' ||
+      (rec.problem === 'record_mic' && navigator.platform.startsWith('Win'));
     $('rec-problem').hidden = !micProblem;
     $('rec-problem-text').textContent = micProblem ? words(rec.problem) : '';
     $('rec-mic-settings').hidden = !privacy;

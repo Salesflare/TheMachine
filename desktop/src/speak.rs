@@ -314,7 +314,7 @@ pub fn came(app: &AppHandle, machine: &Machine, notices: &Value, meeting: &Value
 /// without a robot, in a notification of the system with Record and Dismiss.
 pub fn offer(app: &AppHandle, call: crate::record::Call) {
     let shared = app.state::<Shared>();
-    if cfg!(windows) && crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(&call) {
+    if cfg!(any(windows, target_os = "macos")) && crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(&call) {
         return;
     }
     let say = Say { id: format!("{}{}", crate::record::OFFER, call.event), told: Some(call.told()), record: Some(call), ..Say::default() };
@@ -450,7 +450,7 @@ pub fn notified(app: &AppHandle, id: &str) {
 /// What the bubble says now.
 pub fn now(shared: &Shared) -> Option<Say> {
     let say = shared.speaking.lock().unwrap().now.clone()?;
-    if cfg!(windows) && say.record.as_ref().is_some_and(|call| crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(call)) {
+    if cfg!(any(windows, target_os = "macos")) && say.record.as_ref().is_some_and(|call| crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(call)) {
         return None;
     }
     Some(say)

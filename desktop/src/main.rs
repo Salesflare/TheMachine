@@ -1136,9 +1136,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     let (settings, quit) = (item("settings", "Settings…")?, item("quit", "Quit")?);
     #[cfg(windows)]
     let menu = Menu::with_items(app, &[&hide, &dashboard])?;
-    #[cfg(windows)]
     let record = item("record", "Record a meeting")?;
-    #[cfg(windows)]
     let stop_recording = item("stop-recording", "Stop recording")?;
     #[cfg(target_os = "macos")]
     let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &hide])?;
@@ -1155,9 +1153,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
             later(app, move |app| match id.as_str() {
                 "hide" if app.state::<Shared>().hidden.load(Ordering::Relaxed) => chosen(app, "show"),
                 "open" => open(app),
-                #[cfg(windows)]
                 "stop-recording" => record::stop(app),
-                #[cfg(windows)]
                 "record" if record::can(&app.state::<Shared>().saved.lock().unwrap()) => {
                     if let Err(error) = record::manual(app) {
                         record::failed(app, error);
@@ -1182,11 +1178,8 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
         hide,
         dashboard,
         settings,
-        #[cfg(windows)]
         record,
-        #[cfg(windows)]
         stop_recording,
-        #[cfg(windows)]
         menu,
     });
     follow_tray(app);
@@ -1198,11 +1191,8 @@ struct TrayItems {
     hide: tauri::menu::MenuItem<tauri::Wry>,
     dashboard: tauri::menu::MenuItem<tauri::Wry>,
     settings: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     record: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     stop_recording: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     menu: tauri::menu::Menu<tauri::Wry>,
 }
 
@@ -1214,20 +1204,21 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
         let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
-        #[cfg(windows)]
-        {
-            let want = record::tray_action(&shared.saved.lock().unwrap());
-            for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
-                match (want == Some(id), items.menu.get(id).is_some()) {
-                    (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
-                    (false, true) => { let _ = items.menu.remove(item); }
-                    _ => {}
-                }
+        let want = record::tray_action(&shared.saved.lock().unwrap());
+        for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
+            match (want == Some(id), items.menu.get(id).is_some()) {
+                (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
+                (false, true) => { let _ = items.menu.remove(item); }
+                _ => {}
             }
         }
         let robot = !shared.saved.lock().unwrap().no_robot;
         #[cfg(target_os = "macos")]
-        let _ = icon.set_visible(robot); // then the Dock icon is the way in
+        {
+            let recording = want == Some("stop-recording");
+            let _ = icon.set_visible(robot || recording); // keep Stop even if the robot is off
+            let _ = icon.set_title(recording.then_some("Recording"));
+        }
         #[cfg(windows)]
         if items.menu.get("hide").is_some() != robot {
             let _ = if robot { items.menu.insert(&items.hide, 0) } else { items.menu.remove(&items.hide) };

@@ -48,7 +48,9 @@
   }
   function recorded(s) {
     // Started from a notification (no robot to show it): one with Stop stays while it records
-    if (s.on && s.notify && !recording?.on) invoke('robot_notify', {id: 'recording', title: t.recording, line: t.recordingLine, buttons: [t.recordStop]});
+    if (s.on && s.notify && (!recording?.on || s.mic_only !== recording.mic_only)) {
+      invoke('robot_notify', {id: 'recording', title: t.recording, line: s.mic_only ? t.recordingMicOnlyLine : t.recordingLine, buttons: [t.recordStop]});
+    }
     recording = s;
     rec.hidden = !s.on;
     rec.classList.toggle('paused', !!s.paused);

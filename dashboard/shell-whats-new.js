@@ -68,6 +68,11 @@ const WN_ART={
  later:()=>wnChoice()
   +wnGo(236,90,16)+wnC('f',300,90,30)+`<path class="l" d="M300 72v18l12 8"/>`+wnGo(338,90,16)
   +wnC('m',392,90,20)+wnIcon('telegram','k',383,81,.75),
+ // A Mac with a recording dot and waveform, followed by its meeting notes.
+ recordmac:()=>wnR('c',39,35,169,100,12)+wnR('f',48,45,151,79,6)+wnC('t',62,59,4)
+  +[12,24,38,21,32,16,9].map((h,i)=>wnR('m',94+i*10,87-h/2,4,h,2)).join('')
+  +wnR('c',100,135,47,7,3)+wnGo(218,90,29)+wnR('c',273,40,114,100,12)
+  +wnStar(290,58,7)+wnBar(304,55,64,'s')+wnBar(287,81,77)+wnBar(287,100,83)+wnBar(287,119,52),
  // A meeting with its guests, and its briefing: what was agreed earlier (ticked) and what's still open (rings)
  meeting:()=>wnR('f',30,40,130,100,12)+wnBar(46,58,80,'s')+wnBar(46,74,56)+['m','c','t'].map((c,i)=>wnC(c,54+i*18,112,8)).join('')+wnGo(170,90,16)
   +wnR('c',210,14,180,152,12)+wnStar(232,35,8)+wnBar(248,32,96,'s',5)
