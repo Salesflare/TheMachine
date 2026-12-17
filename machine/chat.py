@@ -567,15 +567,15 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
     """Why the assistant may not send this draft revision for the owner now, or None when it may. It may only when the
     owner approved this exact draft: it was on the card (unchanged since) before the owner's own latest turn, the one
     that started this preparation (or, outside one, their latest note or Do it on the card). Whether that turn means
-    "send it" is the model's judgment; that the draft was there to see first is checked here. What they wrote to the bot in Slack never counts."""
+    "send it" is the model's judgment; that the draft was there to see first is checked here."""
     row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row or not any(a.get('revision') == revision for a in next_actions.actions(row['next_action'] or 'null')):
         return 'this draft is new or changed in this turn'
     saved = db.execute('SELECT saved_at FROM draft_saves WHERE suggestion_id=? AND revision=?', (suggestion_id, revision)).fetchone()
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
-    turn = (db.execute("SELECT created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') AND surface IS NOT 'slack'",
+    turn = (db.execute("SELECT created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
                        (job['decision_id'], suggestion_id)).fetchone() if job else None) if job_id else db.execute(
-        "SELECT created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') AND surface IS NOT 'slack' "
+        "SELECT created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
         'ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
     if not turn:
         return 'no message from the owner approves it'

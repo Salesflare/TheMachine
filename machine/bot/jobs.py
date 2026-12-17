@@ -6,7 +6,6 @@ Tables (this module owns them): bot_jobs (one message or button press, and how f
 import datetime as dt
 import json
 import re
-import sqlite3
 
 import timeutil
 
@@ -24,9 +23,8 @@ DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
 
 def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS bot_jobs(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,conversation TEXT NOT NULL,kind TEXT NOT NULL,'
-               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,message TEXT,thread TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
+               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,message TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
                'seq INTEGER NOT NULL DEFAULT 0,tries INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,expires_at TEXT NOT NULL)')
-    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS bot_jobs_message ON bot_jobs(message)')  # each Slack message is worked once
     db.execute('CREATE TABLE IF NOT EXISTS bot_conversations(fleet TEXT NOT NULL,conversation TEXT NOT NULL,suggestion_id TEXT NOT NULL,'
                'alone INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,PRIMARY KEY(fleet,conversation))')
     db.execute('CREATE TABLE IF NOT EXISTS bot_outbox(job_id TEXT NOT NULL,seq INTEGER NOT NULL,fleet TEXT NOT NULL,suggestion_id TEXT,'
@@ -44,33 +42,9 @@ def in_seconds(seconds):
 
 # ---------------------------------------------------------------- jobs
 def add(db, ident, fleet, conversation, kind, body, expires_at, state=NEW):
-    """Keeps a job. False for one it has already. Where its message is counts only once it is confirmed (confirmed)."""
-    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
-                      (ident, fleet, conversation, kind, state, json.dumps(body), stamp(), expires_at)).rowcount == 1
-
-
-def confirmed(db, entry, found, conversation):
-    """Slack says its person wrote it there (machine/bot/check.py): its words and place as Slack has them are the job's
-    now, and the collector leaves that message to it. False when another job had that message already."""
-    body = {**entry['body'], 'text': found['text'], **({'files': True} if found['files'] else {})}
-    try:
-        db.execute('UPDATE bot_jobs SET message=?,thread=?,conversation=?,body=? WHERE id=?',
-                   (found['message'], found['thread'], conversation, json.dumps(body), entry['id']))
-    except sqlite3.IntegrityError:
-        return False
-    entry.update(message=found['message'], thread=found['thread'], conversation=conversation, body=body)
-    return True
-
-
-def last_asked(db, thread):
-    """The ts of the newest message of this person's confirmed in that thread ('channel:thread ts'), or None."""
-    found = [r[0].split(':')[1] for r in db.execute('SELECT message FROM bot_jobs WHERE thread=? AND message IS NOT NULL', (thread,))]
-    return max(found, key=float) if found else None
-
-
-def again(db, ident):
-    """Back in line, not counted as a try: it waits for Slack."""
-    db.execute("UPDATE bot_jobs SET state='new',tries=tries-1 WHERE id=? AND state='running'", (ident,))
+    """Keeps a job. False for one it has already."""
+    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,message,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',
+                      (ident, fleet, conversation, kind, state, place(body.get('message')), json.dumps(body), stamp(), expires_at)).rowcount == 1
 
 
 def place(message):
@@ -117,12 +91,8 @@ def claim(db, ident):
 
 
 def interrupted(db):
-    """At a start: what was under way when the service stopped. Work whose preparation was kept is followed again (and a
-    Stop pressed again); anything else is returned, for its person to ask again."""
-    db.execute("UPDATE bot_jobs SET state='watching' WHERE state='running' AND kind<>'action' AND EXISTS "
-               "(SELECT 1 FROM preparations p WHERE p.decision_id='slack-'||bot_jobs.id)")
-    db.execute("UPDATE bot_jobs SET state='new' WHERE state='running' AND kind='action'")
-    return [read(r) for r in db.execute("SELECT * FROM bot_jobs WHERE state='running' ORDER BY rowid")]
+    """At a start: what was under way when the service stopped is taken up again."""
+    db.execute("UPDATE bot_jobs SET state='new' WHERE state='running'")
 
 
 def decided(db, ident, verdict, body):

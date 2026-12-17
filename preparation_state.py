@@ -207,37 +207,17 @@ def unread_address(web_search):
 
 # A message to someone from a run nobody asked for (the plugin's review-recovery.ts sendsMessage says which): the owner
 # sends only what they saw and approved, so it is refused here, as the job message already says (SECURITY.md).
-SLACK_PREPARES = ('Work asked for in Slack only prepares: read and look things up, then save the result, with what would '
-                  'go out or change elsewhere as a draft or step in next_actions for the owner to Send or Confirm.')
 SENDS_AHEAD = ('A to-do prepared ahead never sends anything: the owner has not asked yet. Save the message as a draft in '
                'next_actions (email, LinkedIn, Slack, X, WhatsApp, Telegram) so they read it and tap Send.')
-
-
-def slack_step(args):
-    """What work asked for in Slack may call (docs/slack-bot.md): other tools' reads (the plugin's read_only and
-    routineRead), and of The Machine's own tool only SLACK_ACTIONS."""
-    if args.get('tool') == 'assistant_signals':
-        from machine.actions import SLACK_ACTIONS  # noqa: PLC0415 - it imports much of the app
-        return args.get('tool_action') in SLACK_ACTIONS
-    return bool(args.get('read_only') or args.get('reads'))
 
 
 OWNER_ASKED = ('todo', 'telegram', 'voice', 'chat', 'doit')  # action_basis kinds: the owner's own tap or words
 
 
-def run_basis_of(db, run):
-    return action_basis.read(run['basis']) or action_basis.from_decision(db, run['decision_id'], run['action_id'], run['suggestion_id'])
-
-
-def slack_asked(db, run):
-    """This run is work asked for in Slack, or The Machine carrying it on (action_basis.from_decision)."""
-    return run_basis_of(db, run).get('surface') == action_basis.SLACK
-
-
 def prepared_ahead(db, run):
     """This run is work nobody asked for yet: a to-do prepared ahead (its decision, or the card still early with no
     tap or words of the owner's behind the run). Do it, a Confirm and the owner's chat are never this."""
-    basis = run_basis_of(db, run)
+    basis = action_basis.read(run['basis']) or action_basis.from_decision(db, run['decision_id'], run['action_id'], run['suggestion_id'])
     kind = basis.get('kind')
     # Work carried on after the owner's snooze is judged by the card's early flag alone, as before its basis was kept
     return (kind == 'ahead' and not basis.get('resumed')) or (bool(run['early']) and kind not in OWNER_ASKED)
@@ -280,7 +260,7 @@ def park_slack_run(db, job_id, stamp):
 
 
 # A run carried on after its Slack reads (Store.resume_slack_run): its decision id, then the ended run's job id
-SLACK_CONTINUED, SLACK_UNREAD = action_basis.SLACK_CONTINUED, action_basis.SLACK_UNREAD
+SLACK_CONTINUED, SLACK_UNREAD = 'slack-continue:', 'slack-unread:'
 SLACK_CARRY_ONS = 3  # carry-ons per to-do and conversation, since the owner's last word on it, before its runs no longer end their turn for reads
 
 
@@ -429,8 +409,6 @@ def tool_intent(db, args, stamp, *, once=False):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
     if args.get('sends') and prepared_ahead(db, run):
         return {'active': True, 'refused': SENDS_AHEAD}
-    if not slack_step(args) and slack_asked(db, run):
-        return {'active': True, 'refused': SLACK_PREPARES}
     if not insert_call(db, args, stamp) and once:
         return {'active': True, 'existing': True}
     note_basis(db, run, args)

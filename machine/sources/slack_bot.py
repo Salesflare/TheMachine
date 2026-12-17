@@ -48,12 +48,7 @@ def learn(source, me, state, channel, messages):
             if transient(error) or rate_limited(error) or slack_hiccup(error):
                 raise  # read again later: a guess could keep what the bot says
             user = {}
-        known[member] = the_app(user)
-
-
-def the_app(user):
-    """Whether Slack's users.info record is The Machine's bot user."""
-    return bool(user.get('is_bot')) and (user.get('profile') or {}).get('api_app_id') == APP_ID
+        known[member] = bool(user.get('is_bot')) and (user.get('profile') or {}).get('api_app_id') == APP_ID
 
 
 def ours(state, member):

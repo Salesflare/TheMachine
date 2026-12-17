@@ -726,23 +726,6 @@ DASHBOARD_ACTIONS = frozenset({
     'whats_new_seen',
     'whatsapp_photos',
 })
-# assistant_signals actions work asked for in Slack may call (preparation_state.slack_step): named reads and saving its
-# draft or question, nothing that tells someone or changes something
-SLACK_ACTIONS = (
-    'correction_sources',
-    'events',
-    'filter_messages',
-    'graph',
-    'mail_attachment',
-    'preparation_blocked',
-    'preparation_history',
-    'prepare',
-    'read_around',
-    'related',
-    'shop_search',
-    'slack_read',
-    'status',
-)
 UPLOAD_ACTIONS = {
     'bug_fixed',  # Still not right on a fix notice: its optional screenshot
     'bug_later',

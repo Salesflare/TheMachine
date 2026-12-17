@@ -131,9 +131,7 @@ assert.equal(sends({action:'act',request:{kind:'click',ref:'e1'}},'browser'),fal
  const seen=[],h={};registerReviewRecovery({on(n,f){h[n]=f}},async(a,args)=>{seen.push(args);return {active:true};});
  assert.equal(await h.before_tool_call({toolName:'exec',params:{command:'gog gmail send --to a@example.com'}},ctx),undefined);
  assert.equal(await h.before_tool_call({toolName:'exec',params:{command:'gog gmail messages list --readonly'}},ctx),undefined);
- assert.deepEqual(seen.slice(0,2).map(a=>a.sends),[true,undefined]);
- assert.equal(await h.before_tool_call({toolName:'exec',params:{command:'gh run list -R example/app'}},ctx),undefined);
- assert.deepEqual(seen.map(a=>a.reads),[undefined,undefined,true]);  // reads mark the steps work asked for in Slack may take
+ assert.deepEqual(seen.map(a=>a.sends),[true,undefined]);
  const refusing={};registerReviewRecovery({on(n,f){refusing[n]=f}},async()=>({active:true,refused:'never sends'}));
  assert.deepEqual(await refusing.before_tool_call({toolName:'message',params:{action:'send',message:'hi'}},ctx),{block:true,blockReason:'never sends'});
 }

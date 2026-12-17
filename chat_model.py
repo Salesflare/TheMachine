@@ -98,19 +98,6 @@ def runtime(config, key):
     return found.get('id') if isinstance(found, dict) and found.get('id') not in (None, 'default') else None
 
 
-OWN_HARNESS = ('openai-codex', 'claude-cli')  # providers whose runs default to their own CLI's harness
-
-
-def tools_hooked(config, ref=None):
-    """Whether runs of this model (the main one by default) pass every tool call through the plugin's hook: OpenClaw's
-    embedded runtime. Codex app-server and Claude CLI run their own shell beside it (review-recovery.ts)."""
-    ref = ref or main(config)[0]
-    if not ref:
-        return True
-    pinned = runtime(config, ref) or runtime(config, ref.split('/')[0] + '/*')
-    return pinned == 'openclaw' if pinned else ref.split('/')[0] not in OWN_HARNESS
-
-
 def claude_code(config, ref):
     """Whether a model ref runs through Claude Code: `claude-cli/*`, or an `anthropic/*` one the config pins to Claude
     CLI (the form OpenClaw 2026.11 lists and `openclaw doctor --fix` writes; older ones list `claude-cli/*`)."""

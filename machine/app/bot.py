@@ -13,7 +13,7 @@ import time
 
 import i18n
 from machine import bot
-from machine.bot import check, jobs, run
+from machine.bot import jobs, run
 from machine.sources import slack_bot
 from models import has_model
 import network
@@ -55,17 +55,12 @@ class BotApp:
             self.__dict__['bot_due'] = True
             self.bot_wake().set()
 
-    def bot_resume(self):
-        """At a start: work under way goes on only from a kept preparation (jobs.interrupted); replies still go out."""
-        with self.store.connect() as db:
-            for entry in jobs.interrupted(db):
-                jobs.reply(db, entry, 'error', i18n.t('Your Machine restarted before it started on this. Ask again.'), final=True)
-
     def bot_wake(self):
         return self.__dict__.setdefault('bot_event', threading.Event())
 
     def bot_worker(self):
-        self.bot_resume()
+        with self.store.connect() as db:
+            jobs.interrupted(db)
         pool = ThreadPoolExecutor(AT_ONCE, thread_name_prefix='bot')
         wake, wait = self.bot_wake(), 1
         while not self.stop.is_set():
@@ -94,10 +89,7 @@ class BotApp:
             jobs.expire(db)
             ready, watched = jobs.ready(db), jobs.watched(db)
         running = self.__dict__.setdefault('bot_running', set())
-        after = self.__dict__.setdefault('bot_after', {})
         for entry in ready:
-            if after.get(entry['id'], 0) > time.monotonic():
-                continue
             if pool is None:
                 self.bot_work(entry)
             elif len(running) < AT_ONCE and entry['id'] not in running:
@@ -160,8 +152,6 @@ class BotApp:
             except (network.nc.SealError, ValueError, TypeError):
                 continue
         why, until = self.bot_refusal(ident, body, ref)
-        if not why and any(key in body for key in check.LOCAL):
-            why = 'not_valid'  # what this Machine decides about a message, never the cloud
         with self.store.connect() as db:
             if why == 'expired':
                 return True
@@ -198,38 +188,13 @@ class BotApp:
                     return jobs.ended(db, entry['id'], jobs.EXPIRED if why == 'expired' else jobs.REFUSED)
             if entry['tries'] >= TRIES:
                 return self.bot_failed(entry)
-            if self.bot_checked(entry):
-                run.work(self, entry)
+            run.work(self, entry)
         except Exception as error:  # noqa: BLE001 - said once, never worked again: part of it may be done
             LOG.error('bot job=%s error=%s', entry['id'], type(error).__name__)
             try:
                 self.bot_failed(entry)
             except sqlite3.Error as busy:
                 LOG.error('bot job=%s not told error=%s', entry['id'], type(busy).__name__)
-
-    def bot_checked(self, entry):
-        """Whether its person wrote this in Slack (machine/bot/check.py). If not, it is never worked and only they are told
-        why; while Slack can't say yet, it waits its turn."""
-        if entry.get('message'):
-            return True  # confirmed before a restart
-        verdict, found = check.confirm(self, entry)
-        with self.store.connect() as db:
-            if verdict == check.OK and found and not jobs.confirmed(db, entry, found, check.conversation(db, entry, found)):
-                verdict = 'taken'
-            if verdict == check.OK:
-                return True
-            if isinstance(verdict, int):
-                jobs.again(db, entry['id'])
-                self.__dict__.setdefault('bot_after', {})[entry['id']] = time.monotonic() + verdict
-                return False
-        LOG.warning('bot job not confirmed job=%s why=%s', entry['id'], verdict)
-        if verdict == 'taken' or (verdict == check.UNCONFIRMED and entry['kind'] == 'followup'):
-            return run.silent(self, entry)  # that message is another job's already, or a word in a thread not to the bot
-        alone = {**entry, 'body': {**entry['body'], 'alone': True}}
-        run.say(self, alone, {check.CONNECT: i18n.t('Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.'),
-                              check.OLD: i18n.t('That message is too old for your Machine now. Send it again.')}.get(
-                    verdict, i18n.t('Couldn’t confirm this message in Slack, so your Machine left it.')), kind='error')
-        return False
 
     def bot_failed(self, entry):
         run.say(self, entry, i18n.t('Something went wrong on your Machine. Try again.'), kind='error')
