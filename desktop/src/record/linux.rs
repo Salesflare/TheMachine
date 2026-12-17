@@ -151,4 +151,3 @@ pub(in crate::record) fn other_users(streams: &[Value], own: u32) -> bool {
         pid != Some(own) && !monitor
     })
 }
-
