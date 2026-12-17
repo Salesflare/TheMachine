@@ -1,12 +1,10 @@
-"""The Machine's own bot in Slack (docs/slack-bot.md): whose messages it takes, and what of it the Slack collector leaves
-out. People talk to the bot; that is never a message to review, keep or make a to-do from."""
+"""The Machine's own bot in Slack (docs/slack-bot.md): whose messages it takes, and which messages are its own."""
 import re
 
 from machine.sources.slack import Slack, slack_hiccup
 from sources import SourceError, rate_limited, transient
 
 APP_ID = 'A0CD1K2KNRZ'  # The Machine's Slack app, public: what its bot user carries on its Slack profile
-OPENS_WITH = re.compile(r'\s*<@([UW][A-Z0-9]+)(?:\|[^>]*)?>')
 
 
 def person_fits(config, tenant, person):
@@ -27,11 +25,6 @@ def _dm_with(channel):
     return found[1] if found else None
 
 
-def _opens_with(raw):
-    found = OPENS_WITH.match(str(_said(raw).get('text') or ''))
-    return found[1] if found else None
-
-
 def _signed(raw):
     """The bot user behind a message an app posted. The app's id on it decides nothing yet: what people send through
     The Machine as themselves can carry it too."""
@@ -41,19 +34,19 @@ def _signed(raw):
 
 def learn(source, me, state, channel, messages):
     """Notes in state['bot_users'] which members seen on this page are The Machine's bot. Slack is asked once for each:
-    the other side of a DM, who a message opens with, and who an app's message is by. me: the member it reads as."""
+    the other side of a DM, and who an app's message is by. me: the member it reads as."""
     known = state.setdefault('bot_users', {})
     messages = [m for m in messages or () if isinstance(m, dict)]
     if not messages or not isinstance(source, Slack):
         return
     people = {_said(m).get('user') for m in messages if not _signed(m)}  # what the bot posts always names its app
-    asked = {_dm_with(channel), *(_opens_with(m) for m in messages), *(_signed(m) for m in messages)} - people - {None, me} - set(known)
+    asked = {_dm_with(channel), *(_signed(m) for m in messages)} - people - {None, me} - set(known)
     for member in sorted(asked):
         try:
             user = source.get('users.info', {'user': member}).get('user') or {}
         except SourceError as error:
             if transient(error) or rate_limited(error) or slack_hiccup(error):
-                raise  # read again later: a guess could keep what was said to the bot
+                raise  # read again later: a guess could keep what the bot says
             user = {}
         known[member] = bool(user.get('is_bot')) and (user.get('profile') or {}).get('api_app_id') == APP_ID
 
@@ -62,6 +55,10 @@ def ours(state, member):
     return bool(member) and (state.get('bot_users') or {}).get(member) is True
 
 
-def left_out(state, channel, raw):
-    """Whether a message is the bot's own, in the DM with it, or opens by mentioning it."""
-    return ours(state, _dm_with(channel)) or ours(state, _said(raw).get('user')) or ours(state, _opens_with(raw))
+def its_own(state, channel, raw):
+    """Whether a message is the bot's own or in the DM with it."""
+    return ours(state, _dm_with(channel)) or ours(state, _said(raw).get('user'))
+
+
+def stamp(raw):
+    return str(_said(raw).get('ts') or '')

@@ -16,10 +16,11 @@ from connectors import ticktick
 import enrichment
 import graph
 import imap_mail
+from machine.bot import collector as bot_collector
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
-from machine.sources import browser_history, imessage, obsidian, phone_app, slack_bot
+from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
 from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, read_window, sync_report_service
 from machine.services import PHONE_READ_KINDS
@@ -160,7 +161,7 @@ def sync_slack(store, config, account, source=None):
         for c in page.get('channels', []):
             if c.get('is_archived'):
                 continue
-            if slack_bot.ours(state, c.get('user')):  # the DM with The Machine's own bot
+            if bot_collector.the_bot(config, state, c.get('user')):  # the DM with The Machine's own bot
                 channels.pop(c['id'], None)
                 continue
             # users.conversations is scoped to actual membership. Never join or open DMs.
@@ -313,7 +314,7 @@ def sync_slack(store, config, account, source=None):
             raise
     scan.pop('failed', None)
     names = slack_page_names(store, channel, page.get('messages', []))
-    slack_bot.learn(source, account.get('user_id'), state, channel, page.get('messages', []))
+    left_out = bot_collector.skipped(store, config, source, account, state, channel, page.get('messages', []))
     skipped = Skips('slack_invalid_message')  # a message it can't take is counted, never failing the channel's page
     def one(raw):
         if raw.get('subtype') == 'message_deleted':
@@ -331,8 +332,9 @@ def sync_slack(store, config, account, source=None):
                 scan['threads'].append(ts)
         if replied and 'known_threads' in scan and ts not in scan['known_threads']:
             scan['known_threads'].append(ts)
-        return None if slack_bot.left_out(state, channel, raw) else e  # its thread is still followed
+        return None if ts in left_out else e  # its thread is still followed
     events = [e for e, _ in skipped.every(page.get('messages', []), one) if e]
+    events += bot_collector.came_first(store, config, account)
     cursor = page.get('response_metadata', {}).get('next_cursor')
     if cursor:
         scan['cursor'] = cursor
