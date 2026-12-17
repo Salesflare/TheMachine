@@ -13,7 +13,7 @@
 # since this bot counts as one; the run approves it for the commit it pushed, and the pull request merges itself when
 # the checks pass. When a run fails or leaves something in English, the issue "Daily translation failed" says where;
 # the next good run closes it.
-# The daily run also adds the day before's merged changes to the changelog (docs/changelog.md, scripts/changelog.py),
+# The daily run also adds the day before's merged changes to the weekly changelog (scripts/changelog.py),
 # in the same pull request; the secret CHANGELOG_CLOUD_TOKEN (read-only on the hosted service's repository) adds its changes.
 # It moves the oldest release scripts/get-machine.sh installs on to the newest signed one there too (scripts/release.py minimum).
 # The model key is the secret AZ_TRANSLATE_KEY of the environment "translate", which only main can use: branches
@@ -99,17 +99,18 @@ jobs:
           python3 scripts/translate.py all || python3 scripts/translate.py all || true
           python3 scripts/help_check.py
           python3 -m unittest discover -s tests -p 'test_i18n.py'
-          # yesterday's changelog (docs/changelog.md), in the same pull request; a failed day is tried again tomorrow
+          # yesterday's changelog lines and weekly summaries, in the same pull request; failures are tried again tomorrow
           if [ "$GITHUB_EVENT_NAME" != push ]; then python3 scripts/changelog.py update || echo "::warning::The changelog update failed; the next run tries again."; fi
           # and the oldest release the install script takes, on to the newest signed one
           if [ "$GITHUB_EVENT_NAME" != push ]; then python3 scripts/release.py minimum || echo "::warning::scripts/get-machine.sh keeps its minimum release; the next run tries again."; fi
-          git add -A i18n docs/help docs/changelog.md scripts/changelog_days.json scripts/get-machine.sh install.ps1
+          git add -A i18n docs/help docs/changelog.md docs/changelog.json docs/changelog scripts/changelog_days.json scripts/changelog_weeks.json scripts/get-machine.sh install.ps1
           if git diff --cached --quiet; then echo "Everything is translated already."; else echo "changed=1" >> "$GITHUB_OUTPUT"; fi
       - name: Open or update the pull request
         if: steps.translate.outputs.changed
         env:
           GH_TOKEN: ${{ github.token }}
           AZ_TRANSLATE_KEY: ${{ secrets.AZ_TRANSLATE_KEY }}  # translating again when main changed the same files meanwhile
+          CHANGELOG_CLOUD_TOKEN: ${{ secrets.CHANGELOG_CLOUD_TOKEN }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -128,12 +129,19 @@ jobs:
               git rebase --abort
               echo "main changed the same files: translating again on it."
               git reset --quiet --hard "$main"
+              if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+                python3 scripts/changelog.py update || echo "::warning::The changelog update failed; the next run tries again."
+              fi
             fi
             # Main's new commits can also change English this run already translated (a help article, a key), and a
             # rebase that goes through keeps the translation of the old English: translate on main as it is now, which
             # sends only what is missing or out of date there (nothing when main changed no English). One commit.
             python3 scripts/translate.py all || python3 scripts/translate.py all || true
             git add -A i18n docs/help
+            if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              python3 scripts/changelog.py render
+              git add -A docs/changelog.md docs/changelog.json docs/changelog scripts/changelog_days.json scripts/changelog_weeks.json
+            fi
             git reset --quiet --soft "$main"
             git diff --cached --quiet || git commit --quiet -m "Languages: the day's translations" -m "Made by .github/workflows/translate.yml (scripts/translate.py)."
             if [ "$(git rev-parse HEAD)" = "$main" ]; then echo "Main has these translations already: nothing to push."; exit 0; fi
@@ -146,7 +154,7 @@ jobs:
           seen=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/translate/daily | cut -f1)
           git push --quiet --force-with-lease="translate/daily:$seen" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/translate/daily
           title="Languages: the day's translations"
-          body="Catalog keys and help articles that English has and another language did not, translated by the Daily translation workflow (scripts/translate.py, with i18n/glossary.md), and the changelog's new days (scripts/changelog.py): $summary. The language checks passed in the run. It merges itself when the required checks pass."
+          body="Catalog keys and help articles that English has and another language did not, translated by the Daily translation workflow (scripts/translate.py, with i18n/glossary.md), and the changelog's new days and weekly summaries (scripts/changelog.py): $summary. The language checks passed in the run. It merges itself when the required checks pass."
           pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head translate/daily --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           else gh pr create --repo "$GITHUB_REPOSITORY" --base main --head translate/daily --title "$title" --body "$body" \

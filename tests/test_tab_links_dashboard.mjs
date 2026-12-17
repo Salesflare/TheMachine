@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -12,9 +13,11 @@ const dashboard=await dashboardPage();
 const FL='fl_'+'a'.repeat(16),rules={relationships:{rule:'ask',details:false}};
 const view={on:true,kinds:{relationships:'who knows someone'},fleets:[{id:FL,kind:'work',label:'Work Fleet',name:'Example',asks:[],people:[],members:[{member_id:'p',name:'Pat',rules}],rules,exceptions:{}}],waiting:[],asked:[],free:[],briefs:{},log:[],notices:[]};
 const hours={days:[0,1,2,3,4],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC',saveable:true};
+const changelogPlaces=JSON.parse(readFileSync(new URL('../scripts/changelog_places.json',import.meta.url),'utf8'));
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
- if(req.url==='/api/status')return res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,fleet:{on:true,waiting:0}}));
+ if(req.url==='/api/status')return res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,fleet:{on:true,waiting:0},
+   inbox:true,security:{level:'standard',settings:{}},notify:{prefs:{}},skills:{skills:[]},model_status:{provider:'included',model:'example'}}));
  if(req.url.startsWith('/api/fleet'))return res.end(JSON.stringify(view));
  res.statusCode=404;res.end('{}');});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -67,5 +70,20 @@ try{
  await upd.goto(base+'#fleet');await loaded(upd);await upd.waitForTimeout(300);
  assert.equal(await shown(upd),'fleet','#fleet after a quiet update');assert.equal(await upd.evaluate(()=>location.hash),'#fleet');
  await ctx.close();
+ // Every place the public changelog can point to must open the named tab or Settings pane in the real dashboard.
+ const pointers=await browser.newPage();
+ pointers.on('pageerror',e=>errors.push(e.message));
+ await pointers.goto(base+'#messages');await loaded(pointers);
+ await pointers.waitForFunction(()=>!document.querySelector('#events').hidden);
+ for(const [address,name] of Object.entries(changelogPlaces)){
+  await pointers.evaluate(hash=>{location.hash=hash},'#'+address);
+  await pointers.waitForFunction(name=>{
+   const settings=document.querySelector('#settings');
+   if(name.startsWith('Settings: '))return !settings.hidden&&settings.querySelector('[data-settings-tab][aria-selected="true"]')?.textContent===name.slice(10);
+   return settings.hidden&&[...document.querySelectorAll('nav button[data-tab]')].some(b=>
+     b.querySelector('.nl')?.textContent===name&&!document.getElementById(b.dataset.tab)?.hidden&&document.getElementById(b.dataset.tab));
+  },name,{timeout:5000}).catch(err=>{throw new Error('#'+address+' did not open '+name,{cause:err})});
+ }
+ await pointers.close();
  assert.deepEqual(errors,[]);console.log('Tab links: every tab, #fleet/<pane> and #settings/notify on load and on a hash change, kept in the address passed.');
 }finally{await browser.close();server.close()}
