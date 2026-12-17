@@ -10,9 +10,8 @@ async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{i
 const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
 // Later than the next person: a rounded time today or tomorrow, then only the weekday (linkedin_sequences._scheduled)
 function lsqEstimate(at,now=new Date()){
- const d=new Date(at),day=localDay(d),tomorrow=new Date(now),rounded=new Date(Math.round(+d/3e5)*3e5);
+ const d=new Date(at),day=localDay(d),tomorrow=new Date(now),time=new Date(Math.floor(+d/3e5)*3e5);
  tomorrow.setDate(tomorrow.getDate()+1);
- const time=localDay(rounded)===day?rounded:new Date(Math.floor(+d/3e5)*3e5);
  return day===localDay(now)?t('Around {}',fmtHM(time)):day===localDay(tomorrow)?t('Tomorrow, around {}',fmtHM(time)):localeDate(d,DL,{weekday:'long'})}
 function lsqNow(p){
  if(p.needs_line)return t('No personal line: add one to send');
@@ -21,8 +20,10 @@ function lsqNow(p){
  if(p.step==='accept')return [p.step_no&&t('Step {}: connection request',p.step_no),t('Invited, waits for an accept')].filter(Boolean).join(' · ');
  const what=t(p.step_type==='invite'?'Step {}: connection request':p.step_type==='either'?'Step {}: message or invite':'Step {}: message',p.step_no);
  return p.send_at?[what,p.sends_next?t('Sends at {}',lsqWhen(p.send_at)):lsqEstimate(p.send_at)].join(' · '):what}
+// The message with their line marked: where it isn't written yet, its placeholder
 function lsqSays(p,m){const line=p.personal_line||'{personal_line}',[a,...rest]=m.text.split(line);
  return html`<p class="lsq-says"><small class="muted">${t(m.type==='invite'?'Connection request':'Message')}${m.when==='always'?'':' · '+t(LSQ_WHEN.find(x=>x[0]===m.when)[1])}</small><span translate="no">${a}${rest.map(x=>html`<mark>${line}</mark>${x}`)}</span></p>`}
+// A line being written and not saved: anything else asks first
 const lsqLineLeft=()=>{const x=$('#lsq-people [name=line]');return !x||x.value===x.defaultValue||confirm(t('Close without saving your changes?'))};
 const lsqWrite=p=>html`<div class="lsq-write"><label class="lsq-field"><span>${t('Personal line')}</span><textarea name="line" rows="2" maxlength="${lsqCur.line_max}">${p.personal_line||''}</textarea></label>
 <div class="sf-actions"><button type="button" class="head-link" data-lsqp="line" data-id="${p.id}">${t('Save')}</button><button type="button" class="head-link" data-lsqp="keep">${t('Cancel')}</button></div></div>`;
