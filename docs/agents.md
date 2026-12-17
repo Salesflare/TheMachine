@@ -31,7 +31,8 @@ Nothing goes without your **Hand off**.
   ones its answer names, never logs or `.pid` files. The rest stay folded under Details. The chat shows the same block.
 - **Ask for changes** sends a follow-up to the same job. **Cancel** stops it.
 - **Drafts.** If the job rewrites a message (`draft.md`), that text becomes the to-do's draft, and you still send it with
-  the to-do's own Send.
+  the to-do's own Send. If the description no longer matches, the same result can start with a `To-do description:`
+  line (up to 1,000 characters) to save the revised description with the draft. An omitted line keeps the description.
 
 ## On your own computer
 
