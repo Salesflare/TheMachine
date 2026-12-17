@@ -1,7 +1,14 @@
+// A lazy part (dashboard_parts.LAZY 'lsqpeople'): a LinkedIn sequence's people, in the sequences' dialog
+// (connections-li-seq-form.js): add a pasted list of profile links or a CSV file, and each person's step and
+// state (waiting and for what, sent, accepted, done, stopped and why) with Stop and Remove. Where the texts use
+// {personal_line}, each person's messages as they will be sent, their line marked, and Edit line (the sequence runs on).
+// In the server's order (linkedin_sequences.in_order), in three parts: who needs a line, who goes next (the first
+// LSQ_OPEN with their messages open, the rest behind Show messages) and, folded when long, who is done or stopped.
 const LSQ_OPEN=10;
-let lsqLine=null;
+let lsqLine=null;  // whose line is being written
 async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{id});lsqLine=null;lsqPeopleDraw()}catch(e){errCaught(e);toast(e.message,true)}}
 const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
+// Later than the next person: a rounded time today or tomorrow, then only the weekday (linkedin_sequences._scheduled)
 function lsqEstimate(at,now=new Date()){
  const d=new Date(at),day=localDay(d),tomorrow=new Date(now),rounded=new Date(Math.round(+d/3e5)*3e5);
  tomorrow.setDate(tomorrow.getDate()+1);
