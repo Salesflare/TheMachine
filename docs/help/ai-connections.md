@@ -59,13 +59,17 @@ Press **All** to see the full result, then use your chat app's Show here option 
 
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
-On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine rewrites only the draft's words and shows the new one. It keeps who it goes to and what's attached, and you still press Send yourself. Undo brings the old draft back.
+On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine keeps the recipients and attachments. If the to-do's description no longer fits the draft, it updates that too. Undo brings both back.
+
+The email draft keeps the closing and your first name. Your configured signature block is added separately when sent. If you give exact wording, The Machine keeps it as you wrote it. You still read the new draft and press Send yourself.
 
 After **Do it**, **Mark done**, **Snooze** or **Not needed**, you go back to the list if you opened the to-do there. If you opened just one to-do, it stays open and shows its current state. **Undo** is there when available. The card checks for changes when you open a to-do or come back to the chat.
 
 In ChatGPT, press **Send** on a ready email. The to-do goes back to the list if you came from one. **Undo** appears once The Machine confirms the 10-second hold. If the response is lost, the to-do checks whether there's still time to undo.
 
-The to-do says **Sent** only once the send is confirmed. If it takes longer to find out, use **Check again**. If it didn't go out, the to-do gives a reason for a send made from that connection. In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
+The draft says **Sent** only once its send is confirmed. A send can leave a to-do open, and marking a to-do done doesn't send its draft. A new draft on the same to-do has its own status. If confirmation takes longer, use **Check again**. The card gives a private failure reason only on the connection that sent it.
+
+In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
 
 ## What it learns from you
 

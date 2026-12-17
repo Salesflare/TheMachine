@@ -50,11 +50,11 @@ class AgentsApp:
             return self.agents.set_outcome(args['job_id'], args.get('outcome'))
         raise ValueError('Unknown operation')
 
-    def agent_revise(self, suggestion_id, text, job=None):
+    def agent_revise(self, suggestion_id, text, job=None, *, description=None):
         """A message Claude Code or Codex rewrote (its draft.md) becomes the card's draft under a new revision, when the
         card has exactly one message draft: the owner still reads it there and sends it with the card's own Send."""
         with self.store.connect() as db:
-            row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
+            row = db.execute('SELECT status,next_action,body FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
         if not row or row['status'] != 'prepared' or not row['next_action']:
             return False
         current = json.loads(row['next_action'])
@@ -62,7 +62,9 @@ class AgentsApp:
         editable = [a for a in actions or [] if isinstance(a, dict) and a.get('kind') in SEND and a.get('revision')]
         if len(editable) != 1:
             return False
-        return self.store.revise_draft(str(suggestion_id), editable[0]['revision'], 'agent', None, text, agent_job=job).get('status') == 'revised'
+        change = (row['body'], description) if description and description != row['body'] else None
+        return self.store.revise_draft(str(suggestion_id), editable[0]['revision'], 'agent', None, text, agent_job=job,
+                                      description=change).get('status') == 'revised'
 
     def agents_view(self):
         """Hand to Claude Code / Codex where no local CLI of the owner's runs (agent_remote.py): the paired Claude Code

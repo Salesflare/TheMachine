@@ -151,14 +151,15 @@ def todo_metadata(app, connection, tool, result, *, listing):
                 draft = app.ai_draft_action(row['next_action'])
                 step = next((a for a in row.get('next_actions', ()) if draft and a['revision'] == draft.get('revision')), None)
                 delivery = (step or {}).get('state')
-                own = app.ai_card_send(db, connection['id'], row['id'], held=False)
-                own_delivery = own and (not draft or own['revision'] == draft.get('revision'))
-                if own_delivery:
+                own = app.ai_card_send(db, connection['id'], row['id'], held=False, revision=draft.get('revision') if draft else None)
+                if not draft and result.get('draft', {}).get('sent'):
+                    delivery = {'status': 'sent'}
+                if own:
                     delivery = delivery or dict(own)
                     if own['undo_until']:
                         card.update(undo=True, undo_until=own['undo_until'])
                 if delivery:
-                    error = ai_access.readable(str(delivery.get('error') or ''))[:300] if own_delivery else ''
+                    error = ai_access.readable(str(delivery.get('error') or ''))[:300] if own else ''
                     card['delivery'] = {k: delivery[k] for k in ('status', 'snooze_status', 'retry_ok', 'owner_cancelled') if k in delivery}
                     if error and not ai_access.has_code(error):
                         card['delivery']['error'] = error

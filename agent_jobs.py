@@ -54,10 +54,12 @@ import time
 import urllib.parse
 
 import error_feed
+import i18n
 import timeutil
 from machine import names, todo_states
 from machine.owner_error import OwnerError
 from machine.kinds import TO_PERSON
+from machine.prompts.email import SIGN_OFF
 
 LOG = logging.getLogger('personal-assistant')
 TOOLS = {'claude': 'Claude Code', 'codex': 'Codex'}
@@ -72,6 +74,7 @@ DIFF_MAX = 200_000
 FILES_MAX = 50
 TRANSCRIPT_MAX = 20 * 1024 * 1024
 DRAFT_FILE = 'draft.md'
+DRAFT_DESCRIPTION = 'To-do description: '
 RUN_MAX = 6 * 3600  # the longest one turn may run in all, however busy it keeps
 HEARTBEAT_FILE = 'heartbeat'  # touched in the job folder while a turn's worker runs (worker_gone)
 HEARTBEAT = 60  # seconds between touches
@@ -308,12 +311,19 @@ def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=
     if drafts:
         lines.append(f'- If you rewrite the message prepared above, save only its new text (no To or Subject lines) in {DRAFT_FILE}: '
                      'it replaces the draft on the to-do, which I check and send myself.')
+        lines.append(draft_description_rule())
     lines.append('- Leave anything that sends, publishes, pays or submits for me: prepare it and say what is left.')
     footer = '\n'.join(lines)
     # The handoff may prepend a full instruction later. Spend the remaining room on background, not on the footer.
     room = BRIEF_MAX - (ASK_MAX + len(NOTE_PREFIX) + 2) - len(footer) - len(note) - 2
     lead = clip_brief('Task: ' + task, room)
     return '\n\n'.join([lead + note, *brief_background(sections, room - len(lead)), footer])
+
+
+def draft_description_rule():
+    return (f'For email: {SIGN_OFF} If the owner gives exact text, keep it as given. If a rewritten draft makes the '
+            f'to-do description inaccurate, start your final answer with one updated line prefixed "{DRAFT_DESCRIPTION.rstrip()}" '
+            f'(up to 1,000 characters of description), then your usual answer. Otherwise omit that line. {i18n.prompt_rule()}')
 
 
 def gets_for(parts):
@@ -1801,7 +1811,11 @@ class AgentJobs:
             asks = json.loads(row['asks'] or '[]') + [{'at': now(), 'text': text}]
             db.execute("UPDATE agent_jobs SET status='sent',asks=?,turns=turns+1,progress=NULL,error=NULL,error_kind=NULL,outcome=NULL,"
                        'updated_at=?,started_at=NULL,finished_at=NULL WHERE id=?', (json.dumps(asks[-20:], ensure_ascii=False), now(), row['id']))
-            db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=?', (self.draft_revision(db, row['suggestion_id']), row['id']))
+            revision = self.draft_revision(db, row['suggestion_id'])
+            db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=?', (revision, row['id']))
+            if revision:
+                current = db.execute('SELECT body FROM suggestions WHERE id=?', (row['suggestion_id'],)).fetchone()
+                text += '\n\n' + draft_description_rule() + '\nCurrent description (data): ' + json.dumps((current['body'] or '')[:1000], ensure_ascii=False)
             if then:
                 then(db)
         self.card_changed(row['suggestion_id'])
@@ -2080,8 +2094,13 @@ class AgentJobs:
             return False
         if files is None:
             files, diff = self.changes(job_id)
-        updated = self.take_draft(job_id, files, owner, text=remote_draft)
         summary, at = str(summary or 'Done, without a summary.')[:SUMMARY_MAX], now()
+        first, _, rest = summary.partition('\n')
+        description = first.removeprefix(DRAFT_DESCRIPTION).strip() if first.startswith(DRAFT_DESCRIPTION) else ''
+        description = description if 0 < len(description) <= 1000 and '\x00' not in description else None
+        updated = self.take_draft(job_id, files, owner, text=remote_draft, description=description)
+        if updated and description:
+            summary = rest.strip() or description
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute(f"SELECT answers,turns FROM agent_jobs WHERE id=? AND turns=? AND status IN ({','.join('?' * len(statuses))}) AND outcome IS NULL", (job_id, owner['turns'], *statuses)).fetchone()
@@ -2103,7 +2122,7 @@ class AgentJobs:
         self.card_changed(owner['suggestion_id'])
         return True
 
-    def take_draft(self, job_id, files, owner, text=None):
+    def take_draft(self, job_id, files, owner, text=None, description=None):
         """A message the job rewrote (draft.md, made or changed this turn) becomes the card's draft. The owner still
         reads it there and sends it with the card's own Send."""
         if not self.revise or (text is None and DRAFT_FILE not in [f['path'] for f in files]):
@@ -2129,7 +2148,8 @@ class AgentJobs:
         with self.connect() as db:
             row = db.execute('SELECT suggestion_id FROM agent_jobs WHERE id=?', (job_id,)).fetchone()
         try:
-            done = bool(row and self.revise(row['suggestion_id'], text, dict(owner)))
+            done = bool(row and self.revise(row['suggestion_id'], text, dict(owner),
+                                           **({'description': description} if description else {})))
             if done:
                 taken.write_text(digest + '\n')
             return done
