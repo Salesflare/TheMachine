@@ -644,11 +644,11 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
       if (job_id) {
         // An address this run didn't read and that could carry what it read, or a message sent to someone (sendsMessage):
         // the service refuses it in a to-do prepared ahead (nobody asked yet), never in Do it or the owner's chat
-        // (preparation_state.tool_intent).
+        // (preparation_state.tool_intent). Work asked for in Slack takes only reads (reads, read_only) and its own tool.
         const unread=outboundCheck(ctx.sessionKey,plainToolName(event.toolName),event.params,ownerDomains());
         const admitted=await call('preparation_tool_intent',{job_id,call_id:ctx.toolCallId || event.toolCallId || `${event.toolName}:${JSON.stringify(event.params)}`,
           tool:plainToolName(event.toolName),tool_action:typeof event.params?.action==='string' ? event.params.action : null,
-          params:journalValue(event.params),read_only:preparationReadOnly(event),...(sendsMessage(event) ? {sends:true} : {}),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
+          params:journalValue(event.params),read_only:preparationReadOnly(event),...(routineRead(event) ? {reads:true} : {}),...(sendsMessage(event) ? {sends:true} : {}),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
         if (!admitted.active) return {block:true,blockReason:admitted.reason || 'This task is no longer running. End this turn.'};
         if (admitted.refused) return {block:true,blockReason:String(admitted.refused)};
         ahead=admitted.ahead===true;

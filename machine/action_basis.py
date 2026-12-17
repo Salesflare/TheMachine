@@ -56,6 +56,7 @@ def chat(decision_id, words=None):
     return basis
 
 
+SLACK = 'slack'  # asked for in Slack (docs/slack-bot.md): prepares only, its outward steps wait for Send or Confirm
 SIRI, ANDROID = 'siri', 'android'
 ASSISTANTS = (SIRI, ANDROID)  # the phone's own assistants the app answers (machine/app/siri.py)
 
@@ -91,6 +92,8 @@ def read(value):
 
 
 SNOOZE_RESUMED = 'snooze-resumed:'  # a to-do's work carrying on once its snooze is over (Store.wake_snoozed)
+# A run carried on after its Slack reads (Store.resume_slack_run): its decision id, then the ended run's job id
+SLACK_CONTINUED, SLACK_UNREAD = 'slack-continue:', 'slack-unread:'
 
 
 def from_decision(db, decision_id, action_id=None, suggestion_id=None):
@@ -116,10 +119,18 @@ def from_decision(db, decision_id, action_id=None, suggestion_id=None):
             found = from_decision(db, earlier)
             if found['kind'] != 'none':
                 return {**found, 'resumed': 'snooze'}
-    row = db.execute('SELECT choice,feedback,source FROM decisions WHERE id=?', (decision_id,)).fetchone() if decision_id else None
+    for prefix in (SLACK_CONTINUED, SLACK_UNREAD):
+        if decision_id.startswith(prefix):  # work asked for in Slack stays so after the reads it waited for
+            row = db.execute('SELECT basis FROM preparation_runs WHERE job_id=?', (decision_id[len(prefix):],)).fetchone()
+            found = read(row[0]) if row else None
+            if found and found.get('surface') == SLACK:
+                return found
+    row = db.execute('SELECT choice,feedback,source,surface FROM decisions WHERE id=?', (decision_id,)).fetchone() if decision_id else None
     if not row:
         return {'kind': 'none', 'source': 'run'}
     choice, feedback, source = row[0], row[1], row[2]
+    if row[3] == SLACK and choice in ('accept', 'other'):  # words written in Slack (machine/bot/run.py): never a tap
+        return {**chat(decision_id, feedback), 'surface': SLACK}
     if choice == 'prepare_ahead':
         return {'kind': 'ahead'}
     if choice == 'other' and source in OWNER_SOURCES:

@@ -100,6 +100,29 @@ class Preparation(unittest.TestCase):
         self.accept();self.app.preparation_step(lambda _: {'status':'admitted'})
         self.assertEqual(intent(self.job()['job_id'],'send',sends=True),{'active':True})
 
+    def test_work_asked_for_in_slack_only_prepares(self):
+        # Words written in Slack approve no step elsewhere (docs/slack-bot.md): the run and The Machine's own carrying on
+        # after its Slack reads may read and save drafts, never write with a tool; the owner's Do it may.
+        def intent(job,call,**more):
+            return self.app.action('preparation_tool_intent',{'job_id':job,'call_id':call,'tool':'exec','params':{'command':'gh issue close 7'},'read_only':False,**more})
+        self.store.decide(self.sid,'accept','','slack-j1','dashboard');self.app.preparation_step(lambda _: {'status':'admitted'})
+        job=self.job()['job_id']
+        refused=intent(job,'write')
+        self.assertEqual(refused['active'],True);self.assertIn('only prepares',refused['refused'])
+        self.assertEqual([intent(job,'look',reads=True),intent(job,'read',read_only=True)],[{'active':True}]*2)
+        self.assertEqual(self.app.action('preparation_tool_intent',{'job_id':job,'call_id':'save','tool':'assistant_signals','params':{'action':'prepare'},'read_only':False}),{'active':True})
+        with self.store.connect() as db:db.execute("UPDATE preparations SET status='running' WHERE job_id=?",(job,))
+        self.assertTrue(self.store.resume_slack_run(self.sid,job))
+        with self.store.connect() as db:db.execute("UPDATE preparation_runs SET status='ok',finished_at=?",(timeutil.now(),))
+        self.app.preparation_step(lambda _: {'status':'admitted'})
+        with self.store.connect() as db:db.execute('UPDATE preparation_runs SET history_read=1')  # it read what came before
+        self.assertIn('only prepares',intent(self.job()['job_id'],'write')['refused'])  # carried on: still Slack's
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET status='ok',finished_at=?",(timeutil.now(),));db.execute("UPDATE preparations SET status='done'")
+        self.store.decide(self.sid,'other','Close it','d-chat','dashboard');self.app.preparation_step(lambda _: {'status':'admitted'})
+        with self.store.connect() as db:db.execute('UPDATE preparation_runs SET history_read=1')
+        self.assertEqual(intent(self.job()['job_id'],'write'),{'active':True})  # their own words on the to-do
+
     def paced(self,limited=False):
         """background_pause as the usage budget holds drafts prepared ahead (most of a day on a plan that saves usage),
         or, `limited`, as a usage limit holds every run."""
