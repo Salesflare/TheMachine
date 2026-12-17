@@ -3,52 +3,53 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "Connected AIs can do more with meeting notes, people, and writing, with fewer setup steps. To-dos offer useful drafts and clearer choices, while meeting notes appear in Calendar. Setting up and pairing a Machine on your own computer is smoother.",
+   "summary": "To-do cards in Claude and ChatGPT let you use Undo; ChatGPT can also send approved email drafts. iMessage from your Mac brings those chats into your Inbox.",
    "highlights": [
     {
-     "text": "Connected AIs can read meeting notes, add people, and match your writing",
-     "app": "connections",
-     "help": "ai-connections",
-     "refs": [
-      "o3135"
-     ]
-    },
-    {
-     "text": "To-do cards can draft, revise, and send email, with Undo after sending",
+     "title": "To-do cards in Claude and ChatGPT",
+     "text": "Ask your connected AI for your to-dos and they show as cards.",
      "app": "todos",
      "help": "card-chat",
      "refs": [
-      "o3133",
-      "o3139"
+      "o3206",
+      "o3173",
+      "o3133"
      ]
     },
     {
-     "text": "Meeting notes get checked names and facts, and Fireflies notes appear in Calendar",
+     "title": "iMessage from your Mac",
+     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
+     "app": "conversations",
+     "help": "imessage",
+     "refs": [
+      "o3048"
+     ]
+    },
+    {
+     "title": "Meeting notes, checked",
+     "text": "Every meeting with notes or a transcript gets The Machine’s notes, with names fixed and numbers checked against the deck.",
      "app": "calendar",
      "help": "calendar",
      "refs": [
-      "o3051",
-      "o3052"
+      "o3051"
      ]
     },
     {
-     "text": "Set up and pair a Machine on your own computer with fewer steps",
-     "help": "self-hosted-setup",
+     "title": "Goals in What I’ve learned",
+     "text": "Add a goal or confirm one The Machine finds in your messages.",
+     "app": "learning",
+     "help": "dashboard",
      "refs": [
-      "o3138",
-      "o3097",
-      "o3081",
-      "o3143"
+      "o3208"
      ]
     },
     {
-     "text": "To-dos explain choices, offer alternate drafts, and show completion counts",
-     "app": "todos",
-     "help": "cards",
+     "title": "Files on Intercom replies",
+     "text": "A reply in Intercom can now carry files, like a PDF a customer asked for.",
+     "app": "connections",
+     "help": "intercom",
      "refs": [
-      "o2970",
-      "o2972",
-      "o2977"
+      "o3121"
      ]
     }
    ],
@@ -766,57 +767,56 @@
   {
    "start": "2026-12-07",
    "end": "2026-12-13",
-   "summary": "Inbox now brings email and chats together, making it easier to reply, track, and handle conversations. Routines can react to events, while weekly Discoveries surface web changes that may affect your work. Documents and attachments are easier to search, and meeting tools reach Android and Wear OS.",
+   "summary": "One Inbox for email and chat shows what is waiting on you. Routines that run when something happens can respond to a new message.",
    "highlights": [
     {
-     "text": "Bring email and chats together, then reply, react, track status, and snooze in Inbox",
+     "title": "One Inbox for email and chat",
+     "text": "See what’s waiting on you, or on someone else.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
-      "o2579",
-      "o2576",
-      "o2825",
-      "o2840",
-      "o2908",
       "o2807"
      ]
     },
     {
-     "text": "Run routines when events happen, or find weekly web updates and related to-dos",
+     "title": "Routines that run when something happens",
+     "text": "Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up.",
      "app": "routines",
      "help": "routines",
      "refs": [
-      "o2947",
-      "o2897",
-      "o2894"
+      "o2947"
      ]
     },
     {
-     "text": "Search more documents and email attachments, and find relevant passages with AI",
-     "refs": [
-      "o2920",
-      "o2915",
-      "o2962",
-      "o2940",
-      "o2955",
-      "o2542",
-      "o2675"
-     ]
-    },
-    {
-     "text": "Record meetings and manage to-dos from Android and Wear OS",
-     "help": "wear-os",
+     "title": "Record meetings without a bot",
+     "text": "Record meeting notes from Android or Wear OS, or record calls on Linux without a bot joining.",
+     "app": "calendar",
+     "help": "desktop-app",
      "refs": [
       "o2625",
       "o2630",
       "o2634",
       "o2629",
-      "o2627",
+      "o2552"
+     ]
+    },
+    {
+     "title": "Discoveries from the web",
+     "text": "Once a week it looks for what could change what you do, and makes a to-do only when it finds something.",
+     "app": "routines",
+     "help": "routines",
+     "refs": [
+      "o2897"
+     ]
+    },
+    {
+     "title": "Add a to-do from your watch",
+     "text": "Press Add a to-do on your Wear OS watch and say it.",
+     "help": "wear-os",
+     "refs": [
       "o2545",
       "o2549",
-      "o2551",
-      "o2552",
-      "o2539"
+      "o2551"
      ]
     }
    ],
@@ -1065,7 +1065,8 @@
       "o2625",
       "o2630",
       "o2634"
-     ]
+     ],
+     "app": "calendar"
     },
     {
      "text": "Older Notion pages are added to searchable history",
@@ -1129,7 +1130,8 @@
      "day": "2026-12-09",
      "refs": [
       "o2629"
-     ]
+     ],
+     "app": "calendar"
     },
     {
      "text": "Inbox brings email and chat conversations together with their status and next action",
@@ -1178,7 +1180,8 @@
      "day": "2026-12-08",
      "refs": [
       "o2552"
-     ]
+     ],
+     "app": "calendar"
     },
     {
      "text": "A changelog of every day's new features, improvements and fixes, linked from What's new",
@@ -2154,22 +2157,16 @@
   {
    "start": "2026-11-30",
    "end": "2026-12-06",
-   "summary": "To-dos now sync both ways with Todoist, Microsoft To Do, and Google Tasks, while Obsidian notes inform searches and reviews. Siri, Gemini, and connected AIs can reach more of The Machine, and browser history now informs searches and answers.",
+   "summary": "Two-way task app sync covers Todoist, Microsoft To Do, and Google Tasks. Your Obsidian notes can now inform answers and to-dos.",
    "highlights": [
     {
-     "text": "Sync to-dos both ways with Todoist, Microsoft To Do, and Google Tasks",
+     "title": "Two-way task app sync",
+     "text": "Sync to-dos both ways with Todoist, Microsoft To Do, and Google Tasks.",
      "app": "todos",
-     "help": "cards",
      "refs": [
       "o2459",
       "c945",
       "c955",
-      "o2465",
-      "o2482",
-      "o2463",
-      "o2477",
-      "o2489",
-      "o2494",
       "o2447",
       "o2454",
       "c936",
@@ -2179,20 +2176,17 @@
      ]
     },
     {
-     "text": "Use Obsidian notes in searches, answers, reviews, and to-dos",
+     "title": "Your Obsidian notes",
+     "text": "Your notes show up in search and Ask.",
      "app": "connections",
      "help": "obsidian",
      "refs": [
-      "o2460",
-      "o2468",
-      "o2474",
-      "o2476",
-      "o2480",
       "o2455"
      ]
     },
     {
-     "text": "Add visited pages and Google searches to The Machine with the browser extension",
+     "title": "Browser extension",
+     "text": "Bring visited pages and Google searches into The Machine from your browser.",
      "help": "browser",
      "refs": [
       "o2394",
@@ -2200,23 +2194,22 @@
      ]
     },
     {
-     "text": "Use Siri, Gemini, and connected AIs to manage to-dos and access more information",
+     "title": "Siri on iPhone",
+     "text": "Ask Siri to manage to-dos, check promises, or send a draft.",
      "app": "connections",
-     "help": "ai-connections",
+     "help": "mobile-app",
      "refs": [
-      "o2310",
-      "o2316",
-      "o2318",
       "o2301",
-      "o2303",
-      "o2300",
-      "o2302",
-      "o2268",
-      "o2280",
-      "c882",
-      "o2397",
-      "o2442",
-      "c937"
+      "o2303"
+     ]
+    },
+    {
+     "title": "Mac App Store",
+     "text": "Get The Machine for your Mac from the Mac App Store.",
+     "help": "desktop-app",
+     "refs": [
+      "o2414",
+      "c920"
      ]
     }
    ],
@@ -3103,62 +3096,55 @@
   {
    "start": "2026-11-23",
    "end": "2026-11-29",
-   "summary": "Connected AIs can help with to-dos, meeting briefings, and promises. Meeting briefings carry earlier context forward, and to-dos can read and edit linked Google files. Family members can ask questions through another member's Machine and approve answers before sending.",
+   "summary": "Google document edits now cover Docs, Sheets, and Slides. Send later lets you choose when an approved message goes out.",
    "highlights": [
     {
-     "text": "Connected AIs can help with to-dos, meeting briefings, promises, and learned facts",
-     "app": "connections",
-     "help": "ai-connections",
-     "refs": [
-      "o2184",
-      "o2186",
-      "o2113",
-      "o2115",
-      "o2134"
-     ]
-    },
-    {
-     "text": "Meeting briefings carry earlier notes forward and focus on next steps",
-     "app": "calendar",
-     "help": "calendar",
-     "refs": [
-      "o2173",
-      "o2145",
-      "o2013",
-      "o2017",
-      "o2023"
-     ]
-    },
-    {
-     "text": "Read linked Sheets and Slides, and edit them and Google Docs from to-dos",
+     "title": "Google document edits",
+     "text": "Approve changes to Google Docs, Sheets, and Slides from a to-do.",
      "app": "todos",
      "help": "cards",
      "refs": [
       "o2093",
       "c845",
-      "o2092",
-      "o2036",
-      "o2044"
+      "o2092"
      ]
     },
     {
-     "text": "Schedule approved messages, and keep drafts available after switching pages",
+     "title": "Send later",
+     "text": "Approve a message and pick when it goes.",
      "app": "conversations",
      "help": "send-later",
      "refs": [
-      "o2016",
-      "o2024",
-      "o2015"
+      "o2016"
      ]
     },
     {
-     "text": "Family members can ask questions and approve answers before sending",
+     "title": "Better meeting briefings",
+     "text": "Briefings bring what was agreed in earlier meetings and what’s still open.",
+     "app": "calendar",
+     "help": "calendar",
+     "refs": [
+      "o2013",
+      "o2017"
+     ]
+    },
+    {
+     "title": "Ask a family member’s Machine",
+     "text": "Ask a family member’s Machine a question; family members can review answers before sending them.",
      "app": "connections",
      "help": "family",
      "refs": [
       "o1939",
       "o1949",
       "c783"
+     ]
+    },
+    {
+     "title": "The Machine on your desktop",
+     "text": "Get the app for Windows, Mac or Linux: your dashboard in its own window.",
+     "help": "desktop-app",
+     "refs": [
+      "c846"
      ]
     }
    ],
@@ -4452,63 +4438,59 @@
   {
    "start": "2026-11-16",
    "end": "2026-11-22",
-   "summary": "Connect Linear, Notion, Shortcut, and Granola to bring more work and meeting context into The Machine. Queued to-dos can start right away, and their chats show progress while work is underway.",
+   "summary": "Notion, Linear, and Shortcut bring work updates into The Machine. Granola meeting notes now appear on your Calendar.",
    "highlights": [
     {
-     "text": "Connect Linear, Notion, Shortcut, and Granola to bring work and meeting context into The Machine",
+     "title": "Notion, Linear, and Shortcut",
+     "text": "Connect Notion, Linear, or Shortcut to bring work updates into The Machine.",
      "app": "connections",
      "help": "connections",
      "refs": [
-      "o1734",
-      "c687",
       "o1725",
       "c684",
+      "o1734",
+      "c687",
       "o1715",
       "c681",
       "o1730",
-      "c686",
+      "c686"
+     ]
+    },
+    {
+     "title": "Granola meeting notes",
+     "text": "Bring Granola notes and transcripts into Calendar.",
+     "app": "calendar",
+     "help": "granola",
+     "refs": [
       "o1736"
      ]
     },
     {
-     "text": "Start queued to-dos right away, see their latest step, and understand when work pauses",
-     "app": "todos",
-     "help": "cards",
+     "title": "Trips in one journey",
+     "text": "See your travel bookings, trips between stops, and missing details together in Calendar.",
+     "app": "calendar",
+     "help": "calendar",
      "refs": [
-      "o1841",
-      "o1845",
-      "o1854",
-      "o1892"
+      "o1727"
      ]
     },
     {
-     "text": "Import AI knowledge into Learning and save successful Do it runs as reusable skills",
+     "title": "Import knowledge from another AI",
+     "text": "Review what another AI knows about you line by line before adding it to Learning.",
      "app": "learning",
      "help": "knowledge-export",
      "refs": [
       "o1751",
-      "c693",
-      "o1750"
+      "c693"
      ]
     },
     {
-     "text": "Build a clearer picture of trips and meetings with grouped journeys and richer prep briefs",
-     "app": "calendar",
-     "help": "calendar",
-     "refs": [
-      "o1727",
-      "o1765",
-      "o1771"
-     ]
-    },
-    {
-     "text": "Reviews can set aside automated messages, learn from misses, and pause at usage limits",
+     "title": "Do it learns a site",
+     "text": "Turn a successful Do it run into a reusable skill for the same site.",
      "app": "todos",
-     "help": "ask-to-review",
+     "help": "skills",
      "refs": [
-      "o1846",
-      "o1868",
-      "o1878"
+      "o1750"
      ]
     }
    ],
@@ -5330,44 +5312,45 @@
   {
    "start": "2026-11-09",
    "end": "2026-11-15",
-   "summary": "Signal, more email providers, and more calendar services can now connect to The Machine. To-dos and routines cover more work, from meeting prep and bills to renewals and web changes.",
+   "summary": "Signal chats can now come into The Machine for reading and replying. Watch a web page to get a to-do when something important changes.",
    "highlights": [
     {
-     "text": "Connect Signal, more email providers, and additional calendars",
+     "title": "Signal chats",
+     "text": "Read Signal chats and approve replies from The Machine.",
      "app": "connections",
-     "help": "connections",
+     "help": "signal-chats",
      "refs": [
       "o1367",
-      "c577",
-      "o1344",
-      "o1308",
-      "o1337",
-      "o1321",
-      "o1326"
+      "c577"
      ]
     },
     {
-     "text": "Turn meeting prep, bills, and team updates into useful to-dos",
+     "title": "Watch a web page",
+     "text": "A to-do comes only when something that matters on it changes.",
+     "app": "routines",
+     "help": "web-page",
+     "refs": [
+      "o1531"
+     ]
+    },
+    {
+     "title": "Write an email right here",
+     "text": "Click an email address to write from your own mailbox, without leaving The Machine.",
+     "app": "conversations",
+     "help": "email-composer",
+     "refs": [
+      "o1329",
+      "c567"
+     ]
+    },
+    {
+     "title": "Bills to pay by hand",
+     "text": "See bills that need manual payment as to-dos with the payment details.",
      "app": "todos",
      "help": "cards",
      "refs": [
-      "o1475",
-      "o1318",
-      "c565",
       "o1328",
       "o1336"
-     ]
-    },
-    {
-     "text": "Set routines to watch web pages, spot renewals, and clean up mail",
-     "app": "routines",
-     "help": "routines",
-     "refs": [
-      "o1531",
-      "o1500",
-      "o1526",
-      "o1239",
-      "o1056"
      ]
     }
    ],
@@ -7593,10 +7576,11 @@
   {
    "start": "2026-11-02",
    "end": "2026-11-08",
-   "summary": "Search can reach a year of older messages and answer questions with links to the sources. The phone app brings hosted and self-hosted Machines, notifications, and to-do actions to phones.",
+   "summary": "The phone app brings The Machine and its notifications to your phone. Search older messages to find past emails, meetings, and WhatsApp chats.",
    "highlights": [
     {
-     "text": "Use the phone app with hosted or self-hosted Machines and act on detailed notifications",
+     "title": "Phone app",
+     "text": "Open your Machine from the phone app and get notifications there.",
      "help": "phone-app",
      "refs": [
       "o529",
@@ -7604,52 +7588,40 @@
       "o534",
       "c318",
       "c314",
-      "c319",
-      "o590",
-      "o592",
-      "c339",
-      "c340",
-      "o564",
-      "c330"
+      "c319"
      ]
     },
     {
-     "text": "Search older mail, meetings, and chats, ask questions, and follow links to source messages",
+     "title": "Search older messages",
+     "text": "Search about a year of older mail, meetings, and WhatsApp chats.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
       "o700",
       "o708",
-      "o713",
-      "o796",
-      "o805",
-      "c412",
-      "c414"
+      "o713"
      ]
     },
     {
-     "text": "Give to-dos files and source messages, then use chats to search or edit documents",
-     "app": "todos",
-     "help": "cards",
-     "refs": [
-      "o643",
-      "o644",
-      "o673",
-      "o667",
-      "o721"
-     ]
-    },
-    {
-     "text": "Connect Microsoft Teams, Google Docs, Google Meet, and Zoom to bring more work into The Machine",
+     "title": "Microsoft Teams connection",
+     "text": "Connect Microsoft Teams to read chats and, with admin approval, channel messages and meeting notes.",
+     "app": "connections",
+     "help": "teams",
      "refs": [
       "o792",
-      "c409",
+      "c409"
+     ]
+    },
+    {
+     "title": "Google Docs in to-dos",
+     "text": "On a hosted Machine, read linked Google Docs and approve edits from a to-do.",
+     "app": "todos",
+     "help": "docs",
+     "refs": [
       "o775",
       "c403",
       "o779",
-      "c419",
-      "o701",
-      "o567"
+      "c419"
      ]
     }
    ],
@@ -9444,55 +9416,45 @@
   {
    "start": "2026-10-26",
    "end": "2026-11-01",
-   "summary": "Talk can now speak across to-dos, and connected AIs have clearer permissions and activity records. Recurring to-dos, shared reviews, and document editing make everyday work easier to manage.",
+   "summary": "Connected AIs can read information and draft replies with your permission. Talk lets you speak with your Machine and hear its answers.",
    "highlights": [
     {
-     "text": "Connect other AIs, control what they can read or change, and review their actions",
+     "title": "Connected AIs",
+     "text": "Give another AI permission to read information or create drafts in your Machine.",
      "app": "settings/apps",
      "help": "ai-connections",
      "refs": [
       "o443",
-      "o459",
-      "o463",
-      "o447",
-      "o500"
+      "c259"
      ]
     },
     {
-     "text": "Talk can speak answers aloud, recall earlier conversations, and find people with their latest details",
-     "app": "conversations",
+     "title": "Talk live",
+     "text": "Speak with your Machine about to-dos and hear answers aloud.",
      "help": "talk-live",
      "refs": [
       "o349",
       "o371",
-      "o501",
-      "o475",
-      "o480"
+      "o394",
+      "o395",
+      "o401",
+      "o402",
+      "o403"
      ]
     },
     {
-     "text": "Create recurring to-dos, ask others to review them, and pause follow-ups without closing open to-dos",
+     "title": "Recurring to-dos",
+     "text": "Create a to-do that comes back on a schedule.",
      "app": "todos",
      "help": "recurring",
      "refs": [
       "o449",
-      "o431",
-      "o426"
+      "c260"
      ]
     },
     {
-     "text": "Create and edit Google Docs and Word files after reviewing changes",
-     "app": "settings/apps",
-     "help": "docs",
-     "refs": [
-      "o409",
-      "o438",
-      "o427",
-      "o424"
-     ]
-    },
-    {
-     "text": "Coordinate meetings with other Machine owners or share a booking link",
+     "title": "Calendar booking link",
+     "text": "Share a booking link to find a meeting time with anyone.",
      "app": "calendar",
      "help": "calendar-link",
      "refs": [
@@ -11020,27 +10982,11 @@
   {
    "start": "2026-10-19",
    "end": "2026-10-25",
-   "summary": "The Graph now brings people, organizations, projects, sales pipelines, and timelines together. Calendar adds scheduling views, while to-dos support richer drafts and handoffs. Work Fleets can share team Graphs with clearer controls, and messages can be encrypted end to end.",
+   "summary": "Calendar events can now be created and edited in The Machine. Graph editing lets you manage people, organizations, and projects directly.",
    "highlights": [
     {
-     "text": "Manage people, organizations, and projects in the Graph, with pipelines, filters, timelines, and CSV imports",
-     "app": "graph",
-     "help": "graph",
-     "refs": [
-      "o221",
-      "o158",
-      "o168",
-      "o184",
-      "o185",
-      "o181",
-      "o189",
-      "o190",
-      "o171",
-      "o187"
-     ]
-    },
-    {
-     "text": "Create events, invite guests, and view meetings and promises across agenda, week, and month",
+     "title": "Calendar events",
+     "text": "Create and edit calendar events and invite guests from The Machine.",
      "app": "calendar",
      "help": "calendar",
      "refs": [
@@ -11048,68 +10994,37 @@
       "o153",
       "o166",
       "o169",
-      "o177",
-      "o61",
-      "o65",
-      "o71",
-      "o96"
+      "o177"
      ]
     },
     {
-     "text": "Create to-dos, review drafts, and hand work to teammates or coding agents",
+     "title": "Graph editing",
+     "text": "Create and manage people, organizations, or projects directly in the Graph.",
+     "app": "graph",
+     "help": "graph",
+     "refs": [
+      "o158",
+      "o168"
+     ]
+    },
+    {
+     "title": "Add your own to-dos",
+     "text": "Write a to-do in your own words and add a date or person if needed.",
      "app": "todos",
      "help": "cards",
      "refs": [
-      "o52",
-      "o14",
-      "o18",
-      "o19",
-      "o20",
-      "o28",
-      "oc6e8a10af7d",
-      "o15",
-      "ocd9eb9f48c3"
+      "o52"
      ]
     },
     {
-     "text": "Share a team Graph through Work Fleets, set sharing rules, and choose security levels",
-     "app": "connections",
+     "title": "Shared Work Fleet Graph",
+     "text": "Work Fleet members can share a team Graph across their Machines.",
      "help": "fleet",
      "refs": [
       "o80",
       "o156",
       "c50",
-      "c67",
-      "o180",
-      "c94",
-      "ocbc4edcc1ea",
-      "oca1e5562a86",
-      "oc73e7c09284",
-      "oc8e1c883b03"
-     ]
-    },
-    {
-     "text": "Encrypt stored messages and attachments, and encrypt messages between Machines end to end",
-     "app": "settings/security",
-     "help": "security-and-privacy",
-     "refs": [
-      "ocfe8492289a",
-      "oca43f2ba607",
-      "ocd3b4d72fbd",
-      "oc5f1d2a379a",
-      "oce6634c363a",
-      "ocd31708434d",
-      "ocd99cf326a8",
-      "cc8d6b631b66",
-      "cc3ad0cf5ada",
-      "cc53fe5d5e45",
-      "cc4a8f9f5b2c",
-      "cc11efe1d80b",
-      "cc819c31fc2b",
-      "ocd8808fe0eb",
-      "cc5222593c17",
-      "oc46795ffe00",
-      "cc00432b747f"
+      "c67"
      ]
     }
    ],
@@ -13137,61 +13052,46 @@
   {
    "start": "2026-10-12",
    "end": "2026-10-18",
-   "summary": "Hosted setup now gets a Machine running with Google sign-in, Gmail, and Calendar. Explore a living graph of people, organizations, and projects, with promises and related facts. Reviews catch more promises and follow-ups, while messaging and writing tools offer more ways to act.",
+   "summary": "Promise tracking catches commitments implied in conversations and brings follow-ups into the dashboard. The People and Projects Graph shows how contacts and work are connected.",
    "highlights": [
     {
-     "text": "Start a hosted Machine with Google sign-in and connect Gmail and Calendar",
-     "help": "hosted-setup",
+     "title": "Promise tracking",
+     "text": "See follow-ups for promises implied in your conversations, even when no one spelled them out.",
+     "help": "follow-ups",
      "refs": [
-      "ocf0ecd30b3e",
-      "cc89f68652df",
-      "ccbae0c9fb0d"
+      "oc2facf8d0a2",
+      "oc361e73a627"
      ]
     },
     {
-     "text": "Explore people, organizations, and projects in a living graph",
+     "title": "People and Projects Graph",
+     "text": "Explore people, organizations, and projects across your connected accounts.",
      "app": "graph",
      "help": "graph",
      "refs": [
-      "oc47e51a8baa",
-      "oc60cd61342e",
-      "oc1715d12bd8",
       "oc5c2b9ad1c3",
       "oceb0e9a5215",
       "oc048cfd7219"
      ]
     },
     {
-     "text": "Reviews catch implied promises, unanswered questions, and follow-ups",
-     "help": "follow-ups",
-     "refs": [
-      "oc70a2a7d3fc",
-      "oc2facf8d0a2",
-      "oc361e73a627",
-      "occ9f0b296f9",
-      "ocf1a3dee655",
-      "occ7e26e8441"
-     ]
-    },
-    {
-     "text": "Read and send messages through X, LinkedIn, and Slack",
-     "app": "conversations",
-     "refs": [
-      "oc079acbd555",
-      "oc94a747ba0c",
-      "occ427c4efcc",
-      "oc2dc11f8cf8"
-     ]
-    },
-    {
-     "text": "Draft channel-specific writing profiles and edit email drafts before sending",
+     "title": "Writing profiles by channel",
+     "text": "Draft a writing profile from your messages that reflects how you write on each channel.",
      "app": "settings/writing",
      "help": "writing",
      "refs": [
       "oc1189100f1f",
       "oc38d7b7ed29",
-      "ocae4cd3409f",
-      "oc6a64afe093"
+      "ocae4cd3409f"
+     ]
+    },
+    {
+     "title": "LinkedIn messages",
+     "text": "Read and send LinkedIn messages from your connected account.",
+     "app": "conversations",
+     "help": "linkedin",
+     "refs": [
+      "occ427c4efcc"
      ]
     }
    ],
