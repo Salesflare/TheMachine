@@ -70,7 +70,7 @@ const mdPieces=(s,mark)=>s.replace(/~~([^~\n]+)~~/g,(m,x)=>mark(html`<del>`)+x+m
 function chatMarkdown(text){const out=[];let list=null,para=[],quote=null;
  // Quoted lines ("> …") are a quote, never a raw ">"; a ``` block is code
  const lines=[];
- for(const l of codeBlocks(text).flatMap(p=>typeof p==='string'?p.split('\n'):p)){
+ for(const l of codeBlocks(text).flatMap(p=>p.split?.('\n')??p)){
   if(l.code!=null){if(quote){lines.push({quote});quote=null}lines.push(l);continue}
   const q=/^\s*>\s?(.*)$/.exec(l);if(q){(quote??=[]).push(q[1]);continue}if(quote){lines.push({quote});quote=null}lines.push(l)}
  if(quote)lines.push({quote});

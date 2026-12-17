@@ -14,7 +14,7 @@ const m=text.match(/^\*\*([^*\n]+)\*\*(?:\s*\n([\s\S]+)|$)/);if(m&&(m[2]||parts.
 // no body that only repeats the title, only what follows it
 parts[0]=lead||s.step_stopped?text:bodyAfterTitle(s.title,text);
 const inline=v=>richText(v,true,{br:true,code:true,pieces:(x,mark)=>named.mark(cardLinks(x,s,mark),mark)});
-const body=html`${lead?html`<p class="lead-line" translate="no">${inline(lead)}</p>`:''}${parts.map(p=>typeof p==='string'?p.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>html`<p>${inline(x)}</p>`):html`<div class="md-value">${codeBlock(p.code)}<button type="button" class="quiet" data-copy-command="${p.code}" aria-label="${t('Copy code')}">${t('Copy')}</button></div>`)}`;
+const body=html`${lead?html`<p class="lead-line" translate="no">${inline(lead)}</p>`:''}${parts.map(p=>p.code==null?p.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>html`<p>${inline(x)}</p>`):html`<div class="md-value">${codeBlock(p.code)}<button type="button" class="quiet" data-copy-command="${p.code}" aria-label="${t('Copy code')}">${t('Copy')}</button></div>`)}`;
 const proposal=html`${skillProposal(s)}${proposedSkillBox(s)}`;
 // nothing more to say than the title
 const plain=named.plain();if(!lead&&!plain.trim())return proposal;
@@ -213,7 +213,7 @@ const resultBody=(s,link)=>s.body.split('\n').flatMap(line=>{const named=line.re
  let kept=named.replace(resultLink,'').trimEnd();if(kept!==named.trimEnd())kept=kept.replace(/  /g,' ').replace(danglingPointer,'$1').replace(/([.!?])\s+[.!?](?=\s|$)/g,'$1').trimEnd();return kept!==named.trimEnd()&&(/^[\s·•|,;:()\-–—]*$/.test(kept)||/^\s*[-*•]?\s*[^\s:]+(?: [^\s:]+){0,3}:$/.test(kept))?[]:[kept]}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 // On the card a named result link opens that file like Read result does; one the task doesn't serve stays plain words.
 const resultLinks=s=>{const found=[],r={parts:codeBlocks(s.step_stopped||s.body).map(p=>{
- if(typeof p!=='string'||s.step_stopped)return p;
+ if(p.code!=null||s.step_stopped)return p;
  const text=resultBody({body:p},(words,path)=>{found.push({words,path});return ''+(found.length-1)+''});
  return s.skill_proposal?.related?text.split(/\n\s*\n/).filter(x=>!x.trim().startsWith('Related to ')).join('\n\n'):text}),
  piece:i=>{const f=found[i];return (s.result_files||[]).some(r=>r.path===f.path)?html`<button type="button" class="link result-link" data-id="${s.id}" data-result="read" data-file="${f.path}" data-file-name="${f.words}">${f.words}</button>`:f.words},
