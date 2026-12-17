@@ -545,6 +545,91 @@ class Send(Apps):
         with self.db() as db:
             return [dict(r) for r in db.execute("SELECT status,source,retry_at FROM action_jobs WHERE suggestion_id=?", (self.work_card,))]
 
+    def test_send_truth_follows_the_draft_not_the_to_do(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+
+        def check(state, listing='open', **fields):
+            expected = {'sent': state == 'sent', **({'state': state} if state != 'sent' else {}), **fields}
+            out = self.rpc(bearer, 'tools/call', {'name': 'get_todo', 'arguments': {'id': self.work_card}})['result']
+            draft = out['structuredContent']['draft']
+            self.assertEqual({k: v for k, v in draft.items() if k not in ('kind', 'to', 'subject', 'text')}, expected)
+            todos = self.tool(bearer, 'list_todos', status=listing)[1]['todos']
+            self.assertEqual(next(t['draft'] for t in todos if t['id'] == self.work_card), expected)
+
+        check('not_sent')
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.work_card,))
+        check('not_sent', 'done')
+        self.ready()
+        out = self.send(bearer, press=self.card(bearer)['send']['token'])
+        until = self.jobs()[0]['retry_at']
+        self.assertEqual(out['structuredContent']['draft']['undo_until'], until)
+        check('waiting_to_send', undo_until=until)
+        error, undone = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, undone)
+        check('cancelled')
+        self.assertFalse(self.send(bearer, press=self.card(bearer)['send']['token'])['isError'])
+        stamp = ai_access.stamp()
+        for status, state in [('sending', 'sending'), ('uncertain', 'not_confirmed'), ('failed', 'failed'), ('sent', 'sent')]:
+            with self.db() as db:
+                db.execute('UPDATE action_jobs SET status=?,updated_at=? WHERE suggestion_id=?', (status, stamp, self.work_card))
+            check(state, **({'sent_at': stamp} if state == 'sent' else {}))
+        self.ready(revision='r2')
+        check('not_sent')
+
+    def test_scheduled_draft_and_its_cancellation(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        at = (dt.datetime.fromisoformat(ai_access.stamp()) + dt.timedelta(days=1)).isoformat()
+        self.app.store.confirm_action(self.work_card, 'r1', 'dashboard-later', 'dashboard', later=at)
+        draft = self.tool(bearer, 'get_todo', id=self.work_card)[1]['draft']
+        self.assertEqual((draft['sent'], draft['state'], draft['send_at']), (False, 'scheduled', at))
+        with self.db() as db:
+            from machine.store import send_later
+            send_later.cancel(db, self.work_card, ai_access.stamp())
+        draft = self.tool(bearer, 'get_todo', id=self.work_card)[1]['draft']
+        self.assertEqual((draft['sent'], draft['state']), (False, 'cancelled'))
+
+    def test_send_that_keeps_work_open_reports_confirmation_after_the_draft_is_cleared(self):
+        from machine.store.decisions import settle_sent
+        self.flag()
+        self.ready(still_owed={'what': 'send the revised agenda'})
+        self.app.store.confirm_action(self.work_card, 'r1', 'dashboard-test', 'dashboard')
+        stamp = ai_access.stamp()
+        with self.db() as db:
+            job = db.execute("UPDATE action_jobs SET status='sent',updated_at=? WHERE suggestion_id=? RETURNING id",
+                             (stamp, self.work_card)).fetchone()['id']
+            self.assertTrue(settle_sent(self.app.store, db, self.work_card, job))
+            self.assertIsNone(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0])
+        bearer = self.signed_in_as(CHATGPT)
+        error, todo = self.tool(bearer, 'get_todo', id=self.work_card)
+        self.assertFalse(error, todo)
+        self.assertNotEqual(todo['status'], 'done')
+        self.assertFalse(todo['has_draft'])
+        self.assertEqual(todo['draft'], {'sent': True, 'sent_at': stamp})
+        self.assertEqual(self.card(bearer)['delivery'], {'status': 'sent'})
+        todos = self.tool(bearer, 'list_todos')[1]['todos']
+        self.assertEqual(next(t['draft'] for t in todos if t['id'] == self.work_card), todo['draft'])
+
+    def test_create_draft_retry_reads_delivery_for_the_current_draft(self):
+        bearer = self.signed_in('draft')[1]['access_token']
+        args = dict(to=['dana@example.com'], subject='Offsite', body='Thursday works.')
+        error, made = self.tool(bearer, 'create_draft', **args)
+        self.assertFalse(error, made)
+        self.assertEqual((made['sent'], made['state']), (False, 'not_sent'))
+        with self.db() as db:
+            draft = json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (made['id'],)).fetchone()[0])
+        self.app.store.confirm_action(made['id'], draft['revision'], 'dashboard-test', 'dashboard')
+        at = ai_access.stamp()
+        with self.db() as db:
+            db.execute("UPDATE action_jobs SET status='sent',updated_at=? WHERE suggestion_id=?", (at, made['id']))
+        error, again = self.tool(bearer, 'create_draft', **args)
+        self.assertFalse(error, again)
+        self.assertEqual((again['id'], again['sent'], again['sent_at']), (made['id'], True, at))
+
     def test_quiet_read_has_the_dashboard_outcome_without_using_the_ais_limit(self):
         self.flag()
         self.ready()
@@ -632,10 +717,14 @@ class Send(Apps):
                        (self.work_card,))
             row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.work_card,)).fetchone())
             dashboard = self.app.store.suggestion_result(row, db)['action_status']
-        card = self.card(self.signed_in_as(CHATGPT))
+        bearer = self.signed_in_as(CHATGPT)
+        card = self.card(bearer)
         self.assertEqual(card['delivery']['status'], 'sent', 'the worker accepted the reply')
         self.assertEqual(card['delivery']['snooze_status'], 'send_unconfirmed')
         self.assertEqual(card['delivery']['snooze_error'], dashboard['snooze_error'])
+        draft = self.tool(bearer, 'get_todo', id=self.work_card)[1]['draft']
+        self.assertFalse(draft['sent'])
+        self.assertEqual(draft['state'], 'not_confirmed')
 
     def test_the_workers_retry_delay_is_not_another_undo_hold(self):
         self.flag()
@@ -766,6 +855,67 @@ class Changes(Apps):
     def action(self):
         with self.db() as db:
             return json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0])
+
+    def test_a_dangling_signoff_gets_its_name_above_the_quote(self):
+        quote = '\n\nLe 3 mai, Sol a écrit :\n> Bonjour\n> Est-ce possible ?'
+        old = 'Oui.\n\nBien à vous,\n\nLéa' + quote
+        revised = 'Non, désolée.\n\nBien à vous,' + quote
+        self.ready({**self.DRAFT, 'body': old}, {'body': revised})
+        bearer = self.signed_in('draft')[1]['access_token']
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Décline le rendez-vous.')
+        self.assertFalse(error, out)
+        self.assertEqual(self.action()['body'], 'Non, désolée.\n\nBien à vous,\n\nLéa' + quote)
+        self.assertIn("owner's first name", self.prompts[0])
+        # Keeping the name on a later revision doesn't duplicate it.
+        self.ready(self.action(), {'body': 'Désolée, non.\n\nBien à vous,\n\nLéa' + quote})
+        self.assertFalse(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Inverse la phrase.')[0])
+        self.assertEqual(self.action()['body'].count('Léa'), 1)
+
+    def test_name_given_in_change_and_exact_text(self):
+        self.ready(reply={'body': 'No, thanks.\n\nRegards,'})
+        bearer = self.signed_in('draft')[1]['access_token']
+        asked = 'Decline and end with:\nRegards,\n\nQuinn'
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change=asked)
+        self.assertFalse(error, out)
+        self.assertEqual(self.action()['body'], 'No, thanks.\n\nRegards,\n\nQuinn')
+        exact = 'No, thanks.\n\nRegards,\nQuinn'
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Use this exact text:\n' + exact)
+        self.assertFalse(error, out)
+        self.assertEqual(self.action()['body'], exact)
+
+    def test_verbatim_text_in_the_owners_language_keeps_its_formatting(self):
+        exact = 'Je ne pourrai pas venir.\n\nMerci,\nLéa'
+        self.ready(reply={'body': exact, 'verbatim': True})
+        bearer = self.signed_in('draft')[1]['access_token']
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Écris exactement : «' + exact + '»')
+        self.assertFalse(error, out)
+        self.assertEqual(self.action()['body'], exact)
+
+    def test_description_changes_in_the_same_turn_and_undo_restores_it(self):
+        self.ready(reply={'body': 'Thursday will not work.', 'description': 'The draft declines Thursday.'})
+        bearer = self.signed_in('draft')[1]['access_token']
+        old = 'The draft offers Thursday.'
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET body=? WHERE id=?', (old, self.work_card))
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Decline Thursday.')
+        self.assertFalse(error, out)
+        self.assertIn('The draft declines Thursday.', out['text'])
+        self.assertEqual(len(self.prompts), 1)
+        self.assertIn(json.dumps({'description': old})[1:-1], self.prompts[0])
+        self.assertIn('What the owner reads from you', self.prompts[0])
+        self.assertIn('The draft declines Thursday.', self.tool(bearer, 'get_todo', id=self.work_card)[1]['text'])
+        error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertIn(old, out['text'])
+        self.assertEqual(self.action(), self.DRAFT)
+
+    def test_empty_description_keeps_old_text(self):
+        self.ready(reply={'body': 'Thursday, then.', 'description': ' \n'})
+        bearer = self.signed_in('draft')[1]['access_token']
+        old = self.tool(bearer, 'get_todo', id=self.work_card)[1]['text']
+        error, out = self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter.')
+        self.assertFalse(error, out)
+        self.assertEqual(out['text'], old)
 
     def card(self, bearer, tool='get_todo', **args):
         reply = self.rpc(bearer, 'tools/call', {'name': tool, 'arguments': {'id': self.work_card, **args}})['result']

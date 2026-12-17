@@ -71,7 +71,7 @@ function listHTML(){const full=S.all||kit.host.displayMode==='fullscreen',total=
  <div class="foot">${hidden?html`<button type="button" class="btn quiet" data-act="all">${t('All {}',total)}</button>`:''}
  <button type="button" class="btn quiet" data-act="open-app">${t('Open in The Machine')}</button></div>`}
 
-function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(id),title=shownTitle(x),body=unwrap(x.text);
+function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft?.kind&&x.draft,send=d&&sendOf(id),title=shownTitle(x),body=unwrap(x.text);
  const lead=send?[]:bs.filter(b=>b.kind==='do'||b.kind==='review').slice(0,2),fallback=lead.length||send?null:bs.find(b=>b.kind==='done');
  const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link').sort((a,b)=>(b.kind==='change')-(a.kind==='change'));  // Ask for changes first in More
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
@@ -92,7 +92,7 @@ for(const event of ['pointerup','pointercancel','pointerout'])addEventListener(e
 },true);
 function draw(focus){if(focus)afterDraw=focus;if(pointer!==null)return;
  const page=S.view==='one'&&S.one?oneHTML():listHTML(),text=String(page);
- shownSend=S.view==='one'&&S.one?.draft?sendOf(S.one.id):null;
+ shownSend=S.view==='one'&&S.one?.draft?.kind?sendOf(S.one.id):null;
  shownCards={...S.todos};
  if(rendered!==text){const b=document.activeElement,d=b?.dataset;
   rendered=text;setHTML(appMain,page);appMain.removeAttribute('aria-busy');

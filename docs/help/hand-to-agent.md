@@ -20,6 +20,7 @@ A job never sends anything for you. When it leaves a publish or deploy step for 
 
 - **Open in Codex** opens the job's thread in the Codex app, once the job is done.
 - **Ask for changes** goes on in that same Codex conversation, and the to-do follows it.
+- If the agent rewrites a draft, it can also update a description that no longer matches. You still read and send the draft yourself.
 - A job stops after 30 minutes without progress, or 6 hours in all. A restart doesn't stop it.
 
 ## Set it up

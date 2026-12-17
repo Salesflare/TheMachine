@@ -3,6 +3,7 @@
 A run that queued behind the last one built on main without that run's pull request, translated the same strings again,
 and pushed after that pull request merged: the new pull request conflicted with main, GitHub started no tests for it,
 and it could never merge. These tests run the step's own shell against a scratch repository whose main moves."""
+import os
 import pathlib
 import re
 import shutil
@@ -64,8 +65,9 @@ class TranslateWorkflowTest(unittest.TestCase):
                 script = re.sub(r'\$\{\{[^}]*\}\}', 'x', run_block(step))
                 subprocess.run(['bash', '-n'], input=script, text=True, check=True)
 
-    def rebuild(self, main_change, before=None):
+    def rebuild(self, main_change, before=None, event='push'):
         """The step's rebuild-on-main part, on a scratch clone whose main gets main_change after the run checked out.
+        event: what started the run; never the one this test run itself was started by.
         Returns (clone, main's head, the script's output)."""
         pr = run_block(steps()['Open or update the pull request'])
         start = pr.index('git fetch --quiet --no-tags origin main')
@@ -84,6 +86,12 @@ class TranslateWorkflowTest(unittest.TestCase):
                                     "en, de = pathlib.Path('docs/help/notes.md'), pathlib.Path('docs/help/de/notes.md')\n"
                                     "if en.exists() and (not de.exists() or en.read_text() not in de.read_text()):\n"
                                     "    de.write_text('Notizen: ' + en.read_text())\n",
+            'scripts/changelog.py': "import pathlib, sys\np = pathlib.Path('docs/changelog.md')\np.write_text(p.read_text() + sys.argv[1] + '\\n')\n",
+            'docs/changelog.md': '# Changelog\n',
+            'docs/changelog.json': '{}\n',
+            'docs/changelog/week.md': '# Week\n',
+            'scripts/changelog_days.json': '{}\n',
+            'scripts/changelog_weeks.json': '{}\n',
             'scripts/help_check.py': '',
             'tests/test_i18n.py': 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n',
         }.items():
@@ -100,7 +108,8 @@ class TranslateWorkflowTest(unittest.TestCase):
         (work / 'i18n/de.json').write_text('{"a": "A", "b": "B"}\n')  # this run's translation
         git(work, 'commit', '-qam', 'translations')
         main_change(origin)
-        out = subprocess.run(['bash', '-e', '-c', block + 'echo PUSH\n'], cwd=work, capture_output=True, text=True)
+        out = subprocess.run(['bash', '-e', '-c', block + 'echo PUSH\n'], cwd=work, capture_output=True, text=True,
+                             env={**os.environ, 'GITHUB_EVENT_NAME': event})
         self.assertEqual(out.returncode, 0, out.stderr)
         return work, git(origin, 'rev-parse', 'main'), out.stdout
 
@@ -143,6 +152,24 @@ class TranslateWorkflowTest(unittest.TestCase):
         self.assertEqual(git(work, 'rev-parse', 'HEAD~1'), main)
         self.assertEqual((work / 'i18n/de.json').read_text(), '{"a": "A", "c": "C", "b": "B (again)"}\n')
         self.assertNotIn('<<<<<<<', (work / 'i18n/de.json').read_text())
+
+    def test_the_daily_run_renders_the_changelog_on_the_new_main_and_a_push_run_does_not(self):
+        def other(origin):
+            (origin / 'notes.txt').write_text('x\n')
+            git(origin, 'add', '-A')
+            git(origin, 'commit', '-qm', 'other')
+
+        def same(origin):
+            (origin / 'i18n/de.json').write_text('{"a": "A", "c": "C"}\n')
+            git(origin, 'commit', '-qam', 'the last run merged')
+        for event in ('schedule', 'workflow_dispatch'):
+            for change, calls in ((other, 'render\n'), (same, 'update\nrender\n')):
+                with self.subTest(event=event, calls=calls):
+                    work, main, _ = self.rebuild(change, event=event)
+                    self.assertEqual(git(work, 'rev-parse', 'HEAD~1'), main)
+                    self.assertEqual(git(work, 'show', 'HEAD:docs/changelog.md'), ('# Changelog\n' + calls).strip())
+        work, _, _ = self.rebuild(other)
+        self.assertEqual(git(work, 'show', 'HEAD:docs/changelog.md'), '# Changelog')
 
     def test_main_has_it_all_already_pushes_nothing(self):
         def merged(origin):
