@@ -24,6 +24,7 @@ Chinese and Japanese use full-width punctuation (，。：？！) in their own t
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 
 In LinkedIn messages, **Shared post**, **Shared profile**, and **Forwarded message** describe the item a sender included. Keep the item's title in the placeholder.
+In the Inbox, **Photo attached**, **Video attached**, and **Voice message attached** describe what came with a LinkedIn message that has no text. Use the same terms as the **Photo**, **Video**, and **Voice message** labels below the message.
 
 A Sheet's **tab** and **cell** (an edit to Google Sheets, "New tab “Q4”", "Cells B2:C3 in “Budget”") are the words
 Google Sheets itself uses in that language (Dutch *tabblad* and *cel*, German *Tabellenblatt* and *Zelle*, French

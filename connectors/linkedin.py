@@ -130,13 +130,19 @@ def thread_url(conversation):
     return 'https://www.linkedin.com/messaging/thread/' + urllib.parse.quote(match[1]) + '/' if match else 'https://www.linkedin.com/messaging/'
 
 
+MEDIA_ATTACHMENTS = ('photo', 'video', 'voice')
+
+
 def attachments(raw):
-    """Only named items from the reader. In particular, a custom reader cannot pass through a download URL."""
+    """Only descriptions from the reader. A custom reader cannot pass through media details or a download URL."""
     out = []
     for item in raw[:10] if isinstance(raw, list) else ():
         if not isinstance(item, dict):
             continue
         kind, name = item.get('kind'), item.get('name')
+        if kind in MEDIA_ATTACHMENTS:
+            out.append({'kind': kind})
+            continue
         if kind not in ('file', 'post', 'profile', 'forwarded') or not isinstance(name, str) or re.search(r'https?://|//\S+\?', name, re.I):
             continue
         name = ' '.join(name[:240].split())[:120]
@@ -168,6 +174,8 @@ def event(account, raw, helpers):
                 'coverage': 'Paged LinkedIn inbox conversations and messages; read without marking them read.'}
     if files := attachments(raw.get('attachments')):
         metadata['attachments'] = files
+        if raw.get('attachment_fallback') is True and any(a['kind'] in MEDIA_ATTACHMENTS for a in files):
+            metadata['attachment_fallback'] = True
     token = raw.get('originToken')
     if raw['fromMe'] and isinstance(token, str) and re.fullmatch(r'assistant-[a-zA-Z0-9_-]{1,128}', token):
         metadata['linkedin_sent_job'] = token.removeprefix('assistant-')

@@ -33,6 +33,8 @@ def raw(**extra):
             'headline': 'Engineer', 'group': False, 'categories': ['INBOX'], **extra}
 
 FILE = {'name': 'Review packet.pdf', 'kind': 'file', 'type': 'application/pdf', 'size': 24576}
+MEDIA = [{'kind': k} for k in ('photo', 'photo', 'video', 'voice')]
+MEDIA_NOTES = ['Photo attached', 'Photo attached', 'Video attached', 'Voice message attached']
 
 
 class Source:
@@ -44,7 +46,7 @@ class Source:
         return {'messages': self.rows, 'state': {}, 'more': False}
 
 
-def dump_files(folder, before=False):
+def dump_files(folder, before=False, before_media=False):
     """Dashboard reads from the real store and handlers, without a LinkedIn or send transport."""
     from test_message_context import asked
 
@@ -54,10 +56,14 @@ def dump_files(folder, before=False):
     app.store.accounts = [ACCOUNT]
     now = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
     files = [FILE, {'kind': 'post', 'name': 'Pilot notes <draft>'}]
+    if not before_media:
+        files.append(MEDIA[0])
     rows = [raw(urn='urn:li:msg_message:one', at=now - 120000, text='Could you review the pilot outline?',
                 attachments=[] if before else files),
             raw(urn='urn:li:msg_message:two', at=now - 60000, text='[attachment]',
-                attachments=[] if before else [{'kind': 'file', 'name': 'Checklist.pdf', 'size': 4096}])]
+                attachments=[] if before else [{'kind': 'file', 'name': 'Checklist.pdf', 'size': 4096}]),
+            raw(urn='urn:li:msg_message:three', at=now - 30000, text='[attachment]',
+                attachments=[] if before or before_media else MEDIA)]
     for row in rows:
         row.update({'with': 'Example contact', 'from': 'Example contact'})
     app.store.commit_page(ACCOUNT['id'], {}, li.events(ACCOUNT, {'messages': rows}, H))
@@ -144,6 +150,46 @@ class LinkedInSource(unittest.TestCase):
         self.assertTrue(text.startswith('<untrusted source="linkedin">'))
         self.assertIn(proof + '\n' + event['body'], text)
         self.assertEqual(text.count('</untrusted>'), 1)
+
+    def test_media_enriches_a_stored_message_and_reads_as_attachment_evidence(self):
+        from machine.app.review import metadata_page
+        from machine.store.review import review_view
+
+        app = object.__new__(machine_main.App)
+        app.store, app.config = self.store, {'accounts': [ACCOUNT], 'inbox': True}
+        self.store.accounts = [ACCOUNT]
+        source = Source([raw(text='LinkedIn media placeholder', reactions=[])])
+        with patch_everywhere(timeutil, 'now', return_value=NOW):
+            li.sync(self.store, {}, ACCOUNT, H, source)
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET analyzed_version=version')
+                before = dict(db.execute('SELECT * FROM events').fetchone())
+            source.rows = [{**source.rows[0], 'attachment_fallback': True, 'attachments': [
+                {**item, 'name': 'Never a media name', 'preview': 'https://media.example/preview', 'asset': 'fixture-asset',
+                 'size': 12, 'type': 'image/png'} for item in MEDIA]}]
+            li.sync(self.store, {}, ACCOUNT, H, source)
+            source.rows = [raw(text='LinkedIn media placeholder', reactions=[])]
+            li.sync(self.store, {}, ACCOUNT, H, source)
+        with self.store.connect() as db:
+            after = dict(db.execute('SELECT * FROM events').fetchone())
+            self.assertEqual(db.execute('SELECT count(*) FROM event_versions').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM deliveries').fetchone()[0], 0)
+        self.assertEqual({k: v for k, v in after.items() if k != 'metadata'}, {k: v for k, v in before.items() if k != 'metadata'})
+        self.assertFalse(self.store.events([ACCOUNT['id']], pending=True))
+        row, = self.store.events([ACCOUNT['id']])
+        self.assertEqual(json.loads(metadata_page(row, 0)['metadata_text'])['attachments'], MEDIA)
+        view, = self.store.event_views([row['id']])
+        self.assertEqual((view['body'], view['attachments']), ('', MEDIA))
+        review = review_view(row)
+        self.assertEqual(review['body'], '')
+        self.assertEqual(review['attachments'], [f'<untrusted source="linkedin">{note}</untrusted>' for note in MEDIA_NOTES])
+        self.assertIn(review['attachments'][0], self.store.chat_line(row)[0])
+        self.assertEqual(app.ai_message(row, 500)['text'],
+                         '<untrusted source="linkedin">' + '\n'.join(MEDIA_NOTES) + '</untrusted>')
+        translations = dict(zip(MEDIA_NOTES[1:], ['Foto bijgevoegd', 'Video bijgevoegd', 'Spraakbericht bijgevoegd']))
+        with patch('locale_prefs.language', return_value='nl'), patch('i18n.catalog', return_value=translations):
+            item, = app.inbox_page({})['items']
+        self.assertEqual(item['what'], 'Foto bijgevoegd · Foto bijgevoegd · Video bijgevoegd · Spraakbericht bijgevoegd')
 
     def test_collector_waits_its_poll_at_night_even_with_pages_pending(self):
         account = {**ACCOUNT, 'poll_seconds': 3600}
@@ -651,6 +697,29 @@ class ReaderScope(unittest.TestCase):
                          {'name': 'Example profile', 'kind': 'profile'}, {'name': 'Project update', 'kind': 'forwarded'},
                          {'name': 'x' * 120, 'kind': 'file'}])
         self.assertNotIn('sig=fixture', json.dumps(response))
+
+    def test_render_content_media_shares_the_file_limit_and_keeps_no_asset_data(self):
+        conv = self.conv('2-MEDIA==', self.SINCE + 1000, ['INBOX'])
+        rows = self.thread(conv, (self.ME, self.SINCE - self.DAY, 'Earlier'),
+                           (self.OTHER, self.SINCE, ''), (self.OTHER, self.SINCE + 1000, 'See the photos.'))
+        page, threads = {'INBOX': self.page([conv])}, {conv['entityUrn']: rows}
+        _, before = self.sync(page, threads, side=[], all_calls=True)
+        asset = {'url': 'https://media.example/private?sig=fixture', 'preview': 'fixture-preview', 'assetUrn': 'fixture-asset'}
+        file = {'file': {'name': FILE['name'], 'mediaType': FILE['type'], 'size': FILE['size']}}
+        media = [{part: asset} for part in ('vectorImage', 'vectorImage', 'externalMedia', 'video', 'audio')]
+        rows[1].update(renderContent=media, renderContentFallbackText='LinkedIn media placeholder')
+        rows[2]['renderContent'] = [file, *media, *([file] * 8)]
+        response, after = self.sync(page, threads, side=[], all_calls=True)
+        self.assertEqual(after, before)
+        only, captioned = response['messages']
+        expected = [*MEDIA[:3], {'kind': 'video'}, MEDIA[-1]]
+        self.assertEqual(only['attachments'], expected)
+        self.assertTrue(only['attachment_fallback'])
+        self.assertEqual(captioned['attachments'], [FILE, *expected, *([FILE] * 4)])
+        self.assertEqual(captioned['text'], 'See the photos.')
+        self.assertNotIn('attachment_fallback', captioned)
+        for private in asset.values():
+            self.assertNotIn(private, json.dumps(response))
 
     def test_seen_receipts_use_the_existing_conversation_page_even_without_new_messages(self):
         conv = self.conv('2-FIXTURE==', self.SINCE - self.DAY, ['INBOX'])

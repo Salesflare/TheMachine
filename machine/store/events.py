@@ -749,7 +749,8 @@ class EventsStore:
                 linkedin = event['kind'] == 'linkedin.message'
                 if linkedin and 'attachments' in event['metadata']:
                     # A reread can see what came with this same message, without waking a second review.
-                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
+                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
+                                                          if k not in ('attachments', 'attachment_fallback')}}
                 mail = event['kind'] == 'gmail.message'
                 if mail:
                     digest_event = mail_digest_event(event)
@@ -771,8 +772,11 @@ class EventsStore:
                                  + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
                 if linkedin and old and not event['deleted'] and 'attachments' not in event['metadata']:
-                    if files := json.loads(old['metadata']).get('attachments'):
-                        event = {**event, 'metadata': {**event['metadata'], 'attachments': files}}
+                    details = {k: v for k, v in json.loads(old['metadata']).items() if k in ('attachments', 'attachment_fallback')}
+                    if details:
+                        if old['content_hash'] != digest:
+                            details.pop('attachment_fallback', None)  # old reader, but the message itself changed
+                        event = {**event, 'metadata': {**event['metadata'], **details}}
                 if counts is not None:
                     before = json.loads(old['metadata']) if old else {}
                     stamp = before.get('reaction_observed_at') if before.get('reaction_counts') == counts else None

@@ -54,7 +54,7 @@ Select a conversation to open it. On a wide screen the list stays on the left. O
 
 If a LinkedIn, X, or Teams message came in through [Android notifications](android.md) first, a labeled preview can show at the bottom of its conversation. Your Machine only shows it when it can tell which chat it belongs to. The full message replaces it when the connection catches up.
 
-Files on a [LinkedIn](linkedin.md) message show under its text. Choose a file to open the conversation in LinkedIn.
+Attachments on a [LinkedIn](linkedin.md) message show under its text. Select one to open the conversation in LinkedIn. If the latest message is just a photo, GIF, video, or voice message, the Inbox preview says what was attached.
 
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 

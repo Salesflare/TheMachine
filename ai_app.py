@@ -1916,7 +1916,7 @@ class AiApp:
         if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
         else:  # an invite: as written, less its meeting passcode
-            title, body = ai_access.readable(title), ai_access.readable(message_view.chat_caption(r['kind'], body))
+            title, body = ai_access.readable(title), ai_access.readable(message_view.chat_caption(r['kind'], body, m))
             if start:
                 body = embeddings.passage_text(body, start)
             if not r.get('deleted') and (files := message_view.attachment_notes(r['kind'], m)):

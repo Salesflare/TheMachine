@@ -359,9 +359,9 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         row = {**row, 'body': ''}
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
-    omit = {'owner.card': 'files', 'linkedin.message': 'attachments'}.get(row['kind'])
-    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k != omit})
-    caption = message_view.chat_caption(row['kind'], row['body'])
+    omit = {'owner.card': ('files',), 'linkedin.message': ('attachments', 'attachment_fallback')}.get(row['kind'], ())
+    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit})
+    caption = message_view.chat_caption(row['kind'], row['body'], metadata)
     text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
     text = text or UNREADABLE.get(metadata.get('unreadable'), '')
     matched = bool(passage) and not offset and len(text) > preview
@@ -1216,7 +1216,7 @@ class ReviewStore:
         who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
             (m.get('sender_display') or m.get('user_id') or '?')
         when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
-        text = ' '.join(message_view.chat_caption(e.get('kind'), e['body']).split())
+        text = ' '.join(message_view.chat_caption(e.get('kind'), e['body'], m).split())
         files = attachment_evidence(e.get('kind'), m)
         lead = ' · '.join(part for part in (clamp(text, 160), next(iter(files), '')) if part)
         return f"{when} {clamp(who, 160)}: {lead}", clamp(text, 160) == text and not files

@@ -123,6 +123,12 @@ async () => {
         const forward = part?.forwardedMessageContent;
         const file = part?.file;
         const kind = file ? 'file' : post ? 'post' : profile ? 'profile' : forward ? 'forwarded' : '';
+        const media = part?.vectorImage ? 'photo' : part?.externalMedia || part?.video ? 'video' : part?.audio ? 'voice' : '';
+        if (!kind && media) {
+          out.push({kind: media});
+          if (out.length === 10) break;
+          continue;
+        }
         const name = plainName(file?.name || file?.fileName || post?.title || profile?.title || profile?.name
           || ((post || profile) && linked?.title) || (profile && linked?.name)
           || forward?.title || forward?.originalMessage?.subject);
@@ -138,7 +144,9 @@ async () => {
     const msg = (m) => { const s = person(m['*sender']);
       let body = txt(m.body);
       const fallback = m.renderContentFallbackText;
-      if (!body && typeof fallback === 'string' && !/https?:\/\/|\/\/\S+\?/i.test(fallback)) body = fallback;
+      // Keep the same stored text as older reads. Views can replace this provider placeholder with the media labels.
+      const usesFallback = !body && typeof fallback === 'string' && fallback && !/https?:\/\/|\/\/\S+\?/i.test(fallback);
+      if (usesFallback) body = fallback;
       if (!body && (m.renderContent || []).length) body = '[attachment]';
       // Its reactions as the message carries them (no extra request): [emoji, how many, whether the owner is one of them].
       const reactions = (Array.isArray(m.reactionSummaries) ? m.reactionSummaries : []).slice(0, 20)
@@ -146,7 +154,8 @@ async () => {
         .map(r => [r.emoji, r.count, r.viewerReacted === true]);
       const files = attachments(m);
       return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt,
-              subject: txt(m.subject) || null, text: body, reactions, ...(files.length ? {attachments: files} : {})}; };
+              subject: txt(m.subject) || null, text: body, reactions, ...(files.length ? {attachments: files} : {}),
+              ...(usesFallback && files.some(a => !a.name) ? {attachment_fallback: true} : {})}; };
     const seen = c => {
       const members = c['*conversationParticipants'] || [];
       const list = c['*seenReceipts'] || c.seenReceipts?.['*elements'] || c.seenReceipts?.elements || c.seenReceipts;

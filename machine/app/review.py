@@ -357,7 +357,7 @@ def metadata_page(row, offset):
         metadata = untrusted_note({'title': '', 'body': ''}, metadata, note_source(row['kind']))[1]
     if row['kind'] == 'linkedin.message' and metadata.get('attachments'):
         import ai_access
-        metadata = {**metadata, 'attachments': [{**a, 'name': ai_access.untrusted(a['name'], 'linkedin')}
+        metadata = {**metadata, 'attachments': [{**a, 'name': ai_access.untrusted(a['name'], 'linkedin')} if 'name' in a else a
                                                 for a in metadata['attachments']]}
     text = encoded(metadata)
     if offset < 0 or offset > len(text):
