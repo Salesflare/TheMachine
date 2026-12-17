@@ -1,4 +1,4 @@
-//! AVAudioEngine input and, outside the App Sandbox, a Core Audio process tap.
+//! AVAudioEngine input and a Core Audio process tap on macOS 14.4 or later.
 use super::mac_clock::{frames, mono, realign};
 use super::timeline::Track;
 use super::{RATE, STEP};
@@ -21,7 +21,7 @@ extern "C" {
     fn machine_mac_mic_allowed() -> bool;
     fn machine_mac_can_tap() -> bool;
     fn machine_mac_mic(ctx: *mut c_void, release: Reclaim, samples: Samples) -> *mut c_void;
-    fn machine_mac_playback(ctx: *mut c_void, release: Reclaim, samples: Samples, denied: *mut bool, aggregate: *mut u32) -> *mut c_void;
+    fn machine_mac_playback(ctx: *mut c_void, release: Reclaim, samples: Samples, denied: *mut bool, aggregate: *mut u32, probe: bool) -> *mut c_void;
     fn machine_mac_playback_alive(aggregate: u32) -> bool;
     fn machine_mac_close(stream: *mut c_void);
     fn machine_mac_default(input: bool, rate: *mut f64) -> u32;
@@ -105,7 +105,7 @@ impl Stream {
         let mut aggregate = 0;
         let native = unsafe {
             if mic { machine_mac_mic(ctx, release, samples) }
-            else { machine_mac_playback(ctx, release, samples, &mut denied, &mut aggregate) }
+            else { machine_mac_playback(ctx, release, samples, &mut denied, &mut aggregate, false) }
         };
         if native.is_null() { Err(denied) } else { Ok(Self { native, capture, aggregate }) }
     }
@@ -276,7 +276,20 @@ fn open_mic(device: (u32, f64), cursor: u64) -> Option<Stream> {
     (device.0 != 0 && unsafe { machine_mac_mic_allowed() }).then(|| Stream::open(true, cursor).ok()).flatten()
 }
 
-#[cfg(all(test, not(feature = "store")))]
+/// CI calls the same tap setup inside the signed app. No microphone, samples, files or uploads.
+#[cfg(feature = "sandbox")]
+pub(in crate::record) fn probe_playback() -> i32 {
+    extern "C" fn ignore(_: *mut c_void, _: *const f32, _: u32, _: u32, _: f64, _: u64) {}
+    extern "C" fn reclaim(_: *mut c_void) {}
+    let mut denied = false;
+    let mut aggregate = 0;
+    let stream = unsafe { machine_mac_playback(std::ptr::null_mut(), reclaim, ignore, &mut denied, &mut aggregate, true) };
+    if stream.is_null() { return 1; } // the smoke accepts only an explicit privacy refusal in the call log
+    unsafe { machine_mac_close(stream) };
+    0
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -313,10 +326,4 @@ mod tests {
         assert!(status.success());
         assert!(in_phase.hypot(quadrature) > 1_000_000., "no 1 kHz tone in the tap");
     }
-}
-
-#[cfg(all(test, feature = "store"))]
-#[test]
-fn store_keeps_system_audio_disabled() {
-    assert!(!may_tap());
 }

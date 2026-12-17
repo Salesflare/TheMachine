@@ -36,7 +36,7 @@
 | `own_transcript_reads` | `false` | A to-do's chat reads its ended runs from that record instead of OpenClaw's session, so it loads with the Gateway gone. A run's steps don't show there. A running run still reads the session. Stays off until the one import of older runs has run on the internal Machines. Needs `own_transcript` |
 | `computer_logs` | `true` | Linux with systemd: read the computer's own logs for real problems and bring each as a to-do ([The computer's own logs](usage.md#the-computers-own-logs)) |
 | `desktop_record_windows` | `false` | Let the Windows desktop app offer and start meeting recordings during the pilot. A change works without a restart |
-| `desktop_record_mac` | `false` | Let the Mac desktop app offer and start meeting recordings during the pilot. A change works without a restart |
+| `desktop_record_mac` | `false` | Let either Mac desktop build offer and start meeting recordings during the pilot. Both sides require macOS 14.4 or later. A change works without a restart |
 | `gateway_restart` | `true` | Whether `./install.sh` may restart the OpenClaw Gateway when it does not take a changed bridge live or can no longer run models after the swap. `false`: it never does, and ends with the command for you to run ([Install](operations.md)) |
 | `auto_update` | `true` | Installs from git (Linux, Windows through WSL2, macOS): install each new signed release nightly when nothing runs ([Update and rollback](operations.md#update-and-rollback)). Off also stops the to-do about a failed or late update. Rerun `./install.sh` after changing it |
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |

@@ -2,13 +2,12 @@
 #import <AVFoundation/AVFoundation.h>
 #import <CoreAudio/CoreAudio.h>
 #import <CoreAudio/HostTime.h>
-#ifndef MACHINE_STORE
 #import <CoreAudio/AudioHardwareTapping.h>
 #import <CoreAudio/CATapDescription.h>
-#endif
 #import <mach/mach_time.h>
 #include <unistd.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 typedef void (*Samples)(void *, const float *, uint32_t, uint32_t, double, uint64_t);
 typedef void (*Permission)(void *, bool);
@@ -100,18 +99,20 @@ void *machine_mac_mic(void *ctx, Release release, Samples samples) {
 }
 
 bool machine_mac_can_tap(void) {
-#ifndef MACHINE_STORE
     if (@available(macOS 14.4, *)) return true;
-#endif
     return false;
 }
 
-void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *denied, AudioObjectID *aggregate) {
+static void report(bool probe, const char *call, OSStatus status, const char *success, bool privacy) {
+    if (probe) fprintf(stderr, "%s: %s (OSStatus %d)\n", call,
+        status == noErr ? success : privacy && status == kAudioDevicePermissionsError ? "denied by privacy" : "failed", (int)status);
+}
+
+void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *denied, AudioObjectID *aggregate, bool probe) {
     *denied = false;
     @autoreleasepool {
         MachineSamples *sink = [MachineSamples new];
         sink.context = ctx; sink.releaseContext = release; sink.samples = samples;
-#ifndef MACHINE_STORE
         if (@available(macOS 14.4, *)) {
             AudioObjectID own = kAudioObjectUnknown;
             AudioObjectPropertyAddress pidAddress = address(kAudioHardwarePropertyTranslatePIDToProcessObject);
@@ -124,6 +125,7 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
             AudioObjectID tap = kAudioObjectUnknown, device = kAudioObjectUnknown;
             AudioDeviceIOProcID io = NULL;
             OSStatus status = AudioHardwareCreateProcessTap(description, &tap);
+            report(probe, "AudioHardwareCreateProcessTap", status, "created", false);
             if (status == noErr) {
                 AudioStreamBasicDescription format = {0};
                 if (property(tap, kAudioTapPropertyFormat, &format, sizeof(format)) &&
@@ -141,6 +143,7 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
                         }]
                     };
                     status = AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)spec, &device);
+                    report(probe, "AudioHardwareCreateAggregateDevice (private)", status, "created", false);
                     if (status == noErr) {
                         status = AudioDeviceCreateIOProcIDWithBlock(&io, device, NULL,
                             ^(const AudioTimeStamp *now, const AudioBufferList *input, const AudioTimeStamp *time,
@@ -152,8 +155,10 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
                                              format.mSampleRate, AudioConvertHostTimeToNanos(time->mHostTime));
                             }
                         });
+                        report(probe, "AudioDeviceCreateIOProcIDWithBlock", status, "created", true);
                         if (status == noErr) {
                             status = AudioDeviceStart(device, io); // macOS requests sound permission here
+                            report(probe, "AudioDeviceStart", status, "started", true);
                             if (status == noErr) {
                                 *aggregate = device;
                                 return stream(^{
@@ -172,7 +177,6 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
             if (tap) AudioHardwareDestroyProcessTap(tap);
             *denied = status == kAudioDevicePermissionsError;
         }
-#endif
         return NULL;
     }
 }

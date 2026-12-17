@@ -26,6 +26,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
 mod audio;
+#[cfg(all(target_os = "macos", feature = "sandbox"))]
+pub fn probe_playback() -> i32 { audio::probe_playback() }
 #[cfg(target_os = "macos")]
 #[path = "record/mac_start.rs"]
 mod mac_start;
@@ -372,7 +374,7 @@ fn prepare(app: &AppHandle, call: Option<Call>, notify: bool, machine: String, m
     *PROBLEM.lock().unwrap() = None;
     tell(app);
     #[cfg(any(windows, target_os = "macos"))]
-    later(app, crate::follow_tray);
+    later(app, recording_indicator);
     Ok(Some(Job { place, stop, paused, done }))
 }
 
@@ -390,7 +392,7 @@ impl Job {
         tell(app);
         #[cfg(any(windows, target_os = "macos"))]
         later(app, move |app| {
-            crate::follow_tray(app);
+            recording_indicator(app);
             let can = can(&app.state::<Shared>().saved.lock().unwrap());
             if open && can {
                 crate::open(app);
@@ -398,6 +400,16 @@ impl Job {
         });
         wake();
     }
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+fn recording_indicator(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        crate::windows::show_or_not(app);
+        crate::windows::place(app); // uncover a peeking robot; put it back after Stop
+    }
+    crate::follow_tray(app);
 }
 
 /// A start from a notification didn't work: the box says why.
@@ -417,6 +429,8 @@ pub fn pause(app: &AppHandle, on: bool) {
         }
     }
     tell(app);
+    #[cfg(target_os = "macos")]
+    later(app, crate::follow_tray);
 }
 
 pub fn stop(app: &AppHandle) {
@@ -523,9 +537,13 @@ fn tray_item(controls: &State) -> Option<&'static str> {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-pub fn tray_action(saved: &Saved) -> Option<&'static str> {
-    tray_item(&controls(can(saved) && saved.machine.is_some(), LIVE.lock().unwrap().as_ref()))
+pub fn tray_action(saved: &Saved) -> (Option<&'static str>, bool) {
+    let state = controls(can(saved) && saved.machine.is_some(), LIVE.lock().unwrap().as_ref());
+    (tray_item(&state), state.paused)
 }
+
+#[cfg(target_os = "macos")]
+pub fn active() -> bool { LIVE.lock().unwrap().is_some() }
 
 // What is kept
 

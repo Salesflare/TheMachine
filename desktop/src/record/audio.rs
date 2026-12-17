@@ -18,6 +18,8 @@ mod system;
 pub(super) use system::{supported, Sound};
 #[cfg(target_os = "macos")]
 pub(super) use system::authorize_mic;
+#[cfg(all(target_os = "macos", feature = "sandbox"))]
+pub(super) use system::probe_playback;
 #[cfg(all(test, target_os = "linux"))]
 pub(super) use system::{other_users, pulse};
 
@@ -31,4 +33,24 @@ mod mac_clock;
 #[cfg(not(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_pointer_width = "64"))))]
 pub(super) fn supported() -> bool {
     false
+}
+
+#[cfg(test)]
+#[test]
+fn a_running_mac_tap_that_sends_zeroes_never_counts_as_heard() {
+    use super::mac_status::{Coverage, Playback, Sources, Warning};
+    let sources = Sources { mic: true, playback: Playback::Open };
+    let mut coverage = Coverage::new(sources.playback);
+    let mut track = timeline::Track::new(0);
+    let mut packet = [1; STEP];
+    let mut playback = [1; STEP];
+    for block in 0..1202 {
+        let (at, n) = mac_clock::mono(block * 100_000_000, 48_000.0, &[0.0; STEP * 3], 1, &mut packet);
+        assert_eq!(n, STEP);
+        track.put(at, &packet[..n]);
+        track.take(&mut playback);
+        assert!(playback.iter().all(|&sample| sample == 0));
+        let warning = (block >= 1199).then_some(Warning::PlaybackUnheard);
+        assert_eq!(coverage.observe(sources, true, &playback), (warning, block == 1199));
+    }
 }

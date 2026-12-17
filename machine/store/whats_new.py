@@ -37,6 +37,10 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'mac-store-recording', 'date': '2026-12-17', 'weight': 2, 'flag': 'desktop_record_mac',
+     'title': 'Record both sides on Mac',
+     'text': 'The Mac App Store app can record your microphone and computer sound on macOS 14.4 or later. Choose Record a meeting in the menu bar.',
+     'art': 'desktop'},
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},

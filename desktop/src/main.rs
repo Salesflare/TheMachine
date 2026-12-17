@@ -1203,7 +1203,7 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
         let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
-        let want = record::tray_action(&shared.saved.lock().unwrap());
+        let (want, _paused) = record::tray_action(&shared.saved.lock().unwrap());
         for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
             match (want == Some(id), items.menu.get(id).is_some()) {
                 (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
@@ -1212,18 +1212,20 @@ fn follow_tray(app: &AppHandle) {
             }
         }
         let robot = !shared.saved.lock().unwrap().no_robot;
+        let color = shared.dot.load(Ordering::Relaxed).then_some([0xe2, 0x70, 0x3a, 0xff]);
         #[cfg(target_os = "macos")]
-        {
+        let color = {
             let recording = want == Some("stop-recording");
             let _ = icon.set_visible(robot || recording); // keep Stop even if the robot is off
-            let _ = icon.set_title(recording.then_some("Recording"));
-        }
+            let _ = icon.set_title(recording.then_some(if _paused { "Recording paused" } else { "Recording" }));
+            if recording && !_paused { Some([0xe5, 0x37, 0x2f, 0xff]) } else { color }
+        };
         #[cfg(windows)]
         if items.menu.get("hide").is_some() != robot {
             let _ = if robot { items.menu.insert(&items.hide, 0) } else { items.menu.remove(&items.hide) };
         }
         let count = shared.count();
-        let _ = icon.set_icon(Some(if shared.dot.load(Ordering::Relaxed) { dotted(image) } else { image.clone() }));
+        let _ = icon.set_icon(Some(color.map_or_else(|| image.clone(), |color| dotted(image, color))));
         let mut tip = if count > 0 { format!("The Machine. {count} for you.") } else { "The Machine".into() };
         if let Some(version) = updates::updated() {
             tip = format!("{}. Updated to {version}.", tip.trim_end_matches('.'));
@@ -1238,13 +1240,13 @@ fn follow_tray(app: &AppHandle) {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-fn dotted(image: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+fn dotted(image: &tauri::image::Image<'_>, color: [u8; 4]) -> tauri::image::Image<'static> {
     let (w, h) = (image.width(), image.height());
     let (mut px, r) = (image.rgba().to_vec(), w as f64 * 0.22);
     for (i, p) in px.chunks_exact_mut(4).enumerate() {
         let (x, y) = ((i as u32 % w) as f64 + 0.5, (i as u32 / w) as f64 + 0.5);
         if (x - (w as f64 - r)).hypot(y - r) <= r {
-            p.copy_from_slice(&[0xe2, 0x70, 0x3a, 0xff]);
+            p.copy_from_slice(&color);
         }
     }
     tauri::image::Image::new_owned(px, w, h)
@@ -1399,6 +1401,10 @@ fn tls_prefers_hybrid_key_exchange() {
 }
 
 fn main() {
+    #[cfg(all(target_os = "macos", feature = "sandbox"))]
+    if std::env::args().nth(1).as_deref() == Some("--smoke-core-audio") {
+        std::process::exit(record::probe_playback());
+    }
     install_tls_provider();
     // GNOME's Wayland has no layer-shell, and a plain Wayland window can't stay on top or keep its place: XWayland can.
     // So too where the gtk-layer-shell doesn't know this GTK: there a popup of any window could crash the app (windows.rs).

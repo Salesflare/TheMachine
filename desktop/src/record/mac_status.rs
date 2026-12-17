@@ -74,6 +74,8 @@ impl Coverage {
             Playback::Missing | Playback::Denied => Some(Warning::PlaybackUnavailable),
             Playback::Open => {
                 if recorded && !self.heard {
+                    // Core Audio can start successfully and then supply exact zeros after a privacy refusal.
+                    // A packet, or sound from the microphone, is not evidence of computer sound.
                     self.heard = playback.iter().any(|&sample| sample != 0);
                     self.quiet_frames = limit.min(self.quiet_frames + playback.len());
                 }
@@ -145,8 +147,8 @@ mod tests {
         let denied = Sources { playback: Playback::Denied, ..BOTH };
         assert_eq!(Coverage::new(Playback::Denied).observe(denied, true, &[0; 10]),
                    (Some(Warning::PlaybackUnavailable), false)); // the start dialog already said it
-        let store = Sources { playback: Playback::Unsupported, ..BOTH };
-        assert_eq!(coverage.observe(store, true, &[0; 10]), (Some(Warning::PlaybackUnsupported), true));
+        let old_mac = Sources { playback: Playback::Unsupported, ..BOTH };
+        assert_eq!(coverage.observe(old_mac, true, &[0; 10]), (Some(Warning::PlaybackUnsupported), true));
         assert_eq!(Warning::PlaybackUnsupported.settings(), None);
         assert_eq!(Warning::MicUnavailable.settings(), Some(false));
         assert_eq!(Warning::PlaybackUnavailable.settings(), Some(true));

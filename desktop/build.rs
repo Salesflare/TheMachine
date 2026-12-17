@@ -1,12 +1,8 @@
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/record/mac_capture.m");
-        let mut native = cc::Build::new();
-        native.file("src/record/mac_capture.m").flag("-fobjc-arc").flag("-fblocks");
-        if std::env::var_os("CARGO_FEATURE_STORE").is_some() {
-            native.define("MACHINE_STORE", None);
-        }
-        native.compile("machine_mac_capture");
+        cc::Build::new().file("src/record/mac_capture.m").flag("-fobjc-arc").flag("-fblocks")
+            .compile("machine_mac_capture");
         for framework in ["AVFoundation", "CoreAudio", "Foundation"] {
             println!("cargo:rustc-link-lib=framework={framework}");
         }

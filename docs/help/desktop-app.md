@@ -66,11 +66,13 @@ Its box says when your Machine is restarting, or doesn't answer three tries in a
 
 ## Record a meeting
 
-On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track.
+On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track. On Mac, recording is enabled per account during the pilot. Both the Mac App Store app and the direct download can record both sides on macOS 14.4 or later. Earlier versions record the microphone only.
+
+On Mac, allow the microphone and system audio when macOS asks. If there's no computer sound for about two minutes, the app lets you know and offers to open System Audio Settings. Computer sound can include other apps, so mute anything you don't want to record.
 
 When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; Record a meeting in the robot's menu records any call.
 
-While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
+While it records, the robot shows a red dot and the time. Click it to pause or stop. On Mac, the red indicator stays visible even if you normally hide the robot. You can also stop from The Machine's menu bar item. It stops by itself when it can tell the call has ended, or after 2 hours. Tell the people in the meeting you're recording.
 
 Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer, readable only by you, and go later. A recording only ever goes to the Machine you were signed in to when you made it.
 
