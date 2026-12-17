@@ -92,6 +92,7 @@ const listDraw=(box,h,again)=>{const draw=()=>drawKept(box,h,again),left=[...sen
 // on the to-do instead (decideOrWait). said: the message at once, or, called with the answer, once it landed (Snooze
 // says when it comes back, which a preset only knows then).
 const atOnceSaving=new Map();
+const todoDecisionStatus={complete:'completed',reject:'rejected',snooze:'snoozed',accept:'accepted'};
 const atOnceOK=id=>!atOnceSaving.has(id)&&state.suggestions.some(s=>s.id===id&&!closed(s))&&!outbox.items.length&&navigator.onLine!==false&&!(netDown&&!csrfLive);
 async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.status,closed_at:s.closed_at,snoozed_until:s.snoozed_until};let landed=false,end,saved;
  // The card goes and the toast shows in this frame; the lists redraw just after it is painted (a long list takes a moment)
@@ -145,8 +146,8 @@ if(b.dataset.ldNot){lookNotDone(b);return}
 if(['change','reject'].includes(b.dataset.choice))tipDone('change');if(b.dataset.smart)tipDone('send');
 if(b.dataset.unmerge){b.disabled=true;try{await sharePost('undo_merge',{suggestion_id:id,approval_id:crypto.randomUUID()});toast('Undoing the merge…');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.smart){const a=taskActions(cardOf(id)).find(a=>a.revision===b.dataset.smart);if(!a){toast('That result changed. Use its current buttons.',true);return}if(SEND_KINDS.includes(a.kind)){if(b.dataset.sendAll)openSendAll(id);else openSend(id,b.dataset.smart);return}b.disabled=true;try{await sharePost('confirm_action',{suggestion_id:id,revision:b.dataset.smart,approval_id:crypto.randomUUID()});toast('I’ll prepare that next.');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
-if(b.dataset.original){openEmail(id).catch(e=>toast(e.message,true));return}
-if(b.dataset.heldRead){openEmail(id,+b.dataset.heldRead).catch(e=>toast(e.message,true));return}
+if(b.dataset.original||b.dataset.heldRead){openEmail(id,+b.dataset.heldRead).catch(e=>toast(e.message,true));return}
+if(b.dataset.evidence){openEvent(b.dataset.evidence,'');return}
 if(b.dataset.cardLearning){lazyRun('learning',()=>learnedShow(Number(b.dataset.cardLearning)));return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)
 if(b.dataset.heldRedo!=null){changing.add(id);dismissing.delete(id);render();const f=$('#feedback-'+id);if(f&&!f.value.trim()){f.value=b.dataset.heldRedo?t('Redo the draft for the new message from {}.',b.dataset.heldRedo):t('Redo the draft for the new message.');f.classList.add('filled')}f?.focus();return}

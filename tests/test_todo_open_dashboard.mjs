@@ -239,7 +239,9 @@ try{
    assert.ok(!(await win.locator('.reply-menu').innerText()).includes('Back to the to-do'),`${how}: no to-do to go back to`);
    await shut()};
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/p%3Arae`);await page.locator('.graph-events .graph-event').first().waitFor();
+  let reads=0;page.on('request',r=>{if(new URL(r.url()).search===`?event=${data.main.slack}`&&new URL(r.url()).pathname==='/api/originals')reads++});
   await page.locator(`.graph-events .graph-event[data-event="${data.main.slack}"]`).click();await same('Graph');await shot('graph-slack');
+  assert.equal(reads,1,'the reply window uses the message read while routing the click');
   await page.evaluate(()=>msgSearch('pricing sheet'));await page.locator(`#results article[data-event="${data.main.slack}"]`).click();await same('Search');
   await context.close();
  }

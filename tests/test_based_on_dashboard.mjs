@@ -57,8 +57,8 @@ try{
   assert.deepEqual(await line(page,'b2'),[],'no based_on: no line');
   assert.deepEqual(await line(page,'b3'),['Based on a message · Tue, Nov 3']);
   assert.equal(await page.locator('#task-b1 .based-on a, #task-b3 .based-on a').count(),0,'never a link out to Slack or Gmail');
-  assert.equal(await page.locator('#task-b1 .based-on button[data-held-read="3"]').count(),1,'it opens that message here');
-  assert.equal(await page.locator('#task-b3 .based-on button[data-held-read="6"]').count(),1);
+  assert.equal(await page.locator('#task-b1 .based-on button[data-evidence="3"]').count(),1,'it opens that message here');
+  assert.equal(await page.locator('#task-b3 .based-on button[data-evidence="6"]').count(),1);
   assert.deepEqual(await line(page,'b4'),[],'the source line names the message: one line, no Based on');
   // Both open the message here, so neither carries the ↗ of a link out (that stays on Open in Slack inside)
   for(const id of ['b1','b4'])assert.ok(!/↗/.test(await page.locator(`#task-${id} :is(.based-on,.card-source)`).evaluateAll(n=>n.map(x=>x.textContent).join(''))),'no ↗ on '+id);

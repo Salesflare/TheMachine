@@ -9,6 +9,7 @@ const cardFiles=s=>{const docs=(s.files||[]).filter(f=>!/^image\//.test(f.type||
 const bodyAfterTitle=(title,body)=>{const words=x=>[...String(x||'').matchAll(/[\p{L}\p{N}]+/gu)],head=String(title||'').trim(),text=String(body||'');
  const t=words(head),b=words(text),n=t.length;if(!n||b.length<n||t.some((w,i)=>w[0].toLowerCase()!==b[i][0].toLowerCase()))return text;if(b.length===n)return '';
  const end=b[n-1].index+b[n-1][0].length;return !/…$/.test(head)&&/[\n.!?:;…]/.test(head.slice(-1)+text.slice(end,b[n].index))?text.slice(end).replace(/^[\s.!?:;,…–—-]+/,''):text};
+const NUDGE='Write a nudge',chasing=s=>s.labels?.accept===NUDGE&&s.preparation_status!=='blocked',DO_LABELS=['Do it',NUDGE,'Write reply','Write email','Write message','Write it'];
 function cardBody(s,section){const asked=section==='Chat'?'':askedBody(s);if(asked)return asked;if(section!=='Chat'&&chasing(s))return html`${skillProposal(s)}${proposedSkillBox(s)}`;const named=resultLinks(s),parts=named.parts;let text=parts[0],lead='';
 const m=text.match(/^\*\*([^*\n]+)\*\*(?:\s*\n([\s\S]+)|$)/);if(m&&(m[2]||parts.length>1)){lead=m[1];text=m[2]||''}
 // no body that only repeats the title, only what follows it
@@ -173,10 +174,10 @@ const basedOnLine=s=>{const b=s.based_on;if(!b||typeof b!=='object')return '';
  const day=b.at?localeDate(new Date(b.at),DL,{weekday:'short',day:'numeric',month:'short'}):'';
  // opens here, so no ↗ (that is for links out)
  const label=html`${what}${day?html` · <span class="src-date">${day}</span>`:''}`;
- return html`<p class="note gap-line based-on"><button type="button" class="link" data-id="${s.id}"${b.event_id!=null?html` data-held-read="${b.event_id}"`:html` data-original="read"`}>${label}</button></p>`};
+ return html`<p class="note gap-line based-on"><button type="button" class="link"${b.event_id!=null?html` data-evidence="${b.event_id}"`:html` data-original="read" data-id="${s.id}"`}>${label}</button></p>`};
 const explainLabels={short:q=>t('Kept it short: “{}”',q),timing:q=>t('Chose the timing: “{}”',q),channel:q=>t('Chose the channel: “{}”',q),omit:q=>t('Left something out: “{}”',q),format:q=>t('Chose the format: “{}”',q),recipient:q=>t('Chose who to ask: “{}”',q),order:q=>t('Chose what comes first: “{}”',q)};
 const explanationLine=s=>{const x=s.explanation;if(s.status!=='prepared'||!x||!explainLabels[x.choice])return '';
- return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-held-read="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
+ return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-evidence="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
 // gap_note.py ELSEWHERE
 const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  if(!g||closed(s)||s.status==='snoozed'||hint||w.delegated||s.follow_up||withTeammate(s))return '';
@@ -636,7 +637,7 @@ function firstTip(s,section,choices){if(closed(s)||section!=='For you')return ''
  return tipLine('change',html`${choices.some(([c,l])=>c=='accept'&&DO_LABELS.includes(l))?html`${t(DO_TIP)}<br>`:''}${htmlT('Not quite right? {} tells me what to change. {} clears it.',act(change),act(reject))}`)}
 // A send held for a new message in the thread: that message (who, when, a few words), a tap to read it, and a redo of the draft for it.
 function heldBy(s,m){const who=m.from||'';
- return html`<div class="held-by"><p class="held-who">${who?html`<b translate="no">${who}</b>`:''}${who&&m.at?' · ':''}${m.at?time(m.at,true):''}</p>${m.snippet?html`<p class="held-snip" translate="no">${m.snippet}</p>`:''}<div class="held-acts"><button type="button" class="ghost" data-id="${s.id}" data-held-redo="${who}">${t('Redo for this message')}</button>${m.event_id?html`<button type="button" class="link" data-held-read="${m.event_id}">${t('Read it')}</button>`:''}</div></div>`}
+ return html`<div class="held-by"><p class="held-who">${who?html`<b translate="no">${who}</b>`:''}${who&&m.at?' · ':''}${m.at?time(m.at,true):''}</p>${m.snippet?html`<p class="held-snip" translate="no">${m.snippet}</p>`:''}<div class="held-acts"><button type="button" class="ghost" data-id="${s.id}" data-held-redo="${who}">${t('Redo for this message')}</button>${m.event_id?html`<button type="button" class="link" data-id="${s.id}" data-held-read="${m.event_id}">${t('Read it')}</button>`:''}</div></div>`}
 // Whether a link opens one of the to-do's own source messages (original_urls): the same page, its query aside.
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};

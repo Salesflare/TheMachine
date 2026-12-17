@@ -40,7 +40,8 @@ const hasOriginal=s=>Boolean(s.source_line||(!['owner','machine'].includes(s.ori
 // A meeting's notes lead ("Source: notes from Board meeting", meeting_mail.py): not an email, even with its notes mail among the originals
 // and the message the line names decides: a WhatsApp line with an email among the rest is not one
 const isEmail=s=>s.source_mark?.kind?/^(gmail|email)\./.test(s.source_mark.kind):/^Source: email/.test(s.source_line||'')||!/^Source: notes from /.test(s.source_line||'')&&!lineNamed(srcHead(s))&&(s.original_urls||[]).some(u=>/^https:\/\/(mail\.google\.com|outlook\.(office|office365|live)\.com)\//.test(u));
-const originalsFor=id=>{if(!originals.has(id))originals.set(id,request('api/originals?id='+id).then(r=>{around.set(id,r.around||null);return r.originals}).catch(e=>{originals.delete(id);throw e}));return originals.get(id)};
+const originalsFor=id=>{if(!originals.has(id)){const read=request('api/originals?id='+id).then(r=>{around.set(id,r.around||null);return r.originals}).catch(e=>{originals.delete(id);throw e});
+ read.ids=eventIds(cardOf(id)||{}).join();originals.set(id,read)}return originals.get(id)};
 // How each kind of message reads (its header, text, a chat as one thread) is the lazy part 'msgview' (events-message.js):
 // the viewer loads it with the message, so the first load doesn't carry it.
 // Files attached to this card's email draft, as links that open over the Tailscale dashboard.
