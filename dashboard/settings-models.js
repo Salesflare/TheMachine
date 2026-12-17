@@ -127,7 +127,7 @@ const shortURL=u=>{if(u.length<=40)return u;try{return new URL(u).hostname.repla
 // em: *words* in italics (the chat); br: line breaks.
 const RT_NB=html`<strong class="nb">`,RT_B=html`<strong>`,RT_B_END=html`</strong>`,RT_EM=html`<em>`,RT_EM_END=html`</em>`,RT_BR=html`<br>`;
 const richText=(v,bold,{br=false,em=false,code=false,pieces=null}={})=>{const found=[],mark=h=>'\u0000'+(found.push(h)-1)+'\u0001';
- let s=String(v??'').replace(/[\u0000\u0001]/g,'');if(code)s=withoutStrayFences(s);
+ let s=String(v??'').replace(/[\u0000\u0001]/g,'');if(code)s=noStrayFences(s);
  s=s.replace(code?TEXT_CODE_LINK:TEXT_LINK,(m,t,u,c)=>{if(code&&c!=null)return mark(codeElement(c));let url=u||m,tail='';
   if(!u){tail=(/[.,;:!?'"]+$/.exec(url)||[''])[0];url=url.slice(0,url.length-tail.length)}if(!linkable(url))return m;
   return mark(html`<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${t==null?shortURL(url):code?codeText(t):t}</a>`)+tail});
