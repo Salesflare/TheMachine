@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 import assistant
 from machine.app import sync
 from machine.sources import phone_app
+from machine.store import phone_previews
 
 
 STAMP = dt.datetime(2026, 12, 16, 12, tzinfo=dt.timezone.utc)
@@ -131,6 +132,28 @@ class PhoneAhead(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([tuple(r) for r in db.execute('SELECT id,title,body FROM suggestions')],
                              [(todo, 'Check the connection', 'It failed.')])
+
+    def test_lines_of_one_message_are_that_message(self):
+        """LinkedIn's notification gives a message's greeting and its next paragraph as two lines, or two messages."""
+        self.add('old', -30)
+        split = self.note('split', text='2 new messages: Mira Vale - Hi Sam,\nMira Vale - Hope you are doing well! Sorry for the slow…')
+        with self.store.connect() as db:
+            before, _ = phone_previews.thread(db, self.accounts, db.execute("SELECT * FROM events WHERE source_id='old'").fetchone())
+            self.assertEqual(len(before), 2)
+        full = self.add('full', -1, body='Hi Sam,\n\nHope you are doing well! Sorry for the slow reply, it was a busy week.\n\nThanks!')
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM events WHERE id=?', (full,)).fetchone()
+            previews, matches = phone_previews.thread(db, self.accounts, row)
+        self.assertEqual((previews, matches), ([], {full: [split]}))
+
+    def test_a_line_the_message_does_not_hold_stays_a_preview(self):
+        full = self.add('full', -2, body='Hi Sam,\n\nHope you are doing well! Sorry for the slow reply.')
+        self.note('more', text='3 new messages: Mira Vale - Hi Sam,\nMira Vale - Hope you are doing well! Sorry for the slow…\nMira Vale - And one more thing')
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM events WHERE id=?', (full,)).fetchone()
+            previews, matches = phone_previews.thread(db, self.accounts, row)
+        self.assertEqual([p['body'] for p in previews], ['And one more thing'])
+        self.assertEqual(list(matches), [full])
 
     def test_first_name_and_group_sender_are_not_conversation_matches(self):
         mira = self.add('mira', -180)

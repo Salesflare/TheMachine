@@ -171,6 +171,24 @@ def echo(native, note, sender, preview):
     return text == said and len(text) >= 4 or len(head) >= 16 and text.endswith(('…', '...')) and said.startswith(head)
 
 
+def joined(native, note, pieces):
+    """{index of a piece: (its message, the pieces it took)} for one message an app's notification shows over several
+    lines ("Hi Sam,", then the start of the next paragraph): together they are that message, or how it starts."""
+    found, start = {}, 0
+    while start < len(pieces):
+        for end in range(len(pieces), start + 1, -1):
+            run = pieces[start:end]
+            if any(not same_name(run[0][0], sender) for sender, _ in run):
+                continue
+            match = next((r for r in native if echo(r, note, run[0][0], ' '.join(body for _, body in run))), None)
+            if match:
+                found.update((i, match) for i in range(start, end))
+                start = end - 1
+                break
+        start += 1
+    return found
+
+
 def current_notes(db, accounts):
     return notes(db, accounts, (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=12)).isoformat())
 
@@ -204,8 +222,12 @@ def thread(db, accounts, anchor):
         if not resolved or not same_chat(anchor, resolved[0]):
             continue
         _, group, label = resolved
-        available = native[:]
-        for sender, body in reversed(list(parts_of(group, label, parts))):
+        pieces = list(parts_of(group, label, parts))
+        whole = joined(native, note, pieces)
+        for match in {r['id']: r for r in whole.values()}.values():
+            matches.setdefault(match['id'], []).append(note['id'])
+        available = [r for r in native if r['id'] not in {m['id'] for m in whole.values()}]
+        for sender, body in reversed([piece for i, piece in enumerate(pieces) if i not in whole]):
             match = next((r for r in available if echo(r, note, sender, body)), None)
             if match:
                 matches.setdefault(match['id'], []).append(note['id'])
@@ -238,8 +260,12 @@ def card_echo(db, accounts, rows, requested):
             anchor, group, label = resolved
             _, matches = thread(db, accounts, anchor)
             ids = [i for i, copies in matches.items() if row['id'] in copies]
-            # A rollup can still contain another message the direct connection hasn't brought in.
-            if len(ids) != len(list(parts_of(group, label, parts))):
+            # A rollup can still contain another message the direct connection hasn't brought in. Lines of one
+            # message count once.
+            pieces = list(parts_of(group, label, parts))
+            native = db.execute('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
+            whole = joined(native, row, pieces)
+            if len(ids) != len(pieces) - len(whole) + len({r['id'] for r in whole.values()}):
                 return None
         else:
             _, matches = thread(db, accounts, row)
