@@ -17,7 +17,7 @@ const kit=(()=>{
  // the host's origin is the parent frame's, unknown to a sandboxed page: every message goes to the parent only,
  // and only the parent's are read (event.source), as the standard does
  const post=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
- const ask=(method,params)=>new Promise((ok,no)=>{const id=++next,timer=setTimeout(()=>{waits.delete(id);no(Error('timeout'))},30000);
+ const ask=(method,params)=>new Promise((ok,no)=>{const id=++next,timer=setTimeout(()=>{waits.delete(id);no(Error('timeout'))},60000);
   waits.set(id,{ok,no,timer});post({id,method,params})});
  const tell=(method,params)=>post({method,params});
  // Its theme and its look: the host's own variables (--color-*, --font-*, --border-radius-*) where it sends them
@@ -59,7 +59,7 @@ const kit=(()=>{
   last:()=>openai()?.widgetState?.todo,
   remember:id=>{if(via==='openai')openai()?.setWidgetState?.({...(openai().widgetState||{}),todo:id})},
   call:async(name,args)=>{await ready();if(via==='openai'){const r=await new Promise((ok,no)=>{
-    const timer=setTimeout(()=>no(Error('timeout')),30000);openai().callTool(name,args||{}).then(ok,no).finally(()=>clearTimeout(timer))});
+    const timer=setTimeout(()=>no(Error('timeout')),60000);openai().callTool(name,args||{}).then(ok,no).finally(()=>clearTimeout(timer))});
    return {structuredContent:r?.structuredContent??r,_meta:r?._meta||r?.meta||{},content:r?.content,isError:r?.isError}}
    return ask('tools/call',{name,arguments:args||{}})},
   context:async(text,id)=>{await ready();if(via==='openai'){openai()?.setWidgetState?.({...(openai().widgetState||{}),...id&&{todo:id},said:String(text).slice(0,200)});return}
