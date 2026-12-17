@@ -126,7 +126,7 @@ class Case(unittest.TestCase):
         self.store = machine_main.Store(self.path)
         self.cloud = Cloud()
         self.config = {'slack_bot': True, 'accounts': [dict(SLACK), dict(MAIL)], 'database': str(self.path), 'dashboard_host': 'machine.example',
-                       'dashboard_path': '/assistant/'}
+                       'dashboard_path': '/assistant/', 'openclaw_config': str(self.path.parent / 'openclaw.json')}
         self.app = self.start()
         self.asked, self.verdict = [], {'is': 'question'}
 
@@ -143,8 +143,7 @@ class Case(unittest.TestCase):
         if not app.fleet.fleets():
             app.fleet.directory(refresh=True)
             self.cloud.calls.clear()
-        with self.store.connect() as db:
-            jobs.interrupted(db)
+        app.bot_resume()
         return app
 
     def model(self, _config, text):
@@ -647,6 +646,21 @@ class Work(Case):
         self.app.bot_lines({'suggestion_id': sid, 'finish': {'label': 'Update'}}, mock.Mock(add=lambda *a: added.append(a)))
         self.assertEqual(len(added), 1)  # a step they confirmed on the to-do
 
+    def test_work_runs_only_where_every_tool_call_is_checked(self):
+        """Codex's and Claude CLI's own shell pass beside the plugin's hook, so the prepare-only check can't hold there."""
+        openclaw = Path(self.config['openclaw_config'])
+        for model, pins, runs in (('openai-codex/gpt-6.2-sol', {}, False), ('anthropic/claude-opus-5-5', {'anthropic/*': {'agentRuntime': {'id': 'claude-cli'}}}, False),
+                                  ('openai/gpt-6.2-sol', {'openai/gpt-6.2-sol': {'agentRuntime': {'id': 'openclaw'}}}, True)):
+            openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': model}, 'models': pins}}}))
+            ident = 'w' + str(len(self.cloud.replies))
+            self.asked.clear()
+            sid = self.ask(ident)
+            with self.store.connect() as db:
+                made = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone() is not None
+            self.assertEqual(made, runs, model)
+            if not runs:
+                self.assertEqual(self.cloud.last(ident)['text'], bot_app.i18n.t('Can’t do that from Slack on this Machine. Ask for it in The Machine.'))
+
     def test_the_cloud_is_told_when_the_work_waits_for_an_answer(self):
         sid = self.ask()
         self.ran(sid, 'blocked', questions=[{'question': 'Which day?'}])
@@ -764,11 +778,19 @@ class Delivery(Case):
         self.assertEqual(self.row('j1')['state'], 'running')
         turns = len(self.asked)
         self.app = self.start()
-        self.tick()
-        sid = run.card_of({'id': 'j1'})
-        self.assertEqual((len(self.asked), self.row('j1')['state'], self.prep(sid)['decision_id']), (turns, 'watching', 'slack-j1'))
-        with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 1)
+        self.tick()  # nothing of it was kept to go on from: they ask again
+        self.assertEqual((len(self.asked), self.row('j1')['state']), (turns, 'done'))
+        self.assertEqual([s[0] for s in self.cloud.said('j1')], ['error'])
+        real = type(self.app).decide_action
+        def kept_then_stopped(app, *args, **kwargs):
+            real(app, *args, **kwargs)
+            raise SystemExit
+        with mock.patch.object(type(self.app), 'decide_action', kept_then_stopped):
+            with self.assertRaises(SystemExit):
+                self.send('j2', text='Draft a reply to Lee')
+        self.app = self.start()
+        self.tick()  # its preparation was kept: followed from there
+        self.assertEqual((self.row('j2')['state'], self.prep(run.card_of({'id': 'j2'}))['decision_id']), ('watching', 'slack-j2'))
 
     def test_a_failure_is_said_once_and_the_work_never_runs_again(self):
         self.app.search_ask = mock.Mock(side_effect=RuntimeError('no'))
@@ -890,6 +912,19 @@ class Checked(Case):
         self.assertEqual([s[0] for s in self.cloud.said('f1')], ['answer'])
         self.assertEqual(self.row('f1')['conversation'], self.row('m1')['conversation'])
 
+    def test_a_reply_without_a_mention_only_while_they_are_alone_with_the_bot(self):
+        """Once someone else posts in the thread, a bare reply may be to them: only a fresh mention asks the bot again."""
+        self.send('m1', 'mention', 'What did Dana promise?')
+        self.cloud.slack[('C0DEALS001', f'{int(timeutil.clock().timestamp())}.900000')] = {'user': BOT, 'bot_id': 'B1', 'text': 'She promised Friday.', 'thread_ts': self.cloud.root}
+        self.send('f1', 'followup', 'And the renewal?')  # the bot's own answer in between
+        self.cloud.write('followup', 'Nice, thanks', MATE)
+        self.asked.clear()
+        self.send('f2', 'followup', 'What did they offer?')
+        self.assertEqual((self.asked, self.cloud.said('f2')), ([], [('status', 'here', '', True)]))
+        self.send('m2', 'mention', 'What did they offer?', message=self.cloud.write('mention', 'What did they offer?', thread=self.cloud.root))
+        self.send('f3', 'followup', 'And when?')
+        self.assertEqual([[s[0] for s in self.cloud.said(j)] for j in ('f1', 'm2', 'f3')], [['answer']] * 3)
+
     def test_an_old_or_edited_message_is_never_worked(self):
         self.cloud.put('old', text='What did Dana promise?')
         with mock.patch.object(timeutil, 'PINNED', timeutil.clock() + dt.timedelta(minutes=6)):
@@ -996,17 +1031,18 @@ class Checked(Case):
 
 
 class FirstRead(unittest.TestCase):
-    """The bot's check goes ahead of the collector's round: it waits for Slack's minute only, and the collector after it."""
+    """One scheduler for the connection's limited reads: the bot's check is next in line and waits for Slack's minute
+    only; the collector waits a minute after it."""
     def source(self, since):
         source = Slack({}, {'id': 'slack', 'transport': 'broker'})
         source.last_limited, source.last_call, source.naps = time.monotonic() - since, 0, []
         source.nap = source.naps.append
-        source.read = lambda method, params, paced=True: {'ok': True, 'paced': paced}
+        source.read = lambda method, params, paced=True: {'ok': True, 'own': paced}
         return source
 
     def test_seconds_not_the_round(self):
         source = self.source(100)
-        self.assertEqual(source.first('conversations.replies', {})['paced'], False)
+        self.assertEqual(source.first('conversations.replies', {})['own'], False)
         self.assertEqual(source.naps, [0])
         self.assertGreaterEqual(source.limited_wait(), 60)  # the collector's next read waits a minute after it
         source = self.source(30)
@@ -1016,12 +1052,26 @@ class FirstRead(unittest.TestCase):
             source.first('users.info', {})
 
     def test_the_collector_waiting_meanwhile_waits_again(self):
-        source = Slack({}, {'id': 'slack', 'transport': 'broker'})
-        naps = []
-        source.nap = lambda delay: naps.append(delay) if len(naps) else (naps.append(delay), setattr(source, 'last_limited', time.monotonic()))
-        source.pace('conversations.history')
-        self.assertEqual(len(naps), 2)
-        self.assertGreaterEqual(naps[1], 60)
+        source = self.source(1000)
+        source.nap = lambda delay: source.naps.append(delay) if source.naps else (source.naps.append(delay), source.first('conversations.replies', {}))
+        self.assertEqual(source.get('conversations.history', {})['own'], True)
+        self.assertEqual(len(source.naps), 3)  # its turn, the check's, its turn again a minute later
+        self.assertGreaterEqual(source.naps[2], 60)
+
+    def test_a_check_goes_before_a_waiting_collector_read(self):
+        source, order = self.source(1000), []
+        source.read = lambda method, params, paced=True: order.append(paced) or {'ok': True}
+        source.take_turn(False)  # a read in flight
+        reader = threading.Thread(target=source.get, args=('conversations.history', {}))
+        reader.start()
+        time.sleep(0.2)  # the collector waits for its turn
+        check = threading.Thread(target=source.first, args=('conversations.replies', {}))
+        check.start()
+        time.sleep(0.2)
+        source.give_turn()
+        check.join(5)
+        reader.join(5)
+        self.assertEqual(order[0], False)  # the check first
 
 
 class Leaving(Case):
