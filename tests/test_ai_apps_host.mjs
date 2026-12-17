@@ -160,11 +160,14 @@ try {
   await tap(app.frame, '.one .more [data-act="change"]');
   await tap(app.frame, '.one [data-act="change-to"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .draft p')?.textContent.includes('The signed NDA is attached.'));
+  assert.match((await texts(app.frame, '.one .text'))[0], /leaves out the pilot start date/);
+  assert.match((await texts(app.frame, '.one .draft p'))[0], /Best,\s+Alex$/);
   assert.deepEqual(app.seen.calls.at(-1), {name: 'ask_for_changes', arguments: {id: 'a3', change: 'Shorter', press: 'p-a3'}});
   assert.deepEqual(await texts(app.frame, '.one .line span'), ['Here is the new draft. Nothing is sent.']);
   await until(app.page, () => app.seen.said.some(s => s.startsWith('The draft of to-do a3 was rewritten')));
   await tap(app.frame, '.one .line [data-act="undo"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .draft p')?.textContent.includes('Looking forward'));
+  assert.match((await texts(app.frame, '.one .text'))[0], /asked for it back/);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
@@ -408,6 +411,14 @@ try {
   delivered.structuredContent.status = 'done';
   Object.assign(delivered._meta['the-machine/app'].todos.a3, {status: 'completed', section: 'done', buttons: []});
   const failure = current(F.sendable('a3'), {status: 'failed', error: 'The mailbox is offline.'});
+  const owed = current(F.one('a3'), {status: 'sent'});
+  Object.assign(owed.structuredContent, {status: 'needs you', has_draft: false,
+    text: 'The reply went out. The revised agenda is still due.', draft: {sent: true, sent_at: '2026-12-14T09:10:00+01:00'}});
+  const stillOpen = await openApp(browser, page, {host: 'openai', result: owed});
+  await stillOpen.frame.waitForSelector('.one');
+  assert.equal(await stillOpen.frame.locator('.one .draft').count(), 0, 'a delivery with no remaining draft has no empty draft box');
+  assert.match((await texts(stillOpen.frame, '.one .text'))[0], /agenda is still due/);
+  await stillOpen.close();
   const screenshots = process.env.AI_APPS_ACTION_SHOTS || process.env.AI_APPS_SHOTS;
   async function capture(card, name) {
     if (!screenshots) return;
@@ -632,6 +643,17 @@ try {
       await shot.page.addStyleTag({content: `body {background: ${options.theme === 'dark' ? '#202020' : '#fff'}}`});
       return shot;
     };
+    for (const [width, height] of [[390, 844], [1440, 700], [1440, 900]]) {
+      for (const theme of ['light', 'dark']) {
+        for (const [before, result] of [[true, F.one('a3')], [false, F.rewritten('a3')]]) {
+          const shot = await proof(page, {host: 'openai', result, width, height, theme});
+          await shot.frame.waitForSelector('.one .draft');
+          await sized(shot.frame);
+          await shot.page.screenshot({path: join(folder, 'draft-' + (before ? 'before-' : 'after-') + width + 'x' + height + '-' + theme + '.png')});
+          await shot.close();
+        }
+      }
+    }
     if (process.env.AI_APPS_PROXY_FIXTURE) {
       const {page: resource, listed, detail} = JSON.parse(await readFile(process.env.AI_APPS_PROXY_FIXTURE, 'utf8'));
       for (const theme of ['light', 'dark']) {
