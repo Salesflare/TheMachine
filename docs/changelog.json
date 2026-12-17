@@ -3,6 +3,55 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
+   "summary": "Connected AIs can do more with meeting notes, people, and writing, with fewer setup steps. To-dos offer useful drafts and clearer choices, while meeting notes appear in Calendar. Setting up and pairing a Machine on your own computer is smoother.",
+   "highlights": [
+    {
+     "text": "Connected AIs can read meeting notes, add people, and match your writing",
+     "app": "connections",
+     "help": "ai-connections",
+     "refs": [
+      "o3135"
+     ]
+    },
+    {
+     "text": "To-do cards can draft, revise, and send email, with Undo after sending",
+     "app": "todos",
+     "help": "card-chat",
+     "refs": [
+      "o3133",
+      "o3139"
+     ]
+    },
+    {
+     "text": "Meeting notes get checked names and facts, and Fireflies notes appear in Calendar",
+     "app": "calendar",
+     "help": "calendar",
+     "refs": [
+      "o3051",
+      "o3052"
+     ]
+    },
+    {
+     "text": "Set up and pair a Machine on your own computer with fewer steps",
+     "help": "self-hosted-setup",
+     "refs": [
+      "o3138",
+      "o3097",
+      "o3081",
+      "o3143"
+     ]
+    },
+    {
+     "text": "To-dos explain choices, offer alternate drafts, and show completion counts",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o2970",
+      "o2972",
+      "o2977"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default",
@@ -16,7 +65,9 @@
      "day": "2026-12-16",
      "refs": [
       "o3135"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "To-do cards in connected AI chats load reliably and keep their buttons working during updates",
@@ -24,133 +75,166 @@
      "refs": [
       "o3206",
       "o3173"
-     ]
+     ],
+     "app": "todos",
+     "help": "card-chat"
     },
     {
      "text": "A self-hosted Machine tells you when someone else gets a certificate for its address for AIs",
      "day": "2026-12-16",
      "refs": [
       "o3152"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "The desktop app signs in automatically on the computer running your own Machine",
      "day": "2026-12-15",
      "refs": [
       "o3143"
-     ]
+     ],
+     "help": "desktop-app"
     },
     {
      "text": "A first install on your own computer opens your dashboard in the browser",
      "day": "2026-12-15",
      "refs": [
       "o3138"
-     ]
+     ],
+     "help": "self-hosted-setup"
     },
     {
      "text": "In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo",
      "day": "2026-12-15",
      "refs": [
       "o3133"
-     ]
+     ],
+     "app": "todos",
+     "help": "card-chat"
     },
     {
      "text": "In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it",
      "day": "2026-12-15",
      "refs": [
       "o3139"
-     ]
+     ],
+     "app": "todos",
+     "help": "card-chat"
     },
     {
      "text": "Replies in Intercom can carry files, such as a PDF a customer asked for",
      "day": "2026-12-15",
      "refs": [
       "o3121"
-     ]
+     ],
+     "app": "connections",
+     "help": "intercom"
     },
     {
      "text": "IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval",
      "day": "2026-12-15",
      "refs": [
       "o3048"
-     ]
+     ],
+     "app": "conversations",
+     "help": "imessage"
     },
     {
      "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
      "day": "2026-12-15",
      "refs": [
       "o3150"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Go through adds Not needed, and keyboard controls work throughout",
      "day": "2026-12-15",
      "refs": [
       "o3142"
-     ]
+     ],
+     "app": "connections",
+     "help": "do-it"
     },
     {
      "text": "The installer can use the Claude Code you're already signed in to set up your Machine",
      "day": "2026-12-15",
      "refs": [
       "o3097"
-     ]
+     ],
+     "help": "self-hosted-setup"
     },
     {
      "text": "Pair a Machine on your own computer with your account from the terminal",
      "day": "2026-12-15",
      "refs": [
       "o3081"
-     ]
+     ],
+     "help": "self-hosted-setup"
     },
     {
      "text": "A connected AI can see how far your Machine's first look has progressed and when to-dos should arrive",
      "day": "2026-12-15",
      "refs": [
       "o3066"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Machines can now be unpaired from the terminal",
      "day": "2026-12-15",
      "refs": [
       "o3104"
-     ]
+     ],
+     "help": "self-hosted-setup"
     },
     {
      "text": "The Machine adds meeting notes with corrected names and facts checked against shared files",
      "day": "2026-12-14",
      "refs": [
       "o3051"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
      "day": "2026-12-14",
      "refs": [
       "o3052"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Some to-dos offer a second draft or suggested edits when they fit",
      "day": "2026-12-14",
      "refs": [
       "o2972"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Some to-dos explain a choice and link to an earlier message or learned rule",
      "day": "2026-12-14",
      "refs": [
       "o2970"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "To-dos show completion counts and leave the list more smoothly",
      "day": "2026-12-14",
      "refs": [
       "o2977"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     }
    ],
    "improved": [
@@ -159,77 +243,99 @@
      "day": "2026-12-16",
      "refs": [
       "o3178"
-     ]
+     ],
+     "app": "conversations",
+     "help": "android"
     },
     {
      "text": "The Inbox's Snoozed, Done and All views moved into a ⋯ menu, so the view row fits on every screen",
      "day": "2026-12-16",
      "refs": [
       "o3136"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Finished reads from connectors your Machine built wait for their usual interval",
      "day": "2026-12-16",
      "refs": [
       "o3177"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "LinkedIn sequences can create their own key, offer a message or invite step, and explain skipped steps",
      "day": "2026-12-15",
      "refs": [
       "o3131"
-     ]
+     ],
+     "app": "connections",
+     "help": "linkedin"
     },
     {
      "text": "More than three extras over the to-dos fold into one row of names, with the rest under All",
      "day": "2026-12-15",
      "refs": [
       "o3140"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Dates next to snoozed conversations and to-dos read fully in your language",
      "day": "2026-12-15",
      "refs": [
       "o3141"
-     ]
+     ],
+     "app": "conversations",
+     "help": "snooze"
     },
     {
      "text": "Without mail or a calendar, the top of To-dos and your connected AI say what to connect",
      "day": "2026-12-15",
      "refs": [
       "o3114"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "A link to connect something opens that source's form, including on a Machine you run yourself",
      "day": "2026-12-15",
      "refs": [
       "o3083"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "A connected AI's brief says who made each promise, you or the other person",
      "day": "2026-12-15",
      "refs": [
       "o3085"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "A connected AI can see settled promises, plus the facts and summary on a person's page",
      "day": "2026-12-15",
      "refs": [
       "o3077"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Connected AIs go through your to-dos one by one, with each draft shown in full",
      "day": "2026-12-15",
      "refs": [
       "o3108"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Fast browser steps wait for pages to finish loading after a click, so slow pages take fewer steps",
@@ -257,112 +363,141 @@
      "day": "2026-12-15",
      "refs": [
       "o3134"
-     ]
+     ],
+     "app": "connections",
+     "help": "linkedin"
     },
     {
      "text": "LinkedIn sequence setup shows errors beside the fields that need attention and keeps its controls together",
      "day": "2026-12-15",
      "refs": [
       "o3096"
-     ]
+     ],
+     "app": "connections",
+     "help": "linkedin"
     },
     {
      "text": "The top of To-dos is calmer, with each fact once and sections that line up",
      "day": "2026-12-15",
      "refs": [
       "o3095"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "To-do cards keep their place, size, and draft while a change is being made",
      "day": "2026-12-15",
      "refs": [
       "o3128"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Open to-do groups no longer show an extra line or inset their cards",
      "day": "2026-12-15",
      "refs": [
       "o3132"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "The top of To-dos uses a consistent text size and alignment",
      "day": "2026-12-15",
      "refs": [
       "o3054"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "A connected AI's access choice carries over from the free trial without another confirmation",
      "day": "2026-12-15",
      "refs": [
       "o3064"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority",
      "day": "2026-12-14",
      "refs": [
       "o2975"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow",
      "day": "2026-12-14",
      "refs": [
       "o2973"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Slack and Zoom connect directly; Stripe offers updated options, and existing connections keep working",
      "day": "2026-12-14",
      "refs": [
       "o3033"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Self-hosted Machines update overnight on Macs and alert owners when updates fail or fall behind",
      "day": "2026-12-14",
      "refs": [
       "o2982"
-     ]
+     ],
+     "help": "self-hosted-setup"
     },
     {
      "text": "Your Machine can find and build on conclusions from earlier AI work",
      "day": "2026-12-14",
      "refs": [
       "o2979"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "LinkedIn and X replies from to-dos send faster",
      "day": "2026-12-14",
      "refs": [
       "o3038"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "The to-do list has fewer already answered chats, team requests, and unsolicited pitches",
      "day": "2026-12-14",
      "refs": [
       "o2985"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Hosted setup offers included AI first, with personal plans available now or later",
      "day": "2026-12-14",
      "refs": [
       "o2995"
-     ]
+     ],
+     "help": "hosted-setup"
     },
     {
      "text": "Hosted sign-up offers phone passkeys first and shows other options after cancellation",
      "day": "2026-12-14",
      "refs": [
       "o2994"
-     ]
+     ],
+     "help": "hosted-setup"
     },
     {
      "text": "Daily to-do celebrations are easier to see, with distinct still pictures for reduced motion",
@@ -390,7 +525,9 @@
      "day": "2026-12-14",
      "refs": [
       "o3012"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     }
    ],
    "fixed": [
@@ -629,6 +766,60 @@
   {
    "start": "2026-12-07",
    "end": "2026-12-13",
+   "summary": "Inbox now brings email and chats together, making it easier to reply, track, and handle conversations. Routines can react to events, while weekly Discoveries surface web changes that may affect your work. Documents and attachments are easier to search, and meeting tools reach Android and Wear OS.",
+   "highlights": [
+    {
+     "text": "Bring email and chats together, then reply, react, track status, and snooze in Inbox",
+     "app": "conversations",
+     "help": "inbox",
+     "refs": [
+      "o2579",
+      "o2576",
+      "o2825",
+      "o2840",
+      "o2908",
+      "o2807"
+     ]
+    },
+    {
+     "text": "Run routines when events happen, or find weekly web updates and related to-dos",
+     "app": "routines",
+     "help": "routines",
+     "refs": [
+      "o2947",
+      "o2897",
+      "o2894"
+     ]
+    },
+    {
+     "text": "Search more documents and email attachments, and find relevant passages with AI",
+     "refs": [
+      "o2920",
+      "o2915",
+      "o2962",
+      "o2940",
+      "o2955",
+      "o2542",
+      "o2675"
+     ]
+    },
+    {
+     "text": "Record meetings and manage to-dos from Android and Wear OS",
+     "help": "wear-os",
+     "refs": [
+      "o2625",
+      "o2630",
+      "o2634",
+      "o2629",
+      "o2627",
+      "o2545",
+      "o2549",
+      "o2551",
+      "o2552",
+      "o2539"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "With Goals on, a goal found in your messages asks on its own to-do, answered right there",
@@ -642,14 +833,18 @@
      "day": "2026-12-13",
      "refs": [
       "o2947"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "A weekly Discoveries routine finds web updates that could affect your work",
      "day": "2026-12-13",
      "refs": [
       "o2897"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Reactions on LinkedIn messages and X direct messages show on the message",
@@ -693,14 +888,18 @@
      "day": "2026-12-12",
      "refs": [
       "o2825"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Add Connect the dots as a weekly routine to find related to-dos across conversations",
      "day": "2026-12-12",
      "refs": [
       "o2894"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "React to individual messages with emoji from conversations",
@@ -937,7 +1136,9 @@
      "day": "2026-12-08",
      "refs": [
       "o2579"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Reply to messages from the Inbox, timelines, and search in a ready-to-send window",
@@ -945,7 +1146,9 @@
      "refs": [
       "o2576",
       "o2599"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Wear OS keeps to-dos in sync, shows more, and lets you add them by voice",
@@ -1951,6 +2154,72 @@
   {
    "start": "2026-11-30",
    "end": "2026-12-06",
+   "summary": "To-dos now sync both ways with Todoist, Microsoft To Do, and Google Tasks, while Obsidian notes inform searches and reviews. Siri, Gemini, and connected AIs can reach more of The Machine, and browser history now informs searches and answers.",
+   "highlights": [
+    {
+     "text": "Sync to-dos both ways with Todoist, Microsoft To Do, and Google Tasks",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o2459",
+      "c945",
+      "c955",
+      "o2465",
+      "o2482",
+      "o2463",
+      "o2477",
+      "o2489",
+      "o2494",
+      "o2447",
+      "o2454",
+      "c936",
+      "o2453",
+      "o2457",
+      "c935"
+     ]
+    },
+    {
+     "text": "Use Obsidian notes in searches, answers, reviews, and to-dos",
+     "app": "connections",
+     "help": "obsidian",
+     "refs": [
+      "o2460",
+      "o2468",
+      "o2474",
+      "o2476",
+      "o2480",
+      "o2455"
+     ]
+    },
+    {
+     "text": "Add visited pages and Google searches to The Machine with the browser extension",
+     "help": "browser",
+     "refs": [
+      "o2394",
+      "c907"
+     ]
+    },
+    {
+     "text": "Use Siri, Gemini, and connected AIs to manage to-dos and access more information",
+     "app": "connections",
+     "help": "ai-connections",
+     "refs": [
+      "o2310",
+      "o2316",
+      "o2318",
+      "o2301",
+      "o2303",
+      "o2300",
+      "o2302",
+      "o2268",
+      "o2280",
+      "c882",
+      "o2397",
+      "o2442",
+      "c937"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Google Tasks joins Todoist and Microsoft To Do for task syncing with The Machine",
@@ -1959,7 +2228,9 @@
       "o2459",
       "c945",
       "c955"
-     ]
+     ],
+     "app": "todos",
+     "help": "google-tasks"
     },
     {
      "text": "Task buttons open or hand off tasks in Todoist, Microsoft To Do, and Google Tasks",
@@ -1967,7 +2238,9 @@
      "refs": [
       "o2465",
       "o2482"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Connect Obsidian through Sync, a local folder, or the desktop app, and approve note edits",
@@ -1978,7 +2251,9 @@
       "o2474",
       "o2476",
       "o2480"
-     ]
+     ],
+     "app": "connections",
+     "help": "obsidian"
     },
     {
      "text": "Works with pages add Todoist, Microsoft To Do, Obsidian, LeadDelta, and clearer Linear sign-in steps",
@@ -1986,7 +2261,9 @@
      "refs": [
       "c951",
       "c953"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Todoist tasks now sync both ways with The Machine",
@@ -1995,7 +2272,9 @@
       "o2447",
       "o2454",
       "c936"
-     ]
+     ],
+     "app": "todos",
+     "help": "todoist"
     },
     {
      "text": "Microsoft To Do tasks now sync both ways with The Machine",
@@ -2004,14 +2283,18 @@
       "o2453",
       "o2457",
       "c935"
-     ]
+     ],
+     "app": "todos",
+     "help": "ms-todo"
     },
     {
      "text": "Obsidian notes can inform searches, answers, reviews, and to-dos",
      "day": "2026-12-04",
      "refs": [
       "o2455"
-     ]
+     ],
+     "app": "connections",
+     "help": "obsidian"
     },
     {
      "text": "Connected AIs can mark open to-dos done, with Undo available in Activity",
@@ -2019,7 +2302,9 @@
      "refs": [
       "o2442",
       "c937"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "LeadDelta connections add contact details to people in the Graph",
@@ -2027,7 +2312,9 @@
      "refs": [
       "o2438",
       "o2461"
-     ]
+     ],
+     "app": "graph",
+     "help": "leaddelta"
     },
     {
      "text": "Setup summaries highlight trials going well",
@@ -2049,7 +2336,9 @@
       "c925",
       "c923",
       "c930"
-     ]
+     ],
+     "app": "settings/model",
+     "help": "model"
     },
     {
      "text": "The Mac app is now available from the Mac App Store",
@@ -2074,7 +2363,8 @@
       "c913",
       "c915",
       "o2405"
-     ]
+     ],
+     "help": "browser"
     },
     {
      "text": "A browser extension adds visited pages and Google searches to The Machine",
@@ -2082,7 +2372,8 @@
      "refs": [
       "o2394",
       "c907"
-     ]
+     ],
+     "help": "browser"
     },
     {
      "text": "Hosted accounts can choose Included AI or their own model and see each model’s role",
@@ -2091,21 +2382,27 @@
       "o2393",
       "o2400",
       "c908"
-     ]
+     ],
+     "app": "settings/model",
+     "help": "model"
     },
     {
      "text": "AI assistants can find messages and read nearby conversation content",
      "day": "2026-12-02",
      "refs": [
       "o2397"
-     ]
+     ],
+     "app": "conversations",
+     "help": "ai-connections"
     },
     {
      "text": "Marking a to-do done can link it to what was handled elsewhere",
      "day": "2026-12-02",
      "refs": [
       "o2386"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Android call history appears on the timeline, in person records, and in connections",
@@ -2113,21 +2410,27 @@
      "refs": [
       "o2317",
       "o2339"
-     ]
+     ],
+     "app": "graph",
+     "help": "android"
     },
     {
      "text": "Zoom now brings in summaries for recurring meetings and personal rooms",
      "day": "2026-12-01",
      "refs": [
       "o2334"
-     ]
+     ],
+     "app": "calendar",
+     "help": "zoom"
     },
     {
      "text": "The phone explains notifications before asking for permission",
      "day": "2026-12-01",
      "refs": [
       "o2348"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "android"
     },
     {
      "text": "Android's Gemini can now use The Machine to manage to-dos and drafts",
@@ -2136,7 +2439,9 @@
       "o2310",
       "o2316",
       "o2318"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Android phones can share notifications with The Machine",
@@ -2146,7 +2451,9 @@
       "o2305",
       "o2306",
       "c886"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "android"
     },
     {
      "text": "Use Siri to manage to-dos, check promises, and send drafts",
@@ -2154,35 +2461,45 @@
      "refs": [
       "o2301",
       "o2303"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "The Machine website has a new CRM page for people, companies, and deals",
      "day": "2026-11-30",
      "refs": [
       "c887"
-     ]
+     ],
+     "app": "graph",
+     "help": "people"
     },
     {
      "text": "WhatsApp voice notes can be transcribed when voice-note reading is enabled",
      "day": "2026-11-30",
      "refs": [
       "o2272"
-     ]
+     ],
+     "app": "conversations",
+     "help": "whatsapp"
     },
     {
      "text": "Connected AIs can read calendar events and to-dos due that day",
      "day": "2026-11-30",
      "refs": [
       "o2300"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Connected AIs can read a spoken version of the morning brief",
      "day": "2026-11-30",
      "refs": [
       "o2302"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Connected AIs can read a to-do's history and why it was not created",
@@ -2191,7 +2508,9 @@
       "o2268",
       "o2280",
       "c882"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     }
    ],
    "improved": [
@@ -2200,7 +2519,9 @@
      "day": "2026-12-06",
      "refs": [
       "o2508"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Agent job failures explain whether to sign in, wait, or try again",
@@ -2216,14 +2537,18 @@
       "o2463",
       "o2477",
       "o2489"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Snoozing a to-do now moves its task-app copy's date without marking it done",
      "day": "2026-12-05",
      "refs": [
       "o2494"
-     ]
+     ],
+     "app": "todos",
+     "help": "snooze"
     },
     {
      "text": "Prepared to-dos are paced to stay within Included AI's monthly allowance",
@@ -2231,7 +2556,9 @@
      "refs": [
       "o2469",
       "o2471"
-     ]
+     ],
+     "app": "settings/model",
+     "help": "model"
     },
     {
      "text": "Task links can open directly in The Machine's phone or desktop app when installed",
@@ -2239,56 +2566,71 @@
      "refs": [
       "o2483",
       "o2486"
-     ]
+     ],
+     "app": "todos",
+     "help": "task-pages"
     },
     {
      "text": "New or changed connections start syncing without restarting the app",
      "day": "2026-12-05",
      "refs": [
       "o2478"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Connection cards explain what each permission lets The Machine do",
      "day": "2026-12-05",
      "refs": [
       "o2488"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Connection cards show clear Work and Personal choices without internal labels",
      "day": "2026-12-05",
      "refs": [
       "o2479"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "The support page now lists support hours and expected first reply time",
      "day": "2026-12-05",
      "refs": [
       "c957"
-     ]
+     ],
+     "help": "get-support"
     },
     {
      "text": "Privacy notice explains what Google Tasks data The Machine reads and writes",
      "day": "2026-12-05",
      "refs": [
       "c952"
-     ]
+     ],
+     "app": "connections",
+     "help": "google-tasks"
     },
     {
      "text": "Connections separates project and task apps from code tools",
      "day": "2026-12-04",
      "refs": [
       "o2462"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Batched reviews now follow the owner's saved preferences and instructions",
      "day": "2026-12-04",
      "refs": [
       "o2446"
-     ]
+     ],
+     "app": "todos",
+     "help": "ask-to-review"
     },
     {
      "text": "Browser history stays on your Machine until you remove it",
@@ -2296,28 +2638,35 @@
      "refs": [
       "o2409",
       "c917"
-     ]
+     ],
+     "help": "browser"
     },
     {
      "text": "Writing profiles and voice studies are prepared earlier during setup",
      "day": "2026-12-03",
      "refs": [
       "o2423"
-     ]
+     ],
+     "app": "settings/writing",
+     "help": "writing"
     },
     {
      "text": "Phone and desktop notifications can be controlled separately",
      "day": "2026-12-02",
      "refs": [
       "o2392"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "notifications"
     },
     {
      "text": "To-do buttons now explain what they will prepare",
      "day": "2026-12-02",
      "refs": [
       "o2401"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "To-do preparation keeps work and personal details in their proper areas",
@@ -2325,7 +2674,9 @@
      "refs": [
       "o2361",
       "o2366"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Google phone notifications show the correct app names",
@@ -2339,14 +2690,18 @@
      "day": "2026-12-01",
      "refs": [
       "o2328"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Read-only to-dos now explain that they have nothing to do",
      "day": "2026-12-01",
      "refs": [
       "o2342"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Android notification setup shows when connected and works again after removal",
@@ -2354,7 +2709,9 @@
      "refs": [
       "o2325",
       "o2346"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "android"
     },
     {
      "text": "Switching connection types now closes the setup already in progress",
@@ -2746,6 +3103,65 @@
   {
    "start": "2026-11-23",
    "end": "2026-11-29",
+   "summary": "Connected AIs can help with to-dos, meeting briefings, and promises. Meeting briefings carry earlier context forward, and to-dos can read and edit linked Google files. Family members can ask questions through another member's Machine and approve answers before sending.",
+   "highlights": [
+    {
+     "text": "Connected AIs can help with to-dos, meeting briefings, promises, and learned facts",
+     "app": "connections",
+     "help": "ai-connections",
+     "refs": [
+      "o2184",
+      "o2186",
+      "o2113",
+      "o2115",
+      "o2134"
+     ]
+    },
+    {
+     "text": "Meeting briefings carry earlier notes forward and focus on next steps",
+     "app": "calendar",
+     "help": "calendar",
+     "refs": [
+      "o2173",
+      "o2145",
+      "o2013",
+      "o2017",
+      "o2023"
+     ]
+    },
+    {
+     "text": "Read linked Sheets and Slides, and edit them and Google Docs from to-dos",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o2093",
+      "c845",
+      "o2092",
+      "o2036",
+      "o2044"
+     ]
+    },
+    {
+     "text": "Schedule approved messages, and keep drafts available after switching pages",
+     "app": "conversations",
+     "help": "send-later",
+     "refs": [
+      "o2016",
+      "o2024",
+      "o2015"
+     ]
+    },
+    {
+     "text": "Family members can ask questions and approve answers before sending",
+     "app": "connections",
+     "help": "family",
+     "refs": [
+      "o1939",
+      "o1949",
+      "c783"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Hosted and self-hosted backups can be protected with a recovery key",
@@ -2754,28 +3170,34 @@
       "o2235",
       "o2240",
       "c871"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Calendar events keep attached files as links",
      "day": "2026-11-29",
      "refs": [
       "o2270"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Older email can inform lessons about work habits without creating to-dos or replies",
      "day": "2026-11-29",
      "refs": [
       "o2176"
-     ]
+     ],
+     "app": "learning"
     },
     {
      "text": "Learning can flag outdated rules and facts for review",
      "day": "2026-11-29",
      "refs": [
       "o2223"
-     ]
+     ],
+     "app": "learning"
     },
     {
      "text": "Connected AIs can now respond to new to-dos, meeting briefings, and due promises",
@@ -2783,14 +3205,17 @@
      "refs": [
       "o2184",
       "o2186"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Your profile shows learned details with options to edit or remove each one",
      "day": "2026-11-27",
      "refs": [
       "o2167"
-     ]
+     ],
+     "app": "learning"
     },
     {
      "text": "Waiting to-dos check messages and public pages against the original agreement before closing",
@@ -2800,21 +3225,27 @@
       "o2154",
       "o2163",
       "o2151"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Ask searches connected mailboxes when saved information doesn't answer",
      "day": "2026-11-27",
      "refs": [
       "o2149"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Team meetings can get briefings that continue earlier meeting notes",
      "day": "2026-11-27",
      "refs": [
       "o2145"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Connected AIs can read what was learned and save facts or propose rules for approval",
@@ -2823,14 +3254,18 @@
       "o2113",
       "o2115",
       "o2134"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Stalled projects can prepare written work requested by the other side",
      "day": "2026-11-27",
      "refs": [
       "o2153"
-     ]
+     ],
+     "app": "todos",
+     "help": "projects"
     },
     {
      "text": "The Machine's browser can use this computer's internet connection",
@@ -2839,7 +3274,9 @@
       "o2108",
       "o2109",
       "c852"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "browse-through-this-computer"
     },
     {
      "text": "Settings and setup now link to desktop app downloads",
@@ -2868,14 +3305,18 @@
      "refs": [
       "o2093",
       "c845"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Google Docs edits can now add formatting, links, lists, and page breaks",
      "day": "2026-11-26",
      "refs": [
       "o2092"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "The How it works page now links to Windows, Mac, and Linux desktop downloads",
@@ -2890,14 +3331,18 @@
      "refs": [
       "o2036",
       "o2044"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Schedule approved messages to send later, with controls to change or cancel them",
      "day": "2026-11-24",
      "refs": [
       "o2016"
-     ]
+     ],
+     "app": "conversations",
+     "help": "send-later"
     },
     {
      "text": "Unsent drafts and messages stay available after closing, reloading, or switching pages",
@@ -2905,21 +3350,27 @@
      "refs": [
       "o2024",
       "o2015"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Family answers can be sent automatically for people the owner chooses",
      "day": "2026-11-24",
      "refs": [
       "o1946"
-     ]
+     ],
+     "app": "connections",
+     "help": "family"
     },
     {
      "text": "Meeting briefings now cover recurring meetings when there's new information",
      "day": "2026-11-24",
      "refs": [
       "o2019"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Meeting briefings include notes and history from earlier meetings with the same people",
@@ -2927,7 +3378,9 @@
      "refs": [
       "o2013",
       "o2017"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Family members can ask another member's Machine questions and approve answers before they're sent",
@@ -2936,21 +3389,27 @@
       "o1939",
       "o1949",
       "c783"
-     ]
+     ],
+     "app": "connections",
+     "help": "family"
     },
     {
      "text": "Open a compact dashboard view for a single to-do in a small window",
      "day": "2026-11-23",
      "refs": [
       "o1966"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Search OneDrive for PDFs and other file types, and read PDF text",
      "day": "2026-11-23",
      "refs": [
       "o1943"
-     ]
+     ],
+     "app": "todos",
+     "help": "docs"
     },
     {
      "text": "Setup suggests a useful connection, with a reason, during the first two weeks",
@@ -2958,7 +3417,8 @@
      "refs": [
       "o1897",
       "c767"
-     ]
+     ],
+     "app": "connections"
     }
    ],
    "improved": [
@@ -2967,14 +3427,16 @@
      "day": "2026-11-29",
      "refs": [
       "o2266"
-     ]
+     ],
+     "app": "calendar"
     },
     {
      "text": "Connections can sync as much history as their source provides",
      "day": "2026-11-29",
      "refs": [
       "o2213"
-     ]
+     ],
+     "app": "connections"
     },
     {
      "text": "Careful keeps the same history as Standard",
@@ -2982,7 +3444,8 @@
      "refs": [
       "o2211",
       "c867"
-     ]
+     ],
+     "app": "settings/model"
     },
     {
      "text": "Knowledge exports include past decisions, to-do versions, and outcomes",
@@ -2990,7 +3453,9 @@
      "refs": [
       "o2230",
       "o2256"
-     ]
+     ],
+     "app": "settings/general",
+     "help": "knowledge-export"
     },
     {
      "text": "Sign-up moves on without showing recovery codes",
@@ -3005,35 +3470,44 @@
      "day": "2026-11-29",
      "refs": [
       "o2254"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "ChatGPT and Claude pages explain what the connected AI learns and changes",
      "day": "2026-11-29",
      "refs": [
       "c855"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Your work history and learning records are kept until you delete them",
      "day": "2026-11-28",
      "refs": [
       "o2188"
-     ]
+     ],
+     "app": "learning"
     },
     {
      "text": "Team meeting briefings focus on the owner's next steps and arrive that morning",
      "day": "2026-11-28",
      "refs": [
       "o2173"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "ChatGPT can follow the connected-work guide even when learning tools aren't available",
      "day": "2026-11-28",
      "refs": [
       "o2177"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Ask answers past questions using facts that were true at the time",
@@ -3041,7 +3515,9 @@
      "refs": [
       "o2148",
       "o2160"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Preparations and routines find facts and rules relevant to their work",
@@ -3049,7 +3525,9 @@
      "refs": [
       "o2165",
       "o2138"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Learned rules stay within the people, channel, or area where they apply",
@@ -3057,7 +3535,8 @@
      "refs": [
       "o2147",
       "o2164"
-     ]
+     ],
+     "app": "learning"
     },
     {
      "text": "Personal check-ins use personal context and revisit upcoming events at the right time",
@@ -3065,14 +3544,18 @@
      "refs": [
       "o2166",
       "o2142"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Outreach to separate contacts no longer piles into one catch-all project",
      "day": "2026-11-27",
      "refs": [
       "o2157"
-     ]
+     ],
+     "app": "todos",
+     "help": "projects"
     },
     {
      "text": "People suggestions are less likely to confuse contacts with similar names",
@@ -3080,28 +3563,34 @@
      "refs": [
       "o2152",
       "o2155"
-     ]
+     ],
+     "app": "connections",
+     "help": "people"
     },
     {
      "text": "Team answer drafts only claim experience the owner took part in",
      "day": "2026-11-27",
      "refs": [
       "o2139"
-     ]
+     ],
+     "app": "connections"
     },
     {
      "text": "Reviews keep moving when one item repeatedly fails",
      "day": "2026-11-27",
      "refs": [
       "o2111"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "How it's going counts completion only after a to-do is truly done",
      "day": "2026-11-27",
      "refs": [
       "o2144"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Claude sign-ins can last about a year",
@@ -3112,7 +3601,9 @@
       "c857",
       "c859",
       "c853"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Claude sign-in expiry appears in Needs you, with an email reminder",
@@ -3121,7 +3612,9 @@
       "o2112",
       "o2132",
       "o2127"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "The desktop robot appears on the monitor showing the app",
@@ -3135,14 +3628,18 @@
      "day": "2026-11-27",
      "refs": [
       "o2106"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Connected AI sign-ins stay active across devices",
      "day": "2026-11-27",
      "refs": [
       "o2131"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "Linux AppImages now run with fuse3, without requiring the older libfuse2 package",
@@ -3156,7 +3653,8 @@
      "day": "2026-11-26",
      "refs": [
       "o2091"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "Ask in Search finds recent messages by sender, time, and mailbox",
@@ -3166,7 +3664,9 @@
       "o2059",
       "o2058",
       "o2057"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "After a long pause, reviews catch up first and prioritize recent messages before upcoming drafts",
@@ -3174,28 +3674,34 @@
      "refs": [
       "o2075",
       "o2078"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "Paying during a pause now restarts the Machine and shows its startup status",
      "day": "2026-11-25",
      "refs": [
       "c835"
-     ]
+     ],
+     "app": "settings/general",
+     "help": "plans-and-billing"
     },
     {
      "text": "To-dos that need Slack information save more reliably",
      "day": "2026-11-25",
      "refs": [
       "o2079"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "Calendar overlaps now create one clash to-do instead of duplicates",
      "day": "2026-11-25",
      "refs": [
       "o2055"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "To-do sources clearly identify the app, sender, and recipient",
@@ -3207,21 +3713,27 @@
       "o2070",
       "o2069",
       "o2061"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Mark done is easier to find beside Snooze on wider screens",
      "day": "2026-11-25",
      "refs": [
       "o2063"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Monospace text uses the intended font on more computers",
      "day": "2026-11-25",
      "refs": [
       "o2050"
-     ]
+     ],
+     "app": "settings/writing",
+     "help": "writing"
     },
     {
      "text": "Help chat finds better answers to everyday questions in more languages",
@@ -3236,7 +3748,9 @@
      "day": "2026-11-24",
      "refs": [
       "o2023"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Forwarded email counts as a reply only when it reaches the sender or their company",
@@ -3244,7 +3758,8 @@
      "refs": [
       "o2005",
       "o1996"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "Email checks ignore quoted history and consider attached files before closing to-dos or promises",
@@ -3252,28 +3767,34 @@
      "refs": [
       "o1989",
       "o1999"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "Draft checks accept normal wording and names across more languages",
      "day": "2026-11-24",
      "refs": [
       "o1997"
-     ]
+     ],
+     "app": "todos"
     },
     {
      "text": "People who book through a link in a chat are more likely to match correctly",
      "day": "2026-11-24",
      "refs": [
       "o2018"
-     ]
+     ],
+     "app": "connections",
+     "help": "people"
     },
     {
      "text": "Company details follow someone's latest work information",
      "day": "2026-11-24",
      "refs": [
       "o1998"
-     ]
+     ],
+     "app": "connections",
+     "help": "organizations"
     },
     {
      "text": "Setup explains when Claude needs a paid plan or ChatGPT is on a free plan",
@@ -3281,7 +3802,9 @@
      "refs": [
       "o2028",
       "c819"
-     ]
+     ],
+     "app": "connections",
+     "help": "ai-connections"
     },
     {
      "text": "AI setup explains when free trial days begin and what remains to finish sign-up",
@@ -3303,28 +3826,36 @@
      "refs": [
       "o2033",
       "o1981"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Snooze confirmations show when reminders return and identify the to-do being snoozed",
      "day": "2026-11-24",
      "refs": [
       "o2029"
-     ]
+     ],
+     "app": "todos",
+     "help": "snooze"
     },
     {
      "text": "Sent messages show a clear send time, with follow-up actions kept separate",
      "day": "2026-11-24",
      "refs": [
       "o1979"
-     ]
+     ],
+     "app": "conversations",
+     "help": "send-later"
     },
     {
      "text": "To-do evidence labels update when the draft changes",
      "day": "2026-11-24",
      "refs": [
       "o1983"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Long-running commands no longer hold up background preparations",
@@ -3352,14 +3883,18 @@
      "day": "2026-11-24",
      "refs": [
       "c800"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Instructions for unreadable links point to a search method available on this Machine",
      "day": "2026-11-24",
      "refs": [
       "o2031"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Greetings, digests, and drafts use the owner's saved name when available",
@@ -3368,14 +3903,18 @@
       "o1956",
       "o1958",
       "o1962"
-     ]
+     ],
+     "app": "settings/writing",
+     "help": "writing"
     },
     {
      "text": "Project preparation notes name who made each promise",
      "day": "2026-11-23",
      "refs": [
       "o1970"
-     ]
+     ],
+     "app": "routines",
+     "help": "promises"
     },
     {
      "text": "Messages opened from a check now include the surrounding conversation",
@@ -3383,21 +3922,27 @@
      "refs": [
       "o1957",
       "c786"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Learned skills waiting for review survive restarts",
      "day": "2026-11-23",
      "refs": [
       "o1955"
-     ]
+     ],
+     "app": "learning",
+     "help": "skills"
     },
     {
      "text": "Preparations show related items when meaning-based search is unavailable",
      "day": "2026-11-23",
      "refs": [
       "o1907"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "To-do results show what's ready, lead with the right next step, and label drafts clearly",
@@ -3406,7 +3951,9 @@
       "o1908",
       "o1934",
       "o1928"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Dialogs keep their title and close button visible while you scroll",
@@ -3437,7 +3984,9 @@
       "o1910",
       "o1914",
       "o1916"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Homepage verdict labels appear one at a time as you scroll",
@@ -3903,6 +4452,66 @@
   {
    "start": "2026-11-16",
    "end": "2026-11-22",
+   "summary": "Connect Linear, Notion, Shortcut, and Granola to bring more work and meeting context into The Machine. Queued to-dos can start right away, and their chats show progress while work is underway.",
+   "highlights": [
+    {
+     "text": "Connect Linear, Notion, Shortcut, and Granola to bring work and meeting context into The Machine",
+     "app": "connections",
+     "help": "connections",
+     "refs": [
+      "o1734",
+      "c687",
+      "o1725",
+      "c684",
+      "o1715",
+      "c681",
+      "o1730",
+      "c686",
+      "o1736"
+     ]
+    },
+    {
+     "text": "Start queued to-dos right away, see their latest step, and understand when work pauses",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o1841",
+      "o1845",
+      "o1854",
+      "o1892"
+     ]
+    },
+    {
+     "text": "Import AI knowledge into Learning and save successful Do it runs as reusable skills",
+     "app": "learning",
+     "help": "knowledge-export",
+     "refs": [
+      "o1751",
+      "c693",
+      "o1750"
+     ]
+    },
+    {
+     "text": "Build a clearer picture of trips and meetings with grouped journeys and richer prep briefs",
+     "app": "calendar",
+     "help": "calendar",
+     "refs": [
+      "o1727",
+      "o1765",
+      "o1771"
+     ]
+    },
+    {
+     "text": "Reviews can set aside automated messages, learn from misses, and pause at usage limits",
+     "app": "todos",
+     "help": "ask-to-review",
+     "refs": [
+      "o1846",
+      "o1868",
+      "o1878"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Older to-dos now appear in a folded group below For you",
@@ -3916,7 +4525,9 @@
      "day": "2026-11-22",
      "refs": [
       "o1841"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "To-dos offer available usage resets before background work pauses",
@@ -3924,14 +4535,18 @@
      "refs": [
       "o1845",
       "o1854"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "To-do chats show the latest step while work is underway",
      "day": "2026-11-22",
      "refs": [
       "o1892"
-     ]
+     ],
+     "app": "todos",
+     "help": "card-chat"
     },
     {
      "text": "Reviews can set aside automated messages and learn from missed ones",
@@ -3939,7 +4554,9 @@
      "refs": [
       "o1846",
       "o1868"
-     ]
+     ],
+     "app": "todos",
+     "help": "ask-to-review"
     },
     {
      "text": "To-dos can now send approved replies in their original Microsoft Teams chat",
@@ -3947,7 +4564,9 @@
      "refs": [
       "o1811",
       "c729"
-     ]
+     ],
+     "app": "todos",
+     "help": "teams"
     },
     {
      "text": "After a card-free trial, adding a card now starts checkout and accepts promotion codes",
@@ -3962,14 +4581,18 @@
      "day": "2026-11-18",
      "refs": [
       "o1796"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Trips group bookings, travel between stops, and missing details into one journey",
      "day": "2026-11-17",
      "refs": [
       "o1727"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Meeting prep briefs capture more conversation context and useful research, and older briefs are refreshed",
@@ -3977,7 +4600,9 @@
      "refs": [
       "o1765",
       "o1771"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Offline notices explain when Tailscale may be off and offer a shortcut to open it",
@@ -4014,7 +4639,9 @@
      "refs": [
       "o1734",
       "c687"
-     ]
+     ],
+     "app": "connections",
+     "help": "linear"
     },
     {
      "text": "Connect Notion to follow comments, mentions, and assigned tasks",
@@ -4022,7 +4649,9 @@
      "refs": [
       "o1725",
       "c684"
-     ]
+     ],
+     "app": "connections",
+     "help": "notion"
     },
     {
      "text": "Connect Shortcut with sign-in or a pasted API token",
@@ -4032,7 +4661,9 @@
       "c681",
       "o1730",
       "c686"
-     ]
+     ],
+     "app": "connections",
+     "help": "shortcut"
     },
     {
      "text": "Bring knowledge from another AI into Learning after reviewing it line by line",
@@ -4040,21 +4671,27 @@
      "refs": [
       "o1751",
       "c693"
-     ]
+     ],
+     "app": "learning",
+     "help": "knowledge-export"
     },
     {
      "text": "Successful Do it tasks can teach reusable skills for the same site or workflow",
      "day": "2026-11-16",
      "refs": [
       "o1750"
-     ]
+     ],
+     "app": "todos",
+     "help": "skills"
     },
     {
      "text": "Connect Granola to bring meeting notes and transcripts into Calendar",
      "day": "2026-11-16",
      "refs": [
       "o1736"
-     ]
+     ],
+     "app": "calendar",
+     "help": "granola"
     },
     {
      "text": "Get quiet reminders when items from a Shopify store may be due for reorder",
@@ -4079,7 +4716,9 @@
       "o1835",
       "o1836",
       "o1885"
-     ]
+     ],
+     "app": "todos",
+     "help": "dashboard"
     },
     {
      "text": "Message search responds faster",
@@ -4107,7 +4746,9 @@
      "day": "2026-11-22",
      "refs": [
       "o1878"
-     ]
+     ],
+     "app": "todos",
+     "help": "ask-to-review"
     },
     {
      "text": "French app and website translations read more naturally and consistently",
@@ -4689,6 +5330,47 @@
   {
    "start": "2026-11-09",
    "end": "2026-11-15",
+   "summary": "Signal, more email providers, and more calendar services can now connect to The Machine. To-dos and routines cover more work, from meeting prep and bills to renewals and web changes.",
+   "highlights": [
+    {
+     "text": "Connect Signal, more email providers, and additional calendars",
+     "app": "connections",
+     "help": "connections",
+     "refs": [
+      "o1367",
+      "c577",
+      "o1344",
+      "o1308",
+      "o1337",
+      "o1321",
+      "o1326"
+     ]
+    },
+    {
+     "text": "Turn meeting prep, bills, and team updates into useful to-dos",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o1475",
+      "o1318",
+      "c565",
+      "o1328",
+      "o1336"
+     ]
+    },
+    {
+     "text": "Set routines to watch web pages, spot renewals, and clean up mail",
+     "app": "routines",
+     "help": "routines",
+     "refs": [
+      "o1531",
+      "o1500",
+      "o1526",
+      "o1239",
+      "o1056"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Graph Notes lets you create linked pages and organize them in a nested tree",
@@ -4718,7 +5400,9 @@
       "o1620",
       "o1665",
       "o1631"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Trips and ticketed events become Notes, and trips appear across their dates in Calendar",
@@ -4754,14 +5438,18 @@
      "refs": [
       "o1580",
       "c640"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Promised refunds are tracked, with a follow-up to-do if one is late",
      "day": "2026-11-15",
      "refs": [
       "o1590"
-     ]
+     ],
+     "app": "todos",
+     "help": "promises"
     },
     {
      "text": "WhatsApp chats can send files",
@@ -4804,7 +5492,9 @@
      "day": "2026-11-14",
      "refs": [
       "o1531"
-     ]
+     ],
+     "app": "routines",
+     "help": "web-page"
     },
     {
      "text": "Stay in touch suggests reaching out only when there’s a real reason",
@@ -4819,7 +5509,9 @@
      "refs": [
       "o1500",
       "o1526"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Signal reviews pause overnight and catch up before the morning summary",
@@ -4847,14 +5539,18 @@
      "day": "2026-11-13",
      "refs": [
       "o1475"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Stalled projects get one specific next step each week",
      "day": "2026-11-13",
      "refs": [
       "o1469"
-     ]
+     ],
+     "app": "todos",
+     "help": "projects"
     },
     {
      "text": "Read and copy a digest of completed and open to-dos by area",
@@ -4920,14 +5616,18 @@
      "refs": [
       "o1367",
       "c577"
-     ]
+     ],
+     "app": "connections",
+     "help": "signal-chats"
     },
     {
      "text": "Connect iCloud, CalDAV, Proton, ICS links, and Exchange calendars",
      "day": "2026-11-12",
      "refs": [
       "o1344"
-     ]
+     ],
+     "app": "connections",
+     "help": "other-calendars"
     },
     {
      "text": "Get an evening digest of completed work and what’s ahead",
@@ -4951,7 +5651,9 @@
       "o1337",
       "o1321",
       "o1326"
-     ]
+     ],
+     "app": "connections",
+     "help": "imap"
     },
     {
      "text": "Email addresses open an in-app composer for writing and sending messages",
@@ -4959,7 +5661,9 @@
      "refs": [
       "o1329",
       "c567"
-     ]
+     ],
+     "app": "conversations",
+     "help": "email-composer"
     },
     {
      "text": "Add photos to to-dos with a phone camera and view them as thumbnails",
@@ -4975,7 +5679,9 @@
      "refs": [
       "o1318",
       "c565"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Bills to pay by hand become to-dos with payment details",
@@ -4983,7 +5689,9 @@
      "refs": [
       "o1328",
       "o1336"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Get an offer to turn on newsletter or spam cleanup when that mail piles up",
@@ -5018,14 +5726,18 @@
       "o1247",
       "o1266",
       "o1288"
-     ]
+     ],
+     "app": "todos",
+     "help": "projects"
     },
     {
      "text": "Spam cleanup checks new mail every hour",
      "day": "2026-11-11",
      "refs": [
       "o1239"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "Projects can be split into smaller projects, with Undo",
@@ -6881,6 +7593,66 @@
   {
    "start": "2026-11-02",
    "end": "2026-11-08",
+   "summary": "Search can reach a year of older messages and answer questions with links to the sources. The phone app brings hosted and self-hosted Machines, notifications, and to-do actions to phones.",
+   "highlights": [
+    {
+     "text": "Use the phone app with hosted or self-hosted Machines and act on detailed notifications",
+     "help": "phone-app",
+     "refs": [
+      "o529",
+      "o525",
+      "o534",
+      "c318",
+      "c314",
+      "c319",
+      "o590",
+      "o592",
+      "c339",
+      "c340",
+      "o564",
+      "c330"
+     ]
+    },
+    {
+     "text": "Search older mail, meetings, and chats, ask questions, and follow links to source messages",
+     "app": "conversations",
+     "help": "inbox",
+     "refs": [
+      "o700",
+      "o708",
+      "o713",
+      "o796",
+      "o805",
+      "c412",
+      "c414"
+     ]
+    },
+    {
+     "text": "Give to-dos files and source messages, then use chats to search or edit documents",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o643",
+      "o644",
+      "o673",
+      "o667",
+      "o721"
+     ]
+    },
+    {
+     "text": "Connect Microsoft Teams, Google Docs, Google Meet, and Zoom to bring more work into The Machine",
+     "refs": [
+      "o792",
+      "c409",
+      "o775",
+      "c403",
+      "o779",
+      "c419",
+      "o701",
+      "o567"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Scheduled routines can research the web, use scripts and skills, and preview results before saving",
@@ -6988,7 +7760,9 @@
       "o805",
       "c412",
       "c414"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Connect Microsoft Teams to read chats, channels, and, with admin approval, channels and meeting notes",
@@ -7194,7 +7968,9 @@
      "refs": [
       "o643",
       "o644"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Report a problem from any main chat and review it before sending",
@@ -7275,7 +8051,8 @@
       "o592",
       "c339",
       "c340"
-     ]
+     ],
+     "help": "notifications"
     },
     {
      "text": "Hosted account settings now live in the Machine dashboard",
@@ -7333,7 +8110,8 @@
       "c318",
       "c314",
       "c319"
-     ]
+     ],
+     "help": "phone-app"
     },
     {
      "text": "Start a hosted trial without a credit card",
@@ -8666,6 +9444,67 @@
   {
    "start": "2026-10-26",
    "end": "2026-11-01",
+   "summary": "Talk can now speak across to-dos, and connected AIs have clearer permissions and activity records. Recurring to-dos, shared reviews, and document editing make everyday work easier to manage.",
+   "highlights": [
+    {
+     "text": "Connect other AIs, control what they can read or change, and review their actions",
+     "app": "settings/apps",
+     "help": "ai-connections",
+     "refs": [
+      "o443",
+      "o459",
+      "o463",
+      "o447",
+      "o500"
+     ]
+    },
+    {
+     "text": "Talk can speak answers aloud, recall earlier conversations, and find people with their latest details",
+     "app": "conversations",
+     "help": "talk-live",
+     "refs": [
+      "o349",
+      "o371",
+      "o501",
+      "o475",
+      "o480"
+     ]
+    },
+    {
+     "text": "Create recurring to-dos, ask others to review them, and pause follow-ups without closing open to-dos",
+     "app": "todos",
+     "help": "recurring",
+     "refs": [
+      "o449",
+      "o431",
+      "o426"
+     ]
+    },
+    {
+     "text": "Create and edit Google Docs and Word files after reviewing changes",
+     "app": "settings/apps",
+     "help": "docs",
+     "refs": [
+      "o409",
+      "o438",
+      "o427",
+      "o424"
+     ]
+    },
+    {
+     "text": "Coordinate meetings with other Machine owners or share a booking link",
+     "app": "calendar",
+     "help": "calendar-link",
+     "refs": [
+      "o479",
+      "o481",
+      "o485",
+      "c277",
+      "c279",
+      "c281"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Coordinate meeting times with other Machine owners or share a booking link with anyone",
@@ -8677,7 +9516,9 @@
       "c277",
       "c279",
       "c281"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar-link"
     },
     {
      "text": "Hand off a work to-do by email with selected details and a link to join the work group",
@@ -8685,7 +9526,9 @@
      "refs": [
       "o487",
       "c284"
-     ]
+     ],
+     "app": "todos",
+     "help": "handoffs"
     },
     {
      "text": "Get a timely prompt to invite someone to your Family, with their details ready",
@@ -8700,7 +9543,9 @@
      "day": "2026-11-01",
      "refs": [
       "o501"
-     ]
+     ],
+     "app": "conversations",
+     "help": "talk-live"
     },
     {
      "text": "Limit follow-up drafts to workdays",
@@ -8716,7 +9561,8 @@
       "o500",
       "o502",
       "c292"
-     ]
+     ],
+     "app": "settings/apps"
     },
     {
      "text": "Create recurring to-dos that repeat on a schedule",
@@ -8724,7 +9570,9 @@
      "refs": [
       "o449",
       "c260"
-     ]
+     ],
+     "app": "todos",
+     "help": "recurring"
     },
     {
      "text": "Connect other AIs to read information and create drafts with your permission",
@@ -8732,7 +9580,9 @@
      "refs": [
       "o443",
       "c259"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
     },
     {
      "text": "Connect AIs through a shared or private address, and pair self-hosted Machines with one click",
@@ -8754,7 +9604,9 @@
      "refs": [
       "o459",
       "c268"
-     ]
+     ],
+     "app": "graph",
+     "help": "activity"
     },
     {
      "text": "Allow connected AIs to search and read messages with a switch for each connection",
@@ -8762,7 +9614,9 @@
      "refs": [
       "o463",
       "c270"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
     },
     {
      "text": "See a history of what The Machine did, including refused or blocked actions",
@@ -8770,7 +9624,9 @@
      "refs": [
       "o447",
       "c261"
-     ]
+     ],
+     "app": "settings/activity",
+     "help": "activity"
     },
     {
      "text": "See a sourced summary at the top of each person's Graph page",
@@ -8778,14 +9634,18 @@
      "refs": [
       "o442",
       "c263"
-     ]
+     ],
+     "app": "graph",
+     "help": "people"
     },
     {
      "text": "Correct information from a to-do's chat, right where it came from",
      "day": "2026-10-31",
      "refs": [
       "o445"
-     ]
+     ],
+     "app": "todos",
+     "help": "card-chat"
     },
     {
      "text": "Work Fleet learnings now guide every teammate's work drafts",
@@ -8802,7 +9662,9 @@
       "o409",
       "o438",
       "c247"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "docs"
     },
     {
      "text": "Ask a teammate or Family member to review a to-do before it goes out",
@@ -8810,7 +9672,9 @@
      "refs": [
       "o431",
       "c252"
-     ]
+     ],
+     "app": "todos",
+     "help": "ask-to-review"
     },
     {
      "text": "Connect Microsoft Word without connecting Outlook",
@@ -8827,7 +9691,9 @@
      "day": "2026-10-30",
      "refs": [
       "o426"
-     ]
+     ],
+     "app": "todos",
+     "help": "follow-ups"
     },
     {
      "text": "Choose Fast replies for to-do chats",
@@ -8842,7 +9708,9 @@
      "refs": [
       "o415",
       "c249"
-     ]
+     ],
+     "app": "todos",
+     "help": "browse-through-this-computer"
     },
     {
      "text": "See a to-do's live browser view in its chat",
@@ -8850,7 +9718,9 @@
      "refs": [
       "o413",
       "c248"
-     ]
+     ],
+     "app": "todos",
+     "help": "browse-through-this-computer"
     },
     {
      "text": "Press N to create a new to-do",
@@ -8877,7 +9747,9 @@
       "o401",
       "o402",
       "o403"
-     ]
+     ],
+     "app": "conversations",
+     "help": "talk-live"
     },
     {
      "text": "Boards can schedule, review, and send follow-up messages when projects get no reply",
@@ -8893,7 +9765,9 @@
       "o365",
       "o369",
       "o374"
-     ]
+     ],
+     "app": "todos",
+     "help": "follow-ups"
     },
     {
      "text": "Connect Google Meet with Google sign-in, without connecting Gmail",
@@ -8966,14 +9840,18 @@
      "day": "2026-10-28",
      "refs": [
       "o342"
-     ]
+     ],
+     "app": "connections",
+     "help": "telegram"
     },
     {
      "text": "Speak messages into to-dos, Help, and other message boxes for review before sending",
      "day": "2026-10-28",
      "refs": [
       "o338"
-     ]
+     ],
+     "app": "todos",
+     "help": "voice-input"
     },
     {
      "text": "Use the dashboard offline, with changes and messages waiting to send",
@@ -8998,7 +9876,9 @@
       "o327",
       "o319",
       "o329"
-     ]
+     ],
+     "app": "calendar",
+     "help": "google-meet"
     },
     {
      "text": "Connect optional GBrain memory on self-hosted Machines",
@@ -9043,7 +9923,9 @@
      "day": "2026-10-27",
      "refs": [
       "o304"
-     ]
+     ],
+     "app": "conversations",
+     "help": "email-composer"
     },
     {
      "text": "Connections offer simpler setup forms and sign-in without leaving the dashboard",
@@ -9068,7 +9950,9 @@
       "o245",
       "o281",
       "c172"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "docs"
     },
     {
      "text": "Run Codex jobs on your own computer instead of in the cloud",
@@ -9098,7 +9982,9 @@
      "day": "2026-10-27",
      "refs": [
       "o262"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Attach files to chats and stop a running reply",
@@ -9113,7 +9999,9 @@
      "refs": [
       "o236",
       "o253"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "notifications"
     },
     {
      "text": "Ask Help questions in the dashboard and report a bug from an answer",
@@ -9121,7 +10009,9 @@
      "refs": [
       "o235",
       "o250"
-     ]
+     ],
+     "app": "conversations",
+     "help": "help-chat"
     },
     {
      "text": "Choose whether learning votes are automatic, require approval, or are off",
@@ -9200,7 +10090,9 @@
      "day": "2026-11-01",
      "refs": [
       "o468"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Talk finds people by phone number and shows their latest messages, open to-dos, and promises",
@@ -9208,7 +10100,9 @@
      "refs": [
       "o475",
       "o480"
-     ]
+     ],
+     "app": "conversations",
+     "help": "talk-live"
     },
     {
      "text": "The worth-it chart starts when the first to-do is decided and shows daily or weekly results",
@@ -10126,13 +11020,108 @@
   {
    "start": "2026-10-19",
    "end": "2026-10-25",
+   "summary": "The Graph now brings people, organizations, projects, sales pipelines, and timelines together. Calendar adds scheduling views, while to-dos support richer drafts and handoffs. Work Fleets can share team Graphs with clearer controls, and messages can be encrypted end to end.",
+   "highlights": [
+    {
+     "text": "Manage people, organizations, and projects in the Graph, with pipelines, filters, timelines, and CSV imports",
+     "app": "graph",
+     "help": "graph",
+     "refs": [
+      "o221",
+      "o158",
+      "o168",
+      "o184",
+      "o185",
+      "o181",
+      "o189",
+      "o190",
+      "o171",
+      "o187"
+     ]
+    },
+    {
+     "text": "Create events, invite guests, and view meetings and promises across agenda, week, and month",
+     "app": "calendar",
+     "help": "calendar",
+     "refs": [
+      "o144",
+      "o153",
+      "o166",
+      "o169",
+      "o177",
+      "o61",
+      "o65",
+      "o71",
+      "o96"
+     ]
+    },
+    {
+     "text": "Create to-dos, review drafts, and hand work to teammates or coding agents",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o52",
+      "o14",
+      "o18",
+      "o19",
+      "o20",
+      "o28",
+      "oc6e8a10af7d",
+      "o15",
+      "ocd9eb9f48c3"
+     ]
+    },
+    {
+     "text": "Share a team Graph through Work Fleets, set sharing rules, and choose security levels",
+     "app": "connections",
+     "help": "fleet",
+     "refs": [
+      "o80",
+      "o156",
+      "c50",
+      "c67",
+      "o180",
+      "c94",
+      "ocbc4edcc1ea",
+      "oca1e5562a86",
+      "oc73e7c09284",
+      "oc8e1c883b03"
+     ]
+    },
+    {
+     "text": "Encrypt stored messages and attachments, and encrypt messages between Machines end to end",
+     "app": "settings/security",
+     "help": "security-and-privacy",
+     "refs": [
+      "ocfe8492289a",
+      "oca43f2ba607",
+      "ocd3b4d72fbd",
+      "oc5f1d2a379a",
+      "oce6634c363a",
+      "ocd31708434d",
+      "ocd99cf326a8",
+      "cc8d6b631b66",
+      "cc3ad0cf5ada",
+      "cc53fe5d5e45",
+      "cc4a8f9f5b2c",
+      "cc11efe1d80b",
+      "cc819c31fc2b",
+      "ocd8808fe0eb",
+      "cc5222593c17",
+      "oc46795ffe00",
+      "cc00432b747f"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Projects and organizations now link to each other in the Graph",
      "day": "2026-10-25",
      "refs": [
       "o221"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Set regional date and time formats, and new Machines start with the owner's region",
@@ -10170,7 +11159,9 @@
      "refs": [
       "o158",
       "o168"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Track sales pipelines, custom fields, and tags on boards and records",
@@ -10178,14 +11169,18 @@
      "refs": [
       "o184",
       "o185"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Filter, sort, and assign owners to people, organizations, and projects",
      "day": "2026-10-24",
      "refs": [
       "o181"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Import records from CSV with AI-assisted column matching and suggested fixes",
@@ -10194,7 +11189,9 @@
       "o181",
       "o189",
       "o190"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Review timelines with email, meetings, chats, cards, and project updates",
@@ -10202,7 +11199,9 @@
      "refs": [
       "o171",
       "o187"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Create and edit calendar events, invite guests, and find places while scheduling",
@@ -10213,7 +11212,9 @@
       "o166",
       "o169",
       "o177"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Choose Standard or Careful security for a Machine or Work Fleet",
@@ -10221,7 +11222,9 @@
      "refs": [
       "o180",
       "c94"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-levels"
     },
     {
      "text": "Let Work Fleets securely share a team Graph across members' Machines",
@@ -10231,7 +11234,9 @@
       "o156",
       "c50",
       "c67"
-     ]
+     ],
+     "app": "connections",
+     "help": "fleet"
     },
     {
      "text": "Sign in to a Work Fleet with a company Google or Microsoft account",
@@ -10297,7 +11302,9 @@
       "o65",
       "o71",
       "o96"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Projects can be organized on customizable boards with suggested stages",
@@ -10316,14 +11323,18 @@
       "o19",
       "o20",
       "o28"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Create cards in your own words, with optional dates and people",
      "day": "2026-10-23",
      "refs": [
       "o52"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Connect Intercom and reply to conversations from cards after approving a draft",
@@ -10402,7 +11413,9 @@
      "day": "2026-10-22",
      "refs": [
       "o15"
-     ]
+     ],
+     "app": "todos",
+     "help": "hand-to-agent"
     },
     {
      "text": "Turn recurring task notes into skills you can review and create",
@@ -10593,7 +11606,9 @@
      "day": "2026-10-21",
      "refs": [
       "ocd9eb9f48c3"
-     ]
+     ],
+     "app": "connections",
+     "help": "handoffs"
     },
     {
      "text": "Keep updates about the same matter on one card",
@@ -10627,7 +11642,9 @@
       "cc4a8f9f5b2c",
       "cc11efe1d80b",
       "cc819c31fc2b"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Encrypt messages between Machines end to end",
@@ -10635,7 +11652,9 @@
      "refs": [
       "ocd8808fe0eb",
       "cc5222593c17"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Run The Machine on macOS or try the Windows beta",
@@ -11579,7 +12598,9 @@
       "oca1e5562a86",
       "oc73e7c09284",
       "oc8e1c883b03"
-     ]
+     ],
+     "app": "connections",
+     "help": "sharing-rules"
     },
     {
      "text": "Manage several Work Fleets separately, each with its own members and rules",
@@ -12116,6 +13137,64 @@
   {
    "start": "2026-10-12",
    "end": "2026-10-18",
+   "summary": "Hosted setup now gets a Machine running with Google sign-in, Gmail, and Calendar. Explore a living graph of people, organizations, and projects, with promises and related facts. Reviews catch more promises and follow-ups, while messaging and writing tools offer more ways to act.",
+   "highlights": [
+    {
+     "text": "Start a hosted Machine with Google sign-in and connect Gmail and Calendar",
+     "help": "hosted-setup",
+     "refs": [
+      "ocf0ecd30b3e",
+      "cc89f68652df",
+      "ccbae0c9fb0d"
+     ]
+    },
+    {
+     "text": "Explore people, organizations, and projects in a living graph",
+     "app": "graph",
+     "help": "graph",
+     "refs": [
+      "oc47e51a8baa",
+      "oc60cd61342e",
+      "oc1715d12bd8",
+      "oc5c2b9ad1c3",
+      "oceb0e9a5215",
+      "oc048cfd7219"
+     ]
+    },
+    {
+     "text": "Reviews catch implied promises, unanswered questions, and follow-ups",
+     "help": "follow-ups",
+     "refs": [
+      "oc70a2a7d3fc",
+      "oc2facf8d0a2",
+      "oc361e73a627",
+      "occ9f0b296f9",
+      "ocf1a3dee655",
+      "occ7e26e8441"
+     ]
+    },
+    {
+     "text": "Read and send messages through X, LinkedIn, and Slack",
+     "app": "conversations",
+     "refs": [
+      "oc079acbd555",
+      "oc94a747ba0c",
+      "occ427c4efcc",
+      "oc2dc11f8cf8"
+     ]
+    },
+    {
+     "text": "Draft channel-specific writing profiles and edit email drafts before sending",
+     "app": "settings/writing",
+     "help": "writing",
+     "refs": [
+      "oc1189100f1f",
+      "oc38d7b7ed29",
+      "ocae4cd3409f",
+      "oc6a64afe093"
+     ]
+    }
+   ],
    "added": [
     {
      "text": "Connect Gmail and Calendar through the hosted service",
@@ -12123,14 +13202,17 @@
      "refs": [
       "ocf0ecd30b3e",
       "cc89f68652df"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Start a hosted Machine with Google sign-in and subscription checkout",
      "day": "2026-10-18",
      "refs": [
       "ccbae0c9fb0d"
-     ]
+     ],
+     "help": "hosted-setup"
     },
     {
      "text": "View company details gathered from organization domains",
@@ -12138,7 +13220,9 @@
      "refs": [
       "oc47e51a8baa",
       "cc063e9eea0c"
-     ]
+     ],
+     "app": "graph",
+     "help": "organization-data"
     },
     {
      "text": "Review message evidence for people’s roles and correct it for future reviews",
@@ -12152,21 +13236,27 @@
       "oc31985e2f6b",
       "oc5468f2cb4c",
       "oc70a2a7d3fc"
-     ]
+     ],
+     "app": "graph",
+     "help": "people"
     },
     {
      "text": "Rename people, organizations, and projects in the Graph tab",
      "day": "2026-10-18",
      "refs": [
       "oc60cd61342e"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "See open promises, cards, and related facts for people and projects",
      "day": "2026-10-18",
      "refs": [
       "oc1715d12bd8"
-     ]
+     ],
+     "app": "graph",
+     "help": "promises"
     },
     {
      "text": "Set up OpenClaw with guided steps when it’s missing or not yet configured",
@@ -12183,14 +13273,18 @@
      "day": "2026-10-18",
      "refs": [
       "ccf9d03a3da2"
-     ]
+     ],
+     "app": "settings/model",
+     "help": "model"
     },
     {
      "text": "Enroll in two-factor authentication by tapping a link on your phone",
      "day": "2026-10-18",
      "refs": [
       "ccc010ede265"
-     ]
+     ],
+     "app": "settings/security",
+     "help": "security-and-privacy"
     },
     {
      "text": "Reviews now track implied promises and show follow-ups in the dashboard",
@@ -12198,7 +13292,8 @@
      "refs": [
       "oc2facf8d0a2",
       "oc361e73a627"
-     ]
+     ],
+     "help": "follow-ups"
     },
     {
      "text": "The Machine can fix its own errors, with fixes available to undo",
@@ -12224,7 +13319,9 @@
       "oc1189100f1f",
       "oc38d7b7ed29",
       "ocae4cd3409f"
-     ]
+     ],
+     "app": "settings/writing",
+     "help": "writing"
     },
     {
      "text": "New installations can access the dashboard without a custom domain",
@@ -12251,7 +13348,9 @@
       "oc5c2b9ad1c3",
       "oceb0e9a5215",
       "oc048cfd7219"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Search events across all accounts by words or meaning",
@@ -12260,7 +13359,9 @@
       "oca93c4c0c93",
       "oc8cf064e1f9",
       "oc9c935f309f"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Read X replies, mentions, and DMs, and send replies or DMs from the signed-in account",
@@ -12268,35 +13369,45 @@
      "refs": [
       "oc079acbd555",
       "oc94a747ba0c"
-     ]
+     ],
+     "app": "conversations",
+     "help": "x"
     },
     {
      "text": "Connect GitHub and Stripe to review important updates in one place",
      "day": "2026-10-16",
      "refs": [
       "oc9cf5721f4e"
-     ]
+     ],
+     "app": "connections",
+     "help": "connections"
     },
     {
      "text": "Read and send LinkedIn messages through the signed-in account",
      "day": "2026-10-16",
      "refs": [
       "occ427c4efcc"
-     ]
+     ],
+     "app": "conversations",
+     "help": "linkedin"
     },
     {
      "text": "Send Slack messages to hand off tasks, with follow-ups when recipients reply",
      "day": "2026-10-16",
      "refs": [
       "oc2dc11f8cf8"
-     ]
+     ],
+     "app": "conversations",
+     "help": "slack"
     },
     {
      "text": "Edit email drafts before sending, and prepare suggestions ahead for approval",
      "day": "2026-10-16",
      "refs": [
       "oc6a64afe093"
-     ]
+     ],
+     "app": "conversations",
+     "help": "email-composer"
     },
     {
      "text": "Preview real review results during setup without sending or preparing anything",
@@ -12312,7 +13423,8 @@
       "occ9f0b296f9",
       "ocf1a3dee655",
       "occ7e26e8441"
-     ]
+     ],
+     "help": "follow-ups"
     },
     {
      "text": "Track card usefulness and first-try success by source, with daily and weekly trends",
@@ -12328,7 +13440,9 @@
      "day": "2026-10-16",
      "refs": [
       "ocea48abc2c5"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Try the interactive website demo, with privacy points visitors can check off",
@@ -12413,7 +13527,9 @@
      "day": "2026-10-17",
      "refs": [
       "ocea676001e7"
-     ]
+     ],
+     "app": "settings/notify",
+     "help": "notifications"
     },
     {
      "text": "Routine phone alerts and unchanged calendar blocks are filtered out",
@@ -12438,7 +13554,9 @@
       "oc6199f1c27e",
       "occ1782fde6c",
       "occfe85a485e"
-     ]
+     ],
+     "app": "todos",
+     "help": "cards"
     },
     {
      "text": "Weekly recaps are easier to scan, with readable source names and accurate draft outcomes",
@@ -12447,14 +13565,17 @@
       "oc8563888e74",
       "occ82b0374c1",
       "oc97125dd859"
-     ]
+     ],
+     "help": "weekly-recap"
     },
     {
      "text": "Results show whether work is done or needs attention, and lasting style notes guide future drafts",
      "day": "2026-10-16",
      "refs": [
       "occc4e2389a8"
-     ]
+     ],
+     "app": "settings/writing",
+     "help": "writing"
     },
     {
      "text": "Dashboard lists show the latest items first, with an option to see more",
@@ -12468,7 +13589,9 @@
      "day": "2026-10-16",
      "refs": [
       "oc97125dd859"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Website privacy information is shorter and easier to scan",
@@ -12482,7 +13605,9 @@
      "day": "2026-10-16",
      "refs": [
       "occ7e26e8441"
-     ]
+     ],
+     "app": "conversations",
+     "help": "email-composer"
     }
    ],
    "fixed": [

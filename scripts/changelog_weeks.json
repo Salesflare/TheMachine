@@ -1,1 +1,1820 @@
-{}
+{
+ "2026-12-14": {
+  "stamp": "ce9161ef2283475702dbba535873001c4039f2c31d97c567b83bca8726b318c5",
+  "days": [
+   "2026-12-16",
+   "2026-12-15",
+   "2026-12-14"
+  ],
+  "summary": "Connected AIs can do more with meeting notes, people, and writing, with fewer setup steps. To-dos offer useful drafts and clearer choices, while meeting notes appear in Calendar. Setting up and pairing a Machine on your own computer is smoother.",
+  "highlights": [
+   {
+    "text": "Connected AIs can read meeting notes, add people, and match your writing",
+    "refs": [
+     "o3135"
+    ],
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   {
+    "text": "To-do cards can draft, revise, and send email, with Undo after sending",
+    "refs": [
+     "o3133",
+     "o3139"
+    ],
+    "app": "todos",
+    "help": "card-chat"
+   },
+   {
+    "text": "Meeting notes get checked names and facts, and Fireflies notes appear in Calendar",
+    "refs": [
+     "o3051",
+     "o3052"
+    ],
+    "app": "calendar",
+    "help": "calendar"
+   },
+   {
+    "text": "Set up and pair a Machine on your own computer with fewer steps",
+    "refs": [
+     "o3138",
+     "o3097",
+     "o3081",
+     "o3143"
+    ],
+    "help": "self-hosted-setup"
+   },
+   {
+    "text": "To-dos explain choices, offer alternate drafts, and show completion counts",
+    "refs": [
+     "o2970",
+     "o2972",
+     "o2977"
+    ],
+    "app": "todos",
+    "help": "cards"
+   }
+  ],
+  "pointers": {
+   "2": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "3": {
+    "app": "todos",
+    "help": "card-chat"
+   },
+   "4": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "5": {
+    "app": "conversations",
+    "help": "android"
+   },
+   "6": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "7": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "20": {
+    "help": "desktop-app"
+   },
+   "21": {
+    "help": "self-hosted-setup"
+   },
+   "22": {
+    "app": "todos",
+    "help": "card-chat"
+   },
+   "23": {
+    "app": "todos",
+    "help": "card-chat"
+   },
+   "24": {
+    "app": "connections",
+    "help": "intercom"
+   },
+   "25": {
+    "app": "conversations",
+    "help": "imessage"
+   },
+   "26": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "27": {
+    "app": "connections",
+    "help": "do-it"
+   },
+   "28": {
+    "help": "self-hosted-setup"
+   },
+   "29": {
+    "help": "self-hosted-setup"
+   },
+   "30": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "31": {
+    "help": "self-hosted-setup"
+   },
+   "32": {
+    "app": "connections",
+    "help": "linkedin"
+   },
+   "33": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "34": {
+    "app": "conversations",
+    "help": "snooze"
+   },
+   "35": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "36": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "37": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "38": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "39": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "43": {
+    "app": "connections",
+    "help": "linkedin"
+   },
+   "44": {
+    "app": "connections",
+    "help": "linkedin"
+   },
+   "45": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "46": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "47": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "48": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "49": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "57": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "58": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "59": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "60": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "61": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "62": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "63": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "64": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "65": {
+    "help": "self-hosted-setup"
+   },
+   "66": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "67": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "68": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "69": {
+    "help": "hosted-setup"
+   },
+   "70": {
+    "help": "hosted-setup"
+   },
+   "74": {
+    "app": "todos",
+    "help": "cards"
+   }
+  }
+ },
+ "2026-12-07": {
+  "stamp": "26b20e31ecc33607af2c383601cd05e6ed88fbf468a4d30fbc46f90dada81e1d",
+  "days": [
+   "2026-12-13",
+   "2026-12-12",
+   "2026-12-11",
+   "2026-12-10",
+   "2026-12-09",
+   "2026-12-08",
+   "2026-12-07"
+  ],
+  "summary": "Inbox now brings email and chats together, making it easier to reply, track, and handle conversations. Routines can react to events, while weekly Discoveries surface web changes that may affect your work. Documents and attachments are easier to search, and meeting tools reach Android and Wear OS.",
+  "highlights": [
+   {
+    "text": "Bring email and chats together, then reply, react, track status, and snooze in Inbox",
+    "refs": [
+     "o2579",
+     "o2576",
+     "o2825",
+     "o2840",
+     "o2908",
+     "o2807"
+    ],
+    "app": "conversations",
+    "help": "inbox"
+   },
+   {
+    "text": "Run routines when events happen, or find weekly web updates and related to-dos",
+    "refs": [
+     "o2947",
+     "o2897",
+     "o2894"
+    ],
+    "app": "routines",
+    "help": "routines"
+   },
+   {
+    "text": "Search more documents and email attachments, and find relevant passages with AI",
+    "refs": [
+     "o2920",
+     "o2915",
+     "o2962",
+     "o2940",
+     "o2955",
+     "o2542",
+     "o2675"
+    ]
+   },
+   {
+    "text": "Record meetings and manage to-dos from Android and Wear OS",
+    "refs": [
+     "o2625",
+     "o2630",
+     "o2634",
+     "o2629",
+     "o2627",
+     "o2545",
+     "o2549",
+     "o2551",
+     "o2552",
+     "o2539"
+    ],
+    "help": "wear-os"
+   }
+  ],
+  "pointers": {
+   "2": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "3": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "27": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "141": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "142": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "26": {
+    "app": "conversations",
+    "help": "inbox"
+   }
+  }
+ },
+ "2026-11-30": {
+  "stamp": "e3477c5471463e32e1d5d203ef2967e38057d94301f43a83bbe1c6a3078c9187",
+  "days": [
+   "2026-12-06",
+   "2026-12-05",
+   "2026-12-04",
+   "2026-12-03",
+   "2026-12-02",
+   "2026-12-01",
+   "2026-11-30"
+  ],
+  "summary": "To-dos now sync both ways with Todoist, Microsoft To Do, and Google Tasks, while Obsidian notes inform searches and reviews. Siri, Gemini, and connected AIs can reach more of The Machine, and browser history now informs searches and answers.",
+  "highlights": [
+   {
+    "text": "Sync to-dos both ways with Todoist, Microsoft To Do, and Google Tasks",
+    "refs": [
+     "o2459",
+     "c945",
+     "c955",
+     "o2465",
+     "o2482",
+     "o2463",
+     "o2477",
+     "o2489",
+     "o2494",
+     "o2447",
+     "o2454",
+     "c936",
+     "o2453",
+     "o2457",
+     "c935"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Use Obsidian notes in searches, answers, reviews, and to-dos",
+    "refs": [
+     "o2460",
+     "o2468",
+     "o2474",
+     "o2476",
+     "o2480",
+     "o2455"
+    ],
+    "app": "connections",
+    "help": "obsidian"
+   },
+   {
+    "text": "Add visited pages and Google searches to The Machine with the browser extension",
+    "refs": [
+     "o2394",
+     "c907"
+    ],
+    "help": "browser"
+   },
+   {
+    "text": "Use Siri, Gemini, and connected AIs to manage to-dos and access more information",
+    "refs": [
+     "o2310",
+     "o2316",
+     "o2318",
+     "o2301",
+     "o2303",
+     "o2300",
+     "o2302",
+     "o2268",
+     "o2280",
+     "c882",
+     "o2397",
+     "o2442",
+     "c937"
+    ],
+    "app": "connections",
+    "help": "ai-connections"
+   }
+  ],
+  "pointers": {
+   "1": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "5": {
+    "app": "todos",
+    "help": "google-tasks"
+   },
+   "6": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "7": {
+    "app": "connections",
+    "help": "obsidian"
+   },
+   "8": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "9": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "10": {
+    "app": "todos",
+    "help": "snooze"
+   },
+   "11": {
+    "app": "settings/model",
+    "help": "model"
+   },
+   "12": {
+    "app": "todos",
+    "help": "task-pages"
+   },
+   "13": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "14": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "15": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "16": {
+    "help": "get-support"
+   },
+   "17": {
+    "app": "connections",
+    "help": "google-tasks"
+   },
+   "21": {
+    "app": "todos",
+    "help": "todoist"
+   },
+   "22": {
+    "app": "todos",
+    "help": "ms-todo"
+   },
+   "23": {
+    "app": "connections",
+    "help": "obsidian"
+   },
+   "24": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "25": {
+    "app": "graph",
+    "help": "leaddelta"
+   },
+   "27": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "28": {
+    "app": "todos",
+    "help": "ask-to-review"
+   },
+   "32": {
+    "app": "settings/model",
+    "help": "model"
+   },
+   "35": {
+    "help": "browser"
+   },
+   "36": {
+    "help": "browser"
+   },
+   "37": {
+    "app": "settings/writing",
+    "help": "writing"
+   },
+   "48": {
+    "help": "browser"
+   },
+   "49": {
+    "app": "settings/model",
+    "help": "model"
+   },
+   "50": {
+    "app": "conversations",
+    "help": "ai-connections"
+   },
+   "51": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "52": {
+    "app": "settings/notify",
+    "help": "notifications"
+   },
+   "53": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "54": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "67": {
+    "app": "graph",
+    "help": "android"
+   },
+   "68": {
+    "app": "calendar",
+    "help": "zoom"
+   },
+   "69": {
+    "app": "settings/notify",
+    "help": "android"
+   },
+   "70": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "71": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "72": {
+    "app": "settings/notify",
+    "help": "android"
+   },
+   "86": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "87": {
+    "app": "settings/notify",
+    "help": "android"
+   },
+   "88": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "89": {
+    "app": "graph",
+    "help": "people"
+   },
+   "90": {
+    "app": "conversations",
+    "help": "whatsapp"
+   },
+   "91": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "92": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "93": {
+    "app": "connections",
+    "help": "ai-connections"
+   }
+  }
+ },
+ "2026-11-23": {
+  "stamp": "43a1a758a030dc6044aa895625f6586602492290bb6a72ee953b58e0dbe85669",
+  "days": [
+   "2026-11-29",
+   "2026-11-28",
+   "2026-11-27",
+   "2026-11-26",
+   "2026-11-25",
+   "2026-11-24",
+   "2026-11-23"
+  ],
+  "summary": "Connected AIs can help with to-dos, meeting briefings, and promises. Meeting briefings carry earlier context forward, and to-dos can read and edit linked Google files. Family members can ask questions through another member's Machine and approve answers before sending.",
+  "highlights": [
+   {
+    "text": "Connected AIs can help with to-dos, meeting briefings, promises, and learned facts",
+    "refs": [
+     "o2184",
+     "o2186",
+     "o2113",
+     "o2115",
+     "o2134"
+    ],
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   {
+    "text": "Meeting briefings carry earlier notes forward and focus on next steps",
+    "refs": [
+     "o2173",
+     "o2145",
+     "o2013",
+     "o2017",
+     "o2023"
+    ],
+    "app": "calendar",
+    "help": "calendar"
+   },
+   {
+    "text": "Read linked Sheets and Slides, and edit them and Google Docs from to-dos",
+    "refs": [
+     "o2093",
+     "c845",
+     "o2092",
+     "o2036",
+     "o2044"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Schedule approved messages, and keep drafts available after switching pages",
+    "refs": [
+     "o2016",
+     "o2024",
+     "o2015"
+    ],
+    "app": "conversations",
+    "help": "send-later"
+   },
+   {
+    "text": "Family members can ask questions and approve answers before sending",
+    "refs": [
+     "o1939",
+     "o1949",
+     "c783"
+    ],
+    "app": "connections",
+    "help": "family"
+   }
+  ],
+  "pointers": {
+   "1": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "2": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "3": {
+    "app": "learning"
+   },
+   "4": {
+    "app": "learning"
+   },
+   "5": {
+    "app": "calendar"
+   },
+   "6": {
+    "app": "connections"
+   },
+   "7": {
+    "app": "settings/model"
+   },
+   "8": {
+    "app": "settings/general",
+    "help": "knowledge-export"
+   },
+   "10": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "11": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "19": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "20": {
+    "app": "learning"
+   },
+   "21": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "22": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "29": {
+    "app": "learning"
+   },
+   "30": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "31": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "32": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "33": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "34": {
+    "app": "todos",
+    "help": "projects"
+   },
+   "35": {
+    "app": "settings/apps",
+    "help": "browse-through-this-computer"
+   },
+   "39": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "40": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "41": {
+    "app": "learning"
+   },
+   "42": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "43": {
+    "app": "todos",
+    "help": "projects"
+   },
+   "44": {
+    "app": "connections",
+    "help": "people"
+   },
+   "45": {
+    "app": "connections"
+   },
+   "46": {
+    "app": "todos"
+   },
+   "47": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "48": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "49": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "51": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "52": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "64": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "65": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "68": {
+    "app": "todos"
+   },
+   "71": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "72": {
+    "app": "todos"
+   },
+   "73": {
+    "app": "settings/general",
+    "help": "plans-and-billing"
+   },
+   "74": {
+    "app": "todos"
+   },
+   "75": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "76": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "77": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "78": {
+    "app": "settings/writing",
+    "help": "writing"
+   },
+   "86": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "87": {
+    "app": "conversations",
+    "help": "send-later"
+   },
+   "88": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "89": {
+    "app": "connections",
+    "help": "family"
+   },
+   "90": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "91": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "93": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "94": {
+    "app": "todos"
+   },
+   "95": {
+    "app": "todos"
+   },
+   "96": {
+    "app": "todos"
+   },
+   "97": {
+    "app": "connections",
+    "help": "people"
+   },
+   "98": {
+    "app": "connections",
+    "help": "organizations"
+   },
+   "99": {
+    "app": "connections",
+    "help": "ai-connections"
+   },
+   "102": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "103": {
+    "app": "todos",
+    "help": "snooze"
+   },
+   "104": {
+    "app": "conversations",
+    "help": "send-later"
+   },
+   "105": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "109": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "110": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "123": {
+    "app": "connections",
+    "help": "family"
+   },
+   "124": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "125": {
+    "app": "todos",
+    "help": "docs"
+   },
+   "126": {
+    "app": "connections"
+   },
+   "127": {
+    "app": "settings/writing",
+    "help": "writing"
+   },
+   "128": {
+    "app": "routines",
+    "help": "promises"
+   },
+   "129": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "130": {
+    "app": "learning",
+    "help": "skills"
+   },
+   "131": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "132": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "136": {
+    "app": "conversations",
+    "help": "inbox"
+   }
+  }
+ },
+ "2026-11-16": {
+  "stamp": "c87417c0ede9658c76ec71f9a210367cf7765551b45c6d505248b6519a490f47",
+  "days": [
+   "2026-11-22",
+   "2026-11-21",
+   "2026-11-20",
+   "2026-11-19",
+   "2026-11-18",
+   "2026-11-17",
+   "2026-11-16"
+  ],
+  "summary": "Connect Linear, Notion, Shortcut, and Granola to bring more work and meeting context into The Machine. Queued to-dos can start right away, and their chats show progress while work is underway.",
+  "highlights": [
+   {
+    "text": "Connect Linear, Notion, Shortcut, and Granola to bring work and meeting context into The Machine",
+    "refs": [
+     "o1734",
+     "c687",
+     "o1725",
+     "c684",
+     "o1715",
+     "c681",
+     "o1730",
+     "c686",
+     "o1736"
+    ],
+    "app": "connections",
+    "help": "connections"
+   },
+   {
+    "text": "Start queued to-dos right away, see their latest step, and understand when work pauses",
+    "refs": [
+     "o1841",
+     "o1845",
+     "o1854",
+     "o1892"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Import AI knowledge into Learning and save successful Do it runs as reusable skills",
+    "refs": [
+     "o1751",
+     "c693",
+     "o1750"
+    ],
+    "app": "learning",
+    "help": "knowledge-export"
+   },
+   {
+    "text": "Build a clearer picture of trips and meetings with grouped journeys and richer prep briefs",
+    "refs": [
+     "o1727",
+     "o1765",
+     "o1771"
+    ],
+    "app": "calendar",
+    "help": "calendar"
+   },
+   {
+    "text": "Reviews can set aside automated messages, learn from misses, and pause at usage limits",
+    "refs": [
+     "o1846",
+     "o1868",
+     "o1878"
+    ],
+    "app": "todos",
+    "help": "ask-to-review"
+   }
+  ],
+  "pointers": {
+   "2": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "3": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "4": {
+    "app": "todos",
+    "help": "card-chat"
+   },
+   "5": {
+    "app": "todos",
+    "help": "ask-to-review"
+   },
+   "6": {
+    "app": "todos",
+    "help": "dashboard"
+   },
+   "10": {
+    "app": "todos",
+    "help": "ask-to-review"
+   },
+   "37": {
+    "app": "todos",
+    "help": "teams"
+   },
+   "47": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "57": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "58": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "72": {
+    "app": "connections",
+    "help": "linear"
+   },
+   "73": {
+    "app": "connections",
+    "help": "notion"
+   },
+   "74": {
+    "app": "connections",
+    "help": "shortcut"
+   },
+   "75": {
+    "app": "learning",
+    "help": "knowledge-export"
+   },
+   "76": {
+    "app": "todos",
+    "help": "skills"
+   },
+   "77": {
+    "app": "calendar",
+    "help": "granola"
+   }
+  }
+ },
+ "2026-11-09": {
+  "stamp": "ad12e415eea2e15a6bb084bc9a0a5b2ad3aa2227ad3dbaca37f6046690cd8474",
+  "days": [
+   "2026-11-15",
+   "2026-11-14",
+   "2026-11-13",
+   "2026-11-12",
+   "2026-11-11",
+   "2026-11-10",
+   "2026-11-09"
+  ],
+  "summary": "Signal, more email providers, and more calendar services can now connect to The Machine. To-dos and routines cover more work, from meeting prep and bills to renewals and web changes.",
+  "highlights": [
+   {
+    "text": "Connect Signal, more email providers, and additional calendars",
+    "refs": [
+     "o1367",
+     "c577",
+     "o1344",
+     "o1308",
+     "o1337",
+     "o1321",
+     "o1326"
+    ],
+    "app": "connections",
+    "help": "connections"
+   },
+   {
+    "text": "Turn meeting prep, bills, and team updates into useful to-dos",
+    "refs": [
+     "o1475",
+     "o1318",
+     "c565",
+     "o1328",
+     "o1336"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Set routines to watch web pages, spot renewals, and clean up mail",
+    "refs": [
+     "o1531",
+     "o1500",
+     "o1526",
+     "o1239",
+     "o1056"
+    ],
+    "app": "routines",
+    "help": "routines"
+   }
+  ],
+  "pointers": {
+   "3": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "7": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "8": {
+    "app": "todos",
+    "help": "promises"
+   },
+   "27": {
+    "app": "routines",
+    "help": "web-page"
+   },
+   "29": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "64": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "65": {
+    "app": "todos",
+    "help": "projects"
+   },
+   "110": {
+    "app": "connections",
+    "help": "signal-chats"
+   },
+   "111": {
+    "app": "connections",
+    "help": "other-calendars"
+   },
+   "114": {
+    "app": "connections",
+    "help": "imap"
+   },
+   "115": {
+    "app": "conversations",
+    "help": "email-composer"
+   },
+   "117": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "118": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "149": {
+    "app": "todos",
+    "help": "projects"
+   },
+   "150": {
+    "app": "routines",
+    "help": "routines"
+   }
+  }
+ },
+ "2026-11-02": {
+  "stamp": "6b937f17d22359909a3971bbc5d61cee0da61784856695b9b9f35512e0f8de52",
+  "days": [
+   "2026-11-08",
+   "2026-11-07",
+   "2026-11-06",
+   "2026-11-05",
+   "2026-11-04",
+   "2026-11-03",
+   "2026-11-02"
+  ],
+  "summary": "Search can reach a year of older messages and answer questions with links to the sources. The phone app brings hosted and self-hosted Machines, notifications, and to-do actions to phones.",
+  "highlights": [
+   {
+    "text": "Use the phone app with hosted or self-hosted Machines and act on detailed notifications",
+    "refs": [
+     "o529",
+     "o525",
+     "o534",
+     "c318",
+     "c314",
+     "c319",
+     "o590",
+     "o592",
+     "c339",
+     "c340",
+     "o564",
+     "c330"
+    ],
+    "help": "phone-app"
+   },
+   {
+    "text": "Search older mail, meetings, and chats, ask questions, and follow links to source messages",
+    "refs": [
+     "o700",
+     "o708",
+     "o713",
+     "o796",
+     "o805",
+     "c412",
+     "c414"
+    ],
+    "app": "conversations",
+    "help": "inbox"
+   },
+   {
+    "text": "Give to-dos files and source messages, then use chats to search or edit documents",
+    "refs": [
+     "o643",
+     "o644",
+     "o673",
+     "o667",
+     "o721"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Connect Microsoft Teams, Google Docs, Google Meet, and Zoom to bring more work into The Machine",
+    "refs": [
+     "o792",
+     "c409",
+     "o775",
+     "c403",
+     "o779",
+     "c419",
+     "o701",
+     "o567"
+    ]
+   }
+  ],
+  "pointers": {
+   "205": {
+    "help": "phone-app"
+   },
+   "179": {
+    "help": "notifications"
+   },
+   "42": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "134": {
+    "app": "todos",
+    "help": "cards"
+   }
+  }
+ },
+ "2026-10-26": {
+  "stamp": "000d75f585ec924f77ba7535eaa916a333c47fc29d8effea52aaf0951222a12e",
+  "days": [
+   "2026-11-01",
+   "2026-10-31",
+   "2026-10-30",
+   "2026-10-29",
+   "2026-10-28",
+   "2026-10-27",
+   "2026-10-26"
+  ],
+  "summary": "Talk can now speak across to-dos, and connected AIs have clearer permissions and activity records. Recurring to-dos, shared reviews, and document editing make everyday work easier to manage.",
+  "highlights": [
+   {
+    "text": "Connect other AIs, control what they can read or change, and review their actions",
+    "refs": [
+     "o443",
+     "o459",
+     "o463",
+     "o447",
+     "o500"
+    ],
+    "app": "settings/apps",
+    "help": "ai-connections"
+   },
+   {
+    "text": "Talk can speak answers aloud, recall earlier conversations, and find people with their latest details",
+    "refs": [
+     "o349",
+     "o371",
+     "o501",
+     "o475",
+     "o480"
+    ],
+    "app": "conversations",
+    "help": "talk-live"
+   },
+   {
+    "text": "Create recurring to-dos, ask others to review them, and pause follow-ups without closing open to-dos",
+    "refs": [
+     "o449",
+     "o431",
+     "o426"
+    ],
+    "app": "todos",
+    "help": "recurring"
+   },
+   {
+    "text": "Create and edit Google Docs and Word files after reviewing changes",
+    "refs": [
+     "o409",
+     "o438",
+     "o427",
+     "o424"
+    ],
+    "app": "settings/apps",
+    "help": "docs"
+   },
+   {
+    "text": "Coordinate meetings with other Machine owners or share a booking link",
+    "refs": [
+     "o479",
+     "o481",
+     "o485",
+     "c277",
+     "c279",
+     "c281"
+    ],
+    "app": "calendar",
+    "help": "calendar-link"
+   }
+  ],
+  "pointers": {
+   "1": {
+    "app": "calendar",
+    "help": "calendar-link"
+   },
+   "2": {
+    "app": "todos",
+    "help": "handoffs"
+   },
+   "4": {
+    "app": "conversations",
+    "help": "talk-live"
+   },
+   "6": {
+    "app": "settings/apps"
+   },
+   "7": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "8": {
+    "app": "conversations",
+    "help": "talk-live"
+   },
+   "18": {
+    "app": "todos",
+    "help": "recurring"
+   },
+   "19": {
+    "app": "settings/apps",
+    "help": "ai-connections"
+   },
+   "21": {
+    "app": "graph",
+    "help": "activity"
+   },
+   "22": {
+    "app": "settings/apps",
+    "help": "ai-connections"
+   },
+   "23": {
+    "app": "settings/activity",
+    "help": "activity"
+   },
+   "24": {
+    "app": "graph",
+    "help": "people"
+   },
+   "25": {
+    "app": "todos",
+    "help": "card-chat"
+   },
+   "37": {
+    "app": "settings/apps",
+    "help": "docs"
+   },
+   "38": {
+    "app": "todos",
+    "help": "ask-to-review"
+   },
+   "40": {
+    "app": "todos",
+    "help": "follow-ups"
+   },
+   "42": {
+    "app": "todos",
+    "help": "browse-through-this-computer"
+   },
+   "43": {
+    "app": "todos",
+    "help": "browse-through-this-computer"
+   },
+   "64": {
+    "app": "conversations",
+    "help": "talk-live"
+   },
+   "65": {
+    "app": "todos",
+    "help": "follow-ups"
+   },
+   "104": {
+    "app": "connections",
+    "help": "telegram"
+   },
+   "105": {
+    "app": "todos",
+    "help": "voice-input"
+   },
+   "108": {
+    "app": "calendar",
+    "help": "google-meet"
+   },
+   "135": {
+    "app": "conversations",
+    "help": "email-composer"
+   },
+   "138": {
+    "app": "settings/apps",
+    "help": "docs"
+   },
+   "142": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "144": {
+    "app": "settings/notify",
+    "help": "notifications"
+   },
+   "145": {
+    "app": "conversations",
+    "help": "help-chat"
+   }
+  }
+ },
+ "2026-10-19": {
+  "stamp": "f42bd981d4746ff85db03c8e67e1f679c5a5e56a127454afe9fe1d54695aeee0",
+  "days": [
+   "2026-10-25",
+   "2026-10-24",
+   "2026-10-23",
+   "2026-10-22",
+   "2026-10-21",
+   "2026-10-20",
+   "2026-10-19"
+  ],
+  "summary": "The Graph now brings people, organizations, projects, sales pipelines, and timelines together. Calendar adds scheduling views, while to-dos support richer drafts and handoffs. Work Fleets can share team Graphs with clearer controls, and messages can be encrypted end to end.",
+  "highlights": [
+   {
+    "text": "Manage people, organizations, and projects in the Graph, with pipelines, filters, timelines, and CSV imports",
+    "refs": [
+     "o221",
+     "o158",
+     "o168",
+     "o184",
+     "o185",
+     "o181",
+     "o189",
+     "o190",
+     "o171",
+     "o187"
+    ],
+    "app": "graph",
+    "help": "graph"
+   },
+   {
+    "text": "Create events, invite guests, and view meetings and promises across agenda, week, and month",
+    "refs": [
+     "o144",
+     "o153",
+     "o166",
+     "o169",
+     "o177",
+     "o61",
+     "o65",
+     "o71",
+     "o96"
+    ],
+    "app": "calendar",
+    "help": "calendar"
+   },
+   {
+    "text": "Create to-dos, review drafts, and hand work to teammates or coding agents",
+    "refs": [
+     "o52",
+     "o14",
+     "o18",
+     "o19",
+     "o20",
+     "o28",
+     "oc6e8a10af7d",
+     "o15",
+     "ocd9eb9f48c3"
+    ],
+    "app": "todos",
+    "help": "cards"
+   },
+   {
+    "text": "Share a team Graph through Work Fleets, set sharing rules, and choose security levels",
+    "refs": [
+     "o80",
+     "o156",
+     "c50",
+     "c67",
+     "o180",
+     "c94",
+     "ocbc4edcc1ea",
+     "oca1e5562a86",
+     "oc73e7c09284",
+     "oc8e1c883b03"
+    ],
+    "app": "connections",
+    "help": "fleet"
+   },
+   {
+    "text": "Encrypt stored messages and attachments, and encrypt messages between Machines end to end",
+    "refs": [
+     "ocfe8492289a",
+     "oca43f2ba607",
+     "ocd3b4d72fbd",
+     "oc5f1d2a379a",
+     "oce6634c363a",
+     "ocd31708434d",
+     "ocd99cf326a8",
+     "cc8d6b631b66",
+     "cc3ad0cf5ada",
+     "cc53fe5d5e45",
+     "cc4a8f9f5b2c",
+     "cc11efe1d80b",
+     "cc819c31fc2b",
+     "ocd8808fe0eb",
+     "cc5222593c17",
+     "oc46795ffe00",
+     "cc00432b747f"
+    ],
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   }
+  ],
+  "pointers": {
+   "1": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "28": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "29": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "30": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "31": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "32": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "33": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "73": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "75": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "76": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "109": {
+    "app": "todos",
+    "help": "hand-to-agent"
+   },
+   "149": {
+    "app": "connections",
+    "help": "handoffs"
+   },
+   "34": {
+    "app": "settings/security",
+    "help": "security-levels"
+   },
+   "35": {
+    "app": "connections",
+    "help": "fleet"
+   },
+   "197": {
+    "app": "connections",
+    "help": "sharing-rules"
+   },
+   "152": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "153": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   }
+  }
+ },
+ "2026-10-12": {
+  "stamp": "c01c1439eb2253a7f63a780e5dc297f424bf78a13fd24a7feb9ea4973e079c22",
+  "days": [
+   "2026-10-18",
+   "2026-10-17",
+   "2026-10-16",
+   "2026-10-15"
+  ],
+  "summary": "Hosted setup now gets a Machine running with Google sign-in, Gmail, and Calendar. Explore a living graph of people, organizations, and projects, with promises and related facts. Reviews catch more promises and follow-ups, while messaging and writing tools offer more ways to act.",
+  "highlights": [
+   {
+    "text": "Start a hosted Machine with Google sign-in and connect Gmail and Calendar",
+    "refs": [
+     "ocf0ecd30b3e",
+     "cc89f68652df",
+     "ccbae0c9fb0d"
+    ],
+    "help": "hosted-setup"
+   },
+   {
+    "text": "Explore people, organizations, and projects in a living graph",
+    "refs": [
+     "oc47e51a8baa",
+     "oc60cd61342e",
+     "oc1715d12bd8",
+     "oc5c2b9ad1c3",
+     "oceb0e9a5215",
+     "oc048cfd7219"
+    ],
+    "app": "graph",
+    "help": "graph"
+   },
+   {
+    "text": "Reviews catch implied promises, unanswered questions, and follow-ups",
+    "refs": [
+     "oc70a2a7d3fc",
+     "oc2facf8d0a2",
+     "oc361e73a627",
+     "occ9f0b296f9",
+     "ocf1a3dee655",
+     "occ7e26e8441"
+    ],
+    "help": "follow-ups"
+   },
+   {
+    "text": "Read and send messages through X, LinkedIn, and Slack",
+    "refs": [
+     "oc079acbd555",
+     "oc94a747ba0c",
+     "occ427c4efcc",
+     "oc2dc11f8cf8"
+    ],
+    "app": "conversations"
+   },
+   {
+    "text": "Draft channel-specific writing profiles and edit email drafts before sending",
+    "refs": [
+     "oc1189100f1f",
+     "oc38d7b7ed29",
+     "ocae4cd3409f",
+     "oc6a64afe093"
+    ],
+    "app": "settings/writing",
+    "help": "writing"
+   }
+  ],
+  "pointers": {
+   "1": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "2": {
+    "help": "hosted-setup"
+   },
+   "3": {
+    "app": "graph",
+    "help": "organization-data"
+   },
+   "4": {
+    "app": "graph",
+    "help": "people"
+   },
+   "5": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "6": {
+    "app": "graph",
+    "help": "promises"
+   },
+   "8": {
+    "app": "settings/model",
+    "help": "model"
+   },
+   "9": {
+    "app": "settings/security",
+    "help": "security-and-privacy"
+   },
+   "21": {
+    "help": "follow-ups"
+   },
+   "24": {
+    "app": "settings/writing",
+    "help": "writing"
+   },
+   "29": {
+    "app": "settings/notify",
+    "help": "notifications"
+   },
+   "33": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "34": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "35": {
+    "app": "conversations",
+    "help": "x"
+   },
+   "36": {
+    "app": "connections",
+    "help": "connections"
+   },
+   "37": {
+    "app": "conversations",
+    "help": "linkedin"
+   },
+   "38": {
+    "app": "conversations",
+    "help": "slack"
+   },
+   "39": {
+    "app": "conversations",
+    "help": "email-composer"
+   },
+   "41": {
+    "help": "follow-ups"
+   },
+   "43": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "46": {
+    "app": "todos",
+    "help": "cards"
+   },
+   "47": {
+    "help": "weekly-recap"
+   },
+   "48": {
+    "app": "settings/writing",
+    "help": "writing"
+   },
+   "50": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "52": {
+    "app": "conversations",
+    "help": "email-composer"
+   }
+  }
+ }
+}

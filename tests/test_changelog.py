@@ -169,10 +169,10 @@ class WeeksTest(unittest.TestCase):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
         self.cache['2026-12-11'] = {}
         self.cache['2026-12-01']['added'][0]['text'] = 'See the changes by week'
-        with mock.patch.object(changelog, 'ask', side_effect=[SystemExit('HTTP 403'), self.answer]) as ask, \
+        with mock.patch.object(changelog, 'ask', side_effect=[SystemExit('HTTP 403'), SystemExit('HTTP 403'), self.answer]) as ask, \
                 contextlib.redirect_stdout(io.StringIO()):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
-        self.assertEqual(ask.call_count, 2)
+        self.assertEqual(ask.call_count, 3)
         first, second = changelog.weekly_feed(self.cache, weekly, self.allowed)['weeks']
         self.assertNotIn('summary', first)
         self.assertNotIn('highlights', first)
@@ -181,6 +181,14 @@ class WeeksTest(unittest.TestCase):
         with mock.patch.object(changelog, 'ask', return_value=self.answer) as ask:
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
             ask.assert_called_once()
+
+    def test_an_answer_in_the_wrong_shape_is_asked_for_once_more(self):
+        weekly, cache = {}, {'2026-12-10': self.cache['2026-12-10']}
+        with mock.patch.object(changelog, 'ask', side_effect=[{'summary': 'One long text'}, self.answer]) as ask, \
+                contextlib.redirect_stdout(io.StringIO()):
+            changelog.update_weeks(cache, weekly, self.allowed, '2026-12-10')
+        self.assertEqual(ask.call_count, 2)
+        self.assertIn('summary', weekly['2026-12-07'])
 
     def test_feed_is_the_shared_format_and_drops_invented_pointers(self):
         weekly = {}

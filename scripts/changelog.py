@@ -94,6 +94,9 @@ highlight. Each highlight's refs must come from the lines it describes.
 - For each highlight and each added or improved line, choose an app address or help slug only if it leads
 directly to the feature. Use only keys in the supplied app and help lists. Either pointer may be omitted.
 An existing pointer on a line was chosen by its author; leave it alone. Use the line number for new pointers.
+- The summary is what someone would tell a friend about that week: the two or three things that matter most, each in
+its own short sentence of at most 20 words. Not a list of everything; the highlights cover the rest.
+- Call things what the lines call them: to-dos, not tasks or cards.
 - Plain US English, no em dashes, jargon, hype, personal data, URLs or Markdown. Do not start with "You".
 Do not include a closing period on highlights.
 
@@ -403,12 +406,16 @@ def update_weeks(cache, weekly, allowed, until, dry_run=False):
             print(f'{start}:\n{WEEK_INSTRUCTIONS}\nAnswer in JSON.\n{payload}')
             continue
         weekly.pop(start, None)
-        try:
-            answer = week_answer(ask(payload, instructions=WEEK_INSTRUCTIONS, attempts=1), week, allowed)
-        except (RuntimeError, SystemExit, TypeError, AttributeError):
+        for _ in range(2):  # an answer in the wrong shape is asked for once more
+            try:
+                answer = week_answer(ask(payload, instructions=WEEK_INSTRUCTIONS, attempts=1), week, allowed)
+            except (RuntimeError, SystemExit, TypeError, AttributeError) as error:
+                print(f'The week of {start}: {error}')
+                continue
+            weekly[start] = {'stamp': stamp, 'days': days, **answer}
+            break
+        else:
             print(f'The week of {start}: no summary; the next run tries again')
-            continue
-        weekly[start] = {'stamp': stamp, 'days': days, **answer}
 
 
 # ---------------------------------------------------------------------------------------------- the files
