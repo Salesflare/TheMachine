@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS email_bounces(address TEXT PRIMARY KEY,kind TEXT NOT 
 CREATE TABLE IF NOT EXISTS email_bounce_scan(id INTEGER PRIMARY KEY CHECK(id=1),last_event INTEGER NOT NULL,backfilled_at TEXT);
 CREATE TABLE IF NOT EXISTS email_bounce_cc(address TEXT NOT NULL,event_id INTEGER NOT NULL,PRIMARY KEY(address,event_id));
 CREATE TABLE IF NOT EXISTS email_bounce_cc_scan(id INTEGER PRIMARY KEY CHECK(id=1),last_event INTEGER NOT NULL,flagged TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS email_bounce_backfill(account_id TEXT PRIMARY KEY,state TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS email_bounce_backfill(account_id TEXT PRIMARY KEY,look_back TEXT NOT NULL);
 '''
 SOFT_TIMES = 3           # soft bounces of one address that make it count
 SOFT_DAYS = 7            # ...spread over at least this many days
@@ -70,13 +70,13 @@ def ensure(db):
 
 
 def backfill_state(db, account):
-    row = db.execute('SELECT state FROM email_bounce_backfill WHERE account_id=?', (account,)).fetchone()
+    row = db.execute('SELECT look_back FROM email_bounce_backfill WHERE account_id=?', (account,)).fetchone()
     return json.loads(row[0]) if row else None
 
 
 def save_backfill(db, account, state):
-    db.execute('INSERT INTO email_bounce_backfill(account_id,state) VALUES(?,?) '
-               'ON CONFLICT(account_id) DO UPDATE SET state=excluded.state', (account, json.dumps(state)))
+    db.execute('INSERT INTO email_bounce_backfill(account_id,look_back) VALUES(?,?) '
+               'ON CONFLICT(account_id) DO UPDATE SET look_back=excluded.look_back', (account, json.dumps(state)))
 
 
 def _table(db):
