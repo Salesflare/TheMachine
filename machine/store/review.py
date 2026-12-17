@@ -16,6 +16,7 @@ import experience
 import graph
 import graph_board_reviews
 import project_org_checks
+import project_next
 import project_spread
 from machine.config import LOG
 from machine.faults import db_busy
@@ -943,7 +944,7 @@ class ReviewStore:
                     'SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND analyzed_version<version '
                     'AND deferrals<? AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?',
                     (encoded(coding), SET_ASIDE_AFTER, since, min(room, 8)))]
-            if not rows:
+            if not rows and not (owner_run and project_next.claimed(db, owner_run, now())):
                 return {'events': [], 'analysis_id': None}
             analysis_id = uuid.uuid4().hex
             items, pages = self.review_claim(rows)
@@ -952,7 +953,7 @@ class ReviewStore:
             # Work ready on arrival: before the first draft prepared ahead, the quick first look's first signal is the
             # one who has waited longest on the owner (most_promising); its to-do goes first and comes drafted
             first = {}
-            if quick and not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone() and self.waiting_since(db, rows[:1]):
+            if quick and rows and not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone() and self.waiting_since(db, rows[:1]):
                 first = {'waiting_longest': rows[0]['id'], 'first_look': FIRST_LOOK_NOTE}
             return self.review_result(analysis_id, pages, resumed_from=recovered_from, **first)
 
@@ -1597,7 +1598,7 @@ class ReviewStore:
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
-                        no_todo=None, released_ids=None):
+                        no_todo=None, released_ids=None, next_steps=None):
         """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
         machine/app/batch_review.py): unreviewed like deferred ones, but not the review's choice to wait, so they count
         no deferral and keep their place in the queue. Host-owned: the plugin never takes it from a model."""
@@ -1657,12 +1658,15 @@ class ReviewStore:
                         moved.append(project_success.done_off_board(db, m, checked, 'review', now()))
                         continue
                     m, verdict = project_success.gate(db, m, checked)  # the last stage only with its proof
-                    project = project_spread.thread_project(db, m.get('project'), [m['event_id']])  # its thread's card, if new
+                    project = m.get('project') if m.get('separate') is True and m.get('separate_reason') else (
+                        project_spread.thread_project(db, m.get('project'), [m['event_id']]))  # its thread's card, if new
                     moved.append(graph.set_stage(db, project, m.get('stage'), 'review', now(), board=m.get('board'), stages=m.get('stages'),
-                                                 reason=m.get('reason'), event_id=m['event_id'], next_step=m.get('next'), org=m.get('org')))
+                                                 reason=m.get('reason'), event_id=m['event_id'], next_step=m.get('next'), org=m.get('org'),
+                                                 separate=m.get('separate'), separate_reason=m.get('separate_reason')))
                     project_success.after_move(db, m, moved[-1], verdict, now())
                     if verdict and not verdict['proven']:
                         moved[-1]['not_proven'] = verdict['why']
+            project_next.answer(db, owner_run, next_steps, now())
             if team is not None:
                 # The Shared Graph (shared_graph.py): each Work thread in this batch judged by meaning as client, sensitive,
                 # internal or personal, with one short line of what happened. The owner's own Team or Only you stays.

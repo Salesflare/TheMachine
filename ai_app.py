@@ -1005,7 +1005,7 @@ class AiApp:
         return item
 
     def ai_tool_search_graph(self, connection, args):
-        _, want = self.ai_accounts(connection, None)
+        ids, want = self.ai_accounts(connection, None)
         query = ' '.join(str(args.get('query') or '').split())[:120]
         if len(query) < 2:
             raise ValueError('Give at least two characters to search for')
@@ -1016,7 +1016,8 @@ class AiApp:
             except sqlite3.OperationalError:
                 hits = []  # no Graph yet
             found = [v for v in (graph.node_view(r) for r in hits) if self.ai_node_ok(v, want)]
-            shown = [{**self.ai_node(v), **ai_records.brief(db, v)} for v in found[:limit]]
+            rules = self.ai_rules(db, connection, ids, want)
+            shown = [{**self.ai_node(v), **ai_records.brief(db, v, rules)} for v in found[:limit]]
         out = {'found': shown}
         if len(hits) < GRAPH_COUNTED:
             out['total'] = len(found)

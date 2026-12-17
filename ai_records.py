@@ -364,17 +364,17 @@ def about(db, rules, view, accounts, ok):
     if kind == 'person':
         out['org_name'] = org_name(db, view)
         out['projects'] = _projects(db, [{'id': r[0]} for r in db.execute(
-            "SELECT b FROM graph_links WHERE a=? AND kind='project' UNION SELECT 'project:'||project_id FROM project_people WHERE node_id=?", (view['id'],) * 2)], ok)
+            "SELECT b FROM graph_links WHERE a=? AND kind='project' UNION SELECT 'project:'||project_id FROM project_people WHERE node_id=?", (view['id'],) * 2)], ok, rules)
     elif kind == 'org':
         people = _members(db, "SELECT n.* FROM graph_links l JOIN graph_nodes n ON n.id=l.a WHERE l.b=? AND l.kind='member' ORDER BY n.strength DESC,n.id LIMIT ?",
                           (view['id'], MEMBERS), ok)
         out['people'] = [_person(db, rules, v, accounts) for v in people[:PEOPLE]]
         if len(people) > PEOPLE:
             out['people_more'] = f'The {PEOPLE} closest. search_graph with the name has more.'
-        out['projects'] = _projects(db, graph.org_projects(db, view['id']), ok)
+        out['projects'] = _projects(db, graph.org_projects(db, view['id']), ok, rules)
     else:
         card = graph.project_card(db, view['id'])
-        out.update(_project(db, view['id']), value=card['value'], close_date=card['close_date'], notes=card['notes'])
+        out.update(_project(db, view['id'], rules), value=card['value'], close_date=card['close_date'], notes=card['notes'])
         if card['org_node'] and card['org_node']['id'] not in _private(db):
             out.update(org=card['org_node']['id'], org_name=card['org_node']['name'])
         out['people'] = [_person(db, rules, v, accounts) for v in _members(
@@ -393,11 +393,11 @@ def org_name(db, view):
     return (row or said)['name']
 
 
-def brief(db, view):
+def brief(db, view, rules=None):
     """What a search result says beside the record itself: where someone works, or a project's board and stage."""
     if view['id'] in _private(db):
         return {}
-    return {k: v for k, v in (_project(db, view['id']) if view['kind'] == 'project' else {'org_name': org_name(db, view)}).items() if v}
+    return {k: v for k, v in (_project(db, view['id'], rules) if view['kind'] == 'project' else {'org_name': org_name(db, view)}).items() if v}
 
 
 def _detail(rules, view, field):
@@ -415,21 +415,27 @@ def _person(db, rules, view, accounts):
     return {k: v for k, v in item.items() if v}
 
 
-def _project(db, node_id):
-    row = db.execute('SELECT p.stage,p.outcome,p.closed_at,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
+def _project(db, node_id, rules=None):
+    row = db.execute('SELECT p.*,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
                      (int(node_id.split(':', 1)[1]),)).fetchone()
     if not row:
         return {}
-    return {'board': row['board'], 'stage': row['stage'] if row['board'] else None, 'outcome': row['outcome'], **({'archived': True} if row['closed_at'] else {})}
+    out = {'board': row['board'], 'stage': row['stage'] if row['board'] else None, 'outcome': row['outcome'], **({'archived': True} if row['closed_at'] else {})}
+    if rules and rules.messages:
+        from project_next import displayed
+        step, event = displayed(db, row)
+        if step and event and any('id' in ref for ref in _evidence(db, rules, {event}) or ()):
+            out['next'] = rules.text(step, 'messages', 120)
+    return out
 
 
-def _projects(db, found, ok):
+def _projects(db, found, ok, rules=None):
     """Projects by their id, each with its board and stage, as this connection may see them: Work, and none Only you."""
     private, out = _private(db), []
     for p in found:
         row = db.execute("SELECT * FROM graph_nodes WHERE id=? AND kind='project'", (p['id'],)).fetchone()
         if row and p['id'] not in private and ok(graph.node_view(row)):
-            out.append({'id': p['id'], 'name': row['name'], **{k: v for k, v in _project(db, p['id']).items() if v}})
+            out.append({'id': p['id'], 'name': row['name'], **{k: v for k, v in _project(db, p['id'], rules).items() if v}})
     return sorted(out, key=lambda p: bool(p.get('archived') or p.get('outcome')))[:PROJECTS]
 
 
