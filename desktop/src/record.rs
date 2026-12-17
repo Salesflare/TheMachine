@@ -9,11 +9,11 @@
 //! end wear_meeting_finish makes the notes and to-dos, with the meeting it was offered for. Then the folder goes too.
 //!
 //! It stops by hand, at 2 hours (the watch's limit, the Machine's too), or when the call is over: once another program
-//! had the microphone and none has had it for a minute (Linux: PulseAudio's or PipeWire's list of who records). Linux
-//! only for now: the sound comes from libpulse-simple, there on any desktop with PulseAudio or PipeWire, loaded when a
-//! recording starts.
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+//! had the microphone and none has had it for a minute. The sound comes from PulseAudio or PipeWire on Linux and
+//! WASAPI on Windows, opened only when recording starts.
+#![cfg_attr(not(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64"))), allow(dead_code))]
 use crate::machine::Machine;
+use crate::saved::Saved;
 use crate::{later, Shared};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
+
+mod audio;
 
 pub const RATE: u32 = 16_000;
 /// Seconds in a clip, as the watch's.
@@ -124,8 +126,56 @@ static OFFERED: Mutex<(Option<Call>, Vec<String>)> = Mutex::new((None, Vec::new(
 static SENDER: Mutex<Option<std::thread::Thread>> = Mutex::new(None);
 
 /// It can record on this computer.
-pub fn can() -> bool {
-    cfg!(target_os = "linux")
+pub fn can(saved: &Saved) -> bool {
+    available(audio::supported(), cfg!(windows), saved)
+}
+
+fn available(supported: bool, windows: bool, saved: &Saved) -> bool {
+    supported && (!windows || saved.machine.is_some() && saved.record_windows)
+}
+
+/// A late answer cannot enable recording for a different sign-in.
+fn apply_permission(saved: &mut Saved, machine: &Machine, value: &Value) -> Option<bool> {
+    if saved.machine.as_deref() != Some(machine.url.as_str()) || saved.cookie != machine.cookie {
+        return None;
+    }
+    let enabled = value.as_bool() == Some(true);
+    Some(std::mem::replace(&mut saved.record_windows, enabled) != enabled)
+}
+
+/// The answer is outside the status delta, so even a missing flag means off (an older Machine).
+pub fn permission(app: &AppHandle, machine: &Machine, value: &Value) -> bool {
+    let changed = apply_permission(&mut app.state::<Shared>().saved.lock().unwrap(), machine, value);
+    #[cfg(windows)]
+    if changed == Some(true) {
+        permission_changed(app, false);
+    }
+    changed.is_some()
+}
+
+#[cfg(windows)]
+pub fn permission_changed(app: &AppHandle, new_signin: bool) {
+    let can = can(&app.state::<Shared>().saved.lock().unwrap());
+    let offer = if can {
+        None
+    } else {
+        *PROBLEM.lock().unwrap() = None;
+        let mut offered = OFFERED.lock().unwrap();
+        if new_signin {
+            offered.1.clear();
+        }
+        offered.0.take()
+    };
+    later(app, move |app| {
+        if let Some(offer) = offer {
+            crate::notify::gone(&format!("{OFFER}{}", offer.event));
+        }
+        if !can {
+            crate::speak::forget_record_offers(app);
+        }
+        tell(app);
+        crate::follow_tray(app);
+    });
 }
 
 fn folder(app: &AppHandle) -> PathBuf {
@@ -143,13 +193,23 @@ fn iso_now() -> String {
 }
 
 pub fn state(app: &AppHandle) -> State {
-    let now = LIVE.lock().unwrap().as_ref().map(|l| (l.session.clone(), l.paused.load(Ordering::Relaxed), l.before, l.since, l.notify));
-    let problem = PROBLEM.lock().unwrap().clone();
-    let held = HELD.lock().unwrap().clone();
-    let waiting = sessions(&folder(app)).iter().filter(|s| now.as_ref().is_none_or(|l| l.0 != s.id)).count();
-    match now {
-        Some((_, paused, before, since, notify)) => State { can: can(), on: true, paused, before, since, notify, waiting, problem, held },
-        None => State { can: can(), waiting, problem, held, ..State::default() },
+    let can = can(&app.state::<Shared>().saved.lock().unwrap());
+    let (mut now, session) = {
+        let live = LIVE.lock().unwrap();
+        (controls(can, live.as_ref()), live.as_ref().map(|l| l.session.clone()))
+    };
+    if !cfg!(windows) || can {
+        now.problem = PROBLEM.lock().unwrap().clone();
+    }
+    now.held = HELD.lock().unwrap().clone();
+    now.waiting = sessions(&folder(app)).iter().filter(|s| Some(&s.id) != session.as_ref()).count();
+    now
+}
+
+fn controls(can: bool, live: Option<&Live>) -> State {
+    match live {
+        Some(l) => State { can, on: true, paused: l.paused.load(Ordering::Relaxed), before: l.before, since: l.since, notify: l.notify, ..State::default() },
+        None => State { can, ..State::default() },
     }
 }
 
@@ -162,21 +222,38 @@ fn tell(app: &AppHandle) {
 
 /// With each look: the meeting going on now, to offer once. None while one records, where it can't, or once it was
 /// offered or turned down.
-pub fn came(call: &Value, machine: &str) -> Option<Call> {
-    let call = Call::of(call).filter(|_| can() && LIVE.lock().unwrap().is_none()).map(|c| Call { machine: machine.to_string(), ..c });
-    let mut offered = OFFERED.lock().unwrap();
-    offered.0 = call.clone();
-    let call = call.filter(|c| !offered.1.contains(&c.told()))?;
-    offered.1.push(call.told());
-    if offered.1.len() > 50 {
-        offered.1.remove(0);
+pub fn came(call: &Value, machine: &str, can: bool) -> Option<Call> {
+    let call = Call::of(call).filter(|_| can && LIVE.lock().unwrap().is_none()).map(|c| Call { machine: machine.to_string(), ..c });
+    let (before, first) = {
+        let mut offered = OFFERED.lock().unwrap();
+        let before = std::mem::replace(&mut offered.0, call.clone());
+        let first = call.as_ref().is_some_and(|c| !offered.1.contains(&c.told()));
+        if let Some(c) = call.as_ref().filter(|_| first) {
+            offered.1.push(c.told());
+            if offered.1.len() > 50 {
+                offered.1.remove(0);
+            }
+        }
+        (before, first)
+    };
+    if cfg!(windows) {
+        if let Some(old) = before.filter(|old| call.as_ref().is_none_or(|c| c.event != old.event)) {
+            crate::notify::gone(&format!("{OFFER}{}", old.event));
+        }
     }
-    Some(call)
+    call.filter(|_| first)
 }
 
-/// The offer of this meeting, if it is still the one going on (Record in the bubble or the notification).
-pub fn offered(event: i64) -> Option<Call> {
+pub fn current_offer(event: i64) -> Option<Call> {
     OFFERED.lock().unwrap().0.clone().filter(|c| c.event == event)
+}
+
+/// The offer of this meeting, if it can still be shown or acted on.
+pub fn offered(saved: &Saved, event: i64) -> Option<Call> {
+    if !can(saved) {
+        return None;
+    }
+    current_offer(event).filter(|c| !cfg!(windows) || saved.machine.as_deref() == Some(c.machine.as_str()))
 }
 
 /// What an offer's bubble and notification are known by: "rec" and its meeting.
@@ -184,21 +261,35 @@ pub const OFFER: &str = "rec";
 
 /// Record or Dismiss, in the bubble or the notification. Dismiss: not offered again (came keeps it as offered).
 pub fn answered(app: &AppHandle, event: i64, record: bool, notified: bool) -> Result<(), String> {
+    let shared = app.state::<Shared>();
+    let call = {
+        let saved = shared.saved.lock().unwrap();
+        if !can(&saved) {
+            return Ok(()); // a notification can still be clicked after it was withdrawn
+        }
+        offered(&saved, event)
+    };
     crate::notify::gone(&format!("{OFFER}{event}"));
     if !record {
         return Ok(());
     }
     // An offer of a meeting that is over starts nothing: one by hand still can
-    let call = offered(event).ok_or("failed")?;
-    start(app, Some(call), notified)
+    start(app, Some(call.ok_or("failed")?), notified)
 }
 
 /// The person said Record: of the meeting offered, or (None) one by hand.
 pub fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result<(), String> {
-    if !can() {
-        return Err("record_here".into());
+    let shared = app.state::<Shared>();
+    let machine = {
+        let saved = shared.saved.lock().unwrap();
+        if !can(&saved) {
+            return Err("record_here".into());
+        }
+        saved.machine.clone().ok_or("notowner")?
+    };
+    if cfg!(windows) && call.as_ref().is_some_and(|c| c.machine != machine) {
+        return Err("failed".into());
     }
-    let machine = app.state::<Shared>().machine().ok_or("notowner")?.url;
     let call = call.filter(|c| c.machine == machine); // offered by a Machine signed out since
     let mut live = LIVE.lock().unwrap();
     if live.is_some() {
@@ -220,12 +311,24 @@ pub fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result<(), St
         let ended = capture::run(&place, &stop, &paused);
         *done.lock().unwrap() = true;
         *LIVE.lock().unwrap() = None;
+        #[cfg(windows)]
+        let open = ended.as_ref().is_err_and(|problem| matches!(problem.as_str(), "record_mic_privacy" | "record_mic_lost" | "record_mic" | "record_windows_sound"));
         *PROBLEM.lock().unwrap() = ended.err();
         crate::notify::gone(RECORDING);
         tell(&here);
+        #[cfg(windows)]
+        later(&here, move |app| {
+            crate::follow_tray(app);
+            let can = can(&app.state::<Shared>().saved.lock().unwrap());
+            if open && can {
+                crate::open(app);
+            }
+        });
         wake();
     });
     tell(app);
+    #[cfg(windows)]
+    later(app, crate::follow_tray);
     Ok(())
 }
 
@@ -296,8 +399,12 @@ pub fn record_offered(app: AppHandle, event: i64, record: bool) -> Result<(), St
 /// Record a meeting, in the box's menu: the meeting going on now when there is one, else one with no meeting on the calendar.
 #[tauri::command]
 pub fn record_start(app: AppHandle) -> Result<(), String> {
+    manual(&app)
+}
+
+pub fn manual(app: &AppHandle) -> Result<(), String> {
     let call = OFFERED.lock().unwrap().0.clone();
-    start(&app, call, false)
+    start(app, call, false)
 }
 
 #[tauri::command]
@@ -313,6 +420,31 @@ pub fn record_stop(app: AppHandle) {
 #[tauri::command]
 pub fn record_discard(app: AppHandle) {
     discard(&app);
+}
+
+/// A fixed destination, available only from the recording box.
+#[tauri::command]
+pub fn record_mic_settings(app: AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let can = can(&app.state::<Shared>().saved.lock().unwrap());
+        if can && PROBLEM.lock().unwrap().as_deref() == Some("record_mic_privacy") {
+            use tauri_plugin_opener::OpenerExt;
+            return app.opener().open_url("ms-settings:privacy-microphone", None::<&str>).map_err(|_| "failed".into());
+        }
+    }
+    let _ = app;
+    Err("failed".into())
+}
+
+#[cfg(any(windows, test))]
+fn tray_item(controls: &State) -> Option<&'static str> {
+    if controls.on { Some("stop-recording") } else if controls.can { Some("record") } else { None }
+}
+
+#[cfg(windows)]
+pub fn tray_action(saved: &Saved) -> Option<&'static str> {
+    tray_item(&controls(can(saved), LIVE.lock().unwrap().as_ref()))
 }
 
 // What is kept
@@ -536,12 +668,12 @@ mod capture {
     use super::*;
 
     pub fn run(place: &Path, stop: &AtomicBool, paused: &AtomicBool) -> Result<(), String> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64")))]
         let (ended, clips) = {
             let mut next = 0;
             (record(place, &mut next, stop, paused), next)
         };
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64"))))]
         let (ended, clips) = {
             let _ = (stop, paused);
             (Err("record_here".to_string()), 0)
@@ -554,22 +686,26 @@ mod capture {
         ended
     }
 
-    /// A tenth of a second, as read at a time.
-    #[cfg(target_os = "linux")]
-    const STEP: usize = (RATE / 10) as usize;
-
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64")))]
     fn record(place: &Path, next: &mut u32, stop: &AtomicBool, paused: &AtomicBool) -> Result<(), String> {
-        let pulse = pulse::Pulse::load().ok_or("record_sound")?;
-        let mic = pulse.open(None, "Microphone").ok_or("record_mic")?;
-        let played = pulse.open(Some(c"@DEFAULT_MONITOR@"), "Meeting sound"); // without it, the microphone alone
+        use audio::{Sound, STEP};
+        let mut sound = Sound::new()?;
+        sound.open_microphone()?;
+        sound.open_playback();
         let (mut clip, mut heard, mut other) = (Vec::with_capacity((RATE * CLIP) as usize), vec![0i16; STEP], vec![0i16; STEP]);
-        let (mut users, mut looked, mut someone, mut last_seen) = (users::Users::new(), Instant::now(), false, Instant::now());
+        let (mut looked, mut someone, mut last_seen) = (Instant::now(), false, Instant::now());
+        let mut quiet_since = None;
+        let mut problem = None;
         while !stop.load(Ordering::Relaxed) {
-            pulse.read(&mic, &mut heard).ok_or("record_mic")?;
-            if let Some(played) = &played {
-                if pulse.read(played, &mut other).is_some() {
-                    mix(&mut heard, &other);
+            match sound.read(&mut heard, &mut other) {
+                Ok(true) => mix(&mut heard, &other),
+                Ok(false) => {}
+                Err(error) => {
+                    if cfg!(target_os = "linux") {
+                        return Err(error.into());
+                    }
+                    problem = Some(error);
+                    break; // keep the part before a lost microphone on Windows
                 }
             }
             if !paused.load(Ordering::Relaxed) {
@@ -585,9 +721,15 @@ mod capture {
             // Whether the call is over: another program had the microphone, and none has for a while
             if looked.elapsed() >= Duration::from_secs(5) {
                 looked = Instant::now();
-                match users.others() {
-                    Some(true) => (someone, last_seen) = (true, Instant::now()),
+                match sound.others() {
+                    Some(true) => (someone, last_seen, quiet_since) = (true, Instant::now(), None),
+                    Some(false) if someone && cfg!(target_os = "windows") => {
+                        if quiet_since.get_or_insert(looked).elapsed() >= ENDED {
+                            break;
+                        }
+                    }
                     Some(false) if someone && last_seen.elapsed() >= ENDED => break,
+                    None => quiet_since = None,
                     _ => {}
                 }
             }
@@ -595,124 +737,9 @@ mod capture {
         if clip.len() >= (RATE / 3) as usize {
             *next = write_clip(place, *next, &clip).map_err(|_| "record_disk")?;
         }
-        Ok(())
+        problem.map_or(Ok(()), |error| Err(error.into()))
     }
 
-    /// libpulse-simple, loaded when a recording starts: PulseAudio's, or PipeWire's stand-in for it.
-    #[cfg(target_os = "linux")]
-    pub mod pulse {
-        use std::ffi::{c_char, c_int, c_void, CStr};
-
-        #[repr(C)]
-        struct Spec {
-            format: c_int,
-            rate: u32,
-            channels: u8,
-        }
-
-        #[repr(C)]
-        struct Buffer {
-            maxlength: u32,
-            tlength: u32,
-            prebuf: u32,
-            minreq: u32,
-            fragsize: u32,
-        }
-
-        const RECORD: c_int = 2; // PA_STREAM_RECORD
-        const S16LE: c_int = 3; // PA_SAMPLE_S16LE
-
-        type New = unsafe extern "C" fn(*const c_char, *const c_char, c_int, *const c_char, *const c_char, *const Spec, *const c_void, *const Buffer, *mut c_int) -> *mut c_void;
-        type Read = unsafe extern "C" fn(*mut c_void, *mut c_void, usize, *mut c_int) -> c_int;
-        type Free = unsafe extern "C" fn(*mut c_void);
-
-        pub struct Pulse {
-            new: New,
-            read: Read,
-            free: Free,
-            _lib: libloading::Library,
-        }
-
-        pub struct Stream(*mut c_void, Free);
-
-        impl Drop for Stream {
-            fn drop(&mut self) {
-                unsafe { (self.1)(self.0) }
-            }
-        }
-
-        impl Pulse {
-            pub fn load() -> Option<Pulse> {
-                // SAFETY: a system library with a stable C interface; the symbols are taken with their documented types
-                unsafe {
-                    let lib = libloading::Library::new("libpulse-simple.so.0").ok()?;
-                    let new = *lib.get::<New>(b"pa_simple_new\0").ok()?;
-                    let read = *lib.get::<Read>(b"pa_simple_read\0").ok()?;
-                    let free = *lib.get::<Free>(b"pa_simple_free\0").ok()?;
-                    Some(Pulse { new, read, free, _lib: lib })
-                }
-            }
-
-            /// A recording stream of 16 kHz mono 16-bit: from the default microphone (None) or a source it names.
-            pub fn open(&self, source: Option<&CStr>, what: &str) -> Option<Stream> {
-                let spec = Spec { format: S16LE, rate: super::RATE, channels: 1 };
-                let buffer = Buffer { maxlength: u32::MAX, tlength: u32::MAX, prebuf: u32::MAX, minreq: u32::MAX, fragsize: super::STEP as u32 * 2 };
-                let what = std::ffi::CString::new(what).ok()?;
-                let mut error = 0;
-                // SAFETY: every pointer is valid for the call; the stream is freed once (Stream's drop)
-                let made = unsafe { (self.new)(std::ptr::null(), c"The Machine".as_ptr(), RECORD, source.map_or(std::ptr::null(), CStr::as_ptr), what.as_ptr(), &spec, std::ptr::null(), &buffer, &mut error) };
-                (!made.is_null()).then(|| Stream(made, self.free)) // never one of null: freeing that aborts
-            }
-
-            /// Fills it, waiting for the sound as it comes.
-            pub fn read(&self, stream: &Stream, into: &mut [i16]) -> Option<()> {
-                let mut error = 0;
-                // SAFETY: into is valid for its length in bytes
-                let done = unsafe { (self.read)(stream.0, into.as_mut_ptr().cast(), std::mem::size_of_val(into), &mut error) };
-                (done == 0).then_some(())
-            }
-        }
-    }
-
-    /// Who else records from a microphone now: pactl's list of recording streams (PulseAudio, and PipeWire's pipewire-pulse).
-    #[cfg(target_os = "linux")]
-    mod users {
-        use std::process::{Command, Stdio};
-
-        pub struct Users {
-            works: bool,
-        }
-
-        impl Users {
-            pub fn new() -> Users {
-                Users { works: true }
-            }
-
-            /// Whether a program other than this one records, or None when that can't be known here.
-            pub fn others(&mut self) -> Option<bool> {
-                if !self.works {
-                    return None;
-                }
-                let out = Command::new("pactl").args(["-f", "json", "list", "source-outputs"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok();
-                let all: Option<serde_json::Value> = out.filter(|o| o.status.success()).and_then(|o| serde_json::from_slice(&o.stdout).ok());
-                let Some(serde_json::Value::Array(all)) = all else {
-                    self.works = false;
-                    return None;
-                };
-                Some(super::super::other_users(&all, std::process::id()))
-            }
-        }
-    }
-}
-
-/// Of pactl's recording streams: whether one is another program's, not one of this one's (by its process).
-fn other_users(streams: &[Value], own: u32) -> bool {
-    streams.iter().any(|s| {
-        let p = &s["properties"];
-        let pid = p["application.process.id"].as_str().and_then(|p| p.parse::<u32>().ok()).or_else(|| p["application.process.id"].as_u64().map(|p| p as u32));
-        let monitor = p["stream.capture.sink"] == "true"; // a level meter of what plays, not a microphone
-        pid != Some(own) && !monitor
-    })
 }
 
 /// After a start: what waits goes (send), and the pages know the state.
@@ -786,7 +813,7 @@ mod tests {
     #[test]
     #[ignore]
     fn sound_comes_from_libpulse_simple() {
-        let pulse = capture::pulse::Pulse::load().expect("libpulse-simple.so.0");
+        let pulse = audio::pulse::Pulse::load().expect("libpulse-simple.so.0");
         assert!(pulse.open(Some(c"no-such-source"), "Test").is_none()); // a source that isn't there: no stream, and no abort
         let played = pulse.open(Some(c"@DEFAULT_MONITOR@"), "Test").expect("a monitor source");
         let mut heard = vec![0i16; 1600];
@@ -812,12 +839,66 @@ mod tests {
 
     #[test]
     fn an_offer_of_another_machine_records_without_its_meeting() {
-        let call = came(&json!({"event": 9, "at": "x", "video": "zoom"}), "https://a.example/");
-        assert_eq!(call.map(|c| c.machine), if can() { Some("https://a.example/".to_string()) } else { None });
+        let value = json!({"event": 9, "at": "x", "video": "zoom"});
+        assert!(came(&value, "https://a.example/", false).is_none());
+        assert!(current_offer(9).is_none());
+        let call = came(&value, "https://a.example/", true).unwrap();
+        assert_eq!(call.machine, "https://a.example/");
     }
 
     #[test]
+    fn windows_waits_for_the_current_machines_explicit_permission() {
+        let a = Machine { url: "https://a.example/".into(), cookie: None };
+        let b = Machine { url: "https://b.example/".into(), cookie: None };
+        let mut saved = Saved::default();
+        let windows = |s: &Saved| available(true, true, s);
+        assert!(!windows(&saved));
+        saved.set_machine(Some(a.clone()));
+        assert!(!windows(&saved));
+        for (flag, enabled) in [(json!("true"), false), (json!(true), true), (json!(false), false),
+                                (json!(true), true), (Value::Null, false), (json!(true), true)] {
+            assert!(apply_permission(&mut saved, &a, &flag).is_some());
+            assert_eq!(windows(&saved), enabled);
+            assert!(available(true, false, &saved)); // Linux
+            assert!(!available(false, true, &saved)); // no supported Windows audio
+        }
+        let restarted: Saved = serde_json::from_value(serde_json::to_value(&saved).unwrap()).unwrap();
+        assert!(!available(true, true, &restarted));
+        saved.set_machine(Some(b.clone()));
+        assert_eq!(apply_permission(&mut saved, &a, &json!(true)), None);
+        assert!(!windows(&saved));
+        apply_permission(&mut saved, &b, &json!(true)).unwrap();
+        assert!(windows(&saved));
+        saved.set_machine(None);
+        assert_eq!(apply_permission(&mut saved, &b, &json!(true)), None);
+        assert!(!windows(&saved));
+        assert!(available(true, false, &saved));
+    }
+
+    #[test]
+    fn turning_off_windows_recording_leaves_stop_for_a_live_clip() {
+        let machine = Machine { url: "https://a.example/".into(), cookie: None };
+        let mut saved = Saved::default();
+        saved.set_machine(Some(machine.clone()));
+        let live = Live { session: "desk_a".into(), notify: true, stop: Arc::default(), paused: Arc::default(),
+                          before: 0., since: 1, done: Arc::default() };
+        let can = |saved: &Saved| available(true, true, saved);
+        assert_eq!(tray_item(&controls(can(&saved), None)), None);
+        apply_permission(&mut saved, &machine, &json!(true)).unwrap();
+        assert_eq!(tray_item(&controls(can(&saved), None)), Some("record"));
+        assert_eq!(tray_item(&controls(can(&saved), Some(&live))), Some("stop-recording"));
+        apply_permission(&mut saved, &machine, &json!(false)).unwrap();
+        let rec = controls(can(&saved), Some(&live));
+        assert_eq!((rec.can, rec.on, rec.notify), (false, true, true));
+        assert!(!live.stop.load(Ordering::Relaxed));
+        assert_eq!(tray_item(&rec), Some("stop-recording"));
+        assert_eq!(tray_item(&controls(can(&saved), None)), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
     fn the_call_is_over_when_only_this_app_records() {
+        use audio::other_users;
         let own = 4242;
         let ours = json!({"source": 57, "properties": {"application.process.id": "4242"}});
         let zoom = json!({"source": 57, "properties": {"application.process.id": "77", "application.name": "ZOOM VoiceEngine"}});

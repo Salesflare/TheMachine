@@ -26,6 +26,7 @@ function phoneArrivals(c,{after=[],phone,phone_matches}){
  return {after,changed,added}
 }
 function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
+ if(!box.pend)replyPending(box,sendDraft);
  for(const o of [...items,...box.echoes?.values()||[]]){
   const id=o.event_id;
   if(id==null)live.push(o);else if(!box.replaced?.has(id)&&(!o.send_local||!rows.has(id)))rows.set(id,o)
@@ -38,3 +39,6 @@ function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
  });
  return [...live,...rows.values()].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.shown)
 }
+function replySentMark(box){replySendMarks(box,p=>replyGo(p,sendDraft,box),(why,redraw)=>{
+ $('#send-error').textContent=why;if(redraw)box.rd()
+})}

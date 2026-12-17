@@ -158,7 +158,7 @@ impl Speaking {
         let (kept, mut fresh) = sort(&self.got, notices);
         let open = |key: &str| fresh.iter().any(|n| n["key"] == key);
         // An offer to record stays while its meeting is the one going on (record.rs)
-        self.queue.retain(|s| s.record.as_ref().map_or_else(|| s.key.as_deref().map_or(s.told.as_deref() == meeting, open), |c| crate::record::offered(c.event).is_some()));
+        self.queue.retain(|s| s.record.as_ref().map_or_else(|| s.key.as_deref().map_or(s.told.as_deref() == meeting, open), |c| crate::record::current_offer(c.event).is_some()));
         fresh.retain(|n| !self.queue.iter().chain(&self.now).any(|s| s.key.as_deref() == n["key"].as_str()));
         self.got = kept;
         self.asked = Some(at);
@@ -314,6 +314,9 @@ pub fn came(app: &AppHandle, machine: &Machine, notices: &Value, meeting: &Value
 /// without a robot, in a notification of the system with Record and Dismiss.
 pub fn offer(app: &AppHandle, call: crate::record::Call) {
     let shared = app.state::<Shared>();
+    if cfg!(windows) && crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(&call) {
+        return;
+    }
     let say = Say { id: format!("{}{}", crate::record::OFFER, call.event), told: Some(call.told()), record: Some(call), ..Say::default() };
     if no_robot(&shared) {
         if crate::notify::may(app) {
@@ -446,7 +449,24 @@ pub fn notified(app: &AppHandle, id: &str) {
 
 /// What the bubble says now.
 pub fn now(shared: &Shared) -> Option<Say> {
-    shared.speaking.lock().unwrap().now.clone()
+    let say = shared.speaking.lock().unwrap().now.clone()?;
+    if cfg!(windows) && say.record.as_ref().is_some_and(|call| crate::record::offered(&shared.saved.lock().unwrap(), call.event).as_ref() != Some(call)) {
+        return None;
+    }
+    Some(say)
+}
+
+#[cfg(windows)]
+pub fn forget_record_offers(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    let showing = {
+        let mut speaking = shared.speaking.lock().unwrap();
+        speaking.queue.retain(|s| s.record.is_none());
+        speaking.now.as_ref().is_some_and(|s| s.record.is_some())
+    };
+    if showing {
+        done(app);
+    }
 }
 
 /// A button of it was tapped.

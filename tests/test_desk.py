@@ -313,6 +313,27 @@ class Desk(unittest.TestCase):
             self.assertEqual(self.app.desk_look(ONE, True)['call'], call())
             self.assertEqual(self.app.desk_look('', True), {})
 
+    def test_windows_recording_permission_follows_the_machine_config(self):
+        self.calls(('meet', '2026-11-10T09:45:00+00:00', '2026-11-10T10:15:00+00:00', '',
+                    {'video': 'https://meet.google.com/abc-defg-hij'}))
+        path = self.app.config_path = Path(self.temp.name) / 'config.json'
+        with pinned(NOW):
+            for config, allowed in (({}, False), ({'desktop_record_windows': False}, False),
+                                    ({'desktop_record_windows': 'true'}, False), ({'desktop_record_windows': 1}, False),
+                                    ({'desktop_record_windows': True}, True), ({}, False)):
+                with self.subTest(config=config):
+                    path.write_text(json.dumps(config))
+                    for up in (False, True):
+                        answer = self.app.desk_look(ONE, up, on='windows')
+                        self.assertIs(answer['desktop_record_windows'], allowed)
+                        self.assertEqual('call' in answer, allowed)
+                        if allowed:
+                            self.assertEqual(answer['call']['video'], 'meet')
+                    linux = self.app.desk_look(TWO, False, on='linux')
+                    self.assertNotIn('desktop_record_windows', linux)
+                    self.assertEqual(linux['call']['video'], 'meet')
+            self.assertEqual(self.app.desk_look('', True, on='windows'), {})
+
     def test_no_offer_to_record_a_call_whose_service_brings_its_own_notes(self):
         zoom = 'Join: https://us02web.zoom.us/j/8412?pwd=a'
         self.calls(('zoom', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', zoom, {}),

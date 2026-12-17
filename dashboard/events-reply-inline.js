@@ -105,3 +105,9 @@ function gmBox(d,s,box,head,rich,put,on){const P=s.people,subject=$('#send-subje
  on(head,'keydown',e=>{const x=e.target;if(x.dataset?.add==null)return;
   if((e.key==='Enter'||e.key===',')&&x.value.trim()){e.preventDefault();add(x)}else if(e.key==='Backspace'&&!x.value){const f=x.closest('[data-f]').dataset.f;if(p[f].length){p[f].pop();draw(f)}}});
  on(head,'focusout',e=>{if(e.target.dataset?.add!=null&&!head.contains(e.relatedTarget))add(e.target)})}
+function replyPending(box,s){
+ box.pend=[...replyQueue].filter(p=>p.thread===s.thread);
+ replyRestore(box,s);
+ for(const p of box.pend)if(p.result)self.replyCopy?.(box,p,p.result)
+}
+function replyDrop(p){replyQueue.delete(p);const b=replyCurrent(p);if(b){b.pend=b.pend.filter(x=>x!==p);b.rd()}}

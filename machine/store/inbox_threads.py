@@ -87,6 +87,36 @@ def _key(row, meta):
     return check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
 
 
+def conversation_id(row):
+    """Owner dashboard key for rows of the same conversation."""
+    if not row:
+        return None
+    m, kind = _meta(row), row['kind']
+    key = (kind, _key(row, m))
+    if kind == 'slack.message' and m.get('conversation_type') == 'dm' and (parent := m.get('thread_ts')) and parent != m.get('message_ts'):
+        key += (parent,)
+    return thread_id(key)
+
+
+def sent_rows(db, anchor):
+    """Keep recent sent copies within reach when a reply window is opened from a much older source."""
+    from machine.store.conversation import slack_member
+    m, kind = _meta(anchor), anchor['kind']
+    field = check_now.thread_field(kind, m)
+    if not field or kind == 'intercom.conversation':  # its own event already includes its turns
+        return []
+    found = []
+    key = _key(anchor, m)
+    for r in _thread_query(db, anchor, field):
+        other = _meta(r)
+        if r['kind'] == kind and (other.get('sent_job') or other.get('sent_echo')) and _key(r, other) == key and (
+                kind != 'slack.message' or m.get('conversation_type') != 'dm' or slack_member(m, other)):
+            found.append(r['id'])
+            if len(found) == 20:
+                break
+    return found
+
+
 def _latest(db, anchor):
     meta = _meta(anchor)
     key = _key(anchor, meta)

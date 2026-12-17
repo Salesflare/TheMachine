@@ -144,7 +144,7 @@ def echo(action, job, result, answered, account, at):
                 else (thread.get('channel_name') or 'DM ' + str(action.get('user_id') or '')),
                 'conversation_type': m.get('conversation_type') if same else ('channel' if thread and not thread.get('dm') else 'dm'),
                 'user_id': (account or {}).get('user_id'), 'bot_id': None, 'subtype': None, 'message_ts': ts,
-                'thread_ts': str(thread.get('ts') or ts), 'edited_at': None, 'reply_count': 0, 'latest_reply': None, 'truncated': False,
+                'thread_ts': str(thread.get('ts') or action.get('thread_ts') or ts), 'edited_at': None, 'reply_count': 0, 'latest_reply': None, 'truncated': False,
                 **({'slack_connect': True} if same and m.get('slack_connect') else {})}
         title = ('#' + str(meta['channel_name'] or '') + ': ' + (body.splitlines()[0] if body else '(message)'))[:1000]
     else:
@@ -364,6 +364,70 @@ def reply_copy(db, job, accounts, owner_slack_ids, event):
     return _reply_copy(db, dict(job), account, anchor, owner_slack_ids)
 
 
+def recent_replies(db, anchor, accounts, owner_slack_ids):
+    """Recent approved sends in this conversation, including ones outside the first page around an older source."""
+    from machine.store.inbox_threads import conversation_id, sent_rows
+    key = conversation_id(anchor)
+    if not key:
+        return []
+    since = (_time(now()) - dt.timedelta(minutes=15)).isoformat()
+    out = []
+    for job in db.execute("""SELECT * FROM action_jobs WHERE updated_at>=? AND status IN ('queued','sending','uncertain','sent')
+                             ORDER BY updated_at DESC LIMIT 32""", (since,)):
+        action = json.loads(job['payload'])
+        # An altered From or a forward is a separate send, not a bubble in this account's thread.
+        if not action.get('reply_event') or action.get('account_id') != anchor['account_id'] or (
+                action['kind'] == 'email' and not action.get('in_reply_to')):
+            continue
+        source = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=? AND deleted=0 AND ' +
+                            browser_history.SHOWN.format(e='events'), (action['reply_event'],)).fetchone()
+        if conversation_id(source) != key:
+            continue
+        if job['status'] == 'sent':
+            if eid := reply_copy(db, job, accounts, owner_slack_ids, source['id']):
+                out.append({'event': eid})
+        else:
+            out.append({'sid': job['suggestion_id'], 'rev': job['revision'], 'anchor': source['id'], 'kind': source['kind'],
+                        **({'chat': _row(source)['metadata'].get('chat_name') or ''} if action['kind'] != 'email' else {}),
+                        'body': action.get('body', ''), 'occurred_at': job['updated_at'], 'from': 'You', 'pend': 'sending'})
+    included = {r['event'] for r in out if 'event' in r}
+    out.extend({'event': eid} for eid in sent_rows(db, anchor) if eid not in included)
+    return out
+
+
+def todo_replies(db, ids, job_id=None):
+    """The last linked send still applicable to each requested to-do, read together for the dashboard."""
+    if not ids:
+        return {}
+    rows = db.execute("""SELECT s.id,s.status,s.closed_decision_id,s.outcome,d.id marker,j.id checked,j.feedback reason
+                         FROM json_each(?) wanted JOIN suggestions s ON s.id=wanted.value
+                         JOIN decisions d ON d.rowid=(SELECT max(rowid) FROM decisions WHERE suggestion_id=s.id AND
+                              ((id>='reply-sent:' AND id<'reply-sent;') OR (id>='reply-wait:' AND id<'reply-wait;')))
+                         LEFT JOIN decisions j ON j.id='reply-checked:'||substr(d.id,12)
+                         WHERE NOT EXISTS(SELECT 1 FROM decisions WHERE suggestion_id=s.id AND rowid>d.rowid AND
+                              id<>'handled:reply:'||substr(d.id,12) AND
+                              (choice IN ('complete','reject','undo','reopen','not_done','accept','other') OR id GLOB 'update:*'))""",
+                      (json.dumps(ids),))
+    result = {}
+    for row in rows:
+        prefix, job = row['marker'].split(':', 1)
+        sid = row['id']
+        if job_id is not None and job_id != job:
+            continue
+        if row['status'] == todo_states.COMPLETED and row['closed_decision_id'] == 'handled:reply:' + job:
+            state = 'done'
+        elif row['status'] not in todo_states.OPEN:
+            continue
+        elif prefix == 'reply-wait':
+            if json.loads(row['outcome'] or '{}').get('state') != 'waiting':
+                continue
+            state = 'waiting'
+        else:
+            state = 'open' if row['checked'] else 'checking'
+        result[sid] = {'todo_id': sid, 'todo_state': state, **({'todo_reason': row['reason']} if row['reason'] else {})}
+    return result
+
+
 def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
     from machine.store import send_later
@@ -382,16 +446,7 @@ def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
         if event is not None and (eid := reply_copy(db, job, accounts, owner_slack_ids, event)):
             result['event_id'] = eid
         if sid := action.get('reply_todo'):
-            decision = db.execute('SELECT status,closed_decision_id,outcome FROM suggestions WHERE id=?', (sid,)).fetchone()
-            kept = db.execute('SELECT 1 FROM decisions WHERE id=?', ('reply-wait:' + job['id'],)).fetchone()
-            if decision and decision['closed_decision_id'] == 'handled:reply:' + job['id'] and decision['status'] == todo_states.COMPLETED:
-                result.update(todo_id=sid, todo_state='done')
-            elif decision and decision['status'] in todo_states.OPEN:
-                waiting = kept and decision['status'] == todo_states.PREPARED and json.loads(decision['outcome'] or '{}').get('state') == 'waiting'
-                pending = (not waiting and _time(now()) - _time(job['updated_at']) < dt.timedelta(seconds=12)
-                           and db.execute('SELECT 1 FROM decisions WHERE id=? AND NOT EXISTS(SELECT 1 FROM decisions WHERE id IN (?,?))',
-                                          ('reply-sent:' + job['id'], 'reply-checked:' + job['id'], 'handled:reply:' + job['id'])).fetchone())
-                result.update(todo_id=sid, todo_state='waiting' if waiting else 'checking' if pending else 'open')
+            result.update(todo_replies(db, [sid], job['id']).get(sid, {}))
         return result
     if send_later.owner_cancelled(db, job):
         return {'state': 'cancelled'}

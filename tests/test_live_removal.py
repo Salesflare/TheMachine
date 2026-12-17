@@ -367,7 +367,7 @@ class LiveRemoval(unittest.TestCase):
                 return found
         event = {'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': '2026-01-01T00:00:00+00:00',
                  'title': 'Hello', 'body': 'Text', 'metadata': {'thread_id': 'm1'}, 'deleted': False}
-        with patch.object(machine_app_mail, 'Gmail', Mailbox), patch.object(machine_app_mail, 'message_event', lambda *a: dict(event)):
+        with patch.object(machine_app_mail, 'Gmail', Mailbox), patch.object(machine_app_mail, 'message_event', lambda *a, **_: dict(event)):
             self.assertEqual(self.app.mailbox_lookup(['work'], 'from:sam'), ([], {}))
         with self.app.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='work'").fetchone()[0], 0)
