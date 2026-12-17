@@ -22,7 +22,7 @@ iframe{display:block;width:100%;height:80px;border:0}</style></head><body>
 const frame=document.querySelector('iframe');
 window.send=m=>frame.contentWindow.postMessage(m,'*');
 addEventListener('message',async e=>{if(e.source!==frame.contentWindow)return;const m=e.data;
- if(m&&m.method==='ui/notifications/size-changed'&&m.params?.height)frame.style.height=m.params.height+'px';
+ if(m&&m.method==='ui/notifications/size-changed'&&m.params?.height)setTimeout(()=>frame.style.height=m.params.height+'px',40);
  if(m&&m.openai==='notifyIntrinsicHeight')frame.style.height=m.args+'px';
  const out=await window.hostSaw(m);
  if(out&&m.openai)frame.contentWindow.postMessage({openaiReply:m.id,...out},'*');

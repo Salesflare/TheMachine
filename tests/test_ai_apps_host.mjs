@@ -16,7 +16,10 @@ const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === '
   : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
   : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : name === 'ask_for_changes' ? F.rewritten(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
-const tap = async (frame, sel) => { await frame.click(sel); };
+// The host gives the card its height a moment after it's drawn. A press in that moment is lost: the button moves away
+// between down and up. So a press waits until the frame is as tall as the card (a frame with a height of its own: 1 s).
+const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 1000}).catch(() => {});
+const tap = async (frame, sel) => { await frame.waitForSelector(sel); await sized(frame); await frame.click(sel); };
 const browser = await launch();
 try {
   // 1. MCP Apps' bridge: the list
@@ -175,6 +178,7 @@ try {
   const heldPress = async (selector, delay, theme) => {
     const target = f.locator(selector);
     const before = await target.elementHandle();
+    await sized(f);
     await target.hover();
     await race.page.mouse.down();
     await race.page.evaluate(({delay, theme}) => {
