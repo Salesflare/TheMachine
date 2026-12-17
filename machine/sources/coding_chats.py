@@ -2,13 +2,12 @@
 
 from collections import Counter
 import datetime as dt
+import hashlib
 import json
 import os
 from pathlib import Path
-import re
 
 import agent_jobs
-import journal_scrub
 import timeutil
 from machine import kinds
 from machine.config import LOG, WORKSPACE
@@ -23,9 +22,6 @@ WIRE_MAX = 3 * 1024 * 1024
 NOTE_BYTES = 6000
 INTERVAL = 300
 FIELDS = {'version', 'tool', 'session_id', 'position', 'base_position', 'start', 'last', 'title', 'project', 'turns', 'shortened', 'complete'}
-PEM = re.compile(r'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)')
-CONNECTION = re.compile(r'(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|'
-                        r'oracle|jdbc:[a-z]+)://[^\s<>"\x60]+|\b(?:connection[ _-]*string|database_url)\s*[:=]\s*[^\n]+')
 
 
 def settings(config):
@@ -51,14 +47,8 @@ def account_ids(config, store=None):
     return [a['id'] for a in accounts(config, store)]
 
 
-def scrub(value):
-    # Scrub before truncation and regardless of the optional journal setting. Remove invisible controls and prompt delimiters.
-    value = ''.join(c for c in value if c in '\n\t' or c.isprintable()).replace('<<<', '').replace('>>>', '')
-    return journal_scrub.text(CONNECTION.sub('[redacted:secret]', PEM.sub('[redacted:secret]', value)))
-
-
 def label(value):
-    return ' '.join(scrub(value).split())[:160]
+    return ' '.join(reader.scrub(value).split())[:160]
 
 
 def unpack(raw, current):
@@ -100,7 +90,7 @@ def unpack(raw, current):
             seen.add(place)
             if at < cutoff:
                 continue
-            value = reader.plain(scrub(value))
+            value = reader.plain(reader.scrub(value))
             if len(value) > reader.TURN_MAX:
                 record['shortened'] = True
             if value:
@@ -136,8 +126,8 @@ def owner_quote(metadata, quote):
     if not isinstance(quote, str) or not 8 <= len(quote) <= 500:
         return False
     needle = ' '.join(quote.split())
-    return bool(needle) and any(role == 'owner' and needle in ' '.join(body.split())
-                                for _, _, role, body in new_turns(metadata))
+    return bool(needle) and any(needle in passage for _, _, role, body in new_turns(metadata)
+                                if role == 'owner' for passage in reader.owner_passages(body))
 
 
 def private_evidence(db, event_ids):
@@ -160,7 +150,7 @@ def new_turns(metadata):
 
 def note_body(turns, shortened):
     body = 'Earlier parts were shortened.\n\n' if shortened else ''
-    return body + '\n\n'.join(('Owner: ' if role == 'owner' else 'AI: ') + ' '.join(value.split())
+    return body + '\n\n'.join(('Owner: ' if role == 'owner' else 'AI: ') + value
                               for _, _, role, value in turns)
 
 
@@ -184,17 +174,29 @@ def event_of(record, turns, shortened, old, old_title):
                          'shortened': clipped, 'coding_shortened': shortened}}
 
 
-def _pending(store, entry):
-    kept = entry.get('pending', '')
-    return json.loads(store.sealer.open(kept) if store.protected else kept) if kept else []
+def session_key(sid):
+    return hashlib.sha256(sid.lower().encode()).hexdigest()
 
 
-def _save_pending(store, turns):
-    kept = json.dumps(turns, ensure_ascii=False)
-    return store.sealer.seal(kept) if store.protected else kept
+def checkpoint_state(previous):
+    """Upgrade the old text-bearing checkpoint without reading its excerpts or labels."""
+    state = previous or {}
+    scan = state.get('scan', {})
+    if state.get('cursor_version') != 1:
+        # Only old skip entries have no labels or text. Other files recheck provenance and
+        # resume from the last saved event, including ones that had an uncommitted excerpt.
+        scan = {key: {k: v for k, v in cursor.items() if k in ('skip', 'reader_version', 'mtime')}
+                for key, cursor in scan.items() if cursor.get('skip')}
+    sessions = {sid: {k: v for k, v in entry.items() if k in ('position', 'stored_at', 'last', 'complete')}
+                for sid, entry in state.get('sessions', {}).items() if entry.get('complete')}
+    return {**state, 'sessions': sessions, 'scan': scan, 'cursor_version': 1}
 
 
-def intake(store, config, raw, current, *, scan=None):
+def erased(state, sid, start=''):
+    return session_key(sid) in state.get('erased', {}) or bool(start and start <= state.get('cleared_at', ''))
+
+
+def intake(store, config, raw, current, *, scan=None, previous=None):
     """Store a versioned record from an authenticated owner transport. The caller authenticates; JSON never does.
     scan is local cursor state, never part of the wire. Cursor and note share the event transaction.
     """
@@ -206,12 +208,12 @@ def intake(store, config, raw, current, *, scan=None):
     if scan is None and reader.stamp(record['last']) > current - dt.timedelta(seconds=reader.QUIET):
         return 'active'
     account = 'coding-' + tool
-    previous = store.checkpoint(account)
-    state = previous or {}
-    cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).isoformat()
-    sessions = {k: v if v['last'] >= cutoff else {field: value for field, value in v.items()
-                                                 if field in ('position', 'last', 'complete', 'stored_at')}
-                for k, v in state.get('sessions', {}).items()}
+    if scan is None:
+        previous = store.checkpoint(account)
+    state = checkpoint_state(previous)
+    if erased(state, sid, record['start']):
+        return 'erased'
+    sessions = state['sessions']
     entry = sessions.get(sid, {})
     if pos < entry.get('position', 0) or (pos == entry.get('position') and (not record['complete'] or entry.get('complete'))):
         return 'replay'
@@ -228,9 +230,10 @@ def intake(store, config, raw, current, *, scan=None):
             return 'erased'
     day = current.date().isoformat()
     count = state.get('count', 0) if state.get('day') == day else 0
-    candidates = [t for t in _pending(store, entry) if t[1] >= cutoff] + [t for t in record['turns'] if t[0] > expected]
-    turns, clipped = fit(candidates)
-    shortened = clipped or record['shortened'] or bool(entry.get('shortened'))
+    if not record['complete']:
+        return 'advanced'  # the submitting reader retains its own uncommitted bytes
+    turns, clipped = fit(record['turns'])
+    shortened = clipped or record['shortened']
     events = []
     no_owner = record['complete'] and not old and not any(t[2] == 'owner' for t in turns)
     if no_owner:
@@ -246,9 +249,8 @@ def intake(store, config, raw, current, *, scan=None):
         events = [event_of(record, turns, shortened, metadata, old['title'] if old else '')]
         stored_at = current.isoformat()
         count += 1
-    sessions[sid] = {'position': pos, 'last': record['last'], 'complete': record['complete'],
-                     **({'stored_at': stored_at} if stored_at else {}),
-                     **({'pending': _save_pending(store, turns), 'shortened': shortened} if not record['complete'] else {})}
+    sessions[sid] = {'position': pos, 'last': record['last'], 'complete': True,
+                     **({'stored_at': stored_at} if stored_at else {})}
     latest = sorted(sessions, key=lambda k: sessions[k]['last'], reverse=True)[:CURSORS_MAX]
     state = {**state, 'sessions': {k: sessions[k] for k in latest}, 'day': day, 'count': count}
     if scan is not None:
@@ -261,21 +263,16 @@ def intake(store, config, raw, current, *, scan=None):
     return ('stored' if events else 'no_owner' if no_owner else 'advanced') if accepted else 'retry'
 
 
-def _local_scan(store, account, scan):
-    previous = store.checkpoint(account)
-    store.commit_page(account, {**(previous or {}), 'scan': scan}, [], record_sync=False,
-                      guard=lambda db: store.checkpoint(account, db=db) == previous)
+def _local_scan(store, account, previous, state):
+    accepted = []
+    store.commit_page(account, state, [], record_sync=False,
+                      guard=lambda db: store.checkpoint(account, db=db) == previous,
+                      after=lambda db, rules, left: accepted.append(True))
+    return bool(accepted)
 
 
-def _scan_page(store, scan, key, cursor, mtime):
-    saved = {**cursor, 'mtime': mtime}
-    for field in ('title', 'project'):
-        if field in saved:
-            saved[field] = label(saved[field])
-    if 'response' in saved:
-        begin, (end, when, role, body) = saved['response']
-        # Only the scrubbed, sealed fallback may survive across passes. Its raw copy stays in the rollout.
-        saved['response'] = _save_pending(store, [begin, [end, when, role, scrub(body)]])
+def _scan_page(scan, key, cursor, mtime, sid):
+    saved = {**cursor, 'mtime': mtime, 'session': session_key(sid)}
     return dict(sorted({**scan, key: saved}.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
 
 
@@ -297,9 +294,9 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
     private_roots = (agent_jobs.root(config), Path(config.get('openclaw_workspace') or WORKSPACE).expanduser(),
                      Path(config.get('openclaw_config') or WORKSPACE.parent / 'openclaw.json').expanduser().parent)
     account = 'coding-' + tool
-    state = store.checkpoint(account) or {}
+    previous = store.checkpoint(account)
+    state = checkpoint_state(previous)
     cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).timestamp()
-    scan = state.get('scan', {})
     counts, budget, files = Counter(), reader.PASS_BYTES, 0
     ready = []
     candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)
@@ -307,44 +304,57 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         jobs = {r[0] for r in db.execute('SELECT session_id FROM agent_jobs WHERE session_id IS NOT NULL AND '
                                           'tool=? AND updated_at>=?', (tool, (current - dt.timedelta(days=8)).isoformat()))} if db.execute(
                                               "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone() else set()
+    def remember(key, sid, cursor, mtime):
+        nonlocal previous, state
+        updated = {**state, 'scan': _scan_page(state['scan'], key, cursor, mtime, sid)}
+        if _local_scan(store, account, previous, updated):
+            previous = state = updated
+        else:
+            previous = store.checkpoint(account)
+            state = checkpoint_state(previous)
+
     def save(key, cursor, record, mtime):
-        nonlocal scan
-        saved = {k: v for k, v in cursor.items() if k not in ('pending_since', 'last')} if record['complete'] else cursor
-        updated = _scan_page(store, scan, key, saved, mtime)
+        nonlocal previous, state
+        sid = record['session_id']
+        if erased(state, sid, record['start']):
+            return
+        saved = {k: v for k, v in cursor.items() if k not in ('pending_since', 'last', 'turn_lines', 'shortened', 'read_pos')}
+        saved.update(wire_pos=record['position'], pos=record['position'])
+        updated = _scan_page(state['scan'], key, saved, mtime, sid)
         try:
-            outcome = intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current, scan=updated)
+            outcome = intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current,
+                             scan=updated, previous=previous)
         except (ValueError, UnicodeError):
             counts[reader.FORMAT] += 1
-            scan = _scan_page(store, scan, key, reader.skip(reader.FORMAT), mtime)
-            _local_scan(store, account, scan)
+            remember(key, sid, reader.skip(reader.FORMAT), mtime)
             return
         counts[outcome] += 1
-        if outcome in ('stored', 'advanced', 'no_owner'):
-            scan = updated
-        elif outcome in ('replay', 'erased'):
-            _local_scan(store, account, updated)
-            scan = updated
+        if outcome in ('stored', 'advanced', 'no_owner', 'retry'):
+            previous = store.checkpoint(account)
+            state = checkpoint_state(previous)
+        elif outcome == 'replay':
+            remember(key, sid, saved, mtime)
         elif outcome in ('daily_limit', 'session_limit', 'pending_review'):
-            # Preserve the bounded excerpt so a growing rollout cannot move the tail past it overnight.
             waiting = {**cursor, 'inflight': True}
             if outcome == 'daily_limit':
                 midnight = current.replace(hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=1)
                 waiting.update(retry_at=midnight.timestamp(), wait_reason=outcome)
             elif outcome == 'session_limit':
-                stored_at = store.checkpoint(account)['sessions'][record['session_id']]['stored_at']
+                stored_at = state['sessions'][sid]['stored_at']
                 waiting.update(retry_at=reader.stamp(stored_at).timestamp() + reader.PART, wait_reason=outcome)
-            if record['position'] > record['base_position']:
-                save(key, waiting, {**record, 'complete': False}, mtime)
-            elif outcome != 'pending_review':
-                scan = _scan_page(store, scan, key, waiting, mtime)
-                _local_scan(store, account, scan)
+            remember(key, sid, waiting, mtime)
+
+    if previous is not None and state != previous and _local_scan(store, account, previous, state):
+        previous = state
 
     for mtime, path, st, sid in candidates:
+        if erased(state, sid):
+            continue
         key = reader.file_key(path)
-        cursor = scan.get(key, {})
+        cursor = state['scan'].get(key, {})
         if reader.skipped(cursor):
             continue
-        if st.st_size == cursor.get('pos') and st.st_ino == cursor.get('inode'):
+        if st.st_size == cursor.get('read_pos', cursor.get('pos')) and st.st_ino == cursor.get('inode'):
             if not cursor.get('inflight'):
                 continue
             if current.timestamp() < cursor.get('retry_at', 0):
@@ -354,30 +364,27 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
             break
         files += 1
         resume = 0
-        if cursor.get('skip'):
+        if not cursor or cursor.get('skip'):
             with store.connect() as db:
                 old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
             resume = max(state.get('sessions', {}).get(sid, {}).get('position', 0),
                          json.loads(old['metadata']).get('coding_position', 0) if old else 0)
             cursor = {}
         else:
-            cursor = {k: v for k, v in cursor.items() if k != 'mtime'}
-        if 'response' in cursor:
-            cursor['response'] = _pending(store, {'pending': cursor['response']})
+            cursor = {k: v for k, v in cursor.items() if k not in ('mtime', 'session')}
         next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
                                                            leave_out, private_roots, jobs, current=current.timestamp(),
-                                                           resume=resume, counts=counts)
+                                                           resume=resume, counts=counts, cleared_at=state.get('cleared_at', ''))
         budget -= used
         if error:
             counts[error] += 1
         if record is None:
             if next_cursor != cursor:
-                scan = _scan_page(store, scan, key, next_cursor, mtime)
-                _local_scan(store, account, scan)
-        elif record['complete']:
-            ready.append((key, next_cursor, record, mtime))
+                if next_cursor.get('inflight') and next_cursor['read_pos'] > cursor.get('read_pos', cursor.get('pos', 0)):
+                    counts['advanced'] += 1
+                remember(key, sid, next_cursor, mtime)
         else:
-            save(key, next_cursor, record, mtime)
+            ready.append((key, next_cursor, record, mtime))
     for key, cursor, record, mtime in sorted(ready, key=lambda result: result[2]['last'], reverse=True):
         save(key, cursor, record, mtime)
     return dict(counts)

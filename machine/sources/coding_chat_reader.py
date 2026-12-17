@@ -1,4 +1,4 @@
-"""Read local coding sessions. Only the standard library; no credentials, writes or store."""
+"""Read local coding sessions. No credentials, writes or store."""
 import datetime as dt
 import hashlib
 import json
@@ -6,6 +6,8 @@ import os
 from pathlib import Path, PureWindowsPath
 import re
 import stat
+
+import journal_scrub
 
 VERSION = 1
 READER_VERSION = 2
@@ -38,6 +40,108 @@ INJECTED = re.compile(r'<(system-reminder|user-prompt-submit-hook|local-command-
 DIFF = re.compile(r'^(?:diff --git |Index: |@@ |--- (?:a/|/dev/null)|\+\+\+ (?:b/|/dev/null)|\*\*\* (?:Begin|End) Patch)')
 CODE = re.compile(r'^\s*(?:[{\[\]};]|(?:def |class |import |from |function |const |let |var |return )\w+[\s(:=.]|'
                   r'<\?xml\b|<!DOCTYPE\b|<[a-z]+[^>]*>[^<]*</[a-z]+>)')
+PEM = re.compile(r'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)')
+CONNECTION = re.compile(r'(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|'
+                        r'oracle|jdbc:[a-z]+)://[^\s<>"\x60]+|\b(?:connection[ _-]*string|database_url)[ \t]*[:=][ \t]*[^\n]+')
+ASSIGNMENT = re.compile(r"""(?ix)^ \s* (?:export[ \t]+|[-{,][ \t]*)? ["']?
+                        ([\w.-]+(?:[ \t]+(?:key|string|secret|token|password))?) ["']? [ \t]* [:=] [ \t]* (.*)$""")
+CREDENTIALS = re.compile(r'(?i)^\s*(?:[\w-]+[ \t]+)?credentials(?:[ \t]+(?:block|table))?\s*:?\s*$')
+QUOTED_END = re.compile(r'(?i)^(?:-{2,}[ \t]*)?(?:forwarded message|original message)\b|'
+                        r'^begin forwarded message:|^from:[ \t]+\S|^[^:\n]{1,200}[ \t]+wrote:(?:[ \t]|$)')
+CHAT_EXPORT = re.compile(r'^(?:\[?\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4},?\s+)?'
+                         r'\[?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\]?\s*(?:-\s*)?\S', re.I)
+SENDER = re.compile(r'^(?:[A-Z][\w.@-]+(?:[ \t]+[A-Z][\w.@-]+){0,2}|@[\w.-]+):[ \t]+\S')
+
+
+def _credential(key):
+    return journal_scrub.secret_name(key) or key.casefold().replace(' ', '_') in ('database_url', 'connection_string')
+
+
+def _secret_blocks(value):
+    lines = value.splitlines()
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        assignment = ASSIGNMENT.match(line)
+        columns = re.split(r'\||\t', line) if '|' in line or '\t' in line.strip() else []
+        if len(columns) > 1 and any(_credential(col.strip()) for col in columns):
+            delimiter = '|' if '|' in line else '\t'
+            while i < len(lines) and delimiter in lines[i].strip():
+                i += 1
+        elif CREDENTIALS.fullmatch(line):
+            # An unlabeled dump has no safe way to tell a credential from the other fields.
+            indent = len(line) - len(line.lstrip())
+            indented = i < len(lines) and len(lines[i]) - len(lines[i].lstrip()) > indent
+            while i < len(lines) and lines[i].strip() and (
+                    not indented or len(lines[i]) - len(lines[i].lstrip()) > indent):
+                i += 1
+        elif assignment and _credential(assignment[1]):
+            rest = assignment[2].strip()
+            end = i
+            indent = len(line) - len(line.lstrip())
+            while end < len(lines) and (not lines[end].strip() or len(lines[end]) - len(lines[end].lstrip()) > indent):
+                end += 1
+            value_line = i
+            while value_line < end and not lines[value_line].strip():
+                value_line += 1
+            following = lines[value_line].lstrip() if value_line < len(lines) else ''
+            quoted = rest or following
+            close = re.compile(r'(?<!\\)' + quoted[0]) if quoted[:1] in ('"', "'") else None
+            if close and (not rest or not close.search(quoted[1:])):
+                if not rest:
+                    i = value_line + 1
+                if close.search(quoted[1:]):
+                    i = max(i, end)
+                else:
+                    while i < len(lines):
+                        continuation = lines[i]
+                        i += 1
+                        if close.search(continuation):
+                            break
+            elif rest.endswith('\\'):
+                while i < len(lines):
+                    continuation = lines[i]
+                    i += 1
+                    if not continuation.rstrip().endswith('\\'):
+                        break
+            elif end > i and any(part.strip() for part in lines[i:end]):
+                i = end
+            else:
+                out.append(line)
+                continue
+        else:
+            out.append(line)
+            continue
+        out.append(journal_scrub.mark(journal_scrub.SECRET))
+    return '\n'.join(out)
+
+
+def scrub(value):
+    # Run before prose filtering (which removes indentation and delimiters) or size clipping.
+    value = ''.join(c for c in value if c in '\n\r\t' or c.isprintable()).replace('\r\n', '\n').replace('\r', '\n')
+    value = value.replace('<<<', '').replace('>>>', '')
+    return journal_scrub.text(CONNECTION.sub(journal_scrub.mark(journal_scrub.SECRET),
+                                           _secret_blocks(PEM.sub(journal_scrub.mark(journal_scrub.SECRET), value))))
+
+
+def owner_passages(body):
+    """Unquoted spans of a turn; never join across a pasted line to match a quote."""
+    lines = []
+    for line in body.splitlines():
+        s = line.lstrip()
+        if QUOTED_END.match(s) or CHAT_EXPORT.match(s) or SENDER.match(s):
+            break  # a sender or forwarding header can introduce several unmarked lines
+        if s.startswith(('>', '[Pasted ', chr(96) * 3, '~~~')):
+            if lines:
+                yield ' '.join(' '.join(lines).split())
+                lines = []
+            if not s.startswith('>'):
+                break
+        else:
+            lines.append(line)
+    if lines:
+        yield ' '.join(' '.join(lines).split())
 
 
 def stamp(value):
@@ -98,7 +202,8 @@ def plain(value):
             continue
         else:
             diff = False
-            if s.startswith(('>', '![', '[Image ', '[Pasted ')) or line.startswith(('    ', '\t')) or CODE.match(line):
+            if s.startswith(('>', '![', '[Image ', '[Pasted ')) or line.startswith(('    ', '\t')) or (
+                    CODE.match(line) and not (s.startswith('[redacted:') or CHAT_EXPORT.match(s))):
                 continue
             out.append(line)
     return '\n'.join(out).strip()
@@ -176,13 +281,17 @@ def _response_turn(row, payload, pos, role):
     for block in content:
         if not isinstance(block, dict) or not isinstance(block.get('type'), str):
             raise ValueError(FORMAT)
-        if block['type'] != wanted:
+        if block['type'] != wanted or (role == 'owner' and _pasted(block)):
             continue
         if not isinstance(value := block.get('text'), str):
             raise ValueError(FORMAT)
         if not INJECTED.match(value.lstrip()):
             blocks.append(value)
     return _turn(role, row, '\n'.join(blocks), pos)
+
+
+def _pasted(value):
+    return any(value.get(k) for k in ('text_elements', 'pastedContents', 'isPasted'))
 
 
 def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
@@ -209,7 +318,7 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
             if not isinstance(event, str):
                 raise ValueError(FORMAT)
             if event == 'user_message':
-                if payload.get('text_elements'):  # expanded pasted content may be part of the display string
+                if _pasted(row) or _pasted(payload):  # expanded pasted content may be part of the display string
                     return None, None
                 return None, _turn('owner', row, payload.get('message'), pos)
             if event in ('task_complete', 'turn_complete') and payload.get('last_agent_message') is not None:
@@ -219,7 +328,7 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
             if not isinstance(role, str):
                 raise ValueError(FORMAT)
             if role == 'user':
-                return None, _response_turn(row, payload, pos, 'owner')
+                return None, None if _pasted(row) or _pasted(payload) else _response_turn(row, payload, pos, 'owner')
             if role == 'assistant' and payload.get('phase') == 'final_answer':
                 return None, _response_turn(row, payload, pos, 'ai')
         elif kind == 'turn_context' and isinstance(payload.get('cwd'), str):
@@ -241,7 +350,7 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
     if msg.get('role') != kind:
         raise ValueError(FORMAT)
     synthetic = any(row.get(k) for k in ('isMeta', 'isSynthetic', 'isCompactSummary', 'isCompactionSummary',
-                                         'sourceToolAssistantUUID', 'toolUseResult', 'subagentId', 'pastedContents'))
+                                         'sourceToolAssistantUUID', 'toolUseResult', 'subagentId')) or _pasted(row) or _pasted(msg)
     if kind == 'user':
         origin = row.get('origin')
         if synthetic or (('origin' in row or 'promptSource' in row) and (
@@ -261,7 +370,7 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
             raise ValueError(FORMAT)
         if kind == 'user' and any(b['type'] == 'tool_result' for b in content):
             return None, None
-        blocks = [b.get('text') for b in content if b['type'] == 'text']
+        blocks = [b.get('text') for b in content if b['type'] == 'text' and (kind != 'user' or not _pasted(b))]
         if not all(isinstance(b, str) for b in blocks):
             raise ValueError(FORMAT)
         content = '\n'.join(blocks)
@@ -269,9 +378,9 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
 
 
 def _turn(role, row, content, pos):
-    if not (at := stamp(row.get('timestamp'))):
+    if not isinstance(content, str) or not (at := stamp(row.get('timestamp'))):
         raise ValueError(FORMAT)
-    body = plain(content)
+    body = plain(scrub(content))
     return [pos, at.isoformat(), role, body] if body else None
 
 
@@ -297,7 +406,7 @@ def _digest(value):
     return hashlib.sha256(' '.join(value.split()).encode('utf-8', 'surrogatepass')).hexdigest()
 
 
-def _codex_turns(row, state, turn, line_start):
+def _codex_turns(row, state, turn, body):
     """Prefer the event copy, including its paste metadata. A response can precede it by a page."""
     kind = row.get('type')
     payload = row.get('payload')
@@ -307,23 +416,23 @@ def _codex_turns(row, state, turn, line_start):
     if event == 'user_message':
         pending = state.pop('response', None)
         message = payload.get('message')
-        digest = _digest(plain(message) or message) if isinstance(message, str) else None
+        digest = _digest(plain(scrub(message)) or message) if isinstance(message, str) else None
         state['event_digest'] = digest if pending is None else None
         state['final'] = False
         return [turn] if turn else []
     if turn and turn[2] == 'owner':
-        digest = _digest(turn[3])
+        digest = _digest(body)
         if state.pop('event_digest', None) == digest:
             return []
         pending = state.get('response')
-        state['response'] = [line_start, turn]
+        state['response'] = turn
         state['final'] = False
-        return [pending[1]] if pending else []
+        return [pending] if pending else []
     if (turn or event in ('task_started', 'turn_started', 'task_complete', 'turn_complete', 'turn_aborted')
             or (kind == 'response_item' and payload.get('role') == 'assistant')):
         pending = state.pop('response', None)
         state.pop('event_digest', None)
-        out = [pending[1]] if pending else []
+        out = [pending] if pending else []
         if event in ('task_started', 'turn_started'):
             state['final'] = False
         if turn and not state.get('final'):
@@ -334,39 +443,51 @@ def _codex_turns(row, state, turn, line_start):
 
 
 def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private_roots=(), job_ids=(), *,
-              current=float('inf'), resume=0, counts=None):
+              current=float('inf'), resume=0, counts=None, cleared_at=''):
     """Return (next cursor, JSON record or None, bytes read, fixed skip code or None)."""
     if not stat.S_ISREG(st.st_mode) or skipped(cursor):
         return cursor, None, 0, None
-    pos = cursor.get('pos', 0)
+    pos = cursor.get('read_pos', cursor.get('pos', 0))
     if (pos and (cursor.get('inode') != st.st_ino or st.st_size < pos)) or st.st_size < resume:
         return skip('rewritten'), None, 0, 'rewritten'
-    fields = ('start', 'title', 'project', 'recognized', 'owner_at', 'pending_since', 'last',
+    fields = ('start', 'title_line', 'project_line', 'recognized', 'owner_at', 'pending_since', 'last',
               'response', 'event_digest', 'final')
     state = {k: cursor[k] for k in fields if k in cursor}
-    turns, used, shortened = [], 0, False
+    refs = [ref for ref in cursor.get('turn_lines', ()) if stamp(ref[1]).timestamp() >= cutoff]
+    bodies, labels, used, shortened = {}, {}, 0, cursor.get('shortened', False)
     dropping = cursor.get('dropping', False)
+    # A full page may be mostly tool output. Keep line positions for the selected excerpt so the
+    # scan can move forward without retaining prose or rereading pages of tool output.
     page = min(budget, FILE_BYTES)
+    carried = refs + ([state['response']] if state.get('response') else [])
+    reserve = sum(end - begin for end, _, _, begin in carried)
+    reserve += sum(end - begin for begin, end in (state[k] for k in ('title_line', 'project_line') if k in state))
     tail = max(0, st.st_size - TAIL_BYTES) if not pos else 0
     peek = int(tail > resume)
-    base = cursor.get('wire_pos', cursor.get('pos', 0) if cursor.get('start') else resume)
+    base = cursor.get('wire_pos', resume)
 
     def keep(turn):
-        nonlocal turns, shortened
+        nonlocal refs, shortened
         at = stamp(turn[1])
         if not stamp(state['start']).timestamp() <= at.timestamp() <= current or at.timestamp() < cutoff:
             return
         if turn[2] == 'owner':
             state['owner_at'] = max(state.get('owner_at', turn[1]), turn[1])
             state['pending_since'] = min(state.get('pending_since', turn[1]), turn[1])
-        if len(turn[3]) > WIRE_TURN_MAX:
-            shortened = True  # do not send a partial secret for the receiver to guess at
-            return
         state['last'] = max(state.get('last', turn[1]), turn[1])
-        turns.append(turn)
-        if len(turns) > TURNS_MAX:
-            turns = select(turns)
+        refs.append(turn)
+        if len(refs) > TURNS_MAX:
+            refs = select(refs)
             shortened = True
+
+    def reread(stream, begin, end):
+        nonlocal used
+        stream.seek(begin)
+        data = stream.read(end - begin)
+        used += len(data)
+        if len(data) != end - begin:
+            raise OSError()
+        return json.loads(data)
 
     try:
         flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
@@ -375,7 +496,7 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
             if not stat.S_ISREG(actual.st_mode) or (actual.st_dev, actual.st_ino) != (st.st_dev, st.st_ino):
                 return cursor, None, 0, 'unreadable'
             stream.seek(pos)
-            while (remaining := min(page - used - peek, st.st_size - pos)) > 0:
+            while (remaining := min(page - reserve - used - peek, st.st_size - pos)) > 0:
                 if remaining < LINE_BYTES + 1 and remaining < st.st_size - pos and not dropping:
                     break
                 data = stream.readline(min(LINE_BYTES + 1, remaining))
@@ -409,6 +530,14 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
                 why, turn = _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids)
                 if why:
                     return skip(why), None, used, why
+                if 'title' in state:
+                    labels['title'] = state.pop('title')
+                    state['title_line'] = [line_start, pos]
+                if 'project' in state:
+                    labels['project'] = state.pop('project')
+                    state['project_line'] = [line_start, pos]
+                if cleared_at and 'start' in state and state['start'] <= cleared_at:
+                    return skip('erased'), None, used, 'erased'
                 if state.get('start') and max(tail, resume) > pos:
                     if tail > resume:
                         pos = tail
@@ -424,22 +553,60 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
                     continue
                 if pos <= base or not state.get('start'):
                     continue
+                body = turn[3] if turn else ''
+                if len(body) > WIRE_TURN_MAX:
+                    at = stamp(turn[1])
+                    if turn[2] == 'owner' and max(cutoff, stamp(state['start']).timestamp()) <= at.timestamp() <= current:
+                        state['owner_at'] = max(state.get('owner_at', turn[1]), turn[1])
+                        state['pending_since'] = min(state.get('pending_since', turn[1]), turn[1])
+                    turn = None
+                    shortened = True
+                elif turn:
+                    bodies[pos] = body
+                    turn = [*turn[:3], line_start]
                 if tool == 'codex':
-                    if turn and turn[2] == 'owner' and len(turn[3]) > WIRE_TURN_MAX and row['type'] == 'response_item':
-                        turn = None
-                        shortened = True
-                    for item in _codex_turns(row, state, turn, line_start):
+                    for item in _codex_turns(row, state, turn, body):
                         keep(item)
                 elif turn:
                     keep(turn)
             final_size = os.fstat(stream.fileno()).st_size
             if final_size < st.st_size:
                 return cursor, None, used, 'rewritten'
+
+            at_end = pos == st.st_size and not dropping
+            if pending := state.get('response'):
+                if at_end and final_size == st.st_size and stamp(pending[1]).timestamp() <= current - QUIET:
+                    keep(state.pop('response'))
+                    pending = None
+            owner_at = stamp(state.get('owner_at'))
+            since = stamp(state.get('pending_since'))
+            quiet = not owner_at or owner_at.timestamp() <= current - QUIET
+            part = since and since.timestamp() <= current - PART
+            complete = not pending and not dropping and ((at_end and quiet) or bool(part))
+            turns = []
+            if complete and state.get('start') and refs:
+                # Reopen only the selected lines. The forward scan reserved room for carried lines;
+                # current-page bodies are still in memory. Labels cost at most two bounded lines.
+                for end, when, role, begin in sorted(refs):
+                    if end not in bodies:
+                        row = reread(stream, begin, end)
+                        why, turn = _row(tool, row, {'start': state['start']}, sid, end, leave_out, private_roots, job_ids)
+                        if why or not turn or turn[1:3] != [when, role]:
+                            return skip('rewritten'), None, used, 'rewritten'
+                        bodies[end] = turn[3]
+                    turns.append([end, when, role, bodies[end]])
+                if 'title' not in labels and (labels_at := state.get('title_line')):
+                    begin, end = labels_at
+                    labels['title'] = reread(stream, begin, end).get('customTitle', '')
+                if 'project' not in labels and (labels_at := state.get('project_line')):
+                    begin, end = labels_at
+                    row = reread(stream, begin, end)
+                    info = row.get('payload') if tool == 'codex' else row
+                    labels['project'] = project_name(info['cwd']) if isinstance(info, dict) and isinstance(info.get('cwd'), str) else ''
     except (ValueError, OverflowError, RecursionError, TypeError):
         return skip(FORMAT), None, used, FORMAT
     except OSError:
         return cursor, None, used, 'unreadable'
-    at_end = pos == st.st_size and not dropping
     if not state.get('start') and (at_end or tail or resume):
         if not pos:
             return cursor, None, used, None  # an empty or unfinished new file can still acquire provenance
@@ -449,27 +616,24 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
         return skip(why), None, used, why
     if state.get('start') and stamp(state['start']).timestamp() > current:
         return cursor, None, used, 'active'
-    pending = state.get('response')
-    if pending and at_end and final_size == st.st_size and stamp(pending[1][1]).timestamp() <= current - QUIET:
-        keep(state.pop('response')[1])
-        pending = None
-    owner_at = stamp(state.get('owner_at'))
-    since = stamp(state.get('pending_since'))
-    quiet = not owner_at or owner_at.timestamp() <= current - QUIET
-    part = since and since.timestamp() <= current - PART
-    complete = not pending and not dropping and ((at_end and quiet) or bool(part))
-    wire_pos = pending[0] if pending else pos
-    next_cursor = {**state, 'pos': pos, 'wire_pos': wire_pos, 'inode': st.st_ino, 'dropping': dropping,
-                   'inflight': not complete}
+    # Leave room for the next page, an unresolved Codex response, and both labels. Clip only
+    # when a selected line's envelope is large enough to crowd out the bounded reread itself.
+    kept = select(refs)
+    while kept and sum(end - begin for end, _, _, begin in kept) > page - 4 * (LINE_BYTES + 1):
+        kept.pop()
+        shortened = True
+    first = min((turn[3] for turn in kept + ([pending] if pending else [])), default=pos)
+    next_cursor = {**state, 'pos': first, 'read_pos': pos, 'wire_pos': base, 'inode': st.st_ino, 'dropping': dropping,
+                   'inflight': not complete, 'turn_lines': kept, 'shortened': shortened}
     if not state.get('start'):
         return next_cursor, None, used, None
     waiting = not complete and at_end
     if waiting and counts is not None and (pending or state.get('last')):
         counts['active'] += 1
-    if not wire_pos or wire_pos < base or (wire_pos == base and (not complete or not cursor.get('inflight'))):
+    if not complete or pos <= base:
         return next_cursor, None, used, None
     last = max(state.get('last', state['start']), dt.datetime.fromtimestamp(cutoff, dt.timezone.utc).isoformat())
-    return next_cursor, {'version': VERSION, 'tool': tool, 'session_id': sid, 'position': wire_pos,
+    return next_cursor, {'version': VERSION, 'tool': tool, 'session_id': sid, 'position': pos,
                          'base_position': base, 'start': state['start'], 'last': last,
-                         'title': state.get('title', ''), 'project': state['project'], 'turns': turns,
+                         'title': labels.get('title', ''), 'project': labels.get('project', ''), 'turns': turns,
                          'shortened': shortened, 'complete': complete}, used, None

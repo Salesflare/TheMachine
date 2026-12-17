@@ -273,9 +273,11 @@ class CodingChats(unittest.TestCase):
         self.assertEqual(row['body'].count('Keep the first copy.'), 1)
 
     def test_codex_event_wins_when_both_copies_exist_across_passes(self):
+        self.store = Store(self.config['database'], protect=True)
         path = self.write('codex', [meta(), response('Keep one copy.')], mtime=NOW,
                           partial=b'{"type":')
         self.assertEqual(self.run_pass('codex'), {'advanced': 1})
+        self.assertNotIn('Keep one copy', json.dumps(self.store.checkpoint('coding-codex')))
         event = codex('Keep one copy.')
         hidden = codex('Do not keep pasted text.')
         hidden['payload']['text_elements'] = [{'byte_range': {'start': 0, 'end': 10}}]
@@ -317,6 +319,110 @@ class CodingChats(unittest.TestCase):
         self.assertEqual(self.run_pass('claude'), {'left_out': 1})
         self.assertEqual(self.run_pass('codex'), {'advanced': 1, 'active': 1})
         self.assertEqual(self.rows('claude') + self.rows('codex'), [])
+
+    def test_pending_checkpoint_is_content_free_with_protection_on_and_off(self):
+        for protected, sid in ((False, SID), (True, SID2)):
+            with self.subTest(protected=protected):
+                db = self.root / f'protected-{protected}.sqlite'
+                self.store = Store(db, protect=protected)
+                self.claude = self.root / f'claude-{protected}'
+                self.assertEqual(self.store.protected, protected)
+                self.write('claude', [{'type': 'custom-title', 'customTitle': 'Fixture title'},
+                                      claude('Keep this fixture decision.', sid=sid, timestamp=NOW.isoformat())],
+                           sid=sid, mtime=NOW)
+                self.assertEqual(self.run_pass('claude'), {'advanced': 1, 'active': 1})
+                saved = json.dumps(self.store.checkpoint('coding-claude'))
+                for value in ('fixture decision', 'Fixture title', 'project-example', '"pending"'):
+                    self.assertNotIn(value, saved)
+                self.store = Store(db)
+                self.run_pass('claude', NOW + dt.timedelta(minutes=31))
+                row = next(row for row in self.rows('claude') if row['source_id'] == sid)
+                self.assertEqual(row['title'], 'Fixture title')
+                self.assertEqual(row['metadata']['project_folder'], 'project-example')
+                self.assertIn('fixture decision', row['body'])
+
+    def test_legacy_checkpoint_loses_text_and_rereads_uncommitted_turns(self):
+        path = self.write('claude', [claude('Recover this turn from the file.', timestamp=NOW.isoformat())], mtime=NOW)
+        pos = path.stat().st_size
+        account = 'coding-claude'
+        self.store.commit_page(account, {'scan': {reader.file_key(path): {'pos': pos, 'inode': path.stat().st_ino,
+                               'inflight': True, 'title': 'Stale title', 'project': 'Stale project',
+                               'start': NOW.isoformat(), 'last': NOW.isoformat()}},
+                               'sessions': {SID: {'position': pos, 'last': NOW.isoformat(), 'complete': False,
+                                                  'pending': '[[0,"old","owner","Stale text"]]'}}}, [], record_sync=False)
+        self.run_pass('claude')
+        self.assertNotIn('Stale', json.dumps(self.store.checkpoint(account)))
+        self.run_pass('claude', NOW + dt.timedelta(minutes=31))
+        row, = self.rows('claude')
+        self.assertIn('Recover this turn', row['body'])
+
+    def test_erasing_and_clearing_also_block_pending_sessions_after_reenable(self):
+        account = 'coding-claude'
+        self.write('claude', [claude('An earlier retained note.')])
+        self.run_pass('claude')
+        later = NOW + dt.timedelta(hours=2)
+        self.write('claude', [claude('Uncommitted continuation.', timestamp=later.isoformat())], append=True, mtime=later)
+        self.write('claude', [claude('Uncommitted other session.', sid=SID2, timestamp=later.isoformat())], sid=SID2, mtime=later)
+        self.run_pass('claude', later)
+        with self.store.connect() as db:
+            self.assertEqual(self.store.exclude_sources(db, account, [SID]), 1)
+            state = self.store.checkpoint(account, db=db)
+            self.assertNotIn(SID, state.get('sessions', {}))
+            self.assertNotIn(reader.file_key(self.path('claude')), state.get('scan', {}))
+        self.run_pass('claude', later + dt.timedelta(minutes=31))
+        self.assertNotIn(SID, [r['source_id'] for r in self.rows('claude')])
+        self.config['coding_chats']['claude'] = False
+        self.assertEqual(self.store.clear_coding_chats(account, later.isoformat()), 1)
+        self.assertFalse(self.store.checkpoint(account).get('scan'))
+        self.config['coding_chats']['claude'] = True
+        after = later + dt.timedelta(hours=4)
+        self.write('claude', [claude('Appended after erasure.', timestamp=after.isoformat())], append=True, mtime=after)
+        self.write('claude', [claude('Also appended after clearing.', sid=SID2, timestamp=after.isoformat())],
+                   sid=SID2, append=True, mtime=after)
+        self.run_pass('claude', after + dt.timedelta(hours=1))
+        self.assertEqual(self.rows('claude'), [])
+        sid3 = '77777777-1111-4222-8333-444444444444'
+        self.write('claude', [claude('A new session is eligible.', sid=sid3, timestamp=after.isoformat())], sid=sid3, mtime=after)
+        self.run_pass('claude', after + dt.timedelta(hours=1))
+        self.assertEqual([r['source_id'] for r in self.rows('claude')], [sid3])
+
+    def test_multiline_credentials_are_removed_before_prose_filter_and_clip(self):
+        fixture = ('Keep the password reset workflow and the token counter.\n'
+                   'backend_password: |\n    yaml-piece-one\n    yaml-piece-two\n'
+                   '{\n  "client_secret":\n    "json-piece-one"\n}\n'
+                   'SERVICE_TOKEN=\n  "env-piece-one\nenv-piece-two"\n'
+                   '| Account | Password |\n| --- | --- |\n| fixture | table-piece-one |\n'
+                   'Credentials:\n  issuer: fixture\n  unclear-piece-one\n'
+                   'Keep this closing sentence.')
+        self.write('claude', [{'type': 'custom-title', 'customTitle': 'api_key: >\n  title-piece-one\n  title-piece-two'},
+                              claude(fixture)])
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        row, = self.rows('claude')
+        self.assertNotIn('-piece-', json.dumps(row))
+        self.assertIn('password reset workflow and the token counter', row['body'])
+        self.assertIn('Keep this closing sentence.', row['body'])
+
+    def test_pasted_blocks_cannot_corroborate_owner_quotes(self):
+        own = 'Please check the rollout for me.'
+        quoted = 'I will ship the fixture this Friday.'
+        for block in (f'Alex wrote:\n{quoted}', f'From: alex@example.test\nSubject: Rollout\n\n{quoted}',
+                      f'[10:42] Alex: {quoted}', f'Alex: {quoted}', f'> {quoted}'):
+            with self.subTest(block=block):
+                metadata = {'coding_turns': [[1, WHEN.isoformat(), 'owner', f'{own}\n\n{block}']]}
+                self.assertTrue(coding_chats.owner_quote(metadata, own))
+                self.assertFalse(coding_chats.owner_quote(metadata, quoted))
+        msg = response(own, quoted)
+        msg['payload']['content'][1]['text_elements'] = [{'byte_range': {'start': 0, 'end': len(quoted)}}]
+        self.write('codex', [meta(), msg])
+        self.assertEqual(self.run_pass('codex'), {'stored': 1})
+        row, = self.rows('codex')
+        self.assertTrue(coding_chats.owner_quote(row['metadata'], own))
+        self.assertNotIn(quoted, row['body'])
+        self.write('claude', [claude(f'{own}\n\n[10:42] Alex:\n{quoted}')])
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        row, = self.rows('claude')
+        self.assertTrue(coding_chats.owner_quote(row['metadata'], own))
+        self.assertFalse(coding_chats.owner_quote(row['metadata'], quoted))
 
     def test_redacts_before_storage_and_drops_non_prose(self):
         secret = 'sk-' + 'A' * 30

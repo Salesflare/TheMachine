@@ -125,8 +125,10 @@ terminal, desktop apps, and recognized editor extensions. It reads Claude Code's
 folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`). It skips program runs, sidechains,
 Machine jobs, sessions it cannot identify as interactive, and folders in `leave_out`.
 
-Only the owner's own prompts count as owner turns. System messages, injected context, and attachments are excluded.
-Codex replies contribute their final answer, as AI text. A private note becomes eligible when the owner has been
+Only interactive owner prompts count as owner turns. System messages, injected context, attachments, and text
+marked as pasted are excluded. An unmarked quote or forwarded message inside a prompt is not proof of anything
+the owner promised or confirmed. Credentials, including multiline values and credential dumps, are removed from
+excerpts and titles before clipping. Codex replies contribute their final answer, as AI text. A private note becomes eligible when the owner has been
 quiet for 30 minutes or has kept talking for three hours. Background file writes do not reset the quiet period.
 
 Only the last seven days are eligible. New notes follow live signals in review. The reader saves up to 12 notes per
@@ -138,9 +140,15 @@ The note shows when the earlier part was shortened. The service log reports coun
 All search and Ask use retained notes. Switching the reader off stops collection; it does not erase what is saved.
 For completion and promises, review needs the owner's own words. Fleet, Team Graph and Connected AIs do not read these notes;
 the existing Only you gate holds them out of knowledge exports unless the owner includes private material.
-Events and earlier versions use normal export, source deletion, and version retention. To remove selected notes while
-collection is off, maintainers can use the store's source deletion path with `coding-claude` or `coding-codex` and session IDs.
-Scan positions use checkpoints; the seven-day window is an import limit, not a retention setting.
+Events and earlier versions use normal export, source deletion, and version retention. Maintainers can erase selected
+sessions with `Store.exclude_sources` and their session IDs, or clear a reader with `Store.clear_coding_chats`
+using `coding-claude` or `coding-codex`. Erasure removes saved notes, earlier versions, and pending work together.
+The reader does not import an erased session again after it is turned off and on. A source clear also excludes
+sessions started at or before the clear, even if they have not been scanned.
+
+Checkpoints contain only byte positions, times, hashes, and fixed codes. The reader rereads uncommitted excerpts and
+labels from the original session file within its read limits. The next checkpoint write drops text from older
+checkpoints. The seven-day window is an import limit, not a retention setting.
 
 ## Getting there from other computers
 

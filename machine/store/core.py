@@ -89,8 +89,11 @@ def check_sealed(db):
 
 
 def exclude_sources(db, account, source_ids, reason='account_content_filter'):
+    source_ids = set(source_ids)
+    if source_ids and account in ('coding-claude', 'coding-codex'):
+        _forget_coding_cursors(db, account, source_ids)
     removed = set()
-    for source_id in set(source_ids):
+    for source_id in source_ids:
         row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?',
                          (account, source_id)).fetchone()
         if row:
@@ -124,6 +127,25 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
 def checkpoint(db, account):
     row = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (account,)).fetchone()
     return json.loads(row[0]) if row else None
+
+
+def _forget_coding_cursors(db, account, source_ids, *, clear_at=None):
+    from machine.sources.coding_chats import checkpoint_state, session_key
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    state = checkpoint_state(checkpoint(db, account))
+    erased = state.setdefault('erased', {})
+    if clear_at is not None:
+        erased.update({cur['session']: True for cur in state['scan'].values() if cur.get('session')})
+        state.update(scan={}, sessions={}, cleared_at=max(clear_at, state.get('cleared_at', '')))
+    else:
+        keys = {session_key(sid) for sid in source_ids}
+        erased.update(dict.fromkeys(keys, True))
+        state['scan'] = {key: cur for key, cur in state['scan'].items() if cur.get('session') not in keys}
+        for sid in source_ids:
+            state['sessions'].pop(sid.lower(), None)
+    db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state',
+               (account, encoded(state)))
 
 
 def fix_done(db, name):
@@ -920,6 +942,17 @@ class StoreCore:
 
     def exclude_sources(self, db, account, source_ids, reason='account_content_filter'):
         return exclude_sources(db, account, source_ids, reason)
+
+    def clear_coding_chats(self, account, at=None):
+        from machine.sources.coding_chats import ACCOUNT_IDS
+        if account not in ACCOUNT_IDS:
+            raise ValueError('Not a coding chat source')
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ids = [r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=?', (account,))]
+            removed = exclude_sources(db, account, ids)
+            _forget_coding_cursors(db, account, (), clear_at=at or now())
+            return removed
 
     def trim_stored_quoted_history(self):
         """One-off cleanup: trim quoted reply history from already stored emails, as new
