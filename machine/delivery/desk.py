@@ -216,9 +216,9 @@ def late(clock=notify.wall):
 
 def recording(on, config, path=None):
     """Pilot permission on each look, separate from the status delta. Reread the file so removal takes effect too."""
-    if on not in ('windows', 'mac'):
+    key = {'windows': 'desktop_record_windows', 'mac': 'desktop_record_mac'}.get(on)
+    if not key:
         return {}
-    key = f'desktop_record_{on}'
     if path:
         try:
             config = json.loads(path.read_text())
