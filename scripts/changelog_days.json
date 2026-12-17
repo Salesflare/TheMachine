@@ -1,4 +1,370 @@
 {
+ "2026-12-16": {
+  "added": [
+   {
+    "text": "Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default",
+    "refs": [
+     "o3208"
+    ]
+   },
+   {
+    "text": "Connected AIs can read your meeting notes with Messages on, add people and companies, and match how you write to someone",
+    "refs": [
+     "o3135"
+    ]
+   },
+   {
+    "text": "To-do cards in connected AI chats load reliably and keep their buttons working during updates",
+    "refs": [
+     "o3206",
+     "o3173"
+    ]
+   },
+   {
+    "text": "A self-hosted Machine tells you when someone else gets a certificate for its address for AIs",
+    "refs": [
+     "o3152"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Conversations can show messages from Android notifications while the full messages are still coming in",
+    "refs": [
+     "o3178"
+    ]
+   },
+   {
+    "text": "The Inbox's Snoozed, Done and All views moved into a ⋯ menu, so the view row fits on every screen",
+    "refs": [
+     "o3136"
+    ]
+   },
+   {
+    "text": "Finished reads from connectors your Machine built wait for their usual interval",
+    "refs": [
+     "o3177"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "A mail connection that timed out can no longer damage the Machine's database",
+    "refs": [
+     "o3204"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences send the message after someone accepts",
+    "refs": [
+     "o3201"
+    ]
+   },
+   {
+    "text": "Replies sent from a to-do's conversation now count toward that to-do",
+    "refs": [
+     "o3180",
+     "o3194"
+    ]
+   },
+   {
+    "text": "Repeating tasks ticked off in TickTick close their to-do, within a minute or two",
+    "refs": [
+     "o3202"
+    ]
+   },
+   {
+    "text": "Chats stay in the Inbox when their last to-do is done",
+    "refs": [
+     "o3189"
+    ]
+   },
+   {
+    "text": "Search works while an Inbox conversation is open, and a snoozed to-do's line says which to-do it is",
+    "refs": [
+     "o3188",
+     "o3194"
+    ]
+   },
+   {
+    "text": "TickTick syncs tasks both ways, even when its Inbox is empty",
+    "refs": [
+     "o3194",
+     "o3198"
+    ]
+   },
+   {
+    "text": "Sending a reply starts right away, even when the database is busy",
+    "refs": [
+     "o3194"
+    ]
+   },
+   {
+    "text": "Connected AI to-do lists show For you before Waiting on others",
+    "refs": [
+     "o3194"
+    ]
+   },
+   {
+    "text": "To-do sections fold smoothly without shifting the page or showing false checkmarks",
+    "refs": [
+     "o3209",
+     "o3181",
+     "o3176"
+    ]
+   },
+   {
+    "text": "A new Machine's To-dos page shows only its first look until that is done",
+    "refs": [
+     "o3184",
+     "o3172"
+    ]
+   },
+   {
+    "text": "Updates on slower Machines no longer fail while the app is starting",
+    "refs": [
+     "o3205"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "cc80d02fbdae818361e2a252d1a70bc936a7b965",
+  "release": "release-20261216-2237"
+ },
+ "2026-12-15": {
+  "added": [
+   {
+    "text": "The desktop app signs in automatically on the computer running your own Machine",
+    "refs": [
+     "o3143"
+    ]
+   },
+   {
+    "text": "A first install on your own computer opens your dashboard in the browser",
+    "refs": [
+     "o3138"
+    ]
+   },
+   {
+    "text": "In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo",
+    "refs": [
+     "o3133"
+    ]
+   },
+   {
+    "text": "In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it",
+    "refs": [
+     "o3139"
+    ]
+   },
+   {
+    "text": "Replies in Intercom can carry files, such as a PDF a customer asked for",
+    "refs": [
+     "o3121"
+    ]
+   },
+   {
+    "text": "IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval",
+    "refs": [
+     "o3048"
+    ]
+   },
+   {
+    "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
+    "refs": [
+     "o3150"
+    ]
+   },
+   {
+    "text": "Go through adds Not needed, and keyboard controls work throughout",
+    "refs": [
+     "o3142"
+    ]
+   },
+   {
+    "text": "The installer can use the Claude Code you're already signed in to set up your Machine",
+    "refs": [
+     "o3097"
+    ]
+   },
+   {
+    "text": "Pair a Machine on your own computer with your account from the terminal",
+    "refs": [
+     "o3081"
+    ]
+   },
+   {
+    "text": "A connected AI can see how far your Machine's first look has progressed and when to-dos should arrive",
+    "refs": [
+     "o3066"
+    ]
+   },
+   {
+    "text": "Machines can now be unpaired from the terminal",
+    "refs": [
+     "o3104"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "LinkedIn sequences can create their own key, offer a message or invite step, and explain skipped steps",
+    "refs": [
+     "o3131"
+    ]
+   },
+   {
+    "text": "More than three extras over the to-dos fold into one row of names, with the rest under All",
+    "refs": [
+     "o3140"
+    ]
+   },
+   {
+    "text": "Dates next to snoozed conversations and to-dos read fully in your language",
+    "refs": [
+     "o3141"
+    ]
+   },
+   {
+    "text": "Without mail or a calendar, the top of To-dos and your connected AI say what to connect",
+    "refs": [
+     "o3114"
+    ]
+   },
+   {
+    "text": "A link to connect something opens that source's form, including on a Machine you run yourself",
+    "refs": [
+     "o3083"
+    ]
+   },
+   {
+    "text": "A connected AI's brief says who made each promise, you or the other person",
+    "refs": [
+     "o3085"
+    ]
+   },
+   {
+    "text": "A connected AI can see settled promises, plus the facts and summary on a person's page",
+    "refs": [
+     "o3077"
+    ]
+   },
+   {
+    "text": "Connected AIs go through your to-dos one by one, with each draft shown in full",
+    "refs": [
+     "o3108"
+    ]
+   },
+   {
+    "text": "Fast browser steps wait for pages to finish loading after a click, so slow pages take fewer steps",
+    "refs": [
+     "o3071"
+    ]
+   },
+   {
+    "text": "Fast browser steps can see options, buttons, and links whose names contain a colon",
+    "refs": [
+     "o3106"
+    ]
+   },
+   {
+    "text": "Fast browser steps no longer wait 8 seconds when a page redraws a control",
+    "refs": [
+     "o3110"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences accept short first names like Alex for Alexander, and let you restart someone stopped for another name",
+    "refs": [
+     "o3134"
+    ]
+   },
+   {
+    "text": "LinkedIn sequence setup shows errors beside the fields that need attention and keeps its controls together",
+    "refs": [
+     "o3096"
+    ]
+   },
+   {
+    "text": "The top of To-dos is calmer, with each fact once and sections that line up",
+    "refs": [
+     "o3095"
+    ]
+   },
+   {
+    "text": "To-do cards keep their place, size, and draft while a change is being made",
+    "refs": [
+     "o3128"
+    ]
+   },
+   {
+    "text": "Open to-do groups no longer show an extra line or inset their cards",
+    "refs": [
+     "o3132"
+    ]
+   },
+   {
+    "text": "The top of To-dos uses a consistent text size and alignment",
+    "refs": [
+     "o3054"
+    ]
+   },
+   {
+    "text": "A connected AI's access choice carries over from the free trial without another confirmation",
+    "refs": [
+     "o3064"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "The first look shows startup progress and estimates when the first to-dos will be ready",
+    "refs": [
+     "o3156"
+    ]
+   },
+   {
+    "text": "Buttons pressed while the to-do list moves no longer miss clicks on busy computers",
+    "refs": [
+     "o3154",
+     "o3147"
+    ]
+   },
+   {
+    "text": "Editing a reply keeps its promised follow-up date when the sent message still promises it",
+    "refs": [
+     "o3149"
+    ]
+   },
+   {
+    "text": "To-dos no longer show code marks or dates like 2027-02-01 in their text",
+    "refs": [
+     "o3091"
+    ]
+   },
+   {
+    "text": "A to-do from your promise no longer names the same person twice",
+    "refs": [
+     "o3090"
+    ]
+   },
+   {
+    "text": "Notes about your own life no longer appear as facts about people you message",
+    "refs": [
+     "o3061"
+    ]
+   },
+   {
+    "text": "Running the Windows install command again keeps The Machine on signed releases",
+    "refs": [
+     "o3076"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "ccc491c0e32085060332b796f54d69f69eadaa96",
+  "release": "release-20261216-0020"
+ },
  "2026-12-14": {
   "added": [
    {

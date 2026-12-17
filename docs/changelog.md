@@ -4,6 +4,88 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 16, 2026
+
+Released in [release-20261216-2237](https://github.com/Salesflare/TheMachine/releases/tag/release-20261216-2237).
+
+**Added**
+
+- Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default ([#3208](https://github.com/Salesflare/TheMachine/pull/3208))
+- Connected AIs can read your meeting notes with Messages on, add people and companies, and match how you write to someone ([#3135](https://github.com/Salesflare/TheMachine/pull/3135))
+- To-do cards in connected AI chats load reliably and keep their buttons working during updates ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3173](https://github.com/Salesflare/TheMachine/pull/3173))
+- A self-hosted Machine tells you when someone else gets a certificate for its address for AIs ([#3152](https://github.com/Salesflare/TheMachine/pull/3152))
+
+**Improved**
+
+- Conversations can show messages from Android notifications while the full messages are still coming in ([#3178](https://github.com/Salesflare/TheMachine/pull/3178))
+- The Inbox's Snoozed, Done and All views moved into a ⋯ menu, so the view row fits on every screen ([#3136](https://github.com/Salesflare/TheMachine/pull/3136))
+- Finished reads from connectors your Machine built wait for their usual interval ([#3177](https://github.com/Salesflare/TheMachine/pull/3177))
+
+**Fixed**
+
+- A mail connection that timed out can no longer damage the Machine's database ([#3204](https://github.com/Salesflare/TheMachine/pull/3204))
+- LinkedIn sequences send the message after someone accepts ([#3201](https://github.com/Salesflare/TheMachine/pull/3201))
+- Replies sent from a to-do's conversation now count toward that to-do ([#3180](https://github.com/Salesflare/TheMachine/pull/3180), [#3194](https://github.com/Salesflare/TheMachine/pull/3194))
+- Repeating tasks ticked off in TickTick close their to-do, within a minute or two ([#3202](https://github.com/Salesflare/TheMachine/pull/3202))
+- Chats stay in the Inbox when their last to-do is done ([#3189](https://github.com/Salesflare/TheMachine/pull/3189))
+- Search works while an Inbox conversation is open, and a snoozed to-do's line says which to-do it is ([#3188](https://github.com/Salesflare/TheMachine/pull/3188), [#3194](https://github.com/Salesflare/TheMachine/pull/3194))
+- TickTick syncs tasks both ways, even when its Inbox is empty ([#3194](https://github.com/Salesflare/TheMachine/pull/3194), [#3198](https://github.com/Salesflare/TheMachine/pull/3198))
+- Sending a reply starts right away, even when the database is busy ([#3194](https://github.com/Salesflare/TheMachine/pull/3194))
+- Connected AI to-do lists show For you before Waiting on others ([#3194](https://github.com/Salesflare/TheMachine/pull/3194))
+- To-do sections fold smoothly without shifting the page or showing false checkmarks ([#3209](https://github.com/Salesflare/TheMachine/pull/3209), [#3181](https://github.com/Salesflare/TheMachine/pull/3181), [#3176](https://github.com/Salesflare/TheMachine/pull/3176))
+- A new Machine's To-dos page shows only its first look until that is done ([#3184](https://github.com/Salesflare/TheMachine/pull/3184), [#3172](https://github.com/Salesflare/TheMachine/pull/3172))
+- Updates on slower Machines no longer fail while the app is starting ([#3205](https://github.com/Salesflare/TheMachine/pull/3205))
+
+### December 15, 2026
+
+Released in [release-20261216-0020](https://github.com/Salesflare/TheMachine/releases/tag/release-20261216-0020).
+
+**Added**
+
+- The desktop app signs in automatically on the computer running your own Machine ([#3143](https://github.com/Salesflare/TheMachine/pull/3143))
+- A first install on your own computer opens your dashboard in the browser ([#3138](https://github.com/Salesflare/TheMachine/pull/3138))
+- In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo ([#3133](https://github.com/Salesflare/TheMachine/pull/3133))
+- In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it ([#3139](https://github.com/Salesflare/TheMachine/pull/3139))
+- Replies in Intercom can carry files, such as a PDF a customer asked for ([#3121](https://github.com/Salesflare/TheMachine/pull/3121))
+- IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval ([#3048](https://github.com/Salesflare/TheMachine/pull/3048))
+- An AI can approve access to a self-hosted Machine with a passkey, from any browser ([#3150](https://github.com/Salesflare/TheMachine/pull/3150))
+- Go through adds Not needed, and keyboard controls work throughout ([#3142](https://github.com/Salesflare/TheMachine/pull/3142))
+- The installer can use the Claude Code you're already signed in to set up your Machine ([#3097](https://github.com/Salesflare/TheMachine/pull/3097))
+- Pair a Machine on your own computer with your account from the terminal ([#3081](https://github.com/Salesflare/TheMachine/pull/3081))
+- A connected AI can see how far your Machine's first look has progressed and when to-dos should arrive ([#3066](https://github.com/Salesflare/TheMachine/pull/3066))
+- Machines can now be unpaired from the terminal ([#3104](https://github.com/Salesflare/TheMachine/pull/3104))
+
+**Improved**
+
+- LinkedIn sequences can create their own key, offer a message or invite step, and explain skipped steps ([#3131](https://github.com/Salesflare/TheMachine/pull/3131))
+- More than three extras over the to-dos fold into one row of names, with the rest under All ([#3140](https://github.com/Salesflare/TheMachine/pull/3140))
+- Dates next to snoozed conversations and to-dos read fully in your language ([#3141](https://github.com/Salesflare/TheMachine/pull/3141))
+- Without mail or a calendar, the top of To-dos and your connected AI say what to connect ([#3114](https://github.com/Salesflare/TheMachine/pull/3114))
+- A link to connect something opens that source's form, including on a Machine you run yourself ([#3083](https://github.com/Salesflare/TheMachine/pull/3083))
+- A connected AI's brief says who made each promise, you or the other person ([#3085](https://github.com/Salesflare/TheMachine/pull/3085))
+- A connected AI can see settled promises, plus the facts and summary on a person's page ([#3077](https://github.com/Salesflare/TheMachine/pull/3077))
+- Connected AIs go through your to-dos one by one, with each draft shown in full ([#3108](https://github.com/Salesflare/TheMachine/pull/3108))
+- Fast browser steps wait for pages to finish loading after a click, so slow pages take fewer steps ([#3071](https://github.com/Salesflare/TheMachine/pull/3071))
+- Fast browser steps can see options, buttons, and links whose names contain a colon ([#3106](https://github.com/Salesflare/TheMachine/pull/3106))
+- Fast browser steps no longer wait 8 seconds when a page redraws a control ([#3110](https://github.com/Salesflare/TheMachine/pull/3110))
+- LinkedIn sequences accept short first names like Alex for Alexander, and let you restart someone stopped for another name ([#3134](https://github.com/Salesflare/TheMachine/pull/3134))
+- LinkedIn sequence setup shows errors beside the fields that need attention and keeps its controls together ([#3096](https://github.com/Salesflare/TheMachine/pull/3096))
+- The top of To-dos is calmer, with each fact once and sections that line up ([#3095](https://github.com/Salesflare/TheMachine/pull/3095))
+- To-do cards keep their place, size, and draft while a change is being made ([#3128](https://github.com/Salesflare/TheMachine/pull/3128))
+- Open to-do groups no longer show an extra line or inset their cards ([#3132](https://github.com/Salesflare/TheMachine/pull/3132))
+- The top of To-dos uses a consistent text size and alignment ([#3054](https://github.com/Salesflare/TheMachine/pull/3054))
+- A connected AI's access choice carries over from the free trial without another confirmation ([#3064](https://github.com/Salesflare/TheMachine/pull/3064))
+
+**Fixed**
+
+- The first look shows startup progress and estimates when the first to-dos will be ready ([#3156](https://github.com/Salesflare/TheMachine/pull/3156))
+- Buttons pressed while the to-do list moves no longer miss clicks on busy computers ([#3154](https://github.com/Salesflare/TheMachine/pull/3154), [#3147](https://github.com/Salesflare/TheMachine/pull/3147))
+- Editing a reply keeps its promised follow-up date when the sent message still promises it ([#3149](https://github.com/Salesflare/TheMachine/pull/3149))
+- To-dos no longer show code marks or dates like 2027-02-01 in their text ([#3091](https://github.com/Salesflare/TheMachine/pull/3091))
+- A to-do from your promise no longer names the same person twice ([#3090](https://github.com/Salesflare/TheMachine/pull/3090))
+- Notes about your own life no longer appear as facts about people you message ([#3061](https://github.com/Salesflare/TheMachine/pull/3061))
+- Running the Windows install command again keeps The Machine on signed releases ([#3076](https://github.com/Salesflare/TheMachine/pull/3076))
+
 ### December 14, 2026
 
 Released in [release-20261214-2350](https://github.com/Salesflare/TheMachine/releases/tag/release-20261214-2350).
