@@ -329,6 +329,16 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 2, 'messages_hour': 2})
             self.assertEqual(seq.get(db, first)['cap'], 2)  # a lower account limit brings it down
 
+    def test_a_long_line_at_its_limit_never_holds_up_someone_further_on(self):
+        sid = self.make('existing', ['One.', 'Two.'], cap=1, **{'ada-example': ('Ada Example', 'connected')})
+        self.step(TUESDAY)
+        with self.store.connect() as db:  # 60 people due before Ada's second message, all waiting for tomorrow's limit
+            for i in range(60):
+                seq.add(db, sid, f'P{i} Example', f'p{i}-example', 'owner', (TUESDAY - dt.timedelta(hours=1)).isoformat())
+        self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=25)))
+        self.assertEqual([c[c.index('--text') + 1] for c in self.sends()], ['One.', 'Two.'])
+        self.assertEqual(self.people(sid)['ada-example']['state'], 'done')
+
     def test_outside_its_send_hours_it_waits_for_them(self):
         sid = self.make('existing', ['One.', 'Two.'], hours=NINE_TO_FIVE, **{'ada-example': ('Ada Example', 'connected')})
         evening = TUESDAY + dt.timedelta(hours=8)  # 18:00 in Brussels

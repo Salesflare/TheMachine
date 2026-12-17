@@ -1081,8 +1081,9 @@ def step(connect, config, reader=None, current=None):
     with connect() as db:
         ids = [s['id'] for s, _ in live]
         rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting' AND step!='accept' AND due_at<=? "
-                          f"AND sequence IN ({','.join('?' * len(ids))}) ORDER BY due_at,id LIMIT 50", (at, *ids)).fetchall()
+                          f"AND sequence IN ({','.join('?' * len(ids))}) ORDER BY due_at,id", (at, *ids)).fetchall()
         by_id = {s['id']: (s, li) for s, li in live}
+        held = {}  # the limits are the same for everyone at the same kind of step, so a long line costs one check each
         for row in rows:
             s, li = by_id[row['sequence']]
             i = _index(s, row['step'])
@@ -1092,7 +1093,10 @@ def step(connect, config, reader=None, current=None):
             x = s['steps'][i]
             first = not db.execute(f'SELECT 1 FROM linkedin_welcome_steps WHERE person_id=? AND kind IS NOT NULL AND outcome IN {SENT}',
                                    (row['id'],)).fetchone()
-            if gate(db, s, x['type'], first, at):
+            k = s['id'], x['type'], first
+            if k not in held:
+                held[k] = gate(db, s, x['type'], first, at)
+            if held[k]:
                 continue
             if x['type'] == 'invite' and not _other_half(db, s, row, x) and connected_in_graph(db, row['slug']):
                 if x['when'] == 'not-connected':
