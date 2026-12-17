@@ -308,6 +308,22 @@ def quoted_in(quote, message):
     return ' '.join(base[said[at][1]:said[at + len(key) - 1][1] + 1].split())
 
 
+def name_match(a, b):
+    """'same' (the same full name), 'similar' (the same first name, or one a short form of the other, and no other
+    surname: "Ann" and "Ann Lee", "Alex Lee" and "Alexander Lee", "Ann Lee" and "Ann Marie Lee") or None. An initial is
+    no name: "P" matches nobody, and "Ann L" is at most similar to "Ann L"."""
+    if not a or not b or min(len(a[0]), len(b[0])) < 2:
+        return None
+    if a == b:
+        return 'same' if len(a) >= 2 and len(a[-1]) >= 2 else 'similar'
+    first = a[0] == b[0] or (min(len(a[0]), len(b[0])) >= 3 and (a[0].startswith(b[0]) or b[0].startswith(a[0])))
+    if not first:
+        return None
+    if len(a) >= 2 and len(b) >= 2 and a[-1] != b[-1]:
+        return None  # another surname: another person
+    return 'similar'
+
+
 def said_in(quote, text):
     """A role's or organization's quote (graph.set_role, set_org) is in the message: as quoted_in reads it, or for a short
     one ("CEO") its words in order, accents folded. A quote in another script keeps its letters: never empty words."""
