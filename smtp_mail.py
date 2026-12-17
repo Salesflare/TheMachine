@@ -285,7 +285,7 @@ STOPPED = {
 UNREACHABLE = 'Couldn’t reach the mail server. Nothing was sent; try again in a minute.'
 
 
-def preflight(transport, action, account):
+def preflight(transport, action, account, *, strict_signature=False):
     """Right before admission: the files are there, the signature is loaded and the server takes the password."""
     import i18n  # noqa: PLC0415
     import next_actions  # noqa: PLC0415 - next_actions hands sends here
@@ -300,7 +300,7 @@ def preflight(transport, action, account):
         raise OwnerError(i18n.t(STOPPED.get(error.category, UNREACHABLE))) from None
     if action.get('signature'):
         transport.signatures.pop(action['from'].lower(), None)  # read fresh: the owner may have changed it
-        transport.signature(action, account)
+        transport.signature(action, account, strict=strict_signature)
 
 
 def send(transport, action, job, account):

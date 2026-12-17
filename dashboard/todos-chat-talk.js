@@ -103,8 +103,9 @@ function talkTell(v,text){if(!text)return;v.tell.push(text);talkTellNext(v)}
 function talkTellNext(v){if(talk!==v||v.responding||v.speaking||!v.tell.length||v.dc?.readyState!=='open')return;const text=v.tell.shift();v.responding=true;
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'system',content:[{type:'input_text',text}]}}));
  v.dc.send(JSON.stringify({type:'response.create'}))}
+async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;
- try{await micPost('talk_undo',{suggestion_id:b.dataset.sid,approval_id:b.dataset.voiceUndo});toast(t('Canceled. It won’t be sent.'))}catch(err){errCaught(err);toast(err.message,true)}
+ try{await undoSend(b.dataset.sid,b.dataset.voiceUndo)}catch(err){errCaught(err);toast(err.message,true)}
  await refresh();if(chatOpen())chatPoll()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-talk-undo]')&&talk){e.preventDefault();talkUndoSend(talk).then(r=>{if(r.error)toast(t('It was already on its way.'),true)});return}
  const b=e.target.closest('[data-talk],[data-talk-main],[data-talk-end],[data-talk-close],[data-talk-mute]');if(!b)return;e.preventDefault();

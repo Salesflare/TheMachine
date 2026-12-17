@@ -53,6 +53,7 @@ import logging
 import re
 
 import i18n
+import timeutil
 from machine import action_basis, names
 import preparation_state
 from machine.kinds import SENDS
@@ -237,7 +238,7 @@ def _basis_line(db, basis):
 def _jobs(db, config, limit, tables, kinds):
     accounts = {a.get('id'): a for a in (config or {}).get('accounts') or [] if isinstance(a, dict)}
     follow_ups = 'follow_up_sends' in tables
-    rows = db.execute('SELECT j.id,j.suggestion_id,j.payload,j.status,j.error,j.source,j.created_at,j.updated_at,s.title,j.basis,'
+    rows = db.execute('SELECT j.id,j.suggestion_id,j.payload,j.status,j.error,j.source,j.created_at,j.updated_at,s.title,j.basis,j.approval_id,j.retry_at,'
                       + ('(SELECT 1 FROM follow_up_sends f WHERE f.job_id=j.id) fu ' if follow_ups else '0 fu ')
                       + 'FROM action_jobs j LEFT JOIN suggestions s ON s.id=j.suggestion_id '
                       "WHERE json_extract(j.payload,'$.kind') IN (" + ','.join('?' * len(kinds)) + ') '
@@ -285,7 +286,9 @@ def _jobs(db, config, limit, tables, kinds):
         if held and r['status'] in ('blocked', 'cancelled'):
             continue
         detail = (_clip(r['error'], 200) or None) if r['status'] == 'blocked' else None
-        yield _line(kind, r['id'], r['created_at'], what, outcome, status, where, by, todo, detail)
+        undo = {'action': 'talk_undo', 'id': r['approval_id']} if (todo and action_basis.ai_send(r['source'], r['approval_id'])
+                and action_basis.can_undo_send(r, timeutil.now())) else None
+        yield _line(kind, r['id'], r['created_at'], what, outcome, status, where, by, todo, detail, undo=undo)
 
 
 RUN_OUTCOME = {'ok': 'done', 'starting': 'pending', 'running': 'pending'}  # preparation_runs.status; the rest stopped

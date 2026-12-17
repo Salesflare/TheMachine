@@ -275,6 +275,25 @@ def reminder_channels(store, config, kind='reminder'):
     return {'telegram': telegram_on(config) and telegram_pref, 'push': push}
 
 
+def ai_send_channels(config, db):
+    subscriptions, phones = _push_reach(db, config, 'result')
+    return {'telegram': telegram_on(config) and notify.allowed(db, 'result', 'telegram'),
+            'push': bool(subscriptions or phones or 'desktop' in notify.push_to(db, 'result') and desk.here(db)),
+            'email': mail_ready(config) and notify.allowed(db, 'result', 'email')}
+
+
+def ai_send_notice(db, tag, approval=None):
+    sending = db.execute("SELECT status,source,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? "
+                         "AND status='queued' AND approval_id GLOB 'ai_send:*' AND (? IS NULL OR approval_id=?) "
+                         'ORDER BY updated_at DESC LIMIT 1', (tag.removeprefix(action_basis.AI_SEND_TAG), approval, approval)).fetchone()
+    if not sending or not action_basis.can_undo_send(sending, now()):
+        return None
+    basis = action_basis.read(sending['basis']) or {}
+    title = (i18n.t('Email queued by {}', basis['name']) if basis.get('name') and security_levels.notify_text(db, True)
+             else i18n.t('Email queued by a connected AI'))
+    return {'title': title, 'body': i18n.t('Open the to-do to undo this send before it starts.'), 'tag': tag}
+
+
 def mail_ready(config):
     """Email can go: a hosted or paired Machine hands it to the control plane's mailer (App.notify_mail_target)."""
     return bool(fleet.settings(config) and (config.get('credentials') or {}).get('fleet'))
@@ -461,20 +480,11 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
     A tag that is no to-do (the morning, a Fleet question): the line and body kept for it (notify.app_line)."""
     tag = str(tag or '')
     with store.connect() as db:
-        undo_tag = tag.startswith('ai-send-')
-        if undo_tag or kind == 'result':
-            sending = db.execute("SELECT basis FROM action_jobs WHERE suggestion_id=? AND source LIKE 'ai:%' "
-                                 "AND status='queued' AND retry_at>? AND created_at>? ORDER BY updated_at DESC LIMIT 1",
-                                 (tag[8:] if undo_tag else tag, now(),
-                                  (timeutil.clock() - dt.timedelta(seconds=action_basis.AI_SEND_HOLD)).isoformat())).fetchone()
-            basis = (action_basis.read(sending['basis']) if sending else None) or {}
-            if basis.get('kind') == 'ai_approval':
-                title = (i18n.t('Email queued by {}', basis['name']) if security_levels.notify_text(db, True)
-                         else i18n.t('Email queued by a connected AI'))
-                return {'line': title, 'title': title, 'body': i18n.t('Open the to-do to undo this send within 30 seconds.'),
+        if tag.startswith(action_basis.AI_SEND_TAG):
+            if notice := ai_send_notice(db, tag):
+                return {'line': notice['title'], 'title': notice['title'], 'body': notice['body'],
                         'actions': ['open'] if version >= 2 else [], 'labels': {'open': i18n.t('Open to undo')}}
-            if undo_tag:
-                return {'gone': True}
+            return {'gone': True}
         line, detail = notify.app_line(db, tag), notify.app_line_body(db, tag)
         row = db.execute(f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error '
                          'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id '
@@ -641,9 +651,13 @@ def push_reach(store, config, kind=None):
     links; the app's need the control plane. kind (notify.KINDS): only the kinds of device it is on for
     (Settings, Notifications: Phone and Desktop)."""
     with store.connect() as db:
-        to = notify.push_to(db, kind) if kind else notify.DEVICES
-        subscriptions = web_devices(db, to) if config.get('dashboard_host') else []
-        phones = len(notify.app_devices(db)) if 'phone' in to else 0
+        return _push_reach(db, config, kind)
+
+
+def _push_reach(db, config, kind):
+    to = notify.push_to(db, kind) if kind else notify.DEVICES
+    subscriptions = web_devices(db, to) if config.get('dashboard_host') else []
+    phones = len(notify.app_devices(db)) if 'phone' in to else 0
     return subscriptions, phones if phones and cloud_target(config) else 0
 
 
@@ -816,7 +830,6 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
     wake = wake or payload.pop('_wake', None) or kind
     # The mobile app's line and a result's state: for its wakeup only, never in the web push
     line, state, detail = payload.pop('_line', None), payload.pop('_state', None), payload.pop('_body', None)
-    app_tag = payload.pop('_app_tag', None)
     if wake == 'fleet' and detail is None and payload.get('body'):  # the app's body under the line, as the web push has it
         with store.connect() as db:
             detail = notify.clip(plain(payload['body']), notify.APP_BODY) if security_levels.notify_text(db, True) else ''
@@ -830,7 +843,7 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
                 return []
             if not held and not notify.push_now():  # a dashboard in use, or just left: wait, it may be seen there
                 kept = {**payload, **({'_wake': wake} if wake != kind else {}), **({'_line': line} if line else {}), **({'_state': state} if state else {}),
-                        **({'_body': detail} if detail else {}), **({'_app_tag': app_tag} if app_tag else {})}
+                        **({'_body': detail} if detail else {})}
                 notify.hold(db, 'push', kind, str(payload.get('title') or ''), time.time(), payload=kept)
                 LOG.info('push %s held', label)
                 return []
@@ -850,7 +863,7 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
             notify.count_push(db, timeutil.clock(local_tz()).date().isoformat())
     if wake and 'phone' in to and not payload.get('silent'):
         try:
-            sent = app_wake(store, config, wake, app_tag or payload.get('tag'), state=state,
+            sent = app_wake(store, config, wake, payload.get('tag'), state=state,
                             line=line if line is not None else notify.clip(payload.get('title')) if wake == 'fleet' else None, detail=detail)
         except Exception as error:  # noqa: BLE001 - the app's wakeup never stops the rest
             LOG.warning('app push %s error=%s', label, type(error).__name__)

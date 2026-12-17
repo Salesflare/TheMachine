@@ -90,7 +90,7 @@ function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash)
  navigator.serviceWorker.ready.then(r=>new Promise((ok,no)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(Error('timeout')),15000);
   (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(d.tag,d.action,d.approval)).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}
 async function quickRun(id,action,approval){if(!/^[a-f0-9]{16}$/.test(id))return;
- if(action==='undo_send'&&approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'));await refresh();return}
+ if(action==='undo_send'&&approval){await undoSend(id,approval);return refresh()}
  const run=QUICK_RUN[action],s=cardOf(id);if(!run)return;
  if(!s||closed(s)||s.status==='snoozed'||action==='prepare'&&!chasing(s)){chatGo(id);return}
  if(action==='prepare'){await saveDecision(id,'accept');return}

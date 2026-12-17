@@ -1051,7 +1051,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
                 make_source_tables(db)
                 columns, others = self.sealed_json(db)
-        self.assertEqual(sorted(columns), ['metadata', 'next_action', 'outcome', 'payload'])
+        self.assertEqual(sorted(columns), ['basis', 'metadata', 'next_action', 'outcome', 'payload'])
         self.assertTrue({'notify_queue', 'calendar_writes'} <= others['payload'] and 'agent_jobs' in others['outcome'], others)
         found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others)
         hidden = {where: lines for where, lines in found.items() if where[2] != 'key ?'}

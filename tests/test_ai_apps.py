@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import ai_access
 import ai_apps
 import activity_log
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from pinned import pinned
 from machine.owner_error import OwnerError
@@ -850,11 +850,17 @@ class SendByRequest(Base):
         self.bearer = self.signed_in('draft')[1]['access_token']
         with self.db() as db:
             self.cid = ai_access.bearer(db, 'Bearer ' + self.bearer)[0]['id']
-        self.notice = self.enterContext(patch('machine.app.ai_send.notice'))
+        from machine.app import ai_send
+        self.actual_notice = ai_send.notice
+        self.enterContext(patch('machine.app.ai_send.notice'))
+        self.enterContext(patch('next_actions.EmailTransport.signature', return_value=''))
+        self.approval_revisions = {}
         self.ready()
 
     def ready(self, **values):
-        Send.ready(self, account_id=values.pop('account_id', 'w'), **values)
+        account = values.pop('account_id', 'w')
+        values.setdefault('from', next(a['email'] for a in self.app.config['accounts'] if a['id'] == account))
+        Send.ready(self, account_id=account, **values)
 
     def grant(self, **values):
         return self.app.ai_dashboard_action('ai_change', {'id': self.cid, **values}, owner_dashboard=True)
@@ -865,10 +871,13 @@ class SendByRequest(Base):
     def read(self):
         error, item = self.tool(self.bearer, 'get_todo', id=self.work_card)
         self.assertFalse(error, item)
-        return item['draft']
+        draft = item['draft']
+        if 'approval_revision' in draft:
+            self.approval_revisions[draft['revision']] = draft['approval_revision']
+        return draft
 
     def send(self, revision='r1', **values):
-        return self.tool(self.bearer, 'send_draft', id=self.work_card, revision=revision,
+        return self.tool(self.bearer, 'send_draft', id=self.work_card, revision=self.approval_revisions.get(revision, revision),
                          approval=values.pop('approval', 'Please send it.'), **values)
 
     def allow(self):
@@ -910,15 +919,143 @@ class SendByRequest(Base):
         self.assertTrue(self.send('r2')[0])
         self.assertEqual(Send.jobs(self), [])
 
-    def test_create_result_counts_as_the_current_read(self):
+    def test_only_get_todo_counts_as_the_current_read(self):
         self.allow()
         error, created = self.tool(self.bearer, 'create_draft', to=['sam@example.com'], subject='Office hours',
                                    body='Hi Sam,\n\nYes, we can meet at noon.', area='work')
         self.assertFalse(error, created)
         revision = created['draft']['revision']
-        error, result = self.tool(self.bearer, 'send_draft', id=created['id'], revision=revision, approval='Send it.')
+        self.assertTrue(self.tool(self.bearer, 'send_draft', id=created['id'], revision=revision, approval='Send it.')[0])
+        item = self.tool(self.bearer, 'get_todo', id=created['id'])[1]
+        error, result = self.tool(self.bearer, 'send_draft', id=created['id'], revision=item['draft']['approval_revision'], approval='Send it.')
         self.assertFalse(error, result)
         self.assertEqual(result['draft']['state'], 'waiting_to_send')
+
+    def due(self):
+        with self.db() as db:
+            db.execute('UPDATE action_jobs SET retry_at=?', ('2000-01-01T00:00:00+00:00',))
+
+    def test_revoking_access_cancels_the_queued_draft_before_the_worker_sends(self):
+        self.allow()
+        transport = Mock()
+        for i, revoke in enumerate((lambda: self.grant(send_when_asked=False), lambda: self.grant(messages=False),
+                                    lambda: self.grant(level='read'), lambda: self.grant(area='personal'),
+                                    lambda: self.app.ai_dashboard_action('ai_off', {'id': self.cid}, True),
+                                    lambda: self.app.ai_dashboard_action('ai_remove', {'id': self.cid}, True))):
+            with self.subTest(i=i):
+                revision = f'r{i}'
+                self.ready(revision=revision)
+                self.read()
+                self.assertFalse(self.send(revision)[0])
+                revoke()
+                with self.db() as db:
+                    self.assertEqual(db.execute('SELECT status FROM action_jobs WHERE revision=?', (revision,)).fetchone()[0], 'cancelled')
+                    self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0], 'prepared')
+                self.due()
+                self.app.action_step(transport)
+                transport.send.assert_not_called()
+                if i < 4:
+                    self.grant(area='both', level='draft', messages=True, send_when_asked=True)
+                elif i == 4:
+                    self.bearer = self.signed_in('draft')[1]['access_token']
+                    with self.db() as db:
+                        self.cid = ai_access.bearer(db, 'Bearer ' + self.bearer)[0]['id']
+                    self.allow()
+
+    def test_worker_checks_expiry_again_after_preflight(self):
+        self.allow()
+        self.read()
+        self.assertFalse(self.send()[0])
+        self.due()
+        transport = Mock()
+
+        def expire(_, **_kwargs):
+            with self.db() as db:
+                db.execute('UPDATE ai_connections SET expires_at=? WHERE id=?', ('2000-01-01T00:00:00+00:00', self.cid))
+
+        transport.preflight.side_effect = expire
+        self.app.action_step(transport)
+        transport.preflight.assert_called_once()
+        transport.send.assert_not_called()
+        self.assertEqual(Send.jobs(self)[0]['status'], 'cancelled')
+
+    def test_approval_shows_sender_signature_and_quote_and_pins_them_until_dispatch(self):
+        self.allow()
+        quote = {'wrote': 'On December 16, 2026, Dana <dana@example.com> wrote:', 'text': 'Does Thursday work?'}
+        self.ready(signature=True, quote=quote)
+        with patch('next_actions.EmailTransport.signature', return_value='<div>Regards,<br>Example Team</div>') as signature:
+            draft = self.read()
+            self.assertEqual(draft['from'], 'pat@acme.example')
+            self.assertIn('Example Team', draft['signature'])
+            self.assertIn(quote['wrote'], draft['quote'])
+            self.assertIn(quote['text'], draft['quote'])
+            self.assertFalse(self.send()[0])
+            self.due()
+            transport = Mock()
+            signature.return_value = '<div>Different signature</div>'
+            transport.signature.side_effect = signature
+            self.app.action_step(transport)
+            transport.send.assert_not_called()
+            self.assertEqual(Send.jobs(self)[0]['status'], 'blocked')
+
+    def test_same_revision_new_preview_cannot_authorize_an_old_approval(self):
+        import email
+        from email import policy
+        import next_actions
+
+        self.allow()
+        quote = {'wrote': 'On December 16, 2026, Dana wrote:', 'text': 'Does Thursday work?'}
+        action = {'signature': True, 'in_reply_to': '<reply@example.com>', 'cc': [], 'bcc': []}
+        self.ready(quote=quote, **action)
+        original = self.read()['approval_revision']
+        self.ready(quote={**quote, 'text': 'Does Friday work?'}, **action)
+        with patch('next_actions.EmailTransport.signature', return_value='<div>Regards,<br>Example Team</div>'):
+            self.assertTrue(self.send()[0])
+            current = self.read()['approval_revision']
+            self.assertNotEqual(original, current)
+            self.assertTrue(self.tool(self.bearer, 'send_draft', id=self.work_card, revision=original, approval='Please send it.')[0])
+            self.assertFalse(self.send()[0])
+            self.due()
+            mail = next_actions.EmailTransport(self.app.config, Mock(), Mock())
+            with patch.object(mail, 'preflight'), patch.object(mail, 'gmail_raw', return_value={'message_id': 'example-delivery'}) as send:
+                self.assertEqual(self.app.action_step(mail), 'sent')
+            message = email.message_from_bytes(send.call_args.args[1], policy=policy.default)
+            self.assertEqual(message['From'], 'pat@acme.example')
+            self.assertEqual(message['In-Reply-To'], '<reply@example.com>')
+            self.assertIn('Regards,\nExample Team', message.get_body(('plain',)).get_content().replace('\r\n', '\n'))
+            self.assertIn('> Does Friday work?', message.get_body(('plain',)).get_content())
+
+    def test_quote_with_a_hidden_code_cannot_be_approved(self):
+        self.allow()
+        self.ready(quote={'wrote': 'On December 16, 2026, Dana wrote:', 'text': 'Your verification code is 123456.'})
+        draft = self.read()
+        self.assertNotIn('approval_revision', draft)
+        self.assertNotIn('123456', json.dumps(draft))
+        self.assertIn('Open the draft in The Machine', self.send()[1])
+
+    def test_reconnecting_cancels_the_pending_send(self):
+        self.allow()
+        self.read()
+        self.assertFalse(self.send()[0])
+        with self.db() as db:
+            client_id = db.execute('SELECT client_id FROM ai_connections WHERE id=?', (self.cid,)).fetchone()[0]
+            from test_ai_access import CLAUDE
+            self.assertEqual(ai_access._connect(db, {'client_id': client_id, 'name': 'Example AI', 'redirect_uri': CLAUDE},
+                                               'draft', 'both', '30d', True, ai_access._now()), self.cid)
+            self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'cancelled')
+
+    def test_telegram_only_gets_the_notice(self):
+        self.allow()
+        self.read()
+        self.assertFalse(self.send()[0])
+        with patch('machine.delivery.push.telegram_on', return_value=True), \
+                patch('machine.delivery.telegram.fleet_telegram') as telegram, patch('machine.delivery.push.push_send') as push:
+            with self.db() as db:
+                approval = db.execute('SELECT approval_id FROM action_jobs').fetchone()[0]
+            self.actual_notice(self.app, self.work_card, approval)
+        telegram.assert_called_once()
+        push.assert_not_called()
+        self.assertIn(self.work_card, str(telegram.call_args))
 
     def test_requires_approval_area_level_and_messages(self):
         self.grant(send_when_asked=True)
@@ -965,12 +1102,12 @@ class SendByRequest(Base):
         notice = app_notice(self.store, self.app.config, notice_tag, 'result', 2)
         self.assertIn('Email queued by ', notice['title'])
         self.assertEqual(notice['labels']['open'], 'Open to undo')
-        self.assertEqual(notice, app_notice(self.store, self.app.config, self.work_card, 'result', 2))
+        self.assertNotEqual(notice, app_notice(self.store, self.app.config, self.work_card, 'result', 2))
         with self.db() as db:
             basis = json.loads(db.execute('SELECT basis FROM action_jobs').fetchone()[0])
             self.assertEqual((basis['kind'], basis['connection'], basis['quote']), ('ai_approval', self.cid, 'Please send it.'))
             row = db.execute('SELECT actor,feedback FROM decisions WHERE id=?', (basis['approval'],)).fetchone()
-            self.assertEqual(tuple(row), ('ai:' + self.cid, 'Please send it.'))
+            self.assertEqual(tuple(row), ('ai:' + self.cid, ''))
             self.assertIn('reported this approval: “Please send it.”', activity_log._basis_line(db, basis))
         error, undone = self.tool(self.bearer, 'undo_change', id=self.work_card, revision='r1')
         self.assertFalse(error, undone)
@@ -1002,13 +1139,35 @@ class SendByRequest(Base):
         self.assertFalse(self.send()[0])
         with self.db() as db:
             db.execute("UPDATE action_jobs SET retry_at='2000-01-01T00:00:00+00:00'")
-        self.assertIn('too late', self.tool(self.bearer, 'undo_change', id=self.work_card)[1])
+            [line] = list(activity_log._jobs(db, self.app.config, 10, set(), ('email',)))
+            self.assertEqual(line['undo']['action'], 'talk_undo')
+            owner_items, _ = self.app.card_chat_service(db, self.work_card)
+            self.assertTrue(any(item.get('undo_voice') == line['undo']['id'] for item in owner_items))
+        from machine.delivery.push import app_notice
+        self.assertEqual(app_notice(self.store, self.app.config, 'ai-send-' + self.work_card, 'result', 2)['labels']['open'], 'Open to undo')
+        self.assertEqual(self.read()['state'], 'waiting_to_send')
+        self.assertFalse(self.tool(self.bearer, 'undo_change', id=self.work_card, revision='r1')[0])
+        with self.db() as db:
+            db.execute("UPDATE action_jobs SET status='sending'")
+        self.assertIn('already on its way', self.tool(self.bearer, 'undo_change', id=self.work_card)[1])
         for status, delivery in [('uncertain', 'not_confirmed'), ('sent', 'sent')]:
             with self.db() as db:
                 db.execute('UPDATE action_jobs SET status=?', (status,))
             draft = self.send()[1]['draft']
             self.assertEqual(draft.get('state', 'sent'), delivery)
         self.assertEqual(len(Send.jobs(self)), 1)
+
+    def test_knowledge_export_leaves_out_even_legacy_approval_words(self):
+        from machine.export.knowledge import collect, StoreReader
+
+        self.allow()
+        self.read()
+        self.assertFalse(self.send(approval='An example of private approval words')[0])
+        with self.db() as db:
+            db.execute("UPDATE decisions SET feedback='An example of private approval words' WHERE id GLOB 'ai_send:*'")
+        bundle = collect(StoreReader(self.store, self.app.config))
+        self.assertTrue(any(d['choice'] == 'send' for d in bundle['decisions']))
+        self.assertNotIn('An example of private approval words', json.dumps(bundle, default=str))
 
 
 class Changes(Apps):

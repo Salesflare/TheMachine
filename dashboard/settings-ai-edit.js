@@ -7,13 +7,13 @@ const AI_EXPIRY=[['1d','1 day'],['7d','7 days'],['30d','30 days'],['1y','1 year'
 const AI_EVENTS=[['todo.created','New to-dos'],['meeting.briefing_ready','Meeting briefings'],['promise.due','Promises due']];
 const aiOptions=(list,now)=>list.map(([v,l])=>`<option value="${v}"${v===now?' selected':''}>${esc(t(l))}</option>`).join('');
 const aiSwitch=(key,label,on)=>`<label class="ai-ev">${esc(t(label))}<button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ai-event="${key}"></button></label>`;
-const aiEditPanel=(c,both,open)=>`<span class="ai-controls"><select data-ai-level aria-label="Access">${aiOptions(AI_LEVELS,c.level)}</select>${both?`<select data-ai-area aria-label="What it can see">${aiOptions(AI_AREAS,c.area)}</select>`:''}<select data-ai-expiry aria-label="For how long"><option value="" selected>${esc(t(c.expired?'Renew for…':'Extend…'))}</option>${aiOptions(AI_EXPIRY,'')}</select></span>
+const aiEditPanel=(c,both,open)=>`<span class="ai-controls"><select data-ai-level aria-label="Access">${aiOptions(AI_LEVELS,c.level)}</select>${both?`<select data-ai-area aria-label="What it can see">${aiOptions(AI_AREAS,c.area)}</select>`:''}<select data-ai-expiry aria-label="For how long">${aiOptions([['',c.expired?'Renew for…':'Extend…'],...AI_EXPIRY],'')}</select></span>
 <span class="ai-controls"><button type="button" class="ghost" data-ai-activity aria-expanded="${open}">Activity</button>${c.level!=='off'?'<button type="button" class="ghost" data-ai-off>Turn off now</button>':''}<button type="button" class="ghost" data-ai-remove>Remove</button></span>
 ${aiSwitch('send','Send when I say so',!!c.send_when_asked)}
+${aiView.send_notice?`<small class="ai-msg-note">${esc(aiView.send_notice)}</small>`:''}
 <span class="ai-evs"><span class="ai-ev-label">Events</span>${AI_EVENTS.map(([k,l])=>aiSwitch(k,l,c.events?.includes(k)||false)).join('')}</span>
 <small class="ai-msg-note">Events share a title and a short why.</small>`;
 $('#ai-list').addEventListener('click',e=>{const sw=e.target.closest('[data-ai-event]'),row=sw?.closest('[data-ai]');if(!row)return;
- const on=sw.getAttribute('aria-checked')!=='true';
- sw.setAttribute('aria-checked',on);
+ const on=sw.ariaChecked!=='true';sw.ariaChecked=on;
  const change=sw.dataset.aiEvent==='send'?{send_when_asked:on}:{events:[...row.querySelectorAll('.ai-evs [aria-checked=true]')].map(x=>x.dataset.aiEvent)};
  aiDo('ai_change',{id:row.dataset.ai,...change},'Saved')});

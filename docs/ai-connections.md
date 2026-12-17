@@ -135,7 +135,8 @@ Each AI that connects is one connection, with:
   projects and team briefs only with Work.
 - **Messages**: off until the owner turns it on ([Messages](#messages)).
 - **Send when I say so**: off per connection, including existing ones. Only the owner can change it in Settings,
-  Apps, through the same dashboard checks as Messages. Sign-in and `propose_setting` cannot grant it.
+  Apps, through the same dashboard checks as Messages. Sign-in and `propose_setting` cannot grant it. Withdrawing
+  access cancels queued sends in the same transaction; expiry is checked by the outbox even before its next send is due.
 - **Expires**: after 1 day, 7 days, 30 days or 1 year, the default on the consent page, the account's page and Add a
   key (`ai_access.EXPIRY_DEFAULT`). An expired connection is refused (and logged) until the owner extends it or the AI
   signs in again.
@@ -225,7 +226,7 @@ who changed a record outlives the 90 days of Undo.
 | `do_todo` | Read & edit | **With `ai_apps` on (the default).** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day, unless pressed on the card ([Apps](#apps)). Not destructive, idempotent |
 | `ask_for_changes` | Read & edit | **With `ai_apps` on (the default).** Rewrites the ready email draft shown by `get_todo` (`id`, `change`: the owner's words, up to 1,000 characters). One turn without tools gets its subject and text, the current to-do description, and the request as data. A reply keeps its subject. Recipients, sender, files, thread, title and other steps stay as they are. If the description no longer fits, the same turn updates it in the owner's language; an omitted or empty description keeps the old one. The edit is logged in Activity and **Undo** restores the draft and description together, unless either changed since or a send is under way. A new revision needs a fresh Send. The closing and first name belong in the draft, the configured signature block is added separately, and exact text from the owner stays as given. Refused if the draft isn't ready, a send or other work is under way, or the draft contains a hidden code or passcode. Each started turn counts toward the 20 a day unless pressed on the card. Not destructive |
 | `undo_change` | Read & edit | **With `ai_apps` on (the default).** Undo on The Machine's card in the chat, or asked of the AI: this connection's own last Do it, Ask for changes, Mark done, Snooze or Not needed on one to-do (`id`) goes back exactly as **Undo** in Activity does (`ai_undo`, with all its checks: refused once anything changed the to-do since, or when that change was undone already). Do it's run stops while it still runs. Another connection's change is never its to undo. The result is the to-do as `get_todo` gives it now. Not destructive |
-| `send_draft` | Read & edit | **With `ai_apps` on (the default)**: when the owner enabled **Send when I say so** and Messages, send the ready email (`id`, `revision`, `approval`: the words just spoken or written in this chat after the draft was shown or read in full). Held 30 seconds for `undo_change`. Capped at five sends per connection per hour. The ChatGPT card still calls it with its own Send token and keeps its 10-second hold. Destructive, idempotent for a model call, open world |
+| `send_draft` | Read & edit | **With `ai_apps` on (the default)**: with **Send when I say so** and Messages on, queue the ready email (`id`, `revision` from `get_todo`'s `approval_revision`, and `approval`: the exact words just spoken or written after the whole email was shown or read). Held at least 30 seconds, with `undo_change` available until the outbox claims it. Capped at five sends per connection per hour. The ChatGPT card still uses its own Send token and 10-second Undo. Destructive, idempotent for a model call, open world |
 | `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
 | `move_todo` | Read & edit | The owner's own Move between Work and Personal on one to-do (`id`, `area`: work or personal), through `Store.move_card` with the AI's source. Only for a connection that sees both areas; with Messages on never into Work, which shares it with the owner's team; with several companies the owner picks one in the app. Its chat says "Moved to Personal in <AI name>". **Undo** in Activity is the move's own Undo, refused once it moved again. Destructive and idempotent |
 | `close_promise` | Read & edit | Done (`outcome` kept) or Not needed (dropped) on one open promise from `list_promises` (`id`, an optional `note` up to 200 characters), through `Store.update_promise_in` with the AI's source (`promise_log` `ai:<connection>`): never counted as the owner's own Not needed. A promise that is a to-do closes on its to-do (`mark_done`, `dismiss_todo`). **Undo** in Activity opens it again with its note (`Store.reopen_promise`, also the dashboard's Undo). Destructive and idempotent |
@@ -289,8 +290,10 @@ made from notes and skills without a complete record of their inputs aren't avai
 confirmed send clears the draft from a to-do, `draft` has only its delivery and `has_draft` stays false. In
 `list_todos`, `draft` has delivery fields only; `create_draft` returns those fields at the top level. The outbox
 and dashboard share the same delivery facts. `sent: true` has `sent_at`. Otherwise `sent: false` has `state`:
-`waiting_to_send` with `undo_until`, `sending`, `not_confirmed`, `failed`, `cancelled`, `scheduled` with `send_at`,
-or `not_sent`. The to-do may be open after a confirmed send or done without sending. A new revision does not inherit
+`waiting_to_send`, `sending`, `not_confirmed`, `failed`, `cancelled`, `scheduled` with `send_at`, or `not_sent`.
+For a card press, `undo_until` is the deadline. For a chat approval, `undo_available` stays true until the worker
+claims it; the older `undo_until` field, when present, only shows the earliest send time. The to-do may be open after
+a confirmed send or done without sending. A new revision does not inherit
 an older revision's send. Only the connection that pressed Send on the card gets its private failure reason there.
 
 **Retries.** The same add (`create_todo`, `create_draft`) by the same connection with the same arguments within 10
@@ -721,11 +724,12 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   (`#send=<id>&revision=<n>`).
 - **Send on request.** For an opted-in connection the model may call `send_draft`. It must pass explicit approval
   from the owner in the current chat, after reading or showing the exact draft in full. The server cannot authenticate
-  the host's transcript. It checks the current grant and matching draft read from the last 30 minutes (including card
-  refresh, `create_draft` and `ask_for_changes` results) inside the queue transaction. The full email must pass the
-  same send checks as the card. The outbox's existing row for that revision is returned on replay; Undo never makes
-  that revision sendable again by the model. Activity attributes the words to the connected AI. The result gives the
-  Undo deadline; `get_todo` reports delivery using the same delivery state as the card.
+  the host's transcript. Only `get_todo` records a sendable read, and only when it can show the full email with From,
+  signature and quoted reply. The queue transaction checks that read from the last 30 minutes and the current grant.
+  The worker rechecks the grant and the pinned email when it claims the job. If the email no longer matches, nothing
+  is sent; review it in The Machine. Replay returns the outbox's existing row; Undo doesn't make that revision sendable
+  again by the model. Activity keeps the reported words as the AI's report, also retained in the full backup but not the
+  knowledge export. `get_todo` reports delivery; the send notice uses the owner's Results and questions channels.
 - **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the
   strict CSP, as each host, failing on any request or CSP violation.
 

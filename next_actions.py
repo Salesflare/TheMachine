@@ -1459,12 +1459,14 @@ class EmailTransport:
         env.pop('DBUS_SESSION_BUS_ADDRESS', None)
         return env
 
-    def preflight(self, action):
+    def preflight(self, action, *, strict_signature=False):
         account = self.account(action)
         if reads_as_reply(action) and not action.get('in_reply_to'):
             raise OwnerError(i18n.t(UNLINKED_REPLY))  # never a reply quietly sent as a new thread
         if account.get('service') in ('outlook', 'imap'):  # Other email: through its own mail server (smtp_mail.py)
-            return self.outlook_preflight(action, account) if outlook(account) else smtp_mail.preflight(self, action, account)
+            if outlook(account):
+                return self.outlook_preflight(action, account, strict_signature=strict_signature)
+            return smtp_mail.preflight(self, action, account, strict_signature=strict_signature)
         if not (granted_scopes(self.config, self.credential, account) & SEND_SCOPES):
             raise OwnerError('Gmail is connected read-only. Sending permission needs to be enabled for this account; nothing was sent.')
         profile = self.read(self.config, account, 'gmail', 'v1', 'gmail.users.getProfile',
@@ -1481,11 +1483,11 @@ class EmailTransport:
         if action.get('signature'):
             self.signatures.pop(action['from'].lower(), None)  # read fresh: the owner may have changed it
             try:
-                self.signature(action, account)
+                self.signature(action, account, strict=strict_signature)
             except Exception:
                 raise OwnerError('I could not load your Gmail signature. Nothing was sent; tap Send again.')
 
-    def signature(self, action, account):
+    def signature(self, action, account, *, strict=False):
         if not action.get('signature'):
             return ''
         key = action['from'].lower()
@@ -1493,7 +1495,8 @@ class EmailTransport:
             own = signatures.get(self.config, account['id'])
             if outlook(account) or account.get('service') == 'imap':
                 # Graph and IMAP have no signature API: the one the owner set, else the one their sent mail ends with.
-                self.signatures[key] = (own or self.detect_signature(account) or {}).get('html', '')
+                found = own or (self.detect_signature(account, strict=True) if strict else self.detect_signature(account))
+                self.signatures[key] = (found or {}).get('html', '')
             elif own and own.get('source') == 'owner' and own['html'].strip():
                 self.signatures[key] = own['html']  # the owner's override of Gmail's own
             else:
@@ -1502,19 +1505,21 @@ class EmailTransport:
                 self.signatures[key] = send_as.get('signature') or ''
         return self.signatures[key]
 
-    def detect_signature(self, account):
+    def detect_signature(self, account, *, strict=False):
         """Find an Outlook signature in the last sent messages and keep it; None when Outlook can't be read now."""
         try:
             found = signatures.detect((smtp_mail.sent_bodies if account.get('service') == 'imap' else ms_graph.sent_bodies)(
                 self.config, self.credential, account), (str(self.config.get('owner_name') or '').split() or [''])[0])
         except (ms_graph.GraphError, smtp_mail.imap_mail.ImapError):
+            if strict:
+                raise
             return None
         try:
             return signatures.save(self.config, account['id'], found, 'detected')
         except (OSError, ValueError):
             return {'html': found}
 
-    def outlook_preflight(self, action, account):
+    def outlook_preflight(self, action, account, *, strict_signature=False):
         if 'Mail.Send' not in granted_scopes(self.config, self.credential, account):
             raise OwnerError('Outlook is connected read-only. Connect it again with sending on; nothing was sent.')
         profile = self.read(self.config, account, 'gmail', 'v1', 'gmail.users.getProfile', {'userId': 'me'}, 'User.Read')
@@ -1527,7 +1532,7 @@ class EmailTransport:
                 raise OwnerError(f"The attachment {record['name']} is missing. Nothing was sent.")
         if action.get('signature'):
             self.signatures.pop(action['from'].lower(), None)
-            self.signature(action, account)  # set or found now; none found means none added
+            self.signature(action, account, strict=strict_signature)  # set or found now; none found means none added
 
     def outlook_send(self, action, job, account):
         """A draft from the exact MIME (so the Message-ID and reply headers stay ours), then that draft is sent: its
@@ -1539,7 +1544,9 @@ class EmailTransport:
             granted = ms_graph.scopes(self.config, self.credential, account)
         except ms_graph.GraphError:
             return {'not_sent': True}
-        if 'Mail.ReadWrite' in granted and action.get('reply_to_id') and all(
+        # For chat approvals use the exact MIME, with its pinned quote and reply headers.
+        from machine.action_basis import ai_send
+        if 'Mail.ReadWrite' in granted and not ai_send(job.get('source', ''), job.get('approval_id')) and action.get('reply_to_id') and all(
                 r.get('size', OUTLOOK_INLINE_FILE + 1) <= OUTLOOK_INLINE_FILE for r in action.get('attachments', [])):
             done = self.outlook_reply(action, account, call, rejected)
             if done is not None:

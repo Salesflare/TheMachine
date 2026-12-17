@@ -41,11 +41,13 @@ A draft waits for you to approve it. Press **Send** yourself, or give one connec
 
 In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Send when I say so**. It's off for every new and existing connection. Sending from chat also needs **Read & edit** and **Messages**.
 
-Ask the AI to show or read the whole draft, then say “send it” in the same chat. It must have read that exact version in the last 30 minutes. A changed draft needs another look and another yes. If there's anything the AI can't show in full, such as attachments, use **Send** in The Machine.
+Ask the AI to show or read the whole email, including From, To, subject, message, signature and any quoted reply. Then say “send it” in the same chat. The AI must have read that exact version in the last 30 minutes. If anything changes or can't be shown in full, review it again or use **Send** in The Machine.
 
-To cancel within 30 seconds, ask the AI to undo it or use **Undo** in the to-do's chat. If result notifications are on, the send can also appear on your phone or computer. The AI can check whether delivery was confirmed. Each connection can queue up to five sends an hour.
+The email waits at least 30 seconds. Until sending starts, ask the AI to undo it or use **Undo** in Activity or the to-do's chat. If you take away the AI's access to send the email, it goes back to a draft as long as sending hasn't started. Each connection can queue up to five sends an hour.
 
-**Activity** shows the to-do, the AI and the words it reported. The Machine doesn't independently verify that those words came from you, so only turn this on for an AI you trust to follow your instructions.
+**Results and questions** in Notifications controls where you're told about each send. A Telegram notification links to the to-do, where you can undo it. You can turn on sending with notifications off. The AI can check whether delivery was confirmed.
+
+**Activity** shows the to-do, the AI and the words it reported. Those words stay in Activity and the full backup. The Machine doesn't independently verify that the words came from you, so only turn this on for an AI you trust to follow your instructions.
 
 ## Cards in Claude and ChatGPT
 

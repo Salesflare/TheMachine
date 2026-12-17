@@ -51,7 +51,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({desktop_app:desktopApp(req.headers['user-agent']),suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],phone_app_store:store,notify:{app_push_ready:true,prefs:{},app_devices:[],push_devices:0,phone_app:phoneApp}}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
   if(action==='ai_change'){assert.equal(args.id,SEND_ID);assert.equal(typeof args.send_when_asked,'boolean');sendOn=args.send_when_asked}
-  if(['ai_connections','ai_change'].includes(action)){res.end(JSON.stringify({connections:[{id:SEND_ID,name:'Example AI',level:'draft',area:'work',messages:true,send_when_asked:sendOn,expires_at:'2099-01-01'}],areas:['work','personal'],reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}
+  if(['ai_connections','ai_change'].includes(action)){res.end(JSON.stringify({connections:[{id:SEND_ID,name:'Example AI',level:'draft',area:'work',messages:true,send_when_asked:sendOn,expires_at:'2099-01-01'}],areas:['work','personal'],send_notice:'Turn on notifications to hear about each send.',reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -81,6 +81,7 @@ try{
   await open(page,base+'/#ai='+SEND_ID);
   const sw=page.getByRole('switch',{name:'Send when I say so'});
   await sw.waitFor();assert.equal(await sw.getAttribute('aria-checked'),'false');
+  await page.getByText('Turn on notifications to hear about each send.',{exact:true}).waitFor();
   for(const enabled of [false,true]){
    if(enabled){await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postData()?.includes('send_when_asked')),sw.click()]);assert.equal(sendOn,true);await page.getByText('Saved',{exact:true}).waitFor()}
    await sw.evaluate(el=>el.scrollIntoView({block:'center'}));

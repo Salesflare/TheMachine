@@ -557,12 +557,12 @@ class CardChatApp:
                 continue
             basis = action_basis.read(r['basis']) or {}
             if basis.get('kind') == 'ai_approval':
-                wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
+                wait = action_basis.can_undo_send(r, now())
                 owner.append({'kind': 'event', 'text': i18n.t('Email queued by {}', basis['name']), 'mine': False,
                               'at': chat_ms(r['created_at']) - 1,
-                              **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
+                              **({'undo_voice': r['approval_id']} if wait else {})})
             if r['source'] in ('voice', 'ai_card'):
-                wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
+                wait = action_basis.can_undo_send(r, now())
                 via = (action_basis.read(r['basis']) or {}).get('via')
                 said = 'Sent from the card in ChatGPT' if r['source'] == 'ai_card' else \
                     {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant'}.get(via, 'Approved by voice')

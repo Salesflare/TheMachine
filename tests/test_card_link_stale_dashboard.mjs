@@ -73,8 +73,9 @@ try{
   await page.goto(base);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const approval='ai_send:aic_'+'a'.repeat(16)+':'+'b'.repeat(32), before=approvals.length;
   await worker.evaluate(async({id,approval,url})=>{
-   await self.registration.showNotification('Email queued by Sample AI',{tag:id,data:{url,approval}});
-   const [notification]=await self.registration.getNotifications({tag:id});
+   const tag='ai-send-'+id;
+   await self.registration.showNotification('Email queued by Sample AI',{tag,data:{url,approval}});
+   const [notification]=await self.registration.getNotifications({tag});
    const w=ExtendableEvent.prototype.waitUntil;ExtendableEvent.prototype.waitUntil=function(p){if(this.isTrusted)return w.call(this,p);self.__last=Promise.resolve(p)};
    self.dispatchEvent(new NotificationEvent('notificationclick',{notification,action:'undo_send'}));await self.__last;
   },{id:ID,approval,url:base+'#chat=ai-send-'+ID});

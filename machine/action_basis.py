@@ -42,6 +42,7 @@ KINDS = ('todo', 'telegram', 'voice', 'card', 'ai_approval', 'chat', 'doit', 'fo
 BEFORE = json.dumps({'kind': 'before'})  # a row from before bases were recorded
 QUOTE_MAX = 80
 AI_SEND_HOLD = 30
+AI_SEND_TAG = 'ai-send-'
 OWNER_SOURCES = ('dashboard', 'telegram')  # where an owner's own message or tap comes from (decisions.source)
 TAPS = {'dashboard': 'todo', 'telegram': 'telegram', 'voice': 'voice', 'ai_card': 'card'}  # ai_card: Send on The Machine's card in an AI's chat
 
@@ -63,6 +64,16 @@ def ai_approval(connection, approval_id, words):
     """Words reported by the connected AI, with its identity and the approval it queued."""
     return {'kind': 'ai_approval', 'approval': approval_id, 'connection': connection['id'],
             'name': connection['name'], 'quote': words}
+
+
+def ai_send(source, approval):
+    return source.startswith('ai:') and str(approval or '').startswith(f'ai_send:{source[3:]}:')
+
+
+def can_undo_send(job, at):
+    """Chat approvals can be canceled up to the worker's claim. Card and voice presses keep their timed hold."""
+    return job['status'] == 'queued' and (ai_send(job['source'], job['approval_id']) or
+           job['source'] in ('voice', 'ai_card') and bool(job['retry_at'] and job['retry_at'] > at))
 
 
 SIRI, ANDROID = 'siri', 'android'

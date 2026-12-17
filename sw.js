@@ -253,8 +253,9 @@ self.addEventListener('notificationclick', event => {
   // A to-do's notification opens the to-do itself in the list (#card=), wherever it is now, never its chat. One shown
   // before this worker (#chat=<id>, or #card=<id>&or=chat) too. Open draft lands there as well, its draft in full.
   url = url.replace(/#chat=([a-f0-9]{16})$/, '#card=$1').replace(/#card=([a-f0-9]{16})&or=chat$/, '#card=$1');
-  const tag = event.notification.tag, approval = event.notification.data?.approval;
+  const approval = event.notification.data?.approval;
   const undo = event.action === 'undo_send' && /^ai_send:aic_[a-f0-9]{16}:[a-f0-9]{32}$/.test(approval || '');
+  const tag = undo ? event.notification.tag.replace(/^ai-send-/, '') : event.notification.tag;
   const quick = (QUICK.includes(event.action) || undo) && /^[a-f0-9]{16}$/.test(tag || '');
   event.waitUntil((async () => {
     if (quick) url = new URL('#quick=' + await quickKeep(tag, event.action, undo ? approval : undefined), scopeUrl()).href;

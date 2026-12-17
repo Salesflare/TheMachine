@@ -32,7 +32,7 @@ const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your conn
  text:catalogText(en,'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
 const AI_SEND={id:'connected-ai-send',title:catalogText(en,'Send a draft from your AI chat'),
- text:catalogText(en,'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You have 30 seconds to undo.'),
+ text:catalogText(en,'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'draftoptions'};
 const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
  text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};

@@ -199,7 +199,7 @@ class TalkApp:
         if name == 'talk_send':
             return self.talk_send(args)
         if name == 'talk_undo':
-            return self.store.undo_voice_send(args.get('suggestion_id'), args.get('approval_id'))
+            return self.store.undo_voice_send(args.get('suggestion_id'), args.get('approval_id') or args.get('id'))
         if name == 'draft_seen':
             return self.draft_seen(args)
         found = self.talk.get(args.get('id'))
