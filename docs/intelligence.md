@@ -352,6 +352,17 @@ new signals (`sort_gap_seconds`, default 60) and gets them at the top of its pro
 "event_id", "next", "org"}]`. It judges what a message means, never its wording, and never moves a project only because
 time passed.
 
+- Next steps have their own evidence clock. A message before a drag can refresh an older step without moving the tile.
+  Board tiles, project records, and permitted AI reads derive a newer booked call from the project's own calendar
+  occurrence. A meeting linked only to a person does not count. A canceled call drops out; a held call or its record
+  hides the older step until reviewed.
+- `begin_analysis` includes up to six projects with new evidence for their next step, held meetings first.
+  `finish_analysis` requires `next_steps: [{"project", "next", "why"}]` (an empty `next` clears it), or `stands: true`
+  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review.
+- Adding a project to a board checks open projects on that board by organization, outside people, and calendar
+  occurrence, including linked notes. Reuse the returned project ID, or give `separate: true` and `separate_reason`
+  for a distinct deal. Existing matches ask the owner to merge or keep both. The owner can undo the merge.
+
 - Each move keeps its reason and message (`project_moves`); the tile shows "Moved to In review: … · Fri, Oct 23" and
   opens that message.
 - Done when (`project_success.py`, one workflow first: partner listings). A stages entry can carry `"condition"` (what

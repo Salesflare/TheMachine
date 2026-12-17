@@ -61,13 +61,15 @@ COLUMNS = {
     'suggestions': (('id',), ('done_when',)),
     'facts': (('id',), ('text',)),
     'project_success': (('project_id',), ('condition', 'proof', 'blocker', 'evidence_url', 'evidence_note')),
+    'projects': (('id',), ('next_step',)),
     'skills': (('id',), ('name', 'description', 'body')),
 }
 # The node id of a row that is no Graph record: a prefix and its key. The record table and id column nightly prune()
 # checks, for the ones whose record can go by many roads (a to-do deleted, a note removed, a project deleted).
-PREFIX = {'promises': 'promise:', 'suggestions': 'todo:', 'facts': 'fact:', 'project_success': 'project:', 'skills': 'skill:', 'voices': 'voice:'}
+PREFIX = {'promises': 'promise:', 'suggestions': 'todo:', 'facts': 'fact:', 'projects': 'project:', 'project_success': 'project:', 'skills': 'skill:', 'voices': 'voice:'}
 # old_row of a table whose row is mostly something else (a to-do's words and draft): only what the kept value rests on
-ROW_PART = {'suggestions': ('id', 'done_when', 'done_when_by', 'status')}
+ROW_PART = {'suggestions': ('id', 'done_when', 'done_when_by', 'status'),
+            'projects': ('id', 'next_step', 'next_step_event_id', 'next_step_at', 'next_review_why')}
 RECORDS = {'promises': ('promises', 'id'), 'suggestions': ('suggestions', 'id'), 'facts': ('facts', 'id'),
            'project_success': ('projects', 'id'), 'skills': ('skills', 'id')}
 # What kind of change: set (a new value), cleared (the value or row went), confirmed (the same value, now another's
@@ -134,6 +136,7 @@ ROW_SQL = {
     'suggestions': 'SELECT * FROM suggestions WHERE id=?',
     'facts': 'SELECT * FROM facts WHERE id=?',
     'project_success': 'SELECT * FROM project_success WHERE project_id=?',
+    'projects': 'SELECT * FROM projects WHERE id=?',
     'skills': 'SELECT * FROM skills WHERE id=?',
 }
 PRUNE_SQL = {
@@ -180,7 +183,7 @@ def keep(db, table, before, new, at, actor, why=None, event_id=None, column=None
                'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (str(at), table, node, other, _field(table, before, column), old, new,
                 json.dumps(before, sort_keys=True, default=str), str(actor or 'unknown'), why,
-                _int(event_id), _int(before.get('event_id', before.get('evidence_event_id'))), run_id, attempt))
+                _int(event_id), _int(before.get('event_id', before.get('evidence_event_id', before.get('next_step_event_id')))), run_id, attempt))
     return True
 
 

@@ -162,7 +162,9 @@ OPEN_CARD = todo_states.OPEN
 # Boards: projects of one kind (partner listings, buyers, onboardings) in stages. Every board ends in this row too.
 STALLED = 'Stalled or declined'
 PROJECT_STAGE_COLUMNS = ('board_id INTEGER', 'stage TEXT', 'stage_reason TEXT', 'stage_event_id INTEGER', 'stage_by TEXT', 'stage_at TEXT',
-                         'next_step TEXT', 'next_step_event_id INTEGER', 'org TEXT', 'org_by TEXT')
+                         'next_step TEXT', 'next_step_event_id INTEGER', 'next_step_at TEXT', 'org TEXT', 'org_by TEXT')
+NEXT_REVIEW_COLUMNS = ('next_review_run TEXT', 'next_review_key TEXT', 'next_review_tries INTEGER NOT NULL DEFAULT 0', 'next_review_why TEXT',
+                       'next_review_rank INTEGER', 'merged_into INTEGER')
 BOARD_COLUMNS = ('about TEXT', 'side INTEGER NOT NULL DEFAULT 1', 'updated_at TEXT', 'visibility TEXT')
 # Who sees a board and its projects (2026-10-24): 'only_you' (never on the Team Graph, also not its timelines), 'people'
 # (only the teammates the owner shared it with, shared_graph share_people) or 'team'. A project's own visibility (NULL:
@@ -226,8 +228,10 @@ def ensure(db):
         db.execute('ALTER TABLE graph_events ADD COLUMN probable INTEGER NOT NULL DEFAULT 0')
     if 'direct' not in {r[1] for r in db.execute('PRAGMA table_info(graph_events)')}:
         db.execute('ALTER TABLE graph_events ADD COLUMN direct INTEGER NOT NULL DEFAULT 0')
-    if 'source' not in {r[1] for r in db.execute('PRAGMA table_info(graph_merges)')}:  # who said it (2026-10-23): the owner, or a review (older rows)
-        db.execute('ALTER TABLE graph_merges ADD COLUMN source TEXT')
+    merge_cols = {r[1] for r in db.execute('PRAGMA table_info(graph_merges)')}
+    for col in ('source', 'project_why', 'project_undo'):
+        if col not in merge_cols:
+            db.execute('ALTER TABLE graph_merges ADD COLUMN ' + col + ' TEXT')
     if 'label' not in {r[1] for r in db.execute('PRAGMA table_info(slack_members)')}:  # a member who is no person in the graph, by name (2026-10-31)
         db.execute('ALTER TABLE slack_members ADD COLUMN label TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(person_roles)')}
@@ -241,7 +245,7 @@ def ensure(db):
     if 'people_shown' not in {r[1] for r in db.execute('PRAGMA table_info(graph_role_asks)')}:  # the ask showed an organization's people with their roles
         db.execute('ALTER TABLE graph_role_asks ADD COLUMN people_shown INTEGER NOT NULL DEFAULT 0')
     have = {r[1] for r in db.execute('PRAGMA table_info(projects)')}
-    for column in PROJECT_STAGE_COLUMNS + SORT_COLUMNS + PROJECT_CRM_COLUMNS + PROJECT_ABOUT_COLUMNS:  # a project's place on a board (2026-10-23): its stage, why it last moved and from which message
+    for column in PROJECT_STAGE_COLUMNS + SORT_COLUMNS + PROJECT_CRM_COLUMNS + PROJECT_ABOUT_COLUMNS + NEXT_REVIEW_COLUMNS:
         if column.split()[0] not in have:
             db.execute('ALTER TABLE projects ADD COLUMN ' + column)
     if 'split' not in {r[1] for r in db.execute('PRAGMA table_info(board_fits)')}:  # a review said the project bundles several counterparts (2026-10-24)
@@ -1538,11 +1542,14 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
                 project['people'] = [n['name'] for n in neighbours(db, project['id'], 8) if n['kind'] == 'person'][:4]
                 # Its board, stage, organization, value and expected close, for the list as a spreadsheet (CSV)
                 pid = project['id'].removeprefix('project:')
-                crm = db.execute('SELECT b.name board,p.stage,p.org,p.value,p.close_date FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
+                crm = db.execute('SELECT p.*,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
                                  (int(pid) if pid.isdigit() else -1,)).fetchone()
                 if crm:
+                    from project_next import displayed
+                    if crm['board']:
+                        project.pop('next_meeting', None)  # on boards the source, not an old Graph build, decides
                     org = project_org(db, crm['org'])
-                    project.update({k: crm[k] for k in ('board', 'stage', 'value', 'close_date')}, org_domain=(org or {}).get('domain') or crm['org'],
+                    project.update({k: crm[k] for k in ('board', 'stage', 'value', 'close_date')}, next=displayed(db, crm)[0], org_domain=(org or {}).get('domain') or crm['org'],
                                    org_node={'id': org['id'], 'name': org['name']} if org and org['id'] else None)
     found = {'items': items, 'sort': sort, 'next': str(offset + limit) if len(rows) > limit else None, 'total': list_counts(db)[name]}
     if name != 'warmup' and filters:
@@ -3037,8 +3044,11 @@ def project_id(db, name, now):
     name = re.sub(r'\s+', ' ', str(name or '')).strip()
     if not name or len(name) > 60:
         raise OwnerError('A project name is a short label (up to 60 characters), like "Acme VAT" or "Q4 board deck"')
-    row = db.execute('SELECT id,closed_at FROM projects WHERE name=? COLLATE NOCASE', (name,)).fetchone()
+    row = project_row(db, name) if name.startswith('project:') else db.execute(
+        'SELECT id,closed_at,merged_into FROM projects WHERE name=? COLLATE NOCASE', (name,)).fetchone()
     if row:
+        while row['merged_into']:
+            row = project_row(db, f"project:{row['merged_into']}")
         if row['closed_at']:
             db.execute('UPDATE projects SET closed_at=NULL WHERE id=?', (row['id'],))  # it came back
         return row['id']
@@ -3098,7 +3108,8 @@ def stage_names(board):
 ORG_DOMAIN = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}')
 
 
-def set_stage(db, project, stage, source, now, board=None, stages=None, reason=None, event_id=None, next_step=None, org=None):
+def set_stage(db, project, stage, source, now, board=None, stages=None, reason=None, event_id=None, next_step=None, org=None,
+              events=(), separate=False, separate_reason=None):
     """Puts a project on a board, or moves it to another stage there. A review or agent move (source 'review' or
     'agent') gives the message that shows it (event_id, which also labels it into the project) and why, in a short
     clause; the owner's own move (source 'owner', a drag on the dashboard) needs neither and wins over the others
@@ -3112,10 +3123,12 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
     else:
         if owner:
             raise ValueError('Move a project from its node_id')
-        row = db.execute('SELECT * FROM projects WHERE id=?', (project_id(db, project, now),)).fetchone()
+        row = db.execute('SELECT * FROM projects WHERE name=? COLLATE NOCASE', (' '.join(str(project or '').split()),)).fetchone()
+    while row and row['merged_into']:
+        row = db.execute('SELECT * FROM projects WHERE id=?', (row['merged_into'],)).fetchone()
     if board:
         target = board_row(db, board, stages, source, now)
-    elif row['board_id']:
+    elif row and row['board_id']:
         target = db.execute('SELECT * FROM boards WHERE id=?', (row['board_id'],)).fetchone()
     else:
         target = None
@@ -3124,7 +3137,7 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
     names = stage_names(target)
     wanted = one_line(stage, 40) or ''
     match = next((n for n in names if n.casefold() == wanted.casefold()), None) if wanted else (
-        row['stage'] if row['board_id'] == target['id'] and row['stage'] else names[0])
+        row['stage'] if row and row['board_id'] == target['id'] and row['stage'] else names[0])
     if not match:
         raise OwnerError(f"Stages on {target['name']}: " + ', '.join(names))
     at = now
@@ -3138,6 +3151,23 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
         if not reason:
             raise ValueError('reason: what happened, one short clause (up to 160 characters), like "Sam signed the order form"')
         at, event_id = found['occurred_at'], int(event_id)
+        if not row or row['board_id'] != target['id']:
+            import project_duplicates
+            import crm
+            ids = list(dict.fromkeys([event_id, *(int(e) for e in list(events)[:120])]))
+            duplicates, inferred = project_duplicates.candidates(db, target['id'], row, ids,
+                crm.canonical_key(db, website_domain(org)) if website_domain(org) else None)
+            why = one_line(separate_reason, 160) if separate is True else None
+            if duplicates and not why:
+                raise OwnerError('Possible existing projects on this board: ' +
+                                 ', '.join(f"{p['name']} ({p['id']})" for p in duplicates) +
+                                 '. Reuse one by ID, or supply separate: true and separate_reason for a different deal.')
+            if not row:
+                row = db.execute('SELECT * FROM projects WHERE id=?', (project_id(db, project, now),)).fetchone()
+            for p in duplicates:
+                project_duplicates.remember(db, 'project:' + str(row['id']), p['id'], False, now, why)
+            if inferred and not org and not row['org_by']:
+                set_inferred_org(db, row['id'], inferred, 'auto', now)
         label(db, [event_id], row['name'], source, now)
     else:
         reason, event_id = None, None
@@ -3159,11 +3189,9 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
                    (target['id'], match, reason, event_id, 'owner' if owner else 'review', at, row['id']))
         if owner:  # a move by hand reopens a won or lost one; Won or Lost sets it again after its own move
             db.execute('UPDATE projects SET outcome=NULL,outcome_reason=NULL WHERE id=?', (row['id'],))
-    if not owner and not kept and next_step is not None:
-        step = one_line(next_step, 120)
-        if step is None:
-            raise ValueError('next: the owner\'s next step in a few words (up to 120 characters)')
-        db.execute('UPDATE projects SET next_step=?,next_step_event_id=? WHERE id=?', (step or None, event_id, row['id']))
+    if not owner and next_step is not None:
+        from project_next import write
+        write(db, row, next_step, event_id, at, now, source)
     if org and not kept:
         domain = re.sub(r'^(?:https?://)?(?:www\.)?', '', str(org).strip().lower()).split('/')[0]
         if not ORG_DOMAIN.fullmatch(domain):
@@ -3176,9 +3204,8 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
             db.execute("UPDATE projects SET org=?,org_by='review' WHERE id=?", (domain, row['id']))
         else:
             org = None
-    if not owner and not moved and not kept and (next_step is not None or org):
-        # The stage stayed the same, but its next step/details have newer evidence. Keep that watermark too;
-        # a message between the last move and this update must not put the older details back.
+    if not owner and not moved and not kept and org:
+        # Retain the existing watermark for organization changes.
         db.execute('UPDATE projects SET stage_at=? WHERE id=?', (at, row['id']))
     return {'node_id': 'project:' + str(row['id']), 'project': row['name'], 'board': target['name'],
             'stage': row['stage'] if kept else match, **({'kept': kept} if kept else {})}
@@ -3257,15 +3284,20 @@ def infer_org(db, project_id, cache=None):
     It also needs someone there the owner wrote to or met: a project opened on mail from strangers (a fake IT desk, a
     claimed approval, a customs fee) gets no organization from the sender's domain until the owner engages."""
     node = 'project:' + str(int(project_id))
-    cache = {} if cache is None else cache
     weight, engaged = collections.Counter(), set()
-    for r in db.execute("SELECT g2.node_id,count(*) n FROM graph_events g JOIN graph_events g2 ON g2.event_id=g.event_id AND g2.probable=0 "
-                        "WHERE g.node_id=? AND g.probable=0 AND g2.node_id<>? GROUP BY g2.node_id", (node, node)):
+    for r in db.execute("SELECT g.node_id,count(*) n FROM (SELECT event_id FROM graph_events WHERE node_id=? AND probable=0 "
+                        "UNION SELECT event_id FROM event_projects WHERE project_id=?) x CROSS JOIN graph_events g ON g.event_id=x.event_id "
+                        "WHERE g.probable=0 AND g.node_id<>? GROUP BY g.node_id", (node, project_id, node)):
         weight[r['node_id']] += r['n']
     for r in db.execute("SELECT a FROM graph_links WHERE b=? AND kind='project' UNION SELECT node_id FROM project_people WHERE project_id=?",
                         (node, int(project_id))):
         weight[r[0]] = max(weight[r[0]], 1)
-    by_org, total = collections.Counter(), 0
+    return org_from_people(db, weight, cache)
+
+
+def org_from_people(db, weight, cache=None):
+    cache = {} if cache is None else cache
+    by_org, total, engaged = collections.Counter(), 0, set()
     for person, w in weight.items():
         row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (person,)).fetchone()
         if not row:
@@ -3302,12 +3334,47 @@ def fill_orgs(db, now):
     for (pid,) in db.execute('SELECT id FROM projects WHERE org IS NULL AND org_by IS NULL ORDER BY id').fetchall():
         key = infer_org(db, pid, cache)
         if key:
-            db.execute('UPDATE projects SET org=?,org_by=? WHERE id=? AND org IS NULL AND org_by IS NULL', (key, source, pid))
-            db.execute('INSERT OR REPLACE INTO project_org_fills(project_id,org,source,created_at) VALUES(?,?,?,?)', (pid, key, source, now))
+            set_inferred_org(db, pid, key, source, now)
             filled += 1
     if source == 'backfill':
         db.execute('UPDATE project_org_backfill SET done_at=?,filled=? WHERE id=1', (now, filled))
     return filled
+
+
+def set_inferred_org(db, pid, key, source, now):
+    if db.execute('UPDATE projects SET org=?,org_by=? WHERE id=? AND org IS NULL AND org_by IS NULL', (key, source, pid)).rowcount:
+        db.execute('INSERT OR REPLACE INTO project_org_fills(project_id,org,source,created_at) VALUES(?,?,?,?)', (pid, key, source, now))
+
+
+def project_pair_word(db, a, b, same, now, why, undo):
+    a, b = sorted((a, b))
+    change_log.replace(db, 'graph_merges', (a, b), int(bool(same)) if same is not None else None, now, 'agent' if why else 'owner')
+    if same is None:
+        db.execute('DELETE FROM graph_merges WHERE a=? AND b=?', (a, b))
+    else:
+        db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,created_at,source,project_why,project_undo) VALUES(?,?,?,?,?,?,?)',
+                   (a, b, same, now, 'agent' if why else 'owner', why, json.dumps(undo) if undo else None))
+
+
+def project_pair_links(db, src, dst, related, now, undo=False):
+    """Move named to-dos and history; copy explicit evidence and people, leaving the originals available for Undo."""
+    if any(c[1] == 'project_id' for c in db.execute('PRAGMA table_info(suggestions)')):
+        db.execute('UPDATE suggestions SET project=?,project_id=? WHERE (project_id=? OR (project_id IS NULL AND project=? COLLATE NOCASE)) '
+                   'AND id IN (SELECT value FROM json_each(?))', (dst['name'], dst['id'], src['id'], src['name'], json.dumps(related['cards'])))
+    else:
+        db.execute('UPDATE suggestions SET project=? WHERE project=? COLLATE NOCASE AND id IN (SELECT value FROM json_each(?))',
+                   (dst['name'], src['name'], json.dumps(related['cards'])))
+    db.execute('UPDATE project_moves SET project_id=? WHERE project_id=? AND id IN (SELECT value FROM json_each(?))',
+               (dst['id'], src['id'], json.dumps(related['moves'])))
+    if not undo:
+        label(db, related['events'], dst['name'], 'owner', now)
+        db.executemany('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) VALUES(?,?,?)', [(dst['id'], n, now) for n in related['people']])
+        db.execute('DELETE FROM graph_nodes WHERE id=?', (f"project:{src['id']}",))
+    else:
+        db.execute('DELETE FROM event_projects WHERE project_id=? AND created_at=? AND event_id IN (SELECT value FROM json_each(?))',
+                   (src['id'], now, json.dumps(related['events'])))
+        db.execute('DELETE FROM project_people WHERE project_id=? AND created_at=? AND node_id IN (SELECT value FROM json_each(?))',
+                   (src['id'], now, json.dumps(related['people'])))
 
 
 def undo_org_fills(db, source='backfill'):
@@ -3321,52 +3388,23 @@ def undo_org_fills(db, source='backfill'):
 
 
 def project_org(db, key):
-    """A project's organization for its page, row and tile: {id, name, domain, logo}; None when there is none."""
-    if not key:
-        return None
-    import crm
-    key = crm.canonical_key(db, key)
-    if key.startswith('named:'):
-        row = db.execute("SELECT name FROM graph_nodes WHERE id=? AND kind='org'", ('org:' + key,)).fetchone()
-        return {'id': 'org:' + key, 'name': row['name'], 'domain': None, 'logo': None} if row else None
-    card = org_card(db, key)
-    return {'id': card['node_id'], 'name': card['name'], 'domain': key, 'logo': card['logo']}
+    from graph_boards import project_org as read
+    return read(db, key)
 
 
 def org_keys(db, node_id):
-    """The project keys that point at an organization: its own, and those of the websites and organizations folded into it."""
-    import crm
-    node_id = crm.canonical(db, str(node_id or ''))
-    return [k for k in (org_key(i) for i in [node_id, *(a for a, t in crm.aliases(db).items() if t == node_id)]) if k]
+    from graph_boards import org_keys as read
+    return read(db, node_id)
 
 
 def org_projects(db, node_id, limit=30):
-    """An organization's projects for its page: open ones first (the latest moved first), each with its board and stage."""
-    keys = org_keys(db, node_id)
-    if not keys:
-        return []
-    rows = db.execute("SELECT p.id,p.name,p.stage,p.outcome,p.closed_at,p.org_by,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id "
-                      "WHERE p.org IN (SELECT value FROM json_each(?)) ORDER BY p.closed_at IS NOT NULL,p.outcome IS NOT NULL,"
-                      "coalesce(p.stage_at,p.created_at) DESC,p.id DESC LIMIT ?", (json.dumps(keys), limit)).fetchall()
-    return [{'id': 'project:' + str(r['id']), 'name': r['name'], 'board': r['board'], 'stage': r['stage'] if r['board'] else None,
-             'open': not r['closed_at'] and not r['outcome'], **({'outcome': r['outcome']} if r['outcome'] else {}),
-             **({'archived': True} if r['closed_at'] else {})} for r in rows]
+    from graph_boards import org_projects as read
+    return read(db, node_id, limit)
 
 
 def boards_brief(db, limit=150):
-    """The boards and where each project on them stands, for a review to move them: [{board, stages, projects}]."""
-    out = []
-    for b in db.execute('SELECT * FROM boards ORDER BY id'):
-        rows = db.execute('SELECT name,stage FROM projects WHERE board_id=? AND closed_at IS NULL ORDER BY coalesce(stage_at,created_at) DESC LIMIT ?',
-                          (b['id'], limit)).fetchall()
-        out.append({'board': b['name'], 'stages': stage_names(b), 'projects': {r['name']: r['stage'] for r in rows},
-                    **({'about': b['about']} if b['about'] else {})})
-        done_when = {r['name']: r['condition'] for r in db.execute(  # each one's success condition (project_success.py)
-            "SELECT p.name,s.condition FROM project_success s JOIN projects p ON p.id=s.project_id WHERE p.board_id=? AND p.closed_at IS NULL "
-            "AND s.condition IS NOT NULL LIMIT ?", (b['id'], limit)) if r['condition'] and r['name'] in out[-1]['projects']}
-        if done_when:
-            out[-1]['done_when'] = done_when
-    return out
+    from graph_boards import boards_brief as read
+    return read(db, limit)
 
 
 def project_events(db, pid, limit, until=None):
@@ -3752,6 +3790,8 @@ def set_outcome(db, node_id, outcome, reason, now):
 def archive_project(db, node_id, archived, now):
     """Archived: off the boards and lists of open work, with its history; a new message about it brings it back."""
     row = project_row(db, node_id)
+    if row['merged_into']:
+        raise OwnerError('Undo the merge to restore this project')
     db.execute('UPDATE projects SET closed_at=? WHERE id=?', (now if archived else None, row['id']))
     # Its node says so at once (what a build writes there), so the lists and its page need no whole build first
     db.execute("UPDATE graph_nodes SET info=json_set(coalesce(info,'{}'),'$.closed_at',?) WHERE id=?", (now if archived else None, 'project:' + str(row['id'])))
@@ -3816,28 +3856,9 @@ def org_card(db, domain):
             'logo': logo if isinstance(logo, str) and (logo.startswith('https://') or PICTURE.fullmatch(logo)) else None}
 
 
-def _waiting_since(db, node):
-    """When the owner first wrote on a project since the other side last did (None when the other side wrote last)."""
-    mine_since = None
-    for r in db.execute("SELECT e.occurred_at,(json_extract(e.metadata,'$.from_me') IS 1 OR EXISTS(SELECT 1 FROM json_each(e.metadata,'$.labels') "
-                        "WHERE value='SENT')) mine FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND g.probable=0 "
-                        f"AND e.deleted=0 AND e.kind IN ({','.join('?' for _ in MESSAGE_KINDS)}) ORDER BY e.occurred_at", (node, *MESSAGE_KINDS)):
-        mine_since = (mine_since or r['occurred_at']) if r['mine'] else None
-    return mine_since
-
-
 def waiting_ids(db, now):
-    """The open projects on a board, outside Stalled, whose other side hasn't answered the owner for STUCK_DAYS or
-    more: the ones a board counts as "with no reply in 10+ days" (boards: stuck), for the No reply filter."""
-    today, found = parse_time(now), set()
-    for b in db.execute('SELECT * FROM boards').fetchall():
-        names = stage_names(b)
-        for p in db.execute('SELECT id,stage FROM projects WHERE board_id=? AND closed_at IS NULL', (b['id'],)).fetchall():
-            stage = p['stage'] if p['stage'] in names else names[0]
-            since = None if stage == STALLED else _waiting_since(db, 'project:' + str(p['id']))
-            if since and (today - parse_time(since)).days >= STUCK_DAYS:
-                found.add('project:' + str(p['id']))
-    return found
+    from graph_boards import waiting_ids as read
+    return read(db, now)
 
 
 def boards(db, now):
@@ -3850,24 +3871,13 @@ def boards(db, now):
 
 
 def owner_of(db, node_id):
-    """{'owner', 'owner_name'} when someone in the owner's Work Fleet owns the record, else {}."""
-    row = db.execute("SELECT json_extract(info,'$.owner') owner,json_extract(info,'$.owner_name') name FROM graph_nodes WHERE id=?", (node_id,)).fetchone()
-    return {'owner': row['owner'], 'owner_name': row['name']} if row and row['owner'] else {}
+    from graph_boards import owner_of as read
+    return read(db, node_id)
 
 
 def project_moves(db, node_id, limit=8):
-    """A project's board, stage and its latest moves (newest first), for its page."""
-    row = db.execute('SELECT p.*,b.name board,b.visibility board_visibility FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
-                     (str(node_id).split(':', 1)[1],)).fetchone()
-    if not row or not row['board_id']:
-        return None
-    moves = [dict(r) for r in db.execute('SELECT stage,reason,event_id,source,at FROM project_moves WHERE project_id=? ORDER BY at DESC,id DESC LIMIT ?',
-                                         (row['id'], limit))]
-    board = db.execute('SELECT * FROM boards WHERE id=?', (row['board_id'],)).fetchone()
-    import project_success  # done when, its proof, and what stands in its way
-    success = project_success.view(db, row['id'], row['stage'], [s['name'] for s in json.loads(board['stages'])], row['stage_by'], row['outcome'])
-    return {'board': row['board'], 'stage': row['stage'], 'next': row['next_step'], 'moves': moves, 'visibility': row['visibility'],
-            'board_visibility': row['board_visibility'] or 'team', 'stages': stage_names(board), **({'success': success} if success else {})}
+    from graph_boards import project_moves as read
+    return read(db, node_id, limit)
 
 
 def merge(db, a, b, same, now, source='agent', keep=None):

@@ -385,12 +385,16 @@ def _record(db, subject, about):
             p = graph.project_row(db, row['id'])
         except (sqlite3.OperationalError, ValueError):
             p = None
-        if not p or not (p['stage'] or p['next_step']):
+        if not p:
+            return '', ''
+        from project_next import displayed
+        step, source = displayed(db, p)
+        if not (p['stage'] or step):
             return '', ''
         seen = lambda event: bool(event) and bool(db.execute(  # its reason and next step come from a message: only one of this area
             f'SELECT 1 FROM events WHERE id=? AND deleted=0 AND account_id IN ({_marks(about["accounts"])})', (event, *about['accounts'])).fetchone())
         bits = ([f"stage {_data(p['stage'])}" + (f" ({_data(p['stage_reason'])})" if p['stage_reason'] and seen(p['stage_event_id']) else '')] if p['stage'] else []) \
-            + ([f"next step: {_data(p['next_step'])}"] if p['next_step'] and seen(p['next_step_event_id']) else []) \
+            + ([f"next step: {_data(step)}"] if step and seen(source) else []) \
             + [f"{view['state']}, last signal {str(view['last_at'] or '')[:10] or 'never'}"]
         return name, f"Project {name}: <<<{'; '.join(bits)[:SUMMARY_CHARS]}>>>"
     bits = [b for b in (_data(view.get('role')), _data(view.get('about'))) if b]
