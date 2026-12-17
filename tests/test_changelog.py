@@ -24,6 +24,18 @@ class ChangelogTest(unittest.TestCase):
                 self.assertIsNone(changelog.EMAIL.search(text))
                 self.assertNotIn('—', text)
 
+    def test_each_published_week_has_titled_highlights(self):
+        weeks = [w for w in changelog.load(changelog.FEED)['weeks'] if w['start'] <= '2026-12-14']
+        self.assertEqual(len(weeks), 10)
+        for week in weeks:
+            with self.subTest(week=week['start']):
+                self.assertTrue(week['summary'])
+                self.assertTrue(3 <= len(week['highlights']) <= 5)
+                for h in week['highlights']:
+                    self.assertTrue(2 <= len(h['title'].split()) <= 6)
+                    self.assertEqual(h['text'], changelog.sentence(h['text'], 22))
+                    self.assertNotIn('o2782', h['refs'])
+
     def test_author_line(self):
         self.assertEqual(changelog.author_line('Fixes a thing.\n\nChangelog: Fixed: long titles fit on phones\n'),
                          'Fixed: long titles fit on phones')
@@ -105,6 +117,12 @@ class ChangelogTest(unittest.TestCase):
 
 class WeeksTest(unittest.TestCase):
     def setUp(self):
+        self.catalog = mock.patch.object(changelog.whats_new, 'ENTRIES', [])
+        self.catalog.start()
+        self.addCleanup(self.catalog.stop)
+        refs = mock.patch.object(changelog, 'entry_refs', return_value={})
+        refs.start()
+        self.addCleanup(refs.stop)
         self.allowed = changelog.places()
         self.cache = {
             '2026-12-10': {'added': [{'text': 'Connect other AIs', 'refs': ['o1'], 'app': 'settings/apps'}],
@@ -115,11 +133,10 @@ class WeeksTest(unittest.TestCase):
             '2026-12-01': {'added': [{'text': 'See what changed', 'refs': ['o3']}]},
         }
         self.answer = {
-            'summary': ['Connect other AIs in Settings.', 'Meeting locations are easier to see.'],
+            'summary': ['Connect other AIs in Settings.'],
             'highlights': [
-                {'text': 'Connect other AIs', 'app': 'fake', 'help': 'ai-connections', 'refs': ['o1', 'o9']},
-                {'text': 'A calendar fix', 'refs': ['o2']},
-                {'text': 'Click [here](https://example.invalid)', 'refs': ['c2']},
+                {'title': 'Connect other AIs', 'text': 'Give another AI access from Settings.',
+                 'app': 'fake', 'help': 'ai-connections', 'lines': [1]},
             ],
             'pointers': [
                 {'line': 1, 'app': 'calendar', 'help': 'ai-connections'},  # the author's app pointer wins
@@ -128,6 +145,14 @@ class WeeksTest(unittest.TestCase):
                 {'line': 600, 'app': 'calendar'},
             ],
         }
+        self.older_answer = {
+            'summary': ['The changelog shows changes by week.'],
+            'highlights': [{'title': 'The changelog', 'text': 'See what changed each week.', 'lines': [1]}],
+        }
+
+    def request(self, cache=None, refs=None):
+        week, = changelog.weeks_from_days(cache or {'2026-12-10': self.cache['2026-12-10']}, self.allowed)
+        return changelog.week_request(week, self.allowed, refs)
 
     def test_brussels_sunday_midnight_in_winter_and_summer(self):
         for utc, day, start in (
@@ -141,11 +166,14 @@ class WeeksTest(unittest.TestCase):
 
     def test_running_week_refreshes_on_new_finished_days_past_weeks_only_when_lines_change(self):
         weekly = {}
-        with mock.patch.object(changelog, 'ask', return_value=self.answer) as ask:
+        with mock.patch.object(changelog, 'ask', side_effect=[self.older_answer, self.answer]) as ask:
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
             self.assertEqual(ask.call_count, 2)
             self.assertEqual(ask.call_args.kwargs, {'instructions': changelog.WEEK_INSTRUCTIONS, 'attempts': 1})
+            self.assertEqual(json.loads(ask.call_args.args[0])['previous_lead']['title'], 'The changelog')
             ask.reset_mock()
+            ask.side_effect = None
+            ask.return_value = self.answer
             self.cache['2026-12-11'] = {'cloud': True}  # a finished day even though it has no public lines
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
             ask.assert_called_once()
@@ -156,20 +184,21 @@ class WeeksTest(unittest.TestCase):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
             ask.assert_not_called()
             self.cache['2026-12-13']['improved'] = [{'text': 'Do something new', 'refs': ['o8']}]
+            ask.return_value = {**self.answer, 'highlights': [{**self.answer['highlights'][0], 'lines': [2]}]}
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
             ask.assert_called_once()
             payload = json.loads(ask.call_args.args[0])
             self.assertEqual(payload['lines'][0], {'line': 1, 'kind': 'improved', 'day': '2026-12-13',
-                                                   'text': 'Do something new', 'refs': ['o8']})
+                                                   'text': 'Do something new', 'refs': ['o8'], 'eligible': True})
             self.assertEqual(payload['places']['help']['ai-connections'], 'Connect other AIs')
 
     def test_failed_week_drops_the_stale_summary_and_does_not_stop_other_weeks(self):
         weekly = {}
-        with mock.patch.object(changelog, 'ask', return_value=self.answer):
+        with mock.patch.object(changelog, 'ask', side_effect=[self.older_answer, self.answer]):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
         self.cache['2026-12-11'] = {}
         self.cache['2026-12-01']['added'][0]['text'] = 'See the changes by week'
-        with mock.patch.object(changelog, 'ask', side_effect=[SystemExit('HTTP 403'), SystemExit('HTTP 403'), self.answer]) as ask, \
+        with mock.patch.object(changelog, 'ask', side_effect=[self.older_answer, SystemExit('HTTP 403'), SystemExit('HTTP 403')]) as ask, \
                 contextlib.redirect_stdout(io.StringIO()):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-11')
         self.assertEqual(ask.call_count, 3)
@@ -192,16 +221,18 @@ class WeeksTest(unittest.TestCase):
 
     def test_feed_is_the_shared_format_and_drops_invented_pointers(self):
         weekly = {}
-        with mock.patch.object(changelog, 'ask', return_value=self.answer):
+        with mock.patch.object(changelog, 'ask', side_effect=[self.older_answer, self.answer]):
             changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-10')
-        feed = json.loads(changelog.rendered_files(self.cache, weekly, self.allowed)[changelog.FEED])
+        files = changelog.rendered_files(self.cache, weekly, self.allowed)
+        feed = json.loads(files[changelog.FEED])
         self.assertEqual(set(feed), {'weeks'})
         first, second = feed['weeks']
         self.assertEqual(second['start'], '2026-11-30')
         self.assertEqual(first, {
             'start': '2026-12-07', 'end': '2026-12-13',
-            'summary': 'Connect other AIs in Settings. Meeting locations are easier to see.',
-            'highlights': [{'text': 'Connect other AIs', 'help': 'ai-connections', 'refs': ['o1']}],
+            'summary': 'Connect other AIs in Settings.',
+            'highlights': [{'title': 'Connect other AIs', 'text': 'Give another AI access from Settings.',
+                            'app': 'settings/apps', 'help': 'ai-connections', 'refs': ['o1']}],
             'added': [{'text': 'Connect other AIs', 'day': '2026-12-10', 'refs': ['o1'],
                        'app': 'settings/apps', 'help': 'ai-connections'}],
             'improved': [{'text': 'Meeting locations are easier to see', 'day': '2026-12-09', 'refs': ['c2'], 'app': 'calendar'}],
@@ -210,12 +241,120 @@ class WeeksTest(unittest.TestCase):
         })
         no_help = {**self.allowed, 'help': {}}
         self.assertNotIn('help', changelog.weekly_feed(self.cache, weekly, no_help)['weeks'][0]['highlights'][0])
+        self.assertIn('**Connect other AIs.** Give another AI access from Settings.', files[changelog.OUT])
+        weekly['2026-12-07']['highlights'][0].pop('title')
+        legacy = changelog.weekly_feed(self.cache, weekly, self.allowed)['weeks'][0]['highlights'][0]
+        self.assertEqual(legacy['text'], 'Give another AI access from Settings.')
+        self.assertNotIn('title', legacy)
 
     def test_fix_only_weeks_can_highlight_a_fix(self):
         cache = {'2026-12-10': {'fixed': self.cache['2026-12-10']['fixed']}}
-        week, = changelog.weeks_from_days(cache, self.allowed)
-        result = changelog.week_answer(self.answer, week, self.allowed)
-        self.assertEqual(result['highlights'], [{'text': 'A calendar fix', 'refs': ['o2']}])
+        answer = {'summary': ['Rescheduled meetings now stay in the calendar.'],
+                  'highlights': [{'title': 'Rescheduled meetings', 'text': 'Find them in the calendar.', 'lines': [1]}]}
+        result = changelog.week_answer(answer, self.request(cache), self.allowed)
+        self.assertEqual(result['highlights'], [{'title': 'Rescheduled meetings',
+                                                'text': 'Find them in the calendar.', 'refs': ['o2']}])
+
+    def test_highlight_copy_and_lines_are_checked_with_one_retry(self):
+        cache = {'2026-12-10': self.cache['2026-12-10']}
+        base = self.answer['highlights'][0]
+        for update, message in [
+            ({'title': ''}, 'two to six words'),
+            ({'title': 'Connect other AIs and edit your writing preferences'}, 'two to six words'),
+            ({'text': ('word ' * 23).strip()}, '22 words'),
+            ({'text': 'Read mail. Send a message.'}, 'one plain sentence'),
+            ({'text': 'Click [here](https://example.invalid)'}, 'one plain sentence'),
+            ({'lines': [2]}, 'eligible lines'),  # fix in a week with additions
+            ({'lines': [900]}, 'eligible lines'),
+            ({'lines': [1, 2, 3, 4]}, 'eligible lines'),
+        ]:
+            with self.subTest(update=update), contextlib.redirect_stdout(io.StringIO()) as out:
+                weekly = {}
+                bad = {**self.answer, 'highlights': [base | update]}
+                with mock.patch.object(changelog, 'ask', side_effect=[bad, self.answer]) as ask:
+                    changelog.update_weeks(cache, weekly, self.allowed, '2026-12-10')
+                self.assertEqual(ask.call_count, 2)
+                self.assertIn(message, out.getvalue())
+                self.assertEqual(weekly['2026-12-07']['highlights'][0]['refs'], ['o1'])
+
+    def test_multiple_lines_need_a_shared_pointer(self):
+        cache = {d: self.cache[d] for d in ('2026-12-10', '2026-12-09')}
+        answer = {**self.answer, 'highlights': [self.answer['highlights'][0] | {'lines': [1, 3]}]}
+        request = self.request(cache)
+        with self.assertRaisesRegex(RuntimeError, 'same feature pointer'):
+            changelog.week_answer(answer, request, self.allowed)
+        cache['2026-12-09'] = {'improved': [{'text': 'Connected AIs can draft email', 'refs': ['o3'],
+                                            'help': 'ai-connections'}]}
+        highlight, = changelog.week_answer(answer, self.request(cache), self.allowed)['highlights']
+        self.assertEqual(highlight['refs'], ['o1', 'o3'])
+        self.assertEqual(highlight['help'], 'ai-connections')
+        cache['2026-12-10']['added'][0]['help'] = 'ai-connections'
+        cache['2026-12-09']['improved'][0].update({'text': 'Open the model settings', 'app': 'settings/apps',
+                                                 'help': 'model'})
+        answer['highlights'][0]['text'] = 'Connect other AIs and open the model settings.'
+        with self.assertRaisesRegex(RuntimeError, 'join different features'):
+            changelog.week_answer(answer, self.request(cache), self.allowed)
+
+    def test_catalog_copy_weights_and_eligibility(self):
+        entry = {'id': 'connect-ai', 'date': '2026-12-10', 'weight': 3, 'flag': 'ai_apps',
+                 'title': 'Open AI connections', 'text': 'Give an AI permission to draft. It cannot send drafts.'}
+        changelog.whats_new.ENTRIES.extend([
+            {**entry, 'id': 'old', 'date': '2026-12-06'},
+            {**entry, 'id': 'upcoming', 'date': '2026-12-11'},
+            {**entry, 'id': 'disabled', 'flag': 'test_flag_not_on_by_default'},
+            {**entry, 'id': 'unnamed-team', 'who': 'team'},
+            {**entry, 'id': 'named-team', 'who': 'team', 'weight': 1,
+             'text': 'Share drafts in your Work Fleet.'},
+            entry,
+        ])
+        cache = {'2026-12-10': {'added': [*self.cache['2026-12-10']['added'],
+                                        {'text': 'Feature with a disabled flag', 'refs': ['o8']},
+                                        {'text': 'Feature for a restricted group', 'refs': ['o9']}]}}
+        request = self.request(cache, refs={'connect-ai': 'o1', 'disabled': 'o8', 'unnamed-team': 'o9'})
+        self.assertEqual([line['eligible'] for line in request['lines']], [True, False, False])
+        top, other = request['whats_new']
+        self.assertEqual(top, {
+            'id': 'connect-ai', 'date': '2026-12-10', 'title': entry['title'], 'text': entry['text'], 'weight': 3,
+            'lines': [1], 'shortened': {'title': entry['title'], 'text': 'Give an AI permission to draft.'},
+        })
+        self.assertEqual(other['id'], 'named-team')
+        with self.assertRaisesRegex(RuntimeError, 'weight-3'):
+            changelog.week_answer(self.answer, request, self.allowed)
+        answer = {'summary': ['Open AI connections to let another AI draft.'],
+                  'highlights': [{'entry': 'connect-ai', 'lines': [1], 'title': 'Replacement title',
+                                  'text': 'This rewrite must never appear.'}]}
+        self.assertEqual(changelog.week_answer(answer, request, self.allowed)['highlights'],
+                         [{'title': entry['title'], 'text': 'Give an AI permission to draft.', 'refs': ['o1'],
+                           'app': 'settings/apps'}])
+        with self.assertRaisesRegex(RuntimeError, 'matched line'):
+            other_line = {**request['lines'][0], 'line': 4, 'refs': ['o4']}
+            changelog.week_answer({**answer, 'highlights': [{'entry': 'connect-ai', 'lines': [4]}]},
+                                  {**request, 'lines': request['lines'] + [other_line]}, self.allowed)
+
+    def test_summary_names_the_feature_and_stays_short(self):
+        for summary in (['More work gets done.'], ['Connect other AIs ' + 'word ' * 20],
+                        ['Connect other AIs.', 'Two.', 'Three.']):
+            with self.subTest(summary=summary), self.assertRaises(RuntimeError):
+                changelog.week_answer({**self.answer, 'summary': summary}, self.request(), self.allowed)
+
+    def test_highlights_wait_for_an_app_release_and_a_store_launch(self):
+        cache = {'2026-12-10': {'last': 'sha1', 'added': [
+            {'text': 'Connect other AIs', 'refs': ['o1']},
+            {'text': 'New store listing', 'refs': ['o2782']},  # landed before approval
+            {'text': 'New web page', 'refs': ['c2']},
+            {'text': 'Install a new app (coming soon)', 'refs': ['c3']},
+        ]}}
+        self.assertEqual([line['eligible'] for line in self.request(cache)['lines']], [False, False, True, False])
+        weekly = {}
+        hosted = {'summary': ['New web page shows how it works.'],
+                  'highlights': [{'title': 'New web page', 'text': 'See how it works.', 'lines': [3]}]}
+        with mock.patch.object(changelog, 'ask', side_effect=[hosted, self.answer]) as ask:
+            changelog.update_weeks(cache, weekly, self.allowed, '2026-12-14')
+            cache['2026-12-10']['release'] = 'release-20261214-1000'
+            changelog.update_weeks(cache, weekly, self.allowed, '2026-12-14')
+            self.assertEqual(ask.call_count, 2)
+        self.assertEqual([line['eligible'] for line in self.request(cache)['lines']], [True, False, True, False])
+        self.assertEqual(weekly['2026-12-07']['highlights'][0]['refs'], ['o1'])
 
     def test_dry_run_prints_only_requests_from_finished_lines_and_writes_nothing(self):
         out = io.StringIO()
