@@ -256,23 +256,26 @@ and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone.
 
 On Mac (Apple silicon and Intel), both builds use AVAudioEngine for the default microphone. The signed download on
 macOS 14.4 or later also uses a private, unmuted Core Audio process tap for computer sound, with no screen capture.
-On older macOS or in the Store build, the app asks before it starts recording just the microphone. On the download,
-if the tap can't confirm computer sound (including a quiet call), play a sound and choose **Check Again**, open
-**System Audio Settings**, or choose **Record Microphone Only**. Computer sound can include other apps; close or mute
-anything you don't want in the recording. Microphone access is required; a denial offers **Open Microphone Settings**.
+On older macOS or in the Store build, recording starts with the microphone alone and the box says so. If macOS
+explicitly refuses the tap, choose **Record Microphone Only**, **Open System Audio Settings**, or **Cancel**.
+A quiet call starts normally. After about two minutes of recorded silence from the computer, the box says no computer
+sound has been recorded and offers **Open System Audio Settings**. Computer sound can include other apps; close or mute
+anything you don't want in the recording.
 
 The Mac recorder puts both streams on the same host clock, fills short gaps with silence, and reopens devices after
-a route change or sleep without adding the time spent asleep as silence. It keeps the recording if computer sound
-goes away. On macOS 14.4 and later, Core Audio process inputs can indicate that the call ended; if it can't tell,
+a route change or sleep without adding the time spent asleep as silence. If a source can't open or is lost, the app
+continues with the other source and tells you which one is missing. On macOS 14.4 and later, Core Audio process inputs
+can indicate that the call ended; if it can't tell,
 it keeps recording. Build the download with a macOS 14.4 or newer SDK. The Mac job compiles both builds. On a Mac with an audio output, run the opt-in tone check with
 `cargo test --manifest-path desktop/Cargo.toml sound_comes_from_core_audio_tap -- --ignored`. It uses a tone, not the
 microphone, and uploads nothing. Use the bundled app to check macOS permissions and the recording controls.
 
-Maintainers: Windows recording is off by default. Set `"desktop_record_windows": true` in the pilot Machine's
-`config.json`; the normal desktop app picks it up on its next look. Before enabling it for everyone or restoring the
-public copy, spend five minutes on a real Windows call: verify no microphone access before Record, both voices in the
-notes, pause and headset changes, the tray and notification actions, microphone privacy, and that turning the flag off
-removes new offers and controls while the current recording can still be stopped and sent.
+Maintainers: Windows and Mac recording are off by default. Set `"desktop_record_windows": true` or
+`"desktop_record_mac": true` in the pilot Machine's `config.json`; the desktop app picks up its own flag on its next
+look. Before enabling either for everyone or restoring its public copy, verify on a real call that no audio permission
+is requested before Record, both voices make it into the notes where supported, and Pause, Stop, headset changes,
+the tray and notification actions work. On Mac, also try a quiet start, permission refusals, and dropping each source.
+Turning the flag off should remove new offers and starts, while leaving Stop available for a recording in progress.
 
 It never starts by itself: only the Record this meeting button, or the menu. The Machine's look answers `call`, a Zoom, Meet or Teams meeting on the calendar going on
 now, left out when that service brings its own notes (machine/delivery/desk.py). The robot's bubble offers it once
@@ -424,8 +427,8 @@ for data retained on the signed-in Machine; recording data is not used for track
 only for the time needed to answer a real-time request; confirm actual provider retention before applying that
 exception to raw audio. Local-only or self-hosted handling doesn't replace the answers for hosted use.
 
-In App Review notes, provide a review account and a short test: sign in, use **Record a meeting**, allow the microphone,
-confirm **Record Microphone Only**, speak, then Stop. Explain that recording is user-started, shows a red indicator and
+In App Review notes, provide a review account with Mac recording enabled and a short test: sign in, use
+**Record a meeting**, allow the microphone, speak, then Stop. Explain that recording is user-started, shows a red indicator and
 Stop, takes no screen or computer audio in this build, and saves notes through the signed-in Machine. Include how to
 try it after denying access. See [App Review guideline 2.5.14](https://developer.apple.com/app-store/review/guidelines/#software-requirements).
 

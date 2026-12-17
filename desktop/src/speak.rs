@@ -456,7 +456,7 @@ pub fn now(shared: &Shared) -> Option<Say> {
     Some(say)
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub fn forget_record_offers(app: &AppHandle) {
     let shared = app.state::<Shared>();
     let showing = {

@@ -2,6 +2,7 @@
 use super::mac_clock::{frames, mono, realign};
 use super::timeline::Track;
 use super::{RATE, STEP};
+use crate::record::mac_status::{Playback, Sources};
 use std::ffi::{c_int, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{mpsc, Arc, Mutex};
@@ -20,7 +21,8 @@ extern "C" {
     fn machine_mac_mic_allowed() -> bool;
     fn machine_mac_can_tap() -> bool;
     fn machine_mac_mic(ctx: *mut c_void, release: Reclaim, samples: Samples) -> *mut c_void;
-    fn machine_mac_playback(ctx: *mut c_void, release: Reclaim, samples: Samples, denied: *mut bool) -> *mut c_void;
+    fn machine_mac_playback(ctx: *mut c_void, release: Reclaim, samples: Samples, denied: *mut bool, aggregate: *mut u32) -> *mut c_void;
+    fn machine_mac_playback_alive(aggregate: u32) -> bool;
     fn machine_mac_close(stream: *mut c_void);
     fn machine_mac_default(input: bool, rate: *mut f64) -> u32;
     fn machine_mac_other_inputs() -> c_int;
@@ -56,9 +58,8 @@ fn default_device(input: bool) -> (u32, f64) {
 }
 
 struct Capture {
-    // No samples are kept before recording begins. The probe only remembers whether we heard sound.
+    // No playback samples are kept while the microphone permission prompt is open.
     armed: AtomicBool,
-    audible: AtomicBool,
     last_packet: AtomicU64,
     track: Mutex<Track>,
 }
@@ -73,9 +74,6 @@ extern "C" fn samples(ctx: *mut c_void, data: *const f32, count: u32, stride: u3
     let data = unsafe { std::slice::from_raw_parts(data, (count - 1) * stride + 1) };
     capture.last_packet.store(nanos(false), Relaxed);
     if !capture.armed.load(Relaxed) {
-        if !capture.audible.load(Relaxed) && data.iter().step_by(stride).any(|x| x.abs() > 0.00001) {
-            capture.audible.store(true, Relaxed);
-        }
         return;
     }
     // The audio callback never waits for the consumer and does not allocate.
@@ -93,25 +91,28 @@ extern "C" fn release(ctx: *mut c_void) {
 struct Stream {
     native: *mut c_void,
     capture: Arc<Capture>,
+    aggregate: u32,
 }
 
 impl Stream {
     fn open(mic: bool, cursor: u64) -> Result<Self, bool> {
         let capture = Arc::new(Capture {
-            armed: AtomicBool::new(mic), audible: AtomicBool::new(false),
+            armed: AtomicBool::new(mic),
             last_packet: AtomicU64::new(0), track: Mutex::new(Track::new(cursor)),
         });
         let ctx = Arc::into_raw(capture.clone()).cast_mut().cast();
         let mut denied = false;
+        let mut aggregate = 0;
         let native = unsafe {
             if mic { machine_mac_mic(ctx, release, samples) }
-            else { machine_mac_playback(ctx, release, samples, &mut denied) }
+            else { machine_mac_playback(ctx, release, samples, &mut denied, &mut aggregate) }
         };
-        if native.is_null() { Err(denied) } else { Ok(Self { native, capture }) }
+        if native.is_null() { Err(denied) } else { Ok(Self { native, capture, aggregate }) }
     }
 
     fn recent(&self) -> bool {
-        nanos(false).saturating_sub(self.capture.last_packet.load(Relaxed)) < LOOK.as_nanos() as u64
+        let last = self.capture.last_packet.load(Relaxed);
+        last != 0 && nanos(false).saturating_sub(last) < LOOK.as_nanos() as u64
     }
 
     fn arm(&self, cursor: u64) {
@@ -130,24 +131,16 @@ impl Drop for Stream {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::record) enum Playback {
-    Heard,
-    Unconfirmed,
-    Denied,
-}
-
 pub(in crate::record) struct Sound {
     mic: Option<Stream>,
     played: Option<Stream>,
-    tap_denied: bool,
-    want_playback: bool,
+    playback: Playback,
     mic_device: (u32, f64),
     output_device: (u32, f64),
     cursor: u64,
     slept: u64,
     look_at: Instant,
-    last_mic: Instant,
+    last_mic: Option<Instant>,
     unknown_until: Instant,
 }
 
@@ -155,52 +148,63 @@ impl Sound {
     pub fn new() -> Self {
         let now = Instant::now();
         Self {
-            mic: None, played: None, tap_denied: false, want_playback: false,
+            mic: None, played: None, playback: Playback::Unsupported,
             mic_device: (0, 0.), output_device: (0, 0.), cursor: frames(nanos(false)),
             slept: nanos(true).saturating_sub(nanos(false)), look_at: now + LOOK,
-            last_mic: now, unknown_until: now,
+            last_mic: None, unknown_until: now,
         }
     }
 
-    pub fn probe(&mut self) -> Playback {
-        self.output_device = default_device(false);
-        self.played = match Stream::open(false, self.cursor) {
-            Ok(tap) => Some(tap),
-            Err(true) => return Playback::Denied,
-            Err(false) => return Playback::Unconfirmed,
-        };
-        let tap = self.played.as_ref().unwrap();
-        for _ in 0..20 {
-            if tap.capture.audible.load(Relaxed) {
-                return Playback::Heard;
-            }
-            std::thread::sleep(Duration::from_millis(50));
+    pub fn open_playback(&mut self) -> Playback {
+        if !may_tap() {
+            return Playback::Unsupported;
         }
+        self.reopen_playback(default_device(false));
+        self.playback
+    }
+
+    fn reopen_playback(&mut self, device: (u32, f64)) {
+        self.output_device = device;
         self.played = None;
-        Playback::Unconfirmed
+        if device.0 == 0 {
+            self.playback = Playback::Missing;
+            return;
+        }
+        self.playback = match Stream::open(false, self.cursor) {
+            Ok(tap) => {
+                self.played = Some(tap);
+                Playback::Open
+            }
+            Err(true) => Playback::Denied,
+            Err(false) => Playback::Missing,
+        };
     }
 
     pub fn open_microphone(&mut self) -> Result<(), &'static str> {
         self.cursor = frames(nanos(false));
         self.mic_device = default_device(true);
         self.mic = open_mic(self.mic_device, self.cursor);
-        self.last_mic = Instant::now();
-        self.look_at = self.last_mic + LOOK;
-        if self.mic.is_none() {
-            return Err(if unsafe { machine_mac_mic_allowed() } { "record_mac_mic" } else { "record_mac_mic_privacy" });
+        let now = Instant::now();
+        self.last_mic = self.mic.as_ref().map(|_| now);
+        self.look_at = now + LOOK;
+        if !self.sources().can_record() {
+            return Err(self.mic_problem("record_mac_mic"));
         }
         if let Some(play) = &self.played {
-            self.want_playback = true;
             play.arm(self.cursor);
         }
         Ok(())
     }
 
-    pub fn microphone_only(&self) -> bool {
-        self.played.as_ref().is_none_or(|tap| !tap.capture.armed.load(Relaxed))
+    pub fn sources(&self) -> Sources {
+        Sources { mic: self.last_mic.is_some_and(|at| at.elapsed() < GONE), playback: self.playback }
     }
 
-    pub fn read(&mut self, mic: &mut [i16], played: &mut [i16]) -> Result<bool, &'static str> {
+    fn mic_problem(&self, unavailable: &'static str) -> &'static str {
+        if unsafe { machine_mac_mic_allowed() } { unavailable } else { "record_mac_mic_privacy" }
+    }
+
+    pub fn read(&mut self, mic: &mut [i16], played: &mut [i16]) -> Result<Sources, &'static str> {
         let at = frames(nanos(false));
         let slept = nanos(true).saturating_sub(nanos(false));
         if realign(self.cursor, at, self.slept, slept) {
@@ -209,7 +213,7 @@ impl Sound {
             self.mic = None;
             self.played = None;
             self.look_at = Instant::now();
-            self.last_mic = self.look_at;
+            self.last_mic = self.last_mic.map(|_| self.look_at);
         }
         if Instant::now() >= self.look_at {
             self.look_at = Instant::now() + LOOK;
@@ -222,14 +226,14 @@ impl Sound {
             }
             let device = default_device(false);
             // A healthy tap can have nothing to deliver while the Mac is quiet. Reopen on a route
-            // change or after sleep instead of treating missing playback buffers as a broken tap.
-            if self.want_playback && !self.tap_denied && (device != self.output_device || self.played.is_none()) {
-                self.played = None;
-                match Stream::open(false, self.cursor) {
-                    Ok(tap) => self.played = Some(tap),
-                    Err(denied) => self.tap_denied = denied,
+            // change, after sleep, or when Core Audio reports its device is gone.
+            if matches!(self.playback, Playback::Open | Playback::Missing) &&
+                (device != self.output_device || self.played.as_ref().is_none_or(|tap| !unsafe { machine_mac_playback_alive(tap.aggregate) }))
+            {
+                self.reopen_playback(device);
+                if let Some(tap) = &self.played {
+                    tap.arm(self.cursor);
                 }
-                self.output_device = device;
             }
         }
         let ready = self.cursor + STEP as u64 + LATENCY;
@@ -240,24 +244,20 @@ impl Sound {
         mic.fill(0);
         played.fill(0);
         if let Some(stream) = &self.mic {
-            if stream.capture.last_packet.load(Relaxed) != 0 && stream.recent() {
-                self.last_mic = Instant::now();
+            if stream.recent() {
+                self.last_mic = Some(Instant::now());
             }
             stream.take(mic);
         }
-        if self.last_mic.elapsed() >= GONE {
-            return Err(if unsafe { machine_mac_mic_allowed() } { "record_mic_lost" } else { "record_mac_mic_privacy" });
+        let sources = self.sources();
+        if !sources.can_record() {
+            return Err(self.mic_problem("record_mic_lost"));
         }
         if let Some(tap) = &self.played {
-            if !tap.capture.armed.load(Relaxed) && tap.capture.audible.load(Relaxed) {
-                tap.arm(self.cursor);
-            }
-            if tap.capture.armed.load(Relaxed) {
-                tap.take(played);
-            }
+            tap.take(played);
         }
         self.cursor += STEP as u64;
-        Ok(!self.microphone_only())
+        Ok(sources)
     }
 
     pub fn others(&mut self) -> Option<bool> {

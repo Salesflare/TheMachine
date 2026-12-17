@@ -316,13 +316,12 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
         Ok(status) => status,
         Err(error) => {
             if error == "notowner" {
-                record::permission(app, machine, &Value::Null);
+                record::permission(app, machine, &mut Value::Null);
             }
             return Err(error);
         }
     };
-    let recording = status.as_object_mut().and_then(|s| s.remove("desktop_record_windows")).unwrap_or_default();
-    if !record::permission(app, machine, &recording) {
+    if !record::permission(app, machine, &mut status) {
         return Ok((Value::Null, Value::Null)); // the sign-in changed while it asked
     }
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
@@ -610,7 +609,7 @@ fn chosen(app: &AppHandle, id: &str) {
         "signout" => {
             let shared = app.state::<Shared>();
             shared.saved.lock().unwrap().set_machine(None);
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             record::permission_changed(app, true);
             shared.save();
             exit::again();
@@ -803,7 +802,7 @@ fn signed_in_when(app: &AppHandle, machine: Machine, when: impl Fn(&Saved) -> bo
         }
         saved.set_machine(Some(machine));
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     record::permission_changed(app, true);
     shared.save();
     exit::again();
@@ -1440,7 +1439,7 @@ fn main() {
             robot_state, robot_grab, robot_drag, robot_drop, robot_click, robot_menu, robot_take, robot_list, robot_given, box_given, box_state, box_look, box_fit, box_draft, box_close,
             connect, sign_in, add_todo, add_file, remove_file, take_screenshot, todo_quick, todo_decide, todo_undo, ask, open_dashboard, menu_item,
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
-            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard, record::record_mic_settings,
+            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard, record::record_audio_settings,
             robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
             vault::vault_state, vault::vault_set, imessage::imessage_state, imessage::imessage_set, imessage::imessage_access
         ])

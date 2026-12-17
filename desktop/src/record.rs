@@ -29,6 +29,9 @@ mod audio;
 #[cfg(target_os = "macos")]
 #[path = "record/mac_start.rs"]
 mod mac_start;
+#[cfg(any(test, target_os = "macos"))]
+#[path = "record/mac_status.rs"]
+mod mac_status;
 
 pub const RATE: u32 = 16_000;
 /// Seconds in a clip, as the watch's.
@@ -104,6 +107,9 @@ pub struct State {
     /// Started from a notification: one with Stop stays while it records (no robot to show it).
     pub notify: bool,
     pub mic_only: bool,
+    pub playback_only: bool,
+    pub audio_warning: Option<&'static str>,
+    pub audio_settings: Option<&'static str>,
     /// Recordings whose clips wait to go to the Machine.
     pub waiting: usize,
     /// Why the last one couldn't start or stopped early: a code the pages put in words.
@@ -117,11 +123,20 @@ struct Live {
     session: String,
     notify: bool,
     mic_only: bool,
+    #[cfg(target_os = "macos")]
+    mac_audio: MacAudio,
     stop: Arc<AtomicBool>,
     paused: Arc<AtomicBool>,
     before: f64,
     since: u64,
     done: Arc<Mutex<bool>>,
+}
+
+#[cfg(target_os = "macos")]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct MacAudio {
+    playback_only: bool,
+    warning: Option<mac_status::Warning>,
 }
 
 static LIVE: Mutex<Option<Live>> = Mutex::new(None);
@@ -132,11 +147,17 @@ static SENDER: Mutex<Option<std::thread::Thread>> = Mutex::new(None);
 
 /// It can record on this computer.
 pub fn can(saved: &Saved) -> bool {
-    available(audio::supported(), cfg!(windows), saved)
+    available(audio::supported(), pilot().is_some(), saved)
 }
 
-fn available(supported: bool, windows: bool, saved: &Saved) -> bool {
-    supported && (!windows || saved.machine.is_some() && saved.record_windows)
+fn pilot() -> Option<&'static str> {
+    if cfg!(windows) { Some("desktop_record_windows") }
+    else if cfg!(target_os = "macos") { Some("desktop_record_mac") }
+    else { None }
+}
+
+fn available(supported: bool, pilot: bool, saved: &Saved) -> bool {
+    supported && (!pilot || saved.machine.is_some() && saved.record_allowed)
 }
 
 /// A late answer cannot enable recording for a different sign-in.
@@ -145,20 +166,25 @@ fn apply_permission(saved: &mut Saved, machine: &Machine, value: &Value) -> Opti
         return None;
     }
     let enabled = value.as_bool() == Some(true);
-    Some(std::mem::replace(&mut saved.record_windows, enabled) != enabled)
+    Some(std::mem::replace(&mut saved.record_allowed, enabled) != enabled)
 }
 
 /// The answer is outside the status delta, so even a missing flag means off (an older Machine).
-pub fn permission(app: &AppHandle, machine: &Machine, value: &Value) -> bool {
-    let changed = apply_permission(&mut app.state::<Shared>().saved.lock().unwrap(), machine, value);
-    #[cfg(windows)]
+pub fn permission(app: &AppHandle, machine: &Machine, status: &mut Value) -> bool {
+    let value = recording_flag(status, pilot());
+    let changed = apply_permission(&mut app.state::<Shared>().saved.lock().unwrap(), machine, &value);
+    #[cfg(any(windows, target_os = "macos"))]
     if changed == Some(true) {
         permission_changed(app, false);
     }
     changed.is_some()
 }
 
-#[cfg(windows)]
+fn recording_flag(status: &mut Value, key: Option<&str>) -> Value {
+    key.and_then(|key| status.as_object_mut()?.remove(key)).unwrap_or_default()
+}
+
+#[cfg(any(windows, target_os = "macos"))]
 pub fn permission_changed(app: &AppHandle, new_signin: bool) {
     let can = can(&app.state::<Shared>().saved.lock().unwrap());
     let offer = if can {
@@ -203,7 +229,7 @@ pub fn state(app: &AppHandle) -> State {
         let live = LIVE.lock().unwrap();
         (controls(can, live.as_ref()), live.as_ref().map(|l| l.session.clone()))
     };
-    if !cfg!(windows) || can {
+    if pilot().is_none() || can {
         now.problem = PROBLEM.lock().unwrap().clone();
     }
     now.held = HELD.lock().unwrap().clone();
@@ -213,7 +239,17 @@ pub fn state(app: &AppHandle) -> State {
 
 fn controls(can: bool, live: Option<&Live>) -> State {
     match live {
-        Some(l) => State { can, on: true, paused: l.paused.load(Ordering::Relaxed), before: l.before, since: l.since, notify: l.notify, mic_only: l.mic_only, ..State::default() },
+        Some(l) => {
+            let state = State { can, on: true, paused: l.paused.load(Ordering::Relaxed), before: l.before, since: l.since, notify: l.notify, mic_only: l.mic_only, ..State::default() };
+            #[cfg(target_os = "macos")]
+            let state = State {
+                playback_only: l.mac_audio.playback_only,
+                audio_warning: l.mac_audio.warning.map(mac_status::Warning::code),
+                audio_settings: l.mac_audio.warning.and_then(mac_status::Warning::settings).map(|playback| if playback { "system" } else { "mic" }),
+                ..state
+            };
+            state
+        }
         None => State { can, ..State::default() },
     }
 }
@@ -328,7 +364,10 @@ fn prepare(app: &AppHandle, call: Option<Call>, notify: bool, machine: String, m
     private_folder(&place).map_err(|e| e.to_string())?;
     save(&place, &session).map_err(|e| e.to_string())?;
     let (stop, paused, done) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(false)));
-    *live = Some(Live { session: id, notify, mic_only, stop: stop.clone(), paused: paused.clone(), before: 0.0, since: ms_now(), done: done.clone() });
+    *live = Some(Live { session: id, notify, mic_only,
+        #[cfg(target_os = "macos")]
+        mac_audio: MacAudio::default(),
+        stop: stop.clone(), paused: paused.clone(), before: 0.0, since: ms_now(), done: done.clone() });
     drop(live);
     *PROBLEM.lock().unwrap() = None;
     tell(app);
@@ -453,7 +492,7 @@ pub fn record_discard(app: AppHandle) {
 
 /// A fixed destination, available only from the recording box.
 #[tauri::command]
-pub fn record_mic_settings(app: AppHandle) -> Result<(), String> {
+pub fn record_audio_settings(app: AppHandle) -> Result<(), String> {
     #[cfg(windows)]
     {
         let can = can(&app.state::<Shared>().saved.lock().unwrap());
@@ -463,8 +502,16 @@ pub fn record_mic_settings(app: AppHandle) -> Result<(), String> {
         }
     }
     #[cfg(target_os = "macos")]
-    if PROBLEM.lock().unwrap().as_deref() == Some("record_mac_mic_privacy") {
-        return mac_start::open_settings(&app, false);
+    {
+        let playback = LIVE.lock().unwrap().as_ref()
+            .and_then(|live| live.mac_audio.warning)
+            .and_then(mac_status::Warning::settings);
+        if let Some(playback) = playback {
+            return mac_start::open_settings(&app, playback);
+        }
+        if PROBLEM.lock().unwrap().as_deref() == Some("record_mac_mic_privacy") {
+            return mac_start::open_settings(&app, false);
+        }
     }
     let _ = app;
     Err("failed".into())
@@ -708,7 +755,7 @@ mod capture {
                 let mut sound = audio::Sound::new()?;
                 sound.open_microphone()?;
                 sound.open_playback();
-                record(place, next, stop, paused, sound, |_| {})
+                record(place, next, stop, paused, sound)
             }
             #[cfg(not(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64"))))]
             {
@@ -720,14 +767,30 @@ mod capture {
 
     #[cfg(target_os = "macos")]
     pub fn ready(app: &AppHandle, place: &Path, stop: &AtomicBool, paused: &AtomicBool, sound: audio::Sound) -> Result<(), String> {
-        run_with(place, |next| record(place, next, stop, paused, sound, |mic_only| {
-            let changed = LIVE.lock().unwrap().as_mut().is_some_and(|live| {
-                std::mem::replace(&mut live.mic_only, mic_only) != mic_only
+        run_with(place, |next| record(place, next, stop, paused, sound, app))
+    }
+
+    #[cfg(target_os = "macos")]
+    fn coverage_changed(app: &AppHandle, sources: mac_status::Sources, (warning, show): (Option<mac_status::Warning>, bool)) {
+        let changed = {
+            let mut live = LIVE.lock().unwrap();
+            let Some(live) = live.as_mut() else { return };
+            let mic_only = sources.playback != mac_status::Playback::Open;
+            let new = MacAudio { playback_only: !sources.mic, warning };
+            let old = std::mem::replace(&mut live.mac_audio, new);
+            let was_mic_only = std::mem::replace(&mut live.mic_only, mic_only);
+            old != new || was_mic_only != mic_only
+        };
+        if changed {
+            tell(app);
+        }
+        if show {
+            later(app, |app| {
+                if !crate::windows::box_open(app) {
+                    crate::open(app);
+                }
             });
-            if changed {
-                tell(app);
-            }
-        }))
+        }
     }
 
     fn run_with(place: &Path, record: impl FnOnce(&mut u32) -> Result<(), String>) -> Result<(), String> {
@@ -768,19 +831,28 @@ mod capture {
     }
 
     #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_pointer_width = "64")))]
-    fn record(place: &Path, next: &mut u32, stop: &AtomicBool, paused: &AtomicBool, mut sound: audio::Sound, mut mode: impl FnMut(bool)) -> Result<(), String> {
+    fn record(place: &Path, next: &mut u32, stop: &AtomicBool, paused: &AtomicBool, mut sound: audio::Sound,
+              #[cfg(target_os = "macos")] app: &AppHandle) -> Result<(), String> {
         use audio::STEP;
         let (mut clip, mut heard, mut other) = (Vec::with_capacity((RATE * CLIP) as usize), vec![0i16; STEP], vec![0i16; STEP]);
         let mut looked = Instant::now();
         let mut call_end = CallEnd::default();
         let mut problem = None;
+        #[cfg(target_os = "macos")]
+        let mut coverage = mac_status::Coverage::new(sound.sources().playback);
         while !stop.load(Ordering::Relaxed) {
-            match sound.read(&mut heard, &mut other) {
+            let input = sound.read(&mut heard, &mut other);
+            let recording = !paused.load(Ordering::Relaxed);
+            match input {
                 Ok(played) => {
+                    #[cfg(target_os = "macos")]
+                    let played = {
+                        coverage_changed(app, played, coverage.observe(played, recording, &other));
+                        played.playback == mac_status::Playback::Open
+                    };
                     if played {
                         mix(&mut heard, &other);
                     }
-                    mode(!played);
                 }
                 Err(error) => {
                     if cfg!(target_os = "linux") {
@@ -790,7 +862,7 @@ mod capture {
                     break; // keep the part before a lost microphone on Windows or Mac
                 }
             }
-            if !paused.load(Ordering::Relaxed) {
+            if recording {
                 clip.extend_from_slice(&heard);
             }
             if clip.len() >= (RATE * CLIP) as usize {
@@ -936,40 +1008,50 @@ mod tests {
     }
 
     #[test]
-    fn windows_waits_for_the_current_machines_explicit_permission() {
+    fn the_recording_pilot_waits_for_the_current_machines_explicit_permission() {
         let a = Machine { url: "https://a.example/".into(), cookie: None };
         let b = Machine { url: "https://b.example/".into(), cookie: None };
         let mut saved = Saved::default();
-        let windows = |s: &Saved| available(true, true, s);
-        assert!(!windows(&saved));
+        let allowed = |s: &Saved| available(true, true, s);
+        assert!(!allowed(&saved));
         saved.set_machine(Some(a.clone()));
-        assert!(!windows(&saved));
-        for (flag, enabled) in [(json!("true"), false), (json!(true), true), (json!(false), false),
-                                (json!(true), true), (Value::Null, false), (json!(true), true)] {
-            assert!(apply_permission(&mut saved, &a, &flag).is_some());
-            assert_eq!(windows(&saved), enabled);
-            assert!(available(true, false, &saved)); // Linux
-            assert!(!available(false, true, &saved)); // no supported Windows audio
+        assert!(!allowed(&saved));
+        for key in ["desktop_record_windows", "desktop_record_mac"] {
+            for (flag, enabled) in [(json!("true"), false), (json!(true), true), (json!(false), false),
+                                    (json!(true), true), (Value::Null, false), (json!(true), true)] {
+                let mut status = json!({"call": {"event": 1}});
+                if !flag.is_null() {
+                    status[key] = flag; // Old Machine: call data may be present without a permission.
+                }
+                let flag = recording_flag(&mut status, Some(key));
+                assert!(apply_permission(&mut saved, &a, &flag).is_some());
+                assert_eq!(status, json!({"call": {"event": 1}}));
+                assert_eq!(allowed(&saved), enabled);
+                assert!(available(true, false, &saved)); // Linux
+                assert!(!available(false, true, &saved)); // no supported audio
+            }
         }
         let restarted: Saved = serde_json::from_value(serde_json::to_value(&saved).unwrap()).unwrap();
         assert!(!available(true, true, &restarted));
         saved.set_machine(Some(b.clone()));
         assert_eq!(apply_permission(&mut saved, &a, &json!(true)), None);
-        assert!(!windows(&saved));
+        assert!(!allowed(&saved));
         apply_permission(&mut saved, &b, &json!(true)).unwrap();
-        assert!(windows(&saved));
+        assert!(allowed(&saved));
         saved.set_machine(None);
         assert_eq!(apply_permission(&mut saved, &b, &json!(true)), None);
-        assert!(!windows(&saved));
+        assert!(!allowed(&saved));
         assert!(available(true, false, &saved));
     }
 
     #[test]
-    fn turning_off_windows_recording_leaves_stop_for_a_live_clip() {
+    fn turning_off_a_recording_pilot_leaves_stop_for_a_live_clip() {
         let machine = Machine { url: "https://a.example/".into(), cookie: None };
         let mut saved = Saved::default();
         saved.set_machine(Some(machine.clone()));
         let live = Live { session: "desk_a".into(), notify: true, mic_only: false, stop: Arc::default(), paused: Arc::default(),
+                          #[cfg(target_os = "macos")]
+                          mac_audio: MacAudio::default(),
                           before: 0., since: 1, done: Arc::default() };
         let can = |saved: &Saved| available(true, true, saved);
         assert_eq!(tray_item(&controls(can(&saved), None)), None);

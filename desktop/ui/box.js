@@ -313,7 +313,8 @@
   function recTick() {
     if (!rec.on) return;
     const time = clock(rec.before + (rec.paused ? 0 : Math.max(0, Date.now() - rec.since) / 1000));
-    $('rec-what').textContent = (rec.paused ? t.recordingPaused : rec.mic_only ? t.recordingMicOnly : t.recording) + ' · ' + time;
+    $('rec-what').textContent = (rec.paused ? t.recordingPaused : rec.mic_only ? t.recordingMicOnly :
+      rec.playback_only ? t.recordingPlaybackOnly : t.recording) + ' · ' + time;
   }
   function recorded(s) {
     const was = rec;
@@ -329,9 +330,12 @@
     const micProblem = privacy || rec.problem === 'record_mic_lost' ||
       rec.problem === 'record_windows_sound' || rec.problem === 'record_mac_mic' ||
       (rec.problem === 'record_mic' && navigator.platform.startsWith('Win'));
-    $('rec-problem').hidden = !micProblem;
-    $('rec-problem-text').textContent = micProblem ? words(rec.problem) : '';
-    $('rec-mic-settings').hidden = !privacy;
+    const inline = rec.audio_warning || (micProblem ? rec.problem : '');
+    $('rec-problem').hidden = !inline;
+    $('rec-problem-text').textContent = inline ? words(inline) : '';
+    const settings = rec.audio_settings || (privacy ? 'mic' : '');
+    $('rec-audio-settings').hidden = !settings;
+    $('rec-audio-settings').textContent = settings === 'system' ? t.recordSystemAudioSettings : t.recordMicSettings;
     if (!micProblem && rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
     recTick();
   }
@@ -342,8 +346,7 @@
   $('rec-stop').textContent = t.recordStop;
   $('rec-waits-text').textContent = t.recordWaiting;
   $('rec-discard').textContent = t.recordDiscard;
-  $('rec-mic-settings').textContent = t.recordMicSettings;
-  $('rec-mic-settings').addEventListener('click', () => native.recordMicSettings().catch(fail));
+  $('rec-audio-settings').addEventListener('click', () => native.recordAudioSettings().catch(fail));
   $('rec-pause').addEventListener('click', () => native.recordPause(!rec.paused));
   $('rec-stop').addEventListener('click', () => native.recordStop());
   $('rec-discard').addEventListener('click', () => native.recordDiscard());

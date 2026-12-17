@@ -1,6 +1,7 @@
 //! Recording consent from any entry point, including when the robot is off.
-use super::{audio, capture, failed, prepare, LIVE};
-use super::{AppHandle, Call, Shared};
+use super::mac_status::Playback;
+use super::{audio, can, capture, failed, prepare, LIVE};
+use super::{AppHandle, Call, Machine, Shared};
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication};
 use objc2_foundation::NSString;
@@ -21,18 +22,12 @@ pub(super) fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        let ready = can_start(&app);
-        let job = ready.and_then(|sound| {
-            if let Some(mut sound) = sound {
-                let signed_in = app.state::<Shared>().machine().is_some_and(|now| now.url == machine.url && now.cookie == machine.cookie);
-                if signed_in {
-                    sound.open_microphone()?;
-                    return prepare(&app, call, notify, machine.url, sound.microphone_only())
-                        .map(|job| job.map(|job| (job, sound)));
-                }
-            }
+        let job = if let Some(sound) = sound(&app, &machine) {
+            prepare(&app, call, notify, machine.url, sound.sources().playback != Playback::Open)
+                .map(|job| job.map(|job| (job, sound)))
+        } else {
             Ok(None)
-        });
+        };
         match job {
             Ok(Some((job, sound))) => {
                 ASKING.store(false, Relaxed);
@@ -40,17 +35,6 @@ pub(super) fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result
             }
             Ok(None) => ASKING.store(false, Relaxed),
             Err(problem) => {
-                if problem == "record_mac_mic_privacy" {
-                    if ask(&app, "Microphone access is off",
-                        "Allow The Machine to use the microphone in System Settings, then choose Record again.",
-                        &["Open Microphone Settings", "Cancel"]) == Some(0)
-                    {
-                        let _ = open_settings(&app, false);
-                    }
-                } else if problem == "record_mac_mic" {
-                    ask(&app, "Microphone unavailable",
-                        "Check your Mac’s sound input, then choose Record again.", &["OK"]);
-                }
                 failed(&app, problem);
                 ASKING.store(false, Relaxed);
             }
@@ -59,39 +43,44 @@ pub(super) fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result
     Ok(())
 }
 
-fn can_start(app: &AppHandle) -> Result<Option<audio::Sound>, String> {
-    use audio::Playback;
-    if !audio::authorize_mic() {
-        return Err("record_mac_mic_privacy".into());
+fn allowed(app: &AppHandle, machine: &Machine) -> bool {
+    let shared = app.state::<Shared>();
+    let saved = shared.saved.lock().unwrap();
+    can(&saved) && saved.machine.as_deref() == Some(machine.url.as_str()) && saved.cookie == machine.cookie
+}
+
+fn sound(app: &AppHandle, machine: &Machine) -> Option<audio::Sound> {
+    if !allowed(app, machine) {
+        return None;
     }
     let mut sound = audio::Sound::new();
-    if audio::may_tap() {
-        loop {
-            let detail = match sound.probe() {
-                Playback::Heard => break,
-                Playback::Denied => "macOS blocked computer sound. Allow The Machine to record system audio in System Settings, or record just your microphone.",
-                Playback::Unconfirmed => "Play a sound on your Mac and check again. If access is off, open System Audio Settings. You can also record just your microphone.",
-            };
-            match ask(app, "Computer sound isn’t available", detail,
-                &["Record Microphone Only", "Check Again", "Open System Audio Settings", "Cancel"])
-            {
-                Some(0) => break,
-                Some(1) => continue,
-                Some(2) => { let _ = open_settings(app, true); return Ok(None); }
-                _ => return Ok(None),
-            }
-        }
-    } else {
-        let detail = if cfg!(feature = "store") {
-            "The Mac App Store version records your microphone only. It won’t record what your Mac plays."
-        } else {
-            "Recording what your Mac plays needs macOS 14.4 or later. This recording will use your microphone only."
-        };
-        if ask(app, "Record your microphone only?", detail, &["Record Microphone Only", "Cancel"]) != Some(0) {
-            return Ok(None);
+    let playback = sound.open_playback();
+    if !allowed(app, machine) {
+        return None;
+    }
+    if playback.needs_confirmation() {
+        match ask(app, "Computer sound access is off",
+            "macOS blocked computer sound. Allow The Machine to record system audio in System Settings, or record just your microphone.",
+            &["Record Microphone Only", "Open System Audio Settings", "Cancel"])
+        {
+            Some(0) => {},
+            Some(1) => { let _ = open_settings(app, true); return None; }
+            _ => return None,
         }
     }
-    Ok(Some(sound))
+    if !allowed(app, machine) {
+        return None;
+    }
+    audio::authorize_mic();
+    if !allowed(app, machine) {
+        return None;
+    }
+    if let Err(problem) = sound.open_microphone() {
+        failed(app, problem.into());
+        super::later(app, crate::open);
+        return None;
+    }
+    Some(sound)
 }
 
 pub(super) fn open_settings(app: &AppHandle, playback: bool) -> Result<(), String> {

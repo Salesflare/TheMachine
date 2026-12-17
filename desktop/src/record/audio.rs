@@ -17,7 +17,7 @@ mod system;
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_pointer_width = "64")))]
 pub(super) use system::{supported, Sound};
 #[cfg(target_os = "macos")]
-pub(super) use system::{authorize_mic, may_tap, Playback};
+pub(super) use system::authorize_mic;
 #[cfg(all(test, target_os = "linux"))]
 pub(super) use system::{other_users, pulse};
 

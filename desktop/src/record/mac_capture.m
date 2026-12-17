@@ -106,7 +106,7 @@ bool machine_mac_can_tap(void) {
     return false;
 }
 
-void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *denied) {
+void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *denied, AudioObjectID *aggregate) {
     *denied = false;
     @autoreleasepool {
         MachineSamples *sink = [MachineSamples new];
@@ -154,12 +154,15 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
                         });
                         if (status == noErr) {
                             status = AudioDeviceStart(device, io); // macOS requests sound permission here
-                            if (status == noErr) return stream(^{
-                                AudioDeviceStop(device, io);
-                                AudioDeviceDestroyIOProcID(device, io);
-                                AudioHardwareDestroyAggregateDevice(device);
-                                AudioHardwareDestroyProcessTap(tap);
-                            });
+                            if (status == noErr) {
+                                *aggregate = device;
+                                return stream(^{
+                                    AudioDeviceStop(device, io);
+                                    AudioDeviceDestroyIOProcID(device, io);
+                                    AudioHardwareDestroyAggregateDevice(device);
+                                    AudioHardwareDestroyProcessTap(tap);
+                                });
+                            }
                         }
                     }
                 }
@@ -172,6 +175,12 @@ void *machine_mac_playback(void *ctx, Release release, Samples samples, bool *de
 #endif
         return NULL;
     }
+}
+
+bool machine_mac_playback_alive(AudioObjectID device) {
+    UInt32 alive = 0, running = 0;
+    return property(device, kAudioDevicePropertyDeviceIsAlive, &alive, sizeof(alive)) && alive != 0 &&
+        (!property(device, kAudioDevicePropertyDeviceIsRunning, &running, sizeof(running)) || running != 0);
 }
 
 // No process identity leaves this call. An incomplete view (including a sandbox that cannot see its own
