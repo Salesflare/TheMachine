@@ -221,6 +221,14 @@ class WearBackendTest(unittest.TestCase):
             dec = db.execute("SELECT actor,surface FROM decisions WHERE id='wear-12345678'").fetchone()
         self.assertEqual((dec['actor'], dec['surface']), (decision_rows.OWNER, 'wear'))
 
+    def test_watch_shows_code_values_without_delimiters(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
+                       "VALUES(?,?,?,?,'[]','[]','pending',?)",
+                       ('a' * 16, 'test-code', 'Check ```DEMO_TAG```', '```text\nDEMO_REF_42', NOW.isoformat()))
+        [item] = self.act('wear_todos', {})['todos']
+        self.assertEqual((item['title'], item['summary']), ('Check DEMO_TAG', 'DEMO_REF_42'))
+
     def test_watch_count_is_the_dashboards_for_you_count(self):
         """The watch's number is the phone app's For you number: the same to-dos, by the dashboard's own rule, on rows
         stored as the Machine stores them. One prepared ahead for later (deliver_after) is in For you already, with its

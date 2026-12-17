@@ -5,7 +5,7 @@ function digestRow(s,i){const fb=(to,label)=>html`<button type="button" data-dg=
  const what=html`<small translate="no">${i.from}</small><b translate="no">${i.title}</b>`;
  return html`<li class="dg-row">${i.event?html`<button type="button" class="dg-what dg-open" data-dg-open="${i.event}" data-dg-title="${i.title||i.from}">${what}</button>`:html`<div class="dg-what">${what}</div>`}
   <p class="dg-why">${i.why}</p><p class="dg-acts">${closed(s)?'':html`<span class="dg-fb" role="group" aria-label="${i.title}">${fb('more','More like this')}${fb('less','Less like this')}</span>`}${i.url?html`<a class="dg-out" href="${safeURL(i.url)}" target="_blank" rel="noreferrer">${t('Open in your mail')} ↗</a>`:''}</p></li>`}
-function digestBox(s){return html`<p class="dg-lead">${String(s.body||'').split('\n\n')[0]}</p><ol class="dg-list">${s.digest.items.map(i=>digestRow(s,i))}</ol>`}
+function digestBox(s){return html`<p class="dg-lead">${codeText(s.body).split('\n\n')[0]}</p><ol class="dg-list">${s.digest.items.map(i=>digestRow(s,i))}</ol>`}
 // The routine's card: More of and Less of, each topic with its remove; one field adds to either
 const dgChip=x=>html`<span class="dg-chip${x.source==='learned'?html` learned`:''}" translate="no"${x.source==='learned'?html` title="${t('Learned from what you read')}"`:''}>${x.topic}<button type="button" data-dg-drop="${x.topic}" aria-label="${t('Remove {}',x.topic)}">×</button></span>`;
 function digestInterests(r){const l=r.interests||{more:[],less:[]},line=(k,label)=>l[k].length?html`<p class="dg-line"><span>${t(label)}</span>${l[k].map(dgChip)}</p>`:'';

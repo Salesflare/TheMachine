@@ -273,11 +273,29 @@ def selected(value,revision):
     return next((a for a in visible_actions(value) if a['revision']==revision),None)
 
 
-def visible_actions(value):
+def visible_actions(value, *, for_todo=False):
     choices=actions(value)
-    email_ready=any(a['kind'] in APPROVE_KINDS+FINISH_KINDS for a in choices)
-    return [a for a in choices if a['kind']!='prepare' or (not email_ready and
-            not re.match(r'(?i)^Draft (?:shorter|longer|another|alternative|follow-up)\b',a.get('label','')))]
+    ready=WAITING_KINDS if for_todo else APPROVE_KINDS+FINISH_KINDS
+    return todo_visible(choices, ready)
+
+
+def todo_visible(choices, ready=WAITING_KINDS):
+    email_ready=any(a.get('kind') in ready for a in choices)
+    return [a for a in choices if a.get('kind')!='prepare' or (not email_ready and
+            not re.match(r'(?i)^Draft (?:shorter|longer|another|alternative|follow-up)\b',a.get('label') or ''))]
+
+
+def do_label(choices):
+    """The default Do it label, from the same steps both to-do views show."""
+    names = set()
+    for a in choices:
+        kind = a.get('kind') or ''
+        if kind == 'open':
+            continue
+        names.add('Write it' if kind == 'doc_write' else 'Do it' if kind not in SEND_KINDS
+                  else 'Write reply' if any(a.get(k) for k in ('in_reply_to', 'thread_id', 'thread', 'quote', 'reply_to'))
+                  or kind in ('intercom', 'doc_reply') else 'Write email' if kind.startswith('email') else 'Write message')
+    return names.pop() if len(names) == 1 else 'Do it'
 
 
 def label(value):
@@ -1144,7 +1162,7 @@ def with_response_options(value, options):
     return value
 
 
-def revise(action, subject=None, body=None):
+def revise(action, subject=None, body=None, *, exact_body=False):
     """The owner's own edit of a ready draft: same recipients, account and attachments, new text and revision.
     A final step (kind:finish) keeps its instructions and page; its message (or preview) becomes the edited
     text, marked edited so its Confirm run types exactly that."""
@@ -1167,8 +1185,10 @@ def revise(action, subject=None, body=None):
         if (not isinstance(body, str) or not body.strip() or '\x00' in body
                 or text_length(action, body.strip()) > action.get('max_length', 8000 if action['kind'] in TEXT_KINDS else 12000)):
             raise OwnerError('The draft needs some text, within the size limit')
-        body = paragraphs(body)
-        result['body'] = body.strip() if action['kind'] in TEXT_KINDS else draft_marks.closing_spaced(body)
+        if not exact_body:
+            body = paragraphs(body)
+            body = body.strip() if action['kind'] in TEXT_KINDS else draft_marks.closing_spaced(body)
+        result['body'] = body
         if result.get('broadcast') and result['body'] != action['body']:
             result['broadcast'] = False  # only the original Inbox composer showed the mention warning
     if subject is not None and action['kind'] not in TEXT_KINDS:

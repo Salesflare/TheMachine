@@ -91,7 +91,7 @@ Choose the useful NEXT ACTION on the finished result, not more preparation. Chan
 
 - Any ready email, replies too, goes in next_actions as its exact structured email so the owner gets Send, never only in the text.
 - If no recipient is verified, leave to empty: the owner then picks from the task's email addresses. No guessed recipients or attachments, no external sends.
-- Write the body as plain text; put links behind words as [text](https://url). End with the closing, a blank line, then the owner's first name (Cheers,\n\nAlex). Never write a signature: the owner's real Gmail HTML signature is added below the name when sent (from an Outlook account none is added).
+- Write the body as plain text; put links behind words as [text](https://url). Keep the closing, a blank line, and the owner's first name in the email text; leave out the signature block (full name, title, phone and links), which is added separately if configured. If the owner gives exact text, keep it as given.
 - When offering to meet, put the owner's booking link (from USER.md or the config's `booking_links`) behind text, e.g. [pick a time](https://example.com/book).
 - Optional cc/bcc are arrays; thread_id replies need in_reply_to with the original RFC Message-ID.
 - A thread reply snoozes the thread after sending: snooze_days defaults to 3; set 1-14 when another wait fits (e.g. they said they'd answer next week), or 0 when no answer is expected. It returns on a work day in the morning (the owner's work hours), or sooner if they reply.

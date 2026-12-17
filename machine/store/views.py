@@ -67,7 +67,7 @@ from machine import names, stamps
 from machine import reply_target
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
-from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owner_area_open, send_retry_ok, skill_update_view, UNDO_MERGE
+from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view, sent_echo
@@ -708,26 +708,24 @@ class ViewsStore(ConversationStore):
             if change:extra['routine_change']=change
         action=suggestion.get('next_action');action=json.loads(action) if isinstance(action,str) else action
         if action:
-            states={r['revision']:{**{k:r[k] for k in ('status','error','message_id','snooze_until','snooze_error') if r[k] is not None or k in ('status','error','message_id')},
-                                   **({'snooze_status':next_actions.snooze_send_status(r['snooze_status'],r['snooze_account'],self.accounts)}
-                                      if r['snooze_status'] else {}),
+            states={r['revision']:{**{k:r[k] for k in ('error','message_id','snooze_until','snooze_error') if r[k] is not None or k in ('error','message_id')},
+                                   **(state:=delivery_state(r,json.loads(r['payload']).get('kind'),self.accounts)),
                                    **({'snooze_error':i18n.t('Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.')}
                                       if r['snooze_status']=='send_unconfirmed' else {}),
                                    # A follow-up stopped before it went (Stop sending, or by hand): a draft to review again, not a failed send
-                                   **({'status':'cancelled','error':None} if r['status'] in ('blocked','cancelled') and r['error']==follow_ups.STOPPED else {}),
+                                   **({'error':None} if state['status']=='cancelled' and r['error']==follow_ups.STOPPED else {}),
                                    **({'auto':True} if r['approval_id'].startswith('auto-merge:') else {}),
                                    **send_later.cancel_option(r,json.loads(r['payload']).get('kind')),
                                    **({'owner_cancelled':True} if send_later.owner_cancelled(db,r) else {}),
-                                   **({'sent_at':r['updated_at']} if r['status']=='sent' else {}),
                                    # Held for a new message in the thread: which one, so the to-do shows it and offers a redo
                                    **({'held_by':held} if r['status']=='blocked' and (r['error']==follow_ups.HELD or send_later.is_replied_line(r['error'])) and (held:=follow_ups.held_message(db,r['id'])) else {}),
                                    **({'url':link} if r['status']=='sent' and (link:=doc_writes.link_of(r['message_id'],*map(json.loads(r['payload'] or '{}').get,('provider','file_kind')))) else {}),  # a doc made, or a Sheet or Slides file edited: its link
                                    # Checked long enough without a trace: the owner may try again, and the card says so.
-                                   **({'retry_ok':True,'error':'Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.'}
-                                      if send_retry_ok(r,json.loads(r['payload']).get('kind')) else {}),
+                                   **({'error':'Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.'}
+                                      if state.get('retry_ok') else {}),
                                    # A merged fix can be undone for a day.
                                    **({'undo_until':(dt.datetime.fromisoformat(r['updated_at'])+UNDO_MERGE).isoformat()} if r['status']=='sent' and str(r['message_id']).startswith('merge:') else {})}
-                    for r in (db.execute('SELECT j.id,j.revision,j.status,j.error,j.message_id,j.approval_id,j.updated_at,j.payload,t.status snooze_status,t.account_id snooze_account,t.until snooze_until,t.error snooze_error FROM action_jobs j LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE j.suggestion_id=?',(suggestion['id'],))
+                    for r in (delivery_rows(db,{suggestion['id']:None})
                               if not pre or suggestion['id'] in pre['jobs'] else ())}
             extra['next_actions']=[{**hiding_shown({'due':None,'due_at':None,**suggestion},bounces.mark_draft(db,item)),
                                     **({'state':states[item['revision']]} if item['revision'] in states else {}),
@@ -740,6 +738,9 @@ class ViewsStore(ConversationStore):
             # The draft Telegram shows in full on the card, so its Send there confirms directly (card_draft).
             shown=card_draft({**suggestion,**extra})
             if shown and shown['full']:extra['card_send']=shown['action']['revision']
+        verb = next_actions.do_label(next_actions.todo_visible(extra.get('next_actions', ())))
+        if verb != 'Do it':
+            extra['do_label'] = verb
         if suggestion.get('status') not in todo_states.CLOSED:
             stopped=stopped_step(db,suggestion,pre)
             if stopped:extra['step_stopped']=stopped
@@ -998,6 +999,8 @@ class ViewsStore(ConversationStore):
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,
                                       preparation_hold=getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
             suggestion.update(self.suggestion_result(suggestion, db, pre))
+            if 'next_actions' in suggestion:
+                suggestion['next_actions'] = next_actions.todo_visible(suggestion['next_actions'])
 
     def card_reads(self, db, cards):
         return card_reads(db, cards)

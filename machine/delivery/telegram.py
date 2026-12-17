@@ -10,7 +10,7 @@ from machine.cards import ask_blocked, card, card_draft, controls
 from machine.config import ROOT
 from machine.delivery.push import QUICK, QUICK_LABELS, QUICK_OPENS, quick_kind, strip_result_links
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
-from machine.text import encoded
+from machine.text import code_text, encoded, fenced_parts
 import notify
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -23,6 +23,22 @@ TELEGRAM_QUICK = {'snooze2h': 'snooze_2h', 'done': 'complete'}
 
 class DeliveryNotSent(ValueError):
     """Only the pinned helper's pre-invocation failures are retryable."""
+
+
+def telegram_code(text, prose=None):
+    """Give the Gateway standard Markdown fences before adding the draft, source or status line."""
+    if '```' not in text:
+        return prose(text) if prose else text
+    out = []
+    for fenced, value in fenced_parts(text):
+        if fenced:
+            ticks = '`' * max(3, 1 + max((len(m[0]) for m in re.finditer(r'`+', value)), default=0))
+            out.append(f'{ticks}\n{value}\n{ticks}')
+        else:
+            value = (prose(value) if prose else value).replace('```', '').strip()
+            if value:
+                out.append(value)
+    return '\n\n'.join(out)
 
 
 def fleet_telegram(config, message, message_id=None, request=None):
@@ -40,7 +56,7 @@ def fleet_telegram(config, message, message_id=None, request=None):
 
 def telegram(config, row, action, message_id=None):
     if action=='send' and row.get('_result_notice'):
-        title=re.sub(r'([\\`*_{}\[\]()#+.!>|~-])',r'\\\1',row['title'])
+        title=re.sub(r'([\\`*_{}\[\]()#+.!>|~-])',r'\\\1',code_text(row['title']))
         ready=row['status']=='prepared'
         root=dashboard_link(config)
         signin=not ready and (row.get('preparation_browser') or {}).get('signin_url')
@@ -68,8 +84,9 @@ def telegram(config, row, action, message_id=None):
         else:body['body']=i18n.t('Got it. I’m preparing your update. I’ll send it here when it’s ready.')
     root=dashboard_link(config)
     shown=card_draft(row)
+    field='step_stopped' if row.get('step_stopped') else 'body'
+    body[field]=telegram_code(body[field], strip_result_links if root and field=='body' else None)
     if root:
-        body['body']=strip_result_links(body['body'])
         if shown:body['body']+='\n\n'+shown['text']
         if row['status']=='prepared':body['body']+='\n\n['+i18n.t('Read result')+']('+notify.todo_link(root,row['id'])+')'
         elif row.get('original_urls'):body['body']+='\n\n['+i18n.t('Open original')+']('+row['original_urls'][0]+')'

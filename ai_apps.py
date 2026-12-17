@@ -29,7 +29,7 @@ from pathlib import Path
 
 import i18n
 import locale_prefs
-from machine import kinds
+import next_actions
 from machine.web import comments
 
 ROOT = Path(__file__).resolve().parent
@@ -46,7 +46,8 @@ APPS = {
         'title': 'To-dos',
         'description': "Shows the owner's to-dos as The Machine shows them, with its buttons.",
         'parts': (TOKENS, 'apps/app.css', 'apps/todos.css', 'dashboard/shell-kit-html.js', 'dashboard/shell-kit-i18n.js',
-                  'dashboard/todos-kit.js', 'apps/bridge.js', 'apps/todos.js'),
+                  'dashboard/todos-kit.js', 'dashboard/todos-code.js', ('dashboard/events-send-cancel.js', 'todo-send-words'),
+                  ('dashboard/events-sent-where.js', 'todo-sent-words'), 'apps/bridge.js', 'apps/todos.js'),
         'tools': ('list_todos', 'get_todo', 'do_todo', 'ask_for_changes'),
     },
 }
@@ -78,43 +79,6 @@ VERBS = {'accept': ('do', 'do_todo'), 'other': ('change', 'ask_for_changes'), 'c
 CHANGE_PILLS = 4  # of a draft's change pills (next_actions response_options), as chips on the card
 
 
-READY = (*kinds.SENDS, 'email_demo', 'merge', 'finish', 'handoff', 'calendar', 'doc_write', 'linear')
-
-
-def _actions(row):
-    """The to-do's next steps, as the dashboard's taskActions (dashboard/todos-for-you.js) reads them."""
-    choices = row.get('next_actions')
-    if not choices:
-        one = row.get('next_action')
-        if isinstance(one, str):
-            try:
-                one = json.loads(one)
-            except ValueError:
-                one = None
-        choices = one.get('actions') if isinstance(one, dict) and one.get('kind') == 'menu' else [one] if isinstance(one, dict) else []
-    choices = [a for a in choices or () if isinstance(a, dict)]
-    ready = any(a.get('kind') in READY for a in choices)
-    return [a for a in choices if a.get('kind') != 'prepare'
-            or (not ready and not re.match(r'Draft (shorter|longer|another|alternative|follow-up)\b', a.get('label') or '', re.I))]
-
-
-def do_label(row):
-    """Do it's name for this to-do, as the dashboard's doVerb (dashboard/todos-cards.js) gives it: Write reply, Write
-    email, Write message, Write it, else Do it (also for steps of different kinds). A to-do's own accept label wins."""
-    own = (row.get('labels') or {}).get('accept') if isinstance(row.get('labels'), dict) else None
-    if own:
-        return own
-    names = set()
-    for a in _actions(row):
-        kind = a.get('kind') or ''
-        if kind == 'open':
-            continue
-        names.add('Write it' if kind == 'doc_write' else 'Do it' if kind not in kinds.SENDS and kind != 'email_demo'
-                  else 'Write reply' if any(a.get(k) for k in ('in_reply_to', 'thread_id', 'thread', 'quote', 'reply_to'))
-                  or kind in ('intercom', 'doc_reply') else 'Write email' if kind.startswith('email') else 'Write message')
-    return names.pop() if len(names) == 1 else 'Do it'
-
-
 def buttons(presentation, row, root):
     """A to-do's buttons on its card in the chat, in controls()' order (presentation: what controls(row, root) gives
     Telegram): Do it, Ask for changes, Mark done, Snooze and Not needed call their tools; a draft's Send is Review and send, which opens
@@ -142,9 +106,70 @@ def buttons(presentation, row, root):
                 continue
             seen.add(verb[0])
             if verb[0] == 'do' and label == i18n.t('Do it'):  # Telegram's plain Do it: the to-do's own name for it
-                label = i18n.t(do_label(row))
+                steps = row.get('next_actions')
+                label = i18n.t(row.get('do_label') or next_actions.do_label(
+                    steps if steps is not None else next_actions.visible_actions(row.get('next_action'), for_todo=True)))
             out.append({'kind': verb[0], 'tool': verb[1], 'label': label})
     return out
+
+
+def todo_metadata(app, connection, tool, result, *, listing):
+    """What only the to-do app's page reads on a result (Host.result_meta): for each to-do in it, its buttons
+    as controls() in machine/cards.py gives them on Telegram, mapped to the tools that do the same (buttons),
+    its snooze choices and where Open in The Machine goes. Never what the AI needs: content and structuredContent stay
+    whole without it."""
+    import ai_access
+    from machine.cards import controls, snooze_choices, todo_section
+    from machine.delivery.deliver import CARD_ROWS, shown_rows
+    if tool not in META_TOOLS or not isinstance(result, dict):
+        return None
+    ids = [str(x.get('id')) for x in result.get('todos') or () if isinstance(x, dict)] or ([str(result['id'])] if result.get('id') else [])
+    root, todos = app.ai_issuer() or '', {}
+    with app.store.connect() as db:
+        for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
+            row = dict(row)
+            row.update(app.store.suggestion_result(row, db))
+            changeable = app.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
+            card_buttons = [b for b in buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not app.ai_hides(changeable))]
+            section = result.page_sections[row['id']] if listing else todo_section(row)
+            todos[row['id']] = {'status': row['status'], 'section': section, 'buttons': card_buttons,
+                                'press': ai_access.press_token(connection['id'], row['id']),
+                                'seen': app.ai_todo_stamp(row),
+                                'undo': tool in UNDOABLE,  # right after its own change: Undo on the card
+                                'changes': change_pills(changeable),  # Ask for changes' chips
+                                'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(app.is_work(row.get('account_ids')))],
+                                'open': app.ai_link(row['id'])}
+            sendable = app.ai_sendable(row) if ai_access.host_kind(db, connection) in SEND_HOSTS else None
+            if sendable:  # Send in the card: this exact draft, on the owner's press only (ai_access.send_token)
+                todos[row['id']]['send'] = {'revision': sendable['revision'], 'label': i18n.t(next_actions.label(sendable)),
+                                            'token': ai_access.send_token(connection['id'], row['id'], sendable['revision']),
+                                            # what goes under the text the card shows, as the Telegram card says it
+                                            'also': [x for x, on in ((i18n.t('+ your signature'), sendable.get('signature')),
+                                                                     (i18n.t('+ the email it answers, quoted'), sendable.get('quote'))) if on]}
+            if not listing:
+                card = todos[row['id']]
+                draft = app.ai_draft_action(row['next_action'])
+                step = next((a for a in row.get('next_actions', ()) if draft and a['revision'] == draft.get('revision')), None)
+                delivery = (step or {}).get('state')
+                own = app.ai_card_send(db, connection['id'], row['id'], held=False, revision=draft.get('revision') if draft else None)
+                if not draft and result.get('draft', {}).get('sent'):
+                    delivery = {'status': 'sent'}
+                if own:
+                    delivery = delivery or dict(own)
+                    if own['undo_until']:
+                        card.update(undo=True, undo_until=own['undo_until'])
+                if delivery:
+                    error = ai_access.readable(str(delivery.get('error') or ''))[:300] if own else ''
+                    card['delivery'] = {k: delivery[k] for k in ('status', 'snooze_status', 'retry_ok', 'owner_cancelled') if k in delivery}
+                    if error and not ai_access.has_code(error):
+                        card['delivery']['error'] = error
+                    if delivery.get('snooze_status') == 'send_unconfirmed':
+                        card['delivery']['snooze_error'] = delivery['snooze_error']
+                    if card['delivery']['status'] == 'sent' and result.get('draft'):
+                        card['whole'] = True
+                if ai_access.host_kind(db, connection) in SEND_HOSTS and own:
+                    card['whole'] = True
+    return {'todos': todos, 'refresh': True, **({'sections': result.sections} if listing else {})}
 
 
 def catalog(lang):

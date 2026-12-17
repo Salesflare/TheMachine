@@ -220,7 +220,7 @@ who changed a record outlives the 90 days of Undo.
 | `snooze_todo` | Read & edit | The owner's own Snooze on one open to-do (`id`; `until`: a date, that morning, or a local date and time; or `option`: 2h, tomorrow, 3d, 1w; tomorrow when neither), through the same path and checks as `mark_done` (`ai_app.ai_decide`, choice snooze, the app's own `snooze_time`: a future time within a year, work to-dos back on a work day). Its chat says "Snoozed from <AI name>". **Undo** in Activity brings it back on the list as Unsnooze does, or back to the snooze it had before while that time is still ahead. Not destructive and not idempotent (2h again is a later time) |
 | `dismiss_todo` | Read & edit | The owner's own Not needed on one open to-do (`id`, an optional `reason` up to 300 characters), through the same path and checks as `mark_done` (choice reject; a reason that says the owner did it already makes it Done, as on the dashboard). Its chat says "Marked not needed from <AI name>", with the reason. **Undo** in Activity is the app's own Undo, for its 5 minutes; after that it says to write in the to-do's chat, the owner's own way back for a dismissed to-do. A dismissed to-do is gone for the AI, as in `list_todos`. Destructive (`destructiveHint`), so clients confirm each call. The learning loop reads only the owner's own Not needed, never this one |
 | `do_todo` | Read & edit | **With `ai_apps` on (the default).** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day, unless pressed on the card ([Apps](#apps)). Not destructive, idempotent |
-| `ask_for_changes` | Read & edit | **With `ai_apps` on (the default).** Rewrites the words of the ready email draft `get_todo` shows (`id`, `change`: the owner's words, up to 1,000 characters), asked through the AI or pressed on its card (a change chip). Refused without such a draft, while The Machine works on the to-do, or with a send under way. One model turn with no tools gets only the draft's subject and text and the change, as data (`machine/prompts/draft_change.py`), and the server puts only its subject and text in the stored draft (`Store.revise_draft`; a reply keeps its subject): recipients, sender, files, thread and other steps can't change. No decision, note or preparation; the edit is source `agent`, which nothing learns from. The new draft has a new revision, so it needs the owner's own Send and an older Send token no longer works. The Activity line has all the words asked. **Undo** puts the old draft back unless the draft changed since or is on its way. A draft with a code or passcode `get_todo` hides is refused before the turn. Every started rewrite counts toward the 20 a day, saved or not (its line is in before the turn, outcome `tried` until it saves), unless pressed on the card; the turn is never asked twice. Not destructive |
+| `ask_for_changes` | Read & edit | **With `ai_apps` on (the default).** Rewrites the ready email draft shown by `get_todo` (`id`, `change`: the owner's words, up to 1,000 characters). One turn without tools gets its subject and text, the current to-do description, and the request as data. A reply keeps its subject. Recipients, sender, files, thread, title and other steps stay as they are. If the description no longer fits, the same turn updates it in the owner's language; an omitted or empty description keeps the old one. The edit is logged in Activity and **Undo** restores the draft and description together, unless either changed since or a send is under way. A new revision needs a fresh Send. The closing and first name belong in the draft, the configured signature block is added separately, and exact text from the owner stays as given. Refused if the draft isn't ready, a send or other work is under way, or the draft contains a hidden code or passcode. Each started turn counts toward the 20 a day unless pressed on the card. Not destructive |
 | `undo_change` | Read & edit | **With `ai_apps` on (the default).** Undo on The Machine's card in the chat, or asked of the AI: this connection's own last Do it, Ask for changes, Mark done, Snooze or Not needed on one to-do (`id`) goes back exactly as **Undo** in Activity does (`ai_undo`, with all its checks: refused once anything changed the to-do since, or when that change was undone already). Do it's run stops while it still runs. Another connection's change is never its to undo. The result is the to-do as `get_todo` gives it now. Not destructive |
 | `send_draft` | Read & edit | **With `ai_apps` on (the default), ChatGPT only, for The Machine's card only** (`visibility: ["app"]`, [Apps](#apps)). Sends the draft (`id`, `revision`) the owner pressed Send on in the card. Refused without the card's Send token for that very to-do, revision and connection (once, 15 minutes), so the AI can't send by calling it. Held 10 seconds for Undo on the card, then the outbox sends it as any approved draft |
 | `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
@@ -283,8 +283,16 @@ Skill access checks every recorded message the preparation read, including relat
 in a thread linked to an Only you project is private, even if only another message in the thread was linked. Skills
 made from notes and skills without a complete record of their inputs aren't available to connected AIs.
 
+**Draft delivery.** `get_todo` and the card's structured result include the delivery of the revision shown. When a
+confirmed send clears the draft from a to-do, `draft` has only its delivery and `has_draft` stays false. In
+`list_todos`, `draft` has delivery fields only; `create_draft` returns those fields at the top level. The outbox
+and dashboard share the same delivery facts. `sent: true` has `sent_at`. Otherwise `sent: false` has `state`:
+`waiting_to_send` with `undo_until`, `sending`, `not_confirmed`, `failed`, `cancelled`, `scheduled` with `send_at`,
+or `not_sent`. The to-do may be open after a confirmed send or done without sending. A new revision does not inherit
+an older revision's send. Only the connection that pressed Send on the card gets its private failure reason there.
+
 **Retries.** The same add (`create_todo`, `create_draft`) by the same connection with the same arguments within 10
-minutes gives the first result again while that to-do is open (`ai_access.added_before`). It makes nothing new and
+minutes gives the same to-do while it is open (`ai_access.added_before`); a draft retry reads its current delivery. It makes nothing new and
 doesn't count toward the daily limit. Activity keeps a hash of the arguments for those 10 minutes, so it holds across a
 restart.
 
@@ -692,9 +700,16 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   `_meta["the-machine/app"]` carries each to-do's section, buttons, snooze choices and link, the totals across the
   matching to-dos before paging, and the page's words in the owner's language. The page uses the dashboard's own code for its look and words
   (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
-- **Undo on the card.** After Do it, Ask for changes, Mark done, Snooze or Not needed the row or card says what happened and has
-  **Undo** (`undo_change`), and the header's count follows. A dismissed to-do stays hidden from other tools; only
-  the connection that dismissed it can undo that change, while the original Undo is still available and the area is allowed.
+- **After an action.** Do it shows that preparation started. Mark done, Snooze and Not needed move the to-do out of
+  its open section. From a list, these actions return to that list and its count follows the new state. With no list
+  behind it, the card stays on the to-do and shows its current buttons. Ask for changes stays on the draft. The result
+  has **Undo** (`undo_change`) for 15 seconds when supported. Undo restores the previous state, draft and list membership
+  when still available. A dismissed to-do stays hidden from other tools; only the connection that dismissed it can undo
+  that change, while the original Undo is still available and the area is allowed.
+- **Open and Back.** Opening a row reads the latest to-do. Back returns to the updated list. When the card comes back
+  into view, it quietly checks the open or last acted-on to-do, at most once every 10 seconds. If an action is refused
+  because the to-do changed, it shows what is current. These checks use the same connection and area as the original
+  read, with the card's to-do token and a separate read limit; they do not add lines to Activity or use the AI's limit.
 - **A press is the owner's own.** Each to-do in a result's `_meta` carries a press token (`ai_access.press_token`: HMAC
   over the connection and the to-do, 12 hours, this process's key) that the page sends back as `press` with Do it, Ask for changes, Mark
   done, Snooze, Not needed and Undo; it is in no tool's schema. A valid press is logged as one (`ai_activity.card`) and
@@ -710,7 +725,13 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   `visibility: ["app"]` (`APP_ONLY`); the server refuses any call without a valid token, whoever makes it, since no
   host promises to refuse a model's call to an app-only tool. It goes the one way a draft goes out
   (`Store.confirm_action`, source `ai_card`, basis `card`), held 10 seconds for **Undo** on the card as a yes by voice is
-  (`undo_change` cancels it); after that it says "On its way", and the to-do in The Machine says whether it went. A
+  (`undo_change` cancels it). The card returns to the list if it came from one and shows “Sending…”. **Undo** appears
+  once the hold is confirmed. If the Send reply is lost, the card reads the to-do to recover any remaining Undo time.
+  It checks at growing intervals while visible, long enough for one two-minute mail retry, then offers **Check again**
+  if the outcome is still unknown. It reports a send only when confirmed and uses the dashboard's Outlook warning
+  when Outlook couldn't confirm a reply. If a send failed, the card gives the reason only to the connection that sent
+  it from the card. Otherwise it just says it didn't go out. If the draft is still on screen during or after
+  a send, it stays visible in full. A
   changed draft needs a new look and a new press. ChatGPT is a client whose callbacks are all ChatGPT's
   (`ai_access.host_kind`): one that also lists another place gets no Send. Claude's docs don't say `_meta` stays
   from the model, so there, and on any other AI, Review and send opens the draft in The Machine

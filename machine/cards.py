@@ -11,6 +11,7 @@ import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID
+from machine.text import code_text
 import next_actions
 from timeutil import WORK_HOURS, hour_minute, in_hours, is_work_day, local_tz, next_work_day, now
 from machine import todo_states
@@ -240,8 +241,10 @@ def undated_card(*texts):
 
 
 def plain(text, limit=240):
-    text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text or '')
-    text = re.sub(r'\s+', ' ', re.sub(r'[*_`]|\\(?=.)', '', text)).strip()
+    def prose(value):
+        value = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', value)
+        return re.sub(r'[*_`]|\\(?=.)', '', value)
+    text = ' '.join(code_text(text, prose).split())
     return text if len(text) <= limit else text[:limit - 1].rstrip() + '…'
 
 
@@ -400,7 +403,7 @@ def expired_text(row):
 
 
 def card(row):
-    title = row['title'].replace('*', '').replace('_', '')
+    title = code_text(row['title'], lambda p: p.replace('*', '').replace('_', ''))
     t = i18n.t  # what Telegram shows, in the owner's language
     status = {'accepted': t('On it.'), 'rejected': t('Not needed.'),
               'snoozed': t('Sends {}.', locale_prefs.at_text(dt.datetime.fromisoformat(row['snoozed_until']).astimezone(local_tz()))) if row.get('send_later') and row.get('snoozed_until') else t('Snoozed until {}.', locale_prefs.at_text(dt.datetime.fromisoformat(row['snoozed_until']).astimezone(local_tz()))) if row.get('snoozed_until') else t('Snoozed.'),
@@ -500,7 +503,7 @@ def card(row):
     body = row.get('step_stopped') or row['body']  # a confirmed step that didn't go through: never the earlier "ready" text
     if back_to_chase(row) and row.get('preparation_status') != 'blocked':  # its line says it (still_line)
         body, source = '', source.strip()
-    return ('**' + title + '**\n\n' + body + source + ('\n\n' + status if status else '')).strip()
+    return ('**' + title + '**\n\n' + body + source + ('\n\n' + code_text(status) if status else '')).strip()
 
 
 CARD_DRAFT_KINDS = SEND

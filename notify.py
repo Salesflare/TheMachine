@@ -55,6 +55,7 @@ import timeutil
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine.text import code_text
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -820,19 +821,20 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
     # it (up to HEAD_LISTED), so "6 ready" never shows 3 of them and counts the other 3 among what can wait
     counted = (ready or promised + due) if show_text else []
     # the lines: (to-do or None for the first meeting, text)
+    title = lambda i: ' '.join(code_text(i['title']).split())
     if counted:
         # one left over is listed too: its own line says more than "1 more ready for your OK."
-        picks = [(i, i['title']) for i in counted[:HEAD_LISTED + (len(counted) == HEAD_LISTED + 1)]]
+        picks = [(i, title(i)) for i in counted[:HEAD_LISTED + (len(counted) == HEAD_LISTED + 1)]]
         if ready:  # what is due today still shows under the ready ones, said as such, so the count still reads true
-            picks += [(i, t('Due today: {}', i['title'])) for i in (promised + due)[:3]]
+            picks += [(i, t('Due today: {}', title(i))) for i in (promised + due)[:3]]
     else:
         picks = [(None, clock(meetings[0]['at']) + ' ' + meetings[0]['title'])] if meetings else []
-        picks = (picks + [(i, i['title']) for i in overnight + rest])[:3] if show_text else []
+        picks = (picks + [(i, title(i)) for i in (overnight + rest)[:3]])[:3] if show_text else []
     if show_text and own:  # the owner's own to-dos that wait on them, in the dashboard's order, named after the rest
         own = set(own)
         named_own = [i for i, _ in picks if i is not None and i.get('id') in own]
         extra = [i for i in overnight + rest if i.get('id') in own and not any(i is x for x, _ in picks)]
-        picks += [(i, i['title']) for i in extra[:max(0, OWN_LISTED - len(named_own))]]
+        picks += [(i, title(i)) for i in extra[:max(0, OWN_LISTED - len(named_own))]]
     asking = set(asking)
 
     def about(count, shown):
@@ -866,7 +868,7 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
     # one ready for the owner's OK: the headline names it, so it says what waits ("1 ready for your OK" didn't)
     named = ready[0] if len(ready) == 1 and show_text else None
     head = headline(name, len(ready), sum(1 for r in ready if r.get('id') in set(replies)), len(due) + len(promised),
-                    total, about(total, []), first_at, len(overnight), title=named['title'] if named else '')
+                    total, about(total, []), first_at, len(overnight), title=title(named) if named else '')
     about_meeting = bool(first_at) and not (ready or due or promised or total >= PILE)  # headline's own order
     opening = t('{} meetings today, the first at {}.', len(meetings), first_at) if meetings else ''
     tail = after(picks)
@@ -906,7 +908,7 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
         last = after(shown[:keep] + ([(named, '')] if named else []))
         # the day's meetings close it when there is room (a headline about the first meeting already says it)
         meet = opening if keep and not about_meeting and not any(i is None for i, _ in shown) else ''
-        parts = [x for x in ([text for _, text in shown[:keep]] + [last] if keep else [last, opening]) if x] or [clip(named['title'], 40) if named else head]
+        parts = [x for x in ([text for _, text in shown[:keep]] + [last] if keep else [last, opening]) if x] or [clip(title(named), 40) if named else head]
         if meet and len('\n'.join(parts + [meet])) <= APP_BODY:
             parts.append(meet)
         if len('\n'.join(parts)) <= APP_BODY:
@@ -924,7 +926,7 @@ _SPOKEN_DROP = re.compile(r'https?://\S+|\[([^\]]*)\]\([^)]*\)|[*`#>|~]|(?<!\w)_
 def spoken_title(text):
     """A title as it is said: no links or markup, one line, at most SPOKEN_TITLE characters, without its own closing
     punctuation (the sentence ends it)."""
-    text = _SPOKEN_DROP.sub(lambda m: m.group(1) or ' ', str(text or ''))
+    text = code_text(text, lambda p: _SPOKEN_DROP.sub(lambda m: m.group(1) or ' ', p))
     return clip(text, SPOKEN_TITLE).rstrip(' .!?:;,…')
 
 
@@ -992,7 +994,7 @@ def area_digest(done, open_items, today='', skip=()):
 
     def listed(items):
         for i in items[:AREA_LISTED]:
-            title = clip(i['title'], 80)
+            title = clip(code_text(i['title']), 80)
             out.append('• ' + (t('Due today: {}', title) if today and i.get('due') == today else title))
         if len(items) > AREA_LISTED:  # the list's last line, as the evening digest has it
             out.append('• ' + t('+{} more', len(items) - AREA_LISTED))
@@ -1088,7 +1090,7 @@ def evening_compose(done, held, waiting, due, ahead, root='', show_text=True, cl
         if d:
             if show_text:
                 most = EVENING_LISTED if short else EVENING_COPIED
-                out += ['• ' + clip(i['title'], 80) for i in d[:most]]
+                out += ['• ' + clip(code_text(i['title']), 80) for i in d[:most]]
                 if len(d) > most:  # the rest as the list's last line, "+N more", muted where it's drawn (MORE)
                     out.append('• ' + t('+{} more', len(d) - most))
             else:
@@ -1108,7 +1110,7 @@ def evening_compose(done, held, waiting, due, ahead, root='', show_text=True, cl
             out.append(opened)
             if show_text:
                 out += ['• ' + clock(m['at']) + ' ' + clip(m['title'], 60) for m in a[:2]]
-                out += ['• ' + t('Due: {}', clip(i['title'], 80)) + (link(i) if short else '') for i in u[:EVENING_LISTED]]
+                out += ['• ' + t('Due: {}', clip(code_text(i['title']), 80)) + (link(i) if short else '') for i in u[:EVENING_LISTED]]
                 if len(u) > EVENING_LISTED:
                     out.append('• ' + t('+{} more', len(u) - EVENING_LISTED))
             else:
@@ -1145,7 +1147,7 @@ def evening_compose(done, held, waiting, due, ahead, root='', show_text=True, cl
         # Two titles when they fit, else one, so the count of the rest is never clipped away
         options = []
         for n in (2, 1):
-            first = ', '.join(clip(i['title'], 40) for i in ordered[:n])
+            first = ', '.join(clip(code_text(i['title']), 40) for i in ordered[:n])
             options.append(t('Done: {} and {} more', first, len(done) - n) if len(done) > n else t('Done: {}', first))
         summary = next((x for x in options if len(x) <= room), options[-1])
     elif done:
