@@ -14,6 +14,8 @@ from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
 from timeutil import now
 
+MESSAGE_SEARCH_COVERAGE = 'Phone notifications are not searched: neither forwarded app alerts nor calls.'
+
 
 ANDROID_APP_NAMES = {
     'android': 'Android System', 'com.google.android.gm': 'Gmail',

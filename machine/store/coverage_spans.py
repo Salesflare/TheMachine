@@ -170,6 +170,12 @@ def record(db, config, account, at, read, changed, history=False, state=None, ru
                 oldest=oldest, newest=newest, last_success=last, counts=counts)
 
 
+def oldest(db, accounts):
+    """Earliest source coverage recorded for each account, including the history import. No message counts."""
+    return dict(db.execute('SELECT account_id,min(coalesce(oldest_at,started_at)) FROM coverage_spans '
+                           'WHERE account_id IN (SELECT value FROM json_each(?)) GROUP BY account_id', (json.dumps(accounts),)))
+
+
 def spans(db, account, mode='live'):
     """An account's spans, oldest first, as dicts with their counts ([{tally_kind, kind, ref_id, version, count}])."""
     rows = [dict(r) for r in db.execute('SELECT * FROM coverage_spans WHERE account_id=? AND mode=? ORDER BY started_at,id', (account, mode))]

@@ -164,10 +164,12 @@ class MailApp:
             return out
         return out
 
-    def owner_emails(self):
+    def owner_emails(self, *, aliases=None):
         """The owner's addresses: each account's (its owner_emails, else its own) and the ones found as theirs
         (own_addresses.py: aliases, their calendar, their profiles; never a shared one or one they removed)."""
         found = {str(e).lower() for a in self.config.get('accounts', []) for e in a.get('owner_emails', [a.get('email')]) if e}
+        if aliases is not None:
+            return found | aliases
         try:
             with self.store.connect() as db:
                 return found | own_addresses.yours(db, self.config)

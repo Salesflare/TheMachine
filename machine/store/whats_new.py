@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connected-ai-message-search', 'date': '2026-12-17', 'weight': 2, 'title': 'Find messages in connected AIs',
+     'text': 'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
     {'id': 'new-model-picker-versions', 'date': '2026-12-17', 'weight': 2, 'who': 'own-ai', 'title': 'New models in the picker',
      'text': 'When your AI plan gets a newer version of a model, your Machine can add it to the picker. Your current choice stays the same.',
      'action': {'label': 'Open Model settings', 'run': 'go-settings-model'}, 'art': 'picker'},

@@ -364,12 +364,18 @@ TOOLS = {
                                   "can edit, remove or undo it, and The Machine's next rewrite may revise or drop it.", {
         'type': 'object', 'properties': {'id': _NODE, 'text': {'type': 'string', 'description': 'One short line, up to 180 characters'}},
         'required': ['id', 'text']}),
-    'search_messages': ('read', "Search the owner's messages (email, Slack, WhatsApp and other chats) and meeting notes (channel meeting) by meaning and keywords when available: "
-                                "who, when, the subject and a snippet. With person: the messages with that person or "
-                                "organization, from every address and number they have, as their Graph page shows them. Read-only.", {
-        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'A question or words to find; left out: the newest messages'},
-                                         'person': {**_NODE, 'description': 'Only messages with this person or organization (an id from search_graph)'},
-                                         'channel': {'type': 'string', 'enum': list(CHANNELS)}, 'area': _AREA,
+    'search_messages': ('read', "Search messages and meeting notes: exact phrases first, then all words, people and similar meaning. "
+                                "Use the channel filter to restrict to an app; naming it in query does not filter. "
+                                "Tell the owner when the search found only weaker matches and note relevant coverage limits. Read-only.", {
+        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words or a question. Use quotation marks for a required exact phrase. Leave out for newest messages.'},
+                                         'person': {**_NODE, 'description': 'Only messages on this Graph timeline (ID, name or address)'},
+                                         'account': {'type': 'string', 'description': 'Account name, address or ID from list_connections'},
+                                         'from': {'type': 'string', 'description': 'Sender name, address or Graph ID'},
+                                         'to': {'type': 'string', 'description': 'Recipient or Cc name, address or Graph ID'},
+                                         'participant': {'type': 'string', 'description': 'Sender, recipient or Cc name, address or Graph ID'},
+                                         'after': {'type': 'string', 'description': 'First day to include (YYYY-MM-DD, owner time zone)'},
+                                         'before': {'type': 'string', 'description': 'Day to stop before (YYYY-MM-DD, owner time zone)'},
+                                         'channel': {'type': 'string', 'enum': list(CHANNELS), 'description': 'Limit to one channel, such as email, Slack or meeting notes'}, 'area': _AREA,
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
     'read_thread': ('read', "Read a whole thread or chat around one message, oldest first, or a meeting's notes. Read-only.", {
         'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A message id from search_messages'}},

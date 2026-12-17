@@ -61,6 +61,12 @@ def written_by(row):
 
 def with_person(db, node_id, limit=20):
     """The notes of the meetings with someone, newest first, as their Graph page lists them (graph.timeline)."""
+    if limit is None:
+        meetings = graph.timeline(db, node_id, only_events='meetings') or set()
+        direct = {r[0] for r in db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) '
+                                          'AND kind IN (SELECT value FROM json_each(?))',
+                                          (json.dumps(sorted(meetings)), json.dumps(KINDS)))}
+        return direct | {n for values in of(db, meetings).values() for n in values}
     found = graph.timeline(db, node_id, ('meetings',), 0, 100)
     meetings = [i['id'] for i in (found or {}).get('items', ()) if i['type'] == 'event']
     listed = [i['id'] for i in (found or {}).get('items', ()) if i['type'] == 'event' and i.get('kind') in KINDS]

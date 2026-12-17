@@ -68,7 +68,7 @@ from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
-from machine.text import said_in
+from machine.text import name_match, said_in
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE COLLATE NOCASE,created_at TEXT NOT NULL,closed_at TEXT);
@@ -292,8 +292,8 @@ class Owner:
         self.excluded = own_addresses.excluded(db, config) if db is not None else own_addresses.configured(config)[1]
         # The team's (Settings, Your addresses): never the owner, and never a person either; its mail still counts
         self.team = own_addresses.team(db, config) if db is not None else set()
-        if db is not None:
-            self.emails |= own_addresses.yours(db, config)
+        self.aliases = own_addresses.yours(db, config) if db is not None else set()
+        self.emails |= self.aliases
         self.domains = {own_addresses.email_domain(e) for e in self.emails} - {''} - FREEMAIL  # an X handle (@acme) is no domain
         if db is not None:  # and the ones the owner added as their company's too (acme.co next to acme.com)
             self.domains |= own_addresses.domains(db) - FREEMAIL
@@ -901,22 +901,6 @@ def name_words(name, identifier=None):
         if len(parts) >= 2 and all(re.fullmatch(r'[a-z]{2,}', p) for p in parts) and not ROLE.match(local + '@'):
             return parts
     return []
-
-
-def name_match(a, b):
-    """'same' (the same full name), 'similar' (the same first name, or one a short form of the other, and no other
-    surname: "Ann" and "Ann Lee", "Alex Lee" and "Alexander Lee", "Ann Lee" and "Ann Marie Lee") or None. An initial is
-    no name: "P" matches nobody, and "Ann L" is at most similar to "Ann L"."""
-    if not a or not b or min(len(a[0]), len(b[0])) < 2:
-        return None
-    if a == b:
-        return 'same' if len(a) >= 2 and len(a[-1]) >= 2 else 'similar'
-    first = a[0] == b[0] or (min(len(a[0]), len(b[0])) >= 3 and (a[0].startswith(b[0]) or b[0].startswith(a[0])))
-    if not first:
-        return None
-    if len(a) >= 2 and len(b) >= 2 and a[-1] != b[-1]:
-        return None  # another surname: another person
-    return 'similar'
 
 
 def linkedin_key(url):
@@ -1734,7 +1718,7 @@ def _timeline_people(db, row):
     return [row['id']]
 
 
-def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False, most=100, combine=None):
+def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False, most=100, combine=None, only_events=None):
     """One page of a person's, organization's or project's timeline: {'items', 'next', 'sources'}. An item is a signal
     ({'type': 'event', 'id': event id}), a card, a promise or a project's move, each with 'at' and its 'source' group
     (email, meetings, intercom, chats, cards, projects, other). source narrows it to one group; sources counts them all."""
@@ -1775,6 +1759,9 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         for event_id, at, found, ids in rows:
             if found & emails or ids & contacts or (domain and any(e.rsplit('@', 1)[1] == domain for e in found)):
                 add(event_id, at, 'intercom.conversation')
+        if only_events == 'messages':
+            current = timeutil.stamp()
+            return {i for i, (at, k, _) in signals.items() if k in MESSAGE_KINDS and at <= current}
         # Zoom: the summary of a meeting on their calendar, matched on when it started.
         meetings = sorted(parse_time(at) for at, k, _ in signals.values() if k in ('calendar.event', 'salesflare.meeting'))
         if meetings:
@@ -1790,6 +1777,8 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
                             "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
                             "AND n.deleted=0", (json.dumps(cal),)):
             add(r['id'], r['occurred_at'], r['kind'])
+    if only_events == 'meetings':
+        return {i for i, (_, kind, _) in signals.items() if timeline_source(kind) == 'meetings'}
     ids = list(signals)
     copies = _meeting_copies(db, [e for e, (_, k, _) in signals.items() if k == 'calendar.event'])
     items = [{'type': 'event', 'id': e, 'at': at, 'source': timeline_source(k), 'kind': k, 'probable': bool(p),
