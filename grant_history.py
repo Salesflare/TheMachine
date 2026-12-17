@@ -75,6 +75,7 @@ LISTS_KEY_SCHEMA = 'CREATE TABLE IF NOT EXISTS grant_lists_key(id INTEGER PRIMAR
 CONFIG = {
     'self_fix_auto': ('standing', True), 'self_fix_auto_push': ('standing', False), 'self_fix_push': ('standing', True),
     'prepare_ahead': ('standing', True), 'ai_learnings': ('ai', True), 'browser_exit': ('connection', False),
+    'browser_prepare': ('connection', True),
     'docs_consent': ('connection', None), 'docs_write_consent': ('connection', None), 'docs_files_consent': ('connection', None),
     'docs_files_write_consent': ('connection', None), 'teams_consent': ('connection', None),
     'telegram_owner': ('connection', None), 'tailscale_owner': ('connection', None),

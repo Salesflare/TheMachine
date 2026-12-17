@@ -35,6 +35,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DISABLE_TELEMETRY: '1'
+
 # Only a new pull request run cancels the one still going for that pull request. On main, the active run finishes;
 # GitHub keeps only the newest push pending. That push tests everything changed since the last full run that passed.
 # Merge groups use their own temporary refs and never share a group with PRs or pushes. The nightly, weekly and

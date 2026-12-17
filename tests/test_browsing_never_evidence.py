@@ -1,5 +1,5 @@
-"""The owner's browser history (machine/kinds.py BROWSING) is read only in their own Search, Ask and Talk: a page or
-search is never a to-do's evidence, a result's, a project's message, a stage move's, a relation's or a Graph link. One
+"""The owner's browser history (machine/kinds.py BROWSING) can be private context, never a to-do's evidence,
+a result's, a project's message, a stage move's, a relation's or a Graph link. One
 place holds it (machine/store/browsing_refs.py): readers drop it by the event's kind, writers are refused, and triggers
 keep it out of the tables that hold one event id. All data is made up."""
 import json

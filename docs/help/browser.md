@@ -30,15 +30,21 @@ When you turn it on, the last 7 days come first, then new visits every few minut
 
 ## What it does with them
 
-Visits and searches are context: they show up in search, Ask and Talk, and nowhere else. They never make a to-do or a review, and no background job reads them.
+Visits and searches never create to-dos or go into reviews.
 
 They are kept on your Machine, sealed, until you remove them: **Remove** in the extension, or delete them from your browser's history (see below). On a hosted Machine they pass through our servers in the EU on the way.
 
 If an update changes how your Machine cleans addresses, your browsers need to connect again, and each sends back what it still has (up to 90 days). History your browser no longer keeps can't come back.
 
-Your Machine uses them with the AI provider you chose only when you search, Ask or Talk.
+Your Machine uses shared history with your chosen AI provider when you search, Ask or Talk. Once you accept the updated privacy notice in your browser extension, it can also use matching history to prepare to-dos in the background. If you skip the notice, sharing continues.
 
-History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task. They never go to your team's Shared Graph or a Work Fleet, or your family or friends. They stay out of the Knowledge export and out of a move to another Machine: connect the extension to the new Machine instead.
+Preparation with history is on by default after you agree and share history. To turn it off, open Browser history in **Connections** and turn off **Use it to prepare to-dos**. The change takes effect on the next attempt, even for to-dos already waiting or retrying.
+
+Only matching pages and searches from the last 30 days in the to-do's own area can help prepare it. They stay out of reviews and drafts. Removing a page or deleting shared history takes it out of the next attempt.
+
+Shared history stays out of your team's Shared Graph, Work Fleets, and sharing with family and friends. It stays out of the Knowledge export. When your Machine browses for a task, what it reads on pages goes to the AI that runs that task.
+
+If you move to a new Machine, stored visits, searches, and browser pairings stay behind. Your conversations and transcripts move with you and may contain traces of earlier browsing. Connect the extension to your new Machine.
 
 Browser history is Personal. If you browse for work, switch it to Work on its card.
 
@@ -65,7 +71,11 @@ Loaded it by hand from a zip before it was in the store? Remove that copy and ad
 
 ## In the extension
 
-The extension's button shows the latest pages it sent. **Remove** takes one off your Machine. **Exclude site** keeps a site out from then on. **Pause** stops reading until you turn it back on. Visits while paused are never sent. If your Machine is too old to take removals, the settings say "Your Machine needs an update"; they go once it has one.
+The extension's button shows the latest pages it sent. **Remove** takes one off your Machine. **Exclude site** stops sharing from that site and its subdomains and removes all their previously shared visits and searches, even ones no longer on the list.
+
+**Pause** stops reading until you turn it back on. Visits while paused are never sent. While connected, the extension keeps removals that need a Machine update.
+
+If you disconnect or withdraw before an older Machine can remove an excluded site, the browser still disconnects. The extension tells you if earlier history may still be there. To remove it, open Browser history in **Connections** and choose **Delete shared history**. This deletes all shared history.
 
 When you delete a page from your browser's history, it goes from your Machine too, and never comes back, also not after you connect again. A later visit to the page does come in. Clearing all history clears it there as well. Clearing a time range doesn't fully reach your Machine: Chrome only reports pages with no visit left. Use **Delete shared history** after one.
 

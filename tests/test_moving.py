@@ -145,6 +145,7 @@ class Moving(unittest.TestCase):
     def test_browser_history_and_its_pairings_never_leave(self):
         import machine.main as machine_main
         from machine.sources import browser_history as bh
+        import preparation_state
         database = self.data / 'events.sqlite'
         database.unlink()
         store = machine_main.Store(database)
@@ -161,16 +162,28 @@ class Moving(unittest.TestCase):
                 bh.sync(store, config, account)
         store.commit_page('slack', {}, [{'account_id': 'slack', 'source_id': 'm1', 'kind': 'slack.message', 'occurred_at': '2026-11-30T10:00:00+00:00',
                                          'title': 'Example subject', 'body': 'hello', 'metadata': {}, 'deleted': False}])
+        at = '2026-11-30T10:00:00+00:00'
+        message = 'Original prompt\n\nBrowser history context from an earlier version.'
+        with store.connect() as db:
+            preparation_state.same_start(db, {'job_id': 'two', 'message': 'Another prompt'}, at)
+        transcript = self.claw / 'agents/main/sessions/fixture.jsonl'
+        transcript.parent.mkdir(parents=True)
+        entry = {'type': 'message', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': message}]}}
+        transcript.write_text(json.dumps(entry) + '\n')
 
         def copied():
             path, manifest = moving.export(self.config, self.out, workspace=self.space, openclaw_home=self.claw, source='hosted')
             self.code = manifest['code']
-            data = self.files(path)['data/events.sqlite']
+            files = self.files(path)
+            data = files['data/events.sqlite']
+            saved = json.loads(files['openclaw/agents/main/sessions/fixture.jsonl'])
+            self.assertEqual(saved, entry)  # the owner's transcripts move intact, including historical context
             (self.tmp / 'copy.sqlite').write_bytes(data)
             with closing(sqlite3.connect(self.tmp / 'copy.sqlite')) as db:
                 kinds = sorted(r[0] for r in db.execute('SELECT kind FROM events'))
                 waiting = db.execute('SELECT (SELECT count(*) FROM browser_inbox)+(SELECT count(*) FROM browser_devices)'
                                      '+(SELECT count(*) FROM browser_forgotten)').fetchone()[0]
+                self.assertEqual(db.execute('SELECT job_id FROM gateway_starts').fetchall(), [('two',)])
             return data, kinds, waiting, [x['what'] for x in manifest['not_exported']]
 
         data, kinds, waiting, left = copied()

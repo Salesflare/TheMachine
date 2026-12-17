@@ -18,8 +18,23 @@ const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === '
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
 // The host gives the card its height a moment after it's drawn. A press in that moment is lost: the button moves away
 // between down and up. So a press waits until the frame is as tall as the card (a frame with a height of its own: 1 s).
-const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 1000}).catch(() => {});
-const tap = async (frame, sel) => { await frame.waitForSelector(sel); await sized(frame); await frame.click(sel); };
+const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 10000}).catch(() => {});
+// On a loaded runner the browser can still send a press to where the button was: the card is a frame drawn apart from its
+// host. Only a press that never reached its button is made again; one that did and changed nothing fails the test.
+const tap = async (frame, sel) => {
+  await frame.waitForSelector(sel);
+  for (let n = 1; n <= 3; n++) {
+    await sized(frame);
+    await frame.evaluate(sel => {
+      window.reached = null;
+      addEventListener('pointerdown', e => { window.reached ??= e.target.closest?.(sel) ? 'it' : e.target.outerHTML.slice(0, 120); }, {capture: true, once: true});
+    }, sel);
+    await frame.click(sel);
+    const reached = await frame.evaluate(() => window.reached);
+    if (reached === 'it') return;
+    console.log(`press ${n} on ${sel} reached ${reached || 'nothing'}`);
+  }
+};
 const browser = await launch();
 try {
   // 1. MCP Apps' bridge: the list

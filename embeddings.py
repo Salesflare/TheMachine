@@ -953,7 +953,7 @@ def visible_ids(db, ids, visible):
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
 
 
-def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None):
+def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out."""
     words = search_words(query)
@@ -961,6 +961,10 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
         return []
     marks = ','.join('?' for _ in accounts)
     scope, args = _candidate_scope(kinds, only_ids)
+    if browsing_days:
+        from machine.sources import browser_history
+        scope += ' AND ' + browser_history.SHOWN.format(e='e') + ' AND e.occurred_at>=? AND e.occurred_at<?'
+        args.extend(browsing_days)
     select = 'e.id' if visible is None else 'e.*'
     sql = (f'SELECT {select} FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
            'AND e.account_id IN (' + marks + ') AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope

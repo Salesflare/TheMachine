@@ -123,6 +123,40 @@ class Machine(unittest.TestCase):
     def sync(self):
         return bh.sync(self.store, CONFIG, ACCOUNT)
 
+    def test_site_exclusion_removes_old_subdomains_and_searches_beyond_the_recent_list(self):
+        old = visit('https://shop.example.com/catalog', 'Old catalog', at=AT_MS - 70_000)
+        search = visit('https://www.google.com/search?q=porcelain', at=AT_MS - 69_000)
+        escaped = visit('https://notexample.com/catalog', 'Unrelated catalog', at=AT_MS - 68_000)
+        recent = [visit(f'https://example.net/{i}', f'Recent page {i}', at=AT_MS + i * 1000) for i in range(55)]
+        self.send(batch(old, search, escaped, *recent))
+        self.sync()
+        self.assertTrue(all(not e['deleted'] for e in self.events()))
+
+        queued = visit('https://www.example.com/waiting', 'Waiting catalog')
+        self.send(batch(queued))
+        ops = [{'id': 'site1', 'op': 'remove_site', 'key': bh.url_key('example.com'), 'at_ms': self.now_ms},
+               {'id': 'site2', 'op': 'remove_site', 'key': bh.url_key('google.com'), 'at_ms': self.now_ms}]
+        result = self.send(batch(*ops))
+        self.assertEqual(result['removed'], ['site1', 'site2'])
+        self.assertIs(result['site_removals'], True)
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT * FROM events WHERE account_id=? ORDER BY id', ('browser',))]
+            for row in rows:
+                row['metadata'] = json.loads(row['metadata'])
+            self.assertEqual([r['title'] for r in rows if not bh.not_removed(db, r)], ['Old catalog', 'porcelain'])
+        with unittest.mock.patch.object(bh, 'FORGET_ROWS', 10):
+            for _ in range(20):
+                if not self.sync()['more']:
+                    break
+            else:
+                self.fail('the site purge did not finish')
+        self.assertEqual({e['title'] for e in self.events() if not e['deleted']},
+                         {'Unrelated catalog', *(f'Recent page {i}' for i in range(55))})
+        self.send(batch(old, search, queued, *ops, visit('https://example.com/new', 'Later visit', at=self.now_ms + 1000)))
+        self.sync()
+        self.assertEqual({e['title'] for e in self.events() if not e['deleted']} -
+                         {'Unrelated catalog', *(f'Recent page {i}' for i in range(55))}, {'Later visit'})
+
     def test_a_code_pairs_once_within_its_time_and_only_the_tokens_hash_is_kept(self):
         self.assertRegex(self.token, r'\Atmbr1_[A-Za-z0-9_-]{43}\Z')
         self.assertRegex(self.device, bh.DEVICE_ID)
@@ -163,7 +197,8 @@ class Machine(unittest.TestCase):
 
     def test_a_batch_is_sealed_and_comes_in_as_reviewed_context(self):
         self.assertEqual(self.send(batch(visit(), visit('https://www.google.com/search?q=hiking+boots&ei=x', title='hiking boots - Google'),
-                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1, 'removed': [], 'others': False})
+                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1, 'removed': [], 'others': False,
+                                                                                        'site_removals': True})
         with self.store.connect() as db:
             raw = ' '.join(r[0] for r in db.execute('SELECT payload FROM browser_inbox'))
         self.assertNotIn('example.com', raw)
@@ -216,7 +251,7 @@ class Machine(unittest.TestCase):
         got = self.send(batch({'id': 'k1', 'op': 'remove', 'key': key, 'at_ms': AT_MS + 1}, {'id': 'k2', 'op': 'remove', 'key': 'nothex', 'at_ms': AT_MS},
                               {'id': 'c0', 'op': 'clear', 'at_ms': AT_MS - 10 ** 6}))
         # a bad key is left out, and not named; the clear's time is before visits taken already (a clock set back): partial
-        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0'], 'partial': ['c0'], 'others': False})
+        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0'], 'partial': ['c0'], 'others': False, 'site_removals': True})
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
 
@@ -905,7 +940,7 @@ class Machine(unittest.TestCase):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX
         got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],
                               visit('https://www.example.org/b', at=AT_MS + 1)))
-        self.assertEqual(got, {'accepted': 2, 'left_out': 4, 'removed': [], 'others': False})
+        self.assertEqual(got, {'accepted': 2, 'left_out': 4, 'removed': [], 'others': False, 'site_removals': True})
         self.sync()
         self.assertEqual(len(self.events()), 2)
 
@@ -1223,11 +1258,13 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(b'{"code": "AAAA-AAAA"}', pairing=True), (401, {'error': 'unknown_code'}))
         status, answer = self.post(pair, pairing=True, origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
         self.assertEqual((status, set(answer)), (200, {'id', 'token', 'account', 'batch_max', 'heartbeat_seconds'}))
-        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
+        self.assertEqual(self.post(batch(visit()), token=answer['token']),
+                         (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False, 'site_removals': True}))
         self.assertEqual(self.woken, ['browser'])
         self.assertEqual(self.post(batch(visit()), owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))  # not hosted
         self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
-        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
+        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'),
+                         (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False, 'site_removals': True}))
         self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
         with self.app.store.connect() as db:  # after a refill: the pairing says how far back to send
             db.execute("INSERT INTO browser_retired(account_id,dkey,at_ms) VALUES('browser',?,?)", ('0' * 32, AT_MS))
@@ -1256,7 +1293,8 @@ class Upload(unittest.TestCase):
         for twice in ([token, token], [token, 'tmbr1_' + 'y' * 43]):
             self.assertEqual(self.post(batch(visit()), tokens=twice), (400, {'error': 'one_token'}))  # signed in
             self.assertEqual(self.post(batch(visit()), owner=False, route='browser', tokens=twice), (403, {'error': 'Unauthorized'}))  # the gate's way
-        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
+        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token),
+                         (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False, 'site_removals': True}))
         self.assertEqual(self.woken, ['browser'])
 
     def test_wrong_codes_and_unknown_tokens_share_a_small_allowance(self):

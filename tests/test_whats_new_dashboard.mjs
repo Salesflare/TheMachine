@@ -34,6 +34,8 @@ const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a mee
  text:catalogText(en,'Tap + and choose Record meeting. Recording starts when you tap Start recording.'),art:'recordplus'};
 const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message before it goes out'),
  text:catalogText(en,'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.'),art:'stop'};
+const BROWSING={id:'browser-prepare',title:catalogText(en,'Browser history can help prepare to-dos'),
+ text:catalogText(en,'Matching browser history can help prepare to-dos after you accept the new notice. Turn it off in Connections under Use it to prepare to-dos.'),art:'watch'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -114,6 +116,11 @@ try{
   await cancelPage.locator('.wn-art.on svg rect[width="20"][height="20"]').waitFor({state:'attached'});
   if(process.env.WHATS_NEW_SHOTS)await cancelPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-cancel-${width}-${colorScheme}.png`});
   await cancelContext.close();
+  news={entries:[BROWSING]};const {context:browsingContext,page:browsingPage}=await open(width,'',colorScheme);
+  await dialog(browsingPage).waitFor();assert.equal(await shown(browsingPage),BROWSING.title);
+  await browsingPage.locator('.wn-art.on svg rect[width="216"]').waitFor({state:'attached'});
+  if(process.env.WHATS_NEW_SHOTS)await browsingPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-browsing-${width}-${colorScheme}.png`});
+  await browsingContext.close();
  }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen

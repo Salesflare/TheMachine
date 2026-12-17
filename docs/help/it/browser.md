@@ -31,15 +31,21 @@ Quando attivi la condivisione, vengono inviate prima le visite degli ultimi 7 gi
 
 ## Come le usa
 
-Le visite e le ricerche sono un contesto: compaiono nella ricerca, in Chiedi e in Parla, e in nessun altro posto. Non creano mai attività o revisioni e nessun processo in background le legge.
+Le visite e le ricerche non creano mai attività né vengono usate nelle revisioni.
 
 Restano sulla tua Machine, protette, finché non le rimuovi: premi **Rimuovi** nell’estensione oppure eliminale dalla cronologia del browser (vedi sotto). Se usi una Machine ospitata, passano dai nostri server nell’UE.
 
 Se un aggiornamento cambia il modo in cui la tua Machine ripulisce gli indirizzi, i browser dovranno riconnettersi e invieranno di nuovo ciò che conservano ancora, fino a 90 giorni. La cronologia che il browser non conserva più non può essere recuperata.
 
-La tua Machine usa queste informazioni con il fornitore di IA che hai scelto solo quando fai una ricerca, usi Chiedi o Parla.
+La tua Machine usa la cronologia condivisa con il fornitore di IA che hai scelto per Ricerca, Chiedi e Parla. Dopo che accetti l’informativa sulla privacy aggiornata nell’estensione, può anche usare la cronologia pertinente per preparare le attività in background. Se ignori l’avviso, la condivisione continua.
 
-La cronologia che condividi resta sulla tua Machine. Quando la tua Machine naviga per svolgere un compito, ciò che legge nelle pagine viene inviato all’IA che esegue quel compito. Non viene mai inviata al Graph condiviso del tuo team o a una Fleet di lavoro, né alla tua famiglia o ai tuoi amici. Non è inclusa nell’esportazione della Knowledge né nel trasferimento a un’altra Machine: collega invece l’estensione alla nuova Machine.
+La preparazione con la cronologia è attiva per impostazione predefinita dopo che accetti e condividi. Per disattivarla, apri Cronologia del browser in **Connessioni** e spegni **Usala per preparare le attività**. Vale dal tentativo successivo, anche per le attività in attesa o riprovate.
+
+Solo le pagine e le ricerche pertinenti degli ultimi 30 giorni nella stessa area aiutano a preparare l’attività. Non entrano in revisioni o bozze. Le pagine rimosse e la cronologia eliminata non vengono più usate dal tentativo successivo.
+
+La cronologia non va al Graph condiviso del team, a una Fleet di lavoro o a familiari e amici. Non entra nell’esportazione della Knowledge. Quando la tua Machine naviga per un’attività, ciò che legge va all’IA che la esegue.
+
+Se passi a una nuova Machine, le visite, le ricerche salvate e i collegamenti dei browser restano indietro. Conversazioni e trascrizioni ti seguono e possono contenere tracce di navigazione precedente. Collega l’estensione alla nuova Machine.
 
 La cronologia di navigazione è Personale. Se navighi per lavoro, imposta la scheda su Lavoro.
 
@@ -66,7 +72,9 @@ L’hai caricata manualmente da un file zip prima che fosse disponibile nello st
 
 ## Nell’estensione
 
-Il pulsante dell’estensione mostra le pagine più recenti che ha inviato. **Rimuovi** elimina una pagina dalla tua Machine. **Escludi sito** esclude un sito da quel momento in poi. **Metti in pausa** interrompe la lettura finché non la riattivi. Le visite effettuate durante la pausa non vengono mai inviate. Se la tua Machine è troppo vecchia per rimuovere le pagine, nelle impostazioni vedrai «La tua Machine deve essere aggiornata»; le pagine verranno rimosse dopo l’aggiornamento.
+Il pulsante dell’estensione mostra le ultime pagine inviate. **Rimuovi** ne elimina una dalla tua Machine. **Escludi sito** ferma la condivisione dal sito e dai sottodomini ed elimina tutte le visite e le ricerche già condivise, anche quelle non più nell’elenco.
+
+**Metti in pausa** interrompe la lettura fino alla riattivazione. Le visite durante la pausa non vengono inviate. Se la Machine non supporta una rimozione, l’estensione la conserva fino all’aggiornamento.
 
 Quando elimini una pagina dalla cronologia del browser, viene eliminata anche dalla tua Machine e non viene recuperata, nemmeno dopo una nuova connessione. Una visita successiva alla pagina, invece, viene aggiunta. Cancellando tutta la cronologia, la cancelli anche dalla tua Machine. La cancellazione di un intervallo di tempo non viene riportata completamente alla tua Machine: Chrome segnala solo le pagine senza visite residue. Dopo aver cancellato un intervallo, usa **Elimina cronologia condivisa**.
 

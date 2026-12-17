@@ -546,6 +546,10 @@ class StatusApp:
                 LOG.error('card name error=%s', type(error).__name__)
             connector.update(connector_says(account, connector.get('service', 'gmail')))
             connector.update(abilities.view(account) if account else {})
+            if 'browser_prepare' in connector:  # its one switch, with what it does (connect.py saves it)
+                connector.update(ability_switches=['browser_prepare'],
+                                 ability_labels={'browser_prepare': i18n.t('Use it to prepare to-dos')},
+                                 ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
             if account and account.get('service') == 'ticktick':

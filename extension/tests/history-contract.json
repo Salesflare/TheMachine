@@ -11,7 +11,8 @@
     "accepted": 0,
     "left_out": 0,
     "removed": [],
-    "others": false
+    "others": false,
+    "site_removals": true
    }
   },
   {
@@ -33,7 +34,8 @@
     "removed": [
      "r1"
     ],
-    "others": false
+    "others": false,
+    "site_removals": true
    }
   },
   {
@@ -54,7 +56,8 @@
     "removed": [
      "r2"
     ],
-    "others": false
+    "others": false,
+    "site_removals": true
    }
   },
   {
@@ -66,7 +69,8 @@
     "accepted": 0,
     "left_out": 0,
     "removed": [],
-    "others": false
+    "others": false,
+    "site_removals": true
    }
   }
  ]

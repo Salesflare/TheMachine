@@ -22,6 +22,15 @@ async function run(request,replies,health){
   });
   return {calls,result:JSON.parse(JSON.stringify(result))};  // as it goes over the wire
 }
+for (const kind of ['preparation', 'review']) {
+  const r=await run({kind,job_id:id,action:'start',message:'Stored start',browsing_context:'Private context'},[{runId:id}]);
+  assert.equal(r.result.status,'admitted');
+  assert.equal(r.calls[0].args.message,'Stored start');
+  assert.equal(r.calls[0].args.extraSystemPrompt,kind==='preparation'?'Private context':undefined);
+}
+const oversized=await run({job_id:id,action:'start',message:'a'.repeat(59995),browsing_context:'Private context'},[{runId:id}]);
+assert.equal(oversized.result.status,'admitted');
+assert.equal(oversized.calls[0].args.extraSystemPrompt,undefined);
 let r=await run({kind:'review',job_id:id,action:'stop'},[{ok:true,status:'no-active-run',abortedRunId:null}]);
 assert.equal(r.result.status,'lost');
 assert.deepEqual(r.calls[0].args,{key:'agent:main:assistant-review-signals-'+id,agentId:'main',runId:id,clearQueued:true});

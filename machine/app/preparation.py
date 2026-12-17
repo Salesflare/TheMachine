@@ -23,7 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import history_once, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
 from machine.browser import (
@@ -970,6 +970,7 @@ class PreparationApp:
                     start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')
+            request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory
 
     def preparation_progress(self, suggestion_id):
@@ -1028,7 +1029,8 @@ class PreparationApp:
 
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
-        (preparation_state.same_start), and the caller's request then shows what went (its fast, its _ keys)."""
+        (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
+        browsing_for = request.pop('_browsing_for', None)
         sent=request
         if request.get('action')=='start':
             # a first look already on a fallback (App.first_look_model) keeps it
@@ -1046,6 +1048,12 @@ class PreparationApp:
                 LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
         payload={k:v for k,v in sent.items() if not k.startswith('_')}
+        if browsing_for and sent.get('action') == 'start' and sent.get('kind', 'preparation') == 'preparation':
+            try:
+                context = browsing_block(self, browsing_for)
+                if context and len(sent['message']) + len(context) <= PROMPT_LIMIT:
+                    payload['browsing_context'] = context
+            except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
                 result=subprocess.run([node_bin(self.config),str(ROOT/'preparation-run.mjs')],env=node_env(self.config),

@@ -31,15 +31,21 @@ Al activarlo, primero se envían los últimos 7 días y, después, las visitas n
 
 ## Qué hace con esos datos
 
-Las visitas y las búsquedas sirven de contexto: aparecen en la búsqueda, en Preguntar y en Hablar, y en ningún otro sitio. Nunca generan una tarea ni una revisión, y ningún proceso en segundo plano las lee.
+Las visitas y las búsquedas nunca generan tareas ni se incluyen en las revisiones.
 
 Se guardan cifradas en tu Machine hasta que las quites: pulsa **Quitar** en la extensión o elimínalas del historial del navegador (más abajo encontrarás cómo). Si tienes una Machine alojada, los datos pasan por nuestros servidores en la UE.
 
 Si una actualización cambia la forma en que tu Machine limpia las direcciones, tendrás que volver a conectar los navegadores y cada uno enviará de nuevo lo que aún conserve, hasta 90 días. No se pueden recuperar las páginas que el navegador ya no guarda.
 
-Tu Machine solo las usa con el proveedor de IA que hayas elegido cuando buscas, preguntas o hablas.
+Tu Machine usa el historial compartido con el proveedor de IA que elegiste cuando buscas, preguntas o hablas. Si aceptas el aviso de privacidad actualizado en la extensión, también puede usar el historial relacionado para preparar tareas en segundo plano. Si omites el aviso, el historial se sigue compartiendo.
 
-El historial que compartes se queda en tu Machine. Cuando tu Machine navega para realizar una tarea, el contenido que lee en las páginas se envía a la IA que ejecuta esa tarea. Estos datos nunca se envían al Graph compartido de tu equipo, a un Fleet de trabajo, ni a tu familia o tus amistades. No se incluyen en la exportación de Knowledge ni al cambiar a otra Machine: conecta la extensión a la nueva Machine.
+La preparación con el historial se activa de forma predeterminada cuando aceptas y compartes el historial. Para desactivarla, abre Historial del navegador en **Conexiones** y desactiva **Usarlo para preparar tareas**. El cambio se aplica en el siguiente intento, incluso a las tareas en espera o que se vuelven a intentar.
+
+Solo se usan páginas y búsquedas relacionadas de los últimos 30 días y de la misma área. No aparecen en revisiones ni borradores. Las páginas o el historial que elimines dejan de usarse en el siguiente intento.
+
+El historial no se comparte con el Graph de tu equipo, con un Fleet de trabajo ni con tu familia o tus amistades. Tampoco se incluye en la exportación de Knowledge. Cuando tu Machine navega para una tarea, envía lo que lee a la IA que la ejecuta.
+
+Si te mudas a otra Machine, las visitas y búsquedas guardadas y las conexiones de los navegadores se quedan atrás. Las conversaciones y transcripciones se trasladan y pueden contener rastros de navegación anterior. Conecta la extensión a la nueva Machine.
 
 El historial del navegador es Personal. Si navegas por trabajo, cambia la categoría a Trabajo en su tarjeta.
 
@@ -66,7 +72,9 @@ Una Machine en tu propio ordenador necesita una dirección `https`. Al conectarl
 
 ## En la extensión
 
-El botón de la extensión muestra las páginas más recientes que ha enviado. **Quitar** elimina una página de tu Machine. **Excluir sitio** impide que se vuelva a incluir ese sitio. **Pausar** deja de leer hasta que lo vuelvas a activar. Las visitas mientras está pausado nunca se envían. Si tu Machine es demasiado antigua para admitir eliminaciones, los ajustes mostrarán «Tu Machine necesita una actualización». Las páginas se eliminarán cuando la tenga.
+El botón de la extensión muestra las últimas páginas enviadas. **Quitar** elimina una página de tu Machine. **Excluir sitio** deja de compartir datos del sitio y sus subdominios y elimina todas las visitas y búsquedas compartidas con anterioridad, incluso si ya no figuran en la lista.
+
+**Pausar** deja de leer hasta que lo vuelvas a activar. Las visitas hechas durante la pausa no se envían. Si tu Machine no admite una eliminación, la extensión la conserva hasta que actualices la Machine.
 
 Cuando eliminas una página del historial del navegador, también se elimina de tu Machine y no vuelve a aparecer, ni siquiera después de volver a conectar. Si visitas la página más adelante, esa visita sí se incluye. Si borras todo el historial, también se borra de tu Machine. Borrar un intervalo de tiempo no elimina todo de tu Machine: Chrome solo informa de las páginas que ya no tienen ninguna visita. Después, usa **Eliminar el historial compartido**.
 

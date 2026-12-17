@@ -183,6 +183,8 @@ try {
     result=await unarchived(()=>callGatewayFromCli('agent',{timeout:'20000'}, {
       agentId:'main', sessionKey:session+sessionId,
       message:request.message, idempotencyKey:request.job_id, timeout:runSeconds,
+      ...(kind==='preparation' && typeof request.browsing_context==='string' &&
+          Array.from(request.message + request.browsing_context).length<=60000 ? {extraSystemPrompt:request.browsing_context}:{}),
       deliver:false, disableMessageTool:true,
       // Every Machine run, a preparation and the to-do chat that shares its session included, gets OpenClaw's smaller
       // prompt (the one for sub-agents: no memory, messaging or reply sections) and none of the workspace's own files

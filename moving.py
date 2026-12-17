@@ -435,9 +435,8 @@ def browsing_accounts(config):
 
 
 def _without_browsing(copy, config):
-    """Browser history never leaves in an export: its visits and searches, every row made from them, the browsers'
-    pairings and tokens and what waited to be read go from the copy, and the copy is vacuumed so no deleted page keeps
-    them. A new Machine pairs its browsers anew."""
+    """Leave out the Browser history source's stored and waiting rows and browser pairings; the copy is vacuumed.
+    The owner's transcripts travel separately. A new Machine pairs its browsers anew."""
     from machine.sources import browser_history
     from machine.store import events as event_store
     with closing(sqlite3.connect(copy)) as db:
@@ -465,7 +464,7 @@ def not_exported(config, keys, emptied, kept_back=()):
             continue
         out.append(dict(item))
     if browsing_accounts(config):
-        out.append({'what': BROWSING, 'why': 'never exported: it stays on this Machine',
+        out.append({'what': BROWSING, 'why': 'Shared visits, searches, and browser pairings stay on this Machine.',
                     'after': 'Connect the browser extension to the new Machine'})
     if emptied:
         out.append({'what': "Your AI's own sign-ins", 'why': 'kept out without keys: ' + ', '.join(sorted(set(emptied))),
@@ -518,7 +517,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     """Write the encrypted archive (name ends in .tar.gz.enc) into out_dir and return (path, manifest). Without a
     passphrase an export code is made and returned as manifest['code'] (never written into the archive): show it,
     the import needs it. Keys and tokens come along only when `keys` is true, and then only with a passphrase.
-    Browser history never comes along (_without_browsing)."""
+    The Browser history source rows and pairings are left out (_without_browsing)."""
     if passphrase is not None and len(passphrase) < MIN_PASSPHRASE:
         raise MoveError(f'Pick a passphrase of at least {MIN_PASSPHRASE} characters')
     if keys and passphrase is None:

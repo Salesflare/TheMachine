@@ -1,7 +1,6 @@
-"""The owner's browsing (machine/kinds.py BROWSING) is read only in their own Search, Ask and Talk: never a to-do's
-evidence, a result's, a project's message, a stage move's, a relation's or a Graph link, so never in what an agent, a
-preparation, a card chat, a result check, a Fleet or a connected AI reads through those (docs/sources.md, Browser
-history).
+"""The owner's browsing (machine/kinds.py BROWSING) is never a to-do's evidence, a result's, a project's message,
+a stage move's, a relation's or a Graph link. A preparation can get private context at its start, separate from
+its evidence (docs/sources.md, Browser history).
 
 One place for it, at the store, always by the event's kind in the events table, never by an id's form in a list:
 - kept and ids: every reader of stored evidence drops browsing, whatever was stored before this rule ("42", 42.0 and

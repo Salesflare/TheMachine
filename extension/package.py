@@ -1,7 +1,7 @@
 """Builds the store packages of the browser extension (extension/STORE.md): one zip for the Chrome Web Store
 (manifest.json), one for Edge Add-ons (the same files, named "The Machine for Edge": EDGE) and one for Firefox Add-ons
-(manifest.firefox.json as its manifest.json). Only the files the extension runs, as they are in the repository: no
-build step, no minifying, nothing fetched.
+(manifest.firefox.json as its manifest.json). Only the files the extension runs, as they are in the repository without
+their comments (plain.py): no minifying, nothing fetched.
 
     python3 extension/package.py [out_dir]     # default: extension/dist/
 """
@@ -11,6 +11,8 @@ import sys
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from plain import plain  # noqa: E402
 FILES = ('background.js', 'sanitize.js', 'address.js', 'sync.js', 'cdp-schema.js', 'control.js', 'consent.html', 'consent.js', 'options.html', 'options.js', 'popup.html',
          'popup.js', 'page.css', 'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png')
 # Fixed time for every entry, so the same files give the same zip
@@ -49,7 +51,7 @@ def build(out):
         with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
             for name, source in files:
                 data = (HERE / source).read_bytes()
-                archive.writestr(zipfile.ZipInfo(name, STAMP), edge(name, data) if target == 'edge' else data)
+                archive.writestr(zipfile.ZipInfo(name, STAMP), plain(name, edge(name, data) if target == 'edge' else data))
         made.append(path)
     return made
 

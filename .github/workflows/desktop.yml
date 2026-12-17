@@ -1091,6 +1091,7 @@ jobs:
             claude-plugin
             scripts/skill_package.py
             extension
+            machine/web/comments.py
           sparse-checkout-cone-mode: false
       - name: The files
         env:

@@ -1192,7 +1192,8 @@ class ViewsStore(ConversationStore):
                 prefer = control['prefer']
                 live = [{**b, 'browse': browser_control.BROWSE_WITH[prefer], 'other': next(p for p in browser_control.PREFER if p != prefer)}
                         if control['connected'] and b['id'] == control['device'] else b for b in live]
-                channel_health = {'transport': 'extension', 'browsers': live, **({'browser_waiting': True} if browser_history.waiting(live) else {})}
+                channel_health = {'transport': 'extension', 'browsers': live, 'browser_prepare': browser_history.prepare_on(self.config),
+                                  **({'browser_waiting': True} if browser_history.waiting(live) else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':

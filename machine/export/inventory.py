@@ -420,8 +420,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     board_offers: when a board was offered and the answer
     bring_in_lines: which line of an imported file was read
     bring_in_state: bookkeeping of the import
-    browser_devices: the owner's browsers with the extension: a name, hashed token and code, times and counts
-    browser_forgotten: hashes of addresses removed from Browser history, and until when
+    browser_devices: the owner's browsers with the extension: a name, hashed token and code, consent version, times and counts
+    browser_forgotten: hashes of addresses and sites removed from Browser history, their cutoff and pending purge cursor
     browser_hidden: which stored visits and searches (event ids and versions) Delete shared history took, per Browser history account
     browser_retired: Browser history visits a change of key rules retired, by deletion key (a hash) and time, kept while a backfill may send them
     browser_generation: a count of Delete shared history and key rules refills, so a Browser history read begun before one starts again
