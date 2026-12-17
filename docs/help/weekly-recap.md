@@ -16,6 +16,8 @@ order: 1
 - Behind the scenes: how many signals it checked this week, and how many still wait.
 - On [Telegram](telegram.md), choices follow, each in its own message: a busy source without results (**Stop checking** or **Keep checking**) and a to-do snoozed more than once (**Not needed**, **Do it** or **Keep**). Nothing changes until you tap.
 
+If you stop checking a mail system's sender, its delivery reports stay out of your Inbox and to-dos. Your Machine still notices [bounced addresses](people.md#bounced), so follow-ups can use an address that works.
+
 ## When and where
 
 Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app. It also comes by email when email is on for **Morning digest** in Settings › Notifications. With [Careful](security-levels.md), or with **Text in notifications** off, it doesn't come by email.

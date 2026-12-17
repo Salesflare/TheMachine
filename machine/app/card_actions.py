@@ -503,12 +503,14 @@ class CardActionsApp:
         with self.store.connect() as db:
             emails=db.execute("SELECT e.metadata,e.account_id,e.source_id,e.title FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='gmail.message' ORDER BY e.occurred_at DESC",(row['event_ids'],)).fetchall()
         options=thread_recipients(emails,[a.get('email','') for a in self.config['accounts']])
+        replied=replied_to(emails)
         for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
-            if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied_to(emails)))}
+            if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied))}
         with self.store.connect() as db:  # never a bounced address as To when the person has a working one (bounces.py)
+            route=bounces.follow_up_route(db,args.get('suggestion_id')) if args.get('suggestion_id') else None
             for key in ('next_actions','next_action'):
                 if args.get(key):
-                    steered,options=bounces.steer(db,args[key],options)
+                    steered,options=bounces.steer(db,args[key],options,route=route)
                     args={**args,key:steered}
             if not args.get('next_actions') and not args.get('next_action'):options=bounces.steer(db,None,options)[1]
         with self.store.connect() as db:
@@ -572,7 +574,7 @@ class CardActionsApp:
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied_to(emails),telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)
+        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)
         return args,action,spots
 
     def revise_draft_action(self, name, args, owner_dashboard=False):

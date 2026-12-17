@@ -61,7 +61,7 @@ KINDS = {
     'result': 'result',
 }
 CERTAINTY = ('proven', 'likely', 'unknown')
-LINKS = ('action_job', 'decision', 'proposal', 'proposal_first', 'draft_edit', 'event', 'promise')
+LINKS = ('action_job', 'decision', 'proposal', 'proposal_first', 'draft_edit', 'event', 'promise', 'delivery_report')
 MAIL = tuple(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'])  # the owner's own mailboxes (refunds.py reads the same)
 CHAIN = 50  # edits followed back from an approved revision, at most
 REPLY_PASS = 2000  # new messages read per replies pass
@@ -586,11 +586,12 @@ def bounced(db, event, address, bounce, original_id, thread_id, account_id):
     proven = ids.get(str(original_id or '').strip())
     jobs = [proven] if proven else threads.get((account_id, thread_id), [])
     written = 0
+    proof = [('delivery_report', event['id'], None)] if event['id'] < 0 else _events(db, [event['id']])
     for job in jobs:
         if address.lower() not in job['to'] or str(job['sent_at']) > str(event['occurred_at']):
             continue
         written += write(db, f"bounce:{job['id']}:{address.lower()}", 'action_job', job['id'], 'bounced', f'rule:delivery_report_{bounce}',
-                         'proven' if proven else 'likely', [('action_job', job['id'], None)] + _events(db, [event['id']]), at=event['occurred_at'],
+                         'proven' if proven else 'likely', [('action_job', job['id'], None)] + proof, at=event['occurred_at'],
                          latency=_seconds(job['sent_at'], event['occurred_at']), suggestion_id=job['suggestion_id'])
     return written
 
