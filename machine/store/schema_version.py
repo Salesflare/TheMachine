@@ -64,7 +64,7 @@ MIGRATIONS = {
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '32901e053da70f7614eff0df06cea374997ccd6055cd8d122b66e629aaaa0661'
+TABLES_DIGEST = 'b6fe668b2d4aefd0c4c4879bb34a17299af00d0217a5b5e476d0aface6c0f778'
 
 
 def tables_digest(names):

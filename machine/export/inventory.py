@@ -62,7 +62,7 @@ def _names(text):
 _BY_PART = {
     'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes imessage_receipts
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
-        email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
+        email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops preparations preparation_runs preparation_calls
@@ -119,7 +119,8 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # tests/test_export_complete.py checks each time prune in the code against these lists.
 REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen ai_activity ai_asks ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
-    ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend error_feed fault_versions faults fleet_notices gateway_starts
+    ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
+    fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
@@ -209,6 +210,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_cc message:event_id person:address@
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
+    email_bounce_backfill account:account_id
     entity_identifiers person:identifier message:event_id- account:account_id
     doc_passage_state message:event_id
     doc_passages message:event_id*

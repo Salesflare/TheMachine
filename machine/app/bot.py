@@ -196,8 +196,10 @@ class BotApp:
             except sqlite3.Error as busy:
                 LOG.error('bot job=%s not put back error=%s', entry['id'], type(busy).__name__)
 
-    def bot_turn(self, text):
-        """One small model turn's reply, or {'message'} with why there is none."""
+    def bot_turn(self, text, main=False):
+        """One short model turn's reply, or {'message'} with why there is none. main: on the owner's main model, not the
+        lighter one background work uses."""
+        import chat_model
         import help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests, as Search's
@@ -205,7 +207,10 @@ class BotApp:
             return stand_in(self.config, text)
         if not has_model(self.config, wait=False):
             return {'message': run.no_model()}
-        model, thinking = self.search_ask_model()
+        if main:
+            model, thinking = None, chat_model.nearest('low', self.turn_levels(chat_model.resolve(self.config, self.chat_models(read=False))['model']))
+        else:
+            model, thinking = self.search_ask_model()
         try:
             return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, purpose='bot')
         except help_chat.Unavailable as error:

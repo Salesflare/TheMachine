@@ -1020,7 +1020,8 @@ def gmail_call(config, credential, account, method, params):
             until = f' and receivedDateTime lt {_iso(dt.datetime.fromtimestamp(int(until[1]), dt.timezone.utc))}' if until else ''
             page = call(config, credential, account, 'messages.list', {
                 '$filter': f'receivedDateTime ge {_iso(since)}{until}', '$orderby': 'receivedDateTime desc',
-                '$select': 'id,conversationId', '$top': int(params.get('maxResults') or 40)})
+                '$select': 'id,conversationId,from' if params.get('bounceSender') else 'id,conversationId',
+                '$top': int(params.get('maxResults') or 40)})
         elif query.strip():  # a search a run asked for (App.mailbox_lookup): Graph's own search over the whole mailbox
             words = ' '.join(w for w in query.replace('"', ' ').split() if not re.match(r'(in|is|label|older_than|newer_than|after|before):', w, re.I))
             if not words:
@@ -1029,7 +1030,9 @@ def gmail_call(config, credential, account, method, params):
                 '$search': '"' + words[:200] + '"', '$select': 'id,conversationId', '$top': min(int(params.get('maxResults') or 10), 25)})
         else:
             raise GraphError('unsupported_gmail_query')
-        out = {'messages': [{'id': m['id'], 'threadId': m.get('conversationId')} for m in page.get('value', [])]}
+        sender = params.get('bounceSender')
+        out = {'messages': [{'id': m['id'], 'threadId': m.get('conversationId')} for m in page.get('value', [])
+                            if not sender or sender in str((m.get('from') or {}).get('emailAddress', {}).get('address') or '').lower()]}
         if page.get('@odata.nextLink'):
             out['nextPageToken'] = page['@odata.nextLink']
         return out

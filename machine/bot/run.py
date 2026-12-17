@@ -77,11 +77,16 @@ def work(app, entry):
     with app.store.connect() as db:
         card = open_card(db, entry)
         waits = asked(db, card['id']) if card else []
-    verdict = entry['verdict'] or classified(app, entry, card, waits)
+        earlier = jobs.about(db, card['id']) if card else None
+    alone = bool(earlier and earlier['body'].get('alone'))
+    new = not entry['verdict']
+    verdict = entry['verdict'] or classified(app, entry, card, waits, alone)
     if verdict is None:
         return
     if waits and not (verdict == 'none' and entry['kind'] == 'followup'):
         verdict = 'more'  # what it waits to hear
+    if new and alone and verdict == 'more':  # work asked for privately stays so until they say otherwise
+        body['alone'] = not body['open'] or body['alone']
     with app.store.connect() as db:
         jobs.decided(db, entry['id'], verdict, entry['body'])
     if verdict == 'question':
@@ -113,7 +118,7 @@ def asked(db, suggestion_id):
     return blocker_questions(row['questions']) if row else []
 
 
-def verdict_prompt(entry, card, before, waits=()):
+def verdict_prompt(entry, card, before, waits=(), alone=False):
     """The first turn reads the person's own message, never the thread: what others wrote can't change what it is."""
     return '\n'.join([
         'Someone wrote a message to their own assistant in a chat app. Say what they want from it, by what the message means, in any language. '
@@ -125,6 +130,8 @@ def verdict_prompt(entry, card, before, waits=()):
         'points: the words in it, as written, that only the messages before it can explain ("this", "they", "that offer"). '
         'null when it can be understood by itself or from what they asked before.',
         'private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.',
+        *(['The work under way was asked for privately. Add "open" to the JSON: true only when the message says its answer may now be given '
+           'here in the conversation, where others read it; false when it does not say so.'] if card and alone else []),
         *(['', 'The work under way: ' + ai_access.untrusted(clean(card['title'], 200), 'messages')] if card else []),
         *(['It waits for their answer to: ' + ai_access.untrusted(clean(' | '.join(q['question'] for q in waits), 600), 'messages')] if waits else []),
         *(['', 'They asked before: ' + ' | '.join(before)] if before else []),
@@ -133,7 +140,8 @@ def verdict_prompt(entry, card, before, waits=()):
 
 def thread_prompt(entry, points):
     """The second turn, only when the first one can't do without the thread: is a message without a mention for the
-    assistant, and what do the words that point at the thread stand for. Its reply changes nothing else."""
+    assistant, and what do the words that point at the thread stand for. Its reply changes nothing else. On the main model: the
+    small one was fooled by words planted in a thread."""
     return '\n'.join([
         'Someone wrote a message in a chat thread with other people, where they used their own assistant before. Reply with one JSON object only: '
         '{"is": "question" or "none", "refers": string or null}',
@@ -165,24 +173,24 @@ def reference(value, body):
     return value if len(value) <= REFERS and set(words(value)) <= there else ''
 
 
-def classified(app, entry, card, waits):
+def classified(app, entry, card, waits, alone=False):
     """What the message wants, or None once it is settled without that. Their message is the request as it is: the small
     turns only say what kind it is, whether they want the answer to themselves, and what "this" stands for."""
     body, followup = entry['body'], entry['kind'] == 'followup'
     with app.store.connect() as db:
         before = jobs.questions(db, entry)
-    reply = app.bot_turn(verdict_prompt(entry, card, before, waits))
+    reply = app.bot_turn(verdict_prompt(entry, card, before, waits, alone))
     if not isinstance(reply, str):
         silent(app, entry) if followup else say(app, entry, reply['message'], kind='error')
         return None
     # unread, a follow-up is left alone, and another message is a question, which changes nothing, answered to them alone, as they may have asked for that
     said = read(reply) or ({'is': 'none'} if followup else {'is': 'question', 'private': True})
-    body['alone'], body['refers'] = said.get('private') is True, ''
+    body['alone'], body['open'], body['refers'] = said.get('private') is True, said.get('open') is True, ''
     verdict = 'work' if said['is'] == 'more' and not card else said['is']
     points = clean(said['points'], 80) if isinstance(said.get('points'), str) else ''
     points = points if verdict == 'question' and points.casefold() in clean(body['text'], 4000).casefold() else ''
     if verdict != 'none' and (followup or points and quoted_lines(body, '')):
-        reply = app.bot_turn(thread_prompt(entry, points))
+        reply = app.bot_turn(thread_prompt(entry, points), main=True)
         thread = (read(reply) if isinstance(reply, str) else None) or {'is': 'none'}
         if followup and thread['is'] == 'none':
             return 'none'

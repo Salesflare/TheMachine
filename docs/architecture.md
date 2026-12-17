@@ -519,6 +519,10 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
   known (`steer`; the draft says "Bounced, now to <address>", `moved`). Follow-ups go to the working address, or skip
   email when there is none. A follow-up whose To bounced after its draft is held right before it goes and moved to the
   working address under a new revision (`follow_ups.hold_bounced`). The review gets it as a hint.
+- `follow_up_route` can also use a resend in the follow-up's own evidence: the same mailbox sent matching subject and
+  text to exactly one other address in a different thread within seven days of the bounced email. An open email
+  follow-up with a `needs_you` outcome and no draft is prepared again once when this route is available. The
+  `follow_up_address` move records the retry.
 
 ### Cancel a message before dispatch
 

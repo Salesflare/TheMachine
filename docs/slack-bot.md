@@ -36,7 +36,7 @@ Only the writer of a message can ask for anything, and their own words stay the 
 answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
 when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turn gets that
-beside the question, marked as other people's. A to-do's work gets the thread in a marked block too.
+beside the question, marked as other people's. That second turn runs on the main model, the first on the lighter one. A to-do's work gets the thread in a marked block too.
 
 Sending, booking and other approvals stay on the to-do, which the answer links to.
 
@@ -44,7 +44,9 @@ Sending, booking and other approvals stay on the to-do, which the answer links t
 
 Where the person asked: the direct message, the channel or the thread. Who else is there makes no difference, guests and
 Slack Connect included: the person who asks decides. When they ask for it privately, it goes to their direct message.
-Each message says this for its own answer only, so a later message in the thread is answered there again. When the
+A later question
+in the thread is answered there again, but work asked for privately stays private, its questions and result too, until the
+person says it may be answered there. When the
 Machine can't read what they want, it picks the direct message. **Stop** is the to-do chat's own Stop.
 
 ## What is kept

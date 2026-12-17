@@ -104,7 +104,7 @@
 | `prepare_ahead_top` | `3` | How many eligible For you to-dos to keep ready. Opening the dashboard lets the Machine continue down the list for 15 minutes. Up to six ranked drafts count toward the same 24-hour limit. Set to `0` to stop ranking and opening the dashboard from starting more drafts; reviews can still request them. Values above 10 are treated as 10. |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
-| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching email subjects are never stored |
+| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching mail stays out, with delivery failures still recorded |
 | `booking_links` | `{}` | `{"purpose": "url"}`; used when a draft offers to meet, and to tell who booked from a link sent in a chat ([Same person?](intelligence.md#same-person)) |
 | `review_worker` | `enabled: false` | `enabled`, `first_look` (true: the automatic first preview, below; false turns it off), `min_signals` (40), `max_wait_minutes` (15; 60 before 2026-11, which now also means 15), `batch_wait_minutes` (45: how long newsletters, notifications and other automated signals may wait for a review; 0 reviews them like a person's), `first_pass` (true: a small model sets aside automated signals that clearly need nothing before a review, [architecture](architecture.md#how-a-review-runs); false reviews them all), `night_pause` (true: no reviews of new signals in the quiet hours, `ASSISTANT_QUIET_HOURS`, caught up before morning; false turns it off), `gap_seconds` (600), `timeout_seconds` (1500), `outage_grace_seconds` (600), `retry_seconds` (60), `max_retry_seconds` (1800), `max_runs_per_hour` (20: regular review runs an hour at most, [architecture](architecture.md#how-a-review-runs)) |
 | `weekly_recap` | on | `enabled`, `weekday` (1 to 7, default 5), `at` (`16:00`); `enabled` counts with `chosen: true` (the Settings switch sets both), so `enabled: false` alone, as older installs wrote it, stays on |
@@ -181,6 +181,10 @@ Every account has `id`, `service`, `transport` and `boundary` (`work:<Company>` 
 ### Noise rules (`exclude`)
 
 A list of rules; an item matching all conditions of any rule is never stored, and stored copies are removed. Conditions: `channels` (Slack channel names), `bots_only`, `packages` (Android package names), `chats` (WhatsApp chat IDs), `senders` (email address substrings), `routine_recurring` (unchanged instances of recurring calendar events), `titles` (exact titles) and `text` (regexes over title and body). A rule with `routine_recurring` only keeps those meetings out of the review: they are still stored and show on the Calendar.
+
+Gmail, Outlook and IMAP still record structured delivery failures from filtered reports. The mail itself stays out of the Inbox, search and reviews. A match in the mailbox's `excluded_terms` leaves nothing, including the bounce.
+
+An existing mail system sender filter gets one quiet catch-up per mailbox, after live sync. It goes back to the filter's saved date, at most 60 days. A filter without a saved date uses the 60-day window.
 
 Built-in noise rules, on top of yours (`"default_exclude": false` on an account turns them off):
 

@@ -21,6 +21,7 @@ from machine.sources import slack_bot
 from machine.sources.slack import Slack
 from machine.store import decision_rows
 import network
+import model_service
 import network_crypto as nc
 import sources
 import timeutil
@@ -228,10 +229,39 @@ class Channels(Case):
         self.ran(sid, 'blocked', questions=[{'question': 'Which day?'}])
         self.tick()
         self.assertEqual({r.get('to') for r in self.cloud.replies}, {'dm'})
-        self.verdict = {'is': 'question', 'private': False}  # each message says where its own answer goes
-        self.send('j2', 'followup', 'Friday')
-        self.assertEqual((self.row('j2')['verdict'], self.row('j2')['suggestion_id']), ('more', sid))
-        self.assertNotIn('to', self.cloud.last('j2'))
+        self.assertNotIn('"open"', self.asked[0])
+        for ident, text in (('j2', 'Friday'), ('j3', 'Make it shorter')):  # written in the channel, saying nothing of where
+            self.verdict = {'is': 'question' if ident == 'j2' else 'more', 'private': False}
+            self.send(ident, 'followup', text)
+            self.assertIn('"open"', self.asked[-2])
+            self.assertEqual((self.row(ident)['verdict'], self.row(ident)['suggestion_id']), ('more', sid))
+            self.ran(sid, 'done', f'Done: {text}')
+            self.tick()
+            self.assertIn(f'Done: {text}', self.cloud.last(ident)['text'])
+        self.assertEqual({r.get('to') for r in self.cloud.replies}, {'dm'})
+        self.verdict = {'is': 'question', 'private': False}  # another question is not that work
+        self.send('q1', 'followup', 'When did Kim write?')
+        self.assertNotIn('to', self.cloud.last('q1'))
+        self.verdict = {'is': 'more', 'private': False, 'open': True}
+        self.send('j4', 'followup', 'You can post it here now')
+        self.verdict = {'is': 'more', 'private': False}
+        self.send('j5', 'followup', 'And add a greeting')
+        self.assertEqual([self.cloud.last(i).get('to') for i in ('j4', 'j5')], [None, None])
+
+    def test_only_the_turn_that_reads_the_thread_is_on_the_main_model(self):
+        del self.app.ask_model
+        self.app.search_ask_model = lambda: ('small/one', 'low')
+        self.app.chat_models, self.app.turn_levels = lambda read=True: [], lambda model: ['low', 'high']
+        turns = []
+
+        def model(_config, text, model=None, thinking=None, **_more):
+            turns.append(('PLANTED' in text, model, thinking))
+            return '{"is": "question", "points": "this", "refers": "Halvors", "private": false}'
+
+        with mock.patch.object(model_service, 'run', side_effect=model), mock.patch.object(bot_app, 'has_model', return_value=True):
+            self.send('j1', 'mention', 'Who signs this?', quoted=[{'name': 'Kim', 'text': 'Halvors PLANTED', 'mine': False, 'bot': False}])
+        self.assertEqual(turns, [(False, 'small/one', 'low'), (True, None, 'low')])
+        self.assertEqual(self.refers, 'Halvors')
 
     def test_two_people_in_one_thread_each_get_their_own(self):
         """Each has a Machine of their own. Neither's takes the other's message, and each answers from its own."""
