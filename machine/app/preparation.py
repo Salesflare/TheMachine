@@ -26,6 +26,7 @@ from machine.app.graph_actions import account_services
 from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
+from machine.bot import run as bot_run
 from machine.browser import (
     browser_lease_script,
     browser_link,
@@ -854,10 +855,17 @@ class PreparationApp:
             LOG.error('briefing rule error=%s',type(error).__name__)
             return ''
 
+    def bot_lines(self, job, start):
+        """The Slack thread the owner wrote this to-do's newest words in, when they said them to the bot (machine/bot/run.py)."""
+        try:
+            with self.store.connect() as db:start.add('bot',bot_run.start_lines(db,job['decision_id']),start_message.BRIEF)
+        except Exception as error:LOG.error('bot lines error=%s',type(error).__name__)
+
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
         start.base=chat_prompt(job,self.config)+self.briefing_rule(job)
+        self.bot_lines(job,start)
         # what was learned since the session read the list (a small delta), and earlier facts outside that list that bear on it
         memory=recall(self,'todo_chat',{'todo':job['suggestion_id'],'session':request['session_job_id']},PROMPT_LIMIT)
         for block in ('new','retained'):
@@ -914,6 +922,7 @@ class PreparationApp:
                 with self.store.connect() as db:start.add('brief',review_brief(db,job['suggestion_id']),start_message.BRIEF)
             except Exception as error:LOG.error('review brief error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
+        self.bot_lines(job,start)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
         try:  # someone may have answered since: what is already synced, no model call

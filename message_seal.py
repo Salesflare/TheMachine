@@ -84,7 +84,8 @@ PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_k
 # keys in the clear. Not here, on purpose: columns the app matches in SQL, and what the Machine learned (facts, rules,
 # feedback, skills, profile, voices, roles), which support may read (docs/configuration.md). The words around a
 # learning are here: a Fleet's team learnings, what a learned change replaced and why, and the Fleet's log lines.
-DERIVED = {'ai_asks': ('asked_for',),  # what a connected AI asked its owner for: a routine's own words can be in it (machine/store/ai_asks.py)
+DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the owner asked the bot and what it said (machine/bot/jobs.py)
+           'ai_asks': ('asked_for',),  # what a connected AI asked its owner for: a routine's own words can be in it (machine/store/ai_asks.py)
            'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
                            'source_line'),  # the line may name a meeting (machine/store/cards.py)
            'feedback_prompts': ('title',),

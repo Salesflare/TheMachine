@@ -40,7 +40,7 @@ from timeutil import now
 OWNER, RULE, MODEL, MACHINE, TEAMMATE, UNKNOWN = 'owner', 'machine-rule', 'machine-model', 'machine', 'teammate', 'unknown'
 AI = 'ai:'  # + the connection's id
 AUTOMATIC = 'automatic'  # no surface: The Machine by itself
-SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', 'siri', 'android', 'wear', AUTOMATIC, 'unknown')
+SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', 'siri', 'android', 'wear', 'slack', AUTOMATIC, 'unknown')
 
 BY_RULE, BY_MODEL, BY_MACHINE = (RULE, AUTOMATIC), (MODEL, AUTOMATIC), (MACHINE, AUTOMATIC)
 AS_NAMED = ('as', 'named')  # this path writes for whoever its caller's source names: named(source, id)
@@ -65,6 +65,7 @@ PREFIXES = {
                   ('siri-', OWNER, 'siri'),  # Siri on the iPhone app: Snooze, Mark done (machine/app/siri.py)
                   ('android-', OWNER, 'android'),  # the Android app's assistant (Gemini): the same two
                   ('wear-', OWNER, 'wear'),  # the Wear OS app: Snooze, Mark done (machine/app/wear.py)
+                  ('slack-', OWNER, 'slack'),  # a message to the bot: its to-do's Do it and chat (machine/bot/run.py)
                   ('chat-', OWNER, 'chat')),  # a word in the to-do's chat, after the longer chat- ids above
     'voice': (('siri-', OWNER, 'siri'), ('android-', OWNER, 'android')),  # a send after Siri's or the Android assistant's confirmation (machine/app/siri.py)
     'fleet': (('fleet-handoff-wait-', RULE, 'fleet'), ('fleet-handoff-result-', RULE, 'fleet'), ('fleet-silent-undo-', RULE, 'fleet')),
