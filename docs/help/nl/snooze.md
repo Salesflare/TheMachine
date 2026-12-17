@@ -1,36 +1,36 @@
 ---
 title: Snooze
 area: cards
-summary: Laat een to-do later terugkomen. Op een werkdag, op het tijdstip dat je kiest.
+summary: Laat een to-do later terugkomen, op een werkdag en op het tijdstip dat je kiest.
 covers: snooze
 code: dashboard.html, assistant.py
 order: 3
-translated: cab90e9dcde8eb11
+translated: a130549b0b3b7618
 ---
 ## Een to-do snoozen
 
-Druk bij een to-do op **Snooze**. Het menu biedt een paar opties, zoals over 2 uur, morgen of over een week. Wil je een ander moment kiezen? Selecteer **Kies een datum** en **Tijd**, en daarna **Tijd opslaan**. In het menu staan de naam van de to-do en de deadline. Ligt de deadline nog een paar dagen in de toekomst, dan wordt ook een moment ervoor aangeboden, zoals "Voor de deadline · wo 9:00". Je kunt nog steeds elk moment kiezen, ook na de deadline.
+Kies **Snooze** bij een to-do. In het menu staan een paar tijdstippen, zoals over 2 uur, morgen of over een week. Kies **Kies een datum** en **Tijd** voor een ander tijdstip, en daarna **Tijd opslaan**. In het menu zie je de naam van de to-do en de deadline. Als de deadline nog een paar dagen op zich laat wachten, stelt het menu ook een tijdstip ervoor voor, zoals "Vóór de deadline · wo 9:00". Je kunt nog steeds elk tijdstip kiezen, ook een tijdstip na de deadline.
 
-Op een computer kun je het menu met het toetsenbord bedienen: met `↑` en `↓` navigeer je, Enter selecteert een optie en elke tijd heeft een eigen cijfertoets, zoals `2` voor de tweede optie. Esc sluit het menu. Bij **Kies een datum** ga je met de pijltjestoetsen een dag of een week vooruit of terug. Druk op Enter om op te slaan.
+Op een computer kun je het menu met je toetsenbord bedienen: met `↑` en `↓` verplaats je de selectie, met Enter kies je een optie en elk tijdstip heeft een cijfertoets, zoals `2` voor het tweede tijdstip. Met Esc sluit je het menu. In **Kies een datum** ga je met de pijltjestoetsen een dag of een week vooruit of terug. Druk op Enter om op te slaan.
 
-In het bericht staat tot wanneer de to-do is gesnoozed, bijvoorbeeld "Gesnoozed tot morgen 08:00". Per ongeluk gesnoozed? Met **Ongedaan maken** in het bericht komt de to-do meteen terug.
+De melding daarna zegt tot wanneer de to-do is gesnoozed, bijvoorbeeld: "Gesnoozed tot morgen 08:00". Per ongeluk gesnoozed? Met **Ongedaan maken** in de melding komt de to-do meteen terug.
 
-Snoozes van een dag of langer komen terug op het tijdstip dat je hebt ingesteld bij "Snoozes komen terug om". To-do's voor werk komen pas op een werkdag terug. Stel beide in bij [Werkuren](work-hours.md).
+Snoozes van een dag of langer komen terug op het tijdstip dat je hebt ingesteld bij "Snoozes komen terug om". Werkto-do's wachten tot een werkdag. Stel beide in bij [Werkuren](work-hours.md).
 
-Je kunt het ook vragen via **Wijzigingen vragen**, bijvoorbeeld: "herinner me hier volgende dinsdag aan".
+Je kunt het ook zeggen via **Wijzigingen vragen**, bijvoorbeeld: "herinner me hier volgende dinsdag aan". Een to-do die tot een bepaalde datum moet wachten, staat ook onder **Komt later terug**, met het tijdstip waarop hij terugkomt.
 
-## Wanneer de to-do terugkomt
+## Als de to-do terugkomt
 
-De to-do verschijnt als melding op elk apparaat waarop meldingen aanstaan, en in Telegram als je dat gebruikt, afhankelijk van **Herinneringen** in [Meldingen](notifications.md). In het bericht staat waar de to-do is teruggekomen. Als geen van beide aanstaat, staat de to-do weer op het dashboard, met **Meldingen aanzetten** erbij. Installeer op iPhone en iPad de [app voor je telefoon](mobile-app.md) om meldingen te ontvangen.
+De to-do komt terug als melding op elk apparaat waarop meldingen aanstaan en, als je Telegram gebruikt, ook daar. Dat hangt af van de instellingen voor **Herinneringen** in [Meldingen](notifications.md). De melding vertelt je waar de to-do terug is. Als meldingen op geen van je apparaten aanstaan en je Telegram niet gebruikt, staat de to-do weer op het dashboard, met **Meldingen aanzetten** erbij. Installeer op iPhone en iPad de [app voor je telefoon](mobile-app.md) om meldingen te ontvangen.
 
-Een to-do die The Machine al heeft afgerond, komt terug zoals die was. Hij gaat er alleen opnieuw mee aan de slag als er tijdens het snoozen iets nieuws is binnengekomen.
+Een to-do die The Machine al heeft afgerond, komt meestal terug zoals hij was. Als hij had beloofd iets te controleren, voert hij die controle uit en brengt hij het resultaat terug. Stappen waarvoor jouw goedkeuring nodig is, wachten nog steeds op je.
 
-Wil je dat het bericht zelf op een bepaald moment wordt verstuurd? Gebruik dan [Later versturen](send-later.md).
+Wil je dat het bericht zelf op een bepaald tijdstip wordt verstuurd? Gebruik dan [Later versturen](send-later.md).
 
 ## Tijdens het snoozen
 
-De to-do staat onder **Komt later terug** en op de bijbehorende dag in de [Agenda](calendar.md). Met **Snooze opheffen** komt die meteen terug. Met **Tijd wijzigen** kies je een ander moment.
+De to-do staat onder **Komt later terug** en op de bijbehorende dag in de [Agenda](calendar.md). Met **Snooze opheffen** komt hij nu terug. Met **Tijd wijzigen** kies je een ander tijdstip.
 
-Het gesprek blijft in de [Inbox](inbox.md), met daaronder "To-do gesnoozed tot", het tijdstip en de naam van de to-do. Wil je het gesprek ook uit de Inbox verwijderen? Snooze het gesprek daar.
+Het gesprek blijft in de [Inbox](inbox.md), met daaronder "To-do gesnoozed tot", het tijdstip en de naam van de to-do. Wil je het gesprek ook uit de Inbox halen? Zet het gesprek daar dan op snooze.
 
-In Outlook worden berichten uit de Inbox pas naar de map Snoozed verplaatst als Outlook de reactie heeft bevestigd. Kan Outlook dat niet bevestigen, dan blijven de berichten staan. Zoek de waarschuwing bij **Voor jou** en controleer Outlook voordat je het opnieuw verstuurt. Zie [Microsoft](microsoft.md).
+In Outlook worden Inbox-berichten pas naar de map Gesnoozed verplaatst nadat Outlook de reactie heeft bevestigd. Kan Outlook dat niet bevestigen, dan blijven de berichten staan. Kijk bij **Voor jou** of er een waarschuwing staat en controleer Outlook voordat je opnieuw verstuurt. Zie [Microsoft](microsoft.md).
