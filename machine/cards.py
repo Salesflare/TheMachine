@@ -93,7 +93,7 @@ def handoff_checkin(urgent=False, due=None, start=None):
     return min(before.astimezone(dt.timezone.utc).isoformat(), usual)
 
 
-def asked_snooze_time(value):
+def asked_snooze_time(value, field='snooze_until'):
     """When the owner asked, in a Change note, for this card back later: snooze_until as the run read it.
     A date alone means that day in their morning (work_hours.morning); a time without an offset is the
     owner's own time zone, so the clock change in between is handled here, not by the model."""
@@ -105,7 +105,7 @@ def asked_snooze_time(value):
         else:
             due = dt.datetime.fromisoformat(text)
     except (TypeError, ValueError):
-        raise ValueError("snooze_until is the owner's local date and time, like 2026-10-27T09:00") from None
+        raise ValueError(f"{field} is the owner's local date and time, like 2026-10-27T09:00") from None
     if due.tzinfo is None:
         due = due.replace(tzinfo=local_tz())
     return snooze_time(explicit=due.isoformat())

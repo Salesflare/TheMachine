@@ -103,6 +103,30 @@ def owner_turn(db, suggestion_id, job_id):
     return turn if turn and str(turn['feedback'] or '').strip() else None
 
 
+def wait_fields(args, outcome, turn):
+    """A promise to return must agree with the save's structured outcome."""
+    state = (outcome or {}).get('state')
+    for field, expected in (('recheck', 'snoozed'), ('no_reminder', 'waiting')):
+        if field in args and not isinstance(args[field], bool):
+            raise ValueError(f'{field} is true or false')
+        if args.get(field) and state != expected:
+            raise ValueError(f"{field}:true requires outcome:'{expected}'")
+    if args.get('wait_until') is not None:
+        if state != 'waiting' or args.get('snooze_until') or args.get('no_reminder'):
+            raise ValueError("wait_until needs outcome:'waiting', without snooze_until or no_reminder")
+        outcome['until'] = asked_snooze_time(args['wait_until'], 'wait_until')
+    if state == 'waiting' and args.get('snooze_until'):
+        raise ValueError("Use wait_until when waiting on someone; use outcome:'snoozed' to wait for a date")
+    if args.get('no_reminder'):
+        if not turn:
+            raise ValueError('no_reminder needs the owner’s own message asking to wait without a reminder')
+        outcome['no_reminder'] = True
+    if args.get('recheck'):
+        if not args.get('job_id') or args.get('send_now') or args.get('do_now'):
+            raise ValueError('recheck schedules this run to check later; leave out send_now and do_now')
+        outcome['recheck'] = True
+
+
 # Keys a run may pass to prepare that it never reads (the tool takes any key): the reply said the due date moved.
 NOT_SAVED = {'due': 'the due date', 'due_date': 'the due date', 'due_at': 'the due date', 'deadline': 'the due date',
              'remind_at': 'a reminder', 'reminder': 'a reminder', 'snoozed_until': 'the snooze'}
@@ -116,6 +140,13 @@ def what_applied(saved, args):
     if status == 'snoozed' and saved.get('snoozed_until'):
         until = dt.datetime.fromisoformat(saved['snoozed_until']).astimezone(local_tz())
         applied.append('snoozed until ' + until.strftime('%a %Y-%m-%d %H:%M') + ' (their time)')
+        if args.get('recheck'):
+            applied.append('the check runs at that time and the to-do comes back with the result')
+    elif saved.get('returns_at'):
+        until = dt.datetime.fromisoformat(saved['returns_at']).astimezone(local_tz())
+        applied.append('waiting on someone; comes back on a reply or ' + until.strftime('%a %Y-%m-%d %H:%M') + ' (their time)')
+    elif args.get('no_reminder') and 'returns_at' in saved:
+        applied.append('waiting for their reply without a reminder')
     elif status == 'completed':
         applied.append('the to-do is done and left their list')
     else:
@@ -349,6 +380,7 @@ class CardActionsApp:
             turn=owner_turn(db,args['suggestion_id'],args.get('job_id'))
             before={a.get('revision') for a in next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0] or 'null')}
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
+        wait_fields(args, outcome, turn)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
         if args.get('rename') is True and (early or not turn):  # their own title only on their own word, like the dashboard's Rename
@@ -464,7 +496,7 @@ class CardActionsApp:
         if following and not saved.get('replayed'):
             with self.store.connect() as db:
                 follow_ups.advise(db,args['suggestion_id'],advice,now())
-        if saved.get('status')=='snoozed' and not saved.get('replayed'):
+        if saved.get('status')=='snoozed' and not saved.get('replayed') and not args.get('recheck'):
             saved['note']+=' Tell them how it comes back, in these words: '+reminder_line(reminder_channels(self.store,self.config))
 
         if args.get('send_now') is True and not saved.get('replayed'):

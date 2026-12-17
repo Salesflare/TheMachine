@@ -231,7 +231,7 @@ export default definePluginEntry({
       // begin_analysis often failed once and was sent again, each time with the whole session (2026-11-22).
       parameters: { type: 'object', additionalProperties: true, required: ['action'], properties: {
         action: { type: 'string', enum: actions },
-        args: { type: 'object', additionalProperties: true },
+        args: { type: 'object', additionalProperties: true, description: "For prepare, wait for a date with outcome:'snoozed' and snooze_until; recheck:true runs the check then. Wait for someone with outcome:'waiting' and optional wait_until (local date/time). Only promise a check you scheduled." },
       } },
       async execute(_id: string, params: any) {
         if (!actions.includes(params.action)) {

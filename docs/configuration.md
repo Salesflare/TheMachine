@@ -72,7 +72,7 @@
 | `browser_exit_sites` | LinkedIn, Facebook, Messenger, Instagram, X, Twitter, Threads | The sites (a host and its subdomains, such as `linkedin.com`) that go through the owner's computer while its desktop app is connected; otherwise, and other sites always, they go out from the Machine. While an app with it on is away, the sign-in dialog asks to open it first, with a way to sign in without it |
 | `browser_upload_dir` | `/tmp/openclaw/uploads` | Where the files of a step the owner confirmed are copied for the browser's upload, one folder per run |
 | `browser_lease_script` | `integrations/browser-lease.py` | Lease helper Do it runs use for the shared browser |
-| `delivery_enabled` | `false` | Send to-dos to Telegram (leave off while you test) |
+| `delivery_enabled` | `false` | Send to-do notifications (leave off while you test). Snoozes and scheduled checks still run. |
 | `delivery_batch_size` | `5` | To-dos per delivery pass |
 | `digest_at` | `08:30` | Morning digest time, but at least 5 minutes after `work_hours.morning` so the snoozes that came back are in it; also when work held over a day off goes out |
 | `evening_at` | none: 15 minutes before `work_hours.end` | Evening digest time on work days: what got done and what's open for the next work day (Settings, Notifications, Work hours, or `assistant hours --evening 17:30`; `auto` goes back to the default). Turn it off in its Notifications row |
