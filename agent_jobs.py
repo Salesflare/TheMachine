@@ -66,6 +66,7 @@ RELAYED = 'net:'  # suggestion_id prefix of a job a hosted Machine of the owner'
 ACTIVE = ('sent', 'running', 'waiting')
 BRIEF_MAX = 12000
 ASK_MAX = 4000
+NOTE_PREFIX = 'A note from me: '
 SUMMARY_MAX = 20000
 DIFF_MAX = 200_000
 FILES_MAX = 50
@@ -245,6 +246,24 @@ def inline_messages(sources, budget):
     return '\n\n'.join(out)
 
 
+def clip_brief(text, room):
+    if len(text) <= room:
+        return text
+    end = '\n(Shortened to fit.)'
+    return text[:room - len(end)].rstrip() + end if room > len(end) else ''
+
+
+def brief_background(sections, room):
+    """Give long sections an equal share of the space left by shorter ones, keeping their reading order."""
+    room -= 2 * len(sections)  # a blank line after each section
+    for remaining, size in zip(range(len(sections), 0, -1), sorted(map(len, sections))):
+        share = room // remaining
+        if size >= share:
+            return [text for section in sections if (text := clip_brief(section, share))]
+        room -= size
+    return sections
+
+
 def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=None, about=(), history=(), sources=(), private=(), inline=False):
     """The job as the owner first sees it, in the order the agent needs it: the task (the card's next step, never its
     latest chat reply), the owner's own note word for word, who and what it is about, what happened so far (as
@@ -253,37 +272,36 @@ def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=
     the folder isn't, so the source messages (`sources`) go into the text itself, newest first, under a cap."""
     title = ' '.join(str(card.get('title') or '').split())
     task = ' '.join(str(task or '').split()) or (title.rstrip('.') + '.' if title else 'Do the next step on this to-do.')
-    lines = ['Task: ' + task, '']
     note = str(note or '').strip()
-    if note:
-        lines += ['My note on the to-do, as I wrote it:', note[:2000], '']
-    lines += ['About:', f'- The to-do in The Machine: {title or "a task"}', *[f'- {a}' for a in list(about)[:6]], '']
+    note = '\n\nMy note on the to-do, as I wrote it:\n' + note[:2000] if note else ''
+    sections = ['\n'.join(['About:', f'- The to-do in The Machine: {title or "a task"}', *[f'- {a}' for a in list(about)[:6]]])]
     if private:  # saved through a connected AI: it helps the work, and never belongs in what the agent publishes
-        lines += ['Private background from me (keep its words and links out of commits, pull requests and messages):',
-                  *[f'- {plain(n).strip()}'.replace('\n', '\n  ') for n in private], '']
+        sections.append('\n'.join(['Private background from me (keep its words and links out of commits, pull requests and messages):',
+                                  *[f'- {plain(n).strip()}'.replace('\n', '\n  ') for n in private]]))
     history = [h for h in history if str(h).strip()][-6:]
     body = plain(card.get('body')).strip()
     if history or body:
-        lines.append('So far (background only; the task above is what to do):')
-        lines += [f'- {h}' for h in history] if history else [f'- The to-do says: {gist(body, 800)}']
-        lines.append('')
+        sofar = [f'- {h}' for h in history] if history else [f'- The to-do says: {gist(body, 800)}']
+        sections.append('\n'.join(['So far (background only; the task above is what to do):', *sofar]))
     if drafts:
-        lines.append('Prepared on the to-do:')
+        lines = ['Prepared on the to-do:']
         for d in list(drafts)[:5]:
             to = d.get('to_name') or d.get('to_email') or ', '.join(d.get('to') or [])
             head = (d.get('label') or d.get('kind') or 'Draft') + (f' (to {to})' if to else '')
             lines.append(f'- {head}: ' + plain(d.get('body') or d.get('message') or '')[:1500].replace('\n', '\n  '))
-        lines.append('')
-    if messages and not (inline and sources):
-        lines += ['The source messages, with their full text, are in card/messages.md in your folder. Read them first: '
-                  'you don\'t need the mailbox or the links for them.', '']
-    at = len(lines)  # where the source messages go when they travel in the text itself
+        sections.append('\n'.join(lines))
+    if inline and sources:
+        sections.append('The source messages, newest first, with their text (read them first; you don\'t need the mailbox '
+                        'or the links for them):\n\n' + inline_messages(sources, INLINE_MAX))
+    elif messages:
+        sections.append('The source messages, with their full text, are in card/messages.md in your folder. Read them first: '
+                        'you don\'t need the mailbox or the links for them.')
     names = [f'card/{Path(f).name}' for f in files]
     if names:
-        lines += ['Other files from the to-do, in your folder: ' + ', '.join(names), '']
+        sections.append('Other files from the to-do, in your folder: ' + ', '.join(names))
     if links:
-        lines += ['Links, only if you need more than what is here:', *[f'- {u}' for u in list(dict.fromkeys(links))[:10]], '']
-    lines += ['Done looks like: the task above done, or taken as far as it can go from here with what is left for me said plainly. '
+        sections.append('\n'.join(['Links, only if you need more than what is here:', *[f'- {u}' for u in list(dict.fromkeys(links))[:10]]]))
+    lines = ['Done looks like: the task above done, or taken as far as it can go from here with what is left for me said plainly. '
               'Then a short summary of what you did and found, with any files you made in this folder. Start with the answer '
               'or the finding itself; don\'t list the files you saved or say what you didn\'t send, as I see your files myself.', '',
               'Limits:', '- You may read what you need and make or change files in this folder.']
@@ -291,14 +309,11 @@ def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=
         lines.append(f'- If you rewrite the message prepared above, save only its new text (no To or Subject lines) in {DRAFT_FILE}: '
                      'it replaces the draft on the to-do, which I check and send myself.')
     lines.append('- Leave anything that sends, publishes, pays or submits for me: prepare it and say what is left.')
-    if inline and sources:
-        # Within what the brief may hold, so the limits at its end are never cut off.
-        budget = min(INLINE_MAX, BRIEF_MAX - len('\n'.join(lines)) - 300)
-        text = inline_messages(sources, budget) if budget > 400 else ''
-        lines[at:at] = (['The source messages, newest first, with their text (read them first; you don\'t need the mailbox '
-                         'or the links for them):', '', text, ''] if text else
-                        ['The source messages didn\'t fit here; the links below open them.', ''])
-    return '\n'.join(lines).strip()[:BRIEF_MAX]
+    footer = '\n'.join(lines)
+    # The handoff may prepend a full instruction later. Spend the remaining room on background, not on the footer.
+    room = BRIEF_MAX - (ASK_MAX + len(NOTE_PREFIX) + 2) - len(footer) - len(note) - 2
+    lead = clip_brief('Task: ' + task, room)
+    return '\n\n'.join([lead + note, *brief_background(sections, room - len(lead)), footer])
 
 
 def gets_for(parts):
@@ -323,7 +338,7 @@ def gets_for(parts):
 def with_note(brief, note):
     """The owner's own note for the job goes first, so it reads before the card's context."""
     note = str(note or '').strip()
-    return f'A note from me: {note}\n\n{brief}' if note else brief
+    return f'{NOTE_PREFIX}{note}\n\n{brief}' if note else brief
 
 
 def kill(proc):

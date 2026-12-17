@@ -8,6 +8,14 @@ CHARS = 1500
 LIMIT = 5
 
 
+def ensure(db):
+    db.execute('CREATE TABLE IF NOT EXISTS todo_private_notes('
+               'id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL REFERENCES suggestions(id) ON DELETE CASCADE,'
+               'connection_id TEXT NOT NULL,text TEXT NOT NULL,created_at TEXT NOT NULL,withdrawn_at TEXT)')
+    db.execute('CREATE INDEX IF NOT EXISTS todo_private_notes_card ON todo_private_notes(suggestion_id,created_at) '
+               'WHERE withdrawn_at IS NULL')
+
+
 def active(db, todo_id):
     return db.execute(
         'SELECT id,text,connection_id,created_at FROM todo_private_notes WHERE suggestion_id=? AND withdrawn_at IS NULL '
@@ -30,6 +38,16 @@ def undo(db, todo_id, note_id):
         'UPDATE todo_private_notes SET withdrawn_at=? WHERE id=? AND suggestion_id=? AND withdrawn_at IS NULL',
         (timeutil.now(), note_id, todo_id),
     ).rowcount
+
+
+def forget_mentions(db, matches, cards):
+    """Remove private notes, including withdrawn ones, that mention a person being deleted."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='todo_private_notes'").fetchone():
+        return
+    for note in db.execute('SELECT id,suggestion_id,text FROM todo_private_notes').fetchall():
+        match_card = cards.get(note['suggestion_id'])
+        if matches(note['text']) or (match_card and match_card(note['text'])):
+            db.execute('DELETE FROM todo_private_notes WHERE id=?', (note['id'],))
 
 
 def prompt(db, todo_id):

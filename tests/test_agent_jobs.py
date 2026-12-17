@@ -21,6 +21,7 @@ import machine.actions as machine_actions
 import machine.app.action_runs as machine_app_action_runs
 import machine.cards as machine_cards
 import machine.main as machine_main
+from machine.store import todo_context
 
 FAKE_CLAUDE = r"""#!PYTHON
 import datetime, json, os, signal, sys, time, uuid
@@ -1412,6 +1413,40 @@ class TaskFirstBrief(unittest.TestCase):
         self.assertTrue(text.startswith('### Mail 8'))
         self.assertRegex(text, r'\(\d+ older messages left out here, to keep this short\.\)$')
         self.assertLessEqual(len(text), 7000)
+
+    def test_long_background_leaves_room_for_the_full_instructions_and_limits(self):
+        with self.store.connect() as db:
+            for n in range(5):
+                todo_context.add(db, self.sid, 'fixture', f'Private note {n}: ' + 'p' * 1484)
+        parts = self.app.agent_card(self.sid)
+        parts['drafts'] = [{'body': 'Draft text. ' * 500}] * 5
+        parts['history'] = ['Earlier conversation. ' * 20] * 6
+        parts['sources'] = [{**parts['sources'][0], 'body': 'Source message. ' * 800}]
+        instructions = 'i' * 3999 + '.'
+        jobs = self.jobs()
+        limits = ('\n\nLimits:\n- You may read what you need and make or change files in this folder.\n'
+                  '- If you rewrite the message prepared above, save only its new text (no To or Subject lines) in draft.md: '
+                  'it replaces the draft on the to-do, which I check and send myself.\n'
+                  '- Leave anything that sends, publishes, pays or submits for me: prepare it and say what is left.')
+        for place in ('local', 'device', 'cloud'):
+            with (self.subTest(place=place), patch.object(jobs, 'card', return_value=parts),
+                  patch.object(jobs, 'tools', return_value=[{'id': 'codex', 'name': 'Codex', 'place': place}]),
+                  patch.object(jobs, 'launch') as launch):
+                brief = jobs.draft(self.sid)['brief']
+                self.assertTrue(brief.endswith(limits))
+                job = jobs.start(self.sid, 'codex', brief, note=instructions)
+                prompt = launch.call_args.args[1]
+                self.assertEqual(job['place'], place)
+                self.assertLessEqual(len(prompt), agent_jobs.BRIEF_MAX)
+                self.assertTrue(prompt.startswith(f'A note from me: {instructions}\n\nTask: {parts["task"]}\n'))
+                self.assertIn('Done looks like: the task above done', prompt)
+                self.assertTrue(prompt.endswith(limits))
+                self.assertIn('Private background from me', prompt)
+                self.assertIn('Private note 0:', prompt)
+                self.assertIn('Draft text.', prompt)
+                self.assertIn('card/messages.md' if place == 'local' else 'Source message.', prompt)
+                with self.store.connect() as db:
+                    db.execute("UPDATE agent_jobs SET status='result' WHERE id=?", (job['id'],))
 
     def test_the_task_follows_the_card(self):
         row = {'status': 'prepared', 'title': 'Pick a venue', 'outcome': json.dumps({'state': 'needs_you', 'needs': 'which venue do we book?'})}

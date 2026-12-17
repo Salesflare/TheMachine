@@ -68,6 +68,73 @@ class TodoWork(Base):
             self.assertTrue(self.tool(token, 'add_todo_context', id=tid, text='Not allowed')[0])
             self.assertEqual(self.activity()[-1]['outcome'], 'refused')
 
+    def test_work_connection_only_sees_its_own_notes_after_a_move(self):
+        personal = self.signed_in('draft', 'personal')[1]['access_token']
+        client, tokens = self.signed_in('draft', 'work')
+        work = tokens['access_token']
+        self.app.store.accounts = self.app.config['accounts']
+        with self.db() as db:
+            db.execute('UPDATE ai_connections SET messages=1 WHERE client_id=?', (client['client_id'],))
+        personal_note = 'Synthetic personal context with https://notes.example/personal'
+        self.assertFalse(self.tool(personal, 'add_todo_context', id=self.home_card, text=personal_note)[0])
+        self.assertTrue(self.tool(work, 'get_todo', id=self.home_card)[0])
+        self.good('move_todo', id=self.home_card, area='work')
+        work_note = 'Synthetic work context'
+        self.assertFalse(self.tool(work, 'add_todo_context', id=self.home_card, text=work_note)[0])
+
+        error, detail = self.tool(work, 'get_todo', id=self.home_card)
+        self.assertFalse(error, detail)
+        self.assertNotIn('notes.example/personal', json.dumps(detail))
+        self.assertEqual(detail['area'], 'work')
+        self.assertEqual(detail['link'], self.app.ai_link(self.home_card))
+        self.assertEqual(detail['private_context_withheld'], 1)
+        self.assertEqual(len(detail['private_context']), 1)
+        self.assertIn(work_note, detail['private_context'][0]['text'])
+        self.assertTrue(self.tool(personal, 'get_todo', id=self.home_card)[0])
+
+    def test_other_notes_require_messages_even_with_both_areas(self):
+        note = 'Synthetic context with https://notes.example/plan'
+        self.good('add_todo_context', text=note)
+        client, tokens = self.signed_in('read')
+        reader = tokens['access_token']
+        error, detail = self.tool(reader, 'get_todo', id=self.work_card)
+        self.assertFalse(error, detail)
+        self.assertNotIn(note, json.dumps(detail))
+        self.assertEqual(detail['private_context'], [])
+        self.assertEqual(detail['private_context_withheld'], 1)
+        self.assertEqual(detail['link'], self.app.ai_link(self.work_card))
+        self.assertIn(note, self.good('get_todo')['private_context'][0]['text'])  # the writer also has Messages off
+
+        with self.db() as db:
+            db.execute('UPDATE ai_connections SET messages=1 WHERE client_id=?', (client['client_id'],))
+        error, detail = self.tool(reader, 'get_todo', id=self.work_card)
+        self.assertFalse(error, detail)
+        self.assertIn(note, detail['private_context'][0]['text'])
+        self.assertNotIn('private_context_withheld', detail)
+
+    def test_direct_coding_link_requires_evidence_access_even_for_a_finished_cloud_run(self):
+        app = self.app
+        app.agents = agent_jobs.AgentJobs(self.db, app.config, Path(self.temp.name) / 'jobs', card=app.agent_card)
+        direct_url = 'https://example.org/cloud-run'
+        at = timeutil.now()
+        with self.db() as db:
+            db.execute('INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,url,created_at,updated_at) '
+                       "VALUES('aj_0123456789abcdef',?,'codex','cloud','result','Synthetic brief',?,?,?)",
+                       (self.work_card, direct_url, at, at))
+
+        detail = self.good('get_todo')
+        self.assertEqual(detail['agent_job']['link'], detail['link'])
+        self.assertEqual(detail['agent_job']['status'], 'done')
+        self.assertFalse(detail['agent_job']['can_answer'])
+        self.assertNotIn('open_run', detail['agent_job'])
+        self.assertNotIn(direct_url, json.dumps(detail))
+
+        with self.db() as db:
+            db.execute("UPDATE ai_connections SET messages=1 WHERE level='draft'")
+        detail = self.good('get_todo')
+        self.assertEqual(detail['agent_job']['open_run'], direct_url)
+        self.assertEqual(detail['agent_job']['link'], detail['link'])
+
     def test_handoff_uses_dashboard_brief_and_same_job(self):
         app = self.app
         app.agents = agent_jobs.AgentJobs(self.db, app.config, Path(self.temp.name) / 'jobs', card=app.agent_card)

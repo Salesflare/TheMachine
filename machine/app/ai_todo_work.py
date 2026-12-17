@@ -21,16 +21,23 @@ def checked(app, db, connection, todo_id):
 
 
 def read(app, db, connection, row, ids, area, args):
-    out = {'private_context': notes(db, row['id']), 'agent_job': agent_view(app, db, connection, row, ids, area)}
+    out = notes(db, row['id'], connection, area)
+    out['agent_job'] = agent_view(app, db, connection, row, ids, area)
     if args.get('runs') is True:
         out['runs'] = runs(db, row['id'])
     return out
 
 
-def notes(db, todo_id):
-    return [{'at': r['created_at'], 'from': ai_access.connection_name(db, r['connection_id']) or 'Connected AI',
-             'text': ai_access.untrusted(safe_words(r['text']), 'ai')}
-            for r in todo_context.active(db, todo_id)]
+def notes(db, todo_id, connection, area):
+    """After the to-do's own area check, only its note writers or a full reader see the words."""
+    visible, withheld = [], 0
+    for r in todo_context.active(db, todo_id):
+        if r['connection_id'] == connection['id'] or (area is None and connection['messages']):
+            visible.append({'at': r['created_at'], 'from': ai_access.connection_name(db, r['connection_id']) or 'Connected AI',
+                            'text': ai_access.untrusted(safe_words(r['text']), 'ai')})
+        else:
+            withheld += 1
+    return {'private_context': visible, **({'private_context_withheld': withheld} if withheld else {})}
 
 
 def safe_words(text):
@@ -86,8 +93,6 @@ def agent_view(app, db, connection, row, ids, area):
     state = view['status']
     out = {'tool': view['tool'], 'name': view['name'], 'place': view['place'], 'status': 'done' if state == 'result' else state,
            'at': view['updated_at'], 'link': app.ai_link(row['id']), 'can_answer': False}
-    if view['url'] and not view['opens_later']:
-        out['open_run'] = view['url']
     if state == 'running':
         raw = view['progress'] or ''
         out['progress'] = ('Running a command.' if raw.startswith('Running ') and raw != 'Running in Codex cloud'
@@ -96,15 +101,19 @@ def agent_view(app, db, connection, row, ids, area):
         out['progress'] = 'Waiting for the runner to come online.'
     elif state == 'failed':
         out['reason'] = AGENT_ERRORS.get(view['error_kind'], 'The coding agent stopped before it finished. Open the to-do for details.')
-    if row['status'] not in todo_states.CLOSED and agents.can_answer(job):
-        permitted = evidence_allowed(app, db, connection, ids, area, row)
-        out['can_answer'] = permitted and connection['level'] == 'draft'
-        if permitted and area is None and connection['messages']:
-            # The dashboard shows the agent's final reply; a standalone final question is follow-up work.
-            raw = (view['summary'] or '').strip().split('\n\n')[-1]
-            if re.fullmatch(r'[^\n?]{1,300}\?', raw):
-                safe = chat_text(safe_words(raw), step=True, chars=300)
-                out.update(status='waiting', question=ai_access.untrusted(safe, 'ai'))
+    direct = view['url'] if not view['opens_later'] else None
+    can_answer = row['status'] not in todo_states.CLOSED and agents.can_answer(job)
+    if (direct or can_answer) and evidence_allowed(app, db, connection, ids, area, row):
+        if direct:
+            out['open_run'] = direct
+        if can_answer:
+            out['can_answer'] = connection['level'] == 'draft'
+            if area is None and connection['messages']:
+                # The dashboard shows the agent's final reply; a standalone final question is follow-up work.
+                raw = (view['summary'] or '').strip().split('\n\n')[-1]
+                if re.fullmatch(r'[^\n?]{1,300}\?', raw):
+                    safe = chat_text(safe_words(raw), step=True, chars=300)
+                    out.update(status='waiting', question=ai_access.untrusted(safe, 'ai'))
     return out
 
 
