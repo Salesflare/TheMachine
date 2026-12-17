@@ -37,8 +37,15 @@ function clockAt(clock, now){
 }
 // Retain useful failure categories, never raw provider text, endpoints or parameters.
 function failure(result,status){
-  if(status==='ok'||status==='admitted'||status==='pending'||status==='absent')return {};
-  const text=[result?.error?.message,result?.error,result?.errorMessage,result?.summary].filter(v=>typeof v==='string').join(' ');
+  const effective=result?.terminalReceipt?.effective;
+  const route=typeof effective?.provider==='string' && /^[a-z0-9-]{1,40}$/.test(effective.provider) &&
+    typeof effective.model==='string' && /^[a-z0-9._:/-]{1,120}$/i.test(effective.model)?{served_model:effective.provider+'/'+effective.model}:{};
+  if(status==='ok')return route;
+  if(status==='admitted'||status==='pending'||status==='absent')return {};
+  // 2026.11.10 projects the lifecycle error as "failed", dropping errorObservation. The terminal error reply
+  // carries the Gateway's rendered provider failure. Only classify it on an error, never a successful model reply.
+  const reply=status==='error' && result?.error==='failed' && result?.terminalReply?.disposition==='visible'?result.terminalReply.text:null;
+  const text=[result?.error?.message,result?.error,result?.errorMessage,result?.summary,reply].filter(v=>typeof v==='string').join(' ');
   let error=status==='timed_out'?'runtime_timeout':status==='aborted'?'runtime_aborted':status==='lost'?'runtime_lost':'runtime_error';
   let phase='runtime';
   if(USAGE_LIMIT.test(text)){
@@ -65,7 +72,8 @@ function failure(result,status){
   const failover=result?.errorObservation?.failoverReason??result?.failoverReason;
   const reason=error==='runtime_error'&&!silentEnd?(REASONS.find(([pattern])=>pattern.test(text))?.[1]||
     (typeof failover==='string'&&Object.hasOwn(FAILOVER,failover)?FAILOVER[failover]:'unclassified')):null;
-  return {error,error_phase:phase,...(silentEnd?{silent_end:true}:{}),...(reason?{reason}:{})};
+  return {error,error_phase:phase,...(silentEnd?{silent_end:true}:{}),...(reason?{reason}:{}),
+    ...(['provider_overloaded','provider_error'].includes(reason)?route:{})};
 }
 // OpenClaw's failover classes (FAILOVER_REASONS) that name a reason of ours; the others stay unclassified.
 const FAILOVER={auth:'auth_failed',auth_permanent:'auth_failed',session_expired:'auth_failed',billing:'billing',
@@ -83,8 +91,8 @@ const REASONS=[
   [/unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?(?:expired|been revoked)|expired and could not be refreshed|sign in to chatgpt again|\btoken_expired\b/i,'auth_failed'],
   [/credit balance|billing|payment required|\b402\b/i,'billing'],
   [/no (?:api key|credentials|auth profile)|missing (?:api key|credentials)/i,'auth_missing'],
-  [/server_is_overloaded|overloaded_error|servers are (?:currently )?overloaded|AI service is (?:temporarily )?overloaded/i,'provider_overloaded'],
-  [/\b(?:HTTP|status)[ :=]*(?:code[ :=]*)?5\d\d\b|\b529\b|internal server error|bad gateway|service unavailable/i,'provider_error'],
+  [/server_is_overloaded|overloaded_error|servers are (?:currently )?overloaded|AI service is (?:temporarily )?overloaded|\bis overloaded right now\.|\boverloaded\. Please try again later\.|AI service is busy\. Please try again in a moment, or choose another model\./i,'provider_overloaded'],
+  [/\b(?:HTTP|status)[ :=]*(?:code[ :=]*)?5\d\d\b|\b529\b|internal server error|bad gateway|service unavailable|\bis having issues right now\. Please wait a moment before trying again\.|AI service is having trouble\. Please try again in a moment\./i,'provider_error'],
   [/consecutive identical tool failures|openclaw_repeated_tool_error/i,'repeated_tool_error'],
 ];
 // Every Gateway session keeps its own MCP connections until it is stopped or reset, and the Gateway holds at most 256
@@ -183,6 +191,8 @@ try {
     result=await unarchived(()=>callGatewayFromCli('agent',{timeout:'20000'}, {
       agentId:'main', sessionKey:session+sessionId,
       message:request.message, idempotencyKey:request.job_id, timeout:runSeconds,
+      ...(kind==='preparation' && request.background===true ?
+          {inputProvenance:{kind:'internal_system',sourceTool:'machine-background'}} : {}),
       ...(kind==='preparation' && typeof request.browsing_context==='string' &&
           Array.from(request.message + request.browsing_context).length<=60000 ? {extraSystemPrompt:request.browsing_context}:{}),
       deliver:false, disableMessageTool:true,
@@ -197,7 +207,7 @@ try {
       // background_model), only one the owner's model allowlist allows.
       // An owner's chat turn gets the model and thinking level picked for it (assistant.py chat_turn_args, chat_model.py).
       ...(typeof request.provider==='string' && typeof request.model==='string' &&
-          /^[a-z0-9-]{1,40}$/.test(request.provider) && /^[a-z0-9._:/-]{1,120}$/i.test(request.model) ? {provider:request.provider, model:request.model}:{}),
+          /^[a-z0-9][a-z0-9._-]{0,39}$/.test(request.provider) && /^[a-z0-9._:/-]{1,120}$/i.test(request.model) ? {provider:request.provider, model:request.model}:{}),
       ...(typeof request.thinking==='string' && /^(off|minimal|low|medium|high|xhigh|adaptive|max|ultra)$/.test(request.thinking) ? {thinking:request.thinking}:{}),
     },scope));
     if (result?.runId!==request.job_id) throw Object.assign(new Error('Unconfirmed admission'),{unconfirmed:true});

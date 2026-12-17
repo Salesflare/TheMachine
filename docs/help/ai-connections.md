@@ -63,6 +63,8 @@ An AI gets a direct link to the coding run only if it can read all the to-do's s
 
 ## Cards in Claude and ChatGPT
 
+A to-do that's waiting for its AI service shows the same wait message here as it does in The Machine.
+
 Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
 
 The short list shows **For you** first. If there's room, it also shows to-dos from **Waiting on others**. Press that heading to show any remaining waiting to-dos in the result. The counts show how many there are, even when the AI asked for fewer.

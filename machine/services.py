@@ -74,7 +74,12 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        'own_number': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
+# Internal sources have names for message views, never accounts or settings cards.
+INTERNAL = frozenset(('claude_code', 'codex_chat'))
+
 SERVICES = {
+    'claude_code': {**_NO, 'name': 'Claude Code'},
+    'codex_chat': {**_NO, 'name': 'Codex'},
     # mail and calendars
     'gmail': {**_NO, 'name': 'Gmail', 'read_now': True, 'label': 'Gmail', 'short': 'Gmail', 'sharing': 'Gmail', 'group': MAIL, 'signin': 'google',
               'transports': ('gog', 'gogcli', 'himalaya')},
@@ -183,6 +188,7 @@ SWITCHES = {
     'todoist': ('Bring in tasks', 'Add and close tasks'), 'ms_todo': ('Bring in tasks', 'Add and close tasks'),
     'ticktick': ('Bring in tasks', 'Add and close tasks'),
     'google_tasks': ('Bring in tasks', 'Add and close tasks'),
+    'claude_code': ('Read coding chats', None), 'codex_chat': ('Read coding chats', None),
     'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
@@ -225,4 +231,4 @@ def android_apps():
 
 def page():
     """The rows as the page carries them, with only populated PAGE_FIELDS."""
-    return {key: {name: row[name] for name in PAGE_FIELDS if row[name]} for key, row in SERVICES.items()}
+    return {key: {name: row[name] for name in PAGE_FIELDS if row[name]} for key, row in SERVICES.items() if key not in INTERNAL}

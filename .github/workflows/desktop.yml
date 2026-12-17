@@ -228,6 +228,15 @@ jobs:
           cp README.md ../LICENSE out/
           (cd out && ditto -c -k --keepParent "The Machine.app" the-machine-desktop-mac.zip)
           echo "sha=$(shasum -a 256 out/the-machine-desktop-mac.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Check Core Audio tap and private aggregate
+        if: steps.before.outputs.cache-hit != 'true'
+        timeout-minutes: 2
+        run: |
+          if [ -n "$RELEASE" ] && ! grep -aqF -- --smoke-core-audio "sandbox-build/The Machine.app/Contents/MacOS/the-machine-desktop"; then
+            echo "NOT TESTED: $RELEASE predates the Core Audio smoke command"
+          else
+            python3 smoke/store.py tap "sandbox-build/The Machine.app"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.before.outputs.cache-hit != 'true'
         with:
@@ -455,6 +464,9 @@ jobs:
           (cd out && ditto -c -k --keepParent "The Machine.app" the-machine-desktop-mac-store.zip)
           echo "sha=$(shasum -a 256 out/the-machine-desktop-mac-store.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "entitled=$(shasum -a 256 out/store-entitlements.plist | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Check Core Audio tap and private aggregate in the App Sandbox
+        timeout-minutes: 2
+        run: python3 smoke/store.py tap "sandbox-build/The Machine.app"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: the-machine-desktop-mac-store-unsigned

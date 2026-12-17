@@ -23,6 +23,8 @@ An event kind's row:
 - reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
   a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
   never a message here; 'copy', a teammate's shared copy, as its own source had it
+- apart: its details a review gets in a field of their own or not at all, so left out of its metadata there
+  (machine/store/review.review_view)
 - notes: the owner's own notes or knowledge pages (a "second brain"): a to-do's run gets the ones that bear on it and
   searches them with note-find (machine/app/obsidian.py NOTE_KINDS). A new notes connector's kind says notes and joins.
 """
@@ -34,7 +36,7 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'receipts': False, 'body_spacing_reread': False}
+_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False}
 
 KINDS = {
     # mail
@@ -52,7 +54,7 @@ KINDS = {
     'signal.message': {**_NO, 'reactions': 'stored', 'react': 'replace', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
     # Messages on a Mac (machine/sources/imessage.py): tapbacks come in, none go out (Messages can't send one)
     'imessage.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
-    'linkedin.message': {**_NO, 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
+    'linkedin.message': {**_NO, 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
     'x.dm': {**_NO, 'reactions': 'on_message', 'react': 'none', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
     'intercom.conversation': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
@@ -121,7 +123,9 @@ KINDS = {
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     # the owner's own notes from an Obsidian vault, through the desktop app (machine/sources/obsidian.py)
     'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True, 'notes': True},
-    'owner.card': {**_NO, 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
+    'claude_code.session': {**_NO, 'service': 'claude_code', 'name': 'Claude Code session', 'view': 'card', 'family': CARD, 'mark': 'claude'},
+    'codex.session': {**_NO, 'service': 'codex_chat', 'name': 'Codex session', 'view': 'card', 'family': CARD, 'mark': 'codex'},
+    'owner.card': {**_NO, 'apart': ('files',), 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
     'fleet.request': {**_NO, 'service': None, 'name': 'Fleet', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'fleet.brief': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.fault': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
@@ -186,7 +190,7 @@ PAGE_FIELDS = ('name', 'messenger', 'receipts')
 
 def page():
     """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only."""
-    return {kind: {name: row[name] for name in PAGE_FIELDS if name != 'receipts' or row[name]} for kind, row in KINDS.items()}
+    return {kind: {name: row[name] for name in PAGE_FIELDS if row[name]} for kind, row in KINDS.items()}
 
 
 def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=None):
@@ -202,5 +206,6 @@ RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 # The owner's own browsing (machine/sources/browser_history.py): private context, never a
 # to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.
 BROWSING = of(service='browser')
+CODING_SESSIONS = of(service='claude_code') + of(service='codex_chat')
 BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
                     'message. Use the messages it is about.')

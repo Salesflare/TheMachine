@@ -19,6 +19,7 @@ store = []
 [build-dependencies]
 tauri-build = "2.8"
 pkg-config = "0.3" # where gtk-layer-shell is, on Linux (build.rs)
+cc = "1" # the native audio callbacks and SDK availability checks (record/mac_capture.m)
 
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] } # the pages are in the program; 2.13: GTK's bindings with glib 0.22
@@ -72,10 +73,10 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
     "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation",
 ] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
-    "std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSKeyValueObserving", "NSNotification", "NSObject", "NSOperation", "NSPathUtilities", "NSString", "NSValue", "NSURL", "objc2-core-foundation",
+    "std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSKeyValueObserving", "NSNotification", "NSObject", "NSOperation", "NSPathUtilities", "NSSet", "NSString", "NSValue", "NSURL", "objc2-core-foundation",
 ] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = [
-    "std", "block2", "bitflags", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter",
+    "std", "block2", "bitflags", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter",
 ] }
 
 [dev-dependencies]

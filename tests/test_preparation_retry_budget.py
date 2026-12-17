@@ -9,8 +9,14 @@ import unittest
 
 import error_feed
 import machine.main as machine_main
+from machine.cards import card
+import model_fallback
 import preparation_state
 import timeutil
+from pinned import pinned
+
+OVERLOADED = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime',
+              'reason': 'provider_overloaded', 'served_model': 'openai/example', 'message': 'private text'}
 
 
 def ago(**delta):
@@ -41,7 +47,8 @@ class RetryBudget(unittest.TestCase):
     def step(self, status='admitted'):
         """One worker tick: a start is admitted, a running run's status check says `status`."""
         self.app.preparation_step(lambda r: self.calls.append(r) or (
-            {'status': 'admitted'} if r['action'] == 'start' else {'status': 'lost'} if r['action'] == 'stop' else {'status': status}))
+            {'status': 'admitted'} if r['action'] == 'start' else {'status': 'lost'} if r['action'] == 'stop' else
+            status if isinstance(status, dict) else {'status': status}))
 
     def starts(self):
         return [c for c in self.calls if c['action'] == 'start']
@@ -116,8 +123,8 @@ class RetryBudget(unittest.TestCase):
         self.assertEqual(len(self.runs()), 3)
 
     def test_each_failure_is_counted_by_its_class_without_its_text(self):
-        # The provider overloaded at both tries: one signature per class and outcome in the error reports, nothing else
-        receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'provider_overloaded', 'message': 'private text'}
+        # An ordinary failure still records retry and stopped. Provider waits have separate tests below.
+        receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'repeated_tool_error', 'message': 'private text'}
         fail = lambda r: {'status': 'admitted'} if r['action'] == 'start' else receipt
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
         with self.assertLogs('personal-assistant', 'WARNING') as logs:
@@ -126,12 +133,12 @@ class RetryBudget(unittest.TestCase):
                 self.app.preparation_step(fail)
                 self.due()
         self.assertEqual([line.split(':', 2)[2] for line in logs.output], [
-            'preparation failed error=runtime_error phase=runtime after=retry reason=provider_overloaded',
-            'preparation failed error=runtime_error phase=runtime after=stopped reason=provider_overloaded'])
+            'preparation failed error=runtime_error phase=runtime after=retry reason=repeated_tool_error',
+            'preparation failed error=runtime_error phase=runtime after=stopped reason=repeated_tool_error'])
         with self.store.connect() as db:
             rows = [tuple(r) for r in db.execute('SELECT source,kind,message,location,count FROM error_feed ORDER BY message')]
             self.assertTrue(all(error_feed.allowed(r[2]) for r in rows))
-        self.assertEqual(rows, [('job', 'runtime_error.provider_overloaded', f'runtime {after}', 'machine/app/preparation.py:preparation_run_step', 1)
+        self.assertEqual(rows, [('job', 'runtime_error.repeated_tool_error', f'runtime {after}', 'machine/app/preparation.py:preparation_run_step', 1)
                                 for after in ('retry', 'stopped')])
         # a reason or code outside the fixed lists never goes
         receipt.update(error='private_code', reason='private reason', error_phase='private')
@@ -140,7 +147,144 @@ class RetryBudget(unittest.TestCase):
         self.app.preparation_step(fail)
         with self.store.connect() as db:
             kinds = {r[0] for r in db.execute('SELECT kind FROM error_feed')}
-        self.assertEqual(kinds, {'runtime_error.provider_overloaded', 'runtime_error'})
+        self.assertEqual(kinds, {'runtime_error.repeated_tool_error', 'runtime_error'})
+
+    def test_three_overloads_restart_and_success_keep_the_normal_retry_budget(self):
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with pinned('2026-12-01T12:00:00Z') as pin, self.assertLogs('personal-assistant', 'WARNING') as logs:
+            self.step()
+            session = self.prep()['session_job_id']
+            for count, delay in enumerate((60, 120, 300), 1):
+                self.step(OVERLOADED)
+                job = self.prep()
+                self.assertEqual((job['status'], job['auto_retries'], job['retries_spent']), ('queued', 0, 0))
+                self.assertEqual(dt.datetime.fromisoformat(job['retry_at']), pin.at + dt.timedelta(seconds=delay))
+                if count == 1:
+                    self.store = self.open_store()
+                    self.app = self.open_app(self.store)
+                    expected = 'OpenAI is overloaded right now. I’ll carry on as soon as it answers.'
+                    self.assertEqual(self.card()['preparation_hold']['note'], expected)
+                    self.assertIn(expected, card({**self.card(), 'preparation_provider_wait': job['provider_wait']}))
+                    self.app.card_chat_gateway = lambda _: {'messages': []}
+                    self.assertEqual(self.app.card_chat(self.sid)['status_note'], expected)
+                pin.move(seconds=delay-1)
+                self.step()
+                self.assertEqual(len(self.starts()), count)
+                pin.move(seconds=1)
+                self.step()
+            self.store.prepare(self.sid, 'Draft ready.', self.prep()['job_id'])
+            self.step('ok')
+        self.assertEqual((self.prep()['status'], self.prep()['retries_spent']), ('done', 0))
+        self.assertEqual({r['session_job_id'] for r in self.starts()}, {session})
+        self.assertEqual(len({r['job_id'] for r in self.starts()}), 4)
+        self.assertEqual(sum('after=retry reason=provider_overloaded' in line for line in logs.output), 3)
+        self.assertNotIn('private text', '\n'.join(logs.output))
+
+    def test_at_six_hours_even_an_overdue_wait_closes_without_starting_another_run(self):
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with pinned('2026-12-01T12:00:00Z') as pin:
+            deadline = pin.at + dt.timedelta(hours=6)
+            service_error = {**OVERLOADED, 'reason': 'provider_error', 'served_model': 'custom/example'}
+            for n, delay in enumerate((60, 120, 300, 900, 900)):
+                self.assertTrue(self.run_fails(service_error))
+                self.assertEqual(dt.datetime.fromisoformat(self.prep()['retry_at']), pin.at + dt.timedelta(seconds=delay))
+                if n < 4:
+                    pin.move(seconds=delay)
+            self.assertEqual(self.card()['preparation_hold']['note'], 'The AI service isn’t responding right now. I’ll carry on as soon as it answers.')
+            pin.move(seconds=(deadline-pin.at).total_seconds())
+            self.assertFalse(self.run_fails())
+            job = self.prep()
+            self.assertEqual((job['status'], job['retries_spent']), ('blocked', 0))
+            self.assertIn('Try again', job['reason'])
+            self.assertEqual(len(self.starts()), 5)
+
+    def test_a_known_fallback_takes_over_once_and_keeps_uncertain_send_history(self):
+        model = self.data / 'openclaw.json'
+        model.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/example',
+                                                                      'fallbacks': ['azure-openai/example']}}}}))
+        self.app.config['openclaw_config'] = str(model)
+        self.app.observe_fallback({'status': 'ok', 'served_model': 'azure-openai/example'})
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with pinned('2026-12-01T12:00:00Z') as pin:
+            self.step()
+            old = self.prep()['job_id']
+            send = {'call_id': 'send', 'tool': 'browser', 'params': {'action': 'click', 'ref': 'send'}, 'sends': True}
+            self.assertTrue(self.app.action('preparation_tool_intent', {**send, 'job_id': old})['active'])
+            self.step(OVERLOADED)  # send may have gone through; its tool result was lost
+            self.step()  # no clock advance: the known fallback goes now
+            start = self.starts()[-1]
+            self.assertEqual((start['provider'], start['model'], start['session_job_id']), ('azure-openai', 'example', old))
+            new = start['job_id']
+            self.assertFalse(self.app.action('preparation_tool_intent', {**send, 'job_id': new})['active'])
+            history = self.app.action('preparation_history', {'job_id': new})
+            self.assertIn('uncertain', history['history'])
+            self.assertIn('send', history['history'])
+            self.assertIn('Do not repeat an external step', start['message'])
+            failed = {**OVERLOADED, 'served_model': 'azure-openai/example'}
+            self.app.observe_fallback(failed)
+            self.step(failed)
+            self.step()
+            self.assertEqual(len(self.starts()), 2)
+            pin.move(minutes=1)
+            self.step()
+            self.assertEqual(len(self.starts()), 3)
+            self.assertNotIn('provider', self.starts()[-1])
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM preparation_calls WHERE tool=\'browser\'').fetchone()[0], 1)
+
+    def test_a_send_saved_before_the_provider_error_is_not_queued_again(self):
+        self.app.config['accounts'] = [{'id': 'work', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}]
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.step()
+        draft = {'kind': 'email', 'account_id': 'work', 'to': ['person@example.com'], 'subject': 'Subject', 'body': 'Exact approved draft.'}
+        args = {'suggestion_id': self.sid, 'next_action': draft, 'outcome': 'needs_you', 'needs': 'approve the send'}
+        self.app.action('prepare', {**args, 'job_id': self.prep()['job_id'], 'body': 'Draft ready.'})
+        self.step('ok')
+        self.store.decide(self.sid, 'other', 'Send it now', 'chat-send', 'dashboard')
+        self.step()
+        job = self.prep()
+        saved = self.app.action('prepare', {**args, 'job_id': job['job_id'], 'body': 'Approved to send.',
+                                          'send_now': True, 'note_kind': 'new_ask'})
+        self.assertEqual(saved['send'], {'status': 'queued'})
+        # The model's next request failed while its approved send was already in the outbox.
+        self.app.preparation_run_step(job, lambda _: OVERLOADED)
+        self.due()
+        self.step()
+        self.assertEqual((self.prep()['status'], len(self.starts())), ('done', 2))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM action_jobs WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 1)
+
+    def test_due_provider_waits_share_preparation_pacing(self):
+        second = self.store.suggest('task:second', 'Prepare another draft', 'I can draft this too.', [1])['id']
+        for n, sid in enumerate((self.sid, second)):
+            self.store.decide(sid, 'accept', '', 'accept-' + str(n), 'dashboard')
+        with pinned('2026-12-01T12:00:00Z') as pin:
+            self.step()
+            self.assertEqual(len(self.starts()), 2)
+            self.step(OVERLOADED)
+            pin.move(minutes=1)
+            self.step()
+            self.assertEqual(len(self.starts()), 3)
+            self.step('pending')
+            self.assertEqual(len(self.starts()), 4)
+
+    def test_a_provider_wait_can_use_a_fallback_as_soon_as_its_check_passes(self):
+        model = self.data / 'openclaw.json'
+        model.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/example',
+                                                                      'fallbacks': ['azure-openai/example']}}}}))
+        self.app.config['openclaw_config'] = str(model)
+        checks = []
+        self.app._fallback_health = model_fallback.Health(lambda config, ref: checks.append(ref) or True)
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with pinned('2026-12-01T12:00:00Z'):
+            self.assertIsNone(self.app.check_fallback())
+            self.assertTrue(self.run_fails(OVERLOADED))
+            self.step()
+            self.assertEqual(len(self.starts()), 1)
+            self.assertEqual(self.app.check_fallback(), 'azure-openai/example')
+            self.step()
+            self.assertEqual(checks, ['azure-openai/example'])
+            self.assertEqual(self.starts()[-1]['provider'], 'azure-openai')
 
     def test_a_sign_in_the_ai_cant_use_is_logged_but_never_reported(self):
         # Claude Code's sign-in lapsed: the owner's to fix (Needs you says it), not a bug in the error reports

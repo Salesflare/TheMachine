@@ -61,6 +61,8 @@ Under the message box, the chat shows its model and thinking level, like "GPT-6.
 
 While a reply is being written, the send button turns into **Stop**. Stop ends it at once and keeps what it wrote so far, marked **Stopped**. Write a new message to carry on, or tap **Try again**.
 
+If the AI service is overloaded or briefly stops responding, the chat says why and carries on by itself. You can still press **Stop** if you no longer want it to continue.
+
 ## Add files
 
 Tap the paperclip, paste a screenshot, or drop files on the chat. Each file shows above the message box, and × takes it back. A message can be only files.

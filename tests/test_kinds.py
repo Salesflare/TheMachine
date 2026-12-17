@@ -164,7 +164,7 @@ def kind_lists():
 class Registry(unittest.TestCase):
     def test_every_row_is_complete_and_known(self):
         fields = {'service', 'name', 'via', 'view', 'family', 'timeline', 'send', 'mark', 'markdown', 'media', 'messenger',
-                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread'}
+                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread', 'apart'}
         for kind, row in kinds.KINDS.items():
             with self.subTest(kind):
                 self.assertRegex(kind, r'^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
@@ -233,7 +233,8 @@ class Registry(unittest.TestCase):
             'whatsapp.message': 'WhatsApp', 'whatsapp.call': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal',
             'imessage.message': 'iMessage', 'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
             'meeting.notes': 'meeting notes', 'meeting.transcript': 'transcript', 'fleet.request': 'Fleet', 'fleet.email': 'email',
-            'owner.card': 'note', 'fleet.message': 'message', 'fleet.intercom': 'Intercom', 'obsidian.note': 'Obsidian note'})
+            'owner.card': 'note', 'fleet.message': 'message', 'fleet.intercom': 'Intercom', 'obsidian.note': 'Obsidian note',
+            'claude_code.session': 'Claude Code session', 'codex.session': 'Codex session'})
         self.assertEqual(graph.VIA, {
             'linkedin.message': 'LinkedIn', 'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'calendar',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram',

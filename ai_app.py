@@ -57,6 +57,7 @@ from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, todo_state
+from preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -64,11 +65,12 @@ from machine.sources import gateway
 from machine.web import passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, graph_promises, row_sides, send_later
+from machine.store import browsing_refs, graph_promises, message_view, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
 from machine import services
+from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, private_card
 from machine.app.review import first_eta_minutes
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
@@ -319,13 +321,11 @@ class AiApp:
         """Whether the to-do or promise a queued event tells of is in this connection's area as it is now: the gates the
         events were collected by (ai_visible, ai_promise_ok), so narrowing a connection holds back what waits too."""
         ids, want = self.ai_accounts(connection, None)
-        if want is None:
-            return True
         if name == 'promise.due':
             row = db.execute('SELECT area,account_id FROM promises WHERE id=?', (data.get('promise_id'),)).fetchone()
             return bool(row) and self.ai_promise_ok(row, want)
-        row = db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
-        return bool(row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
+        row = db.execute('SELECT account_ids,event_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
+        return bool(row) and not private_card(db, row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
 
     @staticmethod
     def ai_event_line(db, connection_id, state, row, detail):
@@ -597,13 +597,13 @@ class AiApp:
             raise ValueError(f'This connection can only see {allowed.capitalize()}')
         want = area or (None if allowed == 'both' else allowed)
         # never Browser history (machine/sources/browser_history.py): a connected AI doesn't see the owner's browsing
-        return {a['id'] for a in self.config.get('accounts', []) if a.get('service') != 'browser'
+        return {a['id'] for a in self.config.get('accounts', []) if a.get('service') != 'browser' and a['id'] not in CODING_ACCOUNTS
                 and (want is None or graph.account_side(a) == want)}, want
 
     def ai_promise_ok(self, promise, want):
         """Whether a promise is in the area a call sees (want None: both): the review's word on it, else its mailbox's
         (row_sides.promise_side), as a to-do's People lines judge it."""
-        return want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want
+        return promise['account_id'] not in CODING_ACCOUNTS and (want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want)
 
     def ai_card_area(self, account_ids, pinned=None):
         if pinned == 'personal':  # the owner's own life on a work mailbox (todo_areas.py)
@@ -615,6 +615,8 @@ class AiApp:
     def ai_visible(self, account_ids, ids, want, pinned=None):
         """A to-do or promise is visible when its area is the one asked for (all, when both). pinned: a to-do's area column."""
         mine = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or [])
+        if CODING_ACCOUNTS.intersection(mine):
+            return False
         if want is None:
             return True
         return self.ai_card_area(mine, pinned) == want and bool(set(mine) & ids)
@@ -674,11 +676,12 @@ class AiApp:
         with self.store.connect() as db:
             found = ai_todos.ordered(self, db, status, ids, want)
             page = found[offset:offset + limit]
-            states = self.ai_states(db, page)
+            notes = {}
+            states = self.ai_states(db, page, notes=notes)
             marks = self.ai_marks(db, page)
             came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), page)
             deliveries = ai_drafts.for_todos(db, page, self.store.accounts)
-        out = [{**self.ai_todo(r, state=states[r['id']], marks=marks[r['id']], delivery=deliveries.get(r['id'])),
+        out = [{**self.ai_todo(r, state=states[r['id']], marks=marks[r['id']], delivery=deliveries.get(r['id']), status_note=notes.get(r['id'])),
                 **({'urgent': True} if status == 'open' and r['urgent'] else {}),
                 **({'from': came[r['id']]} if r['id'] in came else {})} for r in page]
         more = ai_access.setup_extra(self.config, ai_suggest.found, self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
@@ -686,15 +689,20 @@ class AiApp:
         return ai_todos.ListResult(result, status, found, page), i18n.t('{} to-dos', len(out))
 
     @staticmethod
-    def ai_states(db, rows):
+    def ai_states(db, rows, *, notes=None):
         """Each to-do's state by its id, as the dashboard's lists show it (machine/cards.todo_state, the rule of
         looksDone, waitsOnOthers and placeOf in dashboard/todos-for-you.js): prepared, needs you, preparing, waiting on
         others, snoozed, looks done, done or dismissed. Its run's status as every view shows it (agent_jobs.shown_preparation).
         rows: whole suggestions rows."""
         from machine.delivery.deliver import shown_rows  # its run's status as the card, chat and push show it
         rows = [dict(r) for r in rows]
-        runs = dict(db.execute(shown_rows(db, 'SELECT s.id,p.status preparation_status FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id '
-                                              'WHERE s.id IN (SELECT value FROM json_each(?))'), (json.dumps([r['id'] for r in rows]),)).fetchall()) if rows else {}
+        runs = {}
+        for tid, status, error, wait in db.execute(shown_rows(db, 'SELECT s.id,p.status preparation_status,p.error,p.provider_wait '
+                'FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id WHERE s.id IN (SELECT value FROM json_each(?))'),
+                (json.dumps([r['id'] for r in rows]),)) if rows else ():
+            runs[tid] = status
+            if notes is not None:
+                notes[tid] = provider_wait_note(status, error, wait)
         return {r['id']: todo_state({**r, 'preparation_status': runs.get(r['id'])}, db) for r in rows}
 
     @staticmethod
@@ -728,7 +736,7 @@ class AiApp:
             out[r['id']] = {'title': title, 'text': text, 'project': None if by == 'owner' else source or 'messages'}
         return out
 
-    def ai_todo(self, r, full=False, state=None, marks=None, delivery=None, show_revision=False):
+    def ai_todo(self, r, full=False, state=None, marks=None, delivery=None, status_note=None, show_revision=False):
         """One to-do for a connected AI. state: its status as the dashboard shows it (ai_states); left out, todo_state
         without its run's status. marks: its ai_marks, looked up when left out."""
         draft = self.ai_draft(r['next_action'], show_revision=show_revision)
@@ -741,6 +749,8 @@ class AiApp:
         item = {'id': r['id'], 'title': title, 'text': text, 'status': state or todo_state(dict(r)),
                 'area': self.ai_card_area(r['account_ids'], r['area']), 'due': r['due'], 'created_at': r['created_at'],
                 'has_draft': bool(draft), 'link': self.ai_link(r['id'])}
+        if status_note and item['status'] == 'preparing':
+            item['status_note'] = status_note
         if r['project']:  # a review can name it from what came in: marked like the title
             item['project'] = mark(r['project'], marks['project']) if marks['project'] else r['project']
         if r['status'] == 'snoozed' and r['snoozed_until']:
@@ -781,7 +791,7 @@ class AiApp:
         r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
         if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
             raise ai_access.TodoUnavailable('No such to-do here')
-        if not self.ai_visible(r['account_ids'], ids, want, r['area']):
+        if not self.ai_visible(r['account_ids'], ids, want, r['area']) or private_card(db, r):
             if refuse:
                 raise ai_access.Refused('No such to-do here', i18n.t('Refused: outside this connection’s area'))
             raise ValueError('No such to-do here')
@@ -792,9 +802,12 @@ class AiApp:
         revision = ai_access.model_send_enabled(connection)
         with self.store.connect() as db:
             r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=bool(args.get('_refresh')))
+            notes = {}
+            state = self.ai_states(db, [r], notes=notes)[r['id']]
+            status_note = notes.get(r['id'])
             if args.get('_refresh'):
-                return self.ai_todo(r, full=True, state=self.ai_states(db, [r])[r['id']],
-                                    marks=self.ai_marks(db, [r])[r['id']], show_revision=revision), ''
+                return self.ai_todo(r, full=True, state=state, marks=self.ai_marks(db, [r])[r['id']], status_note=status_note,
+                                    show_revision=revision), ''
             # never the owner's browsing (browsing_refs), not even as a kind and a time
             events = browsing_refs.kept(db, [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20])
             rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
@@ -803,7 +816,6 @@ class AiApp:
             # its kept history, only when asked: off by default, so a plain get_todo reads nothing more
             history = ai_experience.history(db, self.config, r, rules, self.ai_todo_source(r)) if args.get('history') is True else None
             work = ai_todo_work.read(self, db, connection, r, ids, want, args)
-            state = self.ai_states(db, [r])[r['id']]
             marks = self.ai_marks(db, [r])[r['id']]
             # each message it came from, judged by meaning as the to-do is (Work is work, whatever mailbox it came on):
             # one held back (knowledge.held: Only you, sensitive, kept private, the owner's own life for Work only) is
@@ -822,7 +834,7 @@ class AiApp:
                 title = ai_experience.CODE if rules.coded(e['title'], e['body'], meta) else e['title']
                 sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'title': rules.text(title, source, 200),
                                 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
-        item = self.ai_todo(r, full=True, state=state, marks=marks, show_revision=revision)
+        item = self.ai_todo(r, full=True, state=state, marks=marks, status_note=status_note, show_revision=revision)
         item['sources'] = sources
         item.update(work)
         if history is not None:
@@ -898,7 +910,8 @@ class AiApp:
             due = db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND due>=? AND due<? ORDER BY due,created_at,id',
                              (json.dumps(OPEN), day.isoformat(), (day + dt.timedelta(days=days)).isoformat())).fetchall()
             due = [r for r in due if not looks_done(dict(r))]  # in Done on the dashboard, never late (machine/cards.py)
-            states = self.ai_states(db, due)
+            status_notes = {}
+            states = self.ai_states(db, due, notes=status_notes)
         readable = {r['id'] for r in self.ai_messages(connection, area=args.get('area'), event_ids=sorted(i for ids in notes.values() for i in ids))[0]} if notes else set()
         stamp = ai_access.stamp()
         due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp) and self.ai_visible(r['account_ids'], ids, want, r['area'])]
@@ -932,7 +945,8 @@ class AiApp:
             if theirs:
                 item['notes'] = theirs  # read_thread reads each
             out.append(item)
-        result = {'from': day.isoformat(), 'days': days, 'events': out, 'due_todos': [self.ai_todo(r, state=states[r['id']]) for r in due[:TODOS_DUE]]}
+        result = {'from': day.isoformat(), 'days': days, 'events': out,
+                  'due_todos': [self.ai_todo(r, state=states[r['id']], status_note=status_notes.get(r['id'])) for r in due[:TODOS_DUE]]}
         if len(rows) > len(page):
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
@@ -995,7 +1009,8 @@ class AiApp:
                                'WHERE j.value IN (SELECT value FROM json_each(?))) OR s.project=? COLLATE NOCASE) ORDER BY s.created_at DESC',
                                (among, view['name'] if view['kind'] == 'project' else None)).fetchall()
             todos = [t for t in todos if not looks_done(dict(t))]
-            states = self.ai_states(db, todos)
+            notes = {}
+            states = self.ai_states(db, todos, notes=notes)
             marks = self.ai_marks(db, todos)
             # still open: one whose to-do is done or dismissed is kept or dropped by now
             promises = db.execute(f'SELECT p.id FROM promises p WHERE p.event_id IN (SELECT value FROM json_each(?)) AND {person_summary.OPEN_PROMISE}', (among,)).fetchall()
@@ -1012,6 +1027,7 @@ class AiApp:
                 item['facts_total'] = known
         item['todos'] = [{'id': t['id'], 'title': mark(t['title'], marks[t['id']]['title']) if marks[t['id']]['title'] else t['title'],
                           'status': states[t['id']], 'due': t['due'],
+                          **({'status_note': notes[t['id']]} if states[t['id']] == 'preparing' and notes.get(t['id']) else {}),
                           **({'snoozed_until': t['snoozed_until']} if t['status'] == todo_states.SNOOZED and t['snoozed_until'] else {})}
                          for t in todos if self.ai_visible(t['account_ids'], ids, want, t['area'])]
         self.ai_first(item, 'todos', 'list_todos')
@@ -1684,7 +1700,7 @@ class AiApp:
         connection may not read is "a meeting" at its time. Connected AIs get it unless ai_spoken_brief is false
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
-        keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
+        keep = (lambda kind, row: row.get('account') in ids if kind == 'meeting'
                                           else self.ai_promise_ok(row, want) if kind == 'promise'
                                           else self.ai_visible(row.get('account_ids'), ids, want, row.get('area')))
         current = timeutil.clock()
@@ -1835,9 +1851,12 @@ class AiApp:
         if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
         else:  # an invite: as written, less its meeting passcode
-            title, body = ai_access.readable(title), ai_access.readable(body)
+            title, body = ai_access.readable(title), ai_access.readable(message_view.chat_caption(r['kind'], body, m))
             if start:
                 body = embeddings.passage_text(body, start)
+            if not r.get('deleted') and (files := message_view.attachment_notes(r['kind'], m)):
+                # Keep discovery of the file ahead of the caption's clipping point, inside the same untrusted text.
+                body = '\n'.join([*(ai_access.readable(f) for f in files), *([body] if body else [])])
         sender = ai_meetings.written_by(r) if r['kind'] in ai_meetings.KINDS else m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
         channel = READABLE[r['kind']]

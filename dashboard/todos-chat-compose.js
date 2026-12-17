@@ -8,7 +8,7 @@ function chatScrollStart(){const log=$('#chat-log');if(!log)return;if(chatScroll
  if(cut&&head-cut.getBoundingClientRect().top<=12)scrollBy(0,-(head-cut.getBoundingClientRect().top))}
 // Make el's children match html, replacing only the ones that changed (same position, same item), so expanded parts,
 // hovers and the scroll position stay as they are.
-function chatPatch(el,body){const t=document.createElement('template');setHTML(t,body);const fresh=[...t.content.childNodes].filter(n=>n.nodeType===1||n.textContent.trim()),old=[...el.childNodes].filter(n=>n.nodeType===1||n.textContent.trim());
+function chatPatch(el,body){const fresh=[...htmlNodes(body).childNodes].filter(n=>n.nodeType===1||n.textContent.trim()),old=[...el.childNodes].filter(n=>n.nodeType===1||n.textContent.trim());
  fresh.forEach((n,i)=>{const o=old[i];if(!o)el.append(n);else if(!o.isEqualNode(n))o.replaceWith(n)});old.slice(fresh.length).forEach(n=>n.remove())}
 // Around an update of the thread: at the end (within 40px) it stays at the end; otherwise the item in view stays where it is.
 function chatKeepPlace(fn){const log=$('#chat-log');if(!log)return fn();const l=chatScroller(),end=chatEndNow(40);
@@ -52,7 +52,7 @@ function listBack(){if(!listKept)return;$('#suggestions').replaceChildren(listKe
 function chatMount(id,body){const box=$('#suggestions'),cur=box.querySelector(':scope>.chat-layout');
  if(!cur&&box.firstChild){listKept=document.createDocumentFragment();listKept.append(...box.childNodes)}
  if(!cur||cur.dataset.chat!==id||!cur.querySelector('#chat-input')){setHTML(box,body);requestAnimationFrame(chatFades);return}
- const t=document.createElement('template');setHTML(t,body);const nu=t.content.querySelector('.chat-layout');cur.className=nu.className;
+ const nu=htmlNodes(body).querySelector('.chat-layout');cur.className=nu.className;
  const swap=sel=>{const a=cur.querySelector(sel),b=nu.querySelector(sel);if(!a||!b||a.isEqualNode(b))return;a.replaceWith(b)};
  const side=cur.querySelector('.chat-side'),top=side?.scrollTop;if(side)chatPatch(side,nodeHTML(...nu.querySelector('.chat-side').childNodes));if(side)side.scrollTop=top;
  swap('.chat-panel');chatKeepPlace(()=>chatPatch(cur.querySelector('#chat-log'),nodeHTML(...nu.querySelector('#chat-log').childNodes)));
@@ -67,8 +67,10 @@ function chatKeyboard(){const v=window.visualViewport;if(!v)return;const kb=Math
  vvVars();document.body.classList.toggle('kb-open',typing&&(kb>0||innerHeight<screen.height*.6));
  if(typing&&chatAtEnd)requestAnimationFrame(chatToEnd)}
 window.visualViewport?.addEventListener('resize',chatKeyboard);window.visualViewport?.addEventListener('scroll',chatKeyboard);addEventListener('resize',chatKeyboard);chatKeyboard();
-function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;chatKeepPlace(()=>chatPatch(log,chatLog(s)));
- const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest);setHTML(menu.querySelector('.chat-menu-list'),html`${rest}<button type="button" class="ghost" data-chat-drawer aria-expanded="${chatDrawer}">All tasks</button>`);}
+function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
+ if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
+ chatKeepPlace(()=>chatPatch(log,chatLog(s)));
+ const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest);setHTML(menu.querySelector('.chat-menu-list'),html`${rest}${chatDrawerButton()}`);}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
  chatSendState();chatFades();chatPreviews();cmPaint('chat');self.keptBoxes?.()}
 // The chat this device kept for the card: shown at once while the live one loads (that one replaces it in place)
@@ -76,7 +78,7 @@ async function chatKept(id){const hit=await localCache.read('chat:'+id);if(!hit|
 // Reads that failed in a row on the open chat: each waits twice as long as the one before (4 s up to a minute), so a
 // chat the Machine can't read isn't asked again every few seconds
 let chatFails=0;
-const chatWait=()=>chatFails?Math.min(60000,4000*2**(chatFails-1)):chat?.active?1000:chat?.unavailable||chat?.stale?4000:10000;
+const chatWait=()=>chatFails?Math.min(60000,4000*2**(chatFails-1)):chat?.active&&!chat.status_note?1000:chat?.unavailable||chat?.stale?4000:10000;
 // Messages shown at once while the Machine still saves them (chatSubmitNow), each with its to-do: a read of the chat
 // that lands meanwhile doesn't have them yet, and keeps them shown after what it brings (never in the device's copy)
 const chatSaves=new Map();
@@ -86,7 +88,7 @@ async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
   if(id!==chatId)return;chatFails=0;const was=chat?.active,first=!chat;
   // A read that failed while the chat was already on screen changes nothing but whether the run still goes: what was
   // shown stays (with the live answer), quietly, and the next ask catches up
-  if(r.unavailable&&chat?.items?.length&&!chat.unavailable)chat={...chat,active:r.active,status:r.status,live:r.active?chat.live:null,stale:true};
+  if(r.unavailable&&chat?.items?.length&&!chat.unavailable)chat={...chat,active:r.active,status:r.status,status_note:r.status_note,live:r.active?chat.live:null,stale:true};
   else{const keep=r.unchanged;chat={...r,items:chatWithSaves(id,keep?chat.items:r.items),cursor:(keep?chat.cursor:r.cursor)||null}}
   // A rename the chat just saved shows in the heading and the sidebar at once, before the list's next read
   const c=cardOf(id);if(c&&r.title&&c.title!==r.title){c.title=r.title;c.title_suggested=r.title_suggested;localEdits++;render()}paintChat();if(!r.unchanged&&!r.unavailable)localCache.put('chat:'+id,{...chat,items:chat.items?.filter(m=>!chatSaves.has(m)),cursor:null});if(first){requestAnimationFrame(chatScrollStart);setTimeout(chatScrollStart,150)}if(was&&!r.active){refresh();talkTurnDone()}}catch(e){errCaught(e);if(id===chatId)chatFails++;if(id===chatId&&!chat){chat={items:[],unavailable:true};paintChat()}
@@ -96,11 +98,12 @@ async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
 // Whether this page put the open chat on the history (so back can take it off again instead of adding an entry)
 let chatPushed=false;
 let chatGone=null;
+const chatUrl=(hash='')=>location.pathname+location.search+hash;
 function openChatLink(refreshed){if(!state.suggestions||location.hash==='#browser')return;  // the browser pane over a chat keeps that chat for Back
 const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.some(s=>s.id===m[1])?m[1]:null;
  // A link to a to-do that isn't here (an old notification, the to-do removed or long done): once the Machine's latest
  // list says so too, one short line on the list instead of a blank page
- const gone=()=>{history.replaceState(null,'',location.pathname+location.search);openChatLink();toast(t('That to-do isn’t here anymore.'))};  // and a chat open on it closes
+ const gone=()=>{history.replaceState(null,'',chatUrl());openChatLink();toast(t('That to-do isn’t here anymore.'))};  // and a chat open on it closes
  // right after a refresh the list is the Machine's latest already: a chat open on it (from a list kept since before) closes with the line
  // a done one past those the status sends: asked for first, and the chat opens when it comes (doneFetch)
  if(m&&!id&&doneFetch(m[1],()=>{if(location.hash==='#chat='+m[1])openChatLink(refreshed)}))return;
@@ -109,20 +112,20 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
  if(m&&!id)return;
  // Only a link or a step back closes the chat on screen, never a refresh (a sent message, a job that starts or moves the
  // to-do to another list): an address that lost the chat's link on the way gets it back
- if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',location.pathname+location.search+'#chat='+chatId);return}
+ if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',chatUrl('#chat='+chatId));return}
  if(id===chatId)return;if(id)toastNotAbout(id);const was=chatId;chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
  if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;c.scrollIntoView({block:'center'});const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
 // A chat opens only on a real tap: not on the tap that stops a fling, nor on one that ends a scroll or a drag.
 let chatScrolledAt=0,chatDown=null;
 addEventListener('scroll',()=>{chatScrolledAt=Date.now()},{passive:true});
-document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY,at:Date.now(),scrolled:Date.now()-chatScrolledAt<250}},{passive:true,capture:true});
+document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY,scrolled:Date.now()-chatScrolledAt<250}},{passive:true,capture:true});
 const chatRealTap=e=>!(chatDown&&(chatDown.scrolled||Math.hypot(e.clientX-chatDown.x,e.clientY-chatDown.y)>8));
-function chatGo(id){if(history.state?.drawer){history.replaceState(null,'',location.pathname+location.search+'#chat='+id);chatPushed=true}else if(!chatId){history.pushState(null,'',location.pathname+location.search+'#chat='+id);chatPushed=true}else history.replaceState(null,'',location.pathname+location.search+'#chat='+id);openChatLink()}
+function chatGo(id){const drawer=history.state?.drawer;if(drawer||!chatId)chatPushed=true;history[drawer||chatId?'replaceState':'pushState'](null,'',chatUrl('#chat='+id));openChatLink()}
 // In-page links, also when the page's base is another path; the "You asked" note opens the chat too.
 $('#suggestions').addEventListener('click',e=>{const a=e.target.closest('a[href^="#chat="],a[href^="#card="]'),note=!a&&e.target.closest('[data-chat-open]');
  if(note&&!e.target.closest('a,button')){if(chatRealTap(e))chatGo(note.dataset.chatOpen);return}
  if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const href=a.getAttribute('href');
- if(a.hasAttribute('data-chat-back')){if(chatPushed){history.back();return}history.replaceState(null,'',location.pathname+location.search+href);openChatLink();openCardLink();return}
+ if(a.hasAttribute('data-chat-back')){if(chatPushed){history.back();return}history.replaceState(null,'',chatUrl(href));openChatLink();openCardLink();return}
  if(href.startsWith('#chat=')){if(chatRealTap(e)||chatId)chatGo(href.slice(6));return}
  location.hash=href});
 $('#suggestions').addEventListener('toggle',e=>{const k=e.target.dataset?.foldKey;if(k==null||!e.target.closest('#chat-log'))return;e.target.open?chatOpenSet.add(k):chatOpenSet.delete(k)},true);

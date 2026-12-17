@@ -33,7 +33,7 @@ import sqlite3
 
 import graph
 import own_addresses
-from machine import reactions
+from machine import kinds, reactions, services
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
@@ -121,6 +121,28 @@ def media_shown(kind, m, body):
         return {}
     only = bool(re.fullmatch(r'Sent (?:an? )?' + re.escape(sent), str(body or '').strip(), re.I))
     return {'media': MEDIA.get(sent, 'file'), **({'media_only': True} if only else {})}
+
+
+LINKEDIN_MEDIA_NOTES = {'photo': 'Photo attached', 'video': 'Video attached', 'voice': 'Voice message attached'}
+
+
+def attachment_notes(kind, metadata):
+    """Source words describing what came with the message, for AI readers that don't see its file chips."""
+    if kind != 'linkedin.message':
+        return []
+    labels = {'file': 'File attached', 'post': 'Shared post', 'profile': 'Shared profile', 'forwarded': 'Forwarded message'}
+    return [f"{labels[a['kind']]}: {a['name']}" if 'name' in a else LINKEDIN_MEDIA_NOTES[a['kind']]
+            for a in metadata.get('attachments', ())]
+
+
+def chat_caption(kind, body, metadata):
+    """The reader's old placeholder is not a caption."""
+    if kind == 'linkedin.message' and body:
+        if metadata.get('attachment_fallback'):
+            return body.split('\n\n', 1)[0] if body.startswith('Subject: ') else ''
+        if body == '[attachment]' or body.startswith('Subject: ') and body.endswith('\n\n[attachment]'):
+            return body.removesuffix('[attachment]').rstrip()
+    return body
 
 
 def drop_repeats(body, *said):
@@ -1245,6 +1267,10 @@ def shape(kind, o, m):
     o['app'] = app_of(kind, o.get('url'))
     o['format'] = 'markdown' if kind in MARKDOWN_KINDS else 'text'
     title = o.get('title') or ''
+    if kind == 'linkedin.message':
+        o['body'] = chat_caption(kind, o['body'], m)
+        if not o.get('deleted') and m.get('attachments'):
+            o['attachments'] = m['attachments']
     if kind == 'obsidian.note' or m.get('provider') == 'notion':  # a task list's boxes read as boxes, never a raw "[ ]" or "[x]"
         o['body'] = TASK_BOX.sub(lambda x: x[1] + ('☐ ' if x[2] == ' ' else '☑ '), str(o.get('body') or ''))
     if view == 'email':
@@ -1261,6 +1287,9 @@ def shape(kind, o, m):
         o['from'] = actor
     elif kind == 'web_page.change':
         shape_page_change(o, m)
+    elif kind in kinds.CODING_SESSIONS:
+        o['app'] = services.SERVICES[kinds.KINDS[kind]['service']]['name']
+        o['card'] = {'ref': ' · '.join(x for x in (o['app'], m.get('project_folder', '')) if x)}
     elif view == 'card':
         read_as = getattr(_connector(kind), 'read_as', None)
         if read_as:  # the connector's own words for its codes, also in events stored with them

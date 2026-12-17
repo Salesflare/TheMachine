@@ -77,6 +77,20 @@ class TodoStates(Base):
             self.assertEqual((error, item['status']), (False, want[key]), key)
         self.assertTrue(self.tool(self.bearer, 'get_todo', id=self.ids['dismissed'])[0])  # as before: not here
 
+    def test_provider_wait_is_the_same_on_list_and_detail(self):
+        sid = self.ids['working']
+        with self.db() as db:
+            db.execute("UPDATE preparations SET status='queued',error='provider_overloaded',provider_wait=? WHERE suggestion_id=?",
+                       (json.dumps({'name': 'OpenAI'}), sid))
+        error, item = self.tool(self.bearer, 'get_todo', id=sid)
+        self.assertFalse(error, item)
+        error, out = self.tool(self.bearer, 'list_todos', limit=50)
+        self.assertFalse(error, out)
+        row = next(r for r in out['todos'] if r['id'] == sid)
+        self.assertEqual(item['status'], 'preparing')
+        self.assertEqual(row['status_note'], item['status_note'])
+        self.assertEqual(row['status_note'], 'OpenAI is overloaded right now. I’ll carry on as soon as it answers.')
+
     def test_open_is_the_open_lists_and_done_is_newest_first(self):
         self.assertEqual({k for k, _ in self.listed()}, OPEN_LIST)
         self.assertEqual([k for k, _ in self.listed(status='snoozed')], ['sleeping'])

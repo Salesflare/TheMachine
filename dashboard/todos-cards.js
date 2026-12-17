@@ -780,7 +780,7 @@ const stepItems=list=>html`${(list||[]).slice(-1).map(x=>html`<li title="${x.tit
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
 function holdNote(h){if(!h)return '';const when=pauseWhen(h.until);
- if(h.why==='ai')return t('Waiting for the AI to come back. Then I’ll carry on.');
+ if(h.why==='ai')return h.note||t('Waiting for the AI to come back. Then I’ll carry on.');
  if(h.why==='limit')return when?t('Waiting for the usage limit to reset. Starts around {}.',when):t('Waiting for the usage limit to reset.');
  if(h.why==='budget')return when?t('Saving usage for now. Starts around {}.',when):t('Saving usage for now. Starts when there’s room.');
  if(h.why==='retry')return when?t('Trying again around {}.',when):'';

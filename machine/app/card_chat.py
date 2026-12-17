@@ -23,6 +23,7 @@ import fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
+from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names
 from machine.browser import preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -62,7 +63,7 @@ from machine.store.cards import WROTE_AGAIN_PREFIX, use_line
 from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
-from models import background_model, claude_plan_route, job_model
+from models import background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later, todo_context
 from outlook_snooze import snooze_send_status
 import recurring
@@ -108,7 +109,7 @@ class CardChatApp:
             card = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not card:
                 raise ValueError('Unknown suggestion')
-            job = db.execute('SELECT job_id,session_job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            job = db.execute('SELECT job_id,session_job_id,status,error,provider_wait FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             owner, results = self.card_chat_service(db, suggestion_id)
             own = chat_model.card_choice(db, suggestion_id)  # this chat's own model and thinking level (chat_model.py)
             kinds = {r[0] for r in db.execute('SELECT status FROM preparation_runs WHERE session_job_id=?', (job['session_job_id'] or job['job_id'],))} if job else set()
@@ -125,6 +126,8 @@ class CardChatApp:
         # heading and the sidebar with the reply that says so, not only once the list is read again
         result = {'session': bool(job), 'active': active, 'status': job['status'] if job else None, 'model': own,
                   'title': card['title'], 'title_suggested': card['title_suggested']}
+        if job:
+            result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
         if not job or fix_only:  # fix_only: Do it ran a computer-log fix (Store.machine_fix), no AI session to read
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
         if not active and run_record.reads(self.config):  # own_transcript_reads: ended runs from The Machine's own record
@@ -180,8 +183,9 @@ class CardChatApp:
         """Settings, Model and the chat pill: the models the sign-in offers, with their thinking levels, and the default
         for chats (chat_model.view). The list is the last reading; none yet reads `known: False`."""
         found = chat_model.view(self.config, self.chat_models(read=False))
-        swap = background_model(self.config)
-        found['background'] = '/'.join(swap) if swap else found['main']['model']  # what the top of Settings, Model names
+        swap = background_swap(self.config, found['main']['model'])
+        main = found['main']['model']
+        found['background'] = '/'.join(swap) if swap else main or ''
         drafts = job_model(self.config, 'drafts')  # drafts on a model of their own: a second row there
         found['drafts'] = '/'.join(drafts) if drafts else None
         if swap and not chat_model.chosen(self.config):  # Help runs on the lighter model unless a model was picked
@@ -368,6 +372,7 @@ class CardChatApp:
                 made = own_files.pop(suggestion_id, None) if kind == 'owner.card' else None
                 owner.append({'kind': 'source', 'from': clamp(who, 120), 'via': via, 'title': clamp(v['title'], 200),
                               'text': text, 'mine': v['from'] == 'You', 'at': at, **({'files': made} if made else {}),
+                              **({'attachments': v['attachments'], 'url': v['url']} if kind == 'linkedin.message' and v.get('attachments') else {}),
                               **({'quoted': quoted} if quoted and text else {})})
         # A chat source has only its channel and handle ("#DM U…"): name it after the person the card's sends go to
         for r in db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):

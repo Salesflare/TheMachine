@@ -356,7 +356,9 @@ class NotesRulesAndOutcome(Base):
         # Given both a done verdict and an open step, the open step wins
         self.save(outcome='already_done', waiting_on='the hotfix review by Sam', note_kind=None)
         row = dict(self.store.snapshot(self.app.config['accounts'])['suggestions'][0])
-        self.assertEqual(json.loads(row['outcome']), {'state': 'waiting', 'waiting_on': 'the hotfix review by Sam'})
+        outcome = json.loads(row['outcome'])
+        self.assertTrue(outcome.pop('until'))  # every wait comes back by itself
+        self.assertEqual(outcome, {'state': 'waiting', 'waiting_on': 'the hotfix review by Sam'})
         self.assertFalse(a.looks_done(row))
         self.assertIn('Waiting on: the hotfix review by Sam.', a.card(row))
         self.assertNotIn('Looks done', a.card(row))

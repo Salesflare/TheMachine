@@ -166,9 +166,26 @@ A new install starts at thinking `low` (`NEW_THINKING` in installer.py): good re
 
 **Settings → Model → Chats** sets the model and thinking level for the owner's to-do chats (their Do it turns too) and Help; the pill under a chat's message box changes it for that chat only. The choices come from the running Gateway's `models.list` (the `configured` view, read every ten minutes, no model call): models whose provider is signed in (`available`) and that `agents.defaults.models` or `agents.defaults.modelPolicy.allow` allow, each with the thinking levels OpenClaw lists for it.
 
-A choice goes with each turn (`provider`, `model` and `thinking` on the Gateway's `agent` call; the same for Help's one-shot turn, `--model` and `--thinking` when it runs through `infer model run`, `--model` and `--effort` for Claude Code's print mode). OpenClaw's own config is not written, so the Gateway neither reloads nor restarts. The default is `chat_model` in config.json, for example `{"model": "openai/gpt-6.2-sol", "thinking": "high"}`; either key may be left out, and only what differs from OpenClaw's own is kept. A chat's own choice is in the `chat_models` table. Without any choice, turns go exactly as before. Reviews, the profile and drafts prepared ahead keep their own model: the main model, never GPT-6 Astra (they use GPT-6.2 Sol then when `agents.defaults.models` names it, else GPT-6.1 Sol: `BACKGROUND_SWAP` in models.py). On the ChatGPT sign-in (`openai/` and `openai-codex/`) with OpenClaw older than 2026.11.10, they use GPT-6.1 Sol in place of GPT-6.2 Sol too, when `agents.defaults.models` names it or allows any: on that route older OpenClaw does not reuse GPT-6.2 Sol's system prompt from the prompt cache, so each call after a session's first pays it again as fresh input. From 2026.11.10 on it does, and background work follows the main model again. The version comes from the installed OpenClaw package (`openclaw_package_dir` in config.json); when it is unknown, the swap stays (`gpt_62_uncached` in models.py; set `GPT_62_UNCACHED` to `False` once every Machine runs 2026.11.10 or newer). A model the owner picked for chats or Help stays theirs.
+On hosted and self-hosted Machines, the model worker checks `openclaw models list --all --json` the first time it can, then once a day and after an OpenClaw update or AI sign-in. It adds the newest available version in each GPT Sol, Astra, Luna, Terra; Claude Opus, Sonnet, Haiku, Fable; or Gemini Pro, Flash, Flash-Lite, Carbon, Neon, Argon, Hydrogen family already listed for that exact provider. It uses the newest sibling's settings, including its runtime, without duplicating its shortcut alias. If OpenClaw does not know the model yet, it waits for a later check.
+
+This only extends an explicit `agents.defaults.models` allowlist without wildcards. Included AI stays fixed. The Machine uses a validated OpenClaw config write when hot reload is enabled and no memory rebuild is running. It remembers what it added, so a model you remove stays removed. Main models, fallbacks, the utility model, thinking levels and existing choices stay as set.
+
+A choice goes with each turn (`provider`, `model` and `thinking` on the Gateway's `agent` call; `--model` and `--thinking` for `infer model run`, or `--model` and `--effort` for Claude Code's print mode). Picking a model does not write OpenClaw's config. The default is `chat_model` in config.json, for example `{"model": "openai/gpt-6.2-sol", "thinking": "high"}`; either key may be left out. A to-do chat's own choice is in the `chat_models` table.
+
+When the main model is GPT Astra, reviews, the profile, and drafts prepared ahead use the newest eligible Sol the allowlist names for that provider. If that family is absent, discovery adds the newest eligible Sol from OpenClaw's list beside the Astra main once. Until a Sol is available, or if the owner removes the only Sol, background work keeps using the main model. Astra versions still don't serve as background fallback models.
+
+With a ChatGPT sign-in (`openai/` and `openai-codex/`), OpenClaw older than 2026.11.10 doesn't cache GPT-6.2 Sol's system prompt. On those versions, or when the installed version is unknown, GPT-6.2 Sol is skipped when choosing a Sol for Astra. If GPT-6.2 Sol is the main model, background work still uses GPT-6.1 Sol when allowed (`gpt_62_uncached` in models.py). A model the owner picked for chats or Help stays theirs.
 
 A change in OpenClaw applies to new OpenClaw turns; it does not change an already-running turn. The Machine's service needs no restart to choose a model.
+
+### When a provider is briefly unavailable
+
+A preparation whose provider was overloaded or failed temporarily returns to the existing preparation queue in its
+same session. A working fallback from `agents.defaults.model.fallbacks` on a separate provider can take the next turn,
+even after the original turn used tools. New work still starts on its usual model. Without a working fallback, waits
+grow from about one to two to five minutes and then to fifteen minutes, up to six hours from the first failure. These
+waits have their own deadline and do not spend the to-do's automatic retries. A continued turn reads the recorded tool
+history before it can make further changes; an uncertain send still needs reconciliation.
 
 ## Included AI (hosted accounts)
 

@@ -17,7 +17,8 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - weight: how much a person would care, 1 to 3 (3: a new thing most people will use; 2: a clear improvement to
   something they use; 1: a small change worth a line). It decides the order, so set it honestly.
 - title: a few words. text: one or two short sentences: what changed and what the person can do now.
-- who (optional): 'team' for something only someone in a Work Fleet can use.
+- who (optional): 'team' for something only someone in a Work Fleet can use, or 'own-ai' when it doesn't apply to
+  Included AI.
 - model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), for something only Machines whose
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
@@ -34,6 +35,7 @@ import re
 
 import i18n
 from machine import feature_flags
+from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
@@ -43,6 +45,9 @@ ENTRIES = [
     {'id': 'connected-ai-message-search', 'date': '2026-12-17', 'weight': 2, 'title': 'Find messages in connected AIs',
      'text': 'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
+    {'id': 'new-model-picker-versions', 'date': '2026-12-17', 'weight': 2, 'who': 'own-ai', 'title': 'New models in the picker',
+     'text': 'When your AI plan gets a newer version of a model, your Machine can add it to the picker. Your current choice stays the same.',
+     'action': {'label': 'Open Model settings', 'run': 'go-settings-model'}, 'art': 'picker'},
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
@@ -53,6 +58,10 @@ ENTRIES = [
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'liseq'},
+    {'id': 'linkedin-files', 'date': '2026-12-17', 'weight': 1, 'service': 'linkedin',
+     'title': 'Attachments in LinkedIn messages',
+     'text': 'See the files, photos, videos, and voice messages that came with a LinkedIn message. Select an attachment to open the conversation in LinkedIn.',
+     'art': 'files'},
     {'id': 'goals', 'date': '2026-12-16', 'weight': 3, 'flag': 'goals', 'title': 'Goals in What I’ve learned',
      'text': 'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.',
      'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'goals'},
@@ -533,8 +542,8 @@ def problems(entry):
         found.append('date: YYYY-MM-DD')
     if entry.get('weight') is not None and (type(entry['weight']) is not int or not 1 <= entry['weight'] <= 3):
         found.append('weight: 1, 2 or 3')
-    if entry.get('who') not in (None, 'team'):
-        found.append("who: 'team' or left out")
+    if entry.get('who') not in (None, 'team', 'own-ai'):
+        found.append("who: 'team', 'own-ai', or left out")
     if 'model' in entry and not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(entry['model'])):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
@@ -584,12 +593,15 @@ def seen(db):
     return at, {str(i) for i in ids} if isinstance(ids, list) else set()
 
 
+def _for_ai(entry, model):
+    return entry.get('who') != 'own-ai' or (model or '').partition('/')[0] != INCLUDED
+
+
 def candidates(db, current, entries=None, team=False, model=None, config=None):
     """The candidates this person could be told about today, best first (weight, then the newest): dated after the day
     they finished getting started and at most KEEP_DAYS old, not seen yet, for the team only on a Machine in a Work
-    Fleet, for one model only where `model` (the main model, with or without its provider) is it, behind a flag only where `config` has
-    it on. None while they are
-    getting started (and SETTLE_HOURS after)."""
+    Fleet, for own AI only without Included AI, for one model only where the main `model` is it, and behind a flag
+    only where `config` has it on. None while they are getting started (and SETTLE_HOURS after)."""
     start = onboarded(db)
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
         return []
@@ -600,7 +612,8 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     pool = [e for e in (ENTRIES if entries is None else entries)
             if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known
             and (team or e.get('who') != 'team') and e.get('model') in (None, model_id(model))
-            and e.get('service') in {None, *services} and (not e.get('flag') or feature_flags.on(config, e['flag']))]
+            and _for_ai(e, model) and e.get('service') in {None, *services}
+            and (not e.get('flag') or feature_flags.on(config, e['flag']))]
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
 
 
@@ -620,7 +633,7 @@ def pick_step(db, current=None, entries=None, team=False, model=None, config=Non
     return ids
 
 
-def due(db, current=None, entries=None):
+def due(db, current=None, entries=None, config=None):
     """The entries to tell this person about now: this morning's pick, in its order, less what they saw already. None
     before the morning's pick, on a day it picked nothing, or once today's notice was closed."""
     current = current or dt.datetime.fromisoformat(now())
@@ -632,13 +645,18 @@ def due(db, current=None, entries=None):
         return []
     by_id = {e['id']: e for e in (ENTRIES if entries is None else entries)}
     ids = detail.get('ids') if isinstance(detail.get('ids'), list) else []
-    return [by_id[i] for i in ids if i in by_id and i not in known]
+    picked = [by_id[i] for i in ids if i in by_id and i not in known]
+    # The model can switch to Included AI after the morning's pick.
+    if config is not None and any(e.get('who') == 'own-ai' for e in picked):
+        model = openclaw_model(config)
+        picked = [e for e in picked if _for_ai(e, model)]
+    return picked
 
 
-def view(db, current=None, entries=None):
+def view(db, current=None, entries=None, config=None):
     """The notice for the dashboard's status, in the person's language: {'entries': [{'id', 'title', 'text',
     'action': {'label', 'run'} or None, 'art': its picture or None}]} (this morning's pick), or None."""
-    new = due(db, current, entries)
+    new = due(db, current, entries, config)
     if not new:
         return None
     return {'entries': [{'id': e['id'], 'title': i18n.t(e['title']), 'text': i18n.t(e['text']), 'art': e.get('art'),
@@ -646,10 +664,10 @@ def view(db, current=None, entries=None):
                         for e in new[:PICKED]]}
 
 
-def mark_seen(db, current=None, entries=None):
+def mark_seen(db, current=None, entries=None, config=None):
     """The notice was closed (Close or its button): what it showed counts as seen and never shows again, and nothing
     more shows today. What wasn't picked stays in the pool. Nothing is written when nothing was due."""
-    new = due(db, current, entries)
+    new = due(db, current, entries, config)
     if not new:
         return False
     current = current or dt.datetime.fromisoformat(now())
@@ -662,13 +680,13 @@ def mark_seen(db, current=None, entries=None):
 class WhatsNewStore:
     """Store methods for the dashboard's What's new notice."""
 
-    def whats_new(self, current=None, entries=None):
+    def whats_new(self, current=None, entries=None, config=None):
         with self.connect() as db:
-            return view(db, current, entries)
+            return view(db, current, entries, config)
 
-    def whats_new_seen(self, current=None, entries=None):
+    def whats_new_seen(self, current=None, entries=None, config=None):
         with self.connect() as db:
-            mark_seen(db, current, entries)
+            mark_seen(db, current, entries, config)
         return {'whats_new': None}
 
     def whats_new_pick(self, current=None, entries=None, team=False, model=None, config=None):

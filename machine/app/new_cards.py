@@ -142,7 +142,8 @@ class NewCardsApp:
             row = db.execute('SELECT s.*,p.status preparation_status,p.reason preparation_reason,p.error preparation_error,'
                              'p.questions preparation_questions FROM suggestions s LEFT JOIN preparations p ON s.id=p.suggestion_id '
                              'WHERE s.id=?', (str(suggestion_id),)).fetchone()
-            if not row:
+            from machine.sources.coding_chats import private_card
+            if not row or private_card(db, row):
                 return None
             card = dict(row)
             source_lines_shown(db, [card])  # a Slack DM by the person's name, never a raw chat handle

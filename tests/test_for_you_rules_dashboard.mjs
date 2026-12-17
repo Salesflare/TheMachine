@@ -29,6 +29,7 @@ const todos=()=>{n=0;return [
  todo('Due at a time that passed',{due:local(0),due_at:at(-.02)}),
  todo('Looks done, by its run',{status:'prepared',outcome:said('already_done'),looks_done_at:at(-.1)}),todo('Looks done, by a message',{handled_hint:'replied'}),
  todo('Waits on others',{status:'prepared',outcome:said('waiting')}),todo('Answered',{status:'prepared',outcome:said('answered')}),
+ todo('Check the trial limit',{status:'snoozed',snoozed_until:at(2),resume_status:'instructions',outcome:JSON.stringify({state:'snoozed',recheck:true})}),
  todo('Still needed?',{created_at:at(-9),still_needed:{id:'sn_1',since:at(-1),folded:false}}),todo('Still needed? folded',{created_at:at(-16),still_needed:{id:'sn_2',since:at(-8),folded:true}}),
  todo('Older',{created_at:at(-12),older:at(-9)}),todo('Older, and due',{created_at:at(-12),older:at(-9),due:local(0)}),
  todo('Older, its send on its way',{created_at:at(-12),older:at(-9),status:'prepared',next_action:draft(),action_status:{status:'queued'}}),
@@ -110,8 +111,14 @@ try{
   if(name==='everything'){assert.ok(expected.length>20);
    if(robot){const own=await page.evaluate(()=>({TODO:{CLOSED:TODO.CLOSED,OPEN_NOT_SNOOZED:TODO.OPEN_NOT_SNOOZED},SENDS})),sorted=x=>JSON.parse(JSON.stringify(x),(k,v)=>Array.isArray(v)?[...v].sort():v);
     assert.deepEqual(sorted(robotKnows()),sorted(own),'the robot\'s list.js has the statuses and sends of the Machine')}
-   for(const hidden of ['Done','Not needed','Snoozed','Looks done, by its run','Looks done, by a message','Waits on others','Still needed? folded','Older','Follow-up one'])assert.ok(!expected.includes(hidden),hidden);
-   assert.deepEqual(expected.filter(x=>/^Same moment/.test(x)),['Same moment, a','Same moment, b','Same moment, c'])}
+   for(const hidden of ['Done','Not needed','Snoozed','Looks done, by its run','Looks done, by a message','Waits on others','Check the trial limit','Still needed? folded','Older','Follow-up one'])assert.ok(!expected.includes(hidden),hidden);
+   assert.deepEqual(expected.filter(x=>/^Same moment/.test(x)),['Same moment, a','Same moment, b','Same moment, c']);
+   await page.locator('#waiting-head').click();
+   await page.locator('#waiting-list h3').getByText('Waits on others',{exact:true}).waitFor();
+   await page.locator('#later-head').click();
+   const check=page.locator('#later-list article').filter({hasText:'Check the trial limit'});
+   const until=await page.evaluate(()=>snoozedUntil(state.suggestions.find(s=>s.title==='Check the trial limit').snoozed_until));
+   await check.getByText('Snoozed until '+until,{exact:true}).waitFor()}
   if(name==='with Fleet items')assert.equal(expected.filter(x=>/Pat|Robin|Kim/.test(x)).length,6);
   if(name==='the hello leads')assert.equal(expected[0],'Prepared');
   await page.close()}

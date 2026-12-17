@@ -152,9 +152,10 @@ class ActionRunsApp:
 
     def delivery_worker(self):
         while not self.stop.wait(10):
-            if not self.config.get('delivery_enabled', False):
-                continue
             try:
+                if not self.config.get('delivery_enabled', False):
+                    self.store.wake_snoozed()  # Later and scheduled checks also work without notifications.
+                    continue
                 self.feedback_prompt_step()
                 deliver(self.store, self.config)
                 self.notify_step()

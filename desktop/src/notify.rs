@@ -88,7 +88,7 @@ pub fn quits() {
     system::notices_clear();
 }
 
-/// One that asks, with its own buttons. On a Mac it is still plain.
+/// One that asks, with its own buttons. On a Mac the recording categories name their buttons at startup.
 pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     system::notice_asking(id, title, line, buttons);
@@ -100,7 +100,6 @@ pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String
 }
 
 /// One of its buttons was pressed: Open (default), or one of its own.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn acted(id: &str, action: &str) {
     if let (Some(app), crate::record::RECORDING, "stop") = (APP.get(), id, action) {
         return later(app, crate::record::stop);

@@ -16,13 +16,13 @@ The message after it says until when, like "Snoozed until tomorrow 08:00". Snooz
 
 Snoozes of a day or more land at your "Snoozes land at" time, and work to-dos wait for a work day. Set both in [Work hours](work-hours.md).
 
-Or say it in **Ask for changes**, like "remind me about this next Tuesday".
+Or say it in **Ask for changes**, like "remind me about this next Tuesday". A to-do that has to wait for a date also goes under **Coming back later**, with its return time.
 
 ## When it comes back
 
 It comes back as a notification on each device where notifications are on, and on Telegram if you use it, as **Reminders** in [Notifications](notifications.md) allow. The message says where. With neither, it's back on the dashboard, with **Turn on notifications** right there. On iPhone and iPad, get the [phone app](mobile-app.md) for notifications.
 
-A to-do The Machine already finished comes back as it was. It works on it again only when something new came in while it was snoozed.
+A to-do The Machine already finished usually comes back as it was. If it promised to check something then, it does the check and brings back the result. Any step that needs your approval still waits for you.
 
 To have the message itself go out at a time, use [Send later](send-later.md).
 

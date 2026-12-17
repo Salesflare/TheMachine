@@ -4137,6 +4137,7 @@ version = "0.0.1"
 dependencies = [
  "base64 0.23.1",
  "block2",
+ "cc",
  "gdkx11",
  "getrandom 0.4.3",
  "gio-unix",

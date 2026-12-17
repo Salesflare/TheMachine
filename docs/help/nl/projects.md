@@ -89,7 +89,7 @@ Controles blijven passende projecten toevoegen en in een fase plaatsen. Als je M
 
 Een nieuw bord, of een voorgesteld bord dat je opslaat, doorzoekt je volledige geschiedenis één keer. Je Machine maakt één project per passende organisatie en plaatst elk project in een fase. Tijdens het zoeken staat er in de koptekst "Je geschiedenis doorzoeken…". Daarna staat er hoeveel projecten zijn toegevoegd en op hoeveel je nog moet reageren. Wat een bord voor jou alleen vindt, blijft alleen voor jou zichtbaar.
 
-Met **Opvolging…** in het **⋯**-menu van een bord laat je automatisch opvolgen als iemand niet antwoordt. Zie [Opvolging](follow-ups.md).
+Met **Opvolging…** in het **⋯**-menu van een bord laat je automatisch opvolgen als iemand niet antwoordt. Zie [Opvolgingen](follow-ups.md).
 
 ## Klaar als
 

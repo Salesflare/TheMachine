@@ -118,3 +118,64 @@ Codex and Claude Code**.
 - **Draft changes.** A job may replace the draft only while that same turn is still active and the draft still has the
   revision handed to it. A cancel, a newer turn or the owner's edit wins; the result then stays available without
   replacing the owner's draft. Send and execution permissions are unchanged.
+
+## Maintainers: local coding conversations
+
+`coding_chats` is an opt-in local reader for the owner's interactive Claude Code and Codex conversations in the
+terminal, desktop apps, and recognized editor extensions. It reads Claude Code's default and configured project
+folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`). It skips program runs, sidechains,
+Machine jobs, sessions it cannot identify as interactive, and folders in `leave_out`.
+
+Only interactive owner prompts count as owner turns. System messages, injected context, attachments, and text
+marked as pasted are excluded. An unmarked quote or forwarded message inside a prompt is not proof of anything
+the owner promised or confirmed. Credentials, including multiline values and credential dumps, are removed from
+excerpts and titles before clipping. Codex replies contribute their final answer, as AI text. A private note becomes eligible when the owner has been
+quiet for 30 minutes or has kept talking for three hours. Background file writes do not reset the quiet period.
+
+Only the last seven days are eligible. New notes follow live signals in review. The reader saves up to 12 notes per
+tool per UTC day, newest eligible notes first, with at least three hours between updates to the same session. Notes
+that do not fit wait for the next UTC day while still in the window. A continuation updates the same event.
+For a large existing file, the reader checks its origin at the start, then reads at most the last 32 MiB at first.
+The note shows when the earlier part was shortened. The service log reports counts by skip reason when they change.
+
+All search and Ask use retained notes. Switching the reader off stops collection; it does not erase what is saved.
+For completion and promises, review needs the owner's own words. Fleet, Team Graph and Connected AIs do not read these notes;
+the existing Only you gate holds them out of knowledge exports unless the owner includes private material.
+Events and earlier versions use normal export, source deletion, and version retention. Maintainers can erase selected
+sessions with `Store.exclude_sources` and their session IDs, or clear a reader with `Store.clear_coding_chats`
+using `coding-claude` or `coding-codex`. Erasure removes saved notes, earlier versions, and pending work together.
+The reader does not import an erased session again after it is turned off and on. A source clear also excludes
+sessions started at or before the clear, even if they have not been scanned.
+
+Checkpoints contain only byte positions, times, hashes, and fixed codes. The reader rereads uncommitted excerpts and
+labels from the original session file within its read limits. The next checkpoint write drops text from older
+checkpoints. The seven-day window is an import limit, not a retention setting.
+
+## Getting there from other computers
+
+1. **The existing Connected AIs route, recommended.** The Claude plugin already installs The Machine's MCP endpoint;
+   Codex can connect to it over streamable HTTP with OAuth. Reuse that sign-in, with a new upload-only grant off by
+   default. Install or update the plugin/helper, sign in, enable the grant on that connection, and enable the hook
+   on each computer. No credentials are taken from the tools' caches.
+   - [Claude hooks](https://code.claude.com/docs/en/hooks#hook-input-and-output) offer command hooks with a local
+     transcript path and MCP tool hooks with templated input. An MCP hook alone cannot read and process that path.
+     Use a command hook to wake the reader, then an authenticated local sender. The transcript can lag the hook,
+     so wait for quiet and keep the unsent cursor for retry.
+   - [Codex hooks](https://developers.openai.com/codex/hooks) offer local command hooks with a transcript path
+     and require trust for a new hook. Configure and trust the uploader once. As with Claude, the hook wakes a
+     reader/sender; it does not give a shell script access to the host's MCP OAuth token. A helper needs a supported
+     MCP client sign-in or a separate uploader authorization under the same Machine account. Neither path gets
+     transcripts for sessions run only in claude.ai/code or Codex cloud. Cloud MCP hooks do not supply local files.
+2. **The paired computer.** Pair a Machine on the computer with the hosted owner's account, verify the key pairing,
+   and enable an upload-only grant on both. Reuse the paired device identity, pinned keys and signed, sealed
+   envelopes in `agent_jobs.py` and `network_crypto.py`, with the hosted Machine as recipient. Add a dedicated
+   relay operation and acknowledgments in that direction; the current tickets are for jobs and results. It only
+   reads files on an awake paired computer; it cannot reach Claude or Codex cloud transcripts.
+3. **The desktop app, only if needed.** Sign in to The Machine's desktop app on each computer, grant local folder
+   access and enable upload. The app would run the same reader and post through an owner-only endpoint, much like
+   Obsidian's uploader. This adds platform packaging and permission work and requires the app to run. It cannot
+   reach transcripts that exist only in Claude or Codex cloud.
+
+All three carry the same bounded v1 JSON records, with the tool and session ID, byte range, metadata, and role-marked
+turns. Send each session's ranges in order and keep the local cursor until the receiver acknowledges that position.
+The intake validates every record independently of transport. Add permissions and delivery separately.

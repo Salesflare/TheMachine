@@ -12,7 +12,7 @@ a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 T=dt.datetime(2026,10,11,8,0,tzinfo=dt.timezone.utc)
 # Services a Machine can have, as config.json names them; every note file belongs to one.
 SERVICES={'browser','gmail','outlook','calendar','outlook_calendar','slack','salesflare','android','whatsapp','gateway','linkedin','x',
-          'github','stripe','intercom','zoom','trello','shortcut','rss','docs','imap','web_page','obsidian','notion'}
+          'github','stripe','intercom','zoom','trello','shortcut','rss','docs','imap','web_page','obsidian','notion','coding_chats'}
 
 
 class SourceNotes(unittest.TestCase):
@@ -32,6 +32,8 @@ class SourceNotes(unittest.TestCase):
     def test_aliases_duplicates_and_unknown_services(self):
         self.assertEqual(a.source_notes(['outlook_calendar']),a.source_notes(['calendar']))
         self.assertEqual(a.source_notes(['calendar','calendar','outlook_calendar']).count('**Calendar.**'),1)
+        self.assertIn('**Private coding sessions.**', a.source_notes(['claude_code']))
+        self.assertEqual(a.source_notes(['claude_code', 'codex_chat']).count('**Private coding sessions.**'), 1)
         self.assertEqual(a.source_notes([]),'')
         self.assertEqual(a.source_notes([None,'rss','../AGENTS','Gmail']),'')  # no note, or not a service name
         self.assertEqual(a.source_notes(['x','gmail']),a.source_notes(['gmail','x']))  # a fixed order
