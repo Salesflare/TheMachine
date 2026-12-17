@@ -701,6 +701,7 @@ class HistoryApp:
         list (users.conversations: the channels, private channels, direct and group messages the owner is in, never one
         more), most recently active first, each back to the target; then the replies of the threads found on the way.
         Reads only in Slack's slow lane (SLACK_GAP_SECONDS): None when it isn't its turn, so the others go."""
+        from machine.sources import slack_bot
         from machine.sources.slack import slack_activity, slack_error, slack_limits, slack_page_names, slack_refused
         event = self.HISTORY_SOURCES['slack'][1]
         live = self.store.checkpoint(account['id']) or {}
@@ -742,6 +743,8 @@ class HistoryApp:
             return 0, None, False
         messages = [m for m in page.get('messages') or [] if isinstance(m, dict)]
         names = slack_page_names(self.store, channel, messages)
+        state['bot_users'] = {**(live.get('bot_users') or {}), **(state.get('bot_users') or {})}
+        slack_bot.learn(source, state, channel, messages)
         events = []
         for raw in messages:
             if raw.get('subtype') == 'message_deleted' or (thread and raw.get('ts') == thread[1]):
@@ -750,7 +753,8 @@ class HistoryApp:
                 found = event(account, channel, raw, names)
             except SourceError:
                 continue  # a message it can't take, as the sync skips it
-            events.append(found)
+            if not slack_bot.left_out(state, channel, raw):  # what was said to The Machine's own bot, and its answers
+                events.append(found)
             if not thread and raw.get('reply_count') and len(state['threads']) < SLACK_THREADS_KEEP:
                 state['threads'].append([channel['id'], found['metadata']['message_ts']])
         kept, found_oldest = self.history_keep(account, events)
