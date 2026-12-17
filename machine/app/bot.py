@@ -55,12 +55,17 @@ class BotApp:
             self.__dict__['bot_due'] = True
             self.bot_wake().set()
 
+    def bot_resume(self):
+        """At a start: work under way goes on only from a kept preparation (jobs.interrupted); replies still go out."""
+        with self.store.connect() as db:
+            for entry in jobs.interrupted(db):
+                jobs.reply(db, entry, 'error', i18n.t('Your Machine restarted before it started on this. Ask again.'), final=True)
+
     def bot_wake(self):
         return self.__dict__.setdefault('bot_event', threading.Event())
 
     def bot_worker(self):
-        with self.store.connect() as db:
-            jobs.interrupted(db)
+        self.bot_resume()
         pool = ThreadPoolExecutor(AT_ONCE, thread_name_prefix='bot')
         wake, wait = self.bot_wake(), 1
         while not self.stop.is_set():

@@ -62,9 +62,10 @@ def confirmed(db, entry, found, conversation):
     return True
 
 
-def confirmed_thread(db, thread):
-    """Whether a message of this person's in that thread ('channel:thread ts') was confirmed before."""
-    return db.execute('SELECT 1 FROM bot_jobs WHERE thread=? AND message IS NOT NULL LIMIT 1', (thread,)).fetchone() is not None
+def last_asked(db, thread):
+    """The ts of the newest message of this person's confirmed in that thread ('channel:thread ts'), or None."""
+    found = [r[0].split(':')[1] for r in db.execute('SELECT message FROM bot_jobs WHERE thread=? AND message IS NOT NULL', (thread,))]
+    return max(found, key=float) if found else None
 
 
 def again(db, ident):
@@ -116,8 +117,12 @@ def claim(db, ident):
 
 
 def interrupted(db):
-    """At a start: what was under way when the service stopped is taken up again."""
-    db.execute("UPDATE bot_jobs SET state='new' WHERE state='running'")
+    """At a start: what was under way when the service stopped. Work whose preparation was kept is followed again (and a
+    Stop pressed again); anything else is returned, for its person to ask again."""
+    db.execute("UPDATE bot_jobs SET state='watching' WHERE state='running' AND kind<>'action' AND EXISTS "
+               "(SELECT 1 FROM preparations p WHERE p.decision_id='slack-'||bot_jobs.id)")
+    db.execute("UPDATE bot_jobs SET state='new' WHERE state='running' AND kind='action'")
+    return [read(r) for r in db.execute("SELECT * FROM bot_jobs WHERE state='running' ORDER BY rowid")]
 
 
 def decided(db, ident, verdict, body):
