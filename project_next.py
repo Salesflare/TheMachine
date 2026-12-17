@@ -9,9 +9,10 @@ import i18n
 import locale_prefs
 import meeting_notes
 import timeutil
+from machine import kinds
 from machine.store import browsing_refs
 
-MEETINGS = ('calendar.event', 'outlook.event', 'ms_graph.event')
+MEETINGS = tuple(k for k in kinds.of(family=kinds.MEETING) if k.endswith('.event'))  # the calendars' own, not notes or transcripts
 NOTES = tuple(meeting_notes.KINDS)
 BATCH, TRIES = 6, 3
 

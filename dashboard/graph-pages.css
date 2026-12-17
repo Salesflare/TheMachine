@@ -289,11 +289,11 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .tile-age{flex:none;color:var(--c-text-3);font-size:var(--fs-xs);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile-next{margin:8px 0 0;color:var(--text);font-size:var(--fs-sm);line-height:1.45;overflow-wrap:anywhere}
 .tile-why{margin:5px 0 0;color:var(--c-text-3);font-size:var(--fs-xs);line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.tile-why button.link{padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+.tile-why button.link,.tile-fu .link{padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
 .tile-why button.link:hover{color:var(--text);text-decoration:underline;text-underline-offset:2px}
 .tile-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
-.tile-chips .chip{--c:var(--orange);font-size:.72rem;padding:1px 8px 1px 7px;max-width:100%;box-sizing:border-box;white-space:normal}
-.tile-fu span:has([data-same]){display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}.tile-fu [data-same]{min-height:24px;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;text-decoration:underline;text-underline-offset:2px}
+.tile-chips .chip{--c:var(--orange);font-size:.72rem;padding:1px 8px 1px 7px;max-width:100%;white-space:normal}
+.tile-fu span:has(.link){display:block}.tile-fu .link{min-height:24px;margin-right:12px;color:var(--text);text-decoration:underline}
 .tile-card{color:var(--c-text-2);font-size:var(--fs-xs);text-decoration:none;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile-card:hover{color:var(--text);text-decoration:underline}
 /*@eager*/
 .tile-menu{flex:none;position:relative;margin:-4px -6px -4px 0}
