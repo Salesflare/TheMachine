@@ -23,6 +23,9 @@ Chinese and Japanese use full-width punctuation (，。：？！) in their own t
 
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 
+On a Projects board, `Call on {}` is an already booked meeting, not an instruction to make a call. `Keep both`
+leaves the two suggested projects separate.
+
 A Sheet's **tab** and **cell** (an edit to Google Sheets, "New tab “Q4”", "Cells B2:C3 in “Budget”") are the words
 Google Sheets itself uses in that language (Dutch *tabblad* and *cel*, German *Tabellenblatt* and *Zelle*, French
 *onglet* and *cellule*), never a browser tab. Cell names like B2 and B2:C3 stay as they are.

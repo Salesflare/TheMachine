@@ -37,6 +37,9 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
+     'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
+     'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',

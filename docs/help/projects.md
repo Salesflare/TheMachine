@@ -38,6 +38,10 @@ Drag it anywhere onto another stage's column, also far down a long one. Near the
 
 Each card shows its next step, why it moved with the date, and in its corner how long since your last contact, like "3d" or "today". A name that starts like many others, like "Sale: Acme" with Acme as its organization, shows as "Acme".
 
+When a call for this project is booked, its date replaces the older next step. After the call, your Machine checks its notes and newer messages for the next step. The old step stays out of view while it checks. Moving a project yourself keeps the stage you chose, and a check can still update the next step.
+
+The no-reply count starts at the latest message you sent about the project. A newer reply clears the count.
+
 ## Split up a project
 
 When a project holds more than one thing, **Split up…** in its **⋯** asks your Machine for two to four new projects, each with a name, a line on what it is, and which threads, to-dos and people go where. Nothing changes yet: rename them, move any item to another part, leave it on the project or take it off, then confirm.
@@ -49,6 +53,8 @@ The new projects sit on the same board and stage and are shared with the same pe
 A project is one piece of work with the same people or one goal, like a deal with its partner and customer, or one party. The same kind of message to many separate people, like invites, pitches or candidates, is not one project: each person who answers gets their own, and a message nobody answered stays out of projects.
 
 Your Machine keeps a new conversation off a project that already holds several such separate contacts it shares nobody with. And when a check names a new project for a mail or Slack thread that a project on a board already holds, the thread stays on that one: one conversation, one card. Your own choices always count.
+
+When two projects on a board appear to be the same, choose **Merge** or **Keep both**. Merging brings their messages, people, to-dos, and moves together. It keeps your stage choice when you made one, and the newer next step. **Undo** restores the two projects.
 
 When a project already mixes many separate contacts, its page says so, like "Mixes 40 separate contacts, 35 never answered." **Split up…** there proposes one project per contact who answered, added to their own project when they have one, and takes the messages nobody answered off. Nothing is deleted, and **Undo** puts it back. **Keep as one** keeps it as it is.
 
