@@ -4,6 +4,7 @@ stays open is a failure; `back` changes nothing until the old package and data a
 sign-ins, puts the live set back when the old one does not run, and goes on after a reset. No OpenClaw, npm or
 systemd: a fake `run` over a real folder (the package's version is its package.json, as npm leaves it)."""
 import json
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -28,9 +29,10 @@ class Fake:
     """OpenClaw, npm and systemd over the test's home. `health`: the Gateway's answers in turn (then OK). `lands`: the
     version `openclaw update` leaves (default the one asked). `status`: `update status` answers in turn (then {})."""
 
-    def __init__(self, test, health=None, update_exit=0, lands=None, status=(), repair_exit=0, npm_ok=True, stopped='inactive'):
+    def __init__(self, test, health=None, update_exit=0, lands=None, status=(), repair_exit=0, npm_ok=True, stopped='inactive', broken=False):
         self.test, self.health, self.update_exit, self.lands = test, list(health or []), update_exit, lands
         self.status, self.repair_exit, self.npm_ok, self.stopped, self.ran = list(status), repair_exit, npm_ok, stopped, []
+        self.broken = broken  # the kept package does not start
 
     def __call__(self, args, timeout=300, stdin=None, **kw):
         tool = Path(args[0]).name
@@ -52,6 +54,13 @@ class Fake:
             self.test.config.write_text('{"migrated": true}')
             self.test.package(self.lands or rest[rest.index('--tag') + 1])
             code = self.update_exit
+        elif tool == 'openclaw' and rest[:2] == ('models', 'status'):  # the main model; a provider it names but has not: missing
+            cfg = json.loads(self.test.config.read_text())
+            model = ((cfg.get('agents') or {}).get('defaults') or {}).get('model', {}).get('primary') or 'openai/gpt-6'
+            known = model.startswith('openai/') or model.split('/')[0] in ((cfg.get('models') or {}).get('providers') or {})
+            out = json.dumps({'resolvedDefault': model, 'auth': {'missingProvidersInUse': [] if known else [model.split('/')[0]]}})
+        elif tool == 'node':
+            out = '' if self.broken else f'OpenClaw {up.package_version(Path(args[1]).parent)}'
         elif tool == 'npm' and self.npm_ok:
             prefix, wanted = Path(args[args.index('--prefix') + 1]), next(a for a in args if a.startswith('openclaw@')).split('@')[1]
             self.test.package(wanted, prefix / 'lib/node_modules/openclaw')
@@ -69,14 +78,16 @@ class Update(unittest.TestCase):
         self.home = Path(tmp.name)
         for name, value in (('HOME', self.home), ('KEPT', self.home / 'kept'), ('OPENCLAW', self.home / '.local/bin/openclaw'),
                             ('PACKAGE', self.home / '.local/lib/node_modules/openclaw'), ('DOING', self.home / 'kept/doing.json'),
-                            ('STAGE', self.home / 'kept/stage'), ('LIVE_PACKAGE', self.home / 'kept/live-package')):
+                            ('STAGE', self.home / 'kept/stage'), ('LIVE_PACKAGE', self.home / 'kept/live-package'),
+                            ('KEPT_PACKAGE', self.home / 'kept/package')):
             self.enterContext(patch.object(up, name, value))
         self.enterContext(patch.object(up.openclaw_gateway, 'wait', return_value=0))
         self.enterContext(patch.object(up.openclaw_gateway, 'port', return_value=18789))
         self.enterContext(patch.object(up.openclaw_gateway, 'accepts', return_value=True))
         self.enterContext(patch.object(up.time, 'sleep'))
-        self.syncs = self.enterContext(patch.object(up.os, 'sync'))
         self.enterContext(patch('builtins.print'))
+        names = {n for n in vars(up) if n.isupper() and isinstance(getattr(up, n), Path)}
+        self.assertFalse({n for n in names if not str(getattr(up, n)).startswith(str(self.home))}, 'every path in the test home')
         (self.home / '.openclaw/state').mkdir(parents=True)
         self.config = self.home / '.openclaw/openclaw.json'
         self.config.write_text('{"before": true}')
@@ -89,7 +100,11 @@ class Update(unittest.TestCase):
     def package(self, version, folder=None):
         folder = folder or up.PACKAGE
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / 'package.json').write_text(json.dumps({'name': 'openclaw', 'version': version}))
+        (folder / 'package.json').write_text(json.dumps({'name': 'openclaw', 'version': version, 'bin': {'openclaw': 'openclaw.mjs'}}))
+        (folder / 'openclaw.mjs').write_text('// OpenClaw ' + version)
+
+    def cfg(self):
+        return json.loads(self.config.read_text())
 
     def rows(self):
         with closing(sqlite3.connect(self.db)) as db:
@@ -115,8 +130,16 @@ class Update(unittest.TestCase):
         self.assertIn(('openclaw', 'update', '--channel', 'stable', '--tag', '2026.11.33', '--yes', '--json', '--timeout', '2700'), fake.ran)
         self.assertEqual(json.loads((up.KEPT / 'kept.json').read_text())['version'], '2026.11.10')
         self.assertEqual((up.KEPT / 'openclaw.json').read_text(), '{"before": true}')
+        self.assertEqual(up.package_version(up.KEPT_PACKAGE), '2026.11.10')  # the package too: going back needs no npm
         self.assertFalse(up.DOING.exists())
         self.assertEqual(sum(r[1:2] == ('update',) and '--tag' in r for r in fake.ran), 1)  # no retries on a log line
+
+    def test_no_update_without_a_copy_of_the_package_that_runs_and_room_to_put_it_back(self):
+        for fake, room in ((Fake(self, broken=True), 10 ** 12), (Fake(self), 10 ** 6)):
+            with self.subTest(room=room), patch.object(up.shutil, 'disk_usage', return_value=shutil.disk_usage('/')._replace(free=room)):
+                self.assertIn('stays on the version it runs', str(self.go('update', fake)))
+                self.assertFalse(any('--tag' in r for r in fake.ran))
+                self.assertEqual(up.package_version(up.PACKAGE), '2026.11.10')
 
     def test_one_that_fails_or_runs_out_of_time_ends_on_the_new_one_or_back_on_the_old_one(self):
         self.assertEqual(self.go('update', Fake(self, update_exit=124))['openclaw'], '2026.11.33')
@@ -129,8 +152,8 @@ class Update(unittest.TestCase):
         result = self.go('update', half)
         self.assertIn('back on 2026.11.10', str(result))
         self.assertIn(('openclaw', 'doctor', '--fix', '--non-interactive'), half.ran)
-        self.assertEqual((up.package_version(up.PACKAGE), self.config.read_text()), ('2026.11.10', '{"before": true}'))
-        self.assertTrue(list(self.config.parent.glob('openclaw.json.after-update-*')))  # the live set kept aside
+        self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
+        self.assertTrue(Path(f'{self.config}{up.ASIDE}').exists())  # the live set kept aside
         self.assertFalse(up.LIVE_PACKAGE.exists() or up.DOING.exists())
 
     def test_a_run_left_open_is_closed_first_and_one_that_stays_open_is_a_failure(self):
@@ -152,30 +175,66 @@ class Update(unittest.TestCase):
         self.assertEqual(self.go('back', fake), {'openclaw': '2026.11.10', 'updated': True, 'back': True})
         rows = self.rows()
         self.assertEqual((json.loads(rows['authProfiles.store']), rows['other']), (json.loads(STORE % 'r2'), 'first'))
-        self.assertEqual((up.package_version(up.PACKAGE), self.config.read_text()), ('2026.11.10', '{"before": true}'))
-        npm, stop = (next(i for i, r in enumerate(fake.ran) if r[:2] == want) for want in (('npm', 'install'), ('systemctl', '--user')))
-        self.assertLess(npm, stop)  # the old package is in place before the Gateway stops
+        self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
+        self.assertFalse(any(r[0] == 'npm' for r in fake.ran))  # the update's own copy of the package
         self.assertFalse(up.STAGE.exists() or up.LIVE_PACKAGE.exists() or up.DOING.exists())
         (up.KEPT / 'kept.json').unlink()
         self.assertIn('no kept OpenClaw', str(self.go('back', Fake(self))))
 
-    def test_a_back_that_cannot_get_ready_changes_nothing(self):
+    def test_a_back_that_cannot_get_ready_changes_nothing_and_the_gateway_from_before_runs(self):
         self.updated()
         before = self.rows()
-        for fake, why in ((Fake(self, npm_ok=False), 'could not be installed'), (Fake(self, stopped='active'), 'did not stop')):
+        full = OSError(28, 'No space left on device')
+        on_disk = up.vault.write_private
+
+        def no_room_for_switching(path, data):
+            if b'"switching"' in data:
+                raise full
+            return on_disk(path, data)
+        cases = (('does not run', Fake(self, broken=True), {}), ('did not stop', Fake(self, stopped='active'), {}),
+                 ('could not be made ready', Fake(self), {'copy2': patch.object(up.shutil, 'copy2', side_effect=full)}),  # full after the stop
+                 ('No space left', Fake(self), {'journal': patch.object(up.vault, 'write_private', side_effect=no_room_for_switching)}),
+                 ('Not enough free disk', Fake(self), {'room': patch.object(up.shutil, 'disk_usage', return_value=shutil.disk_usage('/')._replace(free=10))}))
+        for why, fake, patches in cases:
             with self.subTest(why=why):
-                self.assertIn(why, str(self.go('back', fake)))
-                self.assertEqual((up.package_version(up.PACKAGE), self.rows()), ('2026.11.33', before))
-                self.assertFalse(list(self.home.rglob('*.putback')) or list(self.home.rglob('*.after-update-*')))
+                for each in patches.values():
+                    each.start()
+                try:
+                    self.assertIn(why, str(self.go('back', fake)))
+                finally:
+                    for each in patches.values():
+                        each.stop()
+                self.assertEqual((up.package_version(up.PACKAGE), self.rows(), self.cfg()), ('2026.11.33', before, {'migrated': True}))
+                self.assertFalse(list(self.home.rglob('*.putback')) or list(self.home.rglob('*' + up.ASIDE)))
                 self.assertFalse(up.DOING.exists())  # nothing to go on with at the next start
+                stops = [i for i, r in enumerate(fake.ran) if r == ('systemctl', '--user', 'stop', up.GATEWAY)]
+                self.assertTrue(not stops or ('systemctl', '--user', 'start', up.GATEWAY) in fake.ran[stops[-1]:])  # started again
+        shutil.rmtree(up.KEPT_PACKAGE), shutil.rmtree(up.STAGE)  # a copy kept without its package: npm, and without npm nothing changes
+        self.assertIn('could not be installed', str(self.go('back', Fake(self, npm_ok=False))))
         with closing(sqlite3.connect(up.KEPT / 'db/state/openclaw.sqlite')) as db, db:  # a copy that can't take the sign-ins
             db.execute('DROP TABLE config_machine_state')
             db.execute('CREATE TABLE t(x)')
-        fake = Fake(self)
-        self.assertIn('could not be made ready', str(self.go('back', fake)))
+        self.assertIn('could not be made ready', str(self.go('back', Fake(self))))
         self.assertEqual(self.rows(), before)
-        self.assertEqual(fake.ran[-1], ('systemctl', '--user', 'start', up.GATEWAY))  # started again
-        self.assertFalse(up.DOING.exists())
+
+    def test_back_keeps_a_provider_set_up_since_and_never_lands_without_the_main_model(self):
+        self.updated()
+        cfg = self.cfg()
+        cfg.update(secrets={'providers': {'tm-included': {'source': 'file', 'path': '/k', 'mode': 'singleValue'}}},
+                   models={'providers': {'included': {'baseUrl': 'https://x/ai/v1', 'apiKey': {'source': 'file', 'provider': 'tm-included', 'id': 'value'}}}},
+                   agents={'defaults': {'model': {'primary': 'included/terra'}, 'models': {'included/terra': {}}}})
+        self.config.write_text(json.dumps(cfg))
+        self.assertEqual(self.go('back', Fake(self)), {'openclaw': '2026.11.10', 'updated': True, 'back': True})
+        now = self.cfg()
+        self.assertEqual((now['before'], now['models']['providers']['included']['apiKey']['provider'], now['agents']['defaults']['model']),
+                         (True, 'tm-included', {'primary': 'included/terra'}))
+        self.assertNotIn('migrated', now)  # the rest is the config from before
+        self.setUp()
+        self.updated()
+        self.config.write_text(json.dumps(cfg))
+        with patch.object(up, 'carry_config', side_effect=lambda kept, live: kept):  # an old one that would lose it
+            self.assertIn('runs as before (2026.11.33)', str(self.go('back', Fake(self))))
+        self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.33', cfg))
 
     def test_an_old_one_that_does_not_run_brings_the_live_set_back_as_it_was(self):
         self.updated()
@@ -183,7 +242,7 @@ class Update(unittest.TestCase):
         result = self.go('back', Fake(self, health=[{}] * 31))
         self.assertIn('runs as before (2026.11.33)', str(result))
         self.assertEqual((up.package_version(up.PACKAGE), self.rows(), self.config.read_text()), ('2026.11.33', before, '{"migrated": true}'))
-        self.assertFalse(list(self.home.rglob('*.after-update-*')) or up.LIVE_PACKAGE.exists() or up.DOING.exists())
+        self.assertFalse(list(self.home.rglob('*' + up.ASIDE)) or list(self.home.rglob('*.putback')) or up.LIVE_PACKAGE.exists() or up.DOING.exists())
 
     def test_a_reset_during_back_goes_on_at_the_next_start(self):
         for cut in ('switch', 'health'):
@@ -205,7 +264,7 @@ class Update(unittest.TestCase):
                 self.assertEqual(self.go('settle_left', Fake(self)), {'openclaw': '2026.11.10', 'updated': True, 'back': True})
                 rows = self.rows()
                 self.assertEqual((json.loads(rows['authProfiles.store']), rows['other']), (json.loads(STORE % 'r2'), 'first'))
-                self.assertEqual((up.package_version(up.PACKAGE), self.config.read_text()), ('2026.11.10', '{"before": true}'))
+                self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
                 self.assertFalse(up.DOING.exists() or list(self.home.rglob('*.putback')))
 
     def test_an_update_the_server_was_reset_in_is_settled_with_its_copy(self):

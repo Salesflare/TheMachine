@@ -12,13 +12,16 @@ one from before back with its databases and config. Never half.
   after it decide: the new one healthy, after `doctor --fix` if needed, else back.
 - back: the version, databases and config from before the last update again (back_to). Chats, jobs and OpenClaw
   settings since are gone; the sign-ins stay as they are now (a refresh token works once: openclaw_side.carry_signins),
-  and so does everything of The Machine's.
+  and so do the model providers, their keys and the main model (carry_config), and everything of The Machine's.
 - settle: an update or a back the server or agent died in, finished at the agent's next start (DOING says where).
 
-Going back changes nothing until the old package is installed and checked beside the live one, the Gateway is
-stopped, and each database copy carries today's sign-ins and passes SQLite's check. Then everything switches by
-rename, the live set kept aside, and only a healthy Gateway on the old version counts; otherwise the live set comes
-back as it was. A refused or failed back leaves the Machine as it was, and says so.
+The update keeps the old package too (KEPT_PACKAGE, checked to run), so going back never needs npm; with no room
+for it nothing updates. Going back changes nothing until the old package is staged and checked beside the live one,
+the Gateway is stopped, and each database copy carries today's sign-ins and passes SQLite's check; anything failing
+before the first rename (a full disk too) starts the Gateway from before again. Then the files in the record switch by
+rename, the live set kept aside, and only a healthy Gateway on the old version that still answers on the owner's main
+model counts; otherwise the live set comes back as it was. A refused or failed back leaves the Machine as it was, and
+says so. While a switch is unresolved the record stays, and the hosting agent keeps its marker for the next start.
 
 An update that ends on the new version can still leave its run open: on a 4 GB test server 2026.11.33 took 1,615 s
 from 2026.11.10, past OpenClaw's own budget, exited 1 with the new version healthy, and refused every later update
@@ -41,7 +44,7 @@ from contextlib import closing
 from pathlib import Path
 
 from machine import openclaw_gateway
-from machine.credentials import openclaw_side
+from machine.credentials import openclaw_side, vault
 
 LAYER = 0  # OpenClaw's own files and command, as the owner (a leaf)
 
@@ -55,7 +58,13 @@ KEPT = HOME / '.local/share/openclaw-before-update'
 DOING = KEPT / 'doing.json'  # the update or back under way: {action, have, want, stamp, step}
 PACKAGE = HOME / '.local/lib/node_modules/openclaw'  # what ~/.local/bin/openclaw runs (npm -g --prefix ~/.local)
 STAGE = KEPT / 'stage'  # the old package, installed and checked before it goes in
+KEPT_PACKAGE = KEPT / 'package'  # the package from before the update, a runnable copy: going back needs no npm
 LIVE_PACKAGE = KEPT / 'live-package'  # the package that ran before a back, until the old one runs healthy
+ASIDE = '.after-update'  # the live files a back set aside: one set, the latest
+# What going back carries from the live config into the old one: added to (providers, their key files, models) or
+# taken whole (the main model and auth order), so a provider set up since the update keeps working
+MERGED = (('models', 'providers'), ('secrets', 'providers'), ('agents', 'defaults', 'models'))
+TAKEN = (('agents', 'defaults', 'model'), ('auth',))
 SKIP = ('npm', 'cache', 'tmp', 'logs', 'workspace', 'browser', 'codex-home', 'node_modules', '.git')
 BUDGET = 2700  # seconds OpenClaw's update may take itself; it took 1,615 s on a 4 GB test server (2026-12-17)
 VERSION = re.compile(r'\d{4}\.\d+\.\d+')
@@ -103,16 +112,27 @@ def stop_gateway():
 
 
 def journal(**doing):
-    """DOING, updated with `doing`, synced to the disk; None clears it."""
+    """DOING, updated with `doing`, on the disk before the next step (atomic, synced); None clears it."""
     if not doing:
         DOING.unlink(missing_ok=True)
+        vault.sync_folder(DOING.parent)
         return {}
     now = {**(load(DOING) or {}), **doing}
-    temp = DOING.with_name(DOING.name + '.new')
-    temp.write_text(json.dumps(now))
-    os.sync()  # it and what it points at are on the disk before any step that needs them after a reset
-    os.replace(temp, DOING)
+    vault.write_private(DOING, json.dumps(now).encode())
     return now
+
+
+def synced(*paths):
+    """Each file, and the folder of each, on the disk: what a reset after it must find."""
+    for path in paths:
+        if Path(path).is_file():
+            fd = os.open(path, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+    for folder in {Path(p).parent for p in paths}:
+        vault.sync_folder(folder)
 
 
 def load(path):
@@ -132,6 +152,20 @@ def package_version(folder):
 def version():
     found = VERSION.search(openclaw('--version', timeout=60).stdout or '')
     return found and found.group(0)
+
+
+def runs(folder, want):
+    """Whether the OpenClaw package in `folder` starts and says it is `want` (its own `--version`)."""
+    if package_version(folder) != want:
+        return False
+    found = (load(folder / 'package.json') or {}).get('bin')
+    entry = found.get('openclaw') if isinstance(found, dict) else found
+    node = shutil.which('node') or '/usr/bin/node'
+    return isinstance(entry, str) and want in (run([node, str(folder / entry), '--version'], timeout=120).stdout or '')
+
+
+def size(folder):
+    return sum(p.stat().st_size for p in Path(folder).rglob('*') if p.is_file() and not p.is_symlink())
 
 
 def newer(a, b):
@@ -191,11 +225,14 @@ def copy_db(path, target, deadline):
 
 
 def keep(have, budget=1200):
-    """OpenClaw's databases and config into KEPT, with the version they belong to; nothing updates when it can't."""
+    """OpenClaw's package, databases and config into KEPT, with the version they belong to; nothing updates when it
+    can't, or when there would be no room to put them back (the package staged once more, the databases beside the live
+    ones)."""
     sizes = sum(p.stat().st_size + (os.path.getsize(f'{p}-wal') if os.path.exists(f'{p}-wal') else 0) for p in databases().values())
-    if shutil.disk_usage(str(HOME)).free < sizes * 1.5 + 1e9:
-        raise Refused(f'Not enough free disk to keep a copy of OpenClaw\'s data ({sizes / 1e6:,.0f} MB) before '
-                      'updating it. It stays on the version it runs.')
+    package = size(PACKAGE)
+    if shutil.disk_usage(str(HOME)).free < sizes * 2.5 + package * 3 + 1e9:
+        raise Refused(f'Not enough free disk to keep a copy of OpenClaw ({(sizes + package) / 1e6:,.0f} MB) and room '
+                      'to put it back before updating it. It stays on the version it runs.')
     shutil.rmtree(KEPT, ignore_errors=True)
     (KEPT / 'db').mkdir(parents=True, mode=0o700)
     os.chmod(KEPT, 0o700)
@@ -206,9 +243,12 @@ def keep(have, budget=1200):
             copy.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             copy_db(path, copy, deadline)
             kept[rel] = copy.stat().st_size
+        shutil.copytree(PACKAGE, KEPT_PACKAGE, symlinks=True)
+        if not runs(KEPT_PACKAGE, have):
+            raise OSError(f'the copy of OpenClaw {have} does not run')
     except (OSError, sqlite3.Error, TimeoutError) as error:
         shutil.rmtree(KEPT, ignore_errors=True)
-        raise Refused(f'OpenClaw\'s data could not be copied before the update ({str(error)[-200:]}). '
+        raise Refused(f'OpenClaw could not be copied before the update ({str(error)[-200:]}). '
                       'It stays on the version it runs.')
     config = HOME / '.openclaw/openclaw.json'
     if config.exists():
@@ -224,11 +264,24 @@ def kept_version():
 
 
 def stage_package(have):
-    """OpenClaw `have` installed into STAGE and checked, beside the live one; Refused when it can't be."""
-    if package_version(PACKAGE) == have or package_version(STAGE / 'lib/node_modules/openclaw') == have:
+    """OpenClaw `have` into STAGE and checked to run, beside the live one: the update's own copy (KEPT_PACKAGE), or
+    npm for a copy kept without one; Refused when it can't be."""
+    staged = STAGE / 'lib/node_modules/openclaw'
+    if package_version(PACKAGE) == have or package_version(staged) == have:
         return
-    import installer  # its npm steps: install scripts npm holds back run with exactly those allowed
     shutil.rmtree(STAGE, ignore_errors=True)
+    if package_version(KEPT_PACKAGE) == have:
+        try:
+            staged.parent.mkdir(parents=True)
+            shutil.copytree(KEPT_PACKAGE, staged, symlinks=True)
+        except OSError as error:
+            shutil.rmtree(STAGE, ignore_errors=True)
+            raise Refused(f'OpenClaw {have} could not be made ready to go back to ({str(error)[-200:]}). Nothing changed.')
+        if runs(staged, have):
+            return
+        shutil.rmtree(STAGE, ignore_errors=True)
+        raise Refused(f'The kept OpenClaw {have} does not run. Nothing changed.')
+    import installer  # its npm steps: install scripts npm holds back run with exactly those allowed
     npm = shutil.which('npm') or '/usr/bin/npm'
     command = [npm, 'install', '-g', '--prefix', str(STAGE), f'openclaw@{have}']
     try:
@@ -250,102 +303,159 @@ class Say:
         say(text)
 
 
-def stage_data():
-    """Each kept database next to its live one (<name>.putback), with today's sign-ins and checked, and the config;
-    Refused, the live ones untouched, when one can't be."""
+def carry_config(kept, live):
+    """The config from before the update with today's providers, their keys and main model carried in (MERGED, TAKEN)."""
+    for path in MERGED + TAKEN:
+        found = live
+        for key in path:
+            found = found.get(key) if isinstance(found, dict) else None
+        if found is None:
+            continue
+        into = kept
+        for key in path[:-1]:
+            if not isinstance(into.setdefault(key, {}), dict):
+                raise ValueError(f'the config from before has no room for {".".join(path)}')
+            into = into[key]
+        old = into.get(path[-1])
+        into[path[-1]] = {**old, **found} if path in MERGED and isinstance(old, dict) and isinstance(found, dict) else found
+    return kept
+
+
+def swap_files():
+    """[[file, kept copy or None]]: every file the switch puts aside, each database with its -wal and -shm (whether
+    there or not, so none is left beside a database it does not belong to), and the config."""
     kept, root = json.loads((KEPT / 'kept.json').read_text())['databases'], HOME / '.openclaw'
+    files = [[str(root / 'openclaw.json'), str(KEPT / 'openclaw.json') if (KEPT / 'openclaw.json').exists() else None]]
+    for rel in sorted(set(kept) | set(databases())):
+        files += [[str(root / rel) + suffix, str(KEPT / 'db' / rel) if rel in kept and not suffix else None] for suffix in ('', '-wal', '-shm')]
+    return files
+
+
+def putback(file):
+    return Path(file + '.putback')
+
+
+def stage_data(files):
+    """Each kept database and the config next to its live one (<name>.putback), the databases with today's sign-ins
+    and checked, the config with today's providers (carry_config), all on the disk; Refused, the live ones untouched,
+    when one can't be."""
     try:
-        for rel in kept:
-            path = root / rel
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temp = path.with_name(path.name + '.putback')
-            shutil.copy2(KEPT / 'db' / rel, temp)
-            if path.exists():
-                openclaw_side.carry_signins(path, temp)
+        for file, copy in files:
+            live, temp = Path(file), putback(file)
+            Path(file + ASIDE).unlink(missing_ok=True)  # an older set aside goes: one set, the latest
+            if not copy:
+                continue
+            live.parent.mkdir(parents=True, exist_ok=True)
+            if live.name == 'openclaw.json':
+                merged = carry_config(json.loads(Path(copy).read_text()), json.loads(live.read_text()) if live.exists() else {})
+                vault.write_private(temp, json.dumps(merged, indent=2).encode())
+                continue
+            shutil.copy2(copy, temp)
+            if live.exists():
+                openclaw_side.carry_signins(live, temp)
             with closing(sqlite3.connect(temp)) as db:
                 checked = db.execute('PRAGMA quick_check').fetchone()[0]
             if checked != 'ok':
-                raise sqlite3.DatabaseError(f'{rel}: {checked}')
-        if (KEPT / 'openclaw.json').exists():
-            shutil.copy2(KEPT / 'openclaw.json', root / 'openclaw.json.putback')
+                raise sqlite3.DatabaseError(f'{file}: {checked}')
+        synced(*[putback(f) for f, copy in files if copy])
     except (OSError, sqlite3.Error, ValueError, openclaw_side.OpenClawError) as error:
-        for temp in root.rglob('*.putback'):
-            temp.unlink(missing_ok=True)
         raise Refused(f'OpenClaw\'s data from before could not be made ready ({str(error)[-300:]}). Nothing changed.')
 
 
-def live_files(stamp):
-    """[(live file, its place aside)] for every database (with -wal and -shm) and the config, as now."""
-    root = HOME / '.openclaw'
-    files = [root / 'openclaw.json'] + [Path(f'{p}{s}') for p in databases().values() for s in ('', '-wal', '-shm')]
-    return [(f, f.with_name(f'{f.name}.after-update-{stamp}')) for f in files if f.exists()]
-
-
-def switch(stamp):
-    """With the Gateway stopped: the live package and data aside, the staged ones in. Each step only once, so a
-    switch cut off midway goes on from where it was."""
+def switch(files):
+    """With the Gateway stopped: the live package and files aside, the staged ones in, all on the disk. Each step only
+    once, so a switch cut off midway goes on from where it was."""
     staged = STAGE / 'lib/node_modules/openclaw'
     if staged.exists():
         if PACKAGE.exists() and not LIVE_PACKAGE.exists():
             os.replace(PACKAGE, LIVE_PACKAGE)
         os.replace(staged, PACKAGE)
-    root = HOME / '.openclaw'
-    if any(root.rglob('*.putback')):
-        for live, aside in live_files(stamp):
-            if not aside.exists():
-                os.replace(live, aside)
-        for temp in root.rglob('*.putback'):
-            os.replace(temp, temp.with_name(temp.name[:-len('.putback')]))
+    for file, copy in files:
+        live, aside, temp = Path(file), Path(file + ASIDE), putback(file)
+        if live.exists() and not aside.exists() and (temp.exists() or not copy):
+            os.replace(live, aside)
+        if temp.exists():
+            os.replace(temp, live)
+    synced(PACKAGE, *[f for f, copy in files])
 
 
-def unswitch(stamp):
-    """Back to the live set from before switch, as it was: its package and every file kept aside."""
+def unswitch(files):
+    """Back to the live set from before switch, as it was: its package and every file put aside (a file that was not
+    there before goes)."""
     if LIVE_PACKAGE.exists():
         shutil.rmtree(PACKAGE, ignore_errors=True)
         os.replace(LIVE_PACKAGE, PACKAGE)
-    root = HOME / '.openclaw'
-    for temp in root.rglob('*.putback'):
-        temp.unlink()
-    for aside in root.rglob(f'*.after-update-{stamp}'):
-        os.replace(aside, aside.with_name(aside.name[:-len(f'.after-update-{stamp}')]))
+    for file, copy in files:
+        live, aside = Path(file), Path(file + ASIDE)
+        putback(file).unlink(missing_ok=True)
+        if aside.exists():
+            os.replace(aside, live)
+        else:
+            live.unlink(missing_ok=True)
+    synced(PACKAGE, *[f for f, copy in files])
 
 
-def back_to(have, step=None):
-    """OpenClaw `have` with its kept databases and config, or, when that does not run healthy, exactly the live set
-    from before. Raises unless `have` runs healthy; a resumed one (`step` from DOING) goes on from there."""
+def route():
+    """The model OpenClaw answers with now, and the providers in use it has no sign-in for; None when unread."""
+    try:
+        found = json.loads(openclaw('models', 'status', '--json', timeout=180).stdout or '')
+    except ValueError:
+        return None
+    if not isinstance(found, dict) or not found.get('resolvedDefault'):
+        return None
+    return {'model': found['resolvedDefault'], 'missing': sorted((found.get('auth') or {}).get('missingProvidersInUse') or [])}
+
+
+def same_route(before):
+    """Whether OpenClaw still answers on the main model it had before a back, with no provider newly signed out."""
+    if not before:
+        return True
+    now = route()
+    return bool(now) and now['model'] == before['model'] and set(now['missing']) <= set(before['missing'])
+
+
+def back_to(have, step=None, before=None):
+    """OpenClaw `have` with its kept databases and config, or, when that does not run healthy on the main model it
+    had (`before`, route()), exactly the live set from before. Raises unless it does; a resumed one (`step` from
+    DOING) goes on from there."""
     doing = load(DOING) or {}
-    stamp = doing.get('stamp') or time.strftime('%Y%m%d%H%M%S')
-    journal(have=have, stamp=stamp, action=doing.get('action') or 'back')
+    files, stopped = doing.get('files'), False
     if step not in ('switching', 'switched'):
-        try:
+        try:  # up to the first rename: anything that fails leaves it as it was, the Gateway from before running
+            journal(have=have, action=doing.get('action') or 'back', route=before or doing.get('route'), step='staging')
             stage_package(have)
+            files = swap_files()
+            need = sum(Path(c).stat().st_size for f, c in files if c) + 1e8
+            if shutil.disk_usage(str(HOME)).free < need:
+                raise Refused(f'Not enough free disk to put OpenClaw\'s data from before back ({need / 1e6:,.0f} MB). Nothing changed.')
+            stopped = True
             stop_gateway()
-            try:
-                stage_data()
-            except Refused:
+            stage_data(files)
+            journal(step='switching', files=files)
+        except Exception as error:
+            for file, copy in files or ():
+                putback(file).unlink(missing_ok=True)
+            if stopped:
                 gateway('start')
-                raise
-        except Refused:
             journal()  # nothing changed: no start of the agent tries it again by itself
-            raise
+            raise error if isinstance(error, Refused) else Refused(f'Going back stopped before it changed anything ({str(error)[-200:]}). Nothing changed.')
     else:
         stop_gateway()
-    journal(step='switching')
     try:
-        switch(stamp)
-        journal(step='switched')  # syncs the switch too
+        switch(files)
+        journal(step='switched')
         gateway('restart')
-        if version() == have and healthy(bridge=False):
+        if version() == have and healthy(bridge=False) and same_route(load(DOING).get('route')):
             shutil.rmtree(LIVE_PACKAGE, ignore_errors=True)
             shutil.rmtree(STAGE, ignore_errors=True)
             journal()
             return True
-        why = f'OpenClaw {have} did not come up healthy'
+        why = f'OpenClaw {have} did not come up healthy on the model it answers with now'
     except OSError as error:
         why = f'switching to OpenClaw {have} stopped: {str(error)[-200:]}'
     say(why + '; the OpenClaw from before it runs again')
     gateway('stop')
-    unswitch(stamp)
+    unswitch(files)  # raising here keeps the record: the next start goes on with it
     gateway('start')
     journal()
     raise RuntimeError(f'{why}, so it runs as before ({version() or "unknown"}).')
@@ -401,7 +511,7 @@ def update(payload):
         return {'openclaw': have, 'updated': False}
     with_copy = bool(have) and keep(have) is not None
     say('Kept a copy of OpenClaw\'s data' if with_copy else 'No OpenClaw to keep a copy of')
-    journal(action='update', have=have, want=want, stamp=time.strftime('%Y%m%d%H%M%S'), step='update')
+    journal(action='update', have=have, want=want, step='update')
     # A model set meanwhile stops it unchanged ("Config changed during"): it stays, and the next window tries again
     result = openclaw('update', '--channel', 'stable', '--tag', want, '--yes', '--json', '--timeout', str(BUDGET),
                       timeout=BUDGET + 600, within=payload.get('scope') or ())
@@ -414,8 +524,9 @@ def back(payload):
         raise Refused('There is no kept OpenClaw to go back to. It stays on the version it runs.')
     if not newer(now, have):
         return {'openclaw': now, 'updated': False}
-    journal(action='back', have=have, want=now, stamp=time.strftime('%Y%m%d%H%M%S'), step='staging')
-    back_to(have)
+    before = route()
+    journal(action='back', have=have, want=now, step='staging')
+    back_to(have, before=before)
     return {'openclaw': have, 'updated': True, 'back': True}
 
 
