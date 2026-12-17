@@ -1,4 +1,5 @@
 """The sandbox (sandbox/): its fixture holds nothing real, its seal holds, and every state loads."""
+import datetime as dt
 import json
 import os
 import sqlite3
@@ -11,6 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'sandbox'))
 import check_fixture  # noqa: E402
+
+import abilities  # noqa: E402
+import ai_access  # noqa: E402
+import assistant  # noqa: E402
 
 
 class FixtureTest(unittest.TestCase):
@@ -243,6 +248,37 @@ class DemoMachineTest(unittest.TestCase):
             mail = run()
             self.assertNotEqual(mail.returncode, 0)
             self.assertIn('accounts connected', mail.stderr)
+
+    def test_with_accounts_a_connected_ai_finds_mail_a_next_meeting_and_skills(self):
+        with tempfile.TemporaryDirectory() as folder:
+            gateway = {'id': 'openclaw-gateway', 'service': 'gateway'}
+            path = Path(folder) / 'config.json'
+            path.write_text(json.dumps({'database': str(Path(folder) / 'events.sqlite'), 'owner_name': 'App review', 'accounts': [gateway]}))
+            path.chmod(0o600)
+            done = subprocess.run([sys.executable, 'sandbox/load.py', '--machine', str(path), '--accounts'], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=120, env={'HOME': folder, 'PATH': '/usr/bin:/bin'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            config = json.loads(path.read_text())
+            self.assertEqual(config['accounts'][0], gateway)
+            added = config['accounts'][1:]
+            self.assertEqual({a['service'] for a in added}, {'gmail', 'calendar'})
+            for account in added:
+                self.assertFalse(abilities.signals_on(account))  # never read
+                self.assertTrue(account['email'].endswith('.example'))
+            app = object.__new__(assistant.App)
+            app.config, app.store = config, assistant.Store(config['database'])
+            app.store.accounts, app.store.config = config['accounts'], config
+            with app.store.connect() as db:
+                ai_access.ensure(db)
+            reader = {'id': 'c', 'level': 'read', 'area': 'both', 'messages': 1}
+            ahead = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=200)).date().isoformat()
+            meetings = app.ai_tool_list_events(reader, {'day': ahead, 'days': 7})[0]['events']
+            self.assertEqual(len(meetings), 5)  # months after the load there is still a next meeting
+            self.assertTrue(all(m['with'][0].get('id') for m in meetings))  # with people the Graph knows
+            skills = app.ai_tool_list_skills(reader, {})[0]['skills']
+            self.assertEqual({s['id'] for s in skills}, {'sk_sandbox_mine', 'sk_sandbox_learned'})
+            self.assertTrue(app.store.events(['work-gmail']))
 
 
 if __name__ == '__main__':
