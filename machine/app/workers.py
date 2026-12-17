@@ -575,7 +575,7 @@ class WorkersApp:
     def linkedin_sequences_worker(self):
         """LinkedIn sequences, the welcome among them (linkedin_sequences.py): one step every two minutes, while a flag
         is on. Each pass writes at most once; the limits and send hours space the writes out."""
-        while not self.stop.wait(120):
+        while not self.stop.wait(linkedin_sequences.PASS_SECONDS):
             if not linkedin_sequences.account(self.config) or not (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
                 continue

@@ -356,6 +356,8 @@ Inbox conversations and messages (`connectors/linkedin.py` with `integrations/li
 
 **Which browser:** by default the reader uses OpenClaw's `openclaw` browser profile. A browser holds one LinkedIn sign-in per profile, so a second account gets a browser profile of its own: `"browser_profile"` on the account, or `"browser_cdp"` to read through a browser's DevTools address instead of OpenClaw's browser commands (like `http://127.0.0.1:9222`). It reads and sends there. Without those on the account, the reader takes `LINKEDIN_INBOX_BROWSER_PROFILE` and `LINKEDIN_INBOX_BROWSER_CDP` from its environment.
 
+The LinkedIn sequences overview shows the next planned send per sequence. **People** shows the next send on the account and estimates for later people from the current queue, send hours, and limits. People waiting for an accept or a personal line have no estimate.
+
 ### X
 
 Replies, mentions and the DM inbox for each X account signed in to the OpenClaw browser (`connectors/x.py` with `integrations/x_inbox.py`). It reads through the owner's own signed-in x.com session (the same requests x.com makes, not X's developer API) from a background tab, so nothing is marked seen. No API key needed.
