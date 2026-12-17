@@ -98,7 +98,7 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
  const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
  atOnceSaving.set(id,new Promise(r=>end=r));
- Object.assign(s,step.choice==='snooze'?{status:'snoozed',snoozed_until:step.snoozed_until||s.snoozed_until||null}:{status:step.choice==='reject'?'rejected':'completed',closed_at:new Date().toISOString()});
+ s.status=todoDecisionStatus[step.choice];if(step.choice==='snooze')s.snoozed_until=step.snoozed_until||s.snoozed_until||null;else s.closed_at=new Date().toISOString();
  if(step.choice==='complete')self.tallyMark?.(cards()[0]);
  localEdits++;leaveFlip(()=>{for(const n of cards())n.style.display='none'},step.choice==='complete');if(typeof said==='string')toast(said,false,id);
  const going=decideOrWait(id,[{...step,decision_id:crypto.randomUUID()}],step.choice);requestAnimationFrame(()=>setTimeout(()=>focusKept(render)));
@@ -111,14 +111,14 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
 // frame after the click (the to-dos only; the rest of the page follows once the Machine has it). Should the Machine not
 // take it, it goes back as it was and the error shows.
 async function acceptAtOnce(id,feedback){const s=cardOf(id),before=s.status;
- s.status='accepted';localEdits++;focusKept(()=>render('view'));toast('I’ll prepare it.');
+ s.status='accepted';localEdits++;focusKept(()=>render('view'));toast(todoSaid('accept'));
  let saved;try{saved=await decidePost(id,{choice:'accept',feedback,decision_id:crypto.randomUUID()})}
  catch(err){s.status=before;localEdits++;focusKept(render);refresh().catch(()=>{});throw err}
  if(/^(pe|ac|pr|in|sn)/.test(saved?.status))s.status=saved.status;localEdits++;focusKept(render);refresh().catch(()=>{});
  if(saved?.already)toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');else if(saved?.held)toast(holdNote(saved.held))}
 async function saveDecision(id,choice,feedback='',answer=false,prefix=''){
 if(choice==='undo'&&atOnceSaving.has(id)&&!await atOnceSaving.get(id))return;  // the change it undoes never landed: nothing to undo
-if(['complete','reject'].includes(choice)&&atOnceOK(id)){await decideAtOnce(id,{choice,feedback},choice==='complete'?'Marked done':'Marked not needed');return}
+if(['complete','reject'].includes(choice)&&atOnceOK(id)){await decideAtOnce(id,{choice,feedback},todoSaid(choice));return}
 if(choice==='accept'&&!changing.has(id)&&atOnceOK(id)&&cardOf(id).status==='pending'){await acceptAtOnce(id,feedback);return}
 let saved;try{const args={choice,feedback,decision_id:prefix+crypto.randomUUID()};saved=OUTBOX_CHOICES.includes(choice)?await decideOrWait(id,[args],choice):await decidePost(id,args)}
 catch(err){refresh().catch(()=>{});throw err}  // the card may be stale: redraw it
@@ -131,7 +131,7 @@ localEdits++;focusKept(render);refresh().catch(()=>{});
 // Try again on a to-do that already carried on: say so.
 if(saved?.already){toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');return}
 // A Change stays on the card (its "You asked" note has See in chat ›); the chat never opens by itself.
-if(['complete','reject'].includes(choice))toast(saved?.status==='completed'?'Marked done':'Marked not needed',false,id);else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):({accept:'I’ll prepare it.',other:'Changes saved.',retry:'Trying again.',undo:'Reopened.',reopen:'Reopened.'})[choice]||'Saved.');
+if(['complete','reject'].includes(choice))toast(todoSaid(choice,saved?.status),false,id);else toast(answer?'Thanks. I’ll carry on.':saved?.held?holdNote(saved.held):choice==='retry'?'Trying again.':todoSaid(choice));
 }
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.more-actions[open]'))if(!m.contains(e.target)||e.target.closest('.more-menu button:not([data-mm-open],[data-mm-back])'))m.open=false});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-change-pill]');if(!b)return;

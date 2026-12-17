@@ -273,11 +273,29 @@ def selected(value,revision):
     return next((a for a in visible_actions(value) if a['revision']==revision),None)
 
 
-def visible_actions(value):
+def visible_actions(value, *, for_todo=False):
     choices=actions(value)
-    email_ready=any(a['kind'] in APPROVE_KINDS+FINISH_KINDS for a in choices)
-    return [a for a in choices if a['kind']!='prepare' or (not email_ready and
-            not re.match(r'(?i)^Draft (?:shorter|longer|another|alternative|follow-up)\b',a.get('label','')))]
+    ready=WAITING_KINDS if for_todo else APPROVE_KINDS+FINISH_KINDS
+    return todo_visible(choices, ready)
+
+
+def todo_visible(choices, ready=WAITING_KINDS):
+    email_ready=any(a.get('kind') in ready for a in choices)
+    return [a for a in choices if a.get('kind')!='prepare' or (not email_ready and
+            not re.match(r'(?i)^Draft (?:shorter|longer|another|alternative|follow-up)\b',a.get('label') or ''))]
+
+
+def do_label(choices):
+    """The default Do it label, from the same steps both to-do views show."""
+    names = set()
+    for a in choices:
+        kind = a.get('kind') or ''
+        if kind == 'open':
+            continue
+        names.add('Write it' if kind == 'doc_write' else 'Do it' if kind not in SEND_KINDS
+                  else 'Write reply' if any(a.get(k) for k in ('in_reply_to', 'thread_id', 'thread', 'quote', 'reply_to'))
+                  or kind in ('intercom', 'doc_reply') else 'Write email' if kind.startswith('email') else 'Write message')
+    return names.pop() if len(names) == 1 else 'Do it'
 
 
 def label(value):

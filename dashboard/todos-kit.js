@@ -8,3 +8,11 @@ const DO_TIP='Prepares it. You check it before anything is sent.',NUDGE='Write a
 // "Send reply" reads "Review and send reply": a known label whole, "to Sam" by its pattern, else the start translated
 function reviewSend(label){const whole=label.replace(/^Send\b/,'Review and send'),rest=label.replace(/^Send\b\s*/,''),to=/^to (.+)$/.exec(rest);
  return !rest?t('Review and send'):I18N.cat?.[whole]!=null||I18N.en[whole]!=null?t(whole):to?t('Review and send to {}',to[1]):t('Review and send')+' '+rest}
+const todoUndoMs=15000;
+const todoDecisionStatus={complete:'completed',reject:'rejected',snooze:'snoozed',accept:'accepted'};
+const todoLeaves=a=>['complete','reject','snooze','send'].includes(a);
+const todoSaid=(a,status)=>a==='complete'||a==='reject'?t(a==='complete'||status==='completed'?'Marked done':'Marked not needed'):
+ t(({accept:'I’ll prepare it.',other:'Changes saved.',undo:'Reopened.',reopen:'Reopened.'})[a]||'Saved.');
+const todoSnoozed=(when,tomorrow)=>when?t(tomorrow?'Snoozed until tomorrow {}.':'Snoozed until {}.',when):t('Snoozed.');
+const todoSendPhase=s=>s?.snooze_status==='confirming'?'checking':s?.retry_ok?'failed':
+ ({queued:'sending',uncertain:'checking',done:'sent',blocked:'failed',undone:'cancelled'})[s?.status]||s?.status;

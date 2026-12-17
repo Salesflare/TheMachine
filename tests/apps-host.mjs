@@ -31,9 +31,12 @@ addEventListener('message',async e=>{if(e.source!==frame.contentWindow)return;co
 
 // window.openai as ChatGPT gives it, each call sent to the host page and answered there
 const openaiShim = globals => `<script>(()=>{let n=0;const waits=new Map();
-addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.openaiReply!=null&&waits.has(e.data.openaiReply)){const w=waits.get(e.data.openaiReply);waits.delete(e.data.openaiReply);w(e.data.result)}});
-const ask=(name,args)=>new Promise(ok=>{const id=++n;waits.set(id,ok);parent.postMessage({openai:name,id,args},'*')});
-window.openai={...${JSON.stringify(globals)},widgetState:null,
+addEventListener('message',e=>{if(e.source!==parent||!e.data)return;
+ if(e.data.openaiReply!=null&&waits.has(e.data.openaiReply)){const w=waits.get(e.data.openaiReply);waits.delete(e.data.openaiReply);e.data.error?w.no(Error(e.data.error)):w.ok(e.data.result)}
+ if(e.data.method==='ui/notifications/tool-result'){const {structuredContent:toolOutput,_meta:toolResponseMetadata}=e.data.params;
+  const globals={toolOutput,toolResponseMetadata};Object.assign(window.openai,globals);dispatchEvent(new CustomEvent('openai:set_globals',{detail:{globals}}))}});
+const ask=(name,args)=>new Promise((ok,no)=>{const id=++n;waits.set(id,{ok,no});parent.postMessage({openai:name,id,args},'*')});
+window.openai={...${JSON.stringify(globals)},
  callTool:(name,args)=>ask('callTool',{name,arguments:args}),
  openExternal:x=>ask('openExternal',x),requestDisplayMode:x=>ask('requestDisplayMode',x),
  notifyIntrinsicHeight:h=>parent.postMessage({openai:'notifyIntrinsicHeight',args:h},'*'),
@@ -55,7 +58,7 @@ export async function openApp(browser, html, options = {}) {
     if (url === HOST) return route.fulfill({contentType: 'text/html', body: hostPage});
     if (url === APP) {
       const shim = host === 'openai' ? openaiShim({theme, locale, displayMode: 'inline', maxHeight: height,
-        toolOutput: result?.structuredContent ?? null, toolResponseMetadata: result?._meta ?? null}) : '';
+        toolOutput: result?.structuredContent ?? null, toolResponseMetadata: result?._meta ?? null, widgetState: options.widgetState || null}) : '';
       return route.fulfill({contentType: 'text/html', headers: {'Content-Security-Policy': CSP}, body: html.replace('<head>', '<head>' + shim)});
     }
     seen.blocked.push(url);
@@ -73,11 +76,12 @@ export async function openApp(browser, html, options = {}) {
     if (m?.openai) {
       if (m.openai === 'callTool') {
         seen.calls.push({name: m.args.name, arguments: m.args.arguments});
-        return {result: await answer(m.args.name, m.args.arguments)};
+        try { return {result: await answer(m.args.name, m.args.arguments)}; }
+        catch (e) { return {error: e.message}; }
       }
       if (m.openai === 'openExternal') seen.opened.push(m.args.href);
       if (m.openai === 'requestDisplayMode') seen.modes.push(m.args.mode);
-      if (m.openai === 'setWidgetState') seen.said.push(m.args?.said);
+      if (m.openai === 'setWidgetState' && typeof m.args?.said === 'string') seen.said.push(m.args.said);
       return m.id != null ? {result: {}} : undefined;
     }
     if (!m || m.jsonrpc !== '2.0') return undefined;

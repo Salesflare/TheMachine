@@ -673,9 +673,16 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   `_meta["the-machine/app"]` carries each to-do's section, buttons, snooze choices and link, the totals across the
   matching to-dos before paging, and the page's words in the owner's language. The page uses the dashboard's own code for its look and words
   (`dashboard/shell-kit-html.js`, `shell-kit-i18n.js`, `todos-kit.js`), not a copy.
-- **Undo on the card.** After Do it, Ask for changes, Mark done, Snooze or Not needed the row or card says what happened and has
-  **Undo** (`undo_change`), and the header's count follows. A dismissed to-do stays hidden from other tools; only
-  the connection that dismissed it can undo that change, while the original Undo is still available and the area is allowed.
+- **After an action.** Do it shows that preparation started. Mark done, Snooze and Not needed move the to-do out of
+  its open section. From a list, these actions return to that list and its count follows the new state. With no list
+  behind it, the card stays on the to-do and shows its current buttons. Ask for changes stays on the draft. The result
+  has **Undo** (`undo_change`) for 15 seconds when supported. Undo restores the previous state, draft and list membership
+  when still available. A dismissed to-do stays hidden from other tools; only the connection that dismissed it can undo
+  that change, while the original Undo is still available and the area is allowed.
+- **Open and Back.** Opening a row reads the latest to-do. Back returns to the updated list. When the card comes back
+  into view, it quietly checks the open or last acted-on to-do, at most once every 10 seconds. If an action is refused
+  because the to-do changed, it shows what is current. These checks use the same connection and area as the original
+  read, with the card's to-do token and a separate read limit; they do not add lines to Activity or use the AI's limit.
 - **A press is the owner's own.** Each to-do in a result's `_meta` carries a press token (`ai_access.press_token`: HMAC
   over the connection and the to-do, 12 hours, this process's key) that the page sends back as `press` with Do it, Ask for changes, Mark
   done, Snooze, Not needed and Undo; it is in no tool's schema. A valid press is logged as one (`ai_activity.card`) and
@@ -691,7 +698,11 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   `visibility: ["app"]` (`APP_ONLY`); the server refuses any call without a valid token, whoever makes it, since no
   host promises to refuse a model's call to an app-only tool. It goes the one way a draft goes out
   (`Store.confirm_action`, source `ai_card`, basis `card`), held 10 seconds for **Undo** on the card as a yes by voice is
-  (`undo_change` cancels it); after that it says "On its way", and the to-do in The Machine says whether it went. A
+  (`undo_change` cancels it). The card returns to the list if it came from one and shows “Sending…” with **Undo** during
+  the hold. Afterward it checks a few times while visible. It reports a send only once The Machine confirms it and
+  updates the list and count. If it is still sending or The Machine is checking it, the card says so. If it did not
+  go out, it shows the reason and the current draft is available again. If the draft is still on screen during or after
+  a send, it stays visible in full. A
   changed draft needs a new look and a new press. ChatGPT is a client whose callbacks are all ChatGPT's
   (`ai_access.host_kind`): one that also lists another place gets no Send. Claude's docs don't say `_meta` stays
   from the model, so there, and on any other AI, Review and send opens the draft in The Machine

@@ -544,7 +544,7 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 // A result that waits on what the owner says, not on a tap: a question, or any need with nothing on it that settles it
 // (needs_owner). Not a step they do themselves (owner_step: Mark done leads). Same rule as result_ask() in machine/cards.py.
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
-const doVerb=s=>{const v=new Set(taskActions(s).filter(a=>a.kind!='open').map(a=>a.kind=='doc_write'?'Write it':!SENDS.includes(a.kind)&&a.kind!='email_demo'?'Do it':a.in_reply_to||a.thread_id||a.thread||a.quote||a.reply_to||/^(intercom|doc_reply)$/.test(a.kind)?'Write reply':/^email/.test(a.kind)?'Write email':'Write message'));return v.size==1?[...v][0]:'Do it'};
+const doVerb=s=>s.do_label||'Do it';
 // A draft's Send opens the preview first: the button says so.
 const sendLabel=a=>a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
 // A step only the owner can do (a visit, a pickup; the review's owner_step): Mark done leads, and Plan it is what The Machine

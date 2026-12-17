@@ -539,6 +539,62 @@ class Send(Apps):
         with self.db() as db:
             return [dict(r) for r in db.execute("SELECT status,source,retry_at FROM action_jobs WHERE suggestion_id=?", (self.work_card,))]
 
+    def test_quiet_read_has_the_dashboard_outcome_without_using_the_ais_limit(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        card = self.card(bearer)
+        self.assertFalse(self.send(bearer, press=card['send']['token'])['isError'])
+        self.app.ai_limiter = ai_access.Limiter(per_minute=3)
+
+        def get(**kw):
+            return self.rpc(bearer, 'tools/call', {
+                'name': 'get_todo', 'arguments': {'id': self.work_card, **kw}})['result']
+
+        for status in ('queued', 'failed', 'sent'):
+            with self.db() as db:
+                db.execute('UPDATE action_jobs SET status=?,error=? WHERE suggestion_id=?',
+                           (status, 'Mailbox offline' if status == 'failed' else None, self.work_card))
+                if status == 'sent':
+                    db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.work_card,))
+                dashboard = self.app.store.suggestion_result(
+                    dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.work_card,)).fetchone()), db)
+            reply = get(refresh=card['press'])
+            c = reply['_meta'][ai_apps.APP_META]['todos'][self.work_card]
+            self.assertEqual(c['delivery']['status'], dashboard['action_status']['status'])
+            self.assertNotIn('sources', reply['structuredContent'])
+            with self.db() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM ai_activity WHERE tool='get_todo'").fetchone()[0], 1)
+            self.assertEqual(c['section'], 'done' if status == 'sent' else 'foryou')
+            if status == 'failed':
+                self.assertEqual(c['delivery']['error'], 'Mailbox offline')
+                self.assertIn('send', c)
+            if status == 'sent':
+                self.assertNotIn('send', c)
+                self.assertFalse(c['buttons'])
+                self.assertTrue(c['whole'])
+        self.assertTrue(get(refresh=card['press'])['isError'], 'quiet reads have their own bounded rate')
+        self.assertTrue(get(refresh='invented')['isError'])
+        self.assertTrue(get(refresh=card['press'], history=True)['isError'])
+        for _ in range(3):
+            self.assertFalse(get()['isError'])
+        self.assertTrue(get()['isError'], 'the AI still has its original rate')
+
+    def test_closed_or_newer_todo_refuses_with_a_stable_reason(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        before = self.card(bearer)
+        for status in ('snoozed', 'completed', 'rejected'):
+            with self.db() as db:
+                db.execute('UPDATE suggestions SET status=? WHERE id=?', (status, self.work_card))
+            out = self.rpc(bearer, 'tools/call', {'name': 'mark_done', 'arguments': {
+                'id': self.work_card, 'press': before['press'], 'seen': before['seen']}})['result']
+            self.assertTrue(out['isError'])
+            self.assertEqual(out['_meta'][ai_apps.APP_META]['reason'], 'todo_changed')
+            with self.db() as db:
+                self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0], status)
+
     def test_only_chatgpt_lists_it_and_only_for_the_card(self):
         self.flag()
         self.ready()

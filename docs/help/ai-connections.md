@@ -49,9 +49,9 @@ Press **All** to see the full result, then use your chat app's Show here option 
 
 On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine rewrites only the draft's words and shows the new one. It keeps who it goes to and what's attached, and you still press Send yourself. Undo brings the old draft back.
 
-After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
+After **Do it**, **Mark done**, **Snooze** or **Not needed**, you go back to the list if you opened the to-do there. If you opened just one to-do, it stays open and shows its current state. **Undo** is there when available. The card checks for changes when you open a to-do or come back to the chat.
 
-In ChatGPT, a ready email shows in the card with **Send**. It sends only when you press it, with a few seconds to **Undo**. The AI itself can't send. In Claude, **Review and send** opens the draft in The Machine.
+In ChatGPT, press **Send** on a ready email. The card goes back to the list if you came from one and shows **Undo** for 10 seconds. It says **Sent** once The Machine confirms it, or tells you why it didn't go out. In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
 
 ## What it learns from you
 
