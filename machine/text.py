@@ -564,9 +564,46 @@ def open_copy(source, target, key):
         os.fsync(out.fileno())
 
 
+_FENCED_CODE = re.compile(r'(?:^[ \t]*)?```([^\n]*?)```|^[ \t]*```([^\n]*)(?:\n([\s\S]*?)(^[ \t]*```[ \t]*$|\Z))?', re.M)
+_CODE_LANGUAGE = re.compile(r'[a-z][a-z0-9_+-]*', re.I | re.ASCII)
+
+
+def fenced_parts(text, *, raw=False):
+    """Yield (is_code, text), separating fences before prose is formatted or shortened. As dashboard codeBlocks."""
+    text = str(text or '').replace('\r\n', '\n').replace('\r', '\n')
+    pos = 0
+    for match in _FENCED_CODE.finditer(text) if '```' in text else ():
+        one, head, body, end = match.groups()
+        yield False, text[pos:match.start()]
+        if raw:
+            yield True, match[0]
+        elif one is not None:
+            yield True, one
+        elif body is None:
+            yield True, head
+        else:
+            if end:
+                body = body.removesuffix('\n')
+            yield True, body if not head.strip() or _CODE_LANGUAGE.fullmatch(head.strip()) else head + '\n' + body
+        pos = match.end()
+    yield False, text[pos:]
+
+
+def code_text(text, prose=None):
+    """Plain code values, with optional formatting of only the surrounding prose."""
+    parts = []
+    for fenced, value in fenced_parts(text):
+        if fenced:
+            parts.append(value)
+            continue
+        for i, piece in enumerate(re.split(r'`([^`\n]+)`', re.sub(r'`{3,}', '', value))):
+            parts.append(prose(piece) if prose and not i % 2 else piece)
+    return ''.join(parts)
+
+
 def first_sentence(text):
     """The first sentence of a card's body, plain: an already_done result leads with what shows it."""
-    text = ' '.join(re.sub(r'[*_`\[\]]|\(https?://[^)]*\)', '', str(text or '')).split())
+    text = ' '.join(code_text(text, lambda p: re.sub(r'[*_`\[\]]|\(https?://[^)]*\)', '', p)).split())
     return re.split(r'(?<=[.!?])\s', text, maxsplit=1)[0][:200]
 
 

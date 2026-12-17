@@ -2005,7 +2005,7 @@ class DecisionsStore:
             # Several messages at once, for the same moment: the first put the to-do under Later until then
             ready=row and (row['status']=='prepared' or later and row['status']=='snoozed' and row['snoozed_until']==later and send_later.waiting(db,suggestion_id))
             if not ready or not action or action['kind'] not in (*SEND,'merge','prepare','finish','calendar','doc_write','linear'):
-                raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+                raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
             action = {k: v for k, v in action.items() if k != 'response_options'}  # private draft advice never goes in a send
             off=abilities.refuse(self.config,action.get('account_id'))  # its Can do things was turned off since the draft
             if off:raise ValueError(off)

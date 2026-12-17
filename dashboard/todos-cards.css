@@ -10,6 +10,8 @@ article h3{font-weight:650}
 .card-badges .chip::before{flex:none}
 .body{margin:8px 0 0}.body p{margin:0 0 .6em}.body p:last-child{margin-bottom:0}
 .body .lead-line{margin-bottom:.35em}
+.md-value{display:flex;align-items:center;gap:8px;margin:0 0 .6em;padding:0 8px 0 0;border:1px solid var(--border);border-radius:var(--r-md)}
+.md-value:last-child{margin-bottom:0}.md-value pre{flex:1;min-width:0;margin:0;border:0}.md-value button{flex:none;min-height:30px;padding:0 8px;font-size:var(--head-meta)}.clamp .md-value button{visibility:hidden}
 .body.clamp{max-height:calc(var(--lines)*1.55em);overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 [data-clamp].clamp,.chat-clamp[data-unclamp-by]:not(.open){cursor:pointer}
 .body.handoff-asked{max-height:none;-webkit-mask-image:none;mask-image:none}.body.handoff-asked p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
@@ -80,7 +82,7 @@ pre{white-space:pre-wrap;font:.76rem/1.5 var(--mono);color:var(--muted);border:1
 .msg-app{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.msg-app .icon{flex:none;width:18px;height:18px;color:var(--muted)}.msg-app .icon svg{width:18px;height:18px}
 .msg-why{color:var(--faint);font-size:.82rem;margin-top:2px}.msg-bot,.msg-via{display:inline-block;margin-left:2px;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:.72rem;font-weight:400;vertical-align:1px}
 .email-text p{margin:0 0 .85em;white-space:pre-wrap}.email-text p:last-child{margin-bottom:0}.email-text .email-quiet{color:var(--muted);font-size:.92rem}
-:is(#email-content,#send-ctx) code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;padding:1px 5px;border-radius:5px;background:var(--surface-2);overflow-wrap:anywhere}
+:is(#email-content,#send-ctx,.body p) code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;padding:1px 5px;border-radius:5px;background:var(--surface-2);overflow-wrap:anywhere}
 :is(#email-content,#send-ctx) pre.md-code{max-width:100%;overflow-x:auto;margin:0 0 .85em;padding:10px 12px;border-radius:8px;background:var(--surface-2)}:is(#email-content,#send-ctx) pre.md-code code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
 :is(#email-content,#send-ctx) .emo-raw{color:var(--faint)}
 .email-body.msg-folded{max-height:22em;overflow:hidden;-webkit-mask:linear-gradient(#000 75%,transparent);mask:linear-gradient(#000 75%,transparent)}.msg-more{margin-top:6px}

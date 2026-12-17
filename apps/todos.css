@@ -41,10 +41,12 @@ button:focus-visible{outline:none;box-shadow:var(--ring)}
 .more{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
 .more[hidden]{display:none}
 .line{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2);margin:var(--sp-2) 0 0;font-size:var(--fs-sm);color:var(--app-text-2)}
-.line .undo{min-height:28px;margin-left:calc(-1 * var(--sp-3) - 1px)}  /* its word on the text's edge, or a gap after the text */
-:root[data-platform="mobile"] .line .undo{margin-block:-8px}  /* a 44px target that takes a 28px line */
+.line .btn{min-height:28px;margin-left:calc(-1 * var(--sp-3) - 1px)}  /* its word on the text's edge, or a gap after the text */
+:root[data-platform="mobile"] .line .btn{margin-block:-8px}  /* a 44px target that takes a 28px line */
 .line:empty{display:none}
 .line.bad{color:var(--c-orange)}
+.row>.line.send{display:none}
+.send-note{padding-bottom:var(--sp-2)}
 .acts .open{order:3;margin-left:auto;margin-right:calc(-1 * var(--sp-3) - 1px)}
 .acts>.line{order:2;flex-basis:100%;margin:0}
 @media (min-width:560px){.acts .open{order:1}}

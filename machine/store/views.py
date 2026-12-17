@@ -740,6 +740,9 @@ class ViewsStore(ConversationStore):
             # The draft Telegram shows in full on the card, so its Send there confirms directly (card_draft).
             shown=card_draft({**suggestion,**extra})
             if shown and shown['full']:extra['card_send']=shown['action']['revision']
+        verb = next_actions.do_label(next_actions.todo_visible(extra.get('next_actions', ())))
+        if verb != 'Do it':
+            extra['do_label'] = verb
         if suggestion.get('status') not in todo_states.CLOSED:
             stopped=stopped_step(db,suggestion,pre)
             if stopped:extra['step_stopped']=stopped
@@ -998,6 +1001,8 @@ class ViewsStore(ConversationStore):
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,
                                       preparation_hold=getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
             suggestion.update(self.suggestion_result(suggestion, db, pre))
+            if 'next_actions' in suggestion:
+                suggestion['next_actions'] = next_actions.todo_visible(suggestion['next_actions'])
 
     def card_reads(self, db, cards):
         return card_reads(db, cards)

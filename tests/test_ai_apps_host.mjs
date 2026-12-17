@@ -6,10 +6,29 @@
 import assert from 'node:assert/strict';
 import {mkdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {runInNewContext} from 'node:vm';
 import {builtApps, launch, openApp, todoFixtures} from './apps-host.mjs';
 
 const [, page] = builtApps().todos;
 const F = todoFixtures();
+const [kitRules, sentWhere, decisions] = await Promise.all(['dashboard/todos-kit.js', 'dashboard/events-sent-where.js',
+  'dashboard/shell-page-head.js'].map(path => readFile(path, 'utf8')));
+const dashboardAnswers = [];
+const dashboard = {
+  t: (s, v) => s.replace('{}', String(v)), toastOpen: text => dashboardAnswers.push(text), toast: text => dashboardAnswers.push(text),
+  $: () => ({dataset: {}}), closed: s => s.status === 'completed', looksDone: () => false, waitsOnOthers: s => s.status === 'waiting',
+  atOnceSaving: new Map(), atOnceOK: () => false, OUTBOX_CHOICES: [], decidePost: async () => dashboard.saved,
+  changing: new Set(), dismissing: new Set(), self: {}, focusKept: () => {}, render: () => {}, refresh: async () => {},
+  crypto: {randomUUID: () => 'test'}, cardOf: () => ({}), localEdits: 0,
+};
+const startDecision = decisions.indexOf('async function saveDecision(');
+runInNewContext(kitRules + '\n' + sentWhere + '\n' + decisions.slice(startDecision,
+  decisions.indexOf("document.addEventListener('click'", startDecision)), dashboard);
+const dashboardDecision = async (choice, status) => {
+  dashboard.saved = {status};
+  await dashboard.saveDecision('a1', choice);
+  return dashboardAnswers.at(-1);
+};
 // what the host was told, once it has been: messages without an answer arrive a moment after the call that sent them
 const until = async (p, check) => { for (let i = 0; i < 300 && !check(); i++) await p.evaluate(() => new Promise(ok => requestAnimationFrame(ok))); };
 const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === 'do_todo' ? F.started(args.id)
@@ -37,6 +56,22 @@ const tap = async (frame, sel) => {
 };
 const browser = await launch();
 try {
+  // The same result in either host stays plain and escaped; the structured tool text is unchanged.
+  for (const host of ['mcp', 'openai']) {
+    const result = F.one('a2');
+    const literal = '<img src=x onerror="window.codeRan=1">';
+    result.structuredContent.title = 'Check `DEMO_LABEL`';
+    result.structuredContent.text = `Reference\n\`\`\`DEMO_REF\`\`\`\n\nLabel\n\`\`\`text\n${literal}`;
+    const fixture = await openApp(browser, page, {host, result});
+    await fixture.frame.waitForSelector('.one');
+    assert.deepEqual(await texts(fixture.frame, '.one h1'), ['Check DEMO_LABEL']);
+    const [body] = await texts(fixture.frame, '.one .text');
+    assert.match(body, /DEMO_REF/);
+    assert.ok(body.includes(literal));
+    assert.doesNotMatch(body, /```|\btext\n/);
+    assert.equal(await fixture.frame.locator('img').count(), 0);
+    await fixture.close();
+  }
   // 1. MCP Apps' bridge: the list
   // wide enough that every row's three buttons fit whatever fonts the machine has; narrowed below to see them fold
   const app = await openApp(browser, page, {host: 'mcp', width: 800, result: F.list, answer});
@@ -70,6 +105,7 @@ try {
   assert.deepEqual(app.seen.calls.at(-1), {name: 'mark_done', arguments: {id: 'a1', press: 'p-a1'}}, 'the press carries its token');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .acts .btn'), [], 'a closed one has no buttons here');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .line .btn'), ['Undo'], 'but Undo, right there');
+  assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .line span'), [await dashboardDecision('complete', 'completed')]);
   assert.deepEqual(await texts(app.frame, '.head .count'), ['5'], 'the count follows');
   assert.deepEqual(await texts(app.frame, '.group h2'), ['For you 5']);
   await until(app.page, () => app.seen.said.length);
@@ -129,15 +165,18 @@ try {
   await until(app.page, () => app.seen.said.some(s => s.startsWith('The draft of to-do a3 was rewritten')));
   await tap(app.frame, '.one .line [data-act="undo"]');
   await app.frame.waitForFunction(() => document.querySelector('.one .draft p')?.textContent.includes('Looking forward'));
-  await tap(app.frame, '[data-act="more"]');
-  await tap(app.frame, '.one .more [data-act="dismiss"]');
-  await app.frame.waitForFunction(() => document.querySelector('.one .chip')?.textContent === 'Not needed');
-  assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3', press: 'p-a3'}});
-  assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo']);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
-  assert.equal(await app.frame.locator('.group .row').count(), 3, 'only three open rows after three changes');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
+  await tap(app.frame, '[data-row="a3"] .title');
+  await app.frame.waitForSelector('.one');
+  await tap(app.frame, '[data-act="more"]');
+  await tap(app.frame, '.one .more [data-act="dismiss"]');
+  await app.frame.waitForFunction(() => document.querySelector('[data-row="a3"] .chip')?.textContent === 'Not needed');
+  assert.deepEqual(app.seen.calls.at(-1), {name: 'dismiss_todo', arguments: {id: 'a3', press: 'p-a3'}});
+  assert.deepEqual(await texts(app.frame, '[data-row="a3"] .line .btn'), ['Undo']);
+  assert.deepEqual(await texts(app.frame, '[data-row="a3"] .line span'), [await dashboardDecision('reject', 'rejected')]);
+  assert.equal(await app.frame.locator('.group .row').count(), 3, 'only three open rows after three changes');
   // 3. Do it: The Machine prepares it, and the card says so
   await app.send(F.one('a1'));
   await app.frame.waitForSelector('.one [data-act="do"]');
@@ -315,6 +354,8 @@ try {
   assert.equal(await gpt.frame.$eval('.one .draft p', p => p.scrollHeight <= p.clientHeight + 1), true, 'all of the text it sends');
   await tap(gpt.frame, '.one [data-act="more"]');
   assert.deepEqual(await texts(gpt.frame, '.one .more .btn'), ['Ask for changes', 'Edit', 'Mark done', 'Snooze', 'Not needed'], 'Review and send is Edit in The Machine here');
+  await gpt.send(F.sendable('a3'));  // A standalone result keeps its full draft and Undo in place.
+  await gpt.frame.waitForFunction(() => !document.querySelector('.back'));
   await tap(gpt.frame, '.one [data-act="send"]');
   await gpt.frame.waitForSelector('.one .line [data-act="undo"]');
   assert.deepEqual(gpt.seen.calls.at(-1), {name: 'send_draft', arguments: {id: 'a3', revision: 'r2', press: 's-a3'}});
@@ -349,6 +390,239 @@ try {
   await until(held.page, () => held.seen.calls.length > 1);
   assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r3', press: 's-new'}, 'a fresh press sends the new one');
   await held.close();
+  // Current results use the quiet read path. Run the action through the host using the same state that the dashboard sees.
+  const current = (r, delivery, undoUntil) => {
+    r = structuredClone(r);
+    const m = r._meta['the-machine/app'];
+    m.refresh = true;
+    const c = m.todos[r.structuredContent.id];
+    if (delivery) Object.assign(c, {delivery, whole: true, undo_until: undoUntil});
+    return r;
+  };
+  const gptCurrent = current(gptList);
+  const a3 = '[data-row="a3"]';
+  const refusedChanged = {isError: true, content: [{type: 'text', text: 'Unrelated localized wording.'}],
+    _meta: {'the-machine/app': {reason: 'todo_changed'}}};
+  const draft = current(F.sendable('a3'));
+  const delivered = current(F.one('a3'), {status: 'sent'});
+  delivered.structuredContent.status = 'done';
+  Object.assign(delivered._meta['the-machine/app'].todos.a3, {status: 'completed', section: 'done', buttons: []});
+  const failure = current(F.sendable('a3'), {status: 'failed', error: 'The mailbox is offline.'});
+  const screenshots = process.env.AI_APPS_ACTION_SHOTS || process.env.AI_APPS_SHOTS;
+  async function capture(card, name) {
+    if (!screenshots) return;
+    await mkdir(screenshots, {recursive: true});
+    await card.page.addStyleTag({content: `body {background:${name.endsWith('dark') ? '#202020' : '#fff'}}`});
+    await sized(card.frame);
+    await card.page.screenshot({path: join(screenshots, name + '.png')});
+  }
+  async function captureSendState(card, name) {
+    if (!screenshots) return;
+    const viewport = card.page.viewportSize();
+    for (const [width, height] of [[390, 844], [1440, 700], [1440, 900]]) {
+      await card.page.setViewportSize({width, height});
+      await capture(card, `${name}-${width}x${height}`);
+    }
+    await card.page.setViewportSize(viewport);
+  }
+
+  for (const tooLate of [false, true]) {
+    let state = draft, drop;
+    const response = new Promise(resolve => {drop = resolve});
+    const lost = await openApp(browser, page, {host: 'openai', result: draft, answer: async (name, args) => {
+      if (name === 'send_draft') {
+        state = current(F.sending('a3'), {status: 'queued'}, new Date(Date.now() + 10000).toISOString());
+        await response;
+        throw new Error('Response lost');
+      }
+      if (name === 'get_todo') return state;
+      assert.equal(name, 'undo_change');
+      assert.deepEqual(args, {id: 'a3', press: 'p-a3', send_undo: true});
+      if (tooLate) {
+        state = current(F.sending('a3'), {status: 'sending'});
+        return refusedChanged;
+      }
+      state = current(F.unsent('a3'), {status: 'cancelled'});
+      return state;
+    }});
+    const undo = '.one .line [data-act="undo"]';
+    await tap(lost.frame, '.one [data-act="send"]:enabled');
+    await lost.frame.getByText('Sending…', {exact: true}).waitFor();
+    assert.equal(await lost.frame.locator(undo).count(), 0, 'no Undo before a hold is confirmed');
+    drop();
+    await lost.frame.waitForSelector(undo);
+    assert.deepEqual(lost.seen.calls.slice(-2).map(c => c.name), ['send_draft', 'get_todo']);
+    await tap(lost.frame, undo);
+    await lost.frame.getByText(tooLate ? 'Can’t cancel now' : 'Not sent', {exact: true}).waitFor();
+    assert.equal(lost.seen.calls.filter(c => c.name === 'send_draft').length, 1, 'no second Send after a lost reply');
+    await lost.close();
+  }
+
+  const outlookWarning = 'Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.';
+  for (const [status, copy] of [
+    [{status: 'sent', snooze_status: 'send_unconfirmed', snooze_error: outlookWarning}, outlookWarning],
+    [{status: 'uncertain', retry_ok: true}, 'Didn’t go out.'],
+  ]) {
+    const external = current(F.one('a3'), status);
+    const shown = await openApp(browser, page, {result: draft, answer: () => external});
+    await shown.frame.getByText(copy, {exact: true}).waitFor();
+    assert.doesNotMatch((await texts(shown.frame, '.one .line')).join(''), /^Sent/);
+    await captureSendState(shown, status.snooze_status || 'send-generic-failure');
+    await shown.close();
+  }
+
+  for (const confirms of [true, false]) {
+    let settle = false, since = Infinity;
+    const queued = () => current(F.sending('a3'), {status: 'queued'});
+    const retry = await openApp(browser, page, {host: 'openai', result: draft, answer: async name => {
+      if (name === 'send_draft') {
+        since = await retry.frame.evaluate(() => Date.now());
+        return current(F.sending('a3'), {status: 'queued'}, new Date(since + 10000).toISOString());
+      }
+      assert.equal(name, 'get_todo');
+      const workerRetried = (await retry.frame.evaluate(() => Date.now())) - since >= 130000;
+      return settle || confirms && workerRetried ? delivered : Number.isFinite(since) ? queued() : draft;
+    }});
+    const reads = () => retry.seen.calls.filter(c => c.name === 'get_todo').length;
+    await retry.frame.waitForSelector('.one [data-act="send"]:enabled');
+    await retry.page.clock.install();
+    await tap(retry.frame, '.one [data-act="send"]');
+    await retry.frame.waitForSelector('.one .line [data-act="undo"]');
+    await retry.frame.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const before = reads();
+    await retry.page.clock.fastForward(25000);
+    assert.equal(reads(), before, 'no send checks while hidden');
+    await retry.frame.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await until(retry.page, () => reads() > before);
+    for (let elapsed = 25; elapsed < 145; elapsed += 5) await retry.page.clock.fastForward(5000);
+    if (!confirms) {
+      await retry.frame.getByText('It may still be on its way.', {exact: true}).waitFor({timeout: 2000});
+      await captureSendState(retry, 'send-still-on-its-way');
+      const after = reads();
+      await retry.page.clock.fastForward(60000);
+      assert.equal(reads(), after, 'automatic send checks stop');
+      settle = true;
+      await tap(retry.frame, '.one .line [data-act="check"]');
+    }
+    await retry.frame.getByText('Sent. Moved to Done.', {exact: true}).waitFor({timeout: 2000});
+    assert.ok(reads() - before <= 7, 'at most six automatic reads, plus Check again');
+    assert.equal(await retry.frame.locator('.one [data-act="undo"]').count(), 0, 'the worker retry does not grant another hold');
+    await retry.close();
+  }
+
+  for (const [width, theme] of [[375, 'light'], [375, 'dark'], [720, 'light'], [720, 'dark']]) {
+    let state = draft, reads = 0, release, queued;
+    const action = new Promise(ok => {release = ok});
+    const result = await openApp(browser, page, {host: 'openai', width, height: 900, theme, result: gptCurrent,
+      answer: async (name, args) => {
+        if (name === 'get_todo') {
+          assert.deepEqual(args, {id: 'a3', refresh: 'p-a3'});
+          reads++;
+          return state;
+        }
+        assert.equal(name, 'send_draft');
+        await action;
+        return queued;
+      }});
+    await tap(result.frame, a3 + ' .title');
+    await result.frame.waitForSelector('.one [data-act="send"]');
+    await result.frame.locator('.one [data-act="send"]').evaluate(b => {b.click();b.click()});
+    await result.frame.waitForSelector('.send-note');
+    assert.deepEqual(await texts(result.frame, '.send-note span'), ['Sending…']);
+    assert.equal(await result.frame.locator('.one').count(), 0, 'Send takes you back to the originating list');
+    assert.equal(result.seen.calls.filter(c => c.name === 'send_draft').length, 1, 'a second tap does not send');
+    queued = current(F.sending('a3'), {status: 'queued'}, new Date(Date.now() + 2500).toISOString());
+    queued.structuredContent.draft = draft.structuredContent.draft;
+    state = queued;
+    release();
+    await result.frame.waitForSelector('.send-note [data-act="undo"]');
+    assert.deepEqual(await texts(result.frame, '.head .count'), ['6']);
+    await capture(result, `send-hold-${width}-${theme}`);
+    await result.frame.waitForSelector('.send-note [data-act="undo"]', {state: 'detached'});
+    const before = reads;
+    await result.page.waitForFunction(() => !document.querySelector('iframe').hidden);
+    await until(result.page, () => reads > before);
+    assert.deepEqual(await texts(result.frame, '.send-note span'), ['Sending…'], 'no success merely from elapsed time');
+    state = delivered;
+    dashboard.sentToast({id: 'a3', status: 'completed'}, true);
+    assert.equal(dashboardAnswers.at(-1), 'Sent. Moved to Done.');
+    await result.frame.getByText(dashboardAnswers.at(-1), {exact: true}).waitFor();
+    assert.deepEqual(await texts(result.frame, '.head .count,.group h2'), ['5', 'For you 5']);
+    assert.equal(await result.frame.locator(a3).count(), 0, 'no row or Mark done after the Machine confirms');
+    await result.send(gptCurrent);
+    assert.deepEqual(await texts(result.frame, '.head .count'), ['5'], 'an old host result cannot revive the sent row');
+    await capture(result, `send-sent-${width}-${theme}`);
+    await result.close();
+
+    const lone = await openApp(browser, page, {host: 'openai', width, height: 900, theme, result: draft,
+      answer: (name) => {
+        if (name === 'send_draft') {state = failure;throw new Error('Response lost');}
+        return state;
+      }});
+    state = draft;
+    await lone.frame.waitForSelector('.one [data-act="send"]:enabled');
+    await tap(lone.frame, '.one [data-act="send"]');
+    await lone.frame.getByText('Didn’t go out. The mailbox is offline.', {exact: true}).waitFor();
+    assert.deepEqual(await texts(lone.frame, '.one .draft p'), [draft.structuredContent.draft.text.replace(/<\/?untrusted[^>]*>/g, '')]);
+    assert.equal(await lone.frame.$eval('.one .draft p', p => p.scrollHeight <= p.clientHeight + 1), true);
+    assert.equal(await lone.frame.locator('.one [data-act="send"]:enabled').count(), 1, 'the current draft can be sent with a new press');
+    assert.equal(lone.seen.calls.filter(c => c.name === 'send_draft').length, 1, 'a lost response never replays Send');
+    await capture(lone, `send-failed-${width}-${theme}`);
+    await lone.close();
+
+    let now = current(F.one('a1'));
+    const staleCard = await openApp(browser, page, {width, height: 900, theme, result: now, answer: name => name === 'get_todo' ? now : refusedChanged});
+    await staleCard.frame.waitForSelector('.one [data-act="do"]:enabled');
+    now = current(F.one('a1'));
+    const done = current(F.one('a1'));
+    done.structuredContent.status = 'done';
+    Object.assign(done._meta['the-machine/app'].todos.a1, {status: 'completed', section: 'done', buttons: []});
+    await staleCard.frame.evaluate(() => {window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))});
+    assert.equal(staleCard.seen.calls.filter(c => c.name === 'get_todo').length, 1, 'focus and visibility coalesce');
+    // Refusal on a pressed button is answered with a refresh, independent of its wording.
+    now = done;
+    await tap(staleCard.frame, '.one [data-act="more"]');
+    await tap(staleCard.frame, '.one [data-act="done"]');
+    await staleCard.frame.getByText('Done', {exact: true}).waitFor();
+    assert.equal(await staleCard.frame.locator('.one [role="alert"], .one [data-act="done"]').count(), 0);
+    await capture(staleCard, `already-done-${width}-${theme}`);
+    assert.deepEqual([result.seen.blocked, result.seen.csp, lone.seen.blocked, lone.seen.csp, staleCard.seen.blocked, staleCard.seen.csp], [[], [], [], [], [], []]);
+    await staleCard.close();
+  }
+  let status = draft;
+  const returned = await openApp(browser, page, {result: draft, answer: name => {
+    assert.equal(name, 'get_todo');
+    return status;
+  }});
+  await returned.frame.waitForSelector('[data-act="send"]:enabled');
+  status = delivered;
+  await returned.frame.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {configurable:true, value:true});
+    Date.now = () => new Date().getTime() + 11000;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  assert.equal(returned.seen.calls.length, 1, 'nothing reads in the background while hidden');
+  await returned.frame.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await returned.frame.getByText('Done', {exact: true}).waitFor();
+  assert.equal(returned.seen.calls.length, 2, 'showing the card refreshes it only once');
+  assert.equal(await returned.frame.locator('[data-act="send"],[data-act="done"]').count(), 0);
+  await returned.close();
+
+  const cold = await openApp(browser, page, {host: 'openai', result: gptCurrent, widgetState: {todo:'a3'}, answer: () => delivered});
+  await cold.frame.waitForFunction(() => document.querySelector('.head .count')?.textContent === '5');
+  assert.equal(await cold.frame.locator(a3).count(), 0, 'reopening a cached list reads back the last to-do acted on');
+  await cold.close();
   if (process.env.AI_APPS_SHOTS) {
     const folder = process.env.AI_APPS_SHOTS;
     await mkdir(folder, {recursive: true});

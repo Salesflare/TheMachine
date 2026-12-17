@@ -3,6 +3,10 @@
 [Documentation index](../README.md). For contributors and coding agents: which module owns what, where new code goes,
 and the checks that keep it that way. How the parts work together: [Architecture](architecture.md).
 
+To-do text keeps its Markdown in storage. `dashboard/todos-code.js` shares code parsing with the card, chat, and
+connected AI apps. `machine/text.py` separates code from prose for plain notifications and titles; Telegram sends standard
+code fences to the Gateway's renderer.
+
 The app is a modular monolith in the making. `assistant.py` (the service, `python3 assistant.py serve`) and the
 dashboard (`dashboard.html`, served as one page, with most of its script in parts in `dashboard/`) still hold most of
 the code. Domains move out of them one at a time, each in its own pull request, with the code moved as is. Until a domain has moved, its code stays where this map says.

@@ -10,7 +10,7 @@ const oneBack=()=>history.replaceState(history.state,'',location.pathname+locati
 // The whole dashboard at this address, in a new window (one per tap: a link can come by here more than once)
 function oneLeave(h){const now=Date.now();if(h===oneLeft[0]&&now-oneLeft[1]<800)return;oneLeft=[h,now];open(new URL(h,document.baseURI).href,'_blank','noopener')}
 function oneTitle(){const s=cardOf(oneId),down=netOut||!state.suggestions;if(!s&&!oneOut&&!down&&oneKnown!==oneId)return;
- const is=oneOut?'signed-out':down?'offline':!s?'gone':closed(s)?'done':s.status==='snoozed'?'snoozed':'open',title=is+':'+(s?' '+s.title:'');if(document.title!==title)document.title=title}
+ const is=oneOut?'signed-out':down?'offline':!s?'gone':closed(s)?'done':s.status==='snoozed'?'snoozed':'open',title=is+':'+(s?' '+codeText(s.title):'');if(document.title!==title)document.title=title}
 const oneLine=text=>setHTML($('#suggestions'),html`<p class="one-line" role="status">${text}</p>`);
 // In place of render: the one to-do, or its chat. No list, sidebar, badge, tip, notice, presence or stored shape.
 function oneDraw(){if(!state.suggestions)return;

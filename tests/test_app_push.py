@@ -255,6 +255,28 @@ class AppPush(unittest.TestCase):
             self.assertEqual(get('/api/notice?tag=card_1', login='someone@example.com')[0], 403)
 
     # -- what the notification says, its buttons, and taking it away
+    def test_fenced_value_on_phone_and_web_push(self):
+        title, body = 'Check `DEMO_REF`', '```text\nDEMO_A_42 memory/assistant/demo.txt\n```'
+        sid = self.card(title, body, status='prepared')
+        found = machine_delivery_push.app_notice(self.store, self.config, sid)
+        self.assertEqual((found['title'], found['body']), ('Check DEMO_REF', 'DEMO_A_42 memory/assistant/demo.txt'))
+        self.app.action('push_subscribe', {'endpoint': SUB['endpoint'], 'keys': SUB['keys']}, owner_dashboard=True)
+        machine_delivery_push.push_notify(self.store, self.config,
+                                          {'id': sid, 'title': title, 'body': body, 'status': 'prepared', '_result_notice': True},
+                                          self.sender)
+        payload = self.web[-1]['payload']
+        self.assertEqual((payload['title'], payload['body']), ('Ready: Check DEMO_REF', 'DEMO_A_42 memory/assistant/demo.txt'))
+
+    def test_telegram_canonicalizes_fences_before_the_footer(self):
+        row = {'id': 'a' * 16, 'title': 'Check `DEMO_REF`', 'status': 'prepared', 'scope': 'personal',
+               'body': 'Label\n```DEMO_A```\n\nReference\n```text\n  <example> & DEMO_B\n\n  DEMO_C'}
+        with patch.object(machine_delivery_telegram, 'telegram_request', side_effect=lambda _, args: args):
+            message = machine_delivery_telegram.telegram(self.config, row, 'edit', '1')['message']
+        self.assertTrue(message.startswith('**Check DEMO_REF**'))
+        self.assertIn('Label\n\n```\nDEMO_A\n```\n\nReference', message)
+        self.assertIn('```\n  <example> & DEMO_B\n\n  DEMO_C\n```\n\n[Read result]', message)
+        self.assertTrue(message.endswith('Ready for you.'))
+
     def event(self):
         with self.store.connect() as db:
             known = db.execute('SELECT id FROM events').fetchone()

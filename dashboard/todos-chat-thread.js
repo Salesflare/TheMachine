@@ -67,16 +67,16 @@ const chatEmoji=t=>String(t).replace(/:([a-z0-9_+-]{1,40}):(?::skin-tone-([2-6])
 // `code` and ``` blocks as written, ~~strike~~, and a custom :emoji: code nobody can show as quiet text.
 const mdPieces=(s,mark)=>s.replace(/~~([^~\n]+)~~/g,(m,x)=>mark(html`<del>`)+x+mark(html`</del>`))
  .replace(/(^|[\s(])(:(?=[a-z0-9_+-]*[a-z])[a-z0-9_+-]{2,40}:)(?=$|[\s).,!?])/g,(m,a,c)=>a+mark(html`<span class="emo-raw">`)+c+mark(html`</span>`));
-function chatMarkdown(text){const out=[];let list=null,para=[],quote=null,fence=null;
+function chatMarkdown(text){const out=[];let list=null,para=[],quote=null;
  // Quoted lines ("> …") are a quote, never a raw ">"; a ``` block is code
- const src=String(text||'').split('\n'),lines=[];
- for(const l of src){if(fence){if(/^\s*```\s*$/.test(l)){lines.push({code:fence.join('\n')});fence=null}else fence.push(l);continue}
-  const f=/^\s*```(.*)$/.exec(l);if(f){if(quote){lines.push({quote});quote=null}const one=/^(.*?)```\s*$/.exec(f[1]);if(one)lines.push({code:one[1]});else fence=/^[\w+-]*$/.test(f[1].trim())?[]:[f[1]];continue}
+ const lines=[];
+ for(const l of codeBlocks(text).flatMap(p=>p.split?.('\n')??p)){
+  if(l.code!=null){if(quote){lines.push({quote});quote=null}lines.push(l);continue}
   const q=/^\s*>\s?(.*)$/.exec(l);if(q){(quote??=[]).push(q[1]);continue}if(quote){lines.push({quote});quote=null}lines.push(l)}
- if(fence)lines.push({code:fence.join('\n')});if(quote)lines.push({quote});
- const inline=t=>html`${String(t).split(/`([^`\n]+)`/).map((x,i)=>i%2?html`<code>${x}</code>`:richText(chatEmoji(x),true,{em:true,pieces:mdPieces}))}`;
+ if(quote)lines.push({quote});
+ const inline=t=>html`${inlineCode(t,x=>richText(chatEmoji(x),true,{em:true,pieces:mdPieces}),codeElement)}`;
  const flush=()=>{if(para.length)out.push(html`<p>${para.map((x,i)=>html`${i?html`<br>`:''}${inline(x)}`)}</p>`);para=[];if(list){const items=list.items.map(i=>html`<li>${inline(i)}</li>`);out.push(list.tag==='ol'?html`<ol>${items}</ol>`:html`<ul>${items}</ul>`)}list=null};
- for(const line of lines){if(line.code!=null){flush();out.push(html`<pre class="md-code"><code>${line.code}</code></pre>`);continue}
+ for(const line of lines){if(line.code!=null){flush();out.push(codeBlock(line.code));continue}
   if(line.quote){flush();out.push(html`<blockquote class="chat-quote">${chatMarkdown(line.quote.join('\n'))}</blockquote>`);continue}const b=/^\s*[-*•]\s+(.*)$/.exec(line),n=/^\s*\d+[.)]\s+(.*)$/.exec(line),h=/^\s*#{1,6}\s+(.*)$/.exec(line);
   if(!line.trim()){flush();continue}
   if(b||n){const tag=b?'ul':'ol';if(para.length||list&&list.tag!==tag)flush();list??={tag,items:[]};list.items.push((b||n)[1]);continue}
@@ -93,8 +93,8 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
 // The card's own pieces for the chat, taken from the card as the dashboard draws it, so they stay the same.
 // The card's own sends (their state refreshes every 2 s while one goes out): what the chat's draft says under it
 const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
-const chatGoing=st=>['queued','sending'].includes(st?.status)||snoozeConfirming(st)||st?.status==='uncertain'&&!st.retry_ok;
-const chatFailed=st=>['failed','blocked'].includes(st?.status)||!!st?.retry_ok;
+const chatGoing=st=>['sending','checking'].includes(todoSendPhase(st));
+const chatFailed=st=>todoSendPhase(st)==='failed';
 const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);
 const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):'';
 // A running to-do's live browser in the chat, as on its card: a slot while it runs (empty, so not shown, without a
@@ -248,8 +248,8 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
    const quoted=i.quoted?chatFold(k+':quoted','chat-quoted',t('Earlier messages'),html`<div class="chat-quoted-text" translate="no">${chatMarkdown(i.quoted)}</div>`):'';
    push(i,html`<div class="chat-msg ${i.mine?'you':'them'} chat-source${i.note?html` note`:''}">${first?html`<div class="chat-from"><span><i class="via-ico via-${chatViaIcon(i.via,i.note)}" aria-hidden="true"></i>${who}</span>${tm(i.at)}</div>`:html`<div class="chat-from chat-from-next">${tm(i.at)}</div>`}${i.files?chatAttHTML(i.files):''}<div class="bubble"><div class="say" translate="no">${body}</div>${quoted}${last&&hasOriginal(s)&&!i.mine?html`<button type="button" class="link read-original" data-id="${s.id}" data-original="read">Read the thread</button>`:''}</div></div>`)}
   else if(i.kind==='card'){const hasDraft=s.status==='prepared'&&p.send,intro=q.offer?chatMarkdown(q.body):p.intro;
-   push(i,html`<div class="chat-msg machine chat-card"><div class="bubble">${intro||html`<p translate="no">${s.title}</p>`}</div>${res?'':html`${options(n,hasDraft)}${hasDraft?html`<div class="chat-card-send">${p.lead}</div>`:''}${tm(i.at)}`}</div>`);
-   if(res)push(i,result(n,i,html`${p.ask?html`<div class="chat-ask">${p.ask}</div>`:q.ask?html`<p class="chat-q chat-result-title" translate="no">${q.ask}</p>`:html`<p class="chat-result-title" translate="no">${s.title}</p>`}${options(n,hasDraft)}${hasDraft?html`<div class="chat-card-send">${p.lead}</div>`:''}`))}
+   push(i,html`<div class="chat-msg machine chat-card"><div class="bubble">${intro||html`<p translate="no">${codeText(s.title)}</p>`}</div>${res?'':html`${options(n,hasDraft)}${hasDraft?html`<div class="chat-card-send">${p.lead}</div>`:''}${tm(i.at)}`}</div>`);
+   if(res)push(i,result(n,i,html`${p.ask?html`<div class="chat-ask">${p.ask}</div>`:q.ask?html`<p class="chat-q chat-result-title" translate="no">${q.ask}</p>`:html`<p class="chat-result-title" translate="no">${codeText(s.title)}</p>`}${options(n,hasDraft)}${hasDraft?html`<div class="chat-card-send">${p.lead}</div>`:''}`))}
   else if(i.kind==='agentlive')push(i,html`<div class="chat-msg machine chat-agent">${p.agent}</div>`);
   else if(i.kind==='agent'){const all=i.files||[],pick=agentPick(all,i.full||i.text),files=orEmpty(html`${pick.shown.map(f=>agentFile({id:i.id},{path:f}))}${agentMoreFiles(pick.hidden)}`),
     allFiles=pick.hidden?html`<details class="agent-more chat-allfiles"><summary>All files</summary>${agentAllFiles({id:i.id},all,false)}</details>`:'';
@@ -337,7 +337,7 @@ function chatStatus(s,p=chatParts(s)){const text=chat?.active?chat.step?'':'Work
  return text?html`<span>${text}</span>${p.back&&!chat?.active?html`<span aria-hidden="true">·</span>${p.back}`:''}`:''}
 function chatView(s,groups){const p=chatParts(s);
  const side=html`<aside class="chat-side" aria-label="Tasks"><div class="scope-filter" role="group" aria-label="Show">${[['all','All'],['work','Work'],['personal','Personal']].map(([v,t])=>html`<button type="button" data-scope="${v}" aria-pressed="${scopeFilter===v}">${t}</button>`)}</div>${groups.map(([items,title,key])=>{const cut=sideList(items,key);return cut.count?html`<h3>${title}<span>${cut.count}</span></h3>${cut.list.map(x=>sideRow(x,s.id))}${cut.more?sideMoreRow(key):''}`:''})}</aside>`;
- return html`<div class="chat-layout${chatDrawer?html` drawer`:''}" data-chat="${s.id}">${side}<div class="chat-main"><header class="chat-head"><a class="chat-back" href="#card=${s.id}" data-chat-back aria-label="Back to the to-do" title="Back to the to-do">${BACK}</a><h2 class="chat-title" title="${s.title}" translate="no">${s.title}</h2>
+ return html`<div class="chat-layout${chatDrawer?html` drawer`:''}" data-chat="${s.id}">${side}<div class="chat-main"><header class="chat-head"><a class="chat-back" href="#card=${s.id}" data-chat-back aria-label="Back to the to-do" title="Back to the to-do">${BACK}</a><h2 class="chat-title" title="${codeText(s.title)}" translate="no">${codeText(s.title)}</h2>
   <details class="chat-menu" id="chat-menu"${p.rest?'':html` data-empty`}><summary aria-label="More actions" title="More actions"></summary><div class="chat-menu-list" role="group" aria-label="More actions">${p.rest}<button type="button" class="ghost" data-chat-drawer aria-expanded="${chatDrawer}">All tasks</button></div></details></header>
  <article id="task-${s.id}" class="chat-panel">${p.panel}</article><div class="chat-log" id="chat-log" aria-live="polite">${chatLog(s)}</div>
  <div class="chat-compose"><div class="notice-card offline-bar chat-offline" id="chat-offline" role="status"${netShown()?'':html` hidden`}>${netShown()?netHtml():''}</div><div class="chat-sheet" id="chat-sheet">${p.sheet}</div><div class="chat-status" id="chat-status">${chatStatus(s,p)}</div><div class="chat-picks" id="chat-picks"${chatPicksShown()?'':html` hidden`}>${chatPicks(s)}</div><p class="chat-drop-hint">Drop to add to your message</p><p class="chat-file-error" id="chat-file-error" role="alert" hidden></p><div class="chat-tray" id="chat-tray"${chatPending.length?'':html` hidden`}>${chatTrayHTML()}</div><div class="chat-box"><button type="button" class="chat-attach" data-chat-attach aria-label="Add files" title="Add files">${CLIP}</button><input type="file" id="chat-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="chat-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="Message" placeholder="${window.t('Ask or change something')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}${talkBtn()}<button type="button" class="chat-send chat-stop" data-chat-stop aria-label="Stop" title="Stop"${chat?.active?'':html` hidden`}>${STOP}</button><button type="button" class="chat-send" data-chat-send aria-label="Send" title="Send"${chat?.active?html` hidden`:''} disabled>${SEND}</button></div></div><div class="chat-model" id="chat-model">${cmPill('chat')}</div></div></div></div>`}

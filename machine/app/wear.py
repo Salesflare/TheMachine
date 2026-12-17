@@ -46,6 +46,7 @@ import voice_input
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
+from machine.text import code_text
 from machine.delivery import desk
 from machine.delivery.push import app_next_step
 from machine.owner_error import OwnerError
@@ -201,7 +202,7 @@ class WearApp:
         for row in ordered[:TODOS_LIMIT]:
             blocked = row.get('preparation_status') == 'blocked'
             summary = notify.clip(app_next_step(row, blocked), SUMMARY_CHARS)
-            item = {'id': row['id'], 'title': notify.clip(row.get('title') or '', TITLE_CHARS), 'summary': summary}
+            item = {'id': row['id'], 'title': notify.clip(code_text(row.get('title')), TITLE_CHARS), 'summary': summary}
             if row.get('due'):
                 item['due'] = str(row['due'])[:10]
             items.append(item)

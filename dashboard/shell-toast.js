@@ -47,10 +47,10 @@ function toastLift(t){const d=t.parentNode;t.style.bottom=t.style.top='';t.style
 function toastAct(text,act,undoId=null){toast(text);if(!act&&!undoId)return;const t=toastEl;
  if(undoId)t.append(' ',make('button',{type:'button','data-unsnooze':undoId},'Undo'));
  if(act){const b=make('button',{type:'button','data-toast-device':act.id},act.label);b.onclick=()=>{t.classList.remove('show');deviceRun(act.id)};t.append(' ',b)}
- toastFor(15000)}
+ toastFor(todoUndoMs)}
 // The Machine slow to answer (shell-network.js, slowErr) is not a failure: said quietly, without Report a bug
 // toastLift again 700 ms later, once what the action changed has drawn
-function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(text);if(undoId||error)t.append(' ',undoId?make('button',{'data-undo':undoId},'Undo'):make('button',{type:'button','data-bug-report':''},'Report a bug'));t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>toastLift(t),700);toastFor(undoId?15000:text.length>90?9000:error?6000:2500)}
+function toast(text,error=false,undoId=null){if(error&&text===NET_SLOW_TEXT)error=false;const t=toastEl;delete t.dataset.about;t.replaceChildren(text);if(undoId||error)t.append(' ',undoId?make('button',{'data-undo':undoId},'Undo'):make('button',{type:'button','data-bug-report':''},'Report a bug'));t.classList.toggle('error',error);t.classList.add('show');toastStay();clearTimeout(toastLiftTimer);toastLiftTimer=setTimeout(()=>toastLift(t),700);toastFor(undoId?todoUndoMs:text.length>90?9000:error?6000:2500)}
 // "Hidden. {} can show it again.": {} is Settings, a link to that setting (id in SETTINGS_OF)
 function toastSettings(key,id){toast(t(key,t('Settings')));
  $('#toast').replaceChildren(htmlNodes(htmlT(key,html`<a href="#settings/${SETTINGS_OF[id]}" data-settings-at="${id}">${t('Settings')}</a>`)));

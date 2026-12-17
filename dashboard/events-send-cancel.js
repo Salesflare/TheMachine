@@ -1,7 +1,11 @@
 // The same owner action for a conversation bubble and a to-do's draft. The token names one approval, not a retry.
 async function sendCancel(key,finish,fail){try{await finish((await sharePost('cancel_send',key)).status==='cancelled')}
  catch(e){errCaught(e);fail(e.message)}}
-const sendPendingLabel=cancel=>t(cancel?'Waiting to send':'Sending…');
+/* todo-send-words:start */
+const todoSending=(waiting=false)=>t(waiting?'Waiting to send':'Sending…');
+function todoSendFailed(s){if(s?.retry_ok)return s.error;return t('Didn’t go out.')+(s?.error?' '+s.error:'')}
+/* todo-send-words:end */
+const sendPendingLabel=todoSending;
 function sendCancelUI(line,key,finish,fail){
  const cancel=make('button',{type:'button',class:'link'},t('Cancel'));
  line.classList.add('send-pending');line.append(cancel);
@@ -55,7 +59,7 @@ function chatSendLine(d,x){const st=x.st,who=d.to.length&&!d.to.some(v=>v.includ
  if(chatGoing(st)||cancel&&!chatFailed(st))return html`<div class="chat-sendstate"><span role="status">${snoozeConfirming(st)||st.status==='uncertain'?t('Checking it went out…'):sendPendingLabel(cancel)}</span>${control}</div><div class="send-progress" aria-hidden="true"><i></i></div>`;
  if(snoozeUnconfirmed(st))return html`<p class="chat-sendstate send-warning" role="alert">${st.snooze_error}</p>`;
  if(st.status==='sent')return html`<p class="chat-sendstate ok" role="status">${d.kind==='intercom'?t('Sent as {}',x.a.as_name||t('your Intercom admin')):t(CHAT_BY[d.kind]||'Sent to {}',who)}${st.sent_at?' · '+chatHM(Date.parse(st.sent_at)):''}</p>`;
- if(chatFailed(st))return html`<div class="chat-sendstate failed"><span role="alert">${st.retry_ok?st.error:t('Didn’t go out.')+(st.error?' '+st.error:'')}</span>${control}</div>`;
+ if(chatFailed(st))return html`<div class="chat-sendstate failed"><span role="alert">${todoSendFailed(st)}</span>${control}</div>`;
  return ''}
 const todoPendingSend=x=>{const {a}=x,to=a.to||[],who=to.join(', ')||a.to_name;
  return html`<div class="chat-draft current"><div class="chat-draft-head"><span>${[chatVia(a.kind),who].filter(Boolean).join(' · ')}</span></div>${chatSendLine({to,kind:a.kind},x)}</div>`};

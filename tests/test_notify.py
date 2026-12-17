@@ -476,6 +476,15 @@ class Notifications(unittest.TestCase):
         self.assertEqual(careful['push']['body'], '5 waiting, about 3 min to clear.\n1 meeting today, at 09:30.')
         self.assertNotIn('agency', careful['text'] + careful['subject'] + careful['push']['body'])
 
+    def test_digest_titles_and_spoken_brief_use_plain_code_values(self):
+        item = {'id': 'a' * 16, 'title': 'Check\n```text\nDEMO_KEY\n```\nand `DEMO_TAG`', 'area': 'work'}
+        morning = notify.compose([], [], [], ready=[item])
+        evening = notify.evening_compose([item], [], 0, [], [])
+        for text in (morning['text'], morning['subject'], morning['push']['body'], evening['text'],
+                     evening['push']['body'], notify.area_digest([item], []), notify.spoken_title(item['title'])):
+            self.assertIn('Check DEMO_KEY and DEMO_TAG', text)
+            self.assertNotIn('`', text)
+
     def test_the_headline_is_followed_by_its_own_list_and_the_meetings_come_after(self):
         # "3 due today", then a meeting line, then the three read as if they were the meeting's. The same text goes to
         # Telegram and email, so each variant is checked on it. Made-up data.
