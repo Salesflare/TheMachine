@@ -152,7 +152,7 @@ window.MachineText = {
       Linux: 'Couldn’t change that.',
     },
     screen: 'Allow The Machine in System Settings, Privacy & Security, Screen & System Audio Recording. Then quit it and open it again.',
-    record_here: 'Meeting recording works on Linux and on 64-bit Windows 10 (1903 or later) and Windows 11.',
+    record_here: 'Meeting recording isn’t available here.',
     record_sound: 'Couldn’t record: no PulseAudio or PipeWire sound here.',
     record_mic: 'Couldn’t record: no microphone.',
     record_mic_lost: 'Recording stopped: the microphone is no longer available.',

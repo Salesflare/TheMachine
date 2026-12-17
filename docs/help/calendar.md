@@ -71,8 +71,6 @@ Each has its own **Add notes** or **Add transcript**, **Upload file** for a Mark
 
 With [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) or [Notion](notion.md) connected, its notes show in Notes and its transcript in Transcript, marked **From Zoom**, **From Google Meet**, **From Teams**, **From Granola**, **From Fireflies** or **From Notion**. They never replace what you added: when both are there, both show.
 
-If the meeting app doesn't bring notes, the [desktop app](desktop-app.md#record-a-meeting) can record a call without a bot on Windows and Linux. Recording starts only when you choose Record. The notes go on the meeting it was offered for.
-
 Notes can also come in the meeting's own calendar event, added after it started, or by mail from Zoom or Gemini. After the meeting ends, The Machine makes to-dos from them only for clear next steps. The same notes coming two ways make one to-do, with the meeting as its source: "Source: notes from" the meeting.
 
 Promises made for you in a meeting count, also in notes a teammate forwards. Two things get a check first: someone you never dealt with saying you agreed to free work, a lower price or a payment, and a request to send things to an address you never used.

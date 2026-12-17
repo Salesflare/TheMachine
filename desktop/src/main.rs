@@ -312,10 +312,23 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
         (saved.desk.clone(), saved.none)
     };
     let up = speak::up(app);
-    let mut status = machine.status(since.as_deref(), &desk, up, &speak::got(shared), none)?;
+    let mut status = match machine.status(since.as_deref(), &desk, up, &speak::got(shared), none) {
+        Ok(status) => status,
+        Err(error) => {
+            if error == "notowner" {
+                record::permission(app, machine, &Value::Null);
+            }
+            return Err(error);
+        }
+    };
+    let recording = status.as_object_mut().and_then(|s| s.remove("desktop_record_windows")).unwrap_or_default();
+    if !record::permission(app, machine, &recording) {
+        return Ok((Value::Null, Value::Null)); // the sign-in changed while it asked
+    }
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
     let browser = status["browser"].take();
-    if let Some(call) = record::came(&status["call"].take(), &machine.url) { // a meeting going on now, offered once (record.rs)
+    let can_record = record::can(&shared.saved.lock().unwrap());
+    if let Some(call) = record::came(&status["call"].take(), &machine.url, can_record) { // a meeting going on now, offered once (record.rs)
         speak::offer(app, call);
     }
     if up && !said.0.is_null() { // it is only told when it may speak, which it may not with the dashboard in front
@@ -440,7 +453,8 @@ fn robot_list(app: AppHandle, machine: String, todos: Option<Vec<machine::Todo>>
 /// Without a robot: the system tells it (notify.rs), in its page's words.
 #[tauri::command]
 fn robot_notify(app: AppHandle, id: String, title: String, line: String, buttons: Option<Vec<String>>) {
-    let offer = id.strip_prefix(record::OFFER).and_then(|e| e.parse::<i64>().ok()).and_then(record::offered);
+    let offer = id.strip_prefix(record::OFFER).and_then(|e| e.parse::<i64>().ok())
+        .and_then(|event| record::offered(&app.state::<Shared>().saved.lock().unwrap(), event));
     if let (Some(_), Some([yes, no])) = (offer, buttons.as_deref()) {
         notify::show_asking(&id, &title, &line, &[("record".into(), yes.clone()), ("dismiss".into(), no.clone())]);
     } else if let (record::RECORDING, Some([stop]), true) = (id.as_str(), buttons.as_deref(), record::state(&app).on) {
@@ -595,11 +609,9 @@ fn chosen(app: &AppHandle, id: &str) {
         "settings" => settings::open(app),
         "signout" => {
             let shared = app.state::<Shared>();
-            {
-                let mut saved = shared.saved.lock().unwrap();
-                (saved.machine, saved.cookie, saved.seen) = (None, None, None);
-                saved.signed_out = true;
-            }
+            shared.saved.lock().unwrap().set_machine(None);
+            #[cfg(windows)]
+            record::permission_changed(app, true);
             shared.save();
             exit::again();
             *shared.held.lock().unwrap() = Held::default();
@@ -789,9 +801,10 @@ fn signed_in_when(app: &AppHandle, machine: Machine, when: impl Fn(&Saved) -> bo
         if !when(&saved) {
             return Err("signin".into());
         }
-        (saved.machine, saved.cookie, saved.seen) = (Some(machine.url), machine.cookie, None);
-        saved.signed_out = false;
+        saved.set_machine(Some(machine));
     }
+    #[cfg(windows)]
+    record::permission_changed(app, true);
     shared.save();
     exit::again();
     shared.now.lock().unwrap().clear();
@@ -1127,10 +1140,6 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     let record = item("record", "Record a meeting")?;
     #[cfg(windows)]
     let stop_recording = item("stop-recording", "Stop recording")?;
-    #[cfg(windows)]
-    if record::can() {
-        menu.append(&record)?;
-    }
     #[cfg(target_os = "macos")]
     let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &hide])?;
     if dash::here() {
@@ -1149,7 +1158,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
                 #[cfg(windows)]
                 "stop-recording" => record::stop(app),
                 #[cfg(windows)]
-                "record" => {
+                "record" if record::can(&app.state::<Shared>().saved.lock().unwrap()) => {
                     if let Err(error) = record::manual(app) {
                         record::failed(app, error);
                     }
@@ -1206,13 +1215,14 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
         #[cfg(windows)]
-        if record::can() {
-            let active = record::active();
-            let _ = items.record.set_enabled(shared.machine().is_some());
-            if items.menu.get("stop-recording").is_some() != active {
-                let (old, next) = if active { (&items.record, &items.stop_recording) } else { (&items.stop_recording, &items.record) };
-                let _ = items.menu.remove(old);
-                let _ = items.menu.insert(next, usize::from(items.menu.get("hide").is_some()) + 1);
+        {
+            let want = record::tray_action(&shared.saved.lock().unwrap());
+            for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
+                match (want == Some(id), items.menu.get(id).is_some()) {
+                    (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
+                    (false, true) => { let _ = items.menu.remove(item); }
+                    _ => {}
+                }
             }
         }
         let robot = !shared.saved.lock().unwrap().no_robot;

@@ -18,8 +18,6 @@ With your admin's OK, it also reads:
 
 Each transcript or set of notes lands on its meeting in your Calendar, marked **From Teams**. Without them, the meeting chat is still there.
 
-For calls without Teams notes, the [desktop app](desktop-app.md#record-a-meeting) can record on Windows and Linux without a bot.
-
 Bots, apps and system messages are left out.
 
 ## What it can do
