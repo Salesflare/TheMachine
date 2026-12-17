@@ -37,6 +37,10 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'windows-record-meetings', 'date': '2026-12-17', 'weight': 2, 'title': 'Record meetings on Windows',
+     'text': 'The desktop app now records Zoom, Meet or Teams calls on Windows without a bot joining. '
+             'Choose Record to get notes and to-dos from the call.',
+     'art': 'meeting'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',
@@ -273,7 +277,7 @@ ENTRIES = [
      'text': 'A WhatsApp or Gmail reaction now shows as a small emoji on the message it reacts to. Tap it to see who reacted.',
      'art': 'chats'},
     {'id': 'desktop-record-meetings', 'date': '2026-12-09', 'weight': 2, 'title': 'Record meetings in the desktop app',
-     'text': 'On Linux, the robot offers to record your Zoom, Meet or Teams call, with no bot joining. Notes and to-dos land as from your watch.',
+     'text': 'On Windows and Linux, the robot offers to record your Zoom, Meet or Teams call without a bot. Notes and to-dos land as from your watch.',
      'art': 'meeting'},
     {'id': 'phone-record-offer', 'date': '2026-12-09', 'weight': 2, 'title': 'Record in-person meetings on your phone',
      'text': 'At an in-person meeting on your calendar, the Android app asks to record it. Tap, then Start recording. The notes go to that meeting.',

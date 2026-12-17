@@ -66,11 +66,15 @@ Its box says when your Machine is restarting, or doesn't answer three tries in a
 
 ## Record a meeting
 
-On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track.
+On Linux and on 64-bit Windows 10 (version 1903 or later) and Windows 11, the app can record a call without a bot. It records your microphone and what your computer plays in one track. Meeting recording isn't available on Mac yet.
 
-When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; Record a meeting in the robot's menu records any call.
+When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it. With the robot off, the offer comes as a desktop notification if they're on. The app doesn't offer to record meetings whose notes already come from Zoom, Meet or Teams. It starts only when you choose to record.
 
-While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
+To start by hand, choose Record a meeting in the robot's menu or, on Windows, from the icon by the clock. If Windows blocks microphone access, choose Open microphone settings and allow desktop apps to use the microphone. Start the recording again when you're ready.
+
+While it records, the robot shows a red dot and the time. Click it to pause or stop. Recording stops after 2 hours, or when the app can tell the call stopped using the microphone for a minute. Tell the people in the meeting you're recording.
+
+On Windows, the app follows microphone and playback changes during the call. If the microphone stays unavailable, recording stops and keeps what it recorded.
 
 Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer, readable only by you, and go later. A recording only ever goes to the Machine you were signed in to when you made it.
 

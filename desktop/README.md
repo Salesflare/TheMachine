@@ -250,19 +250,26 @@ it on Windows, with `MACHINE_SANDBOX_EXIT_FROM` (sandbox builds only) to let loo
 ## Recording a meeting
 
 The app records a call with no bot in it (src/record.rs, help: desktop-app): the microphone and what the computer plays,
-mixed into one 16 kHz mono track, and sends it the way the watch does. Linux only for now: it loads
-libpulse-simple.so.0 when a recording starts (PulseAudio, or PipeWire's pipewire-pulse) and records the default source
-and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone. Mac (ScreenCaptureKit) and Windows (WASAPI
-loopback) come later.
+mixed into one 16 kHz mono track, and sends it the way the watch does. It works on Linux and on 64-bit Windows 10
+(version 1903 or later) and Windows 11. Meeting recording is not yet available on Mac.
+
+On Linux, it opens the default microphone and `@DEFAULT_MONITOR@` with libpulse-simple (PulseAudio or PipeWire). On
+Windows, WASAPI shared mode opens the default communications microphone or the default microphone, and uses loopback
+on the call's output when its audio session can be matched, or a default output otherwise. Windows converts both
+streams to 16 kHz mono. Packet timestamps align them on one clock; quiet
+playback takes no time away from the microphone. The app follows device changes. Without playback it records the
+microphone alone. If Windows blocks the microphone, the box has **Open microphone settings**.
 
 It never starts by itself: only the Record this meeting button, or the menu. The Machine's look answers `call`, a Zoom, Meet or Teams meeting on the calendar going on
 now, left out when that service brings its own notes (machine/delivery/desk.py). The robot's bubble offers it once
 (Record this meeting, Dismiss, and a line to tell the others); without a robot, a notification with those two buttons
-(Linux). Record a meeting in the box's menu starts one by hand. While it records, the robot shows a red dot and the
-time, and the box has Pause and Stop. It stops by hand, at 2 hours, or a minute after the last other program let go of
-the microphone (`pactl -f json list source-outputs`).
+on Linux and Windows. Record a meeting in the box's menu starts one by hand; on Windows, the tray icon has it too.
+While it records, the robot shows a red dot and the time, and the box has Pause and Stop. It stops by hand, at 2 hours,
+or a minute after the last other program let go of the microphone (`pactl -f json list source-outputs` on Linux, active
+capture sessions on Windows). If the app can't tell who has the microphone, it keeps recording.
 
-Every 30 seconds a clip is written to `recordings/<session>/` next to app.json (folders 0700, files 0600), then sent
+Every 30 seconds a clip is written to `recordings/<session>/` next to app.json (folders 0700 and files 0600 on Linux,
+under the user's profile on Windows), then sent
 with `wear_meeting_chunk` (X-Upload: voice); the Machine transcribes it and keeps only the text. A clip is deleted only
 after an answer with `ok: true`. Clips that can't go wait and are tried after 30 seconds, then less often up to every
 half hour, also after a restart; quitting keeps the last clip. Each recording keeps the address of the Machine it was

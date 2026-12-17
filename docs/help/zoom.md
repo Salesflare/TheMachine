@@ -12,6 +12,8 @@ The AI Companion summary of each Zoom meeting you host, and its transcript when 
 
 Summaries need a paid Zoom plan, AI Companion turned on during the meeting, and no end-to-end encryption.
 
+For calls without Zoom notes, the [desktop app](desktop-app.md#record-a-meeting) can record on Windows and Linux without a bot.
+
 For a meeting someone else hosts, Zoom keeps your AI notes (My Notes) in your own Zoom account. Your Machine reads them for the Zoom meetings in your calendar, also when another company hosts them, once your Zoom sign-in allows reading My Notes.
 
 Zoom also mails you when the notes are ready. When that mail is checked as really from Zoom and has the summary in it, the meeting shows it until Zoom's own copy comes in. When it only has a link, the meeting shows **Notes in Zoom**, which opens them in Zoom.

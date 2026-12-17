@@ -12,6 +12,8 @@ Transcripts and Gemini notes of Google Meet meetings you organized, once Meet ha
 
 Meet only makes them when transcripts or Gemini notes were turned on during the meeting.
 
+For calls without Meet notes, the [desktop app](desktop-app.md#record-a-meeting) can record on Windows and Linux without a bot.
+
 Each one lands on its meeting in your Calendar: Gemini's notes under Notes, the transcript under Transcript, marked **From Google Meet**. What you added yourself stays.
 
 ## What it can do

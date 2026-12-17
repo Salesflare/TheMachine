@@ -36,6 +36,8 @@ const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedI
 const LINKEDIN={id:'linkedin-sequences',title:catalogText(en,'Set up LinkedIn follow-ups'),
  text:catalogText(en,'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.'),
  action:{label:catalogText(en,'Open Connections'),run:'go-connections'},art:'liseq'};
+const WINRECORD={id:'windows-record-meetings',title:catalogText(en,'Record meetings on Windows'),
+ text:catalogText(en,'The desktop app now records Zoom, Meet or Teams calls on Windows without a bot joining. Choose Record to get notes and to-dos from the call.'),art:'meeting'};
 const SECTIONS={id:'connected-ai-todo-sections',title:catalogText(en,'For you comes first in connected AIs'),
  text:catalogText(en,'Ask Claude or ChatGPT for your to-dos. For you comes first, with Waiting on others in its own section.'),art:'todosections'};
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
@@ -78,7 +80,7 @@ const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')]
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
-  news={entries:[GOALS,SETUP,REACT,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
+  news={entries:[GOALS,SETUP,REACT,LINKEDIN,WINRECORD]};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
    assert.equal(await shown(page),entry.title);
@@ -86,7 +88,7 @@ try{
    const box=await dialog(page).boundingBox();
    assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
-   if(entry!==LINKEDIN)await page.locator('#whats-new .wn-acts .primary').click();
+   if(entry!==WINRECORD)await page.locator('#whats-new .wn-acts .primary').click();
   }
   await context.close();
  }

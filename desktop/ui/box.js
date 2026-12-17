@@ -323,7 +323,13 @@
     $('rec-waits').hidden = !(rec.waiting && !rec.on);
     $('rec-waits-text').textContent = rec.held === 'record_other' ? words(rec.held) : t.recordWaiting; // the Machine's own words go in the title
     $('rec-waits-text').title = rec.held && rec.held !== 'record_other' ? words(rec.held) : '';
-    if (rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
+    const privacy = rec.problem === 'record_mic_privacy';
+    const micProblem = privacy || rec.problem === 'record_mic_lost' ||
+      rec.problem === 'record_windows_sound' || (rec.problem === 'record_mic' && navigator.platform.startsWith('Win'));
+    $('rec-problem').hidden = !micProblem;
+    $('rec-problem-text').textContent = micProblem ? words(rec.problem) : '';
+    $('rec-mic-settings').hidden = !privacy;
+    if (!micProblem && rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
     recTick();
   }
   async function recordStart() {
@@ -333,6 +339,8 @@
   $('rec-stop').textContent = t.recordStop;
   $('rec-waits-text').textContent = t.recordWaiting;
   $('rec-discard').textContent = t.recordDiscard;
+  $('rec-mic-settings').textContent = t.recordMicSettings;
+  $('rec-mic-settings').addEventListener('click', () => native.recordMicSettings().catch(fail));
   $('rec-pause').addEventListener('click', () => native.recordPause(!rec.paused));
   $('rec-stop').addEventListener('click', () => native.recordStop());
   $('rec-discard').addEventListener('click', () => native.recordDiscard());

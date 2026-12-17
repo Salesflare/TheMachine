@@ -1123,6 +1123,14 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     let (settings, quit) = (item("settings", "Settings…")?, item("quit", "Quit")?);
     #[cfg(windows)]
     let menu = Menu::with_items(app, &[&hide, &dashboard])?;
+    #[cfg(windows)]
+    let record = item("record", "Record a meeting")?;
+    #[cfg(windows)]
+    let stop_recording = item("stop-recording", "Stop recording")?;
+    #[cfg(windows)]
+    if record::can() {
+        menu.append(&record)?;
+    }
     #[cfg(target_os = "macos")]
     let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &hide])?;
     if dash::here() {
@@ -1138,6 +1146,14 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
             later(app, move |app| match id.as_str() {
                 "hide" if app.state::<Shared>().hidden.load(Ordering::Relaxed) => chosen(app, "show"),
                 "open" => open(app),
+                #[cfg(windows)]
+                "stop-recording" => record::stop(app),
+                #[cfg(windows)]
+                "record" => {
+                    if let Err(error) = record::manual(app) {
+                        record::failed(app, error);
+                    }
+                }
                 id => chosen(app, id),
             });
         })
@@ -1158,6 +1174,10 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
         dashboard,
         settings,
         #[cfg(windows)]
+        record,
+        #[cfg(windows)]
+        stop_recording,
+        #[cfg(windows)]
         menu,
     });
     follow_tray(app);
@@ -1170,6 +1190,10 @@ struct TrayItems {
     dashboard: tauri::menu::MenuItem<tauri::Wry>,
     settings: tauri::menu::MenuItem<tauri::Wry>,
     #[cfg(windows)]
+    record: tauri::menu::MenuItem<tauri::Wry>,
+    #[cfg(windows)]
+    stop_recording: tauri::menu::MenuItem<tauri::Wry>,
+    #[cfg(windows)]
     menu: tauri::menu::Menu<tauri::Wry>,
 }
 
@@ -1181,6 +1205,16 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
         let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
+        #[cfg(windows)]
+        if record::can() {
+            let active = record::active();
+            let _ = items.record.set_enabled(shared.machine().is_some());
+            if items.menu.get("stop-recording").is_some() != active {
+                let (old, next) = if active { (&items.record, &items.stop_recording) } else { (&items.stop_recording, &items.record) };
+                let _ = items.menu.remove(old);
+                let _ = items.menu.insert(next, usize::from(items.menu.get("hide").is_some()) + 1);
+            }
+        }
         let robot = !shared.saved.lock().unwrap().no_robot;
         #[cfg(target_os = "macos")]
         let _ = icon.set_visible(robot); // then the Dock icon is the way in
@@ -1405,7 +1439,7 @@ fn main() {
             robot_state, robot_grab, robot_drag, robot_drop, robot_click, robot_menu, robot_take, robot_list, robot_given, box_given, box_state, box_look, box_fit, box_draft, box_close,
             connect, sign_in, add_todo, add_file, remove_file, take_screenshot, todo_quick, todo_decide, todo_undo, ask, open_dashboard, menu_item,
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
-            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard,
+            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard, record::record_mic_settings,
             robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
             vault::vault_state, vault::vault_set, imessage::imessage_state, imessage::imessage_set, imessage::imessage_access
         ])

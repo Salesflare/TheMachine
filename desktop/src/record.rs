@@ -9,10 +9,9 @@
 //! end wear_meeting_finish makes the notes and to-dos, with the meeting it was offered for. Then the folder goes too.
 //!
 //! It stops by hand, at 2 hours (the watch's limit, the Machine's too), or when the call is over: once another program
-//! had the microphone and none has had it for a minute (Linux: PulseAudio's or PipeWire's list of who records). Linux
-//! only for now: the sound comes from libpulse-simple, there on any desktop with PulseAudio or PipeWire, loaded when a
-//! recording starts.
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+//! had the microphone and none has had it for a minute. The sound comes from PulseAudio or PipeWire on Linux and
+//! WASAPI on Windows, opened only when recording starts.
+#![cfg_attr(not(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64"))), allow(dead_code))]
 use crate::machine::Machine;
 use crate::{later, Shared};
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -24,6 +23,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
+
+mod audio;
 
 pub const RATE: u32 = 16_000;
 /// Seconds in a clip, as the watch's.
@@ -125,7 +126,7 @@ static SENDER: Mutex<Option<std::thread::Thread>> = Mutex::new(None);
 
 /// It can record on this computer.
 pub fn can() -> bool {
-    cfg!(target_os = "linux")
+    audio::supported()
 }
 
 fn folder(app: &AppHandle) -> PathBuf {
@@ -220,12 +221,23 @@ pub fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result<(), St
         let ended = capture::run(&place, &stop, &paused);
         *done.lock().unwrap() = true;
         *LIVE.lock().unwrap() = None;
+        #[cfg(windows)]
+        let open = ended.as_ref().is_err_and(|problem| matches!(problem.as_str(), "record_mic_privacy" | "record_mic_lost" | "record_mic" | "record_windows_sound"));
         *PROBLEM.lock().unwrap() = ended.err();
         crate::notify::gone(RECORDING);
         tell(&here);
+        #[cfg(windows)]
+        later(&here, move |app| {
+            crate::follow_tray(app);
+            if open {
+                crate::open(app);
+            }
+        });
         wake();
     });
     tell(app);
+    #[cfg(windows)]
+    later(app, crate::follow_tray);
     Ok(())
 }
 
@@ -296,8 +308,12 @@ pub fn record_offered(app: AppHandle, event: i64, record: bool) -> Result<(), St
 /// Record a meeting, in the box's menu: the meeting going on now when there is one, else one with no meeting on the calendar.
 #[tauri::command]
 pub fn record_start(app: AppHandle) -> Result<(), String> {
+    manual(&app)
+}
+
+pub fn manual(app: &AppHandle) -> Result<(), String> {
     let call = OFFERED.lock().unwrap().0.clone();
-    start(&app, call, false)
+    start(app, call, false)
 }
 
 #[tauri::command]
@@ -313,6 +329,23 @@ pub fn record_stop(app: AppHandle) {
 #[tauri::command]
 pub fn record_discard(app: AppHandle) {
     discard(&app);
+}
+
+/// A fixed destination, available only from the recording box.
+#[tauri::command]
+pub fn record_mic_settings(app: AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    if PROBLEM.lock().unwrap().as_deref() == Some("record_mic_privacy") {
+        use tauri_plugin_opener::OpenerExt;
+        return app.opener().open_url("ms-settings:privacy-microphone", None::<&str>).map_err(|_| "failed".into());
+    }
+    let _ = app;
+    Err("failed".into())
+}
+
+#[cfg(windows)]
+pub fn active() -> bool {
+    LIVE.lock().unwrap().is_some()
 }
 
 // What is kept
@@ -536,12 +569,12 @@ mod capture {
     use super::*;
 
     pub fn run(place: &Path, stop: &AtomicBool, paused: &AtomicBool) -> Result<(), String> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64")))]
         let (ended, clips) = {
             let mut next = 0;
             (record(place, &mut next, stop, paused), next)
         };
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64"))))]
         let (ended, clips) = {
             let _ = (stop, paused);
             (Err("record_here".to_string()), 0)
@@ -554,22 +587,26 @@ mod capture {
         ended
     }
 
-    /// A tenth of a second, as read at a time.
-    #[cfg(target_os = "linux")]
-    const STEP: usize = (RATE / 10) as usize;
-
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", all(target_os = "windows", target_pointer_width = "64")))]
     fn record(place: &Path, next: &mut u32, stop: &AtomicBool, paused: &AtomicBool) -> Result<(), String> {
-        let pulse = pulse::Pulse::load().ok_or("record_sound")?;
-        let mic = pulse.open(None, "Microphone").ok_or("record_mic")?;
-        let played = pulse.open(Some(c"@DEFAULT_MONITOR@"), "Meeting sound"); // without it, the microphone alone
+        use audio::{Sound, STEP};
+        let mut sound = Sound::new()?;
+        sound.open_microphone()?;
+        sound.open_playback();
         let (mut clip, mut heard, mut other) = (Vec::with_capacity((RATE * CLIP) as usize), vec![0i16; STEP], vec![0i16; STEP]);
-        let (mut users, mut looked, mut someone, mut last_seen) = (users::Users::new(), Instant::now(), false, Instant::now());
+        let (mut looked, mut someone, mut last_seen) = (Instant::now(), false, Instant::now());
+        let mut quiet_since = None;
+        let mut problem = None;
         while !stop.load(Ordering::Relaxed) {
-            pulse.read(&mic, &mut heard).ok_or("record_mic")?;
-            if let Some(played) = &played {
-                if pulse.read(played, &mut other).is_some() {
-                    mix(&mut heard, &other);
+            match sound.read(&mut heard, &mut other) {
+                Ok(true) => mix(&mut heard, &other),
+                Ok(false) => {}
+                Err(error) => {
+                    if cfg!(target_os = "linux") {
+                        return Err(error.into());
+                    }
+                    problem = Some(error);
+                    break; // keep the part before a lost microphone on Windows
                 }
             }
             if !paused.load(Ordering::Relaxed) {
@@ -585,9 +622,15 @@ mod capture {
             // Whether the call is over: another program had the microphone, and none has for a while
             if looked.elapsed() >= Duration::from_secs(5) {
                 looked = Instant::now();
-                match users.others() {
-                    Some(true) => (someone, last_seen) = (true, Instant::now()),
+                match sound.others() {
+                    Some(true) => (someone, last_seen, quiet_since) = (true, Instant::now(), None),
+                    Some(false) if someone && cfg!(target_os = "windows") => {
+                        if quiet_since.get_or_insert(looked).elapsed() >= ENDED {
+                            break;
+                        }
+                    }
                     Some(false) if someone && last_seen.elapsed() >= ENDED => break,
+                    None => quiet_since = None,
                     _ => {}
                 }
             }
@@ -595,124 +638,9 @@ mod capture {
         if clip.len() >= (RATE / 3) as usize {
             *next = write_clip(place, *next, &clip).map_err(|_| "record_disk")?;
         }
-        Ok(())
+        problem.map_or(Ok(()), |error| Err(error.into()))
     }
 
-    /// libpulse-simple, loaded when a recording starts: PulseAudio's, or PipeWire's stand-in for it.
-    #[cfg(target_os = "linux")]
-    pub mod pulse {
-        use std::ffi::{c_char, c_int, c_void, CStr};
-
-        #[repr(C)]
-        struct Spec {
-            format: c_int,
-            rate: u32,
-            channels: u8,
-        }
-
-        #[repr(C)]
-        struct Buffer {
-            maxlength: u32,
-            tlength: u32,
-            prebuf: u32,
-            minreq: u32,
-            fragsize: u32,
-        }
-
-        const RECORD: c_int = 2; // PA_STREAM_RECORD
-        const S16LE: c_int = 3; // PA_SAMPLE_S16LE
-
-        type New = unsafe extern "C" fn(*const c_char, *const c_char, c_int, *const c_char, *const c_char, *const Spec, *const c_void, *const Buffer, *mut c_int) -> *mut c_void;
-        type Read = unsafe extern "C" fn(*mut c_void, *mut c_void, usize, *mut c_int) -> c_int;
-        type Free = unsafe extern "C" fn(*mut c_void);
-
-        pub struct Pulse {
-            new: New,
-            read: Read,
-            free: Free,
-            _lib: libloading::Library,
-        }
-
-        pub struct Stream(*mut c_void, Free);
-
-        impl Drop for Stream {
-            fn drop(&mut self) {
-                unsafe { (self.1)(self.0) }
-            }
-        }
-
-        impl Pulse {
-            pub fn load() -> Option<Pulse> {
-                // SAFETY: a system library with a stable C interface; the symbols are taken with their documented types
-                unsafe {
-                    let lib = libloading::Library::new("libpulse-simple.so.0").ok()?;
-                    let new = *lib.get::<New>(b"pa_simple_new\0").ok()?;
-                    let read = *lib.get::<Read>(b"pa_simple_read\0").ok()?;
-                    let free = *lib.get::<Free>(b"pa_simple_free\0").ok()?;
-                    Some(Pulse { new, read, free, _lib: lib })
-                }
-            }
-
-            /// A recording stream of 16 kHz mono 16-bit: from the default microphone (None) or a source it names.
-            pub fn open(&self, source: Option<&CStr>, what: &str) -> Option<Stream> {
-                let spec = Spec { format: S16LE, rate: super::RATE, channels: 1 };
-                let buffer = Buffer { maxlength: u32::MAX, tlength: u32::MAX, prebuf: u32::MAX, minreq: u32::MAX, fragsize: super::STEP as u32 * 2 };
-                let what = std::ffi::CString::new(what).ok()?;
-                let mut error = 0;
-                // SAFETY: every pointer is valid for the call; the stream is freed once (Stream's drop)
-                let made = unsafe { (self.new)(std::ptr::null(), c"The Machine".as_ptr(), RECORD, source.map_or(std::ptr::null(), CStr::as_ptr), what.as_ptr(), &spec, std::ptr::null(), &buffer, &mut error) };
-                (!made.is_null()).then(|| Stream(made, self.free)) // never one of null: freeing that aborts
-            }
-
-            /// Fills it, waiting for the sound as it comes.
-            pub fn read(&self, stream: &Stream, into: &mut [i16]) -> Option<()> {
-                let mut error = 0;
-                // SAFETY: into is valid for its length in bytes
-                let done = unsafe { (self.read)(stream.0, into.as_mut_ptr().cast(), std::mem::size_of_val(into), &mut error) };
-                (done == 0).then_some(())
-            }
-        }
-    }
-
-    /// Who else records from a microphone now: pactl's list of recording streams (PulseAudio, and PipeWire's pipewire-pulse).
-    #[cfg(target_os = "linux")]
-    mod users {
-        use std::process::{Command, Stdio};
-
-        pub struct Users {
-            works: bool,
-        }
-
-        impl Users {
-            pub fn new() -> Users {
-                Users { works: true }
-            }
-
-            /// Whether a program other than this one records, or None when that can't be known here.
-            pub fn others(&mut self) -> Option<bool> {
-                if !self.works {
-                    return None;
-                }
-                let out = Command::new("pactl").args(["-f", "json", "list", "source-outputs"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok();
-                let all: Option<serde_json::Value> = out.filter(|o| o.status.success()).and_then(|o| serde_json::from_slice(&o.stdout).ok());
-                let Some(serde_json::Value::Array(all)) = all else {
-                    self.works = false;
-                    return None;
-                };
-                Some(super::super::other_users(&all, std::process::id()))
-            }
-        }
-    }
-}
-
-/// Of pactl's recording streams: whether one is another program's, not one of this one's (by its process).
-fn other_users(streams: &[Value], own: u32) -> bool {
-    streams.iter().any(|s| {
-        let p = &s["properties"];
-        let pid = p["application.process.id"].as_str().and_then(|p| p.parse::<u32>().ok()).or_else(|| p["application.process.id"].as_u64().map(|p| p as u32));
-        let monitor = p["stream.capture.sink"] == "true"; // a level meter of what plays, not a microphone
-        pid != Some(own) && !monitor
-    })
 }
 
 /// After a start: what waits goes (send), and the pages know the state.
@@ -786,7 +714,7 @@ mod tests {
     #[test]
     #[ignore]
     fn sound_comes_from_libpulse_simple() {
-        let pulse = capture::pulse::Pulse::load().expect("libpulse-simple.so.0");
+        let pulse = audio::pulse::Pulse::load().expect("libpulse-simple.so.0");
         assert!(pulse.open(Some(c"no-such-source"), "Test").is_none()); // a source that isn't there: no stream, and no abort
         let played = pulse.open(Some(c"@DEFAULT_MONITOR@"), "Test").expect("a monitor source");
         let mut heard = vec![0i16; 1600];
@@ -816,8 +744,10 @@ mod tests {
         assert_eq!(call.map(|c| c.machine), if can() { Some("https://a.example/".to_string()) } else { None });
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn the_call_is_over_when_only_this_app_records() {
+        use audio::other_users;
         let own = 4242;
         let ours = json!({"source": 57, "properties": {"application.process.id": "4242"}});
         let zoom = json!({"source": 57, "properties": {"application.process.id": "77", "application.name": "ZOOM VoiceEngine"}});
