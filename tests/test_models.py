@@ -46,9 +46,24 @@ class Models(unittest.TestCase):
         self.openclaw('openai/gpt-6-astra')
         self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
         self.openclaw('openai/gpt-6-astra', {'openai/gpt-6-astra': {}})
-        self.assertIsNone(models.background_model(self.config))
+        self.assertIsNone(models.background_model(self.config))  # keep using the main model
         self.openclaw('openai/gpt-6-astra', {'openai/*': {}})
         self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
+
+    def test_astra_versions_swap_on_chatgpt_and_keys(self):
+        for provider in ('openai', 'openai-codex'):
+            main = f'{provider}/gpt-6.3-astra'
+            self.openclaw(main, {main: {}, f'{provider}/gpt-6.1-sol': {}, f'{provider}/gpt-6.2-sol': {}})
+            with self.subTest(provider=provider):
+                self.assertEqual(models.background_model(self.config), (provider, 'gpt-6.1-sol'))
+                with patch.object(models, 'key_configured', return_value=True):
+                    self.assertEqual(models.background_model(self.config), (provider, 'gpt-6.2-sol'))
+                with patch.object(models, 'openclaw_version', return_value=(2026, 11, 10)):
+                    self.assertEqual(models.background_model(self.config), (provider, 'gpt-6.2-sol'))
+        main = 'openai/gpt-10.12-astra'
+        self.openclaw(main, {main: {}, 'openai/gpt-6.1-sol': {}})
+        self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
+        self.assertIsNone(models.job_model({**self.config, 'job_models': {'drafts': main}}, 'drafts'))
         # GPT-6.2 Sol only where the allowlist names it (its OpenClaw entry is written with it); 6.1 where only it is named
         self.openclaw('openai/gpt-6-astra', {'openai/gpt-6-astra': {}, 'openai/gpt-6.2-sol': {}, 'openai/gpt-6.1-sol': {}})
         with patch.object(models, 'GPT_62_UNCACHED', False):

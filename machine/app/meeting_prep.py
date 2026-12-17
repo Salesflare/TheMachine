@@ -109,7 +109,7 @@ class MeetingPrepApp:
         if stand_in:
             return stand_in(self.config, text)
         import model_service
-        swap = background_model(self.config)  # never the costliest model for background work
+        swap = background_model(self.config)
         return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS)
 
     def meeting_prep_search(self, ask):
