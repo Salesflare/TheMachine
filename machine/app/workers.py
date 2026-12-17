@@ -398,6 +398,10 @@ class WorkersApp:
         entry (machine/upkeep/serve_heal.py). Checks every ten
         minutes; never stops the service."""
         while not self.stop.wait(600):
+            try:
+                self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('database log upkeep error=%s', type(error).__name__)
             try:  # sign-ins older versions kept only to revoke at Google again: dropped, never revoked (mail_grants.retry)
                 import mail_grants
                 mail_grants.retry(self.config, due_only=True)
@@ -742,7 +746,10 @@ class WorkersApp:
         self.about_step()  # project descriptions, when their evidence changed (project_about.py)
         self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (project_stall.py)
         self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (opportunities.py)
-        self.goals_step()  # once a week, when turned on: a goal to ask the owner about, from their own words (goals.py)
+        try:
+            self.goals_step()  # a weekly goal from the owner's own words (goals.py)
+        except Exception as error:
+            LOG.warning('goals step error=%s', type(error).__name__)
         self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (meeting_prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (meeting_writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
@@ -877,6 +884,9 @@ class WorkersApp:
 
     def stop_all(self):
         self.stop.set()
+        wake = getattr(self, 'review_wake', None)
+        if wake is not None:
+            wake.set()
         self.wake_replies()
         for wake in list(getattr(self, 'collector_wakes', {}).values()):
             wake.set()  # a collector resting till its next read stops now too

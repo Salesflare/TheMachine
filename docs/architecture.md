@@ -7,7 +7,7 @@
 ```text
 Gmail · Google Calendar · Outlook · Outlook Calendar · Other email (IMAP) · Other calendars (CalDAV, ICS, Exchange) · Slack · Salesflare CRM
 Android notifications · Browser history · Obsidian · WhatsApp · Telegram chats · Signal chats · iMessage (Mac) · OpenClaw Gateway
-plugins: Docs · GitHub · Google Meet · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · RSS · Salesforce · Shop · Shortcut · Stripe · Todoist · Trello · Web page · X · Zoom
+plugins: Docs · GitHub · Google Meet · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · RSS · Salesforce · Shop · Shortcut · Stripe · TickTick · Todoist · Trello · Web page · X · Zoom
                 │  (read-only collectors, one thread and checkpoint per account)
                 ▼
 assistant.py (systemd user service) → private SQLite + full-text search, local API on 127.0.0.1
@@ -240,6 +240,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   attempts, up to `max_retry_seconds`. At most `max_runs_per_hour` (20) regular runs start in an hour; past that the
   next one waits and an error goes to the error reports once an hour. The first look and Review now don't count
   (`machine/app/review_loop.py`).
+
+  Before the first review, a live page commit or a passing AI check wakes the review worker. The quick look takes
+  up to 20 signals already saved, without waiting for the rest of the import or for hosted reviews to turn on.
+  The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
+  The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed

@@ -151,7 +151,8 @@ class EndToEnd(unittest.TestCase):
         self.app.store, self.app.stop = self.store, threading.Event()
         self.app.config = {'accounts': [self.account]}
         self.app.check, self.app.collector_wakes, self.app.collector_reads, self.app.collector_resting = check_now.Check(), {}, {}, set()
-        self.addCleanup(self.app.stop.set)
+        self.threads = []
+        self.addCleanup(self.stop)
         self.reads = []
         real = telegram_source.Telegram.messages
         def messages(source, after):
@@ -160,6 +161,19 @@ class EndToEnd(unittest.TestCase):
         patcher = patch.object(telegram_source.Telegram, 'messages', messages)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def start(self, work, *args):
+        self.threads.append(threading.Thread(target=work, args=args, daemon=True))
+        self.threads[-1].start()
+
+    def stop(self):
+        """The workers are done before their folder goes: one still writing there failed its removal."""
+        self.app.stop.set()
+        for wake in self.app.collector_wakes.values():
+            wake.set()
+        for thread in self.threads:
+            thread.join(20)
+            self.assertFalse(thread.is_alive())
 
     def arrived(self, mid):
         with self.store.connect() as db:
@@ -176,10 +190,10 @@ class EndToEnd(unittest.TestCase):
     def test_a_new_message_is_in_within_seconds_and_read_from_shortly_before(self):
         arrive(self.db, self.seal, 1, (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat())
         with patch.object(machine_main.App, 'resume_wait', return_value=0):
-            threading.Thread(target=self.app.collector, args=(self.account,), daemon=True).start()
+            self.start(self.app.collector, self.account)
             self.assertTrue(self.wait(lambda: 'tg' in self.app.collector_resting, 20))
             self.assertTrue(self.arrived(1))  # the first read: the week
-            threading.Thread(target=self.app.live_arrival_worker, daemon=True).start()
+            self.start(self.app.live_arrival_worker)
             time.sleep(live_arrival.LOOK_SECONDS + 0.5)  # its first look notes where the store stands
             sent = time.monotonic()
             arrive(self.db, self.seal, 2)

@@ -4,6 +4,8 @@
 // language, and each button calls the tool that does the same through the host, then draws what it answered. With no
 // answer to ui/initialize it runs on ChatGPT's window.openai. It never fetches anything.
 import assert from 'node:assert/strict';
+import {mkdir, readFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {builtApps, launch, openApp, todoFixtures} from './apps-host.mjs';
 
 const [, page] = builtApps().todos;
@@ -14,7 +16,10 @@ const answer = (name, args) => name === 'get_todo' ? F.one(args.id) : name === '
   : name === 'mark_done' ? F.changed(args.id, 'done') : name === 'dismiss_todo' ? F.changed(args.id, 'dismissed')
   : name === 'snooze_todo' ? F.changed(args.id, 'snoozed', {until: '2026-12-16T09:00:00+01:00'}) : name === 'undo_change' ? F.undone(args.id) : name === 'ask_for_changes' ? F.rewritten(args.id) : {isError: true, content: [{type: 'text', text: 'No such tool'}]};
 const texts = (frame, sel) => frame.$$eval(sel, xs => xs.map(x => x.textContent.trim()));
-const tap = async (frame, sel) => { await frame.click(sel); };
+// The host gives the card its height a moment after it's drawn. A press in that moment is lost: the button moves away
+// between down and up. So a press waits until the frame is as tall as the card (a frame with a height of its own: 1 s).
+const sized = frame => frame.waitForFunction(() => innerHeight === Math.ceil(document.documentElement.getBoundingClientRect().height), null, {timeout: 1000}).catch(() => {});
+const tap = async (frame, sel) => { await frame.waitForSelector(sel); await sized(frame); await frame.click(sel); };
 const browser = await launch();
 try {
   // 1. MCP Apps' bridge: the list
@@ -28,6 +33,7 @@ try {
   assert.equal(titles[0], 'Reply to Sam about the Q3 contract');
   assert.ok(!(await app.frame.content()).includes('&lt;untrusted'), 'never the marks themselves');
   assert.deepEqual(await texts(app.frame, '.head h1'), ['To-dos']);
+  assert.deepEqual(await texts(app.frame, '.group h2'), ['For you 6']);
   assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6']);
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .btn'), ['Write reply', 'Mark done', 'Snooze'], 'its own main action first');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a3"] .btn'), ['Review and send reply', 'Mark done', 'Snooze']);
@@ -50,7 +56,7 @@ try {
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .acts .btn'), [], 'a closed one has no buttons here');
   assert.deepEqual(await texts(app.frame, '.row[data-row="a1"] .line .btn'), ['Undo'], 'but Undo, right there');
   assert.deepEqual(await texts(app.frame, '.head .count'), ['5'], 'the count follows');
-  assert.deepEqual(await texts(app.frame, '[data-act="all"]'), ['All 6'], 'All counts the rows, the done one too');
+  assert.deepEqual(await texts(app.frame, '.group h2'), ['For you 5']);
   await until(app.page, () => app.seen.said.length);
   assert.match(app.seen.said[0], /^Marked it done “Reply to Sam about the Q3 contract”/);
   // Undo: its tool, the to-do back as it was, the count too
@@ -70,12 +76,19 @@ try {
   await app.frame.waitForFunction(() => document.querySelector('.row[data-row="a2"] .line')?.textContent.startsWith('Snoozed until'));
   assert.deepEqual(app.seen.calls.at(-1), {name: 'snooze_todo', arguments: {id: 'a2', option: 'tomorrow', press: 'p-a2'}});
   assert.deepEqual(await texts(app.frame, '.head .count'), ['4']);
-  // All 6 asks for fullscreen and shows them all
-  await tap(app.frame, '[data-act="all"]');
+  // The host can switch to fullscreen and back with Undo still in view.
+  await app.context({displayMode: 'fullscreen'});
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
-  assert.deepEqual(app.seen.modes, ['fullscreen']);
+  await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'fullscreen');
+  const openThird = app.frame.locator('.row[data-row="a3"] .title');
+  await sized(app.frame);
+  await openThird.hover();
+  await app.page.mouse.down();
+  await app.context({displayMode: 'inline'});
+  await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'inline');
+  assert.equal(await app.frame.locator('.row').count(), 6, 'a visible list change also waits until the press ends');
   // 2. One to-do, opened from its title: its draft to read, Review and send opens it in The Machine
-  await tap(app.frame, '.row[data-row="a3"] .title');
+  await app.page.mouse.up();
   await app.frame.waitForSelector('.one');
   assert.deepEqual(app.seen.calls.at(-1), {name: 'get_todo', arguments: {id: 'a3'}});
   assert.deepEqual(await texts(app.frame, '.draft dd'), ['priya@contoso.example', 'Re: NDA for the pilot']);
@@ -108,6 +121,7 @@ try {
   assert.deepEqual(await texts(app.frame, '.one .line .btn'), ['Undo']);
   await tap(app.frame, '[data-act="back"]');
   await app.frame.waitForSelector('.row');
+  assert.equal(await app.frame.locator('.group .row').count(), 3, 'only three open rows after three changes');
   assert.equal(await app.frame.evaluate(() => document.activeElement.closest('.row')?.dataset.row), 'a3', 'back to the row it came from');
   // 3. Do it: The Machine prepares it, and the card says so
   await app.send(F.one('a1'));
@@ -125,8 +139,11 @@ try {
   await until(app.page, () => app.seen.opened.length > 1);
   assert.equal(app.seen.opened.at(-1), 'https://machine.example/#card=a1');
   // the host's theme
+  const beforeTheme = await app.frame.locator('.one').elementHandle();
   await app.context({theme: 'dark'});
   await app.frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  assert.equal(await beforeTheme.evaluate(card => card.isConnected), true, 'a theme-only update keeps the existing card');
+  await beforeTheme.dispose();
   // a message from anywhere but the host is ignored
   await app.frame.evaluate(() => window.postMessage({jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: {structuredContent: {todos: []}}}, '*'));
   assert.equal(await app.frame.$$eval('.one', x => x.length), 1);
@@ -145,6 +162,121 @@ try {
   assert.deepEqual(await texts(refused.frame, '.row[data-row="a1"] .chip'), ['Needs you']);
   assert.deepEqual([refused.seen.blocked, refused.seen.csp], [[], []]);
   await refused.close();
+
+  // Hold each press until the host echo actually arrives, across the full delay range seen in testing.
+  const raceResult = structuredClone(F.one('a3'));
+  raceResult.structuredContent.text = 'Read **the signed copy**. **<img src=x onerror=alert(1)>**';
+  raceResult._meta['the-machine/app'].todos.a3.buttons.reverse();
+  const race = await openApp(browser, page, {width: 390, height: 844, result: raceResult, answer});
+  const f = race.frame;
+  const more = '.one [data-act="more"]', dismiss = '.one .more [data-act="dismiss"]', undo = '.one [data-act="undo"]';
+  await f.waitForSelector('.one');
+  assert.deepEqual(await texts(f, '.one .text strong'), ['the signed copy', '<img src=x onerror=alert(1)>']);
+  assert.equal(await f.locator('.one img').count(), 0);
+  await tap(f, more);
+  assert.deepEqual(await texts(f, '.one .more [data-act="done"], .one .more [data-act="snooze"]'), ['Mark done', 'Snooze']);
+  await tap(f, dismiss);
+  const heldPress = async (selector, delay, theme) => {
+    const target = f.locator(selector);
+    const before = await target.elementHandle();
+    await sized(f);
+    await target.hover();
+    await race.page.mouse.down();
+    await race.page.evaluate(({delay, theme}) => {
+      setTimeout(() => window.send({jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: {theme}}), delay);
+    }, {delay, theme});
+    await f.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
+    assert.equal(await before.evaluate(b => b.isConnected), true, 'host echo must leave the pressed button in place');
+    await race.page.mouse.up();
+    await before.dispose();
+  };
+  for (let i = 0; i < 24; i++) {
+    await tap(f, undo);
+    await f.waitForFunction(() => document.querySelector('.chip')?.textContent === 'Prepared');
+    await heldPress(more, (i % 6) * 30, 'dark');
+    assert.equal(await f.locator(more).evaluate(b => document.activeElement === b), true, 'focus stays on More');
+    await heldPress(dismiss, (i % 6) * 30, 'light');
+    await f.waitForFunction(() => document.querySelector('.chip')?.textContent === 'Not needed');
+  }
+  assert.equal(race.seen.calls.filter(c => c.name === 'dismiss_todo').length, 25);
+  assert.equal(race.seen.calls.filter(c => c.name === 'undo_change').length, 24);
+  assert.deepEqual([race.seen.blocked, race.seen.csp], [[], []]);
+  await race.close();
+
+  const sectioned = (forYou, waiting, {waitingTotal = waiting, forYouTotal = forYou} = {}) => {
+    const r = structuredClone(F.list), d = r.structuredContent, m = r._meta['the-machine/app'];
+    const template = d.todos[5];
+    d.todos = d.todos.slice(0, forYou);
+    for (let n = 1; n <= waiting; n++) {
+      const id = `w${n}`;
+      d.todos.push({...template, id, title: 'Waiting task ' + n, status: 'waiting on others', urgent: true});
+      m.todos[id] = {...m.todos.a6, section: 'waiting', buttons: m.todos.a6.buttons.slice(1)};
+    }
+    d.total = forYouTotal + waitingTotal;
+    m.sections = {foryou: forYouTotal, waiting: waitingTotal};
+    return r;
+  };
+  const ids = (frame, sel = '.group .row') => frame.$$eval(sel, rows => rows.map(x => x.dataset.row));
+  const mixed = await openApp(browser, page, {width: 375, result: sectioned(6, 2, {waitingTotal: 18}), answer});
+  const fold = mixed.frame.getByRole('button', {name: 'Waiting on others 18'});
+  await fold.waitFor();
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 6', 'Waiting on others 18']);
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5']);
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  await sized(mixed.frame);
+  const beforeFold = await mixed.frame.locator('[data-row="a3"] .acts').boundingBox();
+  await fold.press('Enter');
+  assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+  assert.equal(await fold.evaluate(b => document.activeElement === b), true);
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5', 'w1', 'w2']);
+  assert.equal(await mixed.frame.locator('#waiting-more .chip').count(), 0);
+  assert.deepEqual(await mixed.frame.locator('[data-row="a3"] .acts').boundingBox(), beforeFold);
+  await fold.press('Space');
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(await texts(mixed.frame, '[data-act="all"]'), ['All 24']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="done"]');
+  await mixed.frame.waitForSelector('[data-row="a1"] [data-act="undo"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 5', 'Waiting on others 18']);
+  assert.deepEqual(await texts(mixed.frame, '.head .count, [data-act="all"]'), ['23', 'All 23']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="undo"]');
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.head .count, [data-act="all"]'), ['24', 'All 24']);
+  await tap(mixed.frame, '[data-act="all"]');
+  await mixed.frame.waitForSelector('.group [data-row="a6"]');
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'w1', 'w2']);
+  assert.deepEqual(mixed.seen.modes, ['fullscreen']);
+  await mixed.send(sectioned(2, 8));
+  await mixed.context({displayMode: 'inline'});
+  await mixed.frame.waitForSelector('#waiting-more[hidden]', {state: 'attached'});
+  assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'w1', 'w2', 'w3'], 'waiting fills spare inline rows');
+  await mixed.send(sectioned(0, 6));
+  await mixed.frame.waitForFunction(() => document.querySelector('h2')?.textContent.trim() === 'Waiting on others 6');
+  assert.deepEqual(await ids(mixed.frame), ['w1', 'w2', 'w3', 'w4', 'w5']);
+  await mixed.send(sectioned(1, 0, {waitingTotal: 18}));
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 1', 'Waiting on others 18']);
+  await tap(mixed.frame, '[data-row="a1"] [data-act="done"]');
+  await mixed.frame.waitForSelector('[data-row="a1"] [data-act="undo"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['Waiting on others 18'], 'the emptied section disappears');
+  await tap(mixed.frame, '[data-row="a1"] [data-act="undo"]');
+  await mixed.frame.waitForSelector('.group [data-row="a1"]');
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 1', 'Waiting on others 18']);
+  for (const [section, label, status] of [['later', 'Later', 'snoozed'], ['done', 'Done', 'done']]) {
+    const r = sectioned(1, 0);
+    const m = r._meta['the-machine/app'];
+    m.sections = {[section]: 1};
+    m.todos.a1.section = section;
+    r.structuredContent.todos[0].status = status;
+    await mixed.send(r);
+    await mixed.frame.getByRole('heading', {name: label + ' 1'}).waitFor();
+    assert.deepEqual(await ids(mixed.frame), ['a1']);
+  }
+  const old = structuredClone(F.list);
+  delete old._meta['the-machine/app'].sections;
+  await mixed.send(old);
+  await mixed.frame.waitForFunction(() => document.querySelectorAll('.row').length === 5);
+  assert.deepEqual(await texts(mixed.frame, '.group h2'), [], 'cached results without section metadata still draw');
+  await mixed.close();
 
   // 5. ChatGPT's window.openai, when ui/initialize gets no answer
   const gptList = structuredClone(F.list);  // on ChatGPT a ready draft carries its Send token (ai_apps.SEND_HOSTS)
@@ -178,6 +310,105 @@ try {
   assert.deepEqual(gpt.seen.calls.at(-1), {name: 'undo_change', arguments: {id: 'a3', press: 'p-a3'}});
   assert.deepEqual([gpt.seen.blocked, gpt.seen.csp], [[], []]);
   await gpt.close();
+  // A draft that changes while Send is held: the press is for the draft on screen, never the new one; then the new one shows
+  const stale = {isError: true, content: [{type: 'text', text: 'This draft changed or is no longer ready. Look at it again, then press Send.'}], structuredContent: {}, _meta: {}};
+  const held = await openApp(browser, page, {result: F.sendable('a3'), answer: (n, x) => n === 'send_draft' ? stale : answer(n, x)});
+  await held.frame.waitForSelector('.one [data-act="send"]');
+  const before = await held.frame.$eval('.one .draft', x => x.textContent);
+  await sized(held.frame);
+  const box = await held.frame.locator('.one [data-act="send"]').boundingBox();
+  await held.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await held.page.mouse.down();
+  const newer = structuredClone(F.sendable('a3'));
+  newer.structuredContent.draft.text = 'Another text altogether.';
+  newer._meta['the-machine/app'].todos.a3.send = {revision: 'r3', label: 'Send reply', token: 's-new'};
+  await held.send(newer);
+  await held.frame.waitForFunction(() => S.todos.a3.send.revision === 'r3');  // the card has the new one
+  assert.equal(await held.frame.$eval('.one .draft', x => x.textContent), before, 'the draft stays while Send is held');
+  await held.page.mouse.up();
+  await until(held.page, () => held.seen.calls.length);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r2', press: 's-a3'}, 'what was on screen');
+  await held.frame.waitForFunction(() => document.querySelector('.one .draft')?.textContent.includes('Another text altogether.'));
+  await held.frame.waitForSelector('.one .line');
+  await tap(held.frame, '.one [data-act="send"]');
+  await until(held.page, () => held.seen.calls.length > 1);
+  assert.deepEqual(held.seen.calls.at(-1).arguments, {id: 'a3', revision: 'r3', press: 's-new'}, 'a fresh press sends the new one');
+  await held.close();
+  if (process.env.AI_APPS_SHOTS) {
+    const folder = process.env.AI_APPS_SHOTS;
+    await mkdir(folder, {recursive: true});
+    const baseline = process.env.AI_APPS_BASE_PAGE ? await readFile(process.env.AI_APPS_BASE_PAGE, 'utf8') : null;
+    const proof = async (markup, options) => {
+      const shot = await openApp(browser, markup, options);
+      await shot.page.addStyleTag({content: `body {background: ${options.theme === 'dark' ? '#202020' : '#fff'}}`});
+      return shot;
+    };
+    if (process.env.AI_APPS_PROXY_FIXTURE) {
+      const {page: resource, listed, detail} = JSON.parse(await readFile(process.env.AI_APPS_PROXY_FIXTURE, 'utf8'));
+      for (const theme of ['light', 'dark']) {
+        const shot = await proof(resource, {result: listed, width: 390, height: 844, theme});
+        await shot.frame.waitForSelector('.row');
+        await shot.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 100);
+        await shot.page.screenshot({path: join(folder, 'proxy-' + theme + '-390-inline.png')});
+        await shot.send(detail);
+        await shot.frame.waitForSelector('.text strong');
+        await shot.page.screenshot({path: join(folder, 'proxy-' + theme + '-390-detail.png')});
+        await shot.close();
+      }
+    }
+    for (const [width, height] of [[375, 844], [390, 844], [1440, 900], [1440, 700], [1280, 650]]) {
+      for (const theme of ['light', 'dark']) {
+        const result = sectioned(6, 2, {waitingTotal: 18});
+        const rows = result.structuredContent.todos;
+        rows.forEach((row, i) => Object.assign(row, {title: ['Reply about the renewal', 'Book a bike tune-up',
+          'Return the signed agreement', 'Review the onboarding guide', 'Confirm the repair appointment',
+          'Renew the company domain', 'Get the printer’s proof', 'Hear back on the room booking'][i], due: null, project: null}));
+        const oldResult = structuredClone(result);
+        oldResult.structuredContent.todos = [rows[6], rows[0], rows[7], ...rows.slice(1, 6)];
+        const shot = await proof(page, {result, answer, width, height, theme, scale: 3});
+        const title = `${theme}-${width}x${height}`;
+        const fit = () => shot.frame.waitForFunction(() => Math.ceil(document.documentElement.getBoundingClientRect().height) === innerHeight);
+        const capture = async state => {
+          const contentHeight = await shot.frame.evaluate(() => innerHeight);
+          await shot.page.setViewportSize({width, height: Math.max(height, contentHeight)});
+          await shot.page.mouse.move(0, 0);
+          await shot.page.evaluate(() => new Promise(resolve => {window.scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(resolve));}));
+          await shot.page.screenshot({scale: 'css', path: join(folder, `${title}-${state}.png`)});
+          await shot.page.setViewportSize({width, height});
+        };
+        await shot.frame.getByRole('button', {name: 'Waiting on others 18'}).waitFor();
+        await fit();
+        await capture('inline');
+        await tap(shot.frame, '[data-act="waiting"]');
+        await shot.frame.waitForSelector('#waiting-more .row');
+        await fit();
+        await capture('unfolded');
+        await tap(shot.frame, '[data-act="all"]');
+        await shot.frame.waitForSelector('[data-row="a6"]');
+        await fit();
+        await capture('fullscreen');
+        if (width === 375 || height === 900) {
+          for (const row of await shot.frame.locator('.group .row').all()) {
+            const id = await row.getAttribute('data-row');
+            await row.screenshot({path: join(folder, `${title}-${id}-3x.png`)});
+          }
+        }
+        await shot.close();
+        if (baseline) {
+          const before = await proof(baseline, {result: oldResult, answer, width, height, theme});
+          await before.frame.waitForSelector('.row');
+          await before.page.waitForFunction(() => parseInt(document.querySelector('iframe').style.height) > 300);
+          await before.page.screenshot({path: join(folder, 'before-' + theme + '-' + width + 'x' + height + '-inline.png')});
+          await before.close();
+        }
+      }
+    }
+  }
+} catch (e) {
+  // a wait that ran out says only what it waited for: show what each open card had, and what it asked the Machine
+  for (const page of browser.contexts().flatMap(c => c.pages())) for (const frame of page.frames().slice(1))
+    console.error('card:', await frame.evaluate(() => document.activeElement?.outerHTML.slice(0, 200) + '\n' + document.querySelector('main')?.outerHTML.slice(0, 3000)).catch(x => x.message));
+  throw e;
 } finally {
   await browser.close();
 }

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import time
 
 import activity
@@ -46,7 +47,7 @@ from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacin
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
-from machine.timing import _REQUEST_TIMING, aside
+from machine.timing import StoreConnection, _REQUEST_TIMING, aside
 import mail_cleanup
 import reading_digest
 import discoveries
@@ -550,6 +551,7 @@ class StoreCore:
             inbox_state.ensure(db)
             thread_snoozes.ensure(db)
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
+            inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).
             db.execute('CREATE TABLE IF NOT EXISTS promises(id INTEGER PRIMARY KEY,direction TEXT NOT NULL,who TEXT NOT NULL,what TEXT NOT NULL,due TEXT,'
@@ -674,6 +676,18 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_edits ON deliveries(edit_retry_at) WHERE needs_edit=1 AND message_id IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_notified ON deliveries(last_notified_at) WHERE last_notified_at IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS deliveries_pushed ON deliveries(pushed_at) WHERE pushed_at IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_undo ON suggestions(undo_until) WHERE undo_until IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_snoozed ON suggestions(snoozed_until) WHERE status='snoozed'")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_pending ON suggestions(id) WHERE status='pending'")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_waiting ON suggestions(id) WHERE status='prepared' AND handled_hint IS NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_awaiting ON suggestions(id) WHERE awaiting IS NOT NULL")  # no JSON read in an index: one broken old value would stop the start
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_owner_created ON suggestions(created_at) WHERE origin='owner'")
+            db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
+            db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
@@ -973,6 +987,22 @@ class StoreCore:
                                                    reason='calendar_title_excluded')}
 
     @contextlib.contextmanager
+    def keep_open(self):
+        """Service lifetime only, after startup migrations and message protection. Never used for queries by workers."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=20, isolation_level=None)) as keeper:
+            keeper.execute('PRAGMA query_only=ON')
+            # Opening SQLite is lazy. Enter WAL mode, then finish the read so no snapshot pins the WAL.
+            keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
+            # Writer connections still run SQLite's default passive autocheckpoint.
+            yield
+
+    def empty_wal(self):
+        """What was deleted or sealed since leaves the log file too. The service's idle connection keeps that file, so no
+        step's close removes it any more: upkeep calls this every ten minutes. A busy reader keeps it until the next time."""
+        with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
+            return not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]
+
+    @contextlib.contextmanager
     def connect(self):
         """A connection in a transaction of its own (committed when the block ends, rolled back on an error). During a
         request (the dashboard's, the API's) the connection goes back for the request's next connect instead of being
@@ -982,6 +1012,7 @@ class StoreCore:
         timing = getattr(_REQUEST_TIMING, 'value', None)  # a request being answered on this thread: its database time
         if timing is None:
             with self._connect() as db:
+                db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
             return
         started = time.monotonic()
@@ -989,6 +1020,7 @@ class StoreCore:
         try:
             with self._connect(timing, started) as db:
                 held = time.monotonic()
+                db.write_caller = sys._getframe(2).f_code
                 yield db
         finally:
             done = time.monotonic()
@@ -1001,7 +1033,7 @@ class StoreCore:
         kept = None if timing is None else timing.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
         db = kept.pop() if kept else None
         if db is None:
-            db = sqlite3.connect(self.path, timeout=20, factory=message_seal.Connection)
+            db = sqlite3.connect(self.path, timeout=20, factory=StoreConnection)
             db.row_factory = sqlite3.Row
             db.protected = self.protected
             if self.sealer:

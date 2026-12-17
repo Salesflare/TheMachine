@@ -84,14 +84,15 @@ def failed_connects(config, current, dashboard=()):
     return found
 
 
-def whatsapp_mails(db, since, accounts=None):
+def whatsapp_mails(db, since, accounts=None, *, visible=None):
     """How many emails from people since `since` link to WhatsApp or name it (never one a program sent, a mailing, the
     owner's own, or WhatsApp's own mail), counting up to COUNT_UP_TO; only in these accounts' mail when given."""
     only, ids = only_in(accounts)
     marks = ','.join('?' * len(MAIL_KINDS))
     found = 0
-    for title, body, metadata in db.execute(f'SELECT title,body,metadata FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
-                                            'ORDER BY occurred_at DESC LIMIT ?', (*MAIL_KINDS, since, *ids, MAILS_READ)):
+    for row in db.execute(f'SELECT * FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
+                          'ORDER BY occurred_at DESC LIMIT ?', (*MAIL_KINDS, since, *ids, MAILS_READ)):
+        title, body, metadata = row['title'], row['body'], row['metadata']
         try:
             m = json.loads(metadata or '{}')
         except ValueError:
@@ -104,7 +105,7 @@ def whatsapp_mails(db, since, accounts=None):
         if not sender or mail_senders.bulk(sender) or mail_senders.RELAY.search(sender) or sender_domain_in(sender, WHATSAPP_SENDERS):
             continue
         text = f'{title if isinstance(title, str) else ""}\n{body if isinstance(body, str) else ""}'
-        found += bool(WHATSAPP.search(text))
+        found += bool(WHATSAPP.search(text)) and (visible is None or visible(row))
     return min(found, COUNT_UP_TO)
 
 

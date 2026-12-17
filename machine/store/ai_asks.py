@@ -1,6 +1,6 @@
 """Ask links: one thing a connected AI asked for that only the owner can do, like connecting WhatsApp, behind a link it
-gives them in the chat (docs/ai-connections.md, Ask links). Off until the ai_setup flag is true, and no tool makes one
-yet.
+gives them in the chat (docs/ai-connections.md, Ask links). On unless ai_setup is false. connect_source makes
+them (machine/app/ai_connect.py).
 
 An ask is a random id in the link (only its hash is kept), which AI asked, what kind it is and exactly what, for
 MINUTES. Opening the link changes nothing: the dashboard (dashboard/connections-ask.js) says who asked for what and
@@ -16,10 +16,13 @@ same take() with a proof of its own. The page's actions are in machine/app/ai_as
 KINDS: what can be asked, by name, each with
 - check(app, connection, what): whether this AI may ask for this now; ValueError when not;
 - view(app, connection, what): what the page shows, as data;
-- apply(app, db, connection, what): does it, in take()'s transaction.
-'connect' does nothing in apply: the source's own form or sign-in on the page is the press, so there is no second one,
-and what starts it uses the ask up (AiAsksApp.ai_ask_start). A hosted Machine's account runs the sign-in, so there the
-page only checks the ask before it goes: canceled at the provider, the link works again until it expires. Any AI that is still connected may ask for any source: the
+- apply(app, db, connection, what): does it, in take()'s transaction; or
+- act(app, connection, what): does it through the dashboard's own action, which has a transaction of its own
+  (AiAsksApp.ai_ask_act uses the ask up first). ai_propose.py has those.
+STARTS, 'connect' and 'reconnect' (ai_connect.py), have no apply: the source's own form or sign-in on the page is the
+press, so there is no second one, and what starts it uses the ask up (AiAsksApp.ai_ask_start). A hosted Machine's
+account runs the sign-in, so there the press is only noted before the page goes (left): canceled at the provider, the
+link works again until it expires. Any AI that is still connected may ask for any source: the
 owner presses it themselves and picks Work or Personal.
 
 Table (this module owns it): ai_asks, made with the store's other tables, so a sealed Machine seals its first row too."""
@@ -52,11 +55,12 @@ def stamp(current):
 
 
 class Connect:
-    """Connect a source: the page opens its form or sign-in, as + Add does. what: {'source': its name in + Add}."""
+    """Connect a source: the page opens its form or sign-in, as + Add does. what: {'source': its name in + Add}, and for
+    one more account of it 'had': the ids it had in the AI's area when it asked, so the AI can hear which one is new."""
 
     @staticmethod
     def check(app, connection, what):
-        if set(what) != {'source'} or not SOURCE.fullmatch(str(what['source'])):
+        if set(what) - {'had'} != {'source'} or not SOURCE.fullmatch(str(what['source'])):
             raise ValueError('Unknown source')
 
     @staticmethod
@@ -64,12 +68,8 @@ class Connect:
         area = connection['area']  # an AI that sees one area only: that one is picked on the form, and the owner can change it
         return {'source': what['source'], **({'area': area} if area in ('work', 'personal') else {})}
 
-    @staticmethod
-    def apply(app, db, connection, what):
-        return {}
-
-
 KINDS = {'connect': Connect}
+STARTS = ('connect', 'reconnect')
 
 
 def live(db, connection_id, at):
@@ -122,6 +122,17 @@ def settle(db, ask, state, current):
                                                (ask['connection']['id'], ask['kind'])).fetchall() if json.loads(row['asked_for']) == ask['what']]
     db.executemany('UPDATE ai_asks SET state=?,decided_at=? WHERE hash=?', [(state, stamp(current), h) for h in twins])  # asked_for is sealed: compared here, not in SQL
     return [ask['hash'], *twins]
+
+
+def left(db, ask, current):
+    """The owner went on to the provider from a hosted Machine's page: noted, and the link still works."""
+    db.execute('UPDATE ai_asks SET decided_at=? WHERE hash=?', (stamp(current), ask['hash']))
+
+
+def went_on(db, connection_id, kind, since):
+    """What this AI asked for that its owner pressed since then, the latest first."""
+    return [json.loads(r['asked_for']) for r in db.execute("SELECT asked_for FROM ai_asks WHERE connection_id=? AND kind=? AND state IN ('pressed','open') "
+                                                           'AND decided_at>? ORDER BY decided_at DESC', (connection_id, kind, stamp(since)))]
 
 
 def reopen(db, hashes):

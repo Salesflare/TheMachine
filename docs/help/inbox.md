@@ -3,7 +3,7 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 ---
@@ -22,15 +22,21 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
 
+## Search
+
+Select the magnifying glass in the Inbox header and start typing a name, channel, or subject. You can type just the start of each word. Search also finds words in messages and shows the newest matching message per conversation. Open a result, then go back to keep searching where you left off.
+
+Search includes open, snoozed, and done conversations. The channel and Work or Personal filters still apply. If matches are outside those filters, choose **Search everywhere** to clear them.
+
 ## Mark done or snooze
 
 On a phone, swipe a row to the right to mark it done, or to the left to snooze it. Swipe past the point where the icon grows, or swipe quickly, then let go. A shorter swipe puts the row back. Snooze opens the time picker; close it without choosing and the row comes back. On a snoozed or done conversation, a left swipe brings it back.
 
 On a computer, hover over or focus a row and choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
-Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
+Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). Finishing the last linked to-do also marks an email conversation done. A chat, such as WhatsApp, Signal, Telegram or Slack, stays in the Inbox until you mark the chat itself done.
 
-Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
+Snoozing a to-do snoozes only the to-do, wherever you do it: To-dos, Telegram, your task app or a chat. Its conversation stays where its messages put it, with a line like "To-do snoozed until Mon 09:00 · Send the deck" under it. A snoozed to-do doesn't count toward **To do** or **Waiting** until it's back.
 
 When a conversation's snooze ends, it returns near the top of the Inbox. It is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
 
@@ -46,11 +52,15 @@ If your Gmail connection already has permission to move messages, **Mark done** 
 
 Select a conversation to open it. On a wide screen the list stays on the left. On a phone, use the back arrow to return to the list. If you opened a conversation from somewhere else, choose **Open in Inbox** from its **⋮** menu when available.
 
+If a LinkedIn, X, or Teams message came in through [Android notifications](android.md) first, a labeled preview can show at the bottom of its conversation. Your Machine only shows it when it can tell which chat it belongs to. The full message replaces it when the connection catches up.
+
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**, also when you wrote last. In a Slack direct message it goes to the message itself, not to a thread. If replies aren't available, the conversation tells you why.
 
 Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
+
+If you opened the conversation from a to-do, a sent reply counts toward that to-do. From the Inbox, a reply can also count when there is one clear waiting to-do linked to the message or email thread. **Open** on the send notice takes you to that to-do when there is one.
 
 Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves the thread, and its text returns to the empty message box. If you’ve already started another draft or the reply has files, choose **Edit** to reopen the canceled draft. Once the reply shows **Sending…**, it’s too late to cancel here.
 

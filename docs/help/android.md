@@ -14,6 +14,8 @@ For an app with several accounts, like Gmail or Slack, only the connected accoun
 
 Notifications from other apps always come in, including WhatsApp, Teams, LinkedIn, X, Salesflare and Google Calendar, since their connections read only part of what they notify or can't tell which account a notification is for. Through the OpenClaw app, WhatsApp, Telegram, Signal and Discord stay out.
 
+New message notifications from LinkedIn, X, Teams, and Intercom can ask your Machine to check the connected app sooner. When it can match a preview to a LinkedIn, X, or Teams chat, it shows it in the [Inbox](inbox.md) until the full message arrives.
+
 ### Calls
 
 The Machine app can also bring in your calls: incoming, outgoing, missed and declined, with the number and its country, whether the caller hid it, the contact name your phone shows, the time, how long, and the calling app if it isn't the phone's own.

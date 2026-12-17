@@ -114,6 +114,12 @@ class SalesflareInbox(unittest.TestCase):
         self.app, self.ids = fixture(folder.name)
         self.rows = {r['id']: r for r in self.app.inbox_page({})['items']}
 
+    def test_search_uses_the_same_contact_as_the_inbox_row(self):
+        result = self.app.inbox_page({'q': 'ni fin'})
+        self.assertIn(self.ids['email:2'], {r['id'] for r in result['names']})
+        result = self.app.inbox_page({'q': 'dimensions'})
+        self.assertEqual([r['id'] for r in result['messages']], [self.ids['email:3']])
+
     def test_salesflare_and_gmail_rows_show_the_subject(self):
         expected = {
             'email:2': ('Nim Finch', 'Studio tour'),

@@ -45,7 +45,7 @@ class Change:
 class AskBase(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_setup'] = True
+        self.app.config.pop('ai_setup')
         kinds = patch.dict(ai_asks.KINDS, {'change': Change})
         kinds.start()
         self.addCleanup(kinds.stop)
@@ -158,7 +158,7 @@ class Asks(AskBase):
         for name in ('ai_ask', 'ai_ask_press', 'ai_ask_dismiss'):
             with self.assertRaises(OwnerError):
                 self.act(name, ident, owner=False)
-        self.app.config.pop('ai_setup')
+        self.app.config['ai_setup'] = False
         self.assertEqual((self.act('ai_ask', ident), self.act('ai_ask_press', ident), self.done()), ({'gone': True}, {'gone': True}, []))
 
     def test_the_same_thing_asked_twice_is_done_once(self):
@@ -218,9 +218,21 @@ class Asks(AskBase):
             self.addCleanup(raw.close)
             self.assertEqual(raw.execute('SELECT typeof(asked_for),instr(asked_for,?) FROM ai_asks', (b'whatsapp',)).fetchall(), [('blob', 0)])
 
-    def test_no_tool_makes_one(self):
+    def test_only_these_tools_make_an_ask_and_only_with_the_flag(self):
+        self.assertEqual(ai_access.ASKS, ('connect_source', 'decline_suggestion'))
+        flagged = (*ai_access.ASKS, 'propose_routine', 'propose_setting')
+        self.assertEqual({ai_access.FLAGGED[t] for t in flagged}, {'ai_setup'})
         named = [t for t in ai_access.TOOLS if 'ask' in t or t.startswith(('connect', 'propose'))]
-        self.assertEqual(named, ['ask_for_changes'])  # rewrites a draft's words: no ask for a source
+        self.assertCountEqual(named, ['ask_for_changes', 'connect_source', 'propose_routine', 'propose_setting'])
+
+    def test_a_hosted_press_is_noted_and_the_link_still_works(self):
+        ident = self.ask()
+        with self.db() as db:
+            self.assertEqual(ai_asks.went_on(db, self.connection()['id'], 'connect', self.at - dt.timedelta(minutes=1)), [])
+        self.assertEqual(self.act('ai_ask_press', ident), {'done': True})
+        self.assertEqual((self.act('ai_ask', ident)['source'], self.kept()[0]['state']), ('whatsapp', 'open'))
+        with self.db() as db:
+            self.assertEqual(ai_asks.went_on(db, self.connection()['id'], 'connect', self.at - dt.timedelta(minutes=1)), [WHATSAPP])
 
 
 class Starts(AskBase):
@@ -267,7 +279,7 @@ class Starts(AskBase):
         for odd in ('x' * 32, '', 7, {'a': 1}, self.ask('change')):  # nor one that is for something else
             self.assertEqual(self.start(odd), {'gone': True})
         ident = self.ask()
-        self.app.config.pop('ai_setup')
+        self.app.config['ai_setup'] = False
         self.assertEqual((self.start(ident), self.started), ({'gone': True}, []))
 
     def test_one_that_could_not_start_stays_open_with_its_twin(self):

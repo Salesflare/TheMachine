@@ -44,6 +44,8 @@ A to-do still waiting on someone else, like a review or a reply, says **Waiting 
 
 The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, says whom it is still waiting on, and its button is **Write a nudge**: a short draft for you to check and send. Its summary from before is under **Details**.
 
+Open the conversation from the to-do's source line to write your own nudge. Once it sends, the to-do returns to **Waiting on others** until the next check. If you owed the reply, the to-do can move to **Done** when the reply settles it. A reply that only promises the work keeps it open.
+
 When a to-do is for a result someone else delivers, like a signed contract, **Details** shows it as **Done when**. Sending your part doesn't close it: it waits in **Waiting on others** until a message shows the result, then closes by itself with the result and **Undo**. If nothing comes by the time to chase them, it returns with **Write a nudge**. To change what counts as done, tell it in the chat.
 
 Before it closes, your Machine checks the result against what was agreed in its thread, like the price, text or link you sent. It closes only when they match, and says what it checked. If something differs, they skipped your OK, or your own part of a swap is still open, the to-do comes back and says what.
@@ -124,7 +126,7 @@ A to-do shows its next step, like **Do it**, **Write reply** or **Review and sen
 
 In **Review and send**, the **To** line shows where a chat message goes. A group says so first, with its name and size, like "WhatsApp group · Team · 5 people". A Slack thread in a channel shows the channel under **Where**. A private chat shows the person.
 
-When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also snoozes the conversation. Marking the last open to-do done marks the conversation done. Reopening or unsnoozing the to-do brings the conversation back.
+When a to-do is linked to an email conversation in the [Inbox](inbox.md), marking the last open to-do done marks the conversation done, and reopening the to-do brings it back. A chat stays in the Inbox until you mark the chat itself done. Snoozing a to-do never snoozes its conversation.
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
 

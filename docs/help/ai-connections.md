@@ -25,7 +25,7 @@ With **Read & edit** they can also add a to-do or an email draft, and update you
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
-Say "let's go through my to-dos" to take them one by one: the most urgent first, with its draft in full. You say what happens with each.
+Say "let's go through my to-dos" to take them one by one in **For you** order, with each draft in full. You say what happens with each.
 
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
@@ -41,6 +41,10 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
 
+The short list shows **For you** first. If there's room, it also shows to-dos from **Waiting on others**. Press that heading to show any remaining waiting to-dos in the result. The counts show how many there are, even when the AI asked for fewer.
+
+Press **All** to see the full result, then use your chat app's Show here option to return to the short list. Ask the AI for **Later**, **Done**, or more to-dos if the result didn't include them.
+
 **Do it** starts the to-do as the button in The Machine does. What it prepares waits for you in The Machine; nothing is sent. Undo stops it while it's still working.
 
 On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine rewrites only the draft's words and shows the new one. It keeps who it goes to and what's attached, and you still press Send yourself. Undo brings the old draft back.
@@ -48,8 +52,6 @@ On a ready email draft, **Ask for changes** (under More) offers short changes, o
 After a press the card shows what happened, with **Undo** right there. Your own presses on the card don't count toward the AI's daily limit.
 
 In ChatGPT, a ready email shows in the card with **Send**. It sends only when you press it, with a few seconds to **Undo**. The AI itself can't send. In Claude, **Review and send** opens the draft in The Machine.
-
-This is being tried out: `ai_apps` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
 
 ## What it learns from you
 
@@ -78,6 +80,10 @@ For Claude, press **Add in Claude** or open [The Machine in Claude's directory](
 Just started your Machine? Ask the AI how it's getting on. It says what is connected, how many messages the first look read so far, and about when your first to-dos are there. An empty list then doesn't mean nothing needs you yet.
 
 If your mail or calendar isn't connected yet, the AI knows, and where you connect it in **Connections**. It mentions it at most once in a conversation. Once both are connected, or you put that step away on the dashboard, it stops.
+
+Ask the AI what's on your calendar and who you're meeting, or say "read me my brief" for a short spoken version of your morning summary. It reads your calendar but can't add or change events.
+
+Ask the AI what sources are connected or for a link to add one. It can also suggest a routine or a setting change. You review and confirm any change in The Machine.
 
 The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
 

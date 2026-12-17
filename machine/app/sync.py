@@ -10,7 +10,9 @@ import sqlite3
 import threading
 import time
 
+import abilities
 import chat_groups
+from connectors import ticktick
 import enrichment
 import graph
 import imap_mail
@@ -19,7 +21,8 @@ from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
 from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
-from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, sync_report_service
+from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, read_window, sync_report_service
+from machine.services import PHONE_READ_KINDS
 from machine.sources.gateway import sync_gateway
 from machine.sources.gmail import sync_gmail
 from machine.sources.rows import Skips
@@ -34,6 +37,7 @@ from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
+import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
@@ -61,12 +65,17 @@ SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
 
 
 QUICK_RETRY_SECONDS = 15
+BROWSER_BUSY_WAITS = (45, 60)
+PHONE_READ_GAP = 300
+PHONE_READ_SETTLE = 5
 # Gmail: a read is one history.list from the stored cursor (and the identity check, getProfile): about 3 quota units,
 # no message fetched when nothing changed. So it reads every minute (gmail_pace), unless the account sets its own
 # poll_seconds; after failed reads in a row, and while the night pause holds the checks, every poll_seconds as before.
 GMAIL_POLL_SECONDS = 60
 GMAIL_SLOW_AFTER = 2  # failed reads in a row
 NOT_SET_UP_RETRY = 30  # seconds: an account nobody signed in to yet is read again then (nothing is contacted)
+OWN_MIN_POLL = 60  # an own connector can ask to go faster only while it has more to read
+OWN_EMPTY_LIMIT = 3  # consecutive continuation rounds without a new or changed stored signal
 
 
 QUICK_RETRY_MAX = 60  # a Retry-After longer than this waits in the checkpoint instead
@@ -491,6 +500,27 @@ def sync_source(store, config, account):
     return plugin.sync(store, config, account, CONNECTOR_HELPERS)
 
 
+def read_has_more(service, state, own, result=None):
+    """An unfinished read, also from just the checkpoint at startup. Some shipped imports predate `more`."""
+    result = result or {}
+    if result.get('stopped') or state.get('stopped'):
+        return False
+    if service == ticktick.SERVICE:
+        # Coverage controls what a 404 proves, not whether another project slice is waiting.
+        return bool(result.get('more') or state.get('project_offset') or not state.get('caught_up'))
+    if result.get('more') or state.get('page_token'):
+        return True
+    if state.get('coverage_complete') is False and (own or not state.get('coverage_gap')):
+        return True  # a known gap in Google Meet's history, unlike a pending page, can't be collected
+    if own:
+        return False
+    if state.get('catchup') or (service in ('salesflare', 'google_meet') and state.get('window')):
+        return True
+    # Todoist can return 'full' for a finished read. Only the task importers save it while work is still pending.
+    return state.get('coverage_complete') is not True and (state.get('mode', result.get('mode')) in ('bootstrap', 'resync')
+                                                          or state.get('mode') == 'full')
+
+
 class SyncApp:
     ACTIONS = {'slack_read': 'slack_read_action'}  # its other actions are still App.action's own branches
 
@@ -781,22 +811,23 @@ class SyncApp:
         return self._started_at
 
     def resume_wait(self, account):
-        """Seconds until a slow source (polled every 10 minutes or less often: LinkedIn, X, CRM) is due
-        again after a restart. A restart alone must not cost an extra read; catch-up and new accounts go now.
+        """Seconds until a slow source (polled every 10 minutes or less often) or an own connector is due again.
+        A restart alone must not cost an extra read; catch-up and new accounts go now, except X keeps its budget.
         Salesflare too, whatever its poll: a round starts with its account lists ordered by activity, which run close
         to Salesflare's 2-minute gateway limit on a large team. A release restarts a team's Machines together, and
         each one starting that list at the same second answered 504 (HTTP gateway timeout), so after a finished
         round it waits out its gap plus a random spread. One mid-round goes now: its list is already read."""
         delay = account.get('poll_seconds', self.config.get('poll_seconds', 300))
-        crm = account.get('service') == 'salesflare'
-        if delay < 600 and not crm:
+        service = account.get('service')
+        own, crm = own_connector(service), service == 'salesflare'
+        if own:
+            delay = max(delay, OWN_MIN_POLL)
+        elif delay < 600 and not crm:
             return 0
         state = self.store.checkpoint(account['id']) or {}
         with self.store.connect() as db:
             row = db.execute('SELECT last_success FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
-        unfinished = state.get('page_token') or state.get('catchup') or state.get('coverage_complete') is False
-        if not row or not row['last_success'] or not state or state.get('mode') != 'incremental' or (unfinished and account.get('service') != 'x') \
-                or (crm and state.get('window')):
+        if not row or not row['last_success'] or (service != 'x' and read_has_more(service, state, own)):
             return 0
         since = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(row['last_success'])).total_seconds()
         return max(0, min(delay, delay - since)) + (secrets.randbelow(SALESFLARE_RESTART_SPREAD + 1) if crm else 0)
@@ -932,14 +963,60 @@ class SyncApp:
             return None
         return SourceError(account.get('service', 'gmail') + NOT_SET_UP) if why else None
 
-    def read_account(self, account, source):
+    def read_account(self, account, source, *, completion_only=False):
         try:
-            return self.sync_retrying(account, source)
+            return (self.sync_retrying(account, completion_only=True) if completion_only else
+                    self.sync_retrying(account, source))
         except FileNotFoundError:
             waiting = self.not_set_up(account)
             if waiting:
                 raise waiting from None
             raise
+
+    def phone_read(self, account_id):
+        """Queue one collector wake per account; a burst shares it, including during the five-minute cooldown."""
+        account = next((a for a in self.config.get('accounts', ()) if a['id'] == account_id), None)
+        if not self.phone_readable(account):
+            return
+        with SYNC_LOCKS_LOCK:
+            queue = self.__dict__.setdefault('_phone_reads', {})
+            clock = time.monotonic()
+            allowed, due = queue.get(account_id, (clock, None))
+            if due is None:
+                queue[account_id] = allowed, max(clock + PHONE_READ_SETTLE, allowed)
+
+    def phone_readable(self, account):
+        return (account and account.get('service') in PHONE_READ_KINDS and not account.get('shared')
+                and abilities.signals_on(account) and not self.collector_retired(account))
+
+    def queued_phone_reads(self):
+        """The existing arrival watcher checks the short queue. The collector still owns the read and the retry wait."""
+        if not self.__dict__.get('_phone_reads'):
+            return
+        accounts = {a['id']: a for a in self.config.get('accounts', ()) if self.phone_readable(a)}
+        clock = time.monotonic()
+        with SYNC_LOCKS_LOCK:
+            queue = self._phone_reads
+            ready = []
+            for key, (allowed, due) in list(queue.items()):
+                if key not in accounts or due is None and clock >= allowed:
+                    del queue[key]
+                elif due is not None and clock >= due:
+                    ready.append(key)
+                    queue[key] = clock + PHONE_READ_GAP, None
+        for key in ready:
+            if self.phone_read_allowed(accounts[key]):
+                self.collector_wake(key)
+
+    def phone_read_allowed(self, account):
+        """A phone wake never clears a checkpoint or touches the browser."""
+        at = now()
+        if (read_window(account, at) or {}).get('reads_again_at'):
+            return False
+        with self.store.connect() as db:
+            row = db.execute('SELECT retry_at,error FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+        return not row or not ((row['retry_at'] and dt.datetime.fromisoformat(row['retry_at']) > dt.datetime.fromisoformat(at))
+                               or str(row['error'] or '').endswith(('_signed_out', '_security_check', NOT_SET_UP)))
 
     def slack_source(self, account):
         """The one Slack client of a connection: its collector and its history (machine/app/history.py) share it, so
@@ -969,10 +1046,14 @@ class SyncApp:
 
     def collector(self, account, at_once=False):
         """at_once: changed while the app runs (WorkersApp.swap_accounts: signed in again, moved), it reads at once."""
-        source = self.slack_source(account) if account.get('service') == 'slack' else None
-        if account.get('service') == 'imap' and not account.get('shared') and self.__dict__.get('collector_wakes') is not None:
+        service = account.get('service')
+        source = self.slack_source(account) if service == 'slack' else None
+        if service == 'imap' and not account.get('shared') and self.__dict__.get('collector_wakes') is not None:
             threading.Thread(target=self.imap_idler, args=(account,), name='imap-idle', daemon=True).start()  # new mail at once
         report = sync_report_service(account)  # the service, never the id; own:<service> for an owner's own connector
+        own = own_connector(service)
+        empty_rounds, earliest = 0, 0
+        completion_only, full_due = False, 0
         try:
             wait = 0 if at_once else self.resume_wait(account)
             if at_once:  # the old collector's wake (retire_accounts) is this very read: never a second one right after
@@ -982,9 +1063,15 @@ class SyncApp:
             wait = 0
         if wait:
             LOG.info('sync account=%s resumes in %ds (last read before the restart)', account['id'], wait)
-            if self.stop.wait(wait):
+            if account.get('service') in PHONE_READ_KINDS:
+                self.collector_rest(account['id'], wait)
+            elif self.stop.wait(wait):
                 return
         while not self.stop.is_set() and not self.collector_retired(account):  # disconnected: it ends (retire_account)
+            if own and (left := earliest - time.monotonic()) > 0 and self.stop.wait(left):
+                break  # Check now may wake a collector, but cannot bring its next read inside the minute
+            fast = False
+            completion_rest = False
             try:
                 with self.store.connect() as db:
                     row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
@@ -995,8 +1082,12 @@ class SyncApp:
                     if self.wait_for_retry(account, row) or self.collector_retired(account):
                         break
                 delay = account.get('poll_seconds', self.config.get('poll_seconds', 300))
+                if own:
+                    delay = max(delay, OWN_MIN_POLL)
+                    read_started = now()
                 try:
-                    result = self.read_account(account, source)
+                    result = (self.read_account(account, source, completion_only=True) if completion_only else
+                              self.read_account(account, source))
                     if result.get('retired'):  # disconnected before its read began (sync_retrying): nothing read
                         break
                     if account.get('transport') in PUSHED:  # the phones and browsers push and their uploads wake it (collector_wake);
@@ -1005,20 +1096,41 @@ class SyncApp:
                         delay = min(delay, result.get('settles_in') or delay)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))
                     if result['events']:
-                        self.answered_soon()
+                        if service in task_sync.SERVICES:
+                            self.store.follow_tasks(service, accounts={account['id']})
+                        else:
+                            self.answered_soon()
                     if result.get('waiting'):  # Outlook messages Graph failed to serve: read again next round, never dropped
                         LOG.info('sync account=%s waiting=%d since=%s', account['id'], result['waiting'], result.get('waiting_since'))
                     state = self.store.checkpoint(account['id']) or {}  # none yet: a first read outside its hours wrote nothing
-                    if not result.get('stopped') and (result.get('more') or state.get('mode', result['mode']) != 'incremental' or state.get('page_token')):  # a plugin's checkpoint may not keep a mode
-                        delay = account.get('poll_seconds', 3600) if account.get('service') == 'x' else 30 if account.get('service') == 'linkedin' else 0 if source else 5
-                    elif account.get('service') == 'salesflare':
+                    more = read_has_more(service, state, own, result)
+                    if own:
+                        if more:
+                            with self.store.connect() as db:
+                                new = db.execute('SELECT 1 FROM sync_activity WHERE account_id=? AND at>=? AND signals>0 LIMIT 1',
+                                                 (account['id'], read_started)).fetchone()
+                            # A repeated page may report events but commit no new or changed signals.
+                            empty_rounds = 0 if new else min(empty_rounds + 1, OWN_EMPTY_LIMIT)
+                        else:
+                            empty_rounds = 0
+                        more = more and empty_rounds < OWN_EMPTY_LIMIT
+                    if more:
+                        fast = True
+                        delay = account.get('poll_seconds', 3600) if service == 'x' else 30 if service == 'linkedin' else 0 if source else 5
+                    elif service == ticktick.SERVICE:
+                        if not completion_only:
+                            full_due = time.monotonic() + delay
+                        delay = max(0, full_due - time.monotonic())
+                        completion_rest = delay > ticktick.COMPLETION_POLL
+                        delay = min(delay, ticktick.COMPLETION_POLL)
+                    elif service == 'salesflare':
                         # A finished round: the next one opens with the slow account lists. Rounds of teammates' Machines
                         # take about as long, so two that started close stay together for hours (both answered 504 in a
                         # regular round, 41 minutes after a shared restart). A fresh spread each round breaks that up.
                         delay += secrets.randbelow(SALESFLARE_ROUND_SPREAD + 1)
-                    elif account.get('service') in ('ms_todo', 'google_tasks') and not result['events']:
+                    elif service in ('ms_todo', 'google_tasks') and not result['events']:
                         delay = max(delay, 600)  # no task changes: read again in ten minutes, or sooner on Check now
-                    if account.get('service') == 'gmail' and 'poll_seconds' not in account and delay > GMAIL_POLL_SECONDS:
+                    if service == 'gmail' and 'poll_seconds' not in account and delay > GMAIL_POLL_SECONDS:
                         delay = self.gmail_pace(row, delay)
                 except SourceError as error:
                     if self.stop.is_set():
@@ -1031,6 +1143,8 @@ class SyncApp:
                             LOG.info('sync account=%s waits: not set up yet', account['id'])
                     else:
                         delay = outage_backoff(error, error.retry_after or delay, row['failures'] if row else 0, delay)
+                        if own:
+                            delay = max(delay, OWN_MIN_POLL)
                         if local_android_feed:
                             # The local queue is read again with a growing wait while the bridge stays down, not every
                             # poll (feed_backoff). Phone fallback attempts keep their own durable cap.
@@ -1042,6 +1156,8 @@ class SyncApp:
                         # Enter the checkpoint wait directly so renewed sign-ins are watched.
                         # Ordinary failures and rate limits retain their normal backoff.
                         if re.search(SIGNIN_ERROR, str(error)):
+                            if own:
+                                earliest = time.monotonic() + OWN_MIN_POLL
                             continue
                 except sqlite3.OperationalError as error:
                     if not db_busy(error):
@@ -1065,7 +1181,12 @@ class SyncApp:
             self.__dict__.setdefault('collector_reads', {})[account['id']] = time.time()  # a read ended (Check now waits for it)
             if self.collector_retired(account):  # disconnected as it read: it never rests, so no wait or wake of the
                 break  # same id connected again is its own (collector_rest keys them by id)
-            self.collector_rest(account['id'], delay)
+            if own:
+                earliest = 0 if fast else time.monotonic() + OWN_MIN_POLL
+                if not fast:
+                    delay = max(delay, OWN_MIN_POLL)
+            woken = self.collector_rest(account['id'], delay)
+            completion_only = completion_rest and not woken and time.monotonic() < full_due
 
     def collector_failed(self, account, error, report):
         """A collector's failed read, kept on its card and in the error feed (Store.failed); False, keeping nothing,
@@ -1158,24 +1279,33 @@ class SyncApp:
             self.sync_soon(account['id'])
         return {'ok': True, 'do': do, **({'changes': shown} if do == 'preview' else {}), 'crm': plugin.card(account, state)}
 
-    def sync_retrying(self, account, source=None):
+    def sync_retrying(self, account, source=None, *, completion_only=False):
         """One sync of the account; when the service answers 429 or a transient 5xx, one more try shortly after (its
         Retry-After when that is short, else QUICK_RETRY_SECONDS). A second failure goes to the caller. Not for Slack's
         rate limit: its reads keep their own round (Slack.read_went), and a quick extra read would spend the next one.
-        A 400 on that quick retry is still the service's hiccup (Graph answered one right after its own 504, and the next
-        round read fine from the same checkpoint): marked after_busy, so it is only reported when it keeps happening."""
-        for attempt in (0, 1):
+        Own connectors retry at the collector's pace. A 400 on a quick retry is still the service's hiccup (Graph
+        answered one after its own 504, then read fine from the same checkpoint): marked after_busy, so it is only
+        reported when it keeps happening."""
+        for attempt in range(1 + len(BROWSER_BUSY_WAITS)):
             try:
                 with self.sync_lock(account['id']):
                     if self.collector_retired(account):  # Disconnect took the lock first (retire_account): no read, no rows
                         return {'mode': 'retired', 'events': 0, 'retired': True}
+                    if completion_only:
+                        return ticktick.sync_completions(self.store, self.config, account, CONNECTOR_HELPERS)
                     return sync_slack(self.store, self.config, account, source) if source else sync_source(self.store, self.config, account)
             except SourceError as error:
+                if error.category in ('linkedin_browser_busy', 'x_browser_busy'):
+                    if attempt < len(BROWSER_BUSY_WAITS) and not self.stop.wait(BROWSER_BUSY_WAITS[attempt]):
+                        continue
+                    error.retry_after = account.get('poll_seconds', self.config.get('poll_seconds', 300))
+                    raise
                 if attempt and error.status == 400:
                     error.after_busy = True
                 wait = error.retry_after or QUICK_RETRY_SECONDS
-                if attempt or not upstream_busy(error) or (source and rate_limited(error)) or wait > QUICK_RETRY_MAX \
-                        or self.stop.is_set():
+                if attempt or completion_only or not upstream_busy(error) or ((source or account.get('service') == ticktick.SERVICE)
+                                                                               and rate_limited(error)) or wait > QUICK_RETRY_MAX \
+                        or self.stop.is_set() or own_connector(account.get('service', 'gmail')):
                     raise
                 LOG.info('sync account=%s service busy (%s%s), retrying in %ds', account['id'], error, error_route(error), wait)
                 if self.stop.wait(wait):
@@ -1194,7 +1324,7 @@ class SyncApp:
                         sync_source(self.store, self.config, account)
             except Exception as error:  # noqa: BLE001 - the next poll reads it anyway
                 LOG.warning('sync_soon account=%s error=%s', account_id, type(error).__name__)
-        threading.Thread(target=read, name='sync-soon-' + account_id, daemon=True).start()
+        threading.Thread(target=read, name='sync-soon', daemon=True).start()
 
     def whatsapp_source(self, account):
         """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""

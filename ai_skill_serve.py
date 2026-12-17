@@ -6,14 +6,17 @@ The files are the ones claude-plugin/skills/files.txt names, as released: the sa
 (scripts/skill_package.py), the same for every owner, never anything of theirs. Nothing else in that folder goes out, nor
 a listed name that is no regular file there (a symlink, or one behind a symlinked folder). Each carries its digest and size, so a host asks again when one changed.
 
-Behind the config flag ai_skills_mcp (off unless true): with it off, initialize says nothing of skills and skills/*
+On by default (config ai_skills_mcp): with it off, initialize says nothing of skills and skills/*
 are unknown methods. A leaf module: the App (ai_app.py) hands a Skills to ai_access.handle beside the apps."""
 from __future__ import annotations
 
 import functools
 import hashlib
+import logging
 import re
 from pathlib import Path
+
+from machine import feature_flags
 
 FLAG = 'ai_skills_mcp'
 SCHEME = 'skill'
@@ -23,7 +26,7 @@ MIME = 'text/markdown'
 
 
 def on(config):
-    return (config or {}).get(FLAG) is True
+    return feature_flags.on(config, FLAG)
 
 
 def listed(folder):
@@ -46,7 +49,10 @@ def entries(folder):
         if root + 'SKILL.md' not in files:
             continue
         head = files[root + 'SKILL.md'].decode('utf-8').split('---\n', 2)[1]
-        out[root + 'SKILL.md'] = ({'uri': root + 'SKILL.md', 'frontmatter': dict(re.findall(r'^([a-z-]+): (.+)$', head, re.M)),
+        frontmatter = dict(re.findall(r'^([a-z-]+): (.+)$', head, re.M))
+        if not {'name', 'description'} <= frontmatter.keys():
+            raise ValueError
+        out[root + 'SKILL.md'] = ({'uri': root + 'SKILL.md', 'frontmatter': frontmatter,
                                    'resources': [{'uri': uri, 'digest': 'sha256:' + hashlib.sha256(data).hexdigest(), 'size': len(data)}
                                                  for uri, data in files.items()]}, files)
     return out
@@ -57,6 +63,14 @@ def built():
     return entries(FOLDER)  # this release's: read once
 
 
+def available():
+    try:
+        return built()
+    except (OSError, ValueError, IndexError) as error:
+        logging.getLogger('personal-assistant').warning('ai skills left out error=%s', type(error).__name__)
+        return {}
+
+
 class Skills:
     """An ai_access resource provider with the extension's own methods."""
     scheme = SCHEME
@@ -65,16 +79,16 @@ class Skills:
 
     def resources(self):
         return [{'uri': uri, 'name': entry['frontmatter']['name'], 'description': entry['frontmatter']['description'], 'mimeType': MIME}
-                for uri, (entry, _) in built().items()]
+                for uri, (entry, _) in available().items()]
 
     def read(self, uri):
-        data = next((files[uri] for _, files in built().values() if uri in files), None)
+        data = next((files[uri] for _, files in available().values() if uri in files), None)
         return None if data is None else [{'uri': uri, 'mimeType': MIME, 'text': data.decode('utf-8')}]
 
     def call(self, method, params):
         """A skills/* result, or None for a skill it doesn't have."""
         if method == 'skills/list':
-            return {'skills': [entry for entry, _ in built().values()]}
+            return {'skills': [entry for entry, _ in available().values()]}
         uri = params.get('uri')
-        found = built().get(uri) if isinstance(uri, str) else None
+        found = available().get(uri) if isinstance(uri, str) else None
         return found and {'skill': found[0]}

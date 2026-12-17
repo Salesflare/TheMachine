@@ -22,6 +22,7 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
   left out of the pick on a Machine where it is off.
+- service (optional): a source that must be connected for the morning's pick.
 - action (optional): {'label': the button, 'run': a command id of the dashboard's palette (dashboard/shell-keys.js
   ACTIONS, like 'go-routines'), or 'search' for Search}. tests/test_whats_new.py checks it exists.
 - art: the name of its picture in WN_ART (dashboard/shell-whats-new.js): a small drawing of the feature in the
@@ -32,9 +33,36 @@ import json
 import re
 
 import i18n
+from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'goals', 'date': '2026-12-16', 'weight': 3, 'flag': 'goals', 'title': 'Goals in What I’ve learned',
+     'text': 'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.',
+     'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'goals'},
+    {'id': 'connected-ai-setup', 'date': '2026-12-16', 'weight': 2, 'flag': 'ai_setup', 'title': 'Set up from your connected AI',
+     'text': 'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
+    {'id': 'connected-ai-your-day', 'date': '2026-12-16', 'weight': 2, 'flag': 'ai_calendar', 'title': 'Ask your AI about your day',
+     'text': 'Ask your connected AI what’s on your calendar and who you’re meeting, or say “read me my brief” to hear your morning summary.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'brief'},
+    {'id': 'linkedin-send-reactions', 'date': '2026-12-16', 'weight': 2, 'flag': 'linkedin_reactions', 'service': 'linkedin',
+     'title': 'React to LinkedIn messages',
+     'text': 'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.',
+     'art': 'rxpick'},
+    {'id': 'phone-conversation-preview', 'date': '2026-12-16', 'weight': 2, 'title': 'See messages your phone already showed',
+     'text': 'When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.',
+     'art': 'inboxhistory'},
+    {'id': 'ticktick', 'date': '2026-12-16', 'weight': 2, 'title': 'TickTick',
+     'text': 'Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.',
+     'art': 'taskimport'},
+    {'id': 'connected-ai-todo-sections', 'date': '2026-12-16', 'weight': 2,
+     'title': 'To-do cards in Claude and ChatGPT',
+     'text': 'Ask your connected AI for your to-dos and they show as cards. Press Do it, mark one done, or undo, right in the chat.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'todosections'},
+    {'id': 'inbox-search', 'date': '2026-12-16', 'weight': 2, 'title': 'Search in the Inbox',
+     'text': 'Find a conversation by name or by words in its messages, even when it’s snoozed or done. Select the search icon in the Inbox.',
+     'art': 'mail'},
     {'id': 'todos-top', 'date': '2026-12-16', 'weight': 2, 'title': 'A calmer top of To-dos',
      'text': 'The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.',
      'art': 'lessnoise'},
@@ -462,7 +490,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'action', 'art'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art'}
 
 
 def model_id(model):
@@ -494,6 +522,8 @@ def problems(entry):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
         found.append("flag: a config key, like 'linkedin_sequences'")
+    if 'service' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['service'])):
+        found.append("service: a source name, like 'linkedin'")
     action = entry.get('action')
     if action is not None and not (isinstance(action, dict) and action.get('label') and action.get('run')):
         found.append('action: {label, run}')
@@ -547,12 +577,13 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
         return []
     known = seen(db)[1]
+    services = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
     today = local_day(current)
     first, oldest = local_day(start).isoformat(), (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
     pool = [e for e in (ENTRIES if entries is None else entries)
             if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known
             and (team or e.get('who') != 'team') and e.get('model') in (None, model_id(model))
-            and (not e.get('flag') or (config or {}).get(e['flag']))]
+            and e.get('service') in {None, *services} and (not e.get('flag') or feature_flags.on(config, e['flag']))]
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
 
 

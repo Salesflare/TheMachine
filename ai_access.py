@@ -28,6 +28,7 @@ import hmac
 import html
 import ipaddress
 import json
+import logging
 import math
 import re
 import secrets
@@ -42,7 +43,8 @@ import fleet
 import grant_history
 import i18n
 import journal_scrub
-from machine import todo_states
+from machine import feature_flags, todo_states
+from machine.feature_flags import ON_BY_DEFAULT as ON_BY_DEFAULT
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -112,6 +114,7 @@ KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders'
 # connects to this Machine as an ordinary client, sending the owner back to OFFICIAL_CALLBACK + kind. The account checked
 # claude and chatgpt by the AI's own redirect; other is any AI it couldn't check, so it shows by its own name, unverified.
 OFFICIAL_CALLBACK = fleet.CONTROL + '/mcp/connect/callback/'
+OFFICIAL_RESOURCE = 'https://mcp.themachine.computer/mcp'
 OFFICIAL_KINDS = {'claude': 'Claude', 'chatgpt': 'ChatGPT', 'other': None}
 
 SCHEMA = """
@@ -161,10 +164,11 @@ _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Wo
 _NODE = {'type': 'string', 'description': 'A person or organization id from search_graph'}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
 CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (ai_app.CHANNEL_KINDS)
-# Tools a connected AI gets only once their config flag is true (off by default, flags_on): until then tools/list,
+# Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
 FLAGGED, FLAGGED_WORDS = {}, {}
+PROPOSABLE = 'time zone, work days and hours, when the morning and evening summaries come, language, and which notifications go where'
 TOOLS = {
     'get_started': ('read', "How far the owner's Machine is on its way to its first to-dos: mail and calendar connected, the AI "
                             "model's check, how many messages its first look read so far, the to-dos so far, about when to check "
@@ -178,11 +182,37 @@ TOOLS = {
             'service': {'type': 'string', 'description': 'Only this source, by name: whatsapp, Google Calendar'},
             'group': {'type': 'string', 'enum': ['mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'],
                       'description': 'Only this kind; customers: CRM and support, work: tasks and projects'}}}),
-    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, newest first. Each has who it came from and its status as the "
-                           "dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
+    'connect_source': ('read', "Helps the owner connect a source to The Machine, or sign one in again that stopped. Connects nothing "
+                               "itself: it gives a link to that source's own page on their Machine, where they press the button. Call it "
+                               "when the owner wants that, and again once they say it is done: it then says how it went (state: "
+                               "waiting_for_owner, connecting, failed, or how the connection is doing). Passwords, keys and codes go on "
+                               "that page, never in the chat.", {
+        'type': 'object', 'properties': {
+            'service': {'type': 'string', 'description': 'The source to connect, by name: whatsapp, Google Calendar'},
+            'account': {'type': 'string', 'description': "Instead of service: a connection's id from list_connections, to sign it in again"},
+            'another': {'type': 'boolean', 'description': 'True for one more account of a service that is connected already'}}}),
+    'propose_routine': ('draft', "Proposes a routine to the owner: something The Machine does on a rhythm, or whenever something happens. "
+                                 "Changes nothing itself: it gives a link to a page that says what and when, where they press Add. Use it "
+                                 "when they ask for something to happen regularly, or want a suggested routine.", {
+        'type': 'object', 'properties': {
+            'words': {'type': 'string', 'description': 'What it does and when, as the owner said it: every Monday at 9, sum up my open deals'},
+            'suggestion': {'type': 'string', 'description': "Instead of words: a `suggestion`'s id that starts with routine:"}}}),
+    'propose_setting': ('draft', "Proposes one change to the owner's settings in The Machine: " + PROPOSABLE + ". Changes nothing itself: it gives "
+                                 "a link to a page that shows the value now and the new one, where they press. Only when the owner asks for it.", {
+        'type': 'object', 'properties': {
+            'setting': {'type': 'string', 'description': 'timezone, morning_summary, evening_summary, work_days, work_start, work_end, day_start, language, '
+                        'or notify_<kind>_<channel>, with kind todo, result, reminder, digest or evening and channel phone, desktop, telegram or email'},
+            'value': {'type': 'string', 'description': 'Europe/Brussels, 07:00, mon-fri, Nederlands, on or off'}}, 'required': ['setting', 'value']}),
+    'decline_suggestion': ('read', "Keeps the owner's no to a `suggestion` an answer carried, so it is not suggested again, in any AI or in "
+                                   "The Machine. Call it when they turn it down.", {
+        'type': 'object', 'properties': {
+            'id': {'type': 'string', 'description': "The suggestion's id"},
+            'later': {'type': 'boolean', 'description': 'True when they only said not now: it may come back with new evidence'}}, 'required': ['id']}),
+    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, For you before Waiting on others, in dashboard order within each section. "
+                           "Each has who it came from and its status as the dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
         'type': 'object', 'properties': {
             'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
-                       'description': 'open (default), snoozed, or done: the ones that look done, then those done in the last 30 days'},
+                       'description': 'open (default), snoozed, or done: the ones that look done and those done in the last 30 days, newest first'},
             'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
     'get_todo': ('read', 'One to-do: its text, its ready draft if it has one, and where it came from. With history: why it was '
                          'made, the versions The Machine put forward and which were shown, what was known for each, and what came of it.', {
@@ -415,7 +445,7 @@ TOOLS = {
 }
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
 # Each tool's title, as the AI's app shows it (MCP tool title and annotations.title)
-TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises': 'List promises', 'list_events': 'List calendar events',
+TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 'connect_source': 'Connect a source', 'decline_suggestion': 'Decline a suggestion', 'propose_routine': 'Propose a routine', 'propose_setting': 'Propose a setting', 'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises': 'List promises', 'list_events': 'List calendar events',
           'search_graph': 'Search the Graph',
           'get_graph_record': 'Get a Graph record', 'get_team_brief': 'Get team briefs',
           'list_skills': 'List skills', 'get_skill': 'Get a skill', 'create_todo': 'Add a to-do',
@@ -437,7 +467,9 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # The to-do changes (TODO_CHANGES) are no Graph change: each applies at once, Messages on or off (docs/ai-connections.md),
 # through the app's own decide or rename path, with its own daily limit (DONES_PER_DAY each). snooze_todo isn't
 # idempotent: 2h or tomorrow again is a later time.
-IDEMPOTENT = ('do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
+# These reach other people, on LinkedIn or in their mailbox (openWorldHint); everything else stays in The Machine
+OUTSIDE = ('start_linkedin_welcome', 'add_to_linkedin_sequence', 'send_draft')
+IDEMPOTENT = ('decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
               'pause_routine', 'resume_routine')
 TODO_CHANGES = ('do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
@@ -445,7 +477,15 @@ OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_rout
 LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_line): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
-FLAGGED['list_connections'] = 'ai_setup'
+FLAGGED.update(dict.fromkeys(('list_connections', 'connect_source', 'decline_suggestion', 'propose_routine', 'propose_setting'), 'ai_setup'))
+# At Read, though not read-only: one only leads to the owner's own press (ai_asks.py), the other only makes The Machine quieter
+ASKS = ('connect_source', 'decline_suggestion')
+SETUP_LINE = ('If an answer carries `gaps`, say what is missing and since when. You cannot connect or fix a source yourself: when the '
+              'owner wants that, or their request needs it, call connect_source and give them its link. Never ask for a password, key '
+              'or code in the chat. Once they say it is done, call connect_source again and go on with what they asked. An answer may carry '
+              'one `suggestion`: mention it in one sentence after your answer, only when it helps with what the owner is doing now, and '
+              'never twice. When they turn it down, call decline_suggestion. A new routine or a changed setting is theirs to confirm: '
+              'propose_routine and propose_setting give a link for that.')
 INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
                 "promises, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
                 "review, mark a to-do done, not needed or snoozed, rename it or move it between Work and Personal, close a promise or move its date, or pause or resume a routine, when they ask, or save facts, details, tags and summary lines in the Graph, which "
@@ -818,6 +858,13 @@ def official(redirect_uri):
     uri = str(redirect_uri or '')
     kind = uri[len(OFFICIAL_CALLBACK):] if uri.startswith(OFFICIAL_CALLBACK) else ''
     return kind if kind in OFFICIAL_KINDS else None
+
+
+def app_resource(db, connection, address):
+    """The app sandbox uses the endpoint the AI signed in to. The shared proxy presents its own upstream token,
+    obtained by redeeming a code sent to the account's callback. Use that token's client, not request headers or
+    the connection's current client (folds can keep tokens from different registrations)."""
+    return OFFICIAL_RESOURCE if app_key(db, connection.get('token_client_id')) else address
 
 
 def host_kind(db, connection):
@@ -1262,7 +1309,7 @@ def _credential(db, kind, hashed, at):
     if kind == 'key':
         return db.execute("SELECT * FROM ai_connections WHERE key_hash=? AND kind='key'", (hashed,)).fetchone()
     if kind == 'access':
-        row = db.execute("SELECT c.*, t.ends_by AS token_ends_by FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
+        row = db.execute("SELECT c.*, t.ends_by AS token_ends_by, t.client_id AS token_client_id FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
                          "WHERE t.hash=? AND t.kind='access' AND t.expires_at>?", (hashed, at)).fetchone()
         if not row:
             return None
@@ -1323,7 +1370,7 @@ def connections(db):
 
 
 # What each line says in Settings, Activity (activity_log.py): the call, in the owner's words
-TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': 'Read the connections', 'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list_todos': 'Read the to-dos', 'get_todo': 'Read a to-do', 'list_promises': 'Read the promises', 'list_events': 'Read the calendar',
+TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': 'Read the connections', 'connect_source': 'Gave a link to connect a source', 'decline_suggestion': 'Kept your no to a suggestion', 'propose_routine': 'Proposed a routine', 'propose_setting': 'Proposed a setting', 'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list_todos': 'Read the to-dos', 'get_todo': 'Read a to-do', 'list_promises': 'Read the promises', 'list_events': 'Read the calendar',
               'search_graph': 'Searched the Graph', 'get_graph_record': 'Read a Graph record', 'get_team_brief': 'Read the team briefs',
               'list_skills': 'Listed skills', 'get_skill': 'Read a skill', 'prompts/list': 'Listed skills', 'prompts/get': 'Read a skill',
               'create_todo': 'Asked to add a to-do', 'create_draft': 'Asked to add an email draft', 'save_fact': 'Saved a fact',
@@ -1797,12 +1844,21 @@ def tool_error(ident, message):
 
 
 def flags_on(config):
-    """The FLAGGED tools this Machine's config turned on: its flag true, or for 'service:<service>|<service>' an
-    account of one of those services connected."""
+    """The FLAGGED tools enabled by config and defaults, or by a connected account for a 'service:' flag."""
     config = config or {}
     services = {a.get('service') for a in config.get('accounts') or () if isinstance(a, dict)}
     return frozenset(name for name, flag in FLAGGED.items() if name in TOOLS and (
-        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else config.get(flag) is True))
+        bool(set(flag.removeprefix('service:').split('|')) & services) if flag.startswith('service:') else feature_flags.on(config, flag)))
+
+
+def setup_extra(config, read, *args, **kwargs):
+    """Optional suggestions and gaps must not stop the answer they accompany."""
+    if feature_flags.on(config, 'ai_setup'):
+        try:
+            return read(*args, **kwargs)
+        except Exception as error:
+            logging.getLogger('personal-assistant').warning('ai setup extra left out error=%s', type(error).__name__)
+    return {}
 
 
 def app_tool(resources, name):
@@ -1819,15 +1875,14 @@ def tool_list(learnings=False, flags=frozenset(), resources=()):
             continue
         if name in APP_ONLY and not app_tool(resources, name):
             continue
-        read = level == 'read'
-        needs = ' Needs Messages turned on.' if name in MESSAGE_TOOLS else '' if read else ' Needs Read & edit access.'
+        read = level == 'read' and name not in ASKS
+        needs = ' Needs Messages turned on.' if name in MESSAGE_TOOLS else '' if level == 'read' else ' Needs Read & edit access.'
         # Only CHANGES overwrite what is there or close a to-do without it being done (the directories count that as
-        # destructive, Undo or not); the others add something new or move a to-do as Mark done and Snooze do, and nothing
-        # reaches anyone else
+        # destructive, Undo or not); the others add something new or move a to-do as Mark done and Snooze do
         marked = MARKED_LINE if name in MARKED_TOOLS else ''
         out.append({'name': name, 'title': TITLES[name], 'description': description + marked + needs, 'inputSchema': schema,
                     'annotations': {'title': TITLES[name], 'readOnlyHint': read, 'destructiveHint': name in CHANGES, 'idempotentHint': read or name in IDEMPOTENT,
-                                    'openWorldHint': False}})
+                                    'openWorldHint': name in OUTSIDE}})
         meta = tool_meta(resources, name)
         if meta:
             out[-1]['_meta'] = meta
@@ -1847,6 +1902,8 @@ def tool_list(learnings=False, flags=frozenset(), resources=()):
 #   methods, call(method, params)               that extension's own methods (ai_skill_serve.Skills), None: no such item
 # With no provider (the flags that bring them are off) the server says nothing of resources, as before they existed.
 RESOURCE_METHODS = ('resources/list', 'resources/read', 'resources/templates/list')
+# MCP 2026-07-28 CacheableResult, plus the skills listing (SEP-2640).
+CACHEABLE = ('server/discover', 'tools/list', 'prompts/list', *RESOURCE_METHODS, 'skills/list')
 NOT_FOUND = -32002  # MCP: resource not found
 
 
@@ -1949,6 +2006,9 @@ def handle(db_open, message, connection, why, answer, limiter, brief=None, event
     if reply and isinstance(reply.get('result'), dict):
         result = reply['result']
         reply['result'] = {'resultType': 'complete', **result, '_meta': {**result.get('_meta', {}), META_SERVER: SERVER}}
+        if method in CACHEABLE and reply['result']['resultType'] == 'complete':
+            # One endpoint can serve different releases, flags, and owners. Never reuse across grants or keep stale metadata.
+            reply['result'].update(ttlMs=0, cacheScope='private')
     return reply
 
 
@@ -2033,6 +2093,8 @@ def _instructions(connection, why, brief, flags=frozenset(), setup=None):
         words = FLAGGED_WORDS.get(name)
         for old, new in (words if words and isinstance(words[0], tuple) else [words] if words else []):  # a pair, or pairs
             text = text.replace(old, new)
+    if 'connect_source' in flags:
+        text += ' ' + SETUP_LINE
     missing = missing_line(*setup()) if setup and not why else ''
     return text + ('\n\n' + missing if missing else '') + ('\n\n' + said if said else '')
 

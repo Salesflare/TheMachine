@@ -372,11 +372,7 @@ class RoutinesApp:
                     routine['test']['on'] = {'id': routine['test']['on'], 'title': ' '.join(str(got and (got['title'] or got['body']) or '').split())[:90]
                                              or i18n.t('(no subject)')}
         for routine in out['routines'] + out['suggested'] + out['trying']:
-            key = routine['template'] = routine_templates.key_of(routine['origin'])
-            # a template's routine shows its words in the owner's language while they are its own; edited: Back to the template
-            routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
-            if key and not routine['edited']:
-                routine['instructions'] = routine_templates.words(key)
+            key = self.routine_view_words(routine)
             if key == 'digest':  # what it picks for, on its card to see and edit (reading_digest_app.py)
                 routine['interests'] = self.template('digest').digest_interests()
             if key == 'touch':  # who is in it and who to add, on its card (stay_in_touch_app.py)
@@ -385,14 +381,22 @@ class RoutinesApp:
                 routine['search'] = self.template('secondhand').secondhand_view(routine['id'])
             routine['from_openclaw'] = str(routine.pop('origin') or '').startswith('openclaw:')
             routine.pop('accepted_at', None)
-            for run in routine['runs'] + ([routine['test']] if routine['test'] else []):  # a run that didn't work says why
-                if run['state'] == 'failed':  # a script step's own words under it: the owner's script, not provider text
-                    run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                    run['why'] = self.routine_why(run['error'])  # in a few plain words, never the error itself
-                run.pop('error', None)
         if made:
             out['made'] = made
         return out
+
+    def routine_view_words(self, routine):
+        """Words on a routine's preview, shared by Routines and the approval page."""
+        key = routine['template'] = routine_templates.key_of(routine['origin'])
+        routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
+        if key and not routine['edited']:
+            routine['instructions'] = routine_templates.words(key)
+        for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
+            if run['state'] == 'failed':
+                run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
+                run['why'] = self.routine_why(run['error'])
+            run.pop('error', None)
+        return key
 
     # --- the run's own report ----------------------------------------------------------------------------------------
 
@@ -788,61 +792,81 @@ class RoutinesApp:
     def routines_tz(self):
         return timeutil.zone(self.config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam', 'Europe/Amsterdam')
 
-    def routines_sort_step(self, db, now, stamp):
-        """The next OpenClaw job to sort, one at a time and only while fewer than three suggestions wait. None while the
-        AI's sign-in holds background work (signed_out_hold): its run could only wait and fail."""
+    @staticmethod
+    def routine_sort_retry(db, rid):
+        row = db.execute("SELECT id,origin FROM routines WHERE id=? AND state='sorting' AND NOT EXISTS ("
+                         "SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running')", (rid, rid)).fetchone()
+        if row and str(row['origin'] or '').startswith('pattern:'):
+            last = db.execute('SELECT max(started_at) FROM routine_runs WHERE routine_id=?', (rid,)).fetchone()[0]
+            if last and _age(last) < PATTERN_GAP:
+                return None
+        return row
+
+    def routines_sort_candidate(self, db, now):
+        """The next OpenClaw job or pattern to sort, or a previously failed sort to retry."""
         if self.signed_out_hold(db):
-            return
+            return None
         row = routines.sorting(db)
         if row:
-            if not db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():
-                last = db.execute('SELECT max(started_at) FROM routine_runs WHERE routine_id=?', (row['id'],)).fetchone()[0]
-                if str(row['origin'] or '').startswith('pattern:') and last and _age(last) < PATTERN_GAP:
-                    return  # a pattern's run didn't work: once more, but not before tomorrow
-                routines.sort_again(db, row, stamp)  # its run didn't work
-            return
+            return ('retry', row['id']) if self.routine_sort_retry(db, row['id']) else None
         if routines.open_suggestions(db) >= routines.MAX_SUGGESTED or time.time() - getattr(self, '_routines_jobs_at', 0) < JOBS_EVERY:
-            return
+            return None
         done = routines.sorted_origins(db) | {r[0] for r in db.execute("SELECT key FROM recurring_offers WHERE key LIKE 'openclaw:%'")}
         job = next((j for j in routine_imports.jobs(self.config, now.date(), self.routines_tz()) if 'openclaw:' + j['id'] not in done), None)
         if job:
-            routines.start_sorting(db, job, now, stamp)
-            return
+            return 'job', job
         self._routines_jobs_at = time.time()  # none left: look again in an hour
-        self.routines_pattern_step(db, now, stamp)
-
-    def routines_pattern_step(self, db, now, stamp):
-        """The strongest new pattern in the owner's activity to sort: at most one a day and none in the week after one
-        became a suggestion, looked for every few hours."""
         last, offered = routines.last_pattern_at(db), routines.last_pattern_offered_at(db)
         if (last and _age(last) < PATTERN_GAP) or (offered and _age(offered) < OFFER_GAP) \
                 or time.time() - getattr(self, '_routines_patterns_at', 0) < PATTERNS_EVERY:
-            return
+            return None
         self._routines_patterns_at = time.time()
-        found = routine_patterns.candidates(db, now.date(), self.routines_tz(), self.routines_owner_ids(), skip=routines.sorted_origins(db))
-        if found:
-            best = found[0]
-            account = next((a for a in self.config.get('accounts', []) if a.get('id') == best.get('account')), None)
+        found = routine_patterns.candidates(db, now.date(), self.routines_tz(), self.routines_owner_ids(), skip=done)
+        return ('pattern', found[0]) if found else None
+
+    def routines_sort_step(self, db, now, stamp, candidate):
+        if self.signed_out_hold(db):
+            return
+        kind, item = candidate
+        if kind == 'retry':
+            row = self.routine_sort_retry(db, item)
+            if row:
+                routines.sort_again(db, row, stamp)
+            return
+        if routines.sorting(db) or routines.open_suggestions(db) >= routines.MAX_SUGGESTED:
+            return
+        if kind == 'job':
+            origin = 'openclaw:' + item['id']
+            if origin not in routines.sorted_origins(db) and not db.execute('SELECT 1 FROM recurring_offers WHERE key=?', (origin,)).fetchone():
+                routines.start_sorting(db, item, now, stamp)
+        elif routine_patterns.available(db, [item], routines.sorted_origins(db)):
+            account = next((a for a in self.config.get('accounts', []) if a.get('id') == item.get('account')), None)
             area = todo_areas.area_of_account(account) if account else None
-            routines.start_pattern(db, best, now, stamp, work=bool(area) and area != todo_areas.PERSONAL)
-            # sorted here, whatever the run says: never also a "Make this a recurring to-do?" for the same to-dos
-            recurring.cover(db, best['titles'], 'pattern', json.dumps(best['rule']), best['anchor'].isoformat(), stamp)
+            routines.start_pattern(db, item, now, stamp, work=bool(area) and area != todo_areas.PERSONAL)
+            # The same titles must not also come up as recurring to-do suggestions.
+            recurring.cover(db, item['titles'], 'pattern', json.dumps(item['rule']), item['anchor'].isoformat(), stamp)
 
     def routines_step(self):
         """Begin each due run, settle the admitted one, then start the next waiting run: one at a time, when the usage
         budget allows (a scheduled run also waits for the gap between background turns; Run now only for a limit)."""
         with self.routines_lock():
             now, stamp = self.routines_now(), self.routines_stamp()
+            scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger FROM routines WHERE state='on'"
             with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                if not getattr(self, '_spam_hourly', False):  # once per start: a daily Spam cleanup from before runs hourly
-                    routine_templates.hourly_spam(db, stamp)
-                    self._spam_hourly = True
-                for row in db.execute("SELECT * FROM routines WHERE state='on'").fetchall():
-                    period = routines.due_period(row, now)
-                    if period:
-                        routines.begin(db, row['id'], period, stamp)
-                self.routines_sort_step(db, now, stamp)
+                spam = [] if getattr(self, '_spam_hourly', False) else routine_templates.hourly_spam(db, stamp)
+                due = [r['id'] for r in db.execute(scheduled) if r['id'] in spam or routines.due_period(r, now)]
+                sort = self.routines_sort_candidate(db, now)
+                if spam or due or sort:
+                    db.execute('BEGIN IMMEDIATE')
+                    routine_templates.hourly_spam(db, stamp, spam)
+                    for rid in due:
+                        row = db.execute(scheduled + ' AND id=?', (rid,)).fetchone()
+                        if row and (period := routines.due_period(row, now)):
+                            routines.begin(db, rid, period, stamp)
+                    if sort:
+                        self.routines_sort_step(db, now, stamp, sort)
+                    db.commit()
+                self._spam_hourly = True
                 runs = [dict(r) for r in routines.running(db)]
                 watch = self.routines_watch_due(db)
             for rid in watch:  # what came in for trigger routines: each looks in a thread of its own

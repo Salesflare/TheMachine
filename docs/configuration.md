@@ -88,7 +88,7 @@
 | `history_notes_channels` | `false` | With `history_notes` on: also learn from what you wrote in chats and on every mail connection, and keep learning about daily as new messages come |
 | `social_history_days` | `90` | How far back older LinkedIn and X messages come in as history, read very slowly through the signed-in browser (0 to 365; `0` turns it off; [History](sources.md#history)) |
 | `keep_versions` | `true` | Keep what a signal said before its source changed it ([Earlier readings](intelligence.md#earlier-readings)); `false` stops keeping new ones |
-| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)) |
+| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)). Connectors built on a Machine wait at least a minute between ordinary reads ([Adding a source](adding-a-source.md)). |
 | `http_timeout` | `15` | Dashboard request timeout |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
@@ -120,7 +120,7 @@
 | `linkedin_inbox`, `x_inbox` | the bundled readers | Paths of the LinkedIn and X readers (`integrations/`) |
 | `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
 | `linkedin_sequences` | off | [LinkedIn sequences](sources.md#linkedin): the Sequences list on the LinkedIn connection (the welcome becomes one of them), the account-wide limits, and the `list_linkedin_sequences` and `add_to_linkedin_sequence` tools for connected AIs; each sequence runs once you approve it |
-| `linkedin_reactions` | off | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
+| `linkedin_reactions` | `true` | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `skill_reads` | off | [One-call reads](skills.md#one-call-reads): a skill's message searches that its runs made the same way on three to-dos that went to Done, tested on those to-dos, are made by the Machine in one call for the next run of that skill; read-only, and the run reads as usual when they don't fit |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
@@ -130,18 +130,18 @@
 | `chat_model`, `chat_fast` | OpenClaw's own | The default model and thinking level for to-do chats (Settings, Model), only what differs from OpenClaw's; and the Fast choice of a chat's model menu |
 | `codex` | `codex` on `PATH` | The Codex CLI that reads ChatGPT usage limit resets; `false` never asks it |
 | `claude` | `claude` on `PATH`, else `~/.local/bin/claude` | The Claude Code CLI whose plan (`claude auth status`) decides whether The Machine asks you to turn off model training, and that reports a Claude plan's usage windows; `false` never asks it for usage |
-| `ai_setup` | `false` | `true` gives connected AIs `list_connections`, the owner's sources and how each is doing, and `gaps`, what an answer may miss ([Behind a flag](ai-connections.md#behind-a-flag)) |
-| `ai_spoken_brief` | `false` | `true` gives connected AIs `get_spoken_brief`, the morning brief said aloud ([Behind a flag](ai-connections.md#behind-a-flag)) |
-| `ai_apps` | `false` | `true` lets Claude and ChatGPT draw The Machine's own cards for tool results (MCP Apps: [Apps](ai-connections.md#apps)) |
-| `ai_skills_mcp` | `false` | `true` lets an AI that supports it read The Machine's own skills over the connection ([Skills over MCP](ai-connections.md#skills-over-mcp)) |
+| `ai_setup` | `true` | Gives connected AIs `list_connections`, the owner's sources and how each is doing, `connect_source`, a link for the owner to connect one, one `suggestion` at a time with `decline_suggestion`, `propose_routine` and `propose_setting`, which the owner confirms, and `gaps`, what an answer may miss ([Behind a flag](ai-connections.md#behind-a-flag)) |
+| `ai_spoken_brief` | `true` | Gives connected AIs `get_spoken_brief`, the morning brief said aloud; `false` turns it off ([Behind a flag](ai-connections.md#behind-a-flag)) |
+| `ai_apps` | `true` | Claude and ChatGPT draw The Machine's own cards for tool results (MCP Apps: [Apps](ai-connections.md#apps)) |
+| `ai_skills_mcp` | `true` | Lets an AI that supports it read The Machine's own skills over the connection ([Skills over MCP](ai-connections.md#skills-over-mcp)) |
 | `ai_learnings` | `true` | `false` turns it off. Connected AIs get `get_learnings`, `get_brief` and `save_learning`, and the brief at the start of each chat ([Learnings and the brief](ai-connections.md#learnings-and-the-brief)) |
-| `ai_calendar` | `false` | `true` gives connected AIs `list_events`, the owner's day from their calendars ([Behind a flag](ai-connections.md#behind-a-flag)) |
+| `ai_calendar` | `true` | Gives connected AIs `list_events`, the owner's day from their calendars; `false` turns it off ([Behind a flag](ai-connections.md#behind-a-flag)) |
 | `ai_training_off` | `[]` | The providers (`chatgpt`, `claude`) you pressed Done for on the line that asks you to turn off model training in a personal plan; the hosted setup page can set it too |
 | `agents` | none | Coding agents for **Hand off** ([Coding agents](agents.md)) |
 | `learning_scope` | `true` | Each rule or fact the learning loop writes says where it holds (everywhere, an area, a channel, or one person or organization), and goes only there ([Keeps learning](intelligence.md#keeps-learning)). Off: every one holds everywhere, as before |
 | `learning_outdated` | `true` | The learning loop also marks a rule or fact outdated when a newer one says otherwise or your signals keep going against it: it counts less, or is set aside, with Undo ([Keeps learning](intelligence.md#keeps-learning)). Off: as before |
 | `opportunities` | `false` | Legacy switch for the weekly pass across threads ([Work across threads](intelligence.md#work-across-threads)). Now the Connect the dots routine template: `true` adds that routine once at start, and the old weekly worker stops once it exists |
-| `goals` | `false` | An experiment: once a week, a goal found in the owner's own messages to ask about on its own quiet to-do and on What I've learned; confirmed goals order Connect the dots proposals and the owner's open to-dos in their area ("Helps: <goal>"), in code, never in a prompt ([Goals](intelligence.md#goals)). Off: nothing runs, no model is asked, nothing shows |
+| `goals` | `true` | Once a week, a goal found in the owner's own messages to ask about on its own quiet to-do and on What I've learned; confirmed goals order Connect the dots proposals and the owner's open to-dos in their area ("Helps: <goal>"), in code, never in a prompt ([Goals](intelligence.md#goals)). Off: nothing runs, no model is asked, nothing shows |
 | `inbox` | `true` | The owner's [Inbox](help/inbox.md) shows email and chat conversations and shares Done and Snooze with their linked to-dos. Set `"inbox": false` to hide the tab and turn off its API and actions. |
 | `doc_pages` | `true` | Keeps the text of the owner's Google Docs and of the Word files in their own OneDrive as knowledge, live and as history ([Documents as knowledge](sources.md#docs)). Set `"doc_pages": false` to turn it off: the kept text is purged, 200 docs a sync, and Docs keeps only comments, shares, suggested edits and reads on demand |
 | `gbrain` | off | The [GBrain](gbrain.md) add-on, as **Connect GBrain** saves it |
@@ -161,6 +161,7 @@
 | `started_at` | its first activity | When this Machine started (a hosted Machine's signup) |
 | `docs_consent`, `docs_write_consent`, `docs_files_consent`, `docs_files_write_consent`, `teams_consent` | unset | A hosted Machine: set by the control plane once its account page offers the Docs, Docs edits, Sheets and Slides, or Teams consent (`true`, or the providers, like `["microsoft"]`); `docs_files_write_consent` (`["google", "google_pick"]`, once the control plane serves Give access) turns on Sheets and Slides edits, which need no consent of their own (`drive.file`, with Give access per file); `["google"]` alone leaves them off |
 | `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
+| `ticktick_signin` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Sign in with TickTick |
 | `accounts` | `[]` | Sources, below |
 
 ### Local Shop prototype

@@ -3,8 +3,12 @@ import json
 import uuid
 
 import timeutil
+from machine import kinds as kinds_registry
 from machine import todo_states
 from machine.store import inbox_threads, thread_snoozes
+
+
+CHATS = kinds_registry.of(family=kinds_registry.CHAT)
 
 
 def ensure(db):
@@ -108,7 +112,8 @@ def woke(db, before, stamp):
 
 def decision(store, db, suggestion_id, choice, source, result, decision_id):
     """Mirror owner's To-do decisions, within the decision's transaction. Snoozing a to-do snoozes only the to-do,
-    never its conversation: only the Inbox's own Snooze does that (InboxApp.inbox_change)."""
+    never its conversation: only the Inbox's own Snooze does that (InboxApp.inbox_change). The last to-do done closes
+    an email conversation, never a chat: a chat goes on, and stays in the Inbox until it is marked done there."""
     config = store.config or {}
     if config.get('inbox') is False or source not in ('dashboard', 'telegram') or result.get('duplicate'):
         return
@@ -118,7 +123,7 @@ def decision(store, db, suggestion_id, choice, source, result, decision_id):
     for thread, row in inbox_threads.todo_threads(db, suggestion_id):
         previous = get(db, thread)
         if choice == 'complete' and result['status'] == todo_states.COMPLETED:
-            if not inbox_threads.linked(db, row, todo_states.OPEN):
+            if row['kind'] not in CHATS and not inbox_threads.linked(db, row, todo_states.OPEN):
                 put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous)
         elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
             end(db, previous, stamp, 'undo')
@@ -131,6 +136,14 @@ def end_todo_snoozes(db):
     stamp = timeutil.now()
     for row in db.execute("SELECT * FROM inbox_state WHERE ended_at IS NULL AND state='snoozed' AND (source='todo' "
                           "OR source='undo' AND decisions<>'[]' AND decisions NOT LIKE '%\"inbox-%')").fetchall():
+        end(db, row, stamp, 'todo')
+
+
+def end_todo_chats(db):
+    """Chats under Done only because their last to-do was done (the mirror before chats stayed in the Inbox) come back."""
+    stamp = timeutil.now()
+    for row in db.execute("SELECT s.* FROM inbox_state s JOIN events e ON e.id=s.event_id WHERE s.ended_at IS NULL AND s.state='done' "
+                          "AND s.source='todo' AND e.kind IN (SELECT value FROM json_each(?))", (json.dumps(CHATS),)).fetchall():
         end(db, row, stamp, 'todo')
 
 

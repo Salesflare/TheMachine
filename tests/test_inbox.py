@@ -80,11 +80,35 @@ class Inbox(unittest.TestCase):
             self.move(first, 'undo', undo=choice['undo'])
             self.assertEqual(self.kinds('me'), [first])
             self.store.decide(todo, 'complete', '', 'todo-done', 'dashboard')
-            self.assertCountEqual(self.kinds('done'), [first, second])
+            self.assertEqual((self.kinds(), self.kinds('done')), ([first], [second]))  # a chat stays until marked done itself
             self.store.decide(todo, 'reopen', '', 'todo-reopen', 'dashboard')
             self.assertEqual(self.kinds('me'), [first])
             self.move(second, 'reopen')
             self.assertCountEqual(self.kinds(), [first, second])
+
+    def test_the_last_todo_done_closes_an_email_conversation_and_never_a_chat(self):
+        with pinned(NOW):
+            letter, talk = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'estimate'), chat('Please check the order', 'one'))
+            for event in (letter, talk):
+                self.store.decide(self.todo(event), 'complete', '', f'done:{event}', 'telegram')
+            self.assertEqual((self.kinds(), self.kinds('done')), ([talk], [letter]))
+
+    def test_chats_a_finished_todo_moved_to_done_come_back_once(self):
+        with pinned(NOW):
+            letter, talk, closed = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'estimate'),
+                                            chat('Please check the order', 'one'), chat('See you there', 'two'))
+            self.move(closed, 'done')
+            with self.store.connect() as db:
+                for event in (letter, talk):
+                    row = db.execute('SELECT * FROM events WHERE id=?', (event,)).fetchone()
+                    thread = inbox_threads.thread_id(inbox_threads._key(row, json.loads(row['metadata'])))
+                    inbox.inbox_state.put(db, thread, row, 'done', None, NOW.isoformat(), 'todo', [])
+            self.assertEqual(self.kinds(), [])
+            for _ in range(2):
+                with self.store.connect() as db:
+                    inbox.inbox_state.end_todo_chats(db)
+                self.assertEqual(self.kinds(), [talk])
+                self.assertCountEqual(self.kinds('done'), [letter, closed])
 
     def test_inbox_moves_every_linked_todo_but_one_todo_done_leaves_other_work(self):
         with pinned(NOW):
@@ -756,6 +780,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(got['counts'], {'me': 2, 'them': 0, 'snoozed': 0})
         rows = {r['id']: r for r in got['items']}
         self.assertEqual({i: rows[i].get('todo_snoozed_until') for i in rows}, {slept: until, waits: until, both: until, owes: None})
+        self.assertEqual(rows[both]['todo_snoozed_title'], 'Add the Done button')  # named: the promise above it is another thing
         self.assertEqual({i: rows[i]['conversation_state'] for i in rows}, dict.fromkeys(rows, 'open'))
         self.assertEqual(rows[waits]['state'], 'answered')  # the owner wrote last: in Inbox, not Waiting (nobody owes a step)
         self.assertEqual(rows[both]['who'], 'Sam Reed')

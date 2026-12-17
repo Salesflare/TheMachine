@@ -10,6 +10,8 @@ site: Connect, More sources, Remove
 
 Your mentions, replies and direct messages on X, in your Machine's own browser, signed in as you. It marks nothing as seen and can't read encrypted X Chat.
 
+A message from [Android notifications](android.md) can bring the next check forward during waking hours. If it matches a chat in [Inbox](inbox.md), a preview shows until the full message arrives.
+
 ## What it can send
 
 A direct message when you press **Send** in [Inbox](inbox.md), or a reply or direct message you approve on a to-do. Your Machine uses the account connected to the conversation and waits if it is still switching accounts for another X request.

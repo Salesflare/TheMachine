@@ -174,7 +174,7 @@ let kbG=0;
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.keyCode===229)return;const key=e.key;
  const mod=KB_MAC?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey;
  if(mod&&!e.altKey&&!e.shiftKey&&key.toLowerCase()==='k'){e.preventDefault();lazyRun('palette',()=>palToggle());return}
- if(e.ctrlKey||e.metaKey||e.altKey||ncTyping(e.target)||document.querySelector('dialog[open]'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey||ncTyping(e.target)||modalOpen())return;
  if(kbG&&Date.now()-kbG<1500){kbG=0;const a=actsFor(kbCtx(),true).find(a=>a.keys==='g '+key.toLowerCase()&&!a.review);if(a){e.preventDefault();actRun(a,kbCtx())}return}kbG=0;
  if(key==='g'&&!e.shiftKey){kbG=Date.now();e.preventDefault();return}
  if(key==='/'){e.preventDefault();palOpen();return}

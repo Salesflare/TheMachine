@@ -12,6 +12,8 @@ The **Connections** tab lists your sources by kind, with **Sign-ins** and **Chec
 
 A failed sync that a later one made up for is shown in gray; only a failure that is still the latest one is shown as a problem, with when it tries again.
 
+A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new.
+
 Its counts show everything it brought in, its [history](history.md) too, what came in the last 24 hours and what isn't checked yet. A calendar counts its events.
 
 Each source is named after its account, the way the service names it: your address, an X profile, a Slack workspace, or whose Signal or Telegram it is. Under the name: **Work** or **Personal** first, plus the address or handle when the name doesn't already say it. Two sources of one kind with the same name also say what tells them apart, like Slack or X, or the workspace’s address.
@@ -32,11 +34,15 @@ A source you already connected says so in the list, with its account. Pick it to
 
 Fill in what it needs (a key, an address), pick **Work** with its company or **Personal** (mail and calendars ask only when their address doesn't say), and press **Connect**. A site like LinkedIn or X opens its sign-in in your Machine's browser and goes on by itself once you're in. GitHub, WhatsApp and Codex show a code to enter, and Telegram chats and Signal chats a QR code to scan.
 
+If LinkedIn's sign-in gets stuck, choose **Use your Machine’s browser** to continue where you left off.
+
 **Cancel** stops adding it. Left before it finished? Open **Connections** again, on any device, and it picks up at the same step. Once connected, your Machine starts reading it right away and shows how its first sync goes.
 
 On a hosted Machine, sources with a sign-in of their own sign in right here: Google, Microsoft (Outlook, OneDrive and Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce and Trello.
 
 Pick **Work** or **Personal** and press its sign-in button, like **Sign in with Google**. You come back to this form, which shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
+
+If LinkedIn or X is still waiting for you to sign in, the other connection still shows its own code or result. Press **Back** from that form to pick up the waiting sign-in. If you try to add a different source that also runs its setup on your Machine, it asks you to finish or stop the waiting one.
 
 On your own computer, the same sources sign in once your Machine is paired with your account: press **Pair this Machine** the first time. Some also have another way, like your own app or a key.
 
@@ -57,7 +63,7 @@ A source can bring things in (what comes in becomes to-dos), do things for your 
 - Chats: **Send messages you approve**. Intercom: **Send replies you approve**.
 - Docs and Notion: **Read comments and shares** (Notion: **Read pages and comments**) and **Open docs, make edits you approve** (Notion: **Open pages, make edits you approve**).
 - Linear: **Read issues** and **Add and update issues you approve**.
-- Todoist, Microsoft To Do and Google Tasks: **Add and close tasks**.
+- Todoist, TickTick, Microsoft To Do and Google Tasks: **Add and close tasks**.
 - Obsidian: **Edit notes you approve**.
 
 One stays on: to stop both, disconnect it. A chat, a task app and Obsidian only have the second switch: what they bring in always comes in.

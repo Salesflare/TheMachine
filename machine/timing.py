@@ -1,11 +1,13 @@
-"""A request's timing, shared by the dashboard's request handler (which starts it and logs a slow request) and
-Store.connect (which adds the time spent getting and holding a database connection). Moved out of assistant.py as is."""
+"""Request timing for the dashboard and API, and write lock timing for every Store step."""
 import contextlib
 import queue
+import re
+import sys
 import threading
 import time
 
 from machine.config import LOG
+from message_seal import Connection
 
 LAYER = 0  # request timing, shared by web and store
 
@@ -13,6 +15,81 @@ LAYER = 0  # request timing, shared by web and store
 # A dashboard or API request that takes longer than this is logged with its path, its total time and the time it spent
 # getting a database connection (opening it, waiting on the lock) and holding one: never a query, a body or an answer.
 SLOW_REQUEST_SECONDS = 5.0
+SLOW_WRITE_SECONDS = 2.0
+SLOW_WRITE_WINDOW = 600
+_SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count)
+_WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
+                    r'(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
+                    r'\s+(?!\s|temp\s*\.))', re.IGNORECASE)
+
+
+class StoreConnection(Connection):
+    """Time writes after SQLite grants the lock, excluding acquisition wait."""
+
+    _writer = None
+    write_caller = None
+
+    def _write_released(self):
+        if self._writer and not self.in_transaction:
+            started, cpu, caller = self._writer
+            self._writer = None
+            ended = time.monotonic()
+            if ended - started <= SLOW_WRITE_SECONDS:
+                return
+            cpu = time.thread_time() - cpu
+            with _SLOW_WRITE_LOCK:
+                last, skipped = _SLOW_WRITES.get(caller, (-SLOW_WRITE_WINDOW, 0))
+                if ended - last < SLOW_WRITE_WINDOW:
+                    _SLOW_WRITES[caller] = last, skipped + 1
+                    return
+                _SLOW_WRITES[caller] = ended, 0
+            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d',
+                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped)
+
+    def _write_started(self, sql):
+        if not self._writer and self.in_transaction and _WRITE.match(sql):
+            # For implicit writes SQLite exposes no timestamp within the statement. Time from its successful return.
+            self._writer = time.monotonic(), time.thread_time(), self.write_caller or sys._getframe(2).f_code
+
+    def execute(self, sql, parameters=(), /):
+        try:
+            result = super().execute(sql, parameters)
+        finally:
+            self._write_released()
+        self._write_started(sql)
+        return result
+
+    def executemany(self, sql, parameters, /):
+        try:
+            result = super().executemany(sql, parameters)
+        finally:
+            self._write_released()
+        self._write_started(sql)
+        return result
+
+    def executescript(self, sql, /):
+        try:
+            return super().executescript(sql)
+        finally:
+            self._write_released()
+
+    def commit(self):
+        try:
+            return super().commit()
+        finally:
+            self._write_released()
+
+    def rollback(self):
+        try:
+            return super().rollback()
+        finally:
+            self._write_released()
+
+    def __exit__(self, *error):
+        try:
+            return super().__exit__(*error)
+        finally:
+            self._write_released()
 
 
 _REQUEST_TIMING = threading.local()  # this thread's request, while one is answered (Store.connect adds to it)

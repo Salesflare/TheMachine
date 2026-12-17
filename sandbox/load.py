@@ -104,8 +104,6 @@ def make_config(directory, fixture, states, port, network_port, workspace):
     (directory / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'acme/lm-2.5-swift'}, 'thinkingDefault': 'low'}}}))
     if groups(states):
         config['fleet'] = {'url': f'http://127.0.0.1:{network_port}/api/fleet'}
-    if 'goals' in states:  # the experiment (goals.py), off by default; never part of `all` (the site's demo)
-        config['goals'] = True
     path = directory / 'config.json'
     path.write_text(json.dumps(config, indent=2))
     return config, path

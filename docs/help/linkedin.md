@@ -10,6 +10,8 @@ site: Connect, More sources, Remove
 
 Your LinkedIn messages. It reads them in your Machine's own browser, signed in as you, now and then during waking hours. It marks nothing as read. Replies in conversations you archived and message requests come in too; spam stays out.
 
+If your Machine gets a LinkedIn message first through [Android notifications](android.md), it can check LinkedIn sooner during waking hours. It makes at most one extra check every five minutes per connection. If the browser is busy, it tries again shortly. The full message replaces the preview in the [Inbox](inbox.md).
+
 In the [Inbox](inbox.md), **Seen** marks the last message LinkedIn reports as read. The Machine uses only receipts LinkedIn gives it during its usual sync. If LinkedIn doesn't share a receipt, there is no **Seen** marker.
 
 ## Titles and companies
@@ -30,7 +32,7 @@ The LinkedIn welcome below follows its own schedule after you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
-Reactions show on the message they're on. Use LinkedIn itself to react to a message. This connection can’t send reactions.
+Reactions show on the message they're on. Hover over a message or press and hold it to react from your linked LinkedIn account. Choose your emoji again to remove it.
 
 ## LinkedIn welcome
 

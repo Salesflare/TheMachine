@@ -125,6 +125,7 @@ SERVICES = {
     'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
     'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
     'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist', 'no_scope': True, 'both': True},
+    'ticktick': {**_NO, 'name': 'TickTick', 'short': 'TickTick', 'unit': 'items', 'group': WORK, 'signin': 'ticktick', 'no_scope': True, 'both': True},
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo', 'no_scope': True, 'both': True},
     'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks', 'no_scope': True, 'both': True},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
@@ -156,6 +157,10 @@ for _key, _apps in {'gmail': ('com.google.android.gm', 'com.google.android.gm.li
                     'x': ('com.twitter.android', 'com.twitter.android.lite'), 'intercom': ('com.intercom.android',),
                     'stripe': ('com.stripe.android.dashboard',), 'github': ('com.github.android',), 'teams': ('com.microsoft.teams',)}.items():
     SERVICES[_key]['android'] = _apps
+# Message apps whose direct connection waits for the collector's next round. Telegram, Signal, WhatsApp, mail
+# and Slack have their own arrival paths. Intercom reads a whole conversation as one event, not individual bubbles.
+PHONE_READ_KINDS = {'linkedin': 'linkedin.message', 'x': 'x.dm', 'teams': 'teams.message',
+                    'intercom': 'intercom.conversation'}
 # Each row's `reads` and `does`: the words of a connection's two switches (abilities.labels), what each lets The Machine
 # do there. reads: what Brings in signals brings in, for every service. does: what Can do things does, for every
 # service a connection of which can do things (abilities.can_act), else None. A few words each, never the generic name
@@ -176,6 +181,7 @@ SWITCHES = {
     'trello': ('Read card changes', None), 'shortcut': ('Read story changes', None),
     'linear': ('Read issues', 'Add and update issues you approve'),
     'todoist': ('Bring in tasks', 'Add and close tasks'), 'ms_todo': ('Bring in tasks', 'Add and close tasks'),
+    'ticktick': ('Bring in tasks', 'Add and close tasks'),
     'google_tasks': ('Bring in tasks', 'Add and close tasks'),
     'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),

@@ -13,7 +13,7 @@ release as a new URI. The parts the dashboard has too (its design tokens, the ht
 status words, Do it and Review and send: dashboard/shell-kit-*.js and todos-kit.js) are read from the dashboard's own
 files, never copied. Which buttons a to-do has is machine/cards.controls(), as on Telegram (buttons below).
 
-Behind the config flag ai_apps (off unless true): with it off, tools/list, initialize and every result are exactly
+On unless the config says ai_apps: false. With it off, tools/list, initialize and every result are exactly
 as before, and resources/* are unknown methods.
 
 A leaf module apart from i18n, locale_prefs and the comment scanner (the pages go out without comments): the App
@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -169,7 +170,7 @@ CHATGPT_DOMAIN = 'https://themachine.computer'
 
 
 def on(config):
-    return (config or {}).get(FLAG) is True
+    return (config or {}).get(FLAG) is not False
 
 
 def _read(part):
@@ -283,10 +284,15 @@ class Host:
 
     def result_meta(self, connection, tool, result):
         """A result's extras for the to-do app, under the-machine/app: the owner's language and the page's words in it
-        (catalog), and each to-do's buttons and links (extras: ai_app.ai_apps_meta). None for any other tool."""
+        (catalog), list totals by section, and each to-do's section, buttons and links (extras: ai_app.ai_apps_meta).
+        None for any other tool, and when they cannot be read: the AI's answer goes out without them."""
         if tool not in META_TOOLS:
             return None
-        found = self.extras(connection, tool, result) if self.extras else None
+        try:
+            found = self.extras(connection, tool, result) if self.extras else None
+        except Exception as error:
+            logging.getLogger('personal-assistant').warning('ai card left out tool=%s error=%s', tool, type(error).__name__)
+            return None
         return {APP_META: {'i18n': catalog(locale_prefs.language()), **(found or {})}}
 
 

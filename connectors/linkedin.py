@@ -202,7 +202,7 @@ def sync(store, config, account, helpers, source=None):
     current = dt.datetime.fromisoformat(helpers.now())
     start, end = account.get('active_hours', READ_HOURS)
     if not start <= current.astimezone(helpers.local_tz()).hour < end:
-        return {'mode': 'incremental', 'events': 0}
+        return {'mode': 'incremental', 'events': 0, 'stopped': True}
     source = source or Source(config, account, helpers)
     state = store.checkpoint(account['id']) or {}
     # A scan freezes its lower bound until every conversation and message page has committed,

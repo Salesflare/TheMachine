@@ -39,18 +39,19 @@ eval(script)().then(r => console.log(JSON.stringify({r, asked})));
 
 
 class Gate(unittest.TestCase):
-    def test_off_until_turned_on_and_only_for_a_message_in_its_own_mailbox(self):
+    def test_on_by_default_and_only_for_a_message_in_its_own_mailbox(self):
         action = reaction_send.target(ROW, META, ACCOUNT)
         self.assertEqual((action['mode'], action['conversation_id'], action['message_id']), ('multiple', CONV, MSG))
-        self.assertFalse(reaction_send.allowed({}, ACCOUNT))
+        self.assertTrue(reaction_send.allowed({}, ACCOUNT))
+        self.assertFalse(reaction_send.allowed({'linkedin_reactions': False}, ACCOUNT))
         self.assertTrue(reaction_send.allowed(ON, ACCOUNT))
-        self.assertFalse(reaction_send.allowed({**ON, 'linkedin_inbox': '/elsewhere/reader'}, ACCOUNT))  # no react command there
+        self.assertFalse(reaction_send.allowed({'linkedin_inbox': '/elsewhere/reader'}, ACCOUNT))  # no react command there
         for blocked in ({'message_id': 'urn:li:msg_message:(urn:li:fsd_profile:OTHER,2-M1==)'}, {'conversation_id': 'li-thread'},
                         {'message_id': ''}, {'sent_echo': True}):
             self.assertIsNone(reaction_send.target(ROW, {**META, **blocked}, ACCOUNT), blocked)
         with patch.object(next_actions.subprocess, 'run') as run:
             with self.assertRaisesRegex(ValueError, 'available'):
-                reaction_send.dispatch({}, ROW, ACCOUNT, action, {'id': 'j1'}, '👍', '')
+                reaction_send.dispatch({'linkedin_reactions': False}, ROW, ACCOUNT, action, {'id': 'j1'}, '👍', '')
             run.assert_not_called()
 
     def test_transport_runs_the_readers_react_command_once(self):
@@ -58,7 +59,7 @@ class Gate(unittest.TestCase):
         sender = next_actions.LinkedInTransport({'accounts': [ACCOUNT]})
         done = lambda out: subprocess.CompletedProcess([], 0, json.dumps(out), '')
         with patch.object(next_actions.subprocess, 'run', return_value=done({'sent': 'sent', 'status': 200})) as run:
-            self.assertEqual(reaction_send.dispatch(ON, ROW, ACCOUNT, action, {'id': 'j1'}, '👍', ''), {'message_id': MSG})
+            self.assertEqual(reaction_send.dispatch({}, ROW, ACCOUNT, action, {'id': 'j1'}, '👍', ''), {'message_id': MSG})
             self.assertEqual(run.call_args.args[0][1:], ['react', '--conversation', CONV, '--message', MSG, '--emoji', '👍',
                                                          '--send-id', 'assistant-j1', '--yes'])
             sender.react(action, {'id': 'j2'}, '', '👍')

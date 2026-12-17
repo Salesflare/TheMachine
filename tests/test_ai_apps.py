@@ -11,7 +11,8 @@ import ai_access
 import ai_apps
 from unittest.mock import patch
 
-from test_ai_access import Base, HOST, LISTED, a
+from pinned import pinned
+from test_ai_access import Base, HOST, LISTED, MODERN_META, a
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
 ADDRESS = 'https://' + HOST + '/mcp'  # the address the tests' requests come to (ai_app.ai_resources)
@@ -50,8 +51,27 @@ class Apps(Base):
             self.assertEqual(self.rpc(bearer, method, {'uri': 'ui://the-machine/x'})['error']['code'], -32601)
         reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
         self.assertNotIn('_meta', reply)
-        self.flag(False)  # only true turns it on
-        self.assertNotIn('resources', self.rpc(bearer, 'initialize', {})['result']['capabilities'])
+
+    def test_on_unless_turned_off(self):
+        _, tokens = self.signed_in('draft')
+        self.app.config.pop('ai_apps')
+        self.assertTrue(ai_apps.on(self.app.config) and ai_apps.on(None))
+        self.assertIn('do_todo', ai_access.flags_on(self.app.config))
+        self.assertIn('resources', self.rpc(tokens['access_token'], 'initialize', {})['result']['capabilities'])
+        self.flag(False)
+        self.assertNotIn('do_todo', ai_access.flags_on(self.app.config))
+
+    def test_a_card_that_fails_never_costs_the_answer(self):
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        plain = self.tool(bearer, 'list_todos')
+        self.flag()
+        self.app.store.suggestion_result = lambda *a, **k: {}['revision']
+        with self.assertLogs(level='WARNING') as logs:
+            reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
+        self.assertNotIn('_meta', reply)
+        self.assertFalse(plain[0] or reply.get('isError'))
+        self.assertIn('KeyError', logs.output[0])
 
     def test_on_tools_that_draw_an_app_link_to_it_and_nothing_else_changes(self):
         self.flag()
@@ -98,6 +118,43 @@ class Apps(Base):
         for wrong in ('ui://the-machine/todos.00000000.html', 'skill://x', 'nothing', None):
             self.assertEqual(self.rpc(bearer, 'resources/read', {'uri': wrong})['error']['code'], ai_access.NOT_FOUND)
         self.assertEqual(self.activity()[-1]['tool'], 'connect')  # reading the page is nothing of the owner's: no line
+
+    def test_modern_discovery_and_metadata_use_private_cache_hints_only_where_required(self):
+        self.flag()
+        self.app.config['ai_skills_mcp'] = True
+        bearer = self.signed_in_as(ai_access.OFFICIAL_CALLBACK + 'claude')
+        uri = ai_apps.built()['todos'][0]
+        for method, args, cacheable in (
+            ('server/discover', {}, True), ('tools/list', {}, True), ('prompts/list', {}, True),
+            ('resources/list', {}, True), ('resources/templates/list', {}, True), ('resources/read', {'uri': uri}, True),
+            ('resources/read', {'uri': 'skill://the-machine/SKILL.md'}, True), ('skills/list', {}, True),
+            ('tools/call', {'name': 'list_todos'}, False), ('ping', {}, False),
+        ):
+            with self.subTest(method=method, args=args):
+                modern = self.rpc(bearer, method, {**args, '_meta': MODERN_META})['result']
+                self.assertEqual(modern['resultType'], 'complete')
+                hints = {k: modern[k] for k in ('ttlMs', 'cacheScope') if k in modern}
+                self.assertEqual(hints, {'ttlMs': 0, 'cacheScope': 'private'} if cacheable else {})
+                if method != 'server/discover':
+                    self.assertFalse({'ttlMs', 'cacheScope'} & self.rpc(bearer, method, args)['result'].keys())
+        self.assertIn('error', self.rpc(bearer, 'resources/read', {'uri': 'ui://missing', '_meta': MODERN_META}))
+
+    def test_resource_domain_uses_the_signed_in_route_not_forwarding_headers(self):
+        self.flag()
+        self.app.config['manage_url'] = 'https://account.example'
+        private = self.app.ai_mcp_host()
+        uri = ai_apps.built()['todos'][0]
+        for callback, endpoint in ((ai_access.OFFICIAL_CALLBACK + 'claude', 'https://mcp.themachine.computer/mcp'),
+                                   ('https://claude.ai/callback', f'https://{private}/mcp')):
+            bearer = self.signed_in_as(callback)
+            m = {'jsonrpc': '2.0', 'id': 1, 'method': 'resources/read', 'params': {'uri': uri}}
+            status, _, data = self.app.ai_http('POST', '/mcp', {
+                'Authorization': 'Bearer ' + bearer, 'X-Forwarded-Host': 'spoof.example',
+                'Forwarded': 'host=spoof.example;proto=http', 'X-Machine-Proxy': 'spoof.example',
+            }, json.dumps(m).encode(), private)
+            self.assertEqual(status, 200)
+            [content] = json.loads(data)['result']['contents']
+            self.assertEqual(content['_meta']['ui']['domain'], hashlib.sha256(endpoint.encode()).hexdigest()[:32] + '.claudemcpcontent.com')
 
     def test_chatgpt_gets_its_own_names_and_domain(self):
         self.flag()
@@ -307,6 +364,52 @@ class DoIt(Apps):
         self.assertIsNone(ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_promises', {}))
 
 
+    def listed(self, bearer, **args):
+        reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': args})['result']
+        data = reply['structuredContent']
+        meta = reply['_meta'][ai_apps.APP_META]
+        self.assertEqual(json.loads(reply['content'][0]['text']), data)
+        self.assertNotIn('sections', data)
+        self.assertEqual(sum(meta['sections'].values()), data['total'])
+        self.assertTrue(all('section' not in x for x in data['todos']))
+        return [x['id'] for x in data['todos']], meta
+
+    def test_section_order_and_scoped_totals_before_paging(self):
+        self.flag()
+        with pinned('2026-12-16T12:00:00Z'):
+            _, tokens = self.signed_in('draft', area='work')
+            bearer = tokens['access_token']
+            ready = self.store.suggest('ready', 'Check the schedule', 'Review the dates.', [1], when='now', work=True)['id']
+            other = self.store.suggest('waiting', 'Confirm the proof', 'The printer is checking it.', [1], when='now', work=True)['id']
+            handled = self.store.suggest('handled', 'Check the order', 'The order was delivered.', [1], when='now', work=True)['id']
+            with self.db() as db:
+                db.execute("UPDATE suggestions SET deliver_after=NULL,status='prepared',outcome=? WHERE id IN (?,?,?,?)",
+                           (json.dumps({'state': 'waiting'}), self.work_card, self.home_card, other, handled))
+                db.execute("UPDATE suggestions SET handled_hint=? WHERE id=?", (json.dumps({'at': '2026-12-16T11:00:00+00:00'}), handled))
+                db.execute("UPDATE suggestions SET urgent=1,due='2026-12-16' WHERE id=?", (self.work_card,))
+                db.execute("UPDATE suggestions SET due='2026-12-15' WHERE id=?", (ready,))
+            rows, meta = self.listed(bearer, limit=1)
+            self.assertEqual((rows, meta['sections']), ([ready], {'foryou': 1, 'waiting': 2}))
+            rows, meta = self.listed(bearer, offset=1)
+            self.assertEqual(rows, [self.work_card, other])
+            self.assertEqual([meta['todos'][row]['section'] for row in rows], ['waiting', 'waiting'])
+            self.assertFalse(self.tool(bearer, 'mark_done', id=ready)[0])
+            self.assertEqual(self.listed(bearer, limit=1)[1]['sections'], {'foryou': 0, 'waiting': 2})
+            self.assertEqual(self.listed(bearer, status='done')[0], [ready, handled])
+            self.assertFalse(self.tool(bearer, 'undo_change', id=ready)[0])
+            self.assertEqual(self.listed(bearer, limit=1)[1]['sections'], {'foryou': 1, 'waiting': 2})
+
+    def test_later_rows_are_in_wake_order(self):
+        self.flag()
+        _, tokens = self.signed_in('read')
+        with self.db() as db:
+            for sid, until in [(self.work_card, '2027-01-05'), (self.home_card, '2027-01-04')]:
+                db.execute("UPDATE suggestions SET status='snoozed',snoozed_until=? WHERE id=?", (until, sid))
+        rows, meta = self.listed(tokens['access_token'], status='snoozed')
+        self.assertEqual(rows, [self.home_card, self.work_card])
+        self.assertEqual(meta['sections'], {'later': 2})
+
+
 class Card(Apps):
     """Undo on the card (undo_change) and presses in it: the owner's own, never under the AI's daily limits."""
     def status(self, card):
@@ -342,6 +445,35 @@ class Card(Apps):
         # off: no tool
         self.flag(False)
         self.assertNotIn('undo_change', [t['name'] for t in self.rpc(bearer, 'tools/list')['result']['tools']])
+
+    def test_not_needed_can_be_undone_only_by_its_connection_in_the_same_area(self):
+        self.flag()
+        with pinned('2026-12-16T12:00:00Z') as time:
+            _, tokens = self.signed_in('draft')
+            bearer = tokens['access_token']
+            _, other = self.signed_in('draft')
+            with self.db() as db:
+                connection, _ = ai_access.bearer(db, 'Bearer ' + bearer)
+            for _ in range(2):
+                press = self.press(bearer, self.work_card)
+                self.assertFalse(self.pressed(bearer, 'dismiss_todo', self.work_card, press)[0])
+                self.assertEqual(self.tool(bearer, 'get_todo', id=self.work_card), (True, 'No such to-do here'))
+                self.assertEqual(self.tool(other['access_token'], 'undo_change', id=self.work_card), (True, 'No such to-do here'))
+                with self.db() as db:
+                    ai_access.change(db, connection['id'], area='personal')
+                self.assertEqual(self.tool(bearer, 'undo_change', id=self.work_card), (True, 'No such to-do here'))
+                with self.db() as db:
+                    ai_access.change(db, connection['id'], area='both', level='read')
+                self.assertTrue(self.pressed(bearer, 'undo_change', self.work_card, press)[0])
+                self.assertEqual(self.status(self.work_card), 'rejected')
+                with self.db() as db:
+                    ai_access.change(db, connection['id'], level='draft')
+                self.assertFalse(self.pressed(bearer, 'undo_change', self.work_card, press)[0])
+                self.assertEqual(self.status(self.work_card), 'pending')
+            self.assertFalse(self.tool(bearer, 'dismiss_todo', id=self.work_card)[0])
+            time.move(minutes=6)
+            self.assertTrue(self.tool(bearer, 'undo_change', id=self.work_card)[0])
+            self.assertEqual(self.status(self.work_card), 'rejected')
 
     def test_undo_refuses_once_the_owner_changed_it_since(self):
         self.flag()

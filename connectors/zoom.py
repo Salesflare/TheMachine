@@ -675,7 +675,7 @@ def sync(store, config, account, helpers):
         count += len(events)
     skipped.check().note(state)
     more = len(todo) > MAX_MEETINGS or getattr(source, 'cut', False)
-    # The checkpoint's mode says caught up or not (any other mode reads again in seconds), so how it lists stays apart
+    # Keep how it lists separate from the collector's continuation markers.
     state.update(seen=seen, tried=sorted(tried) if more else [], mode='incremental', listed_by=listed_by, coverage_complete=not more,
                  coverage='Older Zoom summaries are still being read.' if more else 'Zoom summaries caught up.')
     if not more:

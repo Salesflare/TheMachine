@@ -6,11 +6,14 @@ is connected already. Counts only, read on this Machine; nothing leaves it."""
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
+
+import meeting_titles
 import timeutil
 
-from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, only_in
-from meet import VIDEO_LINKS
+from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from
+from meet import VIDEO_LINKS, video_call
 
 SHOWN = 3      # at most this many suggestions
 ENOUGH = HINT_MAILS  # signals of one kind before it counts: the setup hints' bar for "mails you often"
@@ -31,7 +34,7 @@ LINK_RE = {name: re.compile('|'.join(r'https?://(?:[a-z0-9-]+\.)*' + re.escape(h
 MESSAGE_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'slack.message', 'teams.message')
 
 
-def suggestions(db, sources, unfinished=(), now=None, accounts=None):
+def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=None):
     """[{name, why, count}] for the + Add tiles in `sources` (onboarding.catalog's, as the dashboard shows them) that
     aren't connected and have a signal: why is 'unfinished' (a setup of it on the dashboard failed: `unfinished` holds
     those tile names), 'meetings' (that many calendar meetings use its video link), 'mail' (that many mails from it in
@@ -42,7 +45,7 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None):
     if not open_:
         return []
     since = ((now or timeutil.clock()) - dt.timedelta(days=DAYS)).isoformat()
-    only, ids = only_in(accounts)
+    ids = None if accounts is None else json.dumps(sorted(accounts))
     found = {}
 
     def note(name, why, count):
@@ -51,13 +54,21 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None):
 
     for name, domains in MAIL_DOMAINS.items():
         if name in open_:
-            note(name, 'mail', mails_from(db, domains, since, COUNT_UP_TO, accounts))
+            note(name, 'mail', mails_from(db, domains, since, COUNT_UP_TO, accounts, visible=visible))
     meetings = dict.fromkeys(VIDEO_LINKS, 0)
-    rows = db.execute(f"SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=?{only} ORDER BY occurred_at DESC LIMIT 400",
-                      (since, *ids)).fetchall()
-    for (metadata,) in rows:
-        text = str(metadata or '').lower()
-        kind = next((k for k, marks in VIDEO_LINKS.items() if any(m in text for m in marks)), None)
+    rows = db.execute("SELECT * FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? "
+                      'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at DESC LIMIT 400',
+                      (since, ids, ids)).fetchall()
+    for row in rows:
+        if visible is None:
+            text = str(row['metadata'] or '').lower()
+            kind = next((k for k, marks in VIDEO_LINKS.items() if any(m in text for m in marks)), None)
+        elif visible(row):
+            link = meeting_titles.join_link(json.loads(row['metadata'] or '{}'))
+            call = video_call(link) if link else None
+            kind = call[0] if call else None
+        else:
+            continue
         if kind:
             meetings[kind] += 1
     for kind, count in meetings.items():
@@ -65,12 +76,12 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None):
     wanted = [name for name in LINK_RE if name in open_]
     if wanted:
         links = dict.fromkeys(wanted, 0)
-        marks = ','.join('?' * len(MESSAGE_KINDS))
-        for (body,) in db.execute(f'SELECT body FROM events WHERE kind IN ({marks}) AND deleted=0 AND occurred_at>=?{only} '
-                                  'ORDER BY occurred_at DESC LIMIT ?', (*MESSAGE_KINDS, since, *ids, MESSAGES_READ)):
-            text = body if isinstance(body, str) else ''
+        for row in db.execute('SELECT * FROM events WHERE kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
+                              'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at DESC LIMIT ?',
+                              (json.dumps(MESSAGE_KINDS), since, ids, ids, MESSAGES_READ)):
+            text = row['body'] if isinstance(row['body'], str) else ''
             for name in wanted:
-                if LINK_RE[name].search(text):
+                if LINK_RE[name].search(text) and (visible is None or visible(row)):
                     links[name] += 1
         for name, count in links.items():
             note(name, 'links', count)
@@ -78,4 +89,3 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None):
     ranked = sorted(found.items(), key=lambda item: (-item[1][1], open_[item[0]].get('label') or item[0]))
     out += [{'name': name, 'why': why, 'count': count} for name, (why, count) in ranked if name not in {o['name'] for o in out}]
     return out[:SHOWN]
-

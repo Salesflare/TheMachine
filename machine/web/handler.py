@@ -703,7 +703,7 @@ def make_handler(app):
 
         def get_api_inbox(self, path):
             # the Inbox: every conversation and what came of it, a page at a time (machine/app/inbox.py); the owner's only
-            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
+            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query, keep_blank_values=True).items()}
             try:
                 found = app.inbox_page(args)
                 self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})
@@ -1068,7 +1068,8 @@ def make_handler(app):
                     self.output(200, {'around': app.message_context(card, int(args['before'][0]), None if card else int(event))})
                     return
                 if event and args.get('after', [''])[0]:
-                    found = {'after': app.messages_after(int(event), int(args['after'][0]))}
+                    found = {'after': app.messages_after(int(event), int(args['after'][0])),
+                             **app.phone_context(int(event), wake=args.get('phone_open') == ['1'])}
                     if receipts := args.get('receipts', [''])[0]:
                         ids = [int(i) for i in receipts.split(',', message_delivery.REFRESH_LIMIT)[:message_delivery.REFRESH_LIMIT]]
                         found['receipts'] = app.store.message_delivery(int(event), ids)
@@ -1077,6 +1078,10 @@ def make_handler(app):
                 found = {'originals': app.originals(card, event, events)}
                 if card or near:  # what was said around it (machine/app/conversation.py)
                     found['around'] = app.message_context_quiet(card, None if card else int(near), events)
+                    if card and found['around']:
+                        anchor = found['around']['event_id']
+                        if all(o['event_id'] != anchor for o in found['originals']):
+                            found['originals'][:0] = app.originals('', anchor)
                 self.output(200, found)
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'Original not available'})
@@ -1446,7 +1451,7 @@ def make_handler(app):
                 if op not in ('look', 'hand', 'detail', 'shown', 'confirm', 'decide') or not isinstance(ids, list) or not 0 < len(ids) <= task_sync.PAGE_IDS_MAX \
                         or not all(isinstance(i, str) and TASK_ID.fullmatch(i) for i in ids):
                     raise ValueError('ids')
-                if service not in task_sync.SERVICES:
+                if service not in task_sync.EXTENSION_SERVICES:
                     self.output(200, {'tasks': {}})  # an app this Machine doesn't sync (yet): no buttons
                     return
                 if op in ('look', 'hand'):

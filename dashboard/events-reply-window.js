@@ -13,7 +13,7 @@
 // A window closed just before waits for its close event first (closing, todos-send.js), so what that opening tidies
 // away on it never takes this one's. inbox: opened from the Inbox, where a Slack channel can be written to.
 let replyAt=0;
-async function openReply(id,fail,inbox=fail){const n=++replyAt,h='#conversations/'+id,jump=history.state?.ibJump==='send-dialog'&&location.hash===h,
+async function openReply(id,fail,inbox=fail,todo){const n=++replyAt,h='#conversations/'+id,jump=history.state?.ibJump==='send-dialog'&&location.hash===h,
  active=()=>n===replyAt&&(!jump||location.hash===h);let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:!!inbox}),lazyPart('replychat').then(()=>replyReady(id)),lazyPart('convpeople'),lazyPart('replytransfer'),lazyPart('sendcancel')]);if(r.slack_channel)await lazyPart('replyslack')}
  catch(e){errCaught(e);if(active())fail?fail(e.message):lazyRun('replyctx',()=>replyFail(e.message));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(!active())return;if(d.open)d.close();await d.closing;if(!active())return;
@@ -26,12 +26,13 @@ async function openReply(id,fail,inbox=fail){const n=++replyAt,h='#conversations
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
  r.slack_channel?sendDraft.slack=r:replyAsk(d,id,mail);
- d.ibJump=jump;
- d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
+ d.ibJump=jump;d.todo=todo;
+ d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
-async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
- if(body==null){b.disabled=false;return}
- const miss=mail&&!subject?t('Add a subject first.'):!body.trim()&&!d.carries?.()?t('Write the message first.'):'';
- if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
+async function replySend(_,later,active){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
+ if(body==null)return;
+ if(mail&&!subject)throw Error(t('Add a subject first.'));
+ if(!body.trim()&&!d.carries?.())throw Error(t('Write the message first.'));
  // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
- await lazyPart('replysent');await replySent({event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()},b,later)}
+ await lazyPart('replysent');
+ if(active())await replySent({event:d.event,subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(),...d.attach?.()},later,active);else throw Error()}

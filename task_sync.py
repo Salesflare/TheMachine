@@ -1,8 +1,8 @@
-"""Task apps (Todoist, Microsoft To Do and Google Tasks): which task there is which to-do here.
+"""Task apps (Todoist, TickTick, Microsoft To Do and Google Tasks): which task there is which to-do here.
 
 One row of task_links ties a task in a task app to a to-do, for one connected account of that app:
 
-    service        the app ('todoist', 'ms_todo' or 'google_tasks')
+    service        the app ('todoist', 'ticktick', 'ms_todo' or 'google_tasks')
     account_id     the connected account it came in on
     external_id    the task's own id in that app; NEW + a uuid while The Machine's copy of a to-do is on its way there
                    (the outbox: the same uuid makes it once, also when an answer got lost, then the real id replaces it)
@@ -54,6 +54,7 @@ from timeutil import WORK_HOURS, hour_minute, local_tz, now
 import todo_areas
 
 SERVICES = service_registry.of(flag='both')  # the task apps: Work and Personal alike (machine/services.py, its one list)
+EXTENSION_SERVICES = tuple(service for service in SERVICES if service != 'ticktick')
 DISPLAY_NAMES = {s: service_registry.SERVICES[s]['name'] for s in SERVICES}
 IMPORTS = ('ms_todo', 'google_tasks')  # apps whose first sync brings in every open task (migrate_until), not only those that surface
 ORIGINS = ('owner', 'machine')
@@ -198,6 +199,17 @@ def of_task(db, service, account_id, external_id):
     return dict(row) if row else None
 
 
+def migrate_ticktic(db, account, key, remote, event_id):
+    """Adopt the link used by the old connector, or the to-do that already used the signal as evidence."""
+    db.execute("UPDATE OR IGNORE task_links SET service='ticktick',external_id=? WHERE service='ticktic' AND account_id=? "
+               "AND external_id IN (?,?)", (key, account, key, remote))
+    if not of_task(db, 'ticktick', account, key):
+        row = db.execute('SELECT s.id FROM suggestions s JOIN json_each(s.event_ids) e WHERE e.value=? '
+                         'ORDER BY s.created_at,s.id LIMIT 1', (event_id,)).fetchone()
+        if row:
+            link(db, 'ticktick', account, key, row['id'], 'owner')
+
+
 def of_card(db, suggestion_id):
     """The tasks a to-do is tied to now, as dicts."""
     return [dict(r) for r in db.execute('SELECT * FROM task_links WHERE suggestion_id=? AND unlinked_at IS NULL ORDER BY created_at',
@@ -223,6 +235,13 @@ def linked(db, service, account_id):
     """{external id: link} of an account's tasks tied now."""
     return {r['external_id']: dict(r) for r in db.execute('SELECT * FROM task_links WHERE service=? AND account_id=? AND unlinked_at IS NULL',
                                                           (service, str(account_id)))}
+
+
+def open_links(db, service, account_id):
+    """The task and list ids of the account's open to-dos, for a lightweight completion check."""
+    return dict(db.execute('SELECT l.external_id,l.list_id FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '
+                           'WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL AND l.list_id IS NOT NULL '
+                           'AND s.status IN ' + todo_states.sql(todo_states.OPEN), (service, account_id)))
 
 
 def card_for(db, service, external_id):

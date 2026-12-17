@@ -30,6 +30,8 @@ globalThis.fetch = async (u, o) => {
   const json = (status, j) => ({ok: status < 400, status, redirected: false, url: u, json: async () => j, text: async () => JSON.stringify(j)});
   if (u === '/voyager/api/me') return json(200, {data: {'*miniProfile': F.me}});
   if (u.startsWith('/voyager/api/identity/dash/profiles')) return json(200, {included: F.included});
+  if (u === '/voyager/api/voyagerRelationshipsDashMemberRelationships/urn%3Ali%3Afsd_memberRelationship%3AADA')
+    return F.union ? json(200, {data: {memberRelationshipUnion: F.union}, included: []}) : json(500, {});
   if (o && o.method === 'POST') {
     if (F.post === 'throw') throw Error('network down');
     if (F.post === 'checkpoint') return {ok: true, status: 200, redirected: true, url: 'https://www.linkedin.com/checkpoint/challenge/x', text: async () => '<html>'};
@@ -41,6 +43,12 @@ eval(script)().then(r => console.log(JSON.stringify({r, asked})));
 """
 
 
+# As LinkedIn answers (12-16): connected and invited are references, and nobody yet is a NoInvitation
+CONNECTED = {'*connection': 'urn:li:fsd_connection:ADA'}
+INVITED = {'noConnection': {'memberDistance': 'DISTANCE_2', 'invitationUnion': {'*invitation': 'urn:li:fsd_invitation:77'}}}
+NEITHER = {'noConnection': {'memberDistance': 'DISTANCE_2', 'invitationUnion': {'noInvitation': {'targetInvitee': ADA}}}}
+
+
 def profile(**extra):
     return {'$type': 'com.linkedin.voyager.dash.identity.profile.Profile', 'entityUrn': ADA, 'publicIdentifier': 'ada-example',
             'firstName': 'Ada', 'lastName': 'Example', 'headline': 'Engineer', **extra}
@@ -50,7 +58,7 @@ def profile(**extra):
 class InviteScript(unittest.TestCase):
     def run_js(self, send, post=None, included=None, profile_slug='Ada-Example', note='Hi Ada', **fixture):
         params = {'profile': profile_slug, 'note': note, 'send': send, 'url': reader.INVITE_URL}
-        F = {'me': ME, 'included': [profile()] if included is None else included, 'post': post or {'status': 201, 'body': '{}'}, **fixture}
+        F = {'me': ME, 'included': [profile()] if included is None else included, 'post': post or {'status': 201, 'body': '{}'}, 'union': NEITHER, **fixture}
         out = subprocess.run(['node', '-e', FAKE, '--', json.dumps(F), reader.INVITE_JS.replace('__PARAMS__', json.dumps(params))],
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -72,12 +80,19 @@ class InviteScript(unittest.TestCase):
         self.assertNotIn('customMessage', posts[0]['body'])
 
     def test_already_connected_or_invited_is_skipped_without_a_request(self):
-        for union, reason in (({'connection': {'createdAt': 1}}, 'already-connected'),
-                              ({'noConnection': {'invitationUnion': {'invitation': {'invitationState': 'PENDING'}}}}, 'already-invited')):
-            rel = {'$type': 'com.linkedin.voyager.dash.relationships.MemberRelationship', 'entityUrn': 'urn:li:fsd_memberRelationship:ADA',
-                   'memberRelationshipUnion': union}
-            res, posts = self.run_js(True, included=[profile(), rel])
+        for union, reason in ((CONNECTED, 'already-connected'), (INVITED, 'already-invited'), ({'connection': {'createdAt': 1}}, 'already-connected')):
+            res, posts = self.run_js(True, union=union)
             self.assertEqual((res['sent'], res['reason'], posts), ('skipped', reason, []))
+
+    def test_the_preview_says_connected_invited_or_neither(self):
+        for union, expected in ((CONNECTED, 'connected'), (INVITED, 'invited'), (NEITHER, None)):
+            self.assertEqual(self.run_js(False, union=union)[0]['preview']['relationship'], expected)
+
+    def test_an_answer_that_does_not_say_is_no_not_connected(self):
+        # taken as "not connected", the message after an accept was left out and the person ended as done
+        for union, error in ((None, 'query-failed'), ({}, 'odd-answer'), ({'other': {}}, 'odd-answer')):
+            res, posts = self.run_js(True, union=union)
+            self.assertEqual((res['error'], 'sent' in res, posts), (error, False, []))
 
     def test_linkedins_answers(self):
         cases = [({'status': 400, 'body': '{"code":"CANT_RESEND_YET"}'}, ('skipped', 'already-invited', None)),

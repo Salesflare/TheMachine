@@ -1,6 +1,6 @@
 """What an answer to a connected AI may miss (docs/ai-connections.md, Gaps): the owner's own sources that this call would
-have read and that aren't reading well, with since when, so the AI can say so instead of "nothing found". Off until the
-ai_setup flag is true: then nothing is added and nothing is looked up.
+have read and that aren't reading well, with since when, so the AI can say so instead of "nothing found".
+With ai_setup off, nothing is added or looked up.
 
 Only a source the call itself would have read (its area, its channel, the person asked about, the thread's own), and
 only past its usual rhythm: one read every few minutes counts as behind after LATE, a phone or a Mac after a day away,
@@ -14,7 +14,7 @@ import follow_ups
 import graph
 import own_addresses
 import timeutil
-from machine import names
+from machine import feature_flags, names
 from machine.app import connection_state as cs
 from machine.kinds import KINDS
 from machine.services import SERVICES
@@ -24,10 +24,6 @@ LATE = {cs.BEHIND: dt.timedelta(hours=1), cs.AWAY: dt.timedelta(days=1)}
 ORDER = (cs.SIGNED_OUT, cs.NEEDS_OWNER, cs.WAITING, cs.READING, cs.BEHIND, cs.AWAY, cs.PAUSED)
 MAIL, CALENDARS = frozenset(own_addresses.MAIL_SERVICES), frozenset(own_addresses.CALENDAR_SERVICES)
 MESSAGES = MAIL | {KINDS[k]['service'] for k in graph.MESSAGE_KINDS if KINDS.get(k, {}).get('service')}
-
-
-def on(config):
-    return (config or {}).get('ai_setup') is True
 
 
 def channel_services(channel):
@@ -67,7 +63,7 @@ def counts(state, view, named, current):
 def found(app, ids, services, named=False, only=None):
     """{'gaps': [{id, source, account, state, says, since, progress}]} to add to an answer that read these services in these
     accounts, or {}. named: the call asked for this channel or thread itself. only: just these account ids."""
-    if not on(app.config):
+    if not feature_flags.on(app.config, 'ai_setup'):
         return {}
     accounts = [a for a in own_addresses.own_accounts(app.config) if a.get('id') in ids and names.account_service(a) in services
                 and (only is None or a['id'] in only)]

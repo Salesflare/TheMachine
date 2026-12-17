@@ -48,7 +48,8 @@ def _kept(db, promise_id, reason):
 def promise_home(db, promise):
     """The to-do a promise's matter already has: the latest one holding its message, else the one in its email or
     Slack thread. Other promises' cards don't count: one message or thread can hold several promises."""
-    cards = [c for c in db.execute(f"SELECT s.* FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN {todo_states.sql(todo_states.ALL)} "
+    cards = [c for c in db.execute(f"SELECT s.* FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id "
+                                   f"WHERE j.ref=? AND s.status IN {todo_states.sql(todo_states.ALL)} "
                                    f"ORDER BY CASE WHEN s.status IN {todo_states.sql(todo_states.CLOSED)} THEN 1 ELSE 0 END,s.created_at DESC", (promise['event_id'],))
              if not c['dedupe_key'].startswith('promise:')]
     if cards:
@@ -398,11 +399,9 @@ class PromiseChecksApp:
         """Once a minute: note replies to promises meanwhile (settle_promises), then turn the due ones that are still
         open into cards, prepared ahead when allowed. At most PROMISE_CARDS_PER_DAY a day. With reviews off
         (a new install, the first look's promises included) they wait: no card and nothing prepared until reviews are on."""
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            self.store.settle_promises(db)
-            if not (self.config.get('review_worker') or {}).get('enabled'):
-                return
+        self.store.settle_due_promises()
+        if not (self.config.get('review_worker') or {}).get('enabled'):
+            return
         twins = self.promise_twin_step()  # a promise given again with a new date moves the first one before anything is carded
         with self.store.connect() as db:
             since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
@@ -622,9 +621,9 @@ class PromiseChecksApp:
         """A due promise's to-do (promise_step), or one the owner asked for now (promise_todo_action, ahead=False:
         their own Do it prepares it instead). quiet: it is not sent by itself (a refund's chase)."""
         if _db is None:
+            self.store.settle_due_promises()
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                self.store.settle_promises(db)
                 current = db.execute("SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id "
                                      "WHERE p.id=? AND p.status='open' AND p.check_at<=? AND e.deleted=0", (p['id'], now())).fetchone()
                 if not current:

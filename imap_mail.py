@@ -278,6 +278,21 @@ class Session:
     """One logged-in connection, kept per account between reads (a sync reads dozens of messages)."""
     def __init__(self, conn):
         self.conn, self.used, self.folders, self.selected, self.lock = conn, time.monotonic(), None, None, threading.RLock()
+        self.dropped = self.closed = False
+
+
+def _discard(session):
+    """Close a kept connection, only under its lock: whoever is still in it closes it on the way out (_Use.__exit__).
+    Closing it while another thread sends on it frees its file descriptor mid-write, and the bytes land in whatever
+    opens next: one LOGOUT went over the first 38 bytes of a Machine's database (2026-12-16)."""
+    session.dropped = True
+    if session.lock.acquire(blocking=False):
+        try:
+            if not session.closed:
+                session.closed = True
+                _close(session.conn)
+        finally:
+            session.lock.release()
 
 
 _lock = threading.Lock()
@@ -376,7 +391,7 @@ def forget(account):
         sessions = [_sessions.pop(k) for k in stale]
     _login_trouble.pop(account.get('id'), None)
     for session in sessions:
-        _close(session.conn)
+        _discard(session)
 
 
 class _Use:
@@ -392,7 +407,7 @@ class _Use:
         if session is not None:
             session.lock.acquire()
             idle = time.monotonic() - session.used
-            ok = idle < IDLE_CLOSE
+            ok = idle < IDLE_CLOSE and not session.dropped  # dropped while this thread waited for it
             if ok and idle > IDLE_CHECK:
                 try:
                     ok = session.conn.noop()[0] == 'OK'
@@ -413,7 +428,7 @@ class _Use:
             old = _sessions.get(key)
             _sessions[key] = session
         if old is not None and old is not session:
-            _close(old.conn)
+            _discard(old)
         self.session = session
         return session
 
@@ -421,13 +436,15 @@ class _Use:
         with _lock:
             if _sessions.get(key) is session:
                 _sessions.pop(key)
-        _close(session.conn)
+        _discard(session)
 
     def __exit__(self, kind, error, trace):
         session = self.session
         session.used = time.monotonic()
-        session.lock.release()
         if error is not None and not (isinstance(error, ImapError) and error.status == 404):
+            session.dropped = True  # before the lock goes: a thread waiting for it must not use this connection
+        session.lock.release()
+        if session.dropped:
             self._drop(_key(self.account), session)
         return False
 

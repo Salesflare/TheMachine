@@ -97,8 +97,10 @@ for(const type of ['pointerup','pointercancel','keyup','dragend'])addEventListen
 addEventListener('blur',e=>{if(e.target===window)pressLetGo()});
 const pressedIn=(node,again)=>{if(!pressedNode||!node.contains?.(pressedNode))return false;pressedAgain=again;return true};
 function drawKept(box,h,again){if(h==='')h=html``;keptKids(box,htmlNodes(h),again)}
-// A <details> list drawn new: its rows are marked as drawn too, so the next redraw keeps the ones that stayed the same
-function drawnMark(n,src){drawnHTML.set(n,src);if(n.tagName==='DETAILS')for(const c of n.children)drawnMark(c,c.outerHTML)}
+// Kept while what's in it changes, so its arrow turns as it folds: a <details> list, or a section's own head (For you)
+const foldKept=n=>n.matches('details,.section-head[data-fold]');
+// One of those drawn new: its rows are marked as drawn too, so the next redraw keeps the ones that stayed the same
+function drawnMark(n,src){drawnHTML.set(n,src);if(foldKept(n))for(const c of n.children)drawnMark(c,c.outerHTML)}
 // What someone has open or in hand in a node a redraw swaps goes over to the new one: its open menus, where they opened,
 // and the focused control. Each is found again in the new node as the same thing (its kind, its label or its words, the
 // how-many-th of those), so a chip or line that came or went next to it doesn't matter. Focus in a menu stays on its item.
@@ -127,7 +129,7 @@ function keptKids(box,from,again){const kids=[...from.childNodes],ids=new Set(ki
   if(o){const was=drawnHTML.get(o);
    if(!el||was===src)put=o;
    else if(was!=null&&agoFree(was)===agoFree(src)){const fresh=n.querySelectorAll('time,.elapsed');o.querySelectorAll('time,.elapsed').forEach((x,i)=>{const y=fresh[i];if(y&&x.textContent!==y.textContent&&(x.getAttribute('datetime')||x.dataset.since)===(y.getAttribute('datetime')||y.dataset.since))x.textContent=y.textContent});drawnHTML.set(o,src);put=o}
-   else if(n.tagName==='DETAILS'){for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
+   else if(foldKept(n)){for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
     drawnHTML.set(o,src);keptKids(o,n,again);put=o}
    else if(typedKept(o,n,src))put=o
    else if(pressedIn(o,again))put=o}  // swapped once it's let go
@@ -178,7 +180,7 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 // needs a part asks for a redraw on every draw, which queued 60 to 80 whole redraws on a first load.
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, and reactions need their picker. Load each pair in parallel.
-const lazyPeer={msgview:'msgmedia',rx:'reactpick',ibactions:'ibviews'};
+const lazyPeer={msgview:'msgmedia',rx:'reactpick',ibactions:'ibviews',compose:'mailhtml'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline

@@ -282,6 +282,14 @@ class TeamLearnings(unittest.TestCase):
             self.app.style_step()
         due.assert_not_called()
 
+    def test_failed_goals_run_does_not_skip_the_rest_of_the_ten_minute_step(self):
+        self.app.fleet = None
+        with patch.object(self.app, 'goals_todos', side_effect=ValueError('bad goal')), \
+                patch.object(self.app, 'trip_notes_step') as trips, self.assertLogs('personal-assistant', 'WARNING') as log:
+            self.app.style_step()
+        trips.assert_called_once_with()
+        self.assertIn('goals step error=ValueError', log.output[0])
+
     def test_uncertain_send_retries_the_saved_proposal_not_new_edits(self):
         ask = self.distil([{'text': 'Drafts should introduce the context first.'}])
         chosen = [{'n': 1, 'text': 'Drafts should introduce the context first.'}]

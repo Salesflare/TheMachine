@@ -61,7 +61,7 @@ Product and brand names stay exactly as they are in every language, and the chec
 The Machine, Machine (an owner's own Machine: "your Machine"), The Machine Network, Network, Graph, Fleet, Telegram,
 Gmail, Google, Outlook, Microsoft, Slack, WhatsApp, LinkedIn, Intercom, Zoom, Stripe, GitHub, Salesflare, OpenClaw,
 ClawHub, Claude, Claude Code, Codex, ChatGPT, Trello, Shortcut, Granola, Fireflies, Tailscale, GPT-6.2 Sol, Sheets, Slides,
-Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
+Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, TickTick, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
 
 ## Terms
 
@@ -125,6 +125,7 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `{} to {} (a message)` | Where a to-do came from: a message the owner sent. The first placeholder is the kind of message (WhatsApp, Email, Slack, Linear issue), never a person or a place. The second is who it went to: a person, a company, a channel or a group chat, its name as written, so nothing around it may need inflecting it or may fit a person only. "WhatsApp to Anna", "Email to Acme", "Slack to #general": a WhatsApp message addressed to Anna. Never "from {} to {}" and never as if the kind sends something. It must read clearly different from "{} from {}". |
 | `{} from {} (a source)` | Where a to-do came from: a message the owner got. The first placeholder is the kind of message (WhatsApp, Email, Android notification, notes), never a person or a place. The second is who sent it, or where it was said: a person, a company, an app, a channel or a meeting, its name as written, so nothing around it may need inflecting it or may fit a person only. "WhatsApp from Anna", "Android notification from WhatsApp", "Slack from #general". |
 | `Android notification` | One notification an app on the owner's Android phone showed, which The Machine reads, as the first placeholder of "{} from {}" ("Android notification from WhatsApp"). The singular of "Android notifications". |
+| `Phone notification. Full message to follow.` | Below a temporary message preview in a conversation. The phone showed this preview; the connected service will supply the full message once it is read. This is an Android notification, not a push from The Machine. |
 | `Read the to-dos` | A line in Settings, Activity: a connected AI (ChatGPT, Claude) read the owner's to-dos. What it did, in the past tense like "Searched messages" beside it, never a command or an infinitive. |
 | `Read a to-do` | A line in Settings, Activity: a connected AI read one to-do. Past tense, never a command or an infinitive. |
 | `Read the promises` | A line in Settings, Activity: a connected AI read the owner's promises. Past tense, never a command or an infinitive. |
@@ -193,6 +194,8 @@ The sidebar pages (renamed 2026-11-01): Suggestions is now *To-dos* (the plural 
 The Inbox chip *To do* means the conversation still needs an action from the owner: Te doen, À faire, Zu tun, Por hacer, Da fare, A fazer, 待办, 要対応, 할 일, К выполнению. *Waiting* means the next step is with someone else: In afwachting, En attente, Wartet, En espera, In attesa, Aguardando, 等待对方, 返答待ち, 응답 대기, Ожидание.
 
 **Open in Inbox** opens the conversation in The Machine's own **Inbox**. Use the same name as the sidebar's **Inbox** in each language, never a source app’s inbox.
+
+**Search conversations** is the Inbox's own search. **Conversations** groups matches by name or subject; **Messages** groups conversations by matching message text. **Search everywhere** clears the channel and Work or Personal filters, within the Inbox.
 
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
 |---|---|---|---|---| --- | --- | --- | --- | --- | --- |

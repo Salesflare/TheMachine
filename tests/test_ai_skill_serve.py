@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
+import ai_apps
 import ai_skill_serve
 from test_ai_access import LISTED, Base
 
@@ -22,9 +23,6 @@ class Serve(Base):
     def rpc(self, method, params=None):
         return self.call(self.key, method, params)[2]
 
-    def on(self):
-        self.app.config['ai_skills_mcp'] = True
-
     def test_off_nothing_changes(self):
         for value in (None, False, 'yes'):  # only true turns it on
             self.app.config['ai_skills_mcp'] = value
@@ -34,11 +32,12 @@ class Serve(Base):
                 self.assertEqual(self.rpc(method, {'uri': CORE})['error']['code'], -32601, method)
 
     def test_the_list_names_every_file_as_it_reads(self):
-        self.on()
+        self.app.config.pop('ai_skills_mcp')
         for params in ({}, MODERN):
             found = self.rpc('skills/list', params)['result']
             self.assertEqual(found.get('resultType'), 'complete' if params else None)
-            self.assertFalse({'cacheScope', 'ttlMs'} & set(found))  # one shared address serves Machines of other releases
+            hints = {k: found[k] for k in ('ttlMs', 'cacheScope') if k in found}
+            self.assertEqual(hints, {'ttlMs': 0, 'cacheScope': 'private'} if params else {})
             self.assertEqual({s['uri'] for s in found['skills']}, {f'skill://{p.parent.name}/SKILL.md' for p in ai_skill_serve.FOLDER.glob('*/SKILL.md')})
             self.assertEqual(found['skills'][0]['uri'], CORE)
             for skill in found['skills']:
@@ -50,10 +49,12 @@ class Serve(Base):
                     data = content['text'].encode('utf-8')
                     self.assertEqual((file['digest'], file['size']), ('sha256:' + hashlib.sha256(data).hexdigest(), len(data)))
                     self.assertEqual(data, (ai_skill_serve.FOLDER / file['uri'].removeprefix('skill://')).read_bytes())
-                self.assertEqual(self.rpc('skills/get', {'uri': skill['uri'], **params})['result']['skill'], skill)
+                one = self.rpc('skills/get', {'uri': skill['uri'], **params})['result']
+                self.assertEqual(one['skill'], skill)
+                self.assertFalse({'ttlMs', 'cacheScope'} & one.keys())
 
     def test_both_eras_name_the_extension_and_the_tools_stay(self):
-        self.on()
+        self.app.config.pop('ai_skills_mcp')
         want = {ai_skill_serve.EXTENSION: {'directoryRead': False}}
         self.assertEqual(self.rpc('initialize', {})['result']['capabilities']['extensions'], want)
         self.assertEqual(self.rpc('server/discover', MODERN)['result']['capabilities']['extensions'], want)
@@ -61,19 +62,19 @@ class Serve(Base):
         self.assertEqual(([t['name'] for t in tools], [t for t in tools if '_meta' in t]), (LISTED, []))
 
     def test_beside_the_apps_each_keeps_its_own_scheme(self):
-        self.on()
+        self.app.config.pop('ai_skills_mcp')
         self.app.config['ai_apps'] = True
         listed = {r['uri'].split('://')[0] for r in self.rpc('resources/list')['result']['resources']}
         self.assertEqual(listed, {'ui', 'skill'})
 
     def test_nothing_else_on_the_computer_is_read(self):
-        self.on()
+        self.app.config.pop('ai_skills_mcp')
         for uri in ('skill://the-machine/../../.mcp.json', 'skill://../LICENSE', 'skill:///etc/passwd', 'skill://the-machine/', 'file:///etc/passwd', '', None, 7, ['x']):
             self.assertIn('error', self.rpc('resources/read', {'uri': uri}), uri)
             self.assertEqual(self.rpc('skills/get', {'uri': uri})['error']['code'], -32602, uri)
 
     def test_a_connection_that_is_off_or_over_its_rate_reads_nothing(self):
-        self.on()
+        self.app.config.pop('ai_skills_mcp')
         with patch.object(self.app.ai_limiter, 'allow', return_value=False):
             self.assertIn('Too many', self.rpc('skills/list')['error']['message'])
         with self.db() as db:
@@ -81,6 +82,21 @@ class Serve(Base):
         status, _, reply = self.call(self.key, 'skills/list')
         self.assertTrue(status == 401 or reply['error'])
         self.assertNotIn('result', reply or {})
+
+    def test_a_broken_skills_manifest_leaves_the_connection_and_apps_working(self):
+        self.app.config.pop('ai_skills_mcp')
+        self.app.config.pop('ai_apps')
+        with tempfile.TemporaryDirectory() as folder, patch.object(ai_skill_serve, 'FOLDER', Path(folder)):
+            ai_skill_serve.built.cache_clear()
+            self.addCleanup(ai_skill_serve.built.cache_clear)
+            self.assertIn('result', self.rpc('initialize', {}))
+            for params in ({}, MODERN):
+                with self.assertLogs('personal-assistant', level='WARNING') as log:
+                    self.assertEqual(self.rpc('skills/list', params)['result']['skills'], [])
+                    resources = self.rpc('resources/list', params)['result']['resources']
+                self.assertTrue(all('ai skills left out error=FileNotFoundError' in line for line in log.output))
+                self.assertEqual([r['uri'] for r in resources], [ai_apps.built()['todos'][0]])
+            self.assertIn('result', self.rpc('tools/list'))
 
     def test_a_skill_with_more_files_lists_them_all(self):
         with tempfile.TemporaryDirectory() as folder:

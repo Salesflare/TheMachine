@@ -8,6 +8,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from connectors import intercom
 import machine.main as machine_main
@@ -130,6 +131,27 @@ class Store(unittest.TestCase):
         sid = self.store.suggest('c7', 'Answer Casey about export', 'Casey asks whether they can export.', [1, 2])['id']
         self.sync(conversation('51'))
         self.assertEqual(self.store.close_taken_intercom(), [])
+        self.assertEqual(self.card(sid)['status'], 'pending')
+
+    def test_assignment_that_changes_before_the_write_lock_does_not_close_the_to_do(self):
+        self.sync(conversation(None))
+        sid = self.store.suggest('recheck', 'Check the export', 'Read what the export needs.', [1])['id']
+        self.sync(conversation('51', parts=[said('51', 'Sam', 'sam@example.com')]))
+        check = self.store.intercom_taken_decision
+        changed = False
+
+        def reassign(db, row, owners):
+            nonlocal changed
+            match = check(db, row, owners)
+            if not db.in_transaction:
+                self.assertIsNotNone(match)
+                self.sync(conversation('42'))
+                changed = True
+            return match
+
+        with patch.object(self.store, 'intercom_taken_decision', side_effect=reassign):
+            self.assertEqual(self.store.close_taken_intercom(), [])
+        self.assertTrue(changed)
         self.assertEqual(self.card(sid)['status'], 'pending')
 
     def test_a_shared_intercom_finds_its_owner_by_address_never_by_the_sharers_admin(self):

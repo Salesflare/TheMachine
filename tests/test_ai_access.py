@@ -69,7 +69,9 @@ class Base(unittest.TestCase):
         self.app.owner_token = 'owner-key'
         self.app.ai_limiter = ai_access.Limiter()
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'tailscale_owner': 'owner@example.com',
-                           'dashboard_host': HOST, 'port': 0, 'http_timeout': 2}
+                           'dashboard_host': HOST, 'port': 0, 'http_timeout': 2,
+                           'ai_apps': False, 'ai_setup': False, 'ai_skills_mcp': False,
+                           'ai_calendar': False, 'ai_spoken_brief': False}
 
     def db(self):
         return self.store.connect()
@@ -998,6 +1000,9 @@ class Calls(Base):
                           or name in ('mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
                                       'pause_routine', 'resume_routine'), name)
             self.assertIs(hints['openWorldHint'], False, name)
+        listed = {t['name']: t['annotations'] for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
+        self.assertEqual({n for n, h in listed.items() if h['openWorldHint']}, {'start_linkedin_welcome', 'add_to_linkedin_sequence'})  # they reach people on LinkedIn
+        self.assertIn('send_draft', ai_access.OUTSIDE)  # listed only to the card's host
 
 
 class Arguments(Base):
@@ -2378,6 +2383,8 @@ class Eras(Base):
         result = dict(reply['result'])
         self.assertEqual(result.pop('resultType'), 'complete')
         self.assertEqual(result.pop('_meta'), {'io.modelcontextprotocol/serverInfo': ai_access.SERVER})
+        if 'tools' in result or 'prompts' in result:
+            self.assertEqual((result.pop('ttlMs'), result.pop('cacheScope')), (0, 'private'))
         return {**reply, 'result': result}
 
     def test_the_scanner_finds_the_tools_and_events_through_server_discover(self):
@@ -2406,6 +2413,22 @@ class Eras(Base):
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(events)['result'], {'events': ai_access.ai_events.catalog()})
         self.assertEqual([e['name'] for e in events['result']['events']], list(ai_access.ai_events.EVENTS))
+
+    def test_setup_tools_are_on_by_default_and_unrelated_flags_stay_off(self):
+        for flag in ('ai_setup', 'ai_calendar', 'ai_spoken_brief'):
+            self.app.config.pop(flag)
+        bearer = self.signed_in('draft')[1]['access_token']
+        names = [t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']]
+        setup = {'list_connections', 'connect_source', 'decline_suggestion', 'propose_routine', 'propose_setting',
+                 'list_events', 'get_spoken_brief'}
+        self.assertEqual(set(names) - set(LISTED), setup)
+        self.assertTrue(set(LISTED) <= set(names))
+        self.assertTrue({'start_linkedin_welcome', 'list_linkedin_sequences',
+                         'add_to_linkedin_sequence'}.isdisjoint(names))
+        self.assertFalse(self.app.skill_reads_on())
+        self.app.config.update(ai_setup=False, ai_calendar=False, ai_spoken_brief=False)
+        names = [t['name'] for t in self.call(bearer, 'tools/list')[2]['result']['tools']]
+        self.assertEqual(names, LISTED)
 
     def test_a_discover_probe_without_a_version_still_answers(self):
         _, tokens = self.signed_in()

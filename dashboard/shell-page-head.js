@@ -54,8 +54,9 @@ function pageHead(){const h=$('#page-head'),tab=[...document.querySelectorAll('m
  // Graph page marks hide the section head where the record's own back link takes its place.
  const busy=sideCounts.foryou>0,known=!!state.suggestions&&!(shownCached&&!busy);  // For you's own head says how many
  const g=tab==='inbox'&&state.greeting,hi=g?.name?t('Hi {}',g.name):'',line=g?helloLine(g):'';
- const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||$('#tagline').textContent}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
- h.classList.toggle('greet',tab==='inbox');h.classList.toggle('hello',!!(hi||line));h.classList.toggle('busy',tab==='inbox'&&busy);h.classList.toggle('clear',tab==='inbox'&&!!$('#inbox:not(.mail-first) #suggestions>.all-clear'));
+ const clear=tab==='inbox'&&!!$('#inbox:not(.mail-first) #suggestions>.all-clear');  // nothing open: the big robot below has the line, the page its name
+ const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
+ h.classList.toggle('greet',tab==='inbox');h.classList.toggle('hello',!!(hi||line));h.classList.toggle('busy',tab==='inbox'&&busy);h.classList.toggle('clear',clear);
  // Compared as drawn: a mascot mid-blink or a counter going up is the same head, and a rebuild would cut it short
  if(h.drawn!==head.s){setHTML(h,head);h.drawn=head.s}h.hidden=false;if(tab==='inbox'){checkSlot();self.tallySync?.()}
  // The loading outline held the head's height from last time (shell-main.html) until the Machine's answer; the head that
@@ -71,18 +72,20 @@ $('#suggestions').oninput=e=>{if(e.target.tagName==='TEXTAREA')e.target.classLis
 // moved slides from where it was, and a to-do that went is drawn once more where it was (a copy just before the list:
 // its redraws leave it alone, and the to-dos sliding up pass over it), as it fades.
 // With reduced motion, or the page out of sight, go() just runs. listDraw: render's drawing of the list, which does
-// this while a send is on its way (sentWatch, todos-list.js).
-function leaveFlip(go,done){const box=$('#suggestions');if(!box||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return go();
+// this for a to-do whose send just landed (sentWatch, todos-list.js), and only for that one (only): a to-do that a folded
+// section or a filter takes off the page isn't done, so it goes without a fade or a tick.
+function leaveFlip(go,done,only){const box=$('#suggestions');if(!box||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return go();
  const vh=innerHeight,before=new Map();
  for(const n of box.querySelectorAll('article[id],.section-head[id],summary[id]')){const r=n.getBoundingClientRect();if(r.height&&r.bottom>-vh&&r.top<2*vh)before.set(n.id,{n,r})}
  go();if(!before.size)return;const ease='cubic-bezier(.2,.8,.2,1)',wait=done?230:90;let ghosts=0;
  for(const[id,{n,r}]of before){const now=document.getElementById(id),shown=now&&box.contains(now)&&now.getClientRects().length;
   if(shown){const dy=r.top-now.getBoundingClientRect().top;if(Math.abs(dy)>1)slideHeld(now.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:280,delay:wait,easing:ease,fill:'backwards'}));continue}
-  if(n.tagName!=='ARTICLE'||ghosts++>2||r.bottom<0||r.top>vh)continue;
+  if(n.tagName!=='ARTICLE'||only&&!only.includes(id)||ghosts++>2||r.bottom<0||r.top>vh)continue;
   const g=n.cloneNode(true);for(const x of[g,...g.querySelectorAll('[id]')])x.removeAttribute('id');g.inert=true;g.classList.add('leave-ghost');if(done)g.append(make('i',{class:'leave-tick'}));
   Object.assign(g.style,{display:'',position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',pointerEvents:'none'});
   box.before(g);g.animate([{opacity:1},{opacity:1,offset:done?.6:.1},{opacity:0,transform:'translateY(-6px)',scale:.97}],{duration:done?340:180,easing:'ease-out'}).finished.catch(()=>{}).then(()=>g.remove())}}
-const listDraw=(box,h,again)=>sentWatch.size?leaveFlip(()=>drawKept(box,h,again),true):drawKept(box,h,again);
+const listDraw=(box,h,again)=>{const draw=()=>drawKept(box,h,again),left=[...sentWatch.keys()].filter(id=>{const s=cardOf(id);return !s||closed(s)||s.status==='snoozed'}).map(id=>'task-'+id);
+ return left.length?leaveFlip(draw,true,left):draw()};
 // Mark done, Not needed and Snooze answer at once: the to-do leaves the list in this frame (leaveFlip), its message (with Undo)
 // shows, and the save goes behind it. A refusal puts the to-do back as it was, with the error. Undo tapped before the
 // save landed waits for it, then undoes. Only while the Machine is reachable: a change that has to wait offline shows

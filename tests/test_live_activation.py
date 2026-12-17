@@ -10,6 +10,8 @@ import machine.main as machine_main
 import threading
 import time
 import timeutil
+from pinned import pinned
+from unittest.mock import patch
 
 
 def mail(source_id, hours_ago=2):
@@ -134,6 +136,73 @@ class LiveActivation(unittest.TestCase):
         with self.app.store.connect() as db:
             db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at) VALUES('r','ok',?,?,?)", (timeutil.now(),) * 3)
         self.assertEqual(self.app.review_tick(), machine_app_review.REVIEW_TICK_SECONDS)  # it reviewed before
+
+    def first_admission(self, ai_at, mail_at, *, enabled, model_status=True, calendar_at=None):
+        self.app.config['review_worker'] = {'enabled': enabled}
+        if calendar_at:
+            self.app.config['accounts'].append({'id': 'cal', 'service': 'calendar'})
+        start = '2026-12-16T00:00:00+00:00'
+        with pinned(start) as clock:
+            class Wait:
+                def __init__(self):
+                    self.ready = False
+
+                def set(self):
+                    self.ready = True
+
+                def clear(self):
+                    self.ready = False
+
+                def is_set(self):
+                    return clock.at.second >= 58 or bool(admitted)
+
+                def wait(self, seconds):
+                    for _ in range(seconds):
+                        if self.ready:
+                            break
+                        clock.move(seconds=1)
+                        elapsed = clock.at.second
+                        if elapsed == mail_at:
+                            self_store.commit_page('work', {'mode': 'bootstrap'}, [{**mail('m1'), 'occurred_at': timeutil.now()}])
+                        if elapsed == ai_at:
+                            app.model_check_run('fixture/model', run=object())
+                        if elapsed == calendar_at:
+                            self_store.commit_page('cal', {}, [{**mail('meeting'), 'account_id': 'cal',
+                                                               'kind': 'calendar.event', 'occurred_at': timeutil.now()}])
+                    return self.is_set()
+
+            app, self_store = self.app, self.app.store
+            app.stop = Wait()
+            with patch('machine.app.review.threading.Event', Wait):
+                app.watch_first_look()
+            with self_store.connect() as db:
+                db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", (start,))
+            admitted = []
+            app.batch_review_on = lambda: False
+            app.preparation_gateway = lambda call: admitted.append((clock.at.second, call['action'])) or {'status': 'admitted'}
+            app.model_check_kick = lambda: None  # the first check's receipt arrives at ai_at
+            for name in ('profile_step', 'first_profile_step', 'orgs_backfill_step', 'share_history_step', 'roles_backlog_step',
+                         'recap_step', 'still_needed_step', 'blockers_step'):
+                setattr(app, name, lambda: None)
+            check = {'model': 'fixture/model', 'ok': True, 'failed': 0, 'at': start}
+            with patch('models.main_model', return_value='fixture/model'), patch('models.model_ready', return_value=model_status), \
+                    patch('model_check.check', return_value=check) as probe, patch('machine.app.first_look.claude_signin.answered'), \
+                    patch.object(app, 'background_pause', return_value=None):
+                app.review_worker()
+            probe.assert_called_once()
+            return admitted
+
+    def test_first_admission_on_the_first_mail_after_ai_check(self):
+        self.assertEqual(self.first_admission(ai_at=49, mail_at=54, enabled=False), [(54, 'start')])
+
+    def test_first_admission_on_the_ai_check_after_first_mail(self):
+        self.assertEqual(self.first_admission(ai_at=49, mail_at=42, enabled=True), [(49, 'start')])
+
+    def test_a_pass_starts_the_preview_even_if_model_status_is_still_reading(self):
+        self.assertEqual(self.first_admission(ai_at=49, mail_at=42, enabled=False, model_status=None), [(49, 'start')])
+
+    def test_the_first_look_waits_for_mail_when_the_calendar_syncs_first(self):
+        self.assertEqual(self.first_admission(ai_at=49, mail_at=54, enabled=True, calendar_at=50), [(54, 'start')])
 
 
 if __name__ == '__main__':

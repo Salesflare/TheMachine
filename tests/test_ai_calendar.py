@@ -35,7 +35,7 @@ def raw(ident, title, hour, minutes=30, day=0, attendees=(), **more):
 class Calendar(Base):
     def setUp(self):
         super().setUp()
-        self.app.config['ai_calendar'] = True
+        self.app.config.pop('ai_calendar')  # on by default
         self.pin = pinned(NOW)
         self.pin.__enter__()
         self.addCleanup(self.pin.__exit__, None, None, None)
@@ -150,8 +150,8 @@ class Calendar(Base):
             db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', ('2026-11-30T20:00:00+00:00', self.work_card))
         self.assertEqual(self.events()['due_todos'], [])
 
-    def test_off_by_default_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
-        self.app.config.pop('ai_calendar')
+    def test_turned_off_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
+        self.app.config['ai_calendar'] = False
         self.assertEqual(ai_access.flags_on(self.app.config), frozenset())
         _, tokens = self.signed_in('read')
         bearer = tokens['access_token']

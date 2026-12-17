@@ -113,20 +113,33 @@ def todo_threads(db, suggestion_id):
                 yield thread, found[0]
 
 
-def linked(db, row, statuses):
+def linked(db, row, statuses, suggestion_id=None, slack_thread=None):
     """To-dos on the Inbox thread, including older evidence than the row's preview window."""
     field = check_now.thread_field(row['kind'], _meta(row))
     group = check_now.source_group(row['kind'])
     kinds = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(
+    found = db.execute(
         '''SELECT s.id,s.status,s.snoozed_until,s.due,s.due_at FROM suggestions s
            WHERE s.status IN (SELECT value FROM json_each(:statuses))
+           AND (:suggestion IS NULL OR s.id=:suggestion)
            AND EXISTS(SELECT 1 FROM ref_suggestion_events r JOIN events e ON e.id=r.ref
                       WHERE r.suggestion_id=s.id AND e.deleted=0
                       AND e.kind IN (SELECT value FROM json_each(:kinds))
                       AND CASE WHEN :path IS NULL THEN e.id=:event
                                ELSE e.account_id=:account AND json_extract(e.metadata,:path)=:thread END)
            ORDER BY s.created_at DESC,s.id''',
-        {'statuses': json.dumps(statuses), 'kinds': json.dumps(kinds), 'event': row['id'],
+        {'statuses': json.dumps(statuses), 'kinds': json.dumps(kinds), 'event': row['id'], 'suggestion': suggestion_id,
          'account': row['account_id'], 'path': '$.' + field[0] if field else None,
          'thread': field[1] if field else None}).fetchall()
+    return found if slack_thread is None else [todo for todo in found if _in_slack_thread(db, row, field, todo['id'], slack_thread)]
+
+
+def _in_slack_thread(db, row, field, suggestion_id, wanted):
+    """Whether a to-do has a message of this Slack thread, in row's channel. A message's stamps are sealed on a hosted
+    Machine, so SQL can't compare them: the rows are read and decided here."""
+    for event in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND account_id=? AND id IN '
+                            '(SELECT ref FROM ref_suggestion_events WHERE suggestion_id=?)', (row['account_id'], suggestion_id)):
+        meta = _meta(event)
+        if check_now.thread_field(event['kind'], meta) == field and str(meta.get('thread_ts') or meta.get('message_ts') or '') == str(wanted):
+            return True
+    return False

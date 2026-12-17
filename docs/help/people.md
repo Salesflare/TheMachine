@@ -106,9 +106,13 @@ In the Inbox and in a conversation window, **Conversation info** is marked with 
 
 If you open a person's profile from that conversation, Back returns to the same conversation and keeps your reading position.
 
-After you press send, the conversation stays open and your message shows at the bottom right away. Choose **Cancel** beside **Waiting to send** to [stop it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation when you open it later, even before the app itself syncs it.
+The button says **Sending…** as soon as you press it. The conversation stays open and your message shows at the bottom. Choose **Cancel** beside **Waiting to send** to [stop it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation even before the app itself syncs it.
 
-If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If **Send later** or a forward can't be set up, it waits in a to-do so you can send it from there.
+When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. A reply you owed can finish it if the reply does the work.
+
+If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
+
+A sent reply shows in Activity like any message you send. If **Send later** or a forward was saved but couldn't be queued, it waits in a to-do so you can send it from there.
 
 **Reply** shows only where The Machine can send the answer. Meetings, notifications and teammates' shared messages have none.
 

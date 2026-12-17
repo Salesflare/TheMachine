@@ -91,6 +91,7 @@ def ensure(db):
         id TEXT PRIMARY KEY,routine_id TEXT NOT NULL,period TEXT NOT NULL,version INTEGER NOT NULL,state TEXT NOT NULL,
         result TEXT,why TEXT,error TEXT,started_at TEXT NOT NULL,admitted_at TEXT,finished_at TEXT,UNIQUE(routine_id,period));
       CREATE INDEX IF NOT EXISTS routine_runs_routine ON routine_runs(routine_id,started_at);
+      CREATE INDEX IF NOT EXISTS routine_runs_active ON routine_runs(started_at) WHERE state='running';
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
     # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
@@ -687,11 +688,16 @@ def report(db, run_id, text=None, nothing=False, why=None, stamp=None, used=None
         raise ValueError('This routine run is over: end the turn')
 
 
-def rerule(db, origin, old, at, new, stamp):
+def rerule(db, origin, old, at, new, stamp, ids=None):
     """Routines from origin (a template) still on rule old at their time at, on or paused: rule new from now on. One the
     owner set another rhythm or time for keeps it."""
-    db.execute("UPDATE routines SET rule=?,updated_at=? WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?",
-               (json.dumps(new), stamp, origin, json.dumps(old), at))
+    where = " WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?"
+    args = (origin, json.dumps(old), at)
+    if ids is None:
+        return [r[0] for r in db.execute('SELECT id FROM routines' + where, args)]
+    for rid in ids:
+        db.execute('UPDATE routines SET rule=?,updated_at=?' + where + ' AND id=?',
+                   (json.dumps(new), stamp, *args, rid))
 
 
 def restate(db, run_id, state, text):
@@ -727,12 +733,12 @@ def last_run(db, routine_id):
     return row[0] if row else None
 
 
-def view(db, states=LIVE, today=None):
+def view(db, states=LIVE, today=None, *, routine_id=None):
     """The Routines page: the owner's routines (or the suggestions), with their rhythm and last runs, newest first
     (today: the owner's day, for a trigger's runs used up)."""
     out = []
-    marks = ','.join('?' * len(states))
-    for r in db.execute(f'SELECT * FROM routines WHERE state IN ({marks}) ORDER BY created_at', states).fetchall():
+    for r in db.execute('SELECT * FROM routines WHERE state IN (SELECT value FROM json_each(?)) AND (? IS NULL OR id=?) ORDER BY created_at',
+                        (json.dumps(list(states)), routine_id, routine_id)).fetchall():
         runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps,events FROM routine_runs '
                                             'WHERE routine_id=? ORDER BY started_at DESC LIMIT ?', (r['id'], HISTORY + 2))]
         for x in runs:

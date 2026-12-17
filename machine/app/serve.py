@@ -65,14 +65,15 @@ class ServeApp:
         Handler = make_handler(app)
 
         reply_workers = []
-        try:
-            with loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler) as server:
-                self._serve(server, reply_workers)
-        finally:
-            # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
-            self.stop_all()
-            for worker in reply_workers:
-                worker.join()
+        with self.store.keep_open():
+            try:
+                with loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler) as server:
+                    self._serve(server, reply_workers)
+            finally:
+                # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
+                self.stop_all()
+                for worker in reply_workers:
+                    worker.join()
 
     def _serve(self, server, reply_workers):
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
@@ -111,6 +112,7 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        self.watch_first_look()
         for account in self.config['accounts']:
             if shared_connectors.covered_by(self.config['accounts'], account):
                 continue  # it rests while the owner's own connection reads that workspace (its card says so)

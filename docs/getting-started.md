@@ -87,7 +87,7 @@ For your own Google OAuth client or Entra app, or a Machine you'd rather not pai
 | Signal chats | Unpacks the pinned signal-cli, links it as a device of your phone with a QR code and keeps your chats read with a user service. |
 | Android | Picks your paired Android phone from OpenClaw. For each source you connect that also has a phone app (Gmail, Slack, WhatsApp, …) it asks whether to skip that app's notifications; the default keeps them, since the phone may show other inboxes too. |
 | Gateway log | Finds the Gateway's systemd unit. |
-| Plugins | `github`, `stripe`, `intercom`, `x`, `linkedin`, `trello`, `rss`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `fireflies`, `leaddelta`, `web_page`: not part of the installer; `assistant connect github` (and so on) asks for the few fields each needs. Zoom, Google Meet, Google Docs, Microsoft Teams, [Microsoft To Do](help/ms-todo.md), and [Google Tasks](help/google-tasks.md) sign in through The Machine's hosted sign-in (Shortcut, Notion and Linear can too, or take a pasted token): on a hosted Machine, or one paired with The Machine Network. Salesforce connects with Connect Salesforce on a hosted Machine's setup page. |
+| Plugins | `github`, `stripe`, `intercom`, `x`, `linkedin`, `trello`, `rss`, `shortcut`, `notion`, `linear`, `todoist`, `ticktick`, `granola`, `fireflies`, `leaddelta`, `web_page`: not part of the installer; `assistant connect github` (and so on) asks for the few fields each needs. Zoom, Google Meet, Google Docs, Microsoft Teams, [Microsoft To Do](help/ms-todo.md), and [Google Tasks](help/google-tasks.md) sign in through The Machine's hosted sign-in (Shortcut, Notion and Linear can too, or take a pasted token): on a hosted Machine, or one paired with The Machine Network. Salesforce connects with Connect Salesforce on a hosted Machine's setup page. |
 
 Setup checks a real read before it calls the account connected. A busy or rate-limited browser source can be saved for its first sync, marked unverified: a saved setting is not proof a read worked. Afterwards you see the first sync per source: how many signals came in and from how far back.
 
@@ -166,14 +166,14 @@ It also reads your first and latest messages with your closest people and notes 
 
 The installer offers a **preview**: your agent reviews the last 7 days once and shows the to-dos in the terminal and on the dashboard. Nothing is sent and nothing is done in your accounts.
 
-Skip it and the service starts that same preview by itself (the *first look*) once a source is connected and your main model answers one short fixed test call (no content of yours goes in). If the test fails, the dashboard says so with the provider's own error under Details, and tries again within minutes; signing in again starts it at once. If another AI is signed in and answers, the first look runs on that one meanwhile. It goes like this:
+Skip it and the service starts that same preview by itself (the *first look*) once the first messages arrive and your main model answers one short fixed test call (no content of yours goes in). It does not wait for the rest of the mail import. If the test fails, the dashboard says so with the provider's own error under Details, and tries again within minutes. If another AI is signed in and answers, the first look runs on that one meanwhile. It goes like this:
 
 1. a quick pass over the week's mail that most likely needs you, as soon as it starts coming in (people waiting on you first);
 2. then more of the week, a batch at a time, until it has three to-dos or has read the week (or used its share of your model's 5-hour limit).
 
 A pass that fails is tried again within five minutes (after a rate or usage limit, once the limit allows).
 
-The dashboard shows how far it is with one count over the whole week that moves as it reads, also between batches, and each to-do as soon as it is ready. When it is done, it says what it read (in counts, like 8 emails: 5 newsletters and 3 notifications) and suggests a next step, such as connecting your calendar.
+The dashboard shows its progress between batches and until the summary is ready, with each to-do as soon as it is ready. The summary says what it read (in counts, like 8 emails: 5 newsletters and 3 notifications) and suggests a next step, such as connecting your calendar.
 
 If the to-dos look useful, say yes to **turning on reviews and to-do delivery** (Telegram and/or the dashboard app). Read the [security model](../README.md#security-model) first: **Do it** authorizes the offered task. Work prepared ahead may start before a tap, but stops before the final step that commits something. You can also do both later with `./install.sh --preview` and `./install.sh --activate`.
 

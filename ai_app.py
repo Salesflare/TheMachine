@@ -55,9 +55,9 @@ import shared_graph
 import talk_live
 import todo_areas
 from machine import mail_quotes, todo_states
-from machine.app import ai_connections, ai_gaps, ask_memory, cert_watch, passkey_notice
+from machine.app import ai_connect, ai_connections, ai_gaps, ai_propose, ai_suggest, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, todo_state
+from machine.cards import looks_done, todo_section, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -492,6 +492,8 @@ class AiApp:
             return skills
         with self.store.connect() as db:
             kind = ai_access.host_kind(db, connection)
+            if kind == 'claude':
+                address = ai_access.app_resource(db, connection, address)
         return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta), *skills)
 
     def ai_apps_meta(self, connection, tool, result):
@@ -505,13 +507,15 @@ class AiApp:
             return None
         ids = [str(x.get('id')) for x in result.get('todos') or () if isinstance(x, dict)] or ([str(result['id'])] if result.get('id') else [])
         root, todos = self.ai_issuer() or '', {}
+        listing = isinstance(result, ai_todos.ListResult)
         with self.store.connect() as db:
             for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
                 row = dict(row)
                 row.update(self.store.suggestion_result(row, db))
                 changeable = self.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
                 buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not self.ai_hides(changeable))]
-                todos[row['id']] = {'status': row['status'], 'buttons': buttons,
+                section = result.page_sections[row['id']] if listing else todo_section(row)
+                todos[row['id']] = {'status': row['status'], 'section': section, 'buttons': buttons,
                                     'press': ai_access.press_token(connection['id'], row['id']),
                                     'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
                                     'changes': ai_apps.change_pills(changeable),  # Ask for changes' chips
@@ -527,7 +531,7 @@ class AiApp:
                 waiting = self.ai_card_send(db, connection['id'], row['id']) if tool == 'send_draft' else None
                 if waiting:
                     todos[row['id']].update(undo=True, undo_until=waiting['retry_at'])
-        return {'todos': todos}
+        return {'todos': todos, **({'sections': result.sections} if listing else {})}
 
     def ai_sendable(self, row):
         """The draft Send in the card may send (row: as controls() reads it), or None: the one email Telegram would also
@@ -733,7 +737,20 @@ class AiApp:
         return base + '/#card=' + card_id if base else None
 
     def ai_tool_list_connections(self, connection, args):
-        return ai_connections.listed(self, connection, args.get('service'), args.get('group')), ''
+        return {**ai_connections.listed(self, connection, args.get('service'), args.get('group')),
+                **ai_access.setup_extra(self.config, ai_suggest.found, self, connection, when=not any(args.values()))}, ''
+
+    def ai_tool_connect_source(self, connection, args):
+        return ai_connect.asked(self, connection, args.get('service'), args.get('account'), args.get('another') is True)
+
+    def ai_tool_propose_routine(self, connection, args):
+        return ai_propose.routine(self, connection, args.get('words'), args.get('suggestion'))
+
+    def ai_tool_propose_setting(self, connection, args):
+        return ai_propose.setting(self, connection, args.get('setting'), args.get('value'))
+
+    def ai_tool_decline_suggestion(self, connection, args):
+        return ai_suggest.decline(self, connection, args.get('id'), args.get('later') is True), ''
 
     def ai_tool_list_todos(self, connection, args):
         ids, want = self.ai_accounts(connection, args.get('area'))
@@ -741,34 +758,18 @@ class AiApp:
         if status not in ('open', 'snoozed', 'done'):
             raise ValueError('status is open, snoozed or done')
         limit, offset = clamp_int(args.get('limit'), 25, 50), int(args.get('offset') or 0)
-        stamp = ai_access.stamp()
-        # where the dashboard puts each one is looks_done and todo_state's (machine/cards.py), so the columns they read
-        columns = 'id,status,account_ids,area,deliver_after,created_at,handled_hint,outcome,next_action'
         with self.store.connect() as db:
-            if status == 'done':
-                # the dashboard's Done / dismissed: the ones that look done first (still open, newest first), then the
-                # ones done in the last 30 days, the latest first (when it was marked done)
-                since = (timeutil.clock() - dt.timedelta(days=30)).isoformat(timespec='seconds')
-                done_at = "coalesce((SELECT d.created_at FROM decisions d WHERE d.id=s.closed_decision_id),s.created_at)"
-                rows = [r for r in db.execute(f"SELECT {columns} FROM suggestions WHERE status IN {todo_states.sql(OPEN)} "
-                                              'ORDER BY created_at DESC,id').fetchall() if looks_done(dict(r))]
-                rows += db.execute(f"SELECT * FROM (SELECT {columns},{done_at} done_at FROM suggestions s WHERE status='completed') "
-                                   'WHERE done_at>=? ORDER BY done_at DESC,id', (since,)).fetchall()
-            else:
-                # one that looks done is in Done / dismissed on the dashboard, not on its open lists: not here either
-                statuses = (todo_states.SNOOZED,) if status == 'snoozed' else OPEN
-                rows = [r for r in db.execute(f"SELECT {columns} FROM suggestions WHERE status IN ({','.join('?' * len(statuses))}) "
-                                              'ORDER BY created_at DESC,id', statuses).fetchall() if not looks_done(dict(r))]
-            # prepared ahead (deliver_after): not on the owner's screen yet
-            found = [r['id'] for r in rows if not (r['deliver_after'] and r['deliver_after'] > stamp)
-                     and self.ai_visible(r['account_ids'], ids, want, r['area'])]
+            found = ai_todos.ordered(self, db, status, ids, want)
             page = found[offset:offset + limit]
-            whole = {r['id']: r for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(page),))}
-            states = self.ai_states(db, whole.values())
-            marks = self.ai_marks(db, whole.values())
-            came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), whole.values())
-        out = [{**self.ai_todo(whole[i], state=states[i], marks=marks[i]), **({'from': came[i]} if i in came else {})} for i in page if i in whole]
-        return {'todos': out, **more_of(len(found), offset, len(page))}, i18n.t('{} to-dos', len(out))
+            states = self.ai_states(db, page)
+            marks = self.ai_marks(db, page)
+            came = ai_records.came_from(db, self.ai_rules(db, connection, ids, want), page)
+        out = [{**self.ai_todo(r, state=states[r['id']], marks=marks[r['id']]),
+                **({'urgent': True} if status == 'open' and r['urgent'] else {}),
+                **({'from': came[r['id']]} if r['id'] in came else {})} for r in page]
+        more = ai_access.setup_extra(self.config, ai_suggest.found, self, connection, when=status == 'open' and not offset and args.get('limit') != 1)
+        result = {'todos': out, **more_of(len(found), offset, len(page)), **more}
+        return ai_todos.ListResult(result, status, found, page), i18n.t('{} to-dos', len(out))
 
     @staticmethod
     def ai_states(db, rows):
@@ -863,12 +864,12 @@ class AiApp:
         return {'kind': found.get('kind'), 'to': to, 'subject': mark(subject[:300], 'messages'),
                 'text': mark(text[:8000], 'messages'), 'sent': False}
 
-    def ai_todo_row(self, db, todo_id, ids, want, refuse=False):
+    def ai_todo_row(self, db, todo_id, ids, want, refuse=False, undo_dismissal=False):
         """One to-do this connection may see, as list_todos shows them: not dismissed, on the owner's screen already
         (prepared ahead: deliver_after, not yet) and in its area. Else 'No such to-do here'; refuse: one outside its area
         is logged as refused (ai_access.Refused), the AI hearing the same."""
         r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
-        if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
+        if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
             raise ValueError('No such to-do here')
         if not self.ai_visible(r['account_ids'], ids, want, r['area']):
             if refuse:
@@ -949,7 +950,7 @@ class AiApp:
         on a calendar shared with the owner stays out. Never an invite's description or notes, Messages on or off: the
         join link comes from the call and location fields only. Titles and places as meeting_titles has them: an event
         a connected AI may not read (Only you, sensitive, private, or personal for Work only) shows its time alone.
-        Connected AIs get it once ai_calendar is on (ai_access.FLAGGED); the owner's own paths call it directly."""
+        Connected AIs get it unless ai_calendar is false (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, args.get('area'))
         tz = timeutil.local_tz()
         try:
@@ -1015,7 +1016,7 @@ class AiApp:
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
             result['due_todos_more'] = f'The first {TODOS_DUE} of {len(due)}. list_todos has them all.'
-        return {**result, **ai_gaps.found(self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
+        return {**result, **ai_access.setup_extra(self.config, ai_gaps.found, self, ids, ai_gaps.CALENDARS)}, i18n.t('{} events', len(out))
 
     def ai_node_ok(self, view, want):
         if view['id'] == graph.ME or str(view['id']).startswith('team:'):
@@ -1411,10 +1412,20 @@ class AiApp:
         checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
         as get_todo does, as it is now."""
         tid = str(args.get('id') or '')
+        def check(db):
+            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+            return self.ai_todo_row(db, tid, ids, want, refuse=True, undo_dismissal=True)
+
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
-            self.ai_todo_row(db, tid, ids, want, refuse=True)
-            sending = self.ai_card_send(db, connection['id'], tid)
+            row = check(db)
+            dismissed = row['status'] == todo_states.REJECTED
+            sending = None if dismissed else self.ai_card_send(db, connection['id'], tid)
+            last = db.execute("SELECT id,tool FROM ai_writes WHERE connection_id=? AND node_id=? "
+                              "AND tool IN (SELECT value FROM json_each(?)) AND undone_at IS NULL AND waiting=0 "
+                              "ORDER BY id DESC LIMIT 1", (connection['id'], tid, json.dumps(ai_apps.UNDOABLE))).fetchone()
+            if dismissed and (not last or last['tool'] != 'dismiss_todo'):
+                raise ValueError('No such to-do here')
         if sending:  # Send in the card while its Undo lasts: it never goes
             try:
                 self.store.undo_voice_send(tid, sending['approval_id'])
@@ -1425,13 +1436,10 @@ class AiApp:
                 item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
             item.update(undone=True, unsent=True)
             return item, i18n.t('“{}”', now['title'][:80])
-        with self.store.connect() as db:
-            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('do_todo','ask_for_changes','mark_done','snooze_todo','dismiss_todo') "
-                              'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], tid)).fetchone()
         if not last:
             raise ValueError('This connection made no change to that to-do that Undo could take back.')
         try:
-            self.ai_undo({'id': last['id']})
+            self.ai_undo({'id': last['id']}, check_todo=check)
         except OwnerError as error:
             raise ValueError(str(error)) from None
         with self.store.connect() as db:
@@ -1636,7 +1644,7 @@ class AiApp:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
                 'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
-        return {'routines': out}, i18n.t('{} routines', len(out))
+        return {'routines': out, **ai_access.setup_extra(self.config, ai_suggest.found, self, connection)}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
         """Pause or Resume on the Routines page (routines.set_state, under the routines' lock as there), asked through
@@ -1697,7 +1705,7 @@ class AiApp:
 
     def ai_tool_get_brief(self, connection, args):
         topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
-        gaps = {} if topic else ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS)
+        gaps = {} if topic else ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES | ai_gaps.CALENDARS))
         return {'brief': self.ai_brief_text(connection, topic), **gaps}, ''
 
     def ai_tool_get_started(self, connection, args):
@@ -1744,14 +1752,14 @@ class AiApp:
             phase = 'starting'
         if eta and phase in ('looking', 'starting', 'retrying'):
             out['eta_minutes'] = eta
-        out.update(started_text(phase, out))
+        out.update(started_text(phase, out), **ai_access.setup_extra(self.config, ai_suggest.first_look, self, connection, phase, todos))
         return {'phase': phase, **out}, ''
 
     def ai_tool_get_spoken_brief(self, connection, args):
         """The morning digest's own parts (App.digest_parts), in the connection's area, said aloud (notify.spoken): for a
         voice assistant's "read me my brief". Titles only where the digest itself would show them (notify_text), each
         marked as list_todos and list_promises mark them; a meeting's as meeting_titles has it, so one this
-        connection may not read is "a meeting" at its time. Connected AIs get it once ai_spoken_brief is on
+        connection may not read is "a meeting" at its time. Connected AIs get it unless ai_spoken_brief is false
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
         keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
@@ -1988,7 +1996,8 @@ class AiApp:
         files, carriers = self.ai_email_files(connection, area, query) if query and channel in (None, 'email') and person_ids is None else ([], [])
         seen = {r['id'] for r in rows}
         read = rows + [r for r in carriers if r['id'] not in seen]  # an email whose file was read counts as read
-        gaps = ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids))
+        gaps = ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, accounts, ai_gaps.channel_services(channel), named=bool(channel), only=self.ai_accounts_of(person_ids)))
+        gaps.update(ai_access.setup_extra(self.config, ai_suggest.missing_source, self, connection, None if found else channel, area))
         return {'messages': found, **({'files': files} if files else {}), **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(read)
 
     def ai_accounts_of(self, event_ids):
@@ -2029,7 +2038,7 @@ class AiApp:
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))
-        gaps = ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows))
+        gaps = ai_access.setup_extra(self.config, lambda: ai_gaps.found(self, self.ai_accounts(connection)[0], ai_gaps.MESSAGES, named=True, only=self.ai_accounts_of(r['id'] for r in rows)))
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, NOTES_CHARS if r['kind'] in ai_meetings.KINDS else MESSAGE_CHARS) for r in rows],
                 **more, **gaps, 'note': UNTRUSTED}, self.ai_read_line(rows)
 
@@ -2294,7 +2303,7 @@ class AiApp:
         else:
             person_summary.restore(db, before)
 
-    def ai_undo(self, args):
+    def ai_undo(self, args, check_todo=None):
         """Undo in Activity on a connected AI's Graph change: what it changed goes back exactly as it was. Refused when
         anything it changed was changed again since (by the owner, a review or another AI): Undo never overwrites that.
         On its Mark done (mark_done): the app's own Undo (within its 5 minutes) or Reopen after, as the dashboard and Talk
@@ -2318,6 +2327,8 @@ class AiApp:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 done = usable(db)
+                if check_todo:
+                    check_todo(db)
                 before, after = done['changes'][0]['before'], done['changes'][0]['after']
                 if not self.store.unrevise_draft(db, done['node_id'], before['draft'], after['revision'], after['edit']):
                     raise OwnerError(i18n.t('The draft changed since or is on its way, so Undo would overwrite that.'))
@@ -2364,6 +2375,8 @@ class AiApp:
         if done['tool'] in decided:
             def check(db):  # in the decision's own transaction: still this change's move, and a second Undo can't reopen twice
                 saved = usable(db)
+                if check_todo:
+                    check_todo(db)
                 last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (saved['node_id'],)).fetchone()[0]
                 after = saved['changes'][0]['after']
                 until = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (saved['node_id'],)).fetchone()[0]

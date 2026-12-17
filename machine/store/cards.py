@@ -25,6 +25,7 @@ from machine.store import decision_rows, done_checks, graph_identifiers, message
 from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
+from machine.store import phone_previews
 from machine.sources.calendar import calendar_owned, expiry_moment
 from machine.kinds import KINDS
 from machine.store import browsing_refs
@@ -143,6 +144,17 @@ def awaiting_match(watch, event, owner_slack_ids=(), theirs=()):
     return not watch['sender'] or (m.get('sender_id') or m.get('from') or '') == watch['sender']
 
 
+def awaiting_answer(db, watch, owner_slack_ids, event_id=None, after=0):
+    """Find a reply, or recheck just the chosen event before acting on it. `after`: only among events newer than this ID."""
+    theirs = awaited_addresses(db, watch)
+    where = 'id=? AND ' if event_id is not None else 'id>? AND ' if after else ''
+    params = (event_id,) if event_id is not None else (after,) if after else ()
+    return next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE ' + where +
+                                       'account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
+                                       (*params, watch['account_id'], watch['kind'], watch['since']))
+                 if awaiting_match(watch, dict(e), owner_slack_ids, theirs)), None)
+
+
 # The kinds a source line names without asking their connector (source_label): The Machine's own sources, and Teams
 # messages, whose line says "Teams" where the Teams connector's KINDS says "Teams message" (kept as it was). Their names
 # are in machine/kinds.py.
@@ -252,16 +264,22 @@ def wait_until(due, digest_at='08:30', current=None, due_at=None):
     return target.astimezone(dt.timezone.utc).isoformat()
 
 
-def return_waiting(db):
+def waiting_due(db, stamp, suggestion_id=None):
+    return [row for row in db.execute("SELECT id,outcome,done_when,done_check,result_check FROM suggestions WHERE status='prepared' AND handled_hint IS NULL "
+                                      "AND json_extract(outcome,'$.state')='waiting'"
+                                      + (' AND id=?' if suggestion_id is not None else ''),
+                                      (suggestion_id,) if suggestion_id is not None else ())
+            if '' < str(json.loads(row['outcome']).get('until') or '') <= stamp and not done_checks.holds(row, stamp) and not result_checks.pending(row, stamp)]
+
+
+def return_waiting(db, ids=None):
     """To-dos the review left waiting on someone else (CardsStore.wait_on_others) whose time to chase has come: back as
     open to-dos that say whom they still wait on (outcome still_waiting, until a new message or a run), with one
     notification each. Those waiting after a run (no `until`) stay, and so does one whose page is still to be read first
     (done_checks.holds), or what came for it still to check against what was agreed (result_checks.pending). Returns how many."""
     stamp = now()
     # `until` is read here, not in SQL: on a sealed Machine only the outcome's state is in the clear
-    rows = [row for row in db.execute("SELECT id,outcome,done_when,done_check,result_check FROM suggestions WHERE status='prepared' AND handled_hint IS NULL "
-                                      "AND json_extract(outcome,'$.state')='waiting'").fetchall()
-            if '' < str(json.loads(row['outcome']).get('until') or '') <= stamp and not done_checks.holds(row, stamp) and not result_checks.pending(row, stamp)]
+    rows = waiting_due(db, stamp) if ids is None else [row for sid in ids for row in waiting_due(db, stamp, sid)]
     for row in rows:
         bring_back(db, row, stamp)
     return len(rows)
@@ -657,10 +675,17 @@ class CardsStore:
             if existing and (not match or set(event_ids) <= set(json.loads(existing['event_ids'] or '[]'))
                              and not edited_news(db, existing, title, body, event_ids)):
                 return {'id': existing['id'], 'status': existing['status'], 'duplicate': True}
-            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchall()
+            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events '
+                              'WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (encoded(event_ids),)).fetchall()
             if {r['id'] for r in rows} != set(event_ids):
                 raise OwnerError('Every evidence event must exist and be live')
             browsing_refs.refuse(db, event_ids)
+            if match and (echo := phone_previews.card_echo(db, self.accounts, rows, card_id or (existing and existing['id']))):
+                card = db.execute('SELECT status,event_ids FROM suggestions WHERE id=?', (echo,)).fetchone()
+                kept = json.loads(card['event_ids'])
+                if new := [i for i in event_ids if i not in kept]:
+                    db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (encoded(kept + new), echo))
+                return {'id': echo, 'status': card['status'], 'duplicate': True}
             expiry = expiry_moment(expires_at, expires_what, sorted(rows, key=lambda r: event_ids.index(r["id"]))) \
                 if expires_at is not None or expires_what is not None else None
             if all(r['kind'] == 'calendar.event' and not calendar_owned(json.loads(r['metadata'])) for r in rows):
@@ -1421,18 +1446,38 @@ class CardsStore:
     def settle_ahead(self, db):
         return settle_ahead(db)
 
-    def settle_awaiting(self, db):
-        """A follow-up on someone else's promise closes itself when they wrote again before it was due.
-        Their new message goes through the normal review, so a delay still gets a card. A promise's own to-do
-        (awaiting.promise) stays open instead: its nudge is canceled, and the review judges whether the reply kept it."""
-        for row in db.execute("SELECT s.id,s.awaiting FROM suggestions s JOIN deliveries d ON d.suggestion_id=s.id WHERE s.awaiting IS NOT NULL "
-                              f"AND d.message_id IS NULL AND d.status='queued' AND s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}").fetchall():
-            watch = json.loads(row['awaiting'])
-            theirs = awaited_addresses(db, watch)
-            answer = next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
-                                                 (watch['account_id'], watch['kind'], watch['since'])) if awaiting_match(watch, dict(e), self.owner_user_ids, theirs)), None)
-            if not answer:
+    @staticmethod
+    def _awaiting_rows(db, delegated, sid=None):
+        if delegated:
+            sql = (f"SELECT id,awaiting,done_when FROM suggestions s WHERE status IN {todo_states.sql(todo_states.SNOOZED, todo_states.PREPARED)} "
+                   "AND awaiting IS NOT NULL AND json_extract(awaiting,'$.delegated')=1")
+        else:
+            sql = ("SELECT s.id,s.awaiting FROM suggestions s JOIN deliveries d ON d.suggestion_id=s.id WHERE s.awaiting IS NOT NULL "
+                   f"AND d.message_id IS NULL AND d.status='queued' AND s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}")
+        return db.execute(sql + (' AND s.id=?' if sid is not None else ''), (sid,) if sid is not None else ())
+
+    def awaiting_due(self, db, delegated, sid=None, after=0):
+        due = []
+        for row in self._awaiting_rows(db, delegated, sid).fetchall():
+            answer = awaiting_answer(db, json.loads(row['awaiting']), self.owner_user_ids, after=after)
+            if answer:
+                due.append((row['id'], row['awaiting'], answer['id']))
+        return due
+
+    def _awaiting_rechecked(self, db, delegated, due):
+        for sid, awaiting, event_id in due:
+            row = self._awaiting_rows(db, delegated, sid).fetchone()
+            if not row or row['awaiting'] != awaiting:
                 continue
+            watch = json.loads(awaiting)
+            answer = awaiting_answer(db, watch, self.owner_user_ids, event_id)
+            if answer:
+                yield row, watch, answer
+
+    def settle_awaiting(self, db, due=None):
+        """Cancel a reply's queued nudge, or close the to-do if the reply was its result."""
+        nudges = self.awaiting_due(db, False) if due is None else due[0]
+        for row, watch, answer in self._awaiting_rechecked(db, False, nudges):
             stamp = now()
             if watch.get('promise'):
                 # Their promise's to-do: a reply is no sign it was kept. The nudge waits no longer, the to-do stays open
@@ -1449,13 +1494,11 @@ class CardsStore:
         # A task handed to someone closes when they answer; their answer is reviewed as a reply to
         # this card, so anything left for the owner gets a new card.
         # With a done when (outcomes.py) their answer isn't the result: it waits for that instead.
-        for row in db.execute(f"SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.SNOOZED, todo_states.PREPARED)} AND json_extract(awaiting,'$.delegated')=1").fetchall():
-            watch = json.loads(row['awaiting'])
-            theirs = awaited_addresses(db, watch)
-            answer = next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
-                                                 (watch['account_id'], watch['kind'], watch['since'])) if awaiting_match(watch, dict(e), self.owner_user_ids, theirs)), None)
-            if not answer:
-                continue
+        handoffs = self.awaiting_due(db, True) if due is None else due[1]
+        for row, watch, answer in self._awaiting_rechecked(db, True, handoffs):
+            # The outcome handler also uses the current to-do's result and evidence.
+            if row['done_when']:
+                row = db.execute('SELECT * FROM suggestions WHERE id=?', (row['id'],)).fetchone()
             stamp = now()
             if row['done_when']:
                 outcomes.handoff_reply(db, row, watch, answer, stamp)

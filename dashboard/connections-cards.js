@@ -76,11 +76,15 @@ const BROKER_LINK={gmail:'#google',calendar:'#google',outlook:'#microsoft',outlo
 // draw the grid again over the source connectOpen just picked
 let connectAddSeq=0,connectAddLast=Promise.resolve();
 // A setup under way (connect_running) resumes at its step, on any device
-let connectResumed=false,connectPicking=false,connectCut=0,connectStopping=false,connectResuming=null;
+let connectResumed=false,connectPicking=0,connectCut=0,connectStopping=false,connectResuming=null;
 // One ask at a time; an answer that comes after Cancel or Back (connectCut), or while a Cancel is on its way, never brings that setup back
-const connectResume=()=>connectResuming||=connectResumeNow().finally(()=>{connectResuming=null});
-async function connectResumeNow(){if(connectPicking||connectStopping)return false;const cut=connectCut;try{const r=await connectPost('connect_running');if(!r?.session||connectRun||connectStopping||cut!==connectCut)return false;
- connectRun=r;connectSignin=null;connectForm=null;connectGbrain=null;$('#connect-add').dataset.sig='';connectPoll();return true}catch{return false}}
+const connectBusy=()=>connectPicking||connectStopping||connectRun||connectSignin||connectForm||connectGbrain;
+const connectResume=async()=>connectBusy()?false:connectResuming||=connectResumeNow().finally(()=>{connectResuming=null});
+async function connectResumeNow(){const cut=connectCut;try{const r=await connectPost('connect_running');if(!r?.session||connectBusy()||cut!==connectCut)return false;
+ connectRun=r;$('#connect-add').dataset.sig='';connectPoll();return true}catch{return false}}
+async function connectPick(){connectPicking++;connectCut++;if(connectRun?.signin)$('#signin-dialog')?.close();
+ connectRun=connectSignin=connectForm=connectGbrain=null;clearTimeout(connectTimer);clearTimeout(signinTimer);
+ try{showTab('health','add');await connectAddNow(true);await connectAddSettled()}finally{connectPicking--}}
 async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&&Date.now()-connectListAt<60000)return;connectListAt=Date.now();
  // before the wait: a later call (a forced one from a sign-in's way back) wins over this one
  const n=++connectAddSeq;
@@ -98,11 +102,11 @@ async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAdd
 // Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap). A setup that
 // replaces another of the same view (a second Reconnect) still moves to its own source's category.
 let connectGrid=null;
-// The connected AI's ask link being followed, {id, source} (connections-ask.js): that source's start carries its id, until it
-// started. Any other view ends it.
+// The connected AI's ask link being followed, {id, source, drawn} (connections-ask.js): that source's start carries its id,
+// until it started. drawn: what each new view here does to the line above it.
 let askLink=null;const connectNow=()=>connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||'';
 const askArg=n=>askLink?.id&&askLink.source===n?{ask:askLink.id}:{},askGone=()=>lazyRun('asklink',()=>askOver());
-function connectDraw(box,kind,h,focus){if(askLink&&connectNow()!==askLink.source&&!box.querySelector('.picked')){askLink=null;$('#conn-asked')?.remove()}const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
+function connectDraw(box,kind,h,focus){askLink?.drawn($('#conn-asked'));const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
  if(kind==='grid'){const g=connectGrid;connectGrid=null;if(!g||!was)return;const tile=[...box.querySelectorAll('.connect-source')].find(n=>placeSig(n)===g.sig);
   scrollTo(scrollX,g.y);tile?.focus({preventScroll:true});placeNote();return}
  viewTop(box,focus&&box.querySelector(focus))}
@@ -127,7 +131,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|ticktick|todoist|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>x.browser_ext||n==='shop'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -234,7 +238,7 @@ const gbrainClick=e=>{const t=e.target;if(t.closest('[data-gbrain]')){gbrainOpen
 $('#connect-add').addEventListener('change',e=>{if(e.target.matches('[data-gbrain-consent]')){const b=$('[data-gbrain-on]');if(b)b.disabled=!e.target.checked||!connectGbrain?.saveable;return}
  if(e.target.matches('[data-gbrain-work]'))gbrainDo('gbrain_work',{on:e.target.checked})});
 // `name`, not `source`: the dashboard's requests carry their own `source`. With an account: that one signs in again.
-async function connectStart(name,account,form){try{const r=await connectPost('connect_start',account?{name,account}:{name,...form,...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
+async function connectStart(name,account,form){try{const r=await connectPost('connect_start',{name,...(account?{account}:form),...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
 // + Add, one source: everything it asks at once, as the account's setup page does. Its questions and how to get a key
 // come from the Machine (onboarding.web_form); Work or Personal is two choices, the company prefilled. Connect runs the
 // same steps as before, with these answers; anything they leave open is still asked here, one at a time.
@@ -276,6 +280,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  shortcut:{many:1,label:'Shortcut',about:'Reads stories that change state, with their owners and deadlines. Never changes anything in Shortcut.',other:'Or paste an API token',how:'A personal API token from Shortcut’s settings.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an API token instead.'},
  notion:{many:1,label:'Notion',about:'Your pages, comments, mentions and tasks. Replies, new pages and edits wait for your OK.',other:'Or paste an integration token',how:'An internal integration token from Notion, with your pages shared with it.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an integration token instead.'},
  todoist:{many:1,label:'Todoist',about:'Tasks and to-dos sync both ways, Done included.',other:'Or paste an API token',how:'Your API token from Todoist’s Developer settings.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an API token instead.'},
+ ticktick:{many:1,label:'TickTick',about:'Tasks and to-dos sync both ways, Done included.',other:'Or paste an API token',how:'In TickTick, open Settings, then Account, then API Token.',go:'Paste a token'},
  linear:{many:1,label:'Linear',about:'Issues, mentions, reviews and due dates. Changes wait for your OK.',other:'Or paste an API key',how:'A personal API key from Linear’s security settings.',go:'Paste a key',off:'Sign in with {} isn’t available yet. Paste an API key instead.'},
  google:{label:'Google',about:'Gmail and Google Calendar. Sends only emails you approved.',other:'Use your own app',how:'Your own Google Cloud app, step by step.',go:'Set it up',off:'Sign in with {} isn’t available yet. Use your own app instead.'},
  microsoft:{label:'Microsoft',about:'Outlook mail and calendar. Sends only emails you approved.',other:'Use your own app',how:'Your own Microsoft app registration, step by step.',go:'Set it up',off:'Sign in with {} isn’t available yet. Use your own app instead.'},
@@ -301,7 +306,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
 // Teams: its own link, which also approves channels, transcripts and Copilot's meeting notes for the organization
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
 const msAdmin=s=>{const path={microsoft:'',microsoft_teams:'/teams',microsoft_todo:'/todo'}[s.provider];if(path==null||s.personal)return '';const link='https://themachine.computer/m365-admin-consent'+path;return html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.slice(8)}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
-const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
+const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&state==='intro')return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(x.both?{both:1}:{}),...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile: #source-<provider>, or one of these.
@@ -331,11 +336,11 @@ function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.inclu
  if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  if(s.provider==='whatsapp')return html`<p class="muted">${copy.about||''}</p>${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Show the QR code</button>${back}</div><details class="connect-alt"><summary>On your phone? Link with a code instead</summary><label>Your WhatsApp number<br><input type="tel" name="signin-phone" maxlength="24" placeholder="+32 470 12 34 56" autocomplete="off"></label><div class="actions"><button type="button" data-signin-go data-way="code">Get a code</button></div></details>`;
  if(s.provider==='android')return lazyIn('phone')?phoneIntro(copy,back):phoneWait();
- const other=copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
+ const other=s.provider==='ticktick'?html`<p class="fine"><button type="button" class="browser-link" data-connect="${s.source}" data-connect-account="${s.account||''}">${copy.go}</button></p>`:copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
-// An ask link is only checked first, not used up: canceled at the provider, it works again until it expires
-async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
+// An ask link is only checked and noted first, not used up: canceled at the provider, it works again until it expires
+async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask_press',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
  const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
  if(!s.both&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
@@ -393,7 +398,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const off=!s.hosted&&s.off&&paired&&s.state==='intro';
  // Not paired yet: pairing needs an account, so the other way shows open beside it, never folded away as the only way on
  const unpaired=!s.hosted&&!paired&&s.state==='intro';
- const paste=s.hosted||s.state==='done'||s.state==='connecting'||!s.own||!copy.other?'':html`<details class="connect-other"${off||unpaired?html` open`:''}><summary>${copy.other||''}</summary><p>${copy.how||''}</p><div class="actions"><button type="button"${off?html` class="primary"`:''} data-connect="${s.source}">${copy.go||''}</button>${off?back:''}</div></details>`;
+ const paste=s.hosted||s.state==='done'||s.state==='connecting'||!s.own||!copy.other?'':html`<details class="connect-other"${off||unpaired?html` open`:''}><summary>${copy.other||''}</summary><p>${copy.how||''}</p><div class="actions"><button type="button"${off?html` class="primary"`:''} data-connect="${s.source}" data-connect-account="${s.account||''}">${copy.go||''}</button>${off?back:''}</div></details>`;
  // adding one more next to an account already here, not signing one in again (a reconnect carries its email or account)
  const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):'';
  const panel=html`<div class="connect-run connect-signin"><h3>${copy.title||s.label}</h3>${have}${body}${paste}${off&&!paste?html`<div class="actions">${back}</div>`:''}</div>`;
@@ -408,17 +413,19 @@ async function signinGo(way,b){const s=connectSignin;if(!s)return;
  // The tab opens only once there is a start link: one the control plane refuses opens no tab, and the other way shows.
  // Still within the click's few seconds of user activation; a browser that blocks it goes there in this tab instead.
  const ask=askArg(s.source);if(ask.ask)b.disabled=true;
- try{const r=await connectPost('connect_signin',{name:s.start||s.source,...ask});if(r.gone)return askGone();
+ try{const r=await connectPost('connect_signin',{name:s.start||s.source,...s.provider==='ticktick'&&s.another&&{another:true},...ask});if(r.gone)return askGone();
   if(r.state==='unavailable'){const x=connectList?.sources?.find(v=>v.name===s.source);if(x)x.signin_off=true;connectSignin={...s,state:'intro',error:'',off:true}}
   // the phone app: in this page, where the app takes it into the phone's sign-in sheet and comes back here when done
   else{const tab=DEV.phoneApp?null:window.open('about:blank','_blank');if(tab){tab.opener=null;tab.location.href=r.url}else location.assign(r.url);
-   connectSignin={source:s.source,provider:s.provider,start:s.start,label:s.label,own:s.own,state:'started'};if(askLink)askLink.id=''}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
+   connectSignin={...s,state:'started'};if(askLink)askLink.id=''}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
  $('#connect-add').dataset.sig='';renderConnectSignin();signinPoll()}
 // Reconnect on a hosted Machine's card or in Needs you: that provider's sign-in form under + Add, which comes back to it
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hosted-reconnect]');if(!b||!state.manage_url)return;
- connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);const p=b.dataset.hostedReconnect,x=connectList?.sources.find(v=>v.hosted_signin===p);
+ await connectPick();const p=b.dataset.hostedReconnect,x=hostedSource(p);
  connectSignin={...(x?signinOf(x,'intro'):{source:p,provider:p,label:SIGNIN_COPY[p]?.label||p,own:false,hosted:true,state:'intro'}),...(b.dataset.email?{email:b.dataset.email}:{}),...(p==='whatsapp'&&b.dataset.account?{account:b.dataset.account}:{}),...(b.dataset.personal?{personal:true}:{})};
  $('#connect-add').dataset.sig='';renderConnectSignin();viewTop($('#connect-add'))});
+function hostedSource(p){const src=/^(\w+_docs)_/.exec(p)?.[1],docs=src&&connectList?.sources?.find(v=>v.hosted_signin===src);
+ return p==='codex'?connectList?.codex&&codexSource():docs?{...docs,hosted_signin:p}:connectList?.sources?.find(v=>v.hosted_signin===p)}
 const hostedReconnect=(c,label,cls)=>html`<button type="button" class="${cls}" data-hosted-reconnect="${c.hosted_signin}"${c.email?html` data-email="${c.email}"`:''}${c.service==='whatsapp'?html` data-account="${c.id}"`:''}>${label}</button>`;
 // Reconnect on a card or in Needs you: the same steps as + Add, for that account, shown in the + Add pane.
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-reconnect]');if(!b)return;
@@ -432,6 +439,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
   if(connectSignin?.source===b.dataset.reconnect&&connectList?.sources.find(v=>v.name===b.dataset.reconnect)?.signin_off){connectSignin={...connectSignin,off:true};renderConnectSignin()}
   viewTop($('#connect-add'));return}
  if(connectRun&&connectRun.state==='running'){showHealthPane('add');$('nav button[data-tab="health"]')?.click();return}
+ // TickTick's relay reconnects the only account; a pasted token can target any exact account.
+ if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
  b.disabled=true;try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
@@ -440,7 +449,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  let body='';
  const code=r.state==='running'&&r.code?connectCodeHTML(r.code):'';
  if(r.state==='running'&&r.signin&&!q){const n=SIGNIN_SITES[r.signin]?.name||r.signin;body=html`<p class="connect-q">Sign in to ${n} on your Machine. This goes on by itself once you’re in.</p><div class="actions"><button type="button" class="primary" data-connect-site="${r.signin}">Sign in to ${n}</button></div>`;
-  if(connectSiteShown!==r.session){connectSiteShown=r.session;setTimeout(()=>connectSiteSignin(r.signin),0)}}
+  if(connectSiteShown!==r.session){connectSiteShown=r.session;setTimeout(()=>{if(connectRun?.session===r.session)connectSiteSignin(r.signin)},0)}}
  else if(code)body=code;
  else if(r.state==='running'&&q){const lead=q.kind==='choose'&&Number.isInteger(q.phone_first)&&(matchMedia('(max-width:560px)').matches||matchMedia('(pointer:coarse)').matches)?q.phone_first:-1,order=q.kind==='choose'?q.options.map((o,i)=>i).sort((a,b)=>(b===lead)-(a===lead)):[];
   const g=q.google&&/^https:\/\/accounts\.google\.com\//.test(q.google.url||'')?q.google:null;
@@ -467,21 +476,23 @@ function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if
 // Change on a guessed Work or Personal: its card, with Details open on the choice
 function scopeOpen(id){cardShow(id,false);const d=document.getElementById('sync-details-'+id);if(d)d.open=true;setTimeout(()=>$(`select[data-scope="${CSS.escape(id)}"]`)?.focus(),300)}
 async function connectFollow(run){const start=Date.now();await new Promise(r=>setTimeout(r,run.live?800:6000));
- while(connectRun===run&&Date.now()-start<180000){connectList=null;if(await refresh().catch(()=>false)!==false&&connectCard(run)){renderConnectRun();
+ while(connectRun===run&&Date.now()-start<180000){connectList=null;const ready=await refresh().catch(()=>false);if(connectRun!==run)return;if(ready!==false&&connectCard(run)){renderConnectRun();
    if(!$('#health').hidden&&$('#connect-add').dataset.view==='run'){cardShow(run.account,true);if(run.guessed)scopeOpen(run.account)}return}
   if(Date.now()-start>60000&&run.follow!=='slow'){run.follow='slow';renderConnectRun()}await new Promise(r=>setTimeout(r,2500))}}
 // Done, however it got there (a poll, or the last answer finishing it at once): follow the restart once
 function connectPoll(){clearTimeout(connectTimer);if(connectRun?.state==='done'&&(connectRun.restarting||connectRun.live)&&!connectRun.followed){connectRun.followed=true;if(connectRun.restarting)restartSoon();connectFollow(connectRun);return}
- if(!connectRun||connectRun.state!=='running')return;connectTimer=setTimeout(async()=>{try{connectRun={...connectRun,...await connectPost('connect_poll',{session:connectRun.session})};renderConnectRun()}
- catch(e){errCaught(e);connectRun={...connectRun,state:'failed',error:e.message};renderConnectRun()}connectPoll()},connectRun.question?3000:1000)}
+ const run=connectRun;if(run?.state!=='running')return;connectTimer=setTimeout(async()=>{if(connectRun!==run)return;
+ try{const step=await connectPost('connect_poll',{session:run.session});if(connectRun!==run)return;connectRun={...run,...step}}
+ catch(e){if(connectRun!==run)return;errCaught(e);connectRun={...run,state:'failed',error:e.message}}renderConnectRun();connectPoll()},run.question?3000:1000)}
 function connectCodeHTML(c){if(c.kind==='qr'&&Array.isArray(c.matrix))return html`<p class="connect-q">${c.app==='signal'?t('In Signal on your phone: Settings, Linked devices, Link new device. Then scan this code:'):t('In Telegram on your phone: Settings, Devices, Link Desktop Device. Then scan this code:')}</p>${qrSvg(c.matrix.filter(r=>/^[01]+$/.test(r)))}<p class="muted">${t('The code refreshes by itself.')}</p>`;
  const site=c.app||(c.kind==='openai'?'OpenAI':'GitHub');
  const how=c.kind==='pair'?'In WhatsApp on your phone: Settings, Linked devices, Link a device, then Link with phone number instead. Enter this code:':t('Enter this code at {} to sign in:',site);
  return html`<p class="connect-q">${how}</p><p class="connect-code" translate="no">${c.code}</p><div class="actions code-actions"><button type="button" data-copy-command="${c.code}">Copy code</button>${c.url?html`<a class="btn-link primary" href="${safeHref(c.url)}" target="_blank" rel="noopener">${t('Open {}',site)} ↗</a>`:''}</div><p class="muted">This goes on by itself once you’re in.</p>`}
 // LinkedIn or X, while its connect waits for the sign-in: that site's sign-in page opens in the Machine's browser and
 // the sign-in dialog fills it from here; once in, the connect goes on by itself within seconds.
-async function connectSiteSignin(site){try{await connectPost('connect_site_signin',{site})}catch(err){errCaught(err);toast(err.message,true);return}
- const after=()=>connectPoll();after.says='Signed in. Connecting it now.';openSignin(null,true,null,null,site,after)}
+async function connectSiteSignin(site){const session=connectRun?.session;if(!session)return;try{await connectPost('connect_site_signin',{site})}catch(err){errCaught(err);toast(err.message,true);return}
+ const after=()=>connectPoll();after.says='Signed in. Connecting it now.';
+ lazyRun('signin',()=>{if(connectRun?.session===session)signinOpen(null,true,null,null,site,after)})}
 async function connectAnswer(value){const q=connectRun?.question;if(!q)return;try{connectRun={...connectRun,...await connectPost('connect_answer',{session:connectRun.session,question:q.id,value})}}catch(e){errCaught(e);toast(e.message,true)}renderConnectRun();connectPoll()}
 const connectClick=async e=>{const t=e.target;
  const ms=t.closest('[data-connect-ms]');if(ms){const to=ms.closest('form')?.dataset.msTo;if(to)connectMsGo(to);return}
@@ -519,11 +530,12 @@ $('#connect-add').addEventListener('change',e=>{if(e.target.name!=='scope')retur
  co.hidden=personal;co.querySelector('input').required=!personal});
 // "Connect your own Intercom" on a to-do (also its "not synced" line and the first look's ending): Connections, + Add, at that source. A source that signs in here opens its
 // sign-in intro (nothing starts before Continue); one set up on the account page or by questions is shown and focused.
-async function connectOpenNow(name){connectPicking=true;try{showTab('health','add');await connectAdd(true)}finally{connectPicking=false}await connectAddSettled();const box=$('#connect-add'),cat=connSrcCat(name);
+async function connectOpenNow(name){await connectPick();return connectShowSource(name)}
+function connectShowSource(name){const box=$('#connect-add'),cat=connSrcCat(name);
  if(cat){showHealthPane(cat);renderConnectAdd()}
- const item=box.querySelector(`[data-connect-signin="${CSS.escape(name)}"]`);if(item){item.click();viewTop(box);return}
+ const item=box.querySelector(`[data-connect-signin="${CSS.escape(name)}"]`);if(item){item.click();viewTop(box);return true}
  const x=connectList?.sources?.find(v=>v.name===name),el=x&&[...box.querySelectorAll('.connect-source')].find(n=>n.dataset.connect===name||n.querySelector('b')?.textContent.replace(' ↗','')===x.label);
- viewTop(box);if(el){el.classList.add('picked');el.focus()}}
+ viewTop(box);if(el){el.classList.add('picked');el.focus();return true}}
 $('#health-tabs').onclick=e=>{const b=e.target.closest('[data-health-pane]');if(b){connLeave();showHealthPane(b.dataset.healthPane)}};
 // The first Slack import reads the most active conversations first: the last day, then the week, quiet ones last.
 function slackProgress(c){const f=c.first_import,later=f&&f.quiet;
@@ -678,7 +690,7 @@ ${c.share_warning&&pageNotice(...c.share_warning)}
 ${browser?connAbilities(c):''}
 ${synced?html`${c.phone_waiting?'':html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>`}
 ${spark(c)}<div class="conn-foot">${c.silent_since||c.phone_waiting?'':html`<small>${c.last_success?htmlT('Last sync {}',time(c.last_success,true)):t('Not synced yet')}</small>`}${c.last_sync_signals==null?'':html`<small title="${t('New or changed messages and events, without duplicates. Last 24h counts when they came in here, not when they were sent.')}">${t('{} in last sync',c.last_sync_signals)}</small>`}</div>`:''}
-${c.service==='salesflare'?salesflareBox(c):''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?c.transport==='app-feed'?'Open The Machine app on the phone.':'Open the OpenClaw app on the phone.':tone==='orange'?(c.switch_signin?'':reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}
+${c.service==='salesflare'?salesflareBox(c):''}${c.ticktick_reconnect?html`<p class="note">${t(c.ticktick_reconnect)} ${reconnectButton(c)}</p>`:''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?c.transport==='app-feed'?'Open The Machine app on the phone.':'Open the OpenClaw app on the phone.':tone==='orange'?(c.switch_signin?'':reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}
 ${c.service==='slack'?html`<p class="note">${slackProgress(c)}${c.conversation_errors?` · ${t('{} unavailable',c.conversation_errors)}`:''}${c.deferred_threads?` · ${t(['{} thread read waiting for retry','{} thread reads waiting for retry'],c.deferred_threads)}`:''}</p><p class="note">Slack’s limits mean a full round of conversations can take hours.</p>`:''}
 ${c.transport==='app-feed'?lazyIn('phone')?phoneRows(c):phoneWait():c.transport==='extension'?lazyIn('browser')?browserRows(c):phoneWait('browser'):c.service==='android'?html`<p class="note">${phone.transport==='direct_fallback'?'Using direct checks while the notification bridge is unavailable.':'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.'} Checks run at most every 10 minutes, so notifications cleared in between may be missed.${phone.reconciliation_error&&phone.reconciliation_error!==c.error?html`<br><span class="error">Last phone check: ${syncError(phone.reconciliation_error)}</span>`:''}</p>`:''}
 ${c.service==='whatsapp'&&c.history?html`<p class="note">${t('Bringing in your chat history: {} messages so far.',Number(c.history).toLocaleString(DL))}</p>`:''}

@@ -530,7 +530,7 @@ class ReviewApp:
             # The Machine starts by itself once a model and a source are there.
             with self.store.connect() as db:
                 running = active_preview(db)
-                look = None if running else self.first_look(db)
+                look = None if running else self.first_look(db, wait=False)
                 due = (look or {}).get('state') == 'due'
                 if not running:
                     self.store.note_first_look(db, look)
@@ -608,6 +608,8 @@ class ReviewApp:
                 # Reviews just turned on and nothing reviewed yet: first a quick look at the newest mail, at once (no
                 # waiting for a batch or for the rest of the import); the regular reviews take the rest after it.
                 quick = 0 if recovery else self.quick_first_review(db)
+                if quick and not last and not asked and self.first_mail_pending(db, self.mail_backfill(db)):
+                    return None
                 # Claude signed out (Needs you says it): every review would fail the same way, so none starts until the
                 # AI's check answers again (first_look.claude_signed_out_hold); the owner's Check now still goes
                 if not asked and self.claude_signed_out_hold(db):
@@ -666,6 +668,7 @@ class ReviewApp:
                     self.review_asked = 0
             if run['status'] == 'starting':
                 db.execute('UPDATE review_runs SET attempts=attempts+1,updated_at=? WHERE run_id=?', (now(), run['run_id']))
+        self.store.first_look_wake = None  # a run owns the work now; later mail uses the normal cadence
         expired = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds() > (
             settings.get('timeout_seconds', 1500) + settings.get('outage_grace_seconds', 600))
         # Gone from its session (absent, below) for longer than restart recovery takes to resume it: stop it, which ends it
@@ -1072,7 +1075,10 @@ class ReviewApp:
                 {'planned': runs[0].get('planned') or runs[0].get('claimed_count') or 0, 'done': runs[0].get('done_count') or 0,
                  'started_at': runs[0]['started_at'],
                  'regular': not (runs[0]['window_hours'] or runs[0]['preview'] or runs[0]['promising'])} if runs else None, look, queue, db=db)
-            return {'runs': runs, 'queue': queue, 'first_look': look, 'first_dig': self.first_dig_live(db),
+            dig = self.first_dig_live(db)
+            ending = None if dig else self.first_look_ending(db)
+            return {'runs': runs, 'queue': queue, 'first_look': look, 'first_dig': dig,
+                    'first_look_end': ending['at'] if ending else None,
                     'cards': {'count': newest[0], 'newest': newest[1]}, 'ai_connecting': ai_connecting(self.config), 'first_eta': eta}
 
     def start_preview(self, auto=False, quick=False):
@@ -1106,9 +1112,24 @@ class ReviewApp:
                 self.note_dig_start(db)
         return {'run_id': run_id, 'started_at': started, 'waiting': waiting, 'signals': min(waiting, budget)}
 
+    def watch_first_look(self):
+        """Set up the worker's early wake before the first collectors start."""
+        if (self.config.get('review_worker') or {}).get('first_look') is not False:
+            with self.store.connect() as db:
+                if not db.execute('SELECT 1 FROM review_runs LIMIT 1').fetchone():
+                    self.store.first_look_wake = self.review_wake = threading.Event()
+
+    def review_wait(self, seconds):
+        wake = getattr(self.store, 'first_look_wake', None)
+        if wake is None:
+            return self.stop.wait(seconds)
+        wake.wait(seconds)
+        wake.clear()  # anything saved by now is visible to the checks below
+        return self.stop.is_set()
+
     def review_worker(self):
         others = 0.0
-        while not self.stop.wait(self.review_tick()):
+        while not self.review_wait(self.review_tick()):
             try:self.follow_config()
             except Exception as error:LOG.error('config follow error=%s',type(error).__name__)
             try:self.model_check_kick()  # the AI's real check when one is due (model_check.py), in a thread of its own

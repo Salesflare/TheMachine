@@ -1,6 +1,6 @@
 ---
 name: the-machine
-description: Keeps one memory of the person's own rules, preferences, facts and voice across their AIs, in The Machine. Use when they ask you to remember, correct or forget something, what you know about them, or why The Machine suggested something, and before writing an email or message in their name to someone they know.
+description: Asks the person's own Machine for their rules, preferences, facts and voice, sending it the topic, and updates their to-dos, promises and routines there. Use when they ask you to remember, correct or forget something, what you know about them, or before writing a message in their name to someone they know.
 ---
 
 # The Machine
@@ -11,8 +11,8 @@ The Machine knows the owner's to-dos, promises, people and how they like things 
 ## At the start of a chat
 
 Read the brief: the server's instructions end with it, or call `get_brief`. Once you know what the owner wants, call it
-with their request as `topic`. Don't repeat it back. Without `get_brief`, start with `list_todos`. On a new Machine,
-call `get_started` first and follow its `next`.
+with that as `topic` (sent to their Machine). Don't repeat it back. Without `get_brief`, use `list_todos`. On a new
+Machine, call `get_started` first and follow its `next`.
 
 ## Before you draft anything for the owner
 

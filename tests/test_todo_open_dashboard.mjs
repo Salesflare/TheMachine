@@ -4,7 +4,8 @@ import {mkdirSync,readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
-import {quiet,trackRequests} from './page-calls.mjs';
+import {callAfter,quiet,trackRequests} from './page-calls.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A to-do's messages open in the same window as the Inbox's (events-todo-open.js): a Slack DM, a WhatsApp group and an
@@ -14,7 +15,8 @@ const {chromium}=await import('./browser.mjs');
 // conversation went on after them. The same message opened from a Graph person's timeline and from Search opens that
 // same window, there with nothing marked. Back to the to-do closes it with the to-do in view. Answers come from the real
 // handlers (tests/test_todo_open.py dump_todo_open, made-up messages); a stand-in server, so nothing is ever sent.
-// TODO_OPEN_SHOTS=dir saves screenshots; INBOX_JUMP_SHOTS=dir takes menus and the opened Inbox header.
+// TODO_OPEN_SHOTS=dir saves screenshots; TODO_REPLY_SHOTS=dir takes the sent notice.
+// INBOX_JUMP_SHOTS=dir takes menus and the opened Inbox header.
 // TODO_OPEN_PAGE=<other dashboard.html> takes a before set.
 const root=new URL('../',import.meta.url);
 const py=`import sys,tempfile
@@ -37,7 +39,10 @@ const state={suggestions:cards,promises:[],suggestion_counts:{},decisions:[],ana
 const other=process.env.TODO_OPEN_PAGE,dashboard=await dashboardPage(other||undefined),shots=process.env.TODO_OPEN_SHOTS;
 const menuShots=process.env.INBOX_JUMP_SHOTS;
 if(menuShots)mkdirSync(menuShots,{recursive:true});
-let actions=[];
+const replyShots=process.env.TODO_REPLY_SHOTS;
+if(replyShots)mkdirSync(replyShots,{recursive:true});
+let actions=[],sentTodo=null;
+const en=await readCatalog('en');
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -54,6 +59,11 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
   if(b.action==='message_reply'&&!b.args.draft){res.end(JSON.stringify(data.reply[b.args.event]));return}
+  if(b.action==='message_reply_send'){
+   sentTodo=b.args.reply_todo;res.end('{"suggestion_id":"reply-record","revision":"v1"}');return}
+  if(b.action==='confirm_action'){res.end('{"status":"queued"}');return}
+  if(b.action==='message_reply_status'){
+   res.end(JSON.stringify({state:'sent',todo_id:sentTodo,todo_state:sentTodo?'waiting':undefined,synced:true}));return}
   res.statusCode=400;res.end('{"error":"Held in this test"}');return}  // nothing else is done here, nothing sent
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -68,7 +78,7 @@ const SAID={slack:['Could you send me the booth pricing sheet by Friday?','Finan
 const HEAD={slack:['Rae Fenn','Slack'],whatsapp:['Booth crew','WhatsApp group'],email:['Avery Stone','Email · avery@fair.example']};  // the subject is the thread's title under it (gmThread)
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots||menuShots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1280,650,'light'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark'],[1440,900,'light'],[1280,650,'light']];
+ const sizes=shots||menuShots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1280,650,'light'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark'],[1440,900,'light'],...(replyShots?[[1440,700,'light']]:[]),[1280,650,'light']];
  for(const [width,height,scheme] of sizes){
   state.inbox=false;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',
@@ -125,6 +135,17 @@ try{
    assert.ok(!page.url().includes('#chat='),'it stays on To-dos');
   }
   if(other&&!menuShots){await context.close();continue}
+  if(!menuShots){
+   await open('slack');await win.locator('#send-body').fill('Any news on the pricing sheet?');
+   const sent=await callAfter(page,'message_reply_send',()=>win.locator('.reply-go').click());
+   assert.equal(sent.args.reply_todo,data.todos.slack);
+   const toast=page.locator('#toast.show');
+   await toast.getByText(catalogText(en,'Sent. Moved to Waiting on others.'),{exact:false}).waitFor();
+   assert.equal(await toast.locator('[data-toast-open]').getAttribute('data-toast-open'),data.todos.slack);
+   if(replyShots)await page.screenshot({path:`${replyShots}/reply-waiting-${width}x${height}.png`});
+   await toast.locator('[data-toast-open]').click();
+   await win.waitFor({state:'hidden'});await page.locator('#task-'+data.todos.slack+'.flash').waitFor();
+  }
   state.inbox=true;
   await page.evaluate(()=>refresh());
   await page.locator('#tab-inbox').waitFor({state:width>=1024?'visible':'attached'});

@@ -25,6 +25,7 @@ from machine import action_basis
 from machine.cards import (
     ask_blocked,
     asked_snooze_time,
+    back_to_chase,
     blocker_questions,
     CHAT_STOPPED,
     current_title,
@@ -38,10 +39,11 @@ from machine.cards import (
     snooze_time,
     title_kept,
     undated_card,
+    waits_on_others,
 )
 from machine.config import LOG
 from machine.store import browsing_refs, card_explanations
-from machine.store.cards import rename_in, return_waiting, source_line
+from machine.store.cards import rename_in, return_waiting, source_line, waiting_due
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
@@ -104,6 +106,8 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
             sent = {}
         return sent if isinstance(sent, dict) else {}
     sent = payload(db.execute('SELECT payload FROM action_jobs WHERE id=?', (job_id,)).fetchone())
+    if sent.get('reply_todo'):
+        settle_conversation_reply(db, sent['reply_todo'], job_id, now())
     sents = [payload(finished[a['revision']]) for a in steps if a['revision'] in finished and finished[a['revision']]['id'] != job_id] + [sent]
     if any(s.get('still_owed') or s.get('owed_unsure') for s in sents):
         # A reply only promised the work (still_owed, judged on the words that went out): the to-do stays open for it.
@@ -124,6 +128,22 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         return True
     store._decide(db, suggestion_id, 'complete', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
     return True
+
+
+def settle_conversation_reply(db, suggestion_id, job_id, stamp):
+    """Apply a confirmed conversation send once; leave a reply the owner owed to the handled check."""
+    row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row or row['status'] in todo_states.CLOSED or looks_done(dict(row)):
+        return
+    if db.execute("SELECT 1 FROM decisions WHERE id IN (?,?)", ('reply-wait:' + job_id, 'reply-sent:' + job_id)).fetchone():
+        return
+    if waits_on_others(dict(row)) or back_to_chase(dict(row)):
+        if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone():
+            return
+        who = json.loads(row['outcome']).get('waiting_on')
+        outcomes.wait_for_result(db, row, who, stamp, 'reply-wait:' + job_id)
+    else:
+        decision_rows.write(db, 'reply-sent:' + job_id, suggestion_id, 'update', '', 'assistant', stamp, who=decision_rows.BY_RULE)
 
 
 # A merged fix to The Machine can be undone this long; one it merged by itself undoes itself when
@@ -494,16 +514,17 @@ def skill_update_reviewed(db, suggestion_id, source, reviewed):
     db.execute('UPDATE skill_clusters SET reviewed_sha=? WHERE id=?', (sha, cluster['id']))
 
 
-def rewait_handoffs(db):
+def handoffs_due(db, suggestion_id=None):
     """A card that came back early from a teammate's handoff, by an older check-in rule (an urgent card after 3 hours),
     while they still haven't answered and nothing else happened on it: back to Later until its check-in now."""
     try:
         rows = db.execute("SELECT s.id,s.urgent,s.due,d.created_at FROM suggestions s JOIN decisions d ON d.rowid="
                           "(SELECT MAX(rowid) FROM decisions WHERE suggestion_id=s.id) WHERE s.status='pending' "
-                          "AND d.source='fleet' AND d.choice='snooze' AND d.id LIKE 'fleet-handoff-wait-%'").fetchall()
+                          "AND d.source='fleet' AND d.choice='snooze' AND d.id LIKE 'fleet-handoff-wait-%'"
+                          + (' AND s.id=?' if suggestion_id is not None else ''),
+                          (suggestion_id,) if suggestion_id is not None else ()).fetchall()
     except sqlite3.OperationalError:
-        return 0
-    moved = 0
+        return
     for row in rows:
         if not handoff_wait(db, {'id': row['id'], 'status': 'snoozed'}):
             continue  # answered, declined or gone: it is back for a reason
@@ -512,8 +533,15 @@ def rewait_handoffs(db):
         except ValueError:
             continue
         if until > now():
-            if todo_moves.transition(db, row['id'], todo_states.SNOOZED, 'handoff_rewait', only=todo_states.PENDING):
-                db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=? WHERE id=?', (until, todo_states.PENDING, row['id']))
+            yield row['id'], until
+
+
+def rewait_handoffs(db, ids=None):
+    moved = 0
+    rows = handoffs_due(db) if ids is None else (r for sid in ids for r in handoffs_due(db, sid))
+    for sid, until in list(rows):
+        if todo_moves.transition(db, sid, todo_states.SNOOZED, 'handoff_rewait', only=todo_states.PENDING):
+            db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=? WHERE id=?', (until, todo_states.PENDING, sid))
             moved += 1
     return moved
 
@@ -578,6 +606,11 @@ def _undo_error(db, row):
 def undo_allowed(db, row):
     """Whether Undo is still available for this to-do in the caller's transaction."""
     return _undo_error(db, row) is None
+
+
+def task_due_again(meta, today):
+    return (meta.get('recurring') and not meta.get('done') and not meta.get('next_due_unconfirmed')
+            and (task_sync.due_moment(meta)[0] or '9999') <= today)
 
 
 class DecisionsStore:
@@ -1077,9 +1110,14 @@ class DecisionsStore:
         under way. Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
+            due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
+                   f"AND status IN {todo_states.sql(todo_states.OPEN)}")
+            ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE ' + due, (stamp,))]
+            if not ids:
+                return closed
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute("SELECT * FROM suggestions WHERE expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
-                              f"AND status IN {todo_states.sql(todo_states.OPEN)}", (stamp,)).fetchall()
+            rows = db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) AND ' + due,
+                              (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
@@ -1094,30 +1132,44 @@ class DecisionsStore:
         """Open to-dos made only from Intercom conversations that a teammate has since been assigned close by themselves: Done,
         "{name} took it in Intercom", with Undo for a day. Once per teammate: after an Undo it stays. Not while a send of
         theirs is under way. Returns the closed ids."""
-        stamp, closed, owners = now(), [], {}
+        stamp, closed = now(), []
         with self.connect() as db:
             if not db.execute("SELECT 1 FROM events WHERE kind='intercom.conversation' LIMIT 1").fetchone():
                 return closed  # no Intercom here: no write lock taken
+            owners = {}
+            ids = [row['id'] for row in db.execute(
+                f"SELECT s.id,s.event_ids FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
+                "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='intercom.conversation')").fetchall()
+                   if self.intercom_taken_decision(db, row, owners)]
+            if not ids:
+                return closed
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
-                              "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='intercom.conversation')").fetchall()
+            owners = {}
+            rows = db.execute(f"SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
+                              "AND id IN (SELECT value FROM json_each(?))", (encoded(ids),)).fetchall()
             for row in rows:
-                sid, ids = row['id'], json.loads(row['event_ids'] or '[]')
-                events = db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids).fetchall() if ids else []
-                if not events or any(e['kind'] != 'intercom.conversation' for e in events):
-                    continue  # other evidence too (a mail, the owner's own words): theirs to judge
-                taken = [a for a in self.intercom_assignments(db, events, owners).values() if isinstance(a, tuple)]
-                if len(taken) != len(events):
+                sid = row['id']
+                match = self.intercom_taken_decision(db, row, owners)
+                if not match:
                     continue
-                decision_id = 'intercom-taken:' + hashlib.sha256(f"{sid}:{sorted(set(t[1] for t in taken))}:{sorted(json.loads(e['metadata']).get('admin_assignee_id') or '' for e in events)}".encode()).hexdigest()[:32]
-                if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
-                    continue  # closed for this teammate before and the owner took it back
+                decision_id, why, events = match
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
-                close_by_itself(db, row, decision_id, taken[0][1], 'intercom', stamp, undo_hours)
+                close_by_itself(db, row, decision_id, why, 'intercom', stamp, undo_hours)
                 action_outcomes.closed(db, sid, decision_id, 'taken', 'rule:intercom_assigned', 'proven', [e['id'] for e in events], at=stamp)
                 closed.append(sid)
         return closed
+
+    def intercom_taken_decision(self, db, row, owners):
+        events = self.intercom_only(db, row)
+        taken = [a for a in self.intercom_assignments(db, events, owners).values() if isinstance(a, tuple)] if events else []
+        if not taken or len(taken) != len(events):
+            return None
+        admins = sorted(json.loads(e['metadata']).get('admin_assignee_id') or '' for e in events)
+        identity = f"{row['id']}:{sorted(set(t[1] for t in taken))}:{admins}"
+        decision_id = 'intercom-taken:' + hashlib.sha256(identity.encode()).hexdigest()[:32]
+        if not db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+            return decision_id, taken[0][1], events  # an Undo for this assignment stands
 
     def intercom_only(self, db, row):
         """The Intercom conversations a to-do was made from, when they are all its evidence (other evidence, a mail or the
@@ -1223,14 +1275,37 @@ class DecisionsStore:
         accounts' ties (a disconnected one's wait). Returns the counts."""
         stamp, out, moves = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked', 'moved'), 0), []
         today = dt.datetime.fromisoformat(stamp).astimezone(local_tz()).date().isoformat()
+        select = ('SELECT l.rowid AS link_row, l.*,e.id AS event_id,e.version AS event_version,e.title AS task_title,'
+                  'e.metadata AS task_meta,e.deleted AS task_gone,e.occurred_at AS task_at,s.status AS card_status,'
+                  's.closed_decision_id AS card_close FROM task_links l LEFT JOIN events e ON e.account_id=l.account_id '
+                  'AND e.source_id=?||l.external_id AND e.kind=? LEFT JOIN suggestions s ON s.id=l.suggestion_id '
+                  'WHERE l.service=? AND l.unlinked_at IS NULL')
+        params = (task_sync.SOURCE, task_sync.kind_of(service), service)
         with self.connect() as db:
-            if not db.execute('SELECT 1 FROM task_links WHERE service=? AND unlinked_at IS NULL LIMIT 1', (service,)).fetchone():
+            read, read_params = select, params
+            if accounts is not None:
+                read += ' AND l.account_id IN (SELECT value FROM json_each(?))'
+                read_params += (json.dumps(sorted(accounts)),)
+            pending = []
+            for link in db.execute(read, read_params):
+                if link['task_gone'] or link['card_status'] is None or (link['event_id'] is None and link['origin'] != 'machine'):
+                    pending.append(link['link_row'])
+                    continue
+                if link['event_id'] is None:
+                    continue
+                meta = json.loads(link['task_meta'] or '{}')
+                if meta.get('legacy_unverified'):
+                    continue
+                due_again = task_due_again(meta, today)
+                if task_sync.version_of(link['task_title'], meta) != link['remote_version'] or (
+                        due_again and link['card_status'] == todo_states.COMPLETED and (
+                            str(link['card_close']).startswith('task-done:') or
+                            task_sync.pushed_of(link)[0] == 'close:' + str(link['card_close']))):
+                    pending.append(link['link_row'])
+            if not pending:
                 return out
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute('SELECT l.*,e.id AS event_id,e.version AS event_version,e.title AS task_title,e.metadata AS task_meta,'
-                              'e.deleted AS task_gone,e.occurred_at AS task_at FROM task_links l LEFT JOIN events e ON e.account_id=l.account_id '
-                              'AND e.source_id=?||l.external_id AND e.kind=? WHERE l.service=? AND l.unlinked_at IS NULL',
-                              (task_sync.SOURCE, task_sync.kind_of(service), service)).fetchall()
+            rows = db.execute(select + ' AND l.rowid IN (SELECT value FROM json_each(?))', (*params, json.dumps(pending))).fetchall()
             for link in rows:
                 if accounts is not None and link['account_id'] not in accounts:
                     continue
@@ -1248,15 +1323,19 @@ class DecisionsStore:
                     out['unlinked'] += 1
                     continue
                 meta = json.loads(link['task_meta'] or '{}')
+                if meta.get('legacy_unverified'):
+                    continue  # no task-app decision until TickTick has confirmed this legacy reading
                 version = task_sync.version_of(link['task_title'], meta)
                 fields = task_sync.changed(link['remote_version'], version)
                 pushed, pushed_at = task_sync.pushed_of(link)
                 day, at = task_sync.due_moment(meta)
-                due_again = bool(meta.get('recurring')) and (day or '9999') <= today and not meta.get('done')
+                due_again = task_due_again(meta, today)
                 # closed there by the owner, or by The Machine for a to-do closed here (a change there before that isn't an answer to it)
                 closed_there = card['status'] == todo_states.COMPLETED and (
                     str(card['closed_decision_id']).startswith('task-done:')
-                    or pushed == 'close:' + str(card['closed_decision_id']) and (due_again or str(link['task_at'] or '') > pushed_at))
+                    or pushed == 'close:' + str(card['closed_decision_id']) and (
+                        str(link['task_at'] or '') > pushed_at or due_again and (
+                            service != 'ticktick' or meta.get('repeat_close_observed_at') == pushed_at)))
                 if not fields and not (due_again and closed_there):
                     continue
                 before = json.loads(link['remote_version'] or '{}')
@@ -1369,7 +1448,15 @@ class DecisionsStore:
                 for e in events:
                     if e['account_id'] not in owners:
                         owners[e['account_id']] = self.intercom_owner(db, e['account_id'])[0]
-                    facts.append(intercom_handled(json.loads(e['metadata'] or '{}'), dict(row), owners[e['account_id']]))
+                    metadata = json.loads(e['metadata'] or '{}')
+                    fact = intercom_handled(metadata, dict(row), owners[e['account_id']])
+                    if fact and fact[0] == 'answered' and (part := metadata['team_reply'].get('id')):
+                        # This exact reply has a meaning-based check for this to-do; sync must not decide again.
+                        if db.execute("SELECT 1 FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
+                                      "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=? AND json_extract(j.payload,'$.account_id')=?",
+                                      (f"intercom:{metadata.get('conversation_id')}:{part}", row['id'], e['account_id'])).fetchone():
+                            fact = None
+                    facts.append(fact)
                 if not facts or not all(facts):
                     continue
                 how = 'closed' if all(f[0] == 'closed' for f in facts) else 'answered'
@@ -1485,14 +1572,15 @@ class DecisionsStore:
             LOG.info('looks done closed=%s', len(closed))
         return closed
 
-    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24, seen=None):
+    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24, seen=None, reply_job=None):
         """An open to-do that newer messages show done already (handled_check.py: someone was already asked or told,
         or answered) closes by itself: Done, "Closed by itself: <reason>", with Undo for a day. Once for the same
         messages: after an Undo it stays. Not while a send of its is under way. seen: its newest decision (rowid) when
         the check read it; a decision since (the owner's Mark done and Undo during the turn) stands, and it stays open.
         True when it closed."""
         stamp = now()
-        decision_id = 'handled:' + hashlib.sha256(f"{suggestion_id}:{sorted(int(i) for i in event_ids)}".encode()).hexdigest()[:32]
+        decision_id = ('handled:reply:' + reply_job if reply_job else
+                       'handled:' + hashlib.sha256(f"{suggestion_id}:{sorted(int(i) for i in event_ids)}".encode()).hexdigest()[:32])
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute(f"SELECT * FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}",
@@ -1528,18 +1616,29 @@ class DecisionsStore:
             db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')",(suggestion_id,))
 
     def wake_snoozed(self):
+        stamp = now()
+        undos = 'SELECT id FROM suggestions WHERE undo_until<=?'
+        snoozes = ("SELECT id FROM suggestions WHERE status='snoozed' AND snoozed_until<=? AND NOT EXISTS("
+                   "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')")
         with self.connect() as db:
+            undo_ids = [r[0] for r in db.execute(undos, (stamp,))]
+            snooze_ids = [r[0] for r in db.execute(snoozes, (stamp,))]
+            waiting = [r['id'] for r in waiting_due(db, stamp)]
+            handoffs = [sid for sid, _ in handoffs_due(db)]
+            if not (undo_ids or snooze_ids or waiting or handoffs):
+                return 0
             db.execute('BEGIN IMMEDIATE')
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE message_id IS NOT NULL AND suggestion_id IN (SELECT id FROM suggestions WHERE undo_until<=?)',(now(),))
-            db.execute('UPDATE suggestions SET undo_until=NULL WHERE undo_until<=?',(now(),))
-            # One that waits for a message to go at that time (Send later) is woken by it, not by the clock
-            rows = db.execute("SELECT id,resume_status FROM suggestions WHERE status='snoozed' AND snoozed_until<=? AND NOT EXISTS("
-                              "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')",(now(),)).fetchall()
-            for row in rows:
-                self.wake_snoozed_todo(db, row['id'], now())
-            return_waiting(db)  # those the review left waiting on someone else, when it is time to chase
-            self.rewait_handoffs(db)
-            return len(rows)
+            for sid in undo_ids:
+                if db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=? AND undo_until<=?', (sid, stamp)).rowcount:
+                    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
+            woke = []
+            for sid in snooze_ids:
+                if db.execute(snoozes + ' AND id=?', (stamp, sid)).fetchone():
+                    self.wake_snoozed_todo(db, sid, stamp)
+                    woke.append(sid)
+            return_waiting(db, dict.fromkeys(waiting + woke))
+            rewait_handoffs(db, dict.fromkeys(handoffs + woke + waiting))
+            return len(woke)
 
     def rewait_handoffs(self, db):
         return rewait_handoffs(db)

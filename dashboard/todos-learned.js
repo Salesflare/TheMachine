@@ -1,10 +1,11 @@
 // Work/Personal filter, remembered on this device.
-// Tapping a count tile (or a section heading) folds or unfolds that section; remembered on this device.
+// Tapping a count tile or a section heading folds or unfolds that section; remembered on this device. Only a tile
+// also goes to the section (go): a heading is already under the finger, so the page stays where it is.
 const folded=new Set(JSON.parse(localStorage.getItem('folded-sections')||'[]'));
-function toggleSection(key){
+function toggleSection(key,go=false){
 if(key==='later'){const l=$('#later-list');if(!l)return;l.open=!l.open;listShow(l);if(l.open)l.scrollIntoView({behavior:'smooth',block:'start'});return}
 folded.has(key)?folded.delete(key):folded.add(key);localStorage.setItem('folded-sections',JSON.stringify([...folded]));render();
-if(!folded.has(key))document.getElementById('section-'+key)?.scrollIntoView({behavior:'smooth',block:'start'})}
+if(go&&!folded.has(key))document.getElementById('section-'+key)?.scrollIntoView({behavior:'smooth',block:'start'})}
 $('#suggestions').addEventListener('click',e=>{const h=e.target.closest('.section-head[data-fold]');if(h)toggleSection(h.dataset.fold);const m=e.target.closest('[data-more]');if(!m)return;const id=m.dataset.more,open=!expandedBodies.has(id);open?expandedBodies.add(id):expandedBodies.delete(id);m.previousElementSibling?.classList.toggle('clamp',!open);
  // a ready draft's card: its one Show more (first on the row under the draft) opens the summary with the draft (data-clamp, the card's id)
  const card=m.closest('article');if(card)for(const el of card.querySelectorAll('[data-clamp]'))if(el.dataset.clamp===id)el.classList.toggle('clamp',!open);
@@ -158,7 +159,7 @@ function digestName(kind,at){if(kind==='today'||!at)return t('Today so far');con
 const digestCounted=(done,open)=>done&&open?t('{} done, {} open',done,open):done?t('{} done',done):open?t('{} open',open):'';
 const digestToday=(s,f)=>/^(work|personal)$/.test(s.scope)&&(f==='all'||s.scope===f)&&!s.digest&&!s.cleanup;
 const digestEntry=()=>{const f=scopeFilter,day=new Date().toDateString(),hide=t('Hide until the next digest'),row=state?.digest_row===undefined?{kind:'today'}:state.digest_row;
- if(!row||digestHiding)return '';let done=0,open=0;
+ if(!row||digestHiding||firstLookInfo(state?.review_live||{}))return '';let done=0,open=0;
  if(row.kind==='today'){for(const s of state?.suggestions||[])if(digestToday(s,f))if(/^(pending|accepted|prepared|instructions)$/.test(s.status))open++;else if(s.status==='completed'&&new Date(closedAt(s)).toDateString()===day)done++;
   if(!done&&!open)return '';if(f==='all'&&state?.done_tally?.week)done=0}  // the counters over the list show today's done already
  else for(const a of f==='all'?['work','personal']:[f]){done+=Number(row.counts?.[a]?.done)||0;open+=Number(row.counts?.[a]?.open)||0}
@@ -176,7 +177,7 @@ function openDigestLink(){const m=/^#digest=(morning|evening)$/.exec(location.ha
  history.replaceState(null,'',location.pathname+location.search);if($('#inbox').hidden)showTab('inbox');lazyRun('areadigest',()=>areaDigestOpen(m[1]));
  if(!('digest_row' in state)||state.digest_row?.kind===m[1])digestSetAside(false)}
 let linkedCardId=null;
-$('#suggestion-stats').addEventListener('click',e=>{const t=e.target.closest('[data-fold-tile]');if(t)toggleSection(t.dataset.foldTile)});
+$('#suggestion-stats').addEventListener('click',e=>{const t=e.target.closest('[data-fold-tile]');if(t)toggleSection(t.dataset.foldTile,true)});
 $('#suggestion-summary').addEventListener('click',e=>{const b=e.target.closest('[data-scope]');if(b)scopeSet(b.dataset.scope)});
 // Promises from your messages, both ways. A still-open one becomes a card when it's due.
 // To-dos that look done: at the top of Done / dismissed, each like a done one there: "Looks done" where that says Done,
