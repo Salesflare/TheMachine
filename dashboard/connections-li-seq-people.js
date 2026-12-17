@@ -10,7 +10,7 @@ async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{i
 const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
 // Later than the next person: a rounded time today or tomorrow, then only the weekday (linkedin_sequences._scheduled)
 function lsqEstimate(at,now=new Date()){
- const d=new Date(at),day=localDay(d),tomorrow=new Date(now),time=new Date(Math.floor(+d/3e5)*3e5);
+ const d=new Date(at),day=localDay(d),tomorrow=new Date(now),time=new Date(Math.round(+d/3e5)*3e5);
  tomorrow.setDate(tomorrow.getDate()+1);
  return day===localDay(now)?t('Around {}',fmtHM(time)):day===localDay(tomorrow)?t('Tomorrow, around {}',fmtHM(time)):localeDate(d,DL,{weekday:'long'})}
 function lsqNow(p){
