@@ -158,6 +158,8 @@ class ConnectSource(Base):
         tool = next(t for t in listed['result']['tools'] if t['name'] == 'connect_source')
         self.assertEqual([tool['annotations'][k] for k in ('readOnlyHint', 'destructiveHint', 'idempotentHint')], [False, False, False])
         self.assertNotIn('Read & edit', tool['description'])
+        self.assertIn('connect my Telegram', tool['description'])
+        self.assertIn('telegram', tool['inputSchema']['properties']['service']['description'])
 
     def test_the_instructions_name_it_only_with_the_flag(self):
         said = lambda: self.call(self.tokens['access_token'], 'initialize', {'protocolVersion': '2025-06-18'})[2]['result']['instructions']

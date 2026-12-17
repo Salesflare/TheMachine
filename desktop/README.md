@@ -252,8 +252,13 @@ it on Windows, with `MACHINE_SANDBOX_EXIT_FROM` (sandbox builds only) to let loo
 The app records a call with no bot in it (src/record.rs, help: desktop-app): the microphone and what the computer plays,
 mixed into one 16 kHz mono track, and sends it the way the watch does. Linux only for now: it loads
 libpulse-simple.so.0 when a recording starts (PulseAudio, or PipeWire's pipewire-pulse) and records the default source
-and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone. Mac (ScreenCaptureKit) and Windows (WASAPI
-loopback) come later.
+and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone. Mac recording comes later.
+
+Maintainers: Windows recording is off by default. Set `"desktop_record_windows": true` in the pilot Machine's
+`config.json`; the normal desktop app picks it up on its next look. Before enabling it for everyone or restoring the
+public copy, spend five minutes on a real Windows call: verify no microphone access before Record, both voices in the
+notes, pause and headset changes, the tray and notification actions, microphone privacy, and that turning the flag off
+removes new offers and controls while the current recording can still be stopped and sent.
 
 It never starts by itself: only the Record this meeting button, or the menu. The Machine's look answers `call`, a Zoom, Meet or Teams meeting on the calendar going on
 now, left out when that service brings its own notes (machine/delivery/desk.py). The robot's bubble offers it once

@@ -88,6 +88,7 @@ DERIVED = {'ai_asks': ('asked_for',),  # what a connected AI asked its owner for
            'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
                            'source_line'),  # the line may name a meeting (machine/store/cards.py)
            'feedback_prompts': ('title',),
+           'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
            'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
@@ -590,6 +591,19 @@ class Sealer:
         hidden = json.loads(self._open(raw))
         return json.dumps({**value, **hidden}, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
+    def open_json_object(self, text):
+        """Read sealed or plain JSON directly as an object, without serializing an opened copy."""
+        try:
+            value = json.loads(self.open(text) or '{}')
+        except (TypeError, json.JSONDecodeError):
+            return {}
+        if not isinstance(value, dict):
+            return {}
+        if raw := _sealed_member(value.get(SEALED_KEY)):
+            value.update(json.loads(self._open(raw)))
+            value.pop(SEALED_KEY, None)
+        return value
+
     def open_any(self, value):
         if type(value) is bytes:
             return self.open(value)
@@ -656,11 +670,18 @@ def _envelope(value):
         return None
     try:
         parsed = json.loads(value)
-        marker = parsed.get(SEALED_KEY)
-        raw = base64.b64decode(marker, validate=True) if isinstance(marker, str) else b''
+        raw = _sealed_member(parsed.get(SEALED_KEY))
     except (ValueError, AttributeError):
         return None
-    return (parsed, raw) if is_sealed(raw) else None
+    return (parsed, raw) if raw else None
+
+
+def _sealed_member(marker):
+    try:
+        raw = base64.b64decode(marker, validate=True) if isinstance(marker, str) else b''
+    except ValueError:
+        return None
+    return raw if is_sealed(raw) else None
 
 
 def match(db, words, joiner):

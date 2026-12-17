@@ -62,10 +62,10 @@ def _names(text):
 _BY_PART = {
     'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes imessage_receipts
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
-        email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
+        email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
-        recaps recap_items thread_snoozes slipped milestones chat_stops preparations preparation_runs preparation_calls
+        recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
@@ -119,7 +119,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # tests/test_export_complete.py checks each time prune in the code against these lists.
 REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
-    ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
+    ai_writes android_receipts board_fit_undo digest_spend email_bounce_backfill error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
@@ -210,6 +210,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_cc message:event_id person:address@
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
+    email_bounce_backfill account:account_id
     entity_identifiers person:identifier message:event_id- account:account_id
     doc_passage_state message:event_id
     doc_passages message:event_id*
@@ -365,6 +366,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     talk_lines todo:suggestion_id
     task_links todo:suggestion_id account:account_id
     task_pages todo:card_id
+    todo_private_notes todo:suggestion_id
     team_asks fleet:fleet
     team_blobs fleet:fleet
     team_files fleet:fleet
@@ -397,7 +399,7 @@ TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits 
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
     recaps recurring_offers recurring_series result_files result_passages routine_runs routines rule_changes run_turns section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
-    tool_approval_proposals topic_routes voice_merges voices''')
+    todo_private_notes tool_approval_proposals topic_routes voice_merges voices''')
 NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for line in '''
     activity_blocks: a Do it job's id, a time and a fixed reason word
     activity_seen: which activity lines were seen: a day, a kind and a row id

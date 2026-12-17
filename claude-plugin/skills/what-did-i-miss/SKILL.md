@@ -17,7 +17,7 @@ time: an older open item is worth one line at the end, marked as older.
 With The Machine, all of these, in one go where you can:
 
 1. `list_todos`: what it already found that needs them, with drafts that are ready.
-2. `search_messages`, when it's allowed, without a query: the newest messages. Then once for each `channel` in use and
+2. `search_messages`, when it's allowed, without a query and with `after`: the newest messages in that period. Then once for each `channel` in use and
    for `personal`, because one busy mailbox hides the rest. Its to-dos can miss something, and don't hold what changed.
 3. `list_promises`: only what came due in that time.
 

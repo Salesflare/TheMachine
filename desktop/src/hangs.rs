@@ -253,7 +253,12 @@ mod tests {
             "app.run", "app.opener", ".check(", ".status(", ".notice(", ".lock()", "recv", "sleep", "proxy(", "eval",
         ];
         let (mut bad, mut seen) = (Vec::new(), 0);
-        for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap().flatten() {
+        let mut files: Vec<_> = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap().flatten().collect();
+        while let Some(file) = files.pop() {
+            if file.path().is_dir() {
+                files.extend(std::fs::read_dir(file.path()).unwrap().flatten());
+                continue;
+            }
             let all = std::fs::read_to_string(file.path()).unwrap();
             let lines: Vec<&str> = all.lines().take_while(|l| !l.starts_with("#[cfg(test)]")).map(|l| l.split(" // ").next().unwrap()).collect();
             let deep = |l: &str| l.len() - l.trim_start().len();

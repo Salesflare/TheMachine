@@ -72,7 +72,7 @@ import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
-from machine.store import browsing_refs, card_explanations
+from machine.store import browsing_refs, card_explanations, todo_context
 from machine.dashboard_link import dashboard_link
 
 
@@ -729,6 +729,9 @@ class PreparationApp:
             start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
+            if not job.get('finish'):
+                with self.store.connect() as db:
+                    start.add('private_context', todo_context.prompt(db, job['suggestion_id']), start_message.OWNER)
             if str(job.get('decision_id') or '').startswith(talk_live.RELAY_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE,start_message.HOW_TO_READ)  # asked in Talk live: look it up now, answer for the ear
             elif str(job.get('decision_id') or '').startswith(talk_live.ASK_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE+'\n'+talk_live.ASK_MACHINE_NOTE,start_message.HOW_TO_READ)  # Talk's ask_machine: its own new to-do
             try:start.add('agent',self.agent_work(job['suggestion_id']),start_message.OWNER)

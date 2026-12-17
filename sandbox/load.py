@@ -728,6 +728,7 @@ def load_share(db):
 def load_job(db, fixture, base):
     """A card handed to Claude Code earlier, with its result: the card's job block (agent_jobs.py)."""
     import agent_jobs
+    from machine.store import todo_context
     job = fixture.get('agent_job')
     if not job:
         return
@@ -738,6 +739,8 @@ def load_job(db, fixture, base):
                'VALUES(?,?,?,?,?,?,?,?,?,1,?,?,?,?)',
                ('sandbox-job-1', card_id, job['tool'], 'local', 'result', 'Answer the question on the to-do.', 'sandbox-session', job['summary'],
                 json.dumps([{'path': f} for f in job['files']]), stamp(55, base), at, stamp(54, base), at))
+    if job.get('private_context'):
+        todo_context.add(db, card_id, 'sandbox', job['private_context'], at=stamp(56, base))
 
 
 def load_logins(directory, fixture):

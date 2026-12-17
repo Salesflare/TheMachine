@@ -37,6 +37,12 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connected-ai-todo-work', 'date': '2026-12-17', 'weight': 2, 'title': 'More ways to work on to-dos with your AI',
+     'text': 'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'aiwork'},
+    {'id': 'connected-ai-message-search', 'date': '2026-12-17', 'weight': 2, 'title': 'Find messages in connected AIs',
+     'text': 'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},

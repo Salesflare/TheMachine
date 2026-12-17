@@ -209,7 +209,7 @@ If you want different house rules, edit your checkout's `AGENTS.md`/`PREPARATION
 | `prepare_ahead`, `prepare_ahead_per_day` | `true`, `10` | [Prepared ahead](../README.md#prepared-ahead): cards you'd very likely say yes to arrive done up to their last step |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
-| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching email subjects are never stored |
+| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching mail stays out, with delivery failures still recorded |
 | `booking_links` | `{}` | `{"purpose": "url"}`; used when a draft offers to meet |
 | `review_worker` | `enabled: false` | `enabled`, `first_look` (true: the automatic first preview, below; false turns it off), `min_signals` (40), `max_wait_minutes` (60), `gap_seconds` (600), `timeout_seconds` (1500), `outage_grace_seconds` (600), `retry_seconds` (60), `max_retry_seconds` (1800) |
 | `weekly_recap` | on | `enabled` (with `chosen: true`), `weekday` (1–7, default 5), `at` (`16:00`) |
@@ -220,6 +220,8 @@ If you want different house rules, edit your checkout's `AGENTS.md`/`PREPARATION
 Every account has `id`, `service`, `transport` and `boundary`, plus optional `scope` (`work`/`personal`, overrides the label the boundary implies), `poll_seconds` and `exclude` (noise rules, below). `config.example.json` has one complete example per built-in source; each plugin in `connectors/` (GitHub, Stripe, X, LinkedIn, RSS) shows its own at the top of its file.
 
 **Noise rules (`exclude`).** A list of rules; an item matching all conditions of any rule is never stored, and stored copies are removed. Conditions: `channels` (Slack channel names), `bots_only`, `packages` (Android package names), `chats` (WhatsApp chat IDs), `senders` (email address substrings), `routine_recurring` (unchanged instances of recurring calendar events), `titles` (exact titles) and `text` (regexes over title and body).
+
+Filtered delivery reports still count as bounces unless the mailbox's `excluded_terms` match. See [Noise rules](configuration.md#noise-rules-exclude) for the one-time catch-up.
 
 **Built-in noise rules**, on top of yours (`"default_exclude": false` on an account turns them off):
 

@@ -147,6 +147,12 @@ class ConversationTodoReply(unittest.TestCase):
                 self.approve(draft)
                 mid = f'<sent-{closes}@example.org>'
                 self.app.action_step(Transport({'message_id': f'gm-{closes}', 'rfc_message_id': mid}))
+                self.clock.move(seconds=30)
+                self.assertEqual(self.where(draft)['todo_state'], 'checking', 'elapsed time does not decide the to-do')
+                with self.store.connect() as db:
+                    card = self.row(sid)
+                    self.store.card_views(db, [card])
+                self.assertEqual(card['conversation_reply']['todo_state'], 'checking')
                 with self.store.connect() as db:
                     sent = db.execute("SELECT id FROM events WHERE account_id='mail' AND body=?", (words,)).fetchone()[0]
                 asked = []
@@ -185,6 +191,23 @@ class ConversationTodoReply(unittest.TestCase):
         self.app.send_later_step()
         self.assertEqual(self.app.action_step(Transport({'message_id': 'gm-scheduled'})), 'sent')
         self.assertEqual(self.where(draft)['todo_state'], 'waiting')
+
+    def test_a_typed_promise_keeps_the_work_on_the_existing_todo(self):
+        sid = self.store.suggest('price', 'Tell Morgan the price', 'Check the sample and send the final price.',
+                                 [self.ids['mail-2']])['id']
+        self.clock.move(minutes=1)
+        reply = self.reply('mail-2', 'I’ll send the final price on Friday.', reply_todo=sid)
+        self.approve(reply)
+        self.app.action_step(Transport({'message_id': 'gm-promise'}))
+        self.app.handled_check_model = lambda _config, prompt: json.dumps([{
+            'todo': sid, 'state': 'open', 'reason': 'The final price is still due.',
+            'still_owed': {'what': 'send the final price', 'due': '2026-12-18'},
+        }])
+        self.assertEqual(self.app.handled_step(), 0)
+        self.assertEqual(self.where(reply)['todo_reason'], 'The final price is still due.')
+        self.assertEqual((self.row(sid)['status'], self.row(sid)['due']), ('pending', '2026-12-18'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM promises WHERE suggestion_id=?', (sid,)).fetchone()[0], 1)
 
     def test_an_intercom_sync_does_not_turn_a_promise_into_an_answer(self):
         self.config['accounts'].append({'id': 'ic', 'service': 'intercom', 'reply_admin_id': '77',
@@ -249,6 +272,47 @@ class ConversationTodoReply(unittest.TestCase):
         self.clock.move(minutes=5)
         self.app.action_step(Transport({'message_id': 'urn:li:msg_message:reconciled'}))
         self.assertEqual(json.loads(self.row(sid)['outcome'])['state'], 'waiting')
+
+    def test_reopened_telegram_todo_and_its_old_anchor_share_the_reply(self):
+        self.config['accounts'].append({'id': 'tg', 'service': 'telegram', 'boundary': 'personal:fixture'})
+        meta = {'chat_id': '7001', 'chat_name': 'Morgan Reed', 'chat_kind': 'dm', 'from_me': False}
+        def add(n, body, **bits):
+            source = f'7001:{n}'
+            self.store.commit_page('tg', {}, [event('tg', source, 'telegram.message', self.clock.at.isoformat(),
+                                                   'Pilot', body, **{**meta, 'message_id': n, **bits})])
+            with self.store.connect() as db:
+                return db.execute('SELECT id FROM events WHERE source_id=?', (source,)).fetchone()[0]
+        first = self.ids['tg-old'] = add(1, 'I can try the sample.')
+        sid = self.store.suggest('pilot', 'Answer the pilot question', 'A reply is due.', [first])['id']
+        self.store.decide(sid, 'complete', '', 'pilot-first-done', 'dashboard')
+        self.clock.move(minutes=1)
+        latest = add(2, 'Did the sample work?')
+        self.assertTrue(self.store.suggest('pilot', 'Answer the pilot question', 'Tell them whether it worked.',
+                                          [latest], card_id=sid, reopen=True, match=True)['reopened'])
+        for n in range(3, 25):  # the sent reply will be outside the first page around the old source
+            self.clock.move(seconds=1)
+            add(n, 'Another pilot note.')
+        draft = self.reply('tg-old', 'Yes, the sample worked.')  # an old window without a to-do ID
+        self.approve(draft)
+        def reopen(event_id):
+            return self.app.action('message_reply', {'event': event_id}, owner_dashboard=True)
+        self.assertEqual(reopen(latest)['recent'][0]['sid'], draft['suggestion_id'])
+        self.clock.move(seconds=1)
+        self.assertEqual(self.app.action_step(Transport({'message_id': 'telegram:7001:25'})), 'sent')
+        self.assertEqual(self.where(draft)['todo_id'], sid)
+        kept = reopen(first)['recent'][0]
+        self.assertEqual(kept['body'], 'Yes, the sample worked.')
+        # Telegram timestamps have whole seconds. Sync may move the reply behind the last cursor.
+        self.clock.move(seconds=-1)
+        synced = add(25, 'Yes, the sample worked.', from_me=True)
+        self.assertEqual(synced, kept['event_id'])
+        self.assertEqual([m['event_id'] for m in reopen(latest)['recent']], [synced])
+        self.app.handled_check_model = lambda _config, prompt: json.dumps([
+            {'todo': sid, 'state': 'done', 'event_id': synced, 'reason': 'Answered the pilot question'}])
+        self.assertEqual(self.app.handled_step(), 1)
+        self.assertEqual(self.where(draft)['todo_state'], 'done')
+        self.clock.move(minutes=16)
+        self.assertEqual([m['event_id'] for m in reopen(first)['recent']], [synced])
 
 
 if __name__ == '__main__':

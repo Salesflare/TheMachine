@@ -2,8 +2,8 @@
 
 Other AIs (Claude, ChatGPT, Cursor, Codex, GBrain and anything else that speaks MCP) can connect to a Machine. They
 read to-dos, promises, team briefs, active skills and the Graph. With **Read & edit** they also add to-dos and drafts and make Graph
-changes the owner can undo. With **Messages** on they can also search and read messages. A separate, owner-only switch
-allows sending a ready email after approval in chat.
+changes the owner can undo, save private to-do context, and request a coding handoff the owner asks for. With **Messages**
+on they can also search and read messages. A separate, owner-only switch allows sending a ready email after approval in chat.
 
 This page is the design. What the owner sees is in [the help article](help/ai-connections.md). It is about AIs from
 outside only: The Machine's own agent, Do it and [coding agents](agents.md) are not affected.
@@ -211,6 +211,8 @@ who changed a record outlives the 90 days of Undo.
 | `decline_suggestion` | Read | Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
 | `list_todos` | Read | Open (or snoozed, or done: looking done and done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message. Open to-dos are grouped into For you and Waiting on others before paging, each in dashboard order (`notify.open_order`, `priority.py`). Open to-dos already marked urgent still have `urgent: true`. Later is in wake order and Done is newest first by when each to-do was marked done or started to look done |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
+| `add_todo_context` | Read & edit | Save the owner's private `text` (including links) on an open to-do by `id`. At most 5 active notes, 1,500 characters each. Works without a draft, including on snoozed to-dos. Shows in the to-do's chat with the AI's name. Preparation and coding briefs use it as private background; it does not start work, open links, authorize an action or change the to-do or draft. Undo in Activity withdraws the note. With `ai_apps` on, that connection can also call `undo_change` |
+| `handoff_todo` | Read & edit | Only when asked by the owner: hand off one to-do by `id` and `tool` (`codex` or `claude`), optionally with their `instructions`. Uses the dashboard's default brief and normal runner, place and permissions. It requires an available runner, an open to-do that is not snoozed, no active coding job and access to the source material. To continue the job, give the owner's `answer` instead of instructions when `get_todo.agent_job.can_answer` is true. Up to 4,000 characters. A waiting runner cannot take an answer; a finished, resumable job can. Activity records the handoff or reply. Stop an active job from the to-do |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
 | `list_events` | Read | On unless `ai_calendar` is false ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. With Messages on, `notes`: the ids of the event's [meeting notes](#meeting-notes), for `read_thread`. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
@@ -237,7 +239,7 @@ who changed a record outlives the 90 days of Undo.
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields; a project's `about`, its description, as the owner's own through `project_about.edit`), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
-| `search_messages` | Read, with Messages on | Find messages by meaning and keywords (`query`, optional), `channel` and `area`: who, when, subject and a snippet of up to 300 characters, each with its thread. Channel `meeting` is [meeting notes](#meeting-notes). With `person` (an id from `search_graph`): only the messages with that person or organization, from every address and number merged into them, as their Graph page's timeline has them. Without a query, newest first. With a query on email (or every channel), also `files`: up to 4 parts of email files that answer it (`attachment_passages.py`), each with its `message` id, `file`, `where` (page, heading, cell range or slide) and text, only of emails this call may read, all inside `<untrusted source="email">` |
+| `search_messages` | Read, with Messages on | [Search messages](#messages) by exact words, participants and meaning, or list the newest without a query. Filters: `channel`, `area`, `account`, `person`, `from`, `to`, `participant`, `after` and `before`. Returns who, when, subject, a snippet of up to 300 characters, a thread ID and why it matched. Also returns up to four matching parts of readable email files, with their page, heading, cell range or slide. |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters; or a meeting's notes, up to 20,000 characters ([Meeting notes](#meeting-notes)) |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (best matching rules and facts first), `limit` (30, at most 100 of each) and, with Messages on, `person` or `channel` (how the owner wrote to them, or there) ([Learnings and the brief](#learnings-and-the-brief)) |
@@ -252,9 +254,21 @@ who changed a record outlives the 90 days of Undo.
 
 Most tools are listed even when a connection can't use them. `send_draft` is shown to the model only when **Send when I say so** is on and the connection has Read & edit. A refusal explains what to change and where and is logged. The AI can't raise its own level or turn on sending.
 
-**Never.** No sending without approval, no chat note, no Reopen, no calendar write, no new or edited routine; outside the draft and Do it tools above, of existing
-to-dos only Mark done, Snooze, Not needed, Rename and Move, of promises Done, Not needed and Move date, of routines
-Pause and Resume, each with Undo. In the Graph never a merge, a delete, a
+**Private notes.** `get_todo.private_context` shows a connection its own notes while it can see the to-do. A connection
+with both areas and **Messages** on can read the other notes too. Otherwise, it gets only their count
+(`private_context_withheld`) and the usual to-do link.
+
+**Run details.** `get_todo(runs: true)` shows up to 15 recent preparations, approved steps and sends, newest first, with
+up to 12 recorded calls per preparation. It uses the same journal and outbox as the dashboard and returns only plain
+step labels, states, times and safe failure reasons. It omits raw errors, tool inputs and outputs, recipients and message
+text. `get_todo.agent_job` shows the latest coding job. Its direct runner link (`open_run`) is only available when
+the connection can access all of the to-do's source material. The to-do link stays available. A question from the
+agent's reply also requires both areas and **Messages** on.
+
+**Never.** No sending without approval, no general to-do chat turn, no Reopen, no calendar write, and no new or edited routine.
+`add_todo_context` saves background only. `handoff_todo` uses the dashboard's coding agents; `do_todo` and `ask_for_changes` require `ai_apps`.
+The AI can mark a to-do done, snooze, dismiss, rename or move it; mark a promise done, dismiss it or move its date;
+and pause or resume a routine. Those changes have Undo. In the Graph never a merge, a delete, a
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 
@@ -533,19 +547,37 @@ in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `
 ("Refused: Messages is off for this connection"). It also lets `search_notes` and `get_note` read the owner's kept documents (Docs and Notion)
 and earlier results of The Machine's own work (written from messages); without it they read Obsidian notes only.
 
-**Search.** With a query, `search_messages` uses the same ranking as Ask: local embeddings and FTS5 keyword matches.
-A long message can match on a passage farther into its text, and the snippet starts there. The embedding queue, model
-check and query embedding share one eight-second budget. If local embeddings are off, unavailable or out of time, the
-keyword search returns messages that match all the search words, newest first. Messages that the connection cannot read
-do not take slots from the results.
+**Search.** Exact phrases lead, followed by matches with all the search words, then the combined ranking by keywords
+and local embeddings. Quotation marks require the exact phrase. A name or address can also match someone on the
+message, including a copied recipient. A search for a person puts their correspondence ahead of mentions of their name.
+Each message says why it matched. When search finds only weaker matches, it says so first and shows at most three.
+A long message may match on a passage farther into its text. Without embeddings, exact and all-word matches still work.
+Search skips embeddings when exact or person hits fill the page. The embedding queue, model check and query embedding
+share an eight-second budget, shortened to 1.5 seconds when a query names a known person or address and already has
+exact or person hits.
 
-After the embedding wait, search checks the current connection, area and Messages switch before looking up messages.
+**Filters.** Use `channel` to select an app, including `meeting` for [meeting notes](#meeting-notes). Naming an app in
+`query` does not select it. Use `account` with a name, address or ID from `list_connections`. A shared address selects
+every matching account in the searched channels; use an account ID to select just one. Use `person` with a
+Graph ID, name or address for their Graph timeline, or `from`, `to` (including Cc), or `participant` for the people on
+the message. An ambiguous name lists the matching Graph records in the connection's area. `after` includes the named day;
+`before` excludes it. Both use YYYY-MM-DD in the owner's time zone. Filters and access rules apply before choosing the
+page, including to matching parts of email files. Chat participants match by account identity where the source supplies
+one. LinkedIn group messages do not provide a sender ID for this filter.
+
+**Coverage.** The answer lists the owner's accounts and sources searched and their earliest recorded reading date when known.
+That date comes from coverage spans, including history, and does not promise uninterrupted coverage. Telegram excludes
+bots and channels; muted and archived chats are only read if opted in. Phone notifications and calls are outside message
+search. The answer does not report counts for messages the connection cannot see.
+
+If search uses embeddings, it repeats the lookup with the current connection, area and Messages switch after the wait.
 Learning searches and briefs with a topic also check access after embedding. Search, thread reads and `why_not` all
 use the same area-aware message check before choosing which messages to return.
 
 A legacy batch checks access before each call and again before sending its buffered replies. If access ended, no
 buffered data goes out. If access narrowed, a reply from the wider grant is withheld unless its messages can be
-checked against the current area, Messages switch and requested channel. Calls are not run again. Activity still
+checked against the current area, Messages switch and requested channel. Search coverage describes the scope at the
+time of the search, so a buffered search is withheld if its grant narrows. Calls are not run again. Activity still
 records the calls that ran, even if their replies were withheld.
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`) and [meeting notes](#meeting-notes),

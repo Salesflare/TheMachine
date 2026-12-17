@@ -19,6 +19,7 @@ notification it doesn't name in LATE seconds (the computer slept, the robot went
 browser after all (late). On a computer whose browser has no notifications on it waits KEEP seconds for the robot. What waits for a desk is in memory only, ids and no text: the robot asks api/notice for the
 words, as the phone app does, so hidden text stays hidden and what no longer waits shows nothing."""
 import datetime as dt
+import json
 import re
 import secrets
 import sqlite3
@@ -211,6 +212,17 @@ def late(clock=notify.wall):
             row['waiting'] = [w for w in row['waiting'] if w not in old]
             out += [(w['instead'], w['payload']) for w in old if w['instead']]
     return out
+
+
+def record_windows(config, path=None):
+    """Only an explicit JSON true permits Windows recording. Read the file on the Windows look so removing the
+    setting takes effect too, without restarting the Machine or making the desktop app ask separately."""
+    if path:
+        try:
+            config = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return False
+    return isinstance(config, dict) and config.get('desktop_record_windows') is True
 
 
 def call(db, current, accounts=()):

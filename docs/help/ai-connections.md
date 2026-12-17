@@ -49,6 +49,18 @@ The email waits at least 30 seconds. Until sending starts, ask the AI to undo it
 
 **Activity** shows the to-do, the AI and the words it reported. Those words stay in Activity and the full backup. The Machine doesn't independently verify that the words came from you, so only turn this on for an AI you trust to follow your instructions.
 
+## Add context or hand off work
+
+Say “add this link and my notes to the planning to-do.” With **Read & edit**, the AI can save up to five private notes per open to-do, each up to 1,500 characters including links. Your note appears in the to-do's chat with the AI's name. The Machine reads it the next time it prepares that to-do. It doesn't open the links, start work or change a draft. **Undo** in **Activity** takes it back.
+
+An AI connection can read the notes it saved while it can still see the to-do. To read notes from other connections, it needs access to both Work and Personal with **Messages** on. Otherwise it sees only how many other notes there are and a link to the to-do.
+
+Say “hand the planning to-do to Codex” or ask for Claude Code. With **Read & edit**, the AI uses the same brief and runner as **Hand off** in the to-do. You can add instructions. If a job asks a question and can continue, you can give the AI your answer. If a job can't start or take an answer, the AI points you to the to-do or to Settings.
+
+Ask “what happened on this to-do?” to check whether a coding job is running, how the last preparation went, or whether a step or send worked. The AI can read recent outcomes from The Machine. It doesn't see raw logs or tool inputs. It may direct you to the to-do for details it can't read.
+
+An AI gets a direct link to the coding run only if it can read all the to-do's source material. It can still link to the to-do itself.
+
 ## Cards in Claude and ChatGPT
 
 Claude and ChatGPT can show your to-dos as The Machine's own cards in the chat, with **Do it**, **Mark done**, **Snooze** and **Not needed** on each, and **Open in The Machine**. A button does what asking the AI does: same limits, and each change shows in **Activity** with **Undo**.
@@ -159,7 +171,11 @@ For a doc, or a PDF or Office file attached to an email, it gets the parts that 
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. Messages lets the AI read. Sending an approved draft needs the separate **Send when I say so** switch.
 
-The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
+Ask the AI to look in a specific app or account, between dates, or for messages from or to someone. Put words in quotes when they must appear together. Exact matches come before weaker ones, and the AI can also find messages by what they mean.
+
+If more than one connection uses the same email address, search includes all of them in the channels you asked for. Name the account ID to search just one. Chat senders match by their account identity when the app provides it.
+
+Search says where it looked and how far back the account was read, when known. Phone notifications aren't searched. Telegram leaves out bots and channels, and only reads muted or archived chats if you opted them in.
 
 Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
 

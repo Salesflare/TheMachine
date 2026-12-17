@@ -179,6 +179,15 @@ $('#send-subject').oninput=e=>{const x=e.target,v=x.value.replace(/[ \t]*[\r\n]+
 addEventListener('resize',()=>{if($('#send-dialog').open)subjectFit()});
 $('#send-confirm').onclick=()=>sendGo();$('#send-later').onclick=()=>lazyRun('sendlater',()=>laterPick(null,sendGo));
 const sendDone=(later,text,close=true)=>{if(close)$('#send-dialog').close();toast(later?t('Sends {}.',chatUntil(later)):text);return refresh()};
+// Replies waiting in the outbox, shared by windows for the same conversation.
+const replyQueue=new Set(),replyCurrent=p=>sendDraft?.thread===p.thread&&$('#send-dialog').ctx;
+function replyTrack(p){replyQueue.add(p);if(replyQueue.size>40)replyQueue.delete(replyQueue.values().next().value)}
+function replyRestore(box,s){for(const o of s.recent||[]){
+ if(!o.sid){(box.echoes||=new Map()).set(o.event_id,o);continue}
+ if(box.pend.some(p=>p.sid===o.sid))continue;
+ o.thread=s.thread;o.cancelled=()=>replyDrop(o);
+ box.pend.push(o);replyTrack(o);lazyRun('replysent',()=>replyGo(o,s,box,true))
+}}
 function replyKeep(k,b,missing){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null))}
 async function sendGo(later){const d=$('#send-dialog'),b=$('#send-confirm');let s=sendDraft;
 if(!d.open||b.disabled||sendPending)return;

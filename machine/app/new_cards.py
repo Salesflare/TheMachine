@@ -16,7 +16,7 @@ from machine.config import WORKSPACE
 from machine.store.cards import owner_title
 from machine.store.facts import suggestion_scope
 from machine.store.views import source_lines_shown
-from machine.store import todo_moves
+from machine.store import todo_context, todo_moves
 from machine import todo_states
 from machine.text import body_after_title
 import missed_work
@@ -99,7 +99,7 @@ def agent_about(card, views):
 def agent_history(owner, results, skip='', keep=6):
     """The card's chat so far, as short background lines, newest last: what the owner asked and what came back. The
     owner's latest note is skipped (it goes in the brief word for word)."""
-    turns = [(i['at'], 'I asked', i['text']) for i in owner if i.get('kind') == 'you' and i.get('via') != 'agent']
+    turns = [(i['at'], 'I asked', i['text']) for i in owner if i.get('kind') == 'you' and i.get('via') not in ('agent', 'context')]
     turns += [(i['at'], f"{i.get('name') or 'The agent'} answered", i['text']) for i in owner if i.get('kind') == 'agent']
     turns += [(r['at'], 'The Machine answered', r['text']) for replies in results.values() for r in replies if r.get('kind') == 'reply']
     skip = ' '.join(str(skip or '').split())
@@ -163,8 +163,11 @@ class NewCardsApp:
         except (ValueError, sqlite3.Error):
             views = []
         note = note['feedback'].strip() if note else ''
+        with self.store.connect() as db:
+            private = [r['text'] for r in todo_context.active(db, suggestion_id)]
         return {'card': card, 'drafts': drafts, 'links': links, 'files': files, 'messages': agent_messages(views), 'sources': views,
                 'task': card_task(card), 'note': note, 'about': agent_about(card, views), 'history': agent_history(*chat, skip=note),
+                'private': private,
                 'message_kinds': [v['kind'] for v in views]}
 
     def new_card(self, args, suggestion_id=None):

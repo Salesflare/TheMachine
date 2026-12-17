@@ -32,7 +32,7 @@ TOKEN = 'test-token'
 # tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['get_started', 'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
-          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
+          'mark_done', 'add_todo_context', 'handoff_todo', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
           'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
@@ -999,9 +999,10 @@ class Calls(Base):
             self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read'
                           or name in ('mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
                                       'pause_routine', 'resume_routine'), name)
-            self.assertIs(hints['openWorldHint'], False, name)
+            self.assertIs(hints['openWorldHint'], name == 'handoff_todo', name)
         listed = {t['name']: t['annotations'] for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
-        self.assertEqual({n for n, h in listed.items() if h['openWorldHint']}, {'start_linkedin_welcome', 'add_to_linkedin_sequence'})  # they reach people on LinkedIn
+        self.assertEqual({n for n, h in listed.items() if h['openWorldHint']},
+                         {'handoff_todo', 'start_linkedin_welcome', 'add_to_linkedin_sequence'})
         self.assertIn('send_draft', ai_access.OUTSIDE)  # listed only to the card's host
 
 
@@ -1025,7 +1026,7 @@ class Arguments(Base):
 
     def test_what_is_wrong_comes_back_in_one_message(self):
         self.assertEqual(self.wrong('list_todos', state='snoozed'), 'list_todos takes status, area, limit and offset, not state')
-        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id and history, not todo_id; id is missing')
+        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id, history and runs, not todo_id; id is missing')
         self.assertEqual(self.wrong('list_todos', status='all', area='home', limit='all'),
                          'status is open, snoozed or done; area is work or personal; limit is a whole number from 1 to 50')
         self.assertEqual(self.wrong('create_draft', to='Sam', subject=['x']), 'to is a list of email addresses; subject is text; body is missing')

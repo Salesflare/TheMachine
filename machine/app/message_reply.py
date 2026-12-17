@@ -268,9 +268,11 @@ class MessageReplyApp:
                 return self.slack_reply_echo(found, args['echo'])
             return {'kind': 'slack', 'slack_channel': True, 'group': True,
                     'to': self.message_group_title(event_id) or i18n.t('Slack channel'),
-                    'why': self.slack_reply_access(found), 'broadcast': slack_send.SLACK_BROADCAST}
+                    'why': self.slack_reply_access(found), 'broadcast': slack_send.SLACK_BROADCAST,
+                    **self.message_reply_activity(event_id)}
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
+               **(self.message_reply_activity(event_id) if not args.get('draft') else {}),
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
         if person := view.get('conversation_person'):
             out['person'] = {**person, 'kind': view['kind_of']}
@@ -308,6 +310,16 @@ class MessageReplyApp:
             out.update(quote=forwarded(view, found['from']), clipped=said(view)[1],
                        files=[{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []])
         return out
+
+    def message_reply_activity(self, event_id):
+        """Approved sends are visible while pending and beyond the first page around an older source."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+            key = inbox_threads.conversation_id(row)
+            activity = sent_echo.recent_replies(db, row, self.config['accounts'], self.store.owner_user_ids)
+        ids = [a['event'] for a in activity if 'event' in a]
+        recent = [a for a in activity if 'sid' in a] + (conversation_readable(self.store.event_views(ids)) if ids else [])
+        return {'reply_thread': key, **({'recent': recent} if recent else {})}
 
     def message_info_action(self, name, args, owner_dashboard=False):
         """Conversation info, from the reply window's head or ⋮ (or the message viewer's ⋮): its people, organizations,
@@ -539,10 +551,14 @@ class MessageReplyApp:
         if args is not None:
             with self.store.connect() as db:
                 requested = args.get('reply_todo')
+                anchor = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
                 if requested is None:
                     linked = follow_ups.waiting_todo(db, event_id, unique=True)
+                    if not linked and anchor:
+                        matches = inbox_threads.linked(db, anchor, todo_states.OPEN, slack_thread=action.get('thread_ts'))
+                        if len(matches) == 1:
+                            linked = matches[0]['id']
                 elif isinstance(requested, str) and 0 < len(requested) <= 64:
-                    anchor = db.execute('SELECT id,kind,account_id,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
                     linked = requested if anchor and inbox_threads.linked(db, anchor, todo_states.OPEN, requested,
                                                                            slack_thread=action.get('thread_ts')) else None
                 else:

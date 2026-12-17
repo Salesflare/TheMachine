@@ -42,6 +42,11 @@ def called(account, accounts):
     return title if ours else ai_access.untrusted(title, 'connection')
 
 
+def name_keys(account, accounts):
+    """The display name as listed, with or without its untrusted wrapper."""
+    return {called(account, accounts).casefold(), names.card_title(account, accounts, t=as_is).casefold()}
+
+
 def connected(app, db, accounts):
     import onboarding
     out = []
