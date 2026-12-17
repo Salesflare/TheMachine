@@ -30,7 +30,6 @@ const waitsOnOthers=s=>!closed(s)&&s.status==='prepared'&&!looksDone(s)&&!snooze
 const taskActions=s=>s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);
 // Under way or done, so no Send. An unconfirmed send checked long enough (retry_ok) may be sent again by the owner.
 const sendBusy=a=>['queued','sending','sent','uncertain','local_preparation','paused','undoing','undone'].includes(a?.status)&&!a?.retry_ok;
-const snoozeConfirming=a=>a?.snooze_status==='confirming',snoozeUnconfirmed=a=>a?.snooze_status==='send_unconfirmed';
 const snoozeChecks=s=>taskActions(s).some(a=>snoozeConfirming(a.state||s.action_status));
 const snoozeNeedsAttention=s=>taskActions(s).some(a=>snoozeUnconfirmed(a.state||s.action_status));
 // A Daily digest (todos-digest.js) and a meeting briefing (meeting_prep.py) are only for reading: To read, calm, yet in

@@ -36,7 +36,8 @@ const btn=(b,id,cls='')=>{const busy=S.busy[id];
 // else, which asks in the chat: what the owner types there is theirs to say, and the AI passes it on (ask_for_changes)
 const changeChips=id=>html`<div class="more" role="group" aria-label="${t('Ask for changes')}">${(S.todos[id]?.changes||[]).map(c=>html`<button type="button" class="btn" data-act="change-to" data-id="${id}" data-change="${c}"${S.busy[id]?raw(' disabled'):''}>${c}</button>`)}<button type="button" class="btn" data-act="change-say" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${t('Something else')}</button></div>`;
 const snoozeChips=id=>html`<div class="more" role="group" aria-label="${t('Snooze')}">${(S.todos[id]?.snooze||[]).map(c=>html`<button type="button" class="btn" data-act="snooze-at" data-id="${id}" data-option="${c.option}"${S.busy[id]?raw(' disabled'):''}>${c.label}</button>`)}</div>`;
-const lineOf=id=>{const l=S.line[id];return html`<p class="line${l?.bad?' bad':''}${l?.send?' send':''}" role="${l?.bad?'alert':'status'}">${l?.text?html`<span>${l.text}</span>`:''}${l?.undo?html`<button type="button" class="btn quiet undo" data-act="undo" data-id="${id}"${S.busy[id]&&l.undo!=='pending'?raw(' disabled'):''}>${t('Undo')}</button>`:''}</p>`};
+const lineOf=id=>{const l=S.line[id],act=l?.undo?'undo':l?.check?'check':'';
+ return html`<p class="line${l?.bad?' bad':''}${l?.send?' send':''}" role="${l?.bad?'alert':'status'}">${l?.text?html`<span>${l.text}</span>`:''}${act?html`<button type="button" class="btn quiet" data-act="${act}" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${act==='undo'?t('Undo'):t('Check again')}</button>`:''}</p>`};
 // What a press sends besides its own arguments: the card's token for this to-do (only in _meta), so the owner's own
 // presses never run into the limits set for what the AI does by itself (ai_access.PRESSABLE)
 const pressOf=id=>{const c=shownCards[id];return c?.press?{press:c.press,...c.seen&&{seen:c.seen}}:{}};
@@ -194,49 +195,50 @@ function note(id,text,options={},ms=0){
  if(ms)setTimeout(()=>{if(S.line[id]===l){delete S.line[id];draw()}},ms);
 }
 function delivery(id,c){
- const state=c.delivery,phase=todoSendPhase(state),x=S.watch[id];
+ const state=c.delivery,phase=todoSendPhase(state);
  if(!phase)return;
  const send=true;
  if(phase==='sent'){
   delete S.watch[id];
   const d=S.fresh[id]?.d||{},place=c.section==='foryou'&&d.status==='needs you'?'pending':c.section;
   note(id,todoSent(place,true,d.snoozed_until&&fmt(d.snoozed_until,{weekday:'short'})),{send},todoUndoMs);
- }else if(phase==='failed'){
-  delete S.watch[id];note(id,todoSendFailed(state),{send,bad:true});
+ }else if(phase==='failed'||phase==='unconfirmed'){
+  delete S.watch[id];note(id,phase==='unconfirmed'?state.snooze_error:todoSendFailed(state.error?state:null),{send,bad:true});
  }else if(phase==='cancelled'){
   delete S.watch[id];note(id,t('Not sent'),{send},todoUndoMs);
- }else{
-  note(id,phase==='checking'?t('Checking it went out…'):todoSending(),{send,undo:Date.parse(c.undo_until)>Date.now()});
-  if(!x&&S.refresh&&c.whole)watch(id,Date.parse(c.undo_until)||Date.now());
+ }else if(phase==='sending'||phase==='checking'){
+  const until=Date.parse(c.undo_until)||0;
+  if(S.refresh&&(!S.watch[id]||until>S.watch[id].until))watch(id,until||Date.now());
+  if(S.watch[id]?.i>=checks.length)still(id);
+  else note(id,phase==='checking'?t('Checking it went out…'):todoSending(),{send,undo:until>Date.now()});
  }
 }
-const intervals=[400,1800,3500,5500];
+const checks=[400,2200,10200,32200,76200,134200];  // after the hold: cover one 120-second worker retry
+const still=id=>note(id,t('It may still be on its way.'),{send:true,check:S.refresh});
 function watch(id,until){
+ clearTimeout(S.watch[id]?.timer);
  S.watch[id]={until,i:0};schedule(id);
  if(until>Date.now())setTimeout(()=>{if(S.watch[id]?.until===until&&S.line[id]?.undo){S.line[id].undo=false;draw()}},until-Date.now());
 }
 function schedule(id){
- const w=S.watch[id];if(!w||w.timer||document.hidden)return;
+ const w=S.watch[id];if(w.timer||document.hidden)return;
  w.timer=setTimeout(async()=>{
   w.timer=0;
   if(S.watch[id]!==w||document.hidden)return;
-  if(S.busy[id])return;
   if(S.line[id]?.undo){S.line[id].undo=false;draw()}
-  if(!S.refresh){delete S.watch[id];draw();return}
-  w.i++;
-  const c=await read(id);
+  if(!S.refresh){w.i=checks.length;still(id);draw();return}
+  do{w.i++}while(w.until+checks[w.i]<=Date.now());
+  await read(id);
   if(S.watch[id]!==w)return;
-  if(w.i<intervals.length)schedule(id);
-  else if(!todoSendPhase(c?.delivery||S.todos[id]?.delivery)){
-   delete S.watch[id];note(id,t('Couldn’t check whether it was sent.'),{send:true,bad:true});draw();
-  }
- },Math.max(0,w.until-Date.now())+intervals[w.i]);
+  if(w.i<checks.length)schedule(id);
+  else{still(id);draw()}
+ },Math.max(0,w.until+checks[w.i]-Date.now()));
 }
 function wake(){
  if(document.hidden){for(const w of Object.values(S.watch)){clearTimeout(w.timer);w.timer=0}return}
- for(const [id,w] of Object.entries(S.watch))if(w.i<intervals.length&&!S.busy[id])schedule(id);
+ for(const [id,w] of Object.entries(S.watch))if(w.i<checks.length&&!S.busy[id])schedule(id);
  const id=S.one?.id||S.last;
- if(id&&(!S.watch[id]||S.watch[id].i>=intervals.length)&&!S.busy[id]&&Date.now()-returned>=10000){returned=Date.now();read(id)}
+ if(id&&(!S.watch[id]||S.watch[id].i>=checks.length)&&!S.busy[id]&&Date.now()-returned>=10000){returned=Date.now();read(id)}
 }
 document.addEventListener('visibilitychange',wake);
 addEventListener('focus',wake);
@@ -245,17 +247,14 @@ const choices={do:'accept',done:'complete',dismiss:'reject',snooze:'snooze',chan
 const tools={do:'do_todo',done:'mark_done',dismiss:'dismiss_todo',snooze:'snooze_todo',change:'ask_for_changes',undo:'undo_change',send:'send_draft'};
 const SAID={done:'Marked it done',dismiss:'Marked it not needed',snooze:'Snoozed it'};
 async function actOn(id,act,args={},shown){
- if(S.busy[id]){
-  if(act==='undo'&&S.line[id]?.undo==='pending'){S.line[id].undo='requested';draw()}
-  return;
- }
+ if(S.busy[id])return;
  if(act==='send'&&!shown)return;
  const prior=S.line[id],send=act==='send',choice=choices[act],title=titleOf(id),card=S.todos[id],press=pressOf(id);
  const context=text=>kit.context(text,id);
  S.busy[id]=true;S.last=id;returned=Date.now();kit.remember(id);
  if(send){
   S.todos[id]={...card,send:null,whole:true};
-  note(id,todoSending(),{send:true,undo:'pending'});
+  note(id,todoSending(),{send:true});
   if(S.fromList&&S.one?.id===id)back(id);
  }else if(act==='change')note(id,t('Rewriting…'));
  draw();
@@ -264,10 +263,18 @@ async function actOn(id,act,args={},shown){
  if(r?.isError||r?.structuredContent?.id!==id){
   const why=appMeta(r).reason;
   if(why==='todo_changed'||why==='send_press'||r?.lost){
+   if(send&&r?.lost&&S.refresh){
+    const c=await read(id);
+    if(!c?.delivery&&S.line[id]?.send&&!S.line[id].bad)watch(id,Date.now());
+    draw();return;
+   }
    S.line[id]=null;
-   if(send&&r?.lost){note(id,todoSending(),{send:true});watch(id,Date.now());draw();return}
    if(act==='undo'&&prior?.send){delete S.watch[id]}
-   if(await read(id)||why==='todo_changed'||why==='send_press'){draw();return}
+   const c=await read(id);
+   if(act==='undo'&&prior?.send&&why==='todo_changed'&&!['sent','failed','unconfirmed','cancelled'].includes(todoSendPhase(c?.delivery))){
+    note(id,t('Can’t cancel now'),{send:true,bad:true,check:true});draw();return;
+   }
+   if(c||why==='todo_changed'||why==='send_press'){draw();return}
   }
   if(send&&S.todos[id]?.send==null&&why!=='send_press')S.todos[id]=card;
   note(id,failed(r),{bad:true,send});draw();return;
@@ -280,12 +287,12 @@ async function actOn(id,act,args={},shown){
   draw(()=>rowFocus(id)()||appMain.querySelector('.one .acts .btn,[data-act="waiting"],[data-act="all"]'));return;
  }
  if(send){
-  const cancel=S.line[id]?.undo==='requested';
-  const until=Date.parse(c.undo_until)||Date.now()+(d.undo_seconds||10)*1000;
-  note(id,todoSending(),{send:true,undo:until>Date.now()});
-  watch(id,until);
+  if(c.delivery)delivery(id,c);
+  else if(!S.refresh){
+   const until=Date.now()+d.undo_seconds*1000;
+   note(id,todoSending(),{send:true,undo:true});watch(id,until);
+  }else watch(id,Date.now());
   context('The owner pressed Send on “'+title+'”. The Machine is sending it unless they press Undo.');
-  if(cancel){draw();return actOn(id,'undo')}
  }else if(act==='change'){
   note(id,t('Here is the new draft. Nothing is sent.'),{undo},todoUndoMs);
   context('The draft of to-do '+id+' was rewritten from the card. Nothing was sent; the owner reads the new draft and sends it themselves.');
@@ -301,6 +308,7 @@ async function actOn(id,act,args={},shown){
 appMain.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const id=b.dataset.id,act=b.dataset.act;
  pointer=null;
  if(act==='get')read(id,true);
+ else if(act==='check')read(id);
  else if(act==='back')back(S.one.id);
  else if(act==='all'){S.all=true;kit.mode('fullscreen');draw()}
  else if(act==='waiting'){S.waiting=!S.waiting;draw()}

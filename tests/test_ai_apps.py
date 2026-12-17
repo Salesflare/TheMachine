@@ -2,6 +2,7 @@
 serves, and the _meta that links a tool to the page that draws it. Behind the ai_apps flag: with it off, nothing a
 connected AI sees changes. The page is self-contained (no fetch, no outside URL, no token), its URI changes with
 its content, and every result keeps its whole text for hosts that draw nothing."""
+import datetime as dt
 import hashlib
 import json
 import re
@@ -594,6 +595,62 @@ class Send(Apps):
             self.assertEqual(out['_meta'][ai_apps.APP_META]['reason'], 'todo_changed')
             with self.db() as db:
                 self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0], status)
+
+    def test_another_sends_failure_does_not_include_its_reason(self):
+        self.flag()
+        self.ready()
+        sender = self.signed_in_as(CHATGPT)
+        reader = self.signed_in('draft')[1]['access_token']
+        with self.db() as db:
+            connection, _ = ai_access.bearer(db, f'Bearer {reader}')
+            self.assertFalse(connection['messages'])
+        for source in ('dashboard', 'ai_card'):
+            if source == 'dashboard':
+                self.app.store.confirm_action(self.work_card, 'r1', 'dashboard-test', source)
+            else:
+                self.assertFalse(self.send(sender, press=self.card(sender)['send']['token'])['isError'])
+            with self.db() as db:
+                db.execute("UPDATE action_jobs SET status='failed',error=? WHERE suggestion_id=?",
+                           ('Could not attach sample-plan.pdf', self.work_card))
+            self.assertEqual(self.card(reader)['delivery'], {'status': 'failed'})
+            self.assertEqual(self.card(sender)['delivery'],
+                             {'status': 'failed', **({'error': 'Could not attach sample-plan.pdf'} if source == 'ai_card' else {})})
+
+    def test_outlook_unconfirmed_keeps_the_dashboard_warning(self):
+        self.flag()
+        self.ready()
+        self.app.store.confirm_action(self.work_card, 'r1', 'dashboard-test', 'dashboard')
+        with self.db() as db:
+            db.execute("UPDATE action_jobs SET status='sent' WHERE suggestion_id=?", (self.work_card,))
+            db.execute("INSERT INTO thread_snoozes(job_id,account_id,thread_id,until,status,created_at,updated_at) "
+                       "SELECT id,'outlook','thread',updated_at,'send_unconfirmed',updated_at,updated_at FROM action_jobs WHERE suggestion_id=?",
+                       (self.work_card,))
+            row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.work_card,)).fetchone())
+            dashboard = self.app.store.suggestion_result(row, db)['action_status']
+        card = self.card(self.signed_in_as(CHATGPT))
+        self.assertEqual(card['delivery']['status'], 'sent', 'the worker accepted the reply')
+        self.assertEqual(card['delivery']['snooze_status'], 'send_unconfirmed')
+        self.assertEqual(card['delivery']['snooze_error'], dashboard['snooze_error'])
+
+    def test_the_workers_retry_delay_is_not_another_undo_hold(self):
+        self.flag()
+        self.ready()
+        bearer = self.signed_in_as(CHATGPT)
+        out = self.send(bearer, press=self.card(bearer)['send']['token'])
+        self.assertIn('undo_until', out['_meta'][ai_apps.APP_META]['todos'][self.work_card])
+        # A temporary rejection puts a running job back in the queue with a new retry time.
+        at = dt.datetime.fromisoformat(ai_access.stamp())
+        retry_at = (at + dt.timedelta(seconds=120)).isoformat()
+        with self.db() as db:
+            db.execute("UPDATE action_jobs SET status='queued',updated_at=?,retry_at=? WHERE suggestion_id=?",
+                       (at.isoformat(), retry_at, self.work_card))
+        card = self.card(bearer)
+        self.assertEqual(card['delivery']['status'], 'queued')
+        self.assertNotIn('undo_until', card)
+        result = self.rpc(bearer, 'tools/call', {'name': 'undo_change', 'arguments': {
+            'id': self.work_card, 'press': card['press'], 'send_undo': True}})['result']
+        self.assertTrue(result['isError'])
+        self.assertEqual(self.jobs()[0]['status'], 'queued')
 
     def test_only_chatgpt_lists_it_and_only_for_the_card(self):
         self.flag()

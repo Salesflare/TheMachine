@@ -698,10 +698,12 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   `visibility: ["app"]` (`APP_ONLY`); the server refuses any call without a valid token, whoever makes it, since no
   host promises to refuse a model's call to an app-only tool. It goes the one way a draft goes out
   (`Store.confirm_action`, source `ai_card`, basis `card`), held 10 seconds for **Undo** on the card as a yes by voice is
-  (`undo_change` cancels it). The card returns to the list if it came from one and shows “Sending…” with **Undo** during
-  the hold. Afterward it checks a few times while visible. It reports a send only once The Machine confirms it and
-  updates the list and count. If it is still sending or The Machine is checking it, the card says so. If it did not
-  go out, it shows the reason and the current draft is available again. If the draft is still on screen during or after
+  (`undo_change` cancels it). The card returns to the list if it came from one and shows “Sending…”. **Undo** appears
+  once the hold is confirmed. If the Send reply is lost, the card reads the to-do to recover any remaining Undo time.
+  It checks at growing intervals while visible, long enough for one two-minute mail retry, then offers **Check again**
+  if the outcome is still unknown. It reports a send only when confirmed and uses the dashboard's Outlook warning
+  when Outlook couldn't confirm a reply. If a send failed, the card gives the reason only to the connection that sent
+  it from the card. Otherwise it just says it didn't go out. If the draft is still on screen during or after
   a send, it stays visible in full. A
   changed draft needs a new look and a new press. ChatGPT is a client whose callbacks are all ChatGPT's
   (`ai_access.host_kind`): one that also lists another place gets no Send. Claude's docs don't say `_meta` stays

@@ -51,7 +51,9 @@ On a ready email draft, **Ask for changes** (under More) offers short changes, o
 
 After **Do it**, **Mark done**, **Snooze** or **Not needed**, you go back to the list if you opened the to-do there. If you opened just one to-do, it stays open and shows its current state. **Undo** is there when available. The card checks for changes when you open a to-do or come back to the chat.
 
-In ChatGPT, press **Send** on a ready email. The card goes back to the list if you came from one and shows **Undo** for 10 seconds. It says **Sent** once The Machine confirms it, or tells you why it didn't go out. In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
+In ChatGPT, press **Send** on a ready email. The to-do goes back to the list if you came from one. **Undo** appears once The Machine confirms the 10-second hold. If the response is lost, the to-do checks whether there's still time to undo.
+
+The to-do says **Sent** only once the send is confirmed. If it takes longer to find out, use **Check again**. If it didn't go out, the to-do gives a reason for a send made from that connection. In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
 
 ## What it learns from you
 

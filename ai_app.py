@@ -57,7 +57,7 @@ import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_gaps, ai_propose, ai_suggest, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, todo_section, todo_state
+from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -497,58 +497,7 @@ class AiApp:
         return (ai_apps.Host(kind, address, open_origin=self.ai_issuer(), extras=self.ai_apps_meta), *skills)
 
     def ai_apps_meta(self, connection, tool, result):
-        """What only the to-do app's page reads on a result (ai_apps.Host.result_meta): for each to-do in it, its buttons
-        as controls() in machine/cards.py gives them on Telegram, mapped to the tools that do the same (ai_apps.buttons),
-        its snooze choices and where Open in The Machine goes. Never what the AI needs: content and structuredContent stay
-        whole without it."""
-        from machine.cards import controls, snooze_choices
-        from machine.delivery.deliver import CARD_ROWS, shown_rows
-        if tool not in ai_apps.META_TOOLS or not isinstance(result, dict):
-            return None
-        ids = [str(x.get('id')) for x in result.get('todos') or () if isinstance(x, dict)] or ([str(result['id'])] if result.get('id') else [])
-        root, todos = self.ai_issuer() or '', {}
-        listing = isinstance(result, ai_todos.ListResult)
-        with self.store.connect() as db:
-            for row in db.execute(shown_rows(db, CARD_ROWS), (json.dumps(ids),)).fetchall():
-                row = dict(row)
-                row.update(self.store.suggestion_result(row, db))
-                changeable = self.ai_changeable(row)  # ask_for_changes' own rule: no email draft, no button
-                buttons = [b for b in ai_apps.buttons(controls(row, root), row, root) if b['kind'] != 'change' or (changeable and not self.ai_hides(changeable))]
-                section = result.page_sections[row['id']] if listing else todo_section(row)
-                todos[row['id']] = {'status': row['status'], 'section': section, 'buttons': buttons,
-                                    'press': ai_access.press_token(connection['id'], row['id']),
-                                    'seen': self.ai_todo_stamp(row),
-                                    'undo': tool in ai_apps.UNDOABLE,  # right after its own change: Undo on the card
-                                    'changes': ai_apps.change_pills(changeable),  # Ask for changes' chips
-                                    'snooze': [{'option': o, 'label': label} for o, label in snooze_choices(self.is_work(row.get('account_ids')))],
-                                    'open': self.ai_link(row['id'])}
-                sendable = self.ai_sendable(row) if ai_access.host_kind(db, connection) in ai_apps.SEND_HOSTS else None
-                if sendable:  # Send in the card: this exact draft, on the owner's press only (ai_access.send_token)
-                    todos[row['id']]['send'] = {'revision': sendable['revision'], 'label': i18n.t(next_actions.label(sendable)),
-                                                'token': ai_access.send_token(connection['id'], row['id'], sendable['revision']),
-                                                # what goes under the text the card shows, as the Telegram card says it
-                                                'also': [x for x, on in ((i18n.t('+ your signature'), sendable.get('signature')),
-                                                                         (i18n.t('+ the email it answers, quoted'), sendable.get('quote'))) if on]}
-                if not listing:
-                    card = todos[row['id']]
-                    draft = self.ai_draft_action(row['next_action'])
-                    step = next((a for a in row.get('next_actions', ()) if draft and a['revision'] == draft.get('revision')), None)
-                    delivery = (step or {}).get('state')
-                    own = self.ai_card_send(db, connection['id'], row['id'], held=False)
-                    if own and (not draft or own['revision'] == draft.get('revision')):
-                        delivery = delivery or dict(own)
-                        if own['status'] == 'queued' and own['retry_at'] and own['retry_at'] > timeutil.now():
-                            card.update(undo=True, undo_until=own['retry_at'])
-                    if delivery:
-                        error = ai_access.readable(str(delivery.get('error') or ''))[:300]
-                        card['delivery'] = {k: delivery[k] for k in ('status', 'snooze_status', 'retry_ok', 'owner_cancelled') if k in delivery}
-                        if error and not ai_access.has_code(error):
-                            card['delivery']['error'] = error
-                        if card['delivery']['status'] == 'sent' and result.get('draft'):
-                            card['whole'] = True
-                    if ai_access.host_kind(db, connection) in ai_apps.SEND_HOSTS and own:
-                        card['whole'] = True
-        return {'todos': todos, 'refresh': True, **({'sections': result.sections} if listing else {})}
+        return ai_apps.todo_metadata(self, connection, tool, result, listing=isinstance(result, ai_todos.ListResult))
 
     @staticmethod
     def ai_todo_stamp(row):
@@ -585,13 +534,14 @@ class AiApp:
 
     @staticmethod
     def ai_card_send(db, connection_id, todo_id, *, held=True):
-        """This connection's send from the card on this to-do that still waits out its Undo (confirm_action's hold), or None."""
+        """This connection's last send from this card. A worker retry is also queued, but has a different delay."""
         prefix = f'ai_card:{connection_id}:'
-        hold = " AND status='queued' AND retry_at>?" if held else ''
-        return db.execute("SELECT approval_id,retry_at,status,revision,error FROM action_jobs "
-                          "WHERE suggestion_id=? AND source='ai_card' AND substr(approval_id,1,?)=?" + hold +
+        row = db.execute("SELECT approval_id,status,revision,error,CASE WHEN status='queued' AND retry_at>? "
+                          "AND round((julianday(retry_at)-julianday(updated_at))*86400)=? THEN retry_at END undo_until "
+                          "FROM action_jobs WHERE suggestion_id=? AND source='ai_card' AND substr(approval_id,1,?)=?"
                           " ORDER BY updated_at DESC LIMIT 1",
-                          (todo_id, len(prefix), prefix, *((timeutil.now(),) if held else ()))).fetchone()
+                          (timeutil.now(), talk_live.UNDO_SECONDS, todo_id, len(prefix), prefix)).fetchone()
+        return row if row and (not held or row['undo_until']) else None
 
     def ai_tool_send_draft(self, connection, args):
         """Send in the card (ChatGPT only, ai_apps.SEND_HOSTS): the owner pressed Send on the draft the card showed, and

@@ -400,6 +400,106 @@ try {
     await sized(card.frame);
     await card.page.screenshot({path: join(screenshots, name + '.png')});
   }
+  async function captureSendState(card, name) {
+    if (!screenshots) return;
+    const viewport = card.page.viewportSize();
+    for (const [width, height] of [[390, 844], [1440, 700], [1440, 900]]) {
+      await card.page.setViewportSize({width, height});
+      await capture(card, `${name}-${width}x${height}`);
+    }
+    await card.page.setViewportSize(viewport);
+  }
+
+  for (const tooLate of [false, true]) {
+    let state = draft, drop;
+    const response = new Promise(resolve => {drop = resolve});
+    const lost = await openApp(browser, page, {host: 'openai', result: draft, answer: async (name, args) => {
+      if (name === 'send_draft') {
+        state = current(F.sending('a3'), {status: 'queued'}, new Date(Date.now() + 10000).toISOString());
+        await response;
+        throw new Error('Response lost');
+      }
+      if (name === 'get_todo') return state;
+      assert.equal(name, 'undo_change');
+      assert.deepEqual(args, {id: 'a3', press: 'p-a3', send_undo: true});
+      if (tooLate) {
+        state = current(F.sending('a3'), {status: 'sending'});
+        return refusedChanged;
+      }
+      state = current(F.unsent('a3'), {status: 'cancelled'});
+      return state;
+    }});
+    const undo = '.one .line [data-act="undo"]';
+    await tap(lost.frame, '.one [data-act="send"]:enabled');
+    await lost.frame.getByText('Sending…', {exact: true}).waitFor();
+    assert.equal(await lost.frame.locator(undo).count(), 0, 'no Undo before a hold is confirmed');
+    drop();
+    await lost.frame.waitForSelector(undo);
+    assert.deepEqual(lost.seen.calls.slice(-2).map(c => c.name), ['send_draft', 'get_todo']);
+    await tap(lost.frame, undo);
+    await lost.frame.getByText(tooLate ? 'Can’t cancel now' : 'Not sent', {exact: true}).waitFor();
+    assert.equal(lost.seen.calls.filter(c => c.name === 'send_draft').length, 1, 'no second Send after a lost reply');
+    await lost.close();
+  }
+
+  const outlookWarning = 'Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.';
+  for (const [status, copy] of [
+    [{status: 'sent', snooze_status: 'send_unconfirmed', snooze_error: outlookWarning}, outlookWarning],
+    [{status: 'uncertain', retry_ok: true}, 'Didn’t go out.'],
+  ]) {
+    const external = current(F.one('a3'), status);
+    const shown = await openApp(browser, page, {result: draft, answer: () => external});
+    await shown.frame.getByText(copy, {exact: true}).waitFor();
+    assert.doesNotMatch((await texts(shown.frame, '.one .line')).join(''), /^Sent/);
+    await captureSendState(shown, status.snooze_status || 'send-generic-failure');
+    await shown.close();
+  }
+
+  for (const confirms of [true, false]) {
+    let settle = false, since = Infinity;
+    const queued = () => current(F.sending('a3'), {status: 'queued'});
+    const retry = await openApp(browser, page, {host: 'openai', result: draft, answer: async name => {
+      if (name === 'send_draft') {
+        since = await retry.frame.evaluate(() => Date.now());
+        return current(F.sending('a3'), {status: 'queued'}, new Date(since + 10000).toISOString());
+      }
+      assert.equal(name, 'get_todo');
+      const workerRetried = (await retry.frame.evaluate(() => Date.now())) - since >= 130000;
+      return settle || confirms && workerRetried ? delivered : Number.isFinite(since) ? queued() : draft;
+    }});
+    const reads = () => retry.seen.calls.filter(c => c.name === 'get_todo').length;
+    await retry.frame.waitForSelector('.one [data-act="send"]:enabled');
+    await retry.page.clock.install();
+    await tap(retry.frame, '.one [data-act="send"]');
+    await retry.frame.waitForSelector('.one .line [data-act="undo"]');
+    await retry.frame.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const before = reads();
+    await retry.page.clock.fastForward(25000);
+    assert.equal(reads(), before, 'no send checks while hidden');
+    await retry.frame.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await until(retry.page, () => reads() > before);
+    for (let elapsed = 25; elapsed < 145; elapsed += 5) await retry.page.clock.fastForward(5000);
+    if (!confirms) {
+      await retry.frame.getByText('It may still be on its way.', {exact: true}).waitFor({timeout: 2000});
+      await captureSendState(retry, 'send-still-on-its-way');
+      const after = reads();
+      await retry.page.clock.fastForward(60000);
+      assert.equal(reads(), after, 'automatic send checks stop');
+      settle = true;
+      await tap(retry.frame, '.one .line [data-act="check"]');
+    }
+    await retry.frame.getByText('Sent. Moved to Done.', {exact: true}).waitFor({timeout: 2000});
+    assert.ok(reads() - before <= 7, 'at most six automatic reads, plus Check again');
+    assert.equal(await retry.frame.locator('.one [data-act="undo"]').count(), 0, 'the worker retry does not grant another hold');
+    await retry.close();
+  }
+
   for (const [width, theme] of [[375, 'light'], [375, 'dark'], [720, 'light'], [720, 'dark']]) {
     let state = draft, reads = 0, release, queued;
     const action = new Promise(ok => {release = ok});
