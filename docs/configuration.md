@@ -118,8 +118,8 @@
 | `message_key_store` | file | `keyring` keeps the message key in your desktop keyring ([below](#the-key-in-your-keyring-linux-desktop)) |
 | `first_profile` | `true` | Without the guided setup, draft how you write into `USER.md` by itself once reviews are on ([Operations](operations.md#your-own-instructions-usermd-and-overlays)) |
 | `linkedin_inbox`, `x_inbox` | the bundled readers | Paths of the LinkedIn and X readers (`integrations/`) |
-| `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
-| `linkedin_sequences` | off | [LinkedIn sequences](sources.md#linkedin): the Sequences list on the LinkedIn connection (the welcome becomes one of them), the account-wide limits, and the `list_linkedin_sequences` and `add_to_linkedin_sequence` tools for connected AIs; each sequence runs once you approve it |
+| `linkedin_welcome` | on | The [LinkedIn welcome](sources.md#linkedin) and its `start_linkedin_welcome` tool when LinkedIn is connected. It sends only after you approve it. Set to `false` to turn off the tool and standalone card |
+| `linkedin_sequences` | on | [LinkedIn sequences](sources.md#linkedin): sequences and account-wide limits on the LinkedIn connection, and the `list_linkedin_sequences` and `add_to_linkedin_sequence` tools. Each sequence sends only after you approve it. Set to `false` to turn sequences off; set `linkedin_welcome` to `true` to keep the standalone welcome |
 | `linkedin_reactions` | `true` | React to LinkedIn messages from the dashboard, through the bundled reader's `react` command: the same send log, browser tab and signed-in mailbox check as a reply, one request, never retried |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `skill_reads` | off | [One-call reads](skills.md#one-call-reads): a skill's message searches that its runs made the same way on three to-dos that went to Done, tested on those to-dos, are made by the Machine in one call for the next run of that skill; read-only, and the run reads as usual when they don't fit |
@@ -163,6 +163,8 @@
 | `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
 | `ticktick_signin` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Sign in with TickTick |
 | `accounts` | `[]` | Sources, below |
+
+For the welcome preset, if you set only one of `linkedin_welcome` or `linkedin_sequences`, that value decides whether it can run. If you set both, either can enable it. Leave both unset to use the default. The welcome always needs your approval before it sends.
 
 ### Local Shop prototype
 

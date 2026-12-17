@@ -53,6 +53,7 @@ import grant_history
 import graph
 import i18n
 import timeutil
+from machine import feature_flags
 from machine.owner_error import OwnerError
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
@@ -192,12 +193,14 @@ def _row(r):
 
 
 def sequences(db):
-    ensure(db)
+    if not _has(db, 'linkedin_sequences'):
+        return []
     return [_row(r) for r in db.execute('SELECT * FROM linkedin_sequences ORDER BY id')]
 
 
 def get(db, sid):
-    ensure(db)
+    if not _has(db, 'linkedin_sequences'):
+        return None
     r = db.execute('SELECT * FROM linkedin_sequences WHERE id=?', (sid,)).fetchone()
     return _row(r) if r else None
 
@@ -501,6 +504,7 @@ def delete(db, sid, by='owner'):
 def withdraw(db, at=None):
     """A restore: what the owner changed, stopped or sent after the snapshot isn't known here. Every approval goes, so
     only Approve starts a sequence again (never Resume), and everyone still waiting stops. True when it changed."""
+    ensure(db)  # also withdraw approvals from a backup with the legacy welcome table
     at, changed = at or now_iso(), False
     for s in sequences(db):
         waiting = [r['id'] for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],))]
@@ -515,7 +519,7 @@ def withdraw(db, at=None):
 
 
 def flag_on(s, config):
-    return bool((config or {}).get('linkedin_sequences') or s['preset'] == 'welcome' and (config or {}).get('linkedin_welcome'))
+    return feature_flags.linkedin_welcome_on(config) if s['preset'] == 'welcome' else feature_flags.on(config, 'linkedin_sequences')
 
 
 def running(db, s, config):
@@ -533,8 +537,7 @@ def running(db, s, config):
 # ------------------------------------------------------------------ account-wide limits
 
 def limits(db, account):
-    ensure(db)
-    r = db.execute('SELECT limits FROM linkedin_limits WHERE account=?', (account or '',)).fetchone() if account else None
+    r = db.execute('SELECT limits FROM linkedin_limits WHERE account=?', (account,)).fetchone() if account and _has(db, 'linkedin_limits') else None
     stored = json.loads(r['limits']) if r else {}
     return {k: int(stored.get(k, v)) for k, v in LIMITS.items()}
 
@@ -549,6 +552,7 @@ def save_limits(db, account, values, at=None):
         new[k] = v
     if new['invites_hour'] > new['invites_day'] or new['messages_hour'] > new['messages_day']:
         raise OwnerError('An hourly limit can’t be more than the daily one.')
+    ensure(db)
     at = at or now_iso()
     db.execute('INSERT OR REPLACE INTO linkedin_limits(account,limits,updated_at) VALUES(?,?,?)', (account, json.dumps(new), at))
     for s in sequences(db):
@@ -1409,12 +1413,13 @@ def _why(code):
     return i18n.t(WHY[code]) if code in WHY else None
 
 
-def overview(db, connections=(), account_id=None, at=None):
+def overview(db, connections=(), account_id=None, at=None, config=None):
     """The Sequences list: each with its counts and next send, the account-wide limits, and who may add people."""
     out = []
     for s in sequences(db):
-        _, nxt = waits(db, s, at)
-        out.append({'id': s['id'], 'name': s['name'], 'area': s['area'], 'state': s['state'], 'why': _why(s['why']),
+        enabled = flag_on(s, config)
+        _, nxt = waits(db, s, at) if enabled else ({}, None)
+        out.append({'id': s['id'], 'name': s['name'], 'area': s['area'], 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
                     'approved': s['approved'] == s['revision'], 'counts': counts(db, s['id']), 'next_at': nxt})
     return {'sequences': out, 'limits': limits(db, account_id), 'limit_max': LIMIT_MAX,
             'connections': [{'id': c, 'name': n} for c, n in connections],
@@ -1431,12 +1436,13 @@ def _messages(s, p):
             for x in ahead(s, p) if 'personal_line' in variables(x['text'])]
 
 
-def detail(db, sid, connections=(), at=None):
+def detail(db, sid, connections=(), at=None, config=None):
     """One sequence for its editor and people list."""
     s = get(db, sid)
     if not s:
         raise OwnerError('That sequence is gone.')
-    held, nxt = waits(db, s, at)
+    enabled = flag_on(s, config)
+    held, nxt = waits(db, s, at) if enabled else ({}, None)
     plist, skips, steps = [], {}, s['steps']
     both = {k for x in joined(steps) if x.get('pair') for k in (x['key'], x['pair'])}  # one of the two always skips: no news
     no = lambda key: shown_at(steps, _index(s, key)) + 1 if _index(s, key) is not None else None  # noqa: E731
@@ -1452,7 +1458,8 @@ def detail(db, sid, connections=(), at=None):
                       'needs_line': p['state'] == 'waiting' and not p['personal_line'] and uses_line(ahead(s, p)),
                       **({'step_type': 'invite', 'step_no': no(invited(s, p))} if p['step'] == 'accept' else
                          {'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None), 'step_no': no(p['step'])})})
-    return {**s, 'steps': joined(steps), 'why': _why(s['why']), 'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
+    return {**s, 'steps': joined(steps), 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
+            'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,
             'connections': [{'id': c, 'name': n} for c, n in connections]}

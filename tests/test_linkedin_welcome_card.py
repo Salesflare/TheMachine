@@ -20,6 +20,7 @@ class Card(Base):
     def setUp(self):
         super().setUp()
         self.app.config['linkedin_welcome'] = True
+        self.app.config['linkedin_sequences'] = False
         self.app.config['accounts'] = [*(self.app.config.get('accounts') or []),{'id': 'li', 'service': 'linkedin'}]
         _, tokens = self.signed_in('draft')
         self.bearer = tokens['access_token']
@@ -45,8 +46,9 @@ class Card(Base):
 
     def test_the_tool_is_there_only_with_the_flag(self):
         self.assertIn('start_linkedin_welcome', ai_access.flags_on(self.app.config))
-        self.assertNotIn('start_linkedin_welcome', ai_access.flags_on({}))
-        names = [t['name'] for t in ai_access.tool_list(flags=ai_access.flags_on({}))]
+        config = {**self.app.config, 'linkedin_welcome': False}
+        self.assertNotIn('start_linkedin_welcome', ai_access.flags_on(config))
+        names = [t['name'] for t in ai_access.tool_list(flags=ai_access.flags_on(config))]
         self.assertNotIn('start_linkedin_welcome', names)
         self.assertEqual(ai_access.TOOLS['start_linkedin_welcome'][0], 'draft')
 

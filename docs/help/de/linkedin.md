@@ -37,7 +37,9 @@ Reaktionen werden an der jeweiligen Nachricht angezeigt. Bewege den Mauszeiger �
 
 ## LinkedIn-Begrüßung
 
-Noch nicht auf jeder Machine verfügbar. Die Funktion begrüßt Personen, die eine deiner Verbindungen hinzufügt, ähnlich wie ein Anmeldeschritt in Zapier: zuerst eine Verbindungsanfrage mit einer Notiz, dann zwei Stunden nach der Annahme eine Nachricht und drei Tage später eine weitere.
+Die Funktion begrüßt Personen, die eine deiner Verbindungen hinzufügt, ähnlich wie ein Anmeldeschritt in Zapier: zuerst eine Verbindungsanfrage mit einer Notiz, dann zwei Stunden nach der Annahme eine Nachricht und drei Tage später eine weitere.
+
+Das Preset für neue Anmeldungen findest du unter **LinkedIn-Sequenzen**. Sind Sequenzen ausgeschaltet, nutze die separate LinkedIn-Begrüßung:
 
 1. Öffne auf der LinkedIn-Karte unter **Verbindungen** den Bereich **LinkedIn-Begrüßung** und drücke **Einrichten**.
 2. Schreibe die Notiz und die beiden Nachrichten. Setze in eines der drei Felder geschweifte Klammern um `first_name`, um den Vornamen der Person einzufügen. Der Zähler für die Notiz schätzt die Länge anhand eines langen Vornamens.
@@ -52,7 +54,7 @@ Der Schlüssel startet die Funktion für jemanden mit dem Tool `start_linkedin_w
 
 ## LinkedIn-Sequenzen
 
-Noch nicht auf jeder Machine verfügbar. Wenn die Funktion verfügbar ist, wird die obige LinkedIn-Begrüßung zu einer deiner Sequenzen. Ihre Texte, Personen und Genehmigungen bleiben erhalten. Eine Sequenz sendet die von dir genehmigten Schritte automatisch an jede Person, die du hinzufügst, innerhalb der festgelegten Limits.
+LinkedIn-Sequenzen sind verfügbar, wenn LinkedIn verbunden ist. Jede neue Sequenz bleibt aus, bis du sie genehmigst. Eine bereits eingerichtete Begrüßung behält ihre Texte, Personen und Genehmigung.
 
 Öffne auf der LinkedIn-Karte unter **Verbindungen** den Bereich **LinkedIn-Sequenzen**. Im geschlossenen Zustand siehst du, wie viele Sequenzen aktiv oder pausiert sind und wann die nächste Nachricht gesendet wird. Der Bereich öffnet sich automatisch, wenn eine Sequenz deine Aufmerksamkeit braucht. Andernfalls bleibt er so, wie du ihn verlassen hast.
 

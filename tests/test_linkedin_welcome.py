@@ -20,7 +20,7 @@ import timeutil
 li = machine_sources_connectors.load_connector('linkedin')
 H = machine_sources_connectors.CONNECTOR_HELPERS
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'transport': 'linkedin-inbox', 'email': 'LinkedIn', 'boundary': 'work:linkedin'}
-CONFIG = {'accounts': [ACCOUNT], 'linkedin_welcome': True}
+CONFIG = {'accounts': [ACCOUNT], 'linkedin_welcome': True, 'linkedin_sequences': False}
 TEXTS = {'invite': 'Hi {first_name}, saw you tried our app. Happy to connect!', 'dm1': 'Thanks for connecting, {first_name}!',
          'dm2': 'All good so far, {first_name}?'}
 TUESDAY = dt.datetime(2026, 12, 8, 9, 0, tzinfo=dt.timezone.utc)  # 10:00 in Brussels

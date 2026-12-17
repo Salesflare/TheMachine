@@ -7,7 +7,7 @@
 // its tint, e edge in a card, l accent line, k line on the accent, q quiet line. `new` stands in for a missing one.
 // Shared shapes: wnR a rounded box, wnC a dot or ring, wnBar a line of text, wnTick a done mark, wnStar a sparkle
 // (center, size), wnGo the dashed way from one thing to the next with its arrowhead (g after the dashes)
-const wnStar=(x,y,s,c='m')=>`<path class="${c}" d="M${x} ${y-s}l${.3*s} ${.7*s} ${.7*s} ${.3*s}-${.7*s} ${.3*s}-${.3*s} ${.7*s}-${.3*s}-${.7*s}-${.7*s}-${.3*s} ${.7*s}-${.3*s}z"/>`;
+const wnStar=(x,y,s,c='m')=>`<path class="${c}" transform="translate(${x} ${y}) scale(${s})" d="M0 -1l.3 .7 .7 .3-.7 .3-.3 .7-.3-.7-.7-.3 .7-.3z"/>`;
 const wnGo=(x,y,w,g=4)=>`<path class="l" stroke-dasharray="2 7" d="M${x} ${y}h${w}"/><path class="l" d="M${x+w+g} ${y-7}l7 7-7 7"/>`;
 const wnR=(c,x,y,w,h,r)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
 const wnC=(c,x,y,r)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -29,6 +29,8 @@ const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s'
 const wnTaskRows=n=>wnR('c',30,18,380,144,14)
  +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
 const WN_ART={
+ // The approved first step and the follow-up it leads to.
+ liseq:()=>wnKept(true)+wnTick(100,124),
  goals:()=>wnTaskRows(3),
  todosections:()=>wnTaskRows(2)+wnBar(52,122,96,'s')+'<path class="e" d="M30 105h380m-36 16 6 6 6-6"/>',
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
@@ -144,12 +146,11 @@ const WN_ART={
 let wn;
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last.
 // All changes opens the full changelog on the site (docs/changelog.md, themachine.computer/changelog).
-function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))return;const was=wn.i;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.classList.contains('primary')?'.primary':'.ghost');
+function whatsNewGo(i){const d=$('#whats-new'),{n,i:was}=wn;if(i<0||i>=n)return;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.classList.contains('primary')?'.primary':'.ghost');
  // the way in is set before the view comes up
  d.classList.toggle('wn-back',i<was);void d.offsetWidth;
- for(const sel of ['.wn-art','.wn-view','.wn-dots button'])d.querySelectorAll(sel).forEach((x,j)=>x.classList.toggle('on',j===i));
- d.querySelectorAll('.wn-dots button').forEach((b,j)=>b.toggleAttribute('aria-current',j===i));
- d.querySelectorAll('.wn-view h2').forEach((h,j)=>h.id=j===i?'wn-title':'');
+ // Each group in the dialog has one element per entry, or is absent.
+ d.querySelectorAll('.wn-art,.wn-dots button,.wn-view').forEach((x,j)=>{const on=j%n===i;x.classList.toggle('on',on);if(x.matches('button'))x.toggleAttribute('aria-current',on);if(x.matches('.wn-view'))x.firstElementChild.id=on?'wn-title':''});
  setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a><button type="button" class="primary" ${last?'data-wn-close':html`data-wn-go="${i+1}"`}>${last?t('Done'):t('Next')}</button>`);
  // Enter keeps going
  if(held)(acts.querySelector(held)||acts.querySelector('.primary')).focus()}
@@ -167,7 +168,7 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
    else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a)d.close();
    // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
    else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
- const drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
+ const drawn=list.some(e=>WN_ART[e.art]);wn={n:list.length,i:0};
  setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${list.length>1?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}

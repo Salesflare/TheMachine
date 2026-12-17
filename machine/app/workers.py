@@ -38,7 +38,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import update_watch
+from machine import feature_flags, update_watch
 import message_seal
 from models import background_model, openclaw_model
 import ms_photos
@@ -576,7 +576,8 @@ class WorkersApp:
         """LinkedIn sequences, the welcome among them (linkedin_sequences.py): one step every two minutes, while a flag
         is on. Each pass writes at most once; the limits and send hours space the writes out."""
         while not self.stop.wait(120):
-            if not (self.config.get('linkedin_sequences') or self.config.get('linkedin_welcome')):
+            if not linkedin_sequences.account(self.config) or not (
+                    feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
                 continue
             try:
                 did = linkedin_sequences.step(self.store.connect, self.config)

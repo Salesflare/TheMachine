@@ -1206,8 +1206,8 @@ class AiApp:
         """The owner's LinkedIn sequences (linkedin_sequences.py), counts only: no names of the people in them."""
         import linkedin_sequences as seq  # noqa: PLC0415
         with self.store.connect() as db:
-            seq.ensure(db)
-            out = [{'name': s['name'], 'on': s['state'] == 'on' and s['approved'] == s['revision'], 'people': seq.counts(db, s['id']),
+            out = [{'name': s['name'], 'on': seq.flag_on(s, self.config) and s['state'] == 'on' and s['approved'] == s['revision'],
+                    'people': seq.counts(db, s['id']),
                     'you_may_add': connection['id'] in s['sources'],
                     **({'needs_personal_line': True} if seq.uses_line(s['steps']) else {})} for s in seq.sequences(db)]
         return {'sequences': out}, i18n.t('{} sequences', len(out))
@@ -1225,13 +1225,12 @@ class AiApp:
         if not want or not slug:
             raise ValueError('Give the sequence name and their LinkedIn profile link (linkedin.com/in/...)')
         with self.store.connect() as db:
-            seq.ensure(db)
             s = next((s for s in seq.sequences(db) if s['name'].casefold() == want), None)
             if not s:
                 raise ValueError('No LinkedIn sequence by that name. list_linkedin_sequences gives their names.')
             if connection['id'] not in s['sources']:
                 raise ValueError('The owner did not let this connection add people to that sequence. They can in The Machine.')
-            if s['state'] != 'on' or s['approved'] != s['revision']:
+            if not seq.flag_on(s, self.config) or s['state'] != 'on' or s['approved'] != s['revision']:
                 raise ValueError('That sequence is not on. The owner turns it on in The Machine.')
             added = seq.add(db, s['id'], name or None, slug, connection['id'], company=company, line=args.get('personal_line'))
         who, uses = name or slug, seq.uses_line(s['steps'])

@@ -37,7 +37,9 @@ Les réactions apparaissent sur le message correspondant. Survolez un message ou
 
 ## Message de bienvenue LinkedIn
 
-Cette fonctionnalité n’est pas encore disponible sur toutes les Machines. Elle souhaite la bienvenue aux personnes ajoutées par l’une de vos connexions, comme une étape d’inscription dans Zapier : une demande de connexion avec une note, puis un message 2 heures après l’acceptation et un autre 3 jours plus tard.
+Cette fonction souhaite la bienvenue aux personnes ajoutées par l’une de vos connexions, comme une étape d’inscription dans Zapier : une demande de connexion avec une note, puis un message 2 heures après l’acceptation et un autre 3 jours plus tard.
+
+Le modèle d’accueil des nouvelles inscriptions se trouve dans **Séquences LinkedIn**. Si les séquences sont désactivées, utilisez le message de bienvenue séparé :
 
 1. Sur la carte LinkedIn dans **Connexions**, ouvrez **Message de bienvenue LinkedIn** et appuyez sur **Configurer**.
 2. Rédigez la note et les deux messages. Ajoutez `first_name` entre accolades dans l’un des trois champs pour insérer le prénom de la personne. Le compteur de la note estime sa longueur en tenant compte d’un prénom long.
@@ -52,7 +54,7 @@ La clé lance l’action pour une personne avec l’outil `start_linkedin_welcom
 
 ## Séquences LinkedIn
 
-Cette fonctionnalité n’est pas encore disponible sur toutes les Machines. Lorsqu’elle l’est, le message de bienvenue LinkedIn ci-dessus devient l’une de vos séquences, avec les textes, les personnes et l’approbation déjà configurés. Une séquence envoie automatiquement à chaque personne que vous ajoutez les étapes que vous avez approuvées, dans les limites définies.
+Les séquences sont disponibles dès que LinkedIn est connecté. Chaque nouvelle séquence reste inactive tant que vous ne l’avez pas approuvée. Un message de bienvenue déjà configuré conserve ses textes, ses personnes et son approbation.
 
 Sur la carte LinkedIn dans **Connexions**, ouvrez **Séquences LinkedIn**. Lorsque la liste est fermée, elle indique le nombre de séquences actives ou en pause, ainsi que la date du prochain envoi. Elle s’ouvre automatiquement lorsqu’une séquence nécessite votre intervention. Sinon, elle reste dans l’état où vous l’avez laissée.
 
