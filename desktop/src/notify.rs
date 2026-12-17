@@ -88,11 +88,11 @@ pub fn quits() {
     system::notices_clear();
 }
 
-/// One that asks, with its own buttons: Linux's only, for now. Elsewhere a plain one.
+/// One that asks, with its own buttons. On a Mac the recording categories name their buttons at startup.
 pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     system::notice_asking(id, title, line, buttons);
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = buttons;
         system::notice(id, title, line);
@@ -100,12 +100,11 @@ pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String
 }
 
 /// One of its buttons was pressed: Open (default), or one of its own.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn acted(id: &str, action: &str) {
     if let (Some(app), crate::record::RECORDING, "stop") = (APP.get(), id, action) {
         return later(app, crate::record::stop);
     }
-    if let (Some(app), Some(event)) = (APP.get(), id.strip_prefix(crate::record::OFFER).and_then(|e| e.parse::<i64>().ok())) {
+    if let (Some(app), Some(event), "record" | "dismiss") = (APP.get(), id.strip_prefix(crate::record::OFFER).and_then(|e| e.parse::<i64>().ok()), action) {
         let record = action == "record";
         return later(app, move |app| {
             if let Err(e) = crate::record::answered(app, event, record, true) {

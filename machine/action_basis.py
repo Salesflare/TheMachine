@@ -91,6 +91,7 @@ def read(value):
 
 
 SNOOZE_RESUMED = 'snooze-resumed:'  # a to-do's work carrying on once its snooze is over (Store.wake_snoozed)
+SNOOZE_RECHECK = 'snooze-recheck:'  # a scheduled check, with the original decision for context only
 
 
 def from_decision(db, decision_id, action_id=None, suggestion_id=None):
@@ -98,6 +99,8 @@ def from_decision(db, decision_id, action_id=None, suggestion_id=None):
     it carries on, if any (preparations.action_id). Work that carries on after a snooze keeps what allowed it before
     the snooze (that to-do's last run before then), marked 'resumed'. Reads only."""
     decision_id = str(decision_id or '')
+    if decision_id.startswith(SNOOZE_RECHECK):
+        return {'kind': 'ahead', 'decision': decision_id[len(SNOOZE_RECHECK):], 'resumed': 'snooze'}
     for job_id, own in ((action_id, True), (decision_id[len('after:'):] if decision_id.startswith('after:') else None, False)):
         if job_id:  # a confirmed step's own run ('job': that step), or the work after one: what allowed that step
             row = db.execute('SELECT basis FROM action_jobs WHERE id=?', (job_id,)).fetchone()

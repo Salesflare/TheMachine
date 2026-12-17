@@ -1,6 +1,6 @@
 """The usage budget for The Machine's own background turns (model_budget.py and its checks in assistant.py): pausing at
 the 5-hour and weekly budget, waiting out a usage limit until it resets, the first look going first, and background work
-never on the costliest model. 2026-10-25: a new owner's onboarding spent their 5-hour ChatGPT window in 11 minutes and
+prefers a cheaper model. 2026-10-25: a new owner's onboarding spent their 5-hour ChatGPT window in 11 minutes and
 then retried every few minutes. No Gateway, no model call, nothing is sent."""
 import datetime as dt
 import importlib.util
@@ -392,13 +392,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertEqual(self.hold(sid), {'why': 'budget', 'until': reset})
 
-    def test_background_turns_never_run_on_the_costliest_model(self):
+    def test_background_turns_prefer_sol_when_allowed(self):
         path = Path(self.temp.name) / 'openclaw.json'
         self.app.config['openclaw_config'] = str(path)
         path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-6-astra'}}}}))
         self.assertEqual(a.background_model(self.app.config), ('openai', 'gpt-6.1-sol'))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6-astra', 'models': {'openai/gpt-6-astra': {}}}}}))
-        self.assertIsNone(a.background_model(self.app.config))  # the owner's allowlist doesn't have it: theirs
+        self.assertIsNone(a.background_model(self.app.config))  # the allowlist has no cheaper alternative
+        self.assertIsNone(self.app.background_pause(signals=True))
+        self.assertIsNone(self.app.background_pause(owner=True))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.1-sol'}}}))
         self.assertIsNone(a.background_model(self.app.config))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6-astra'}}}))
@@ -412,6 +414,30 @@ class Checks(unittest.TestCase):
         self.assertEqual((sent[0]['provider'], sent[0]['model']), ('openai', 'gpt-6.1-sol'))
         self.assertNotIn('model', sent[1])  # a card the owner asked for runs on their own model
         self.assertTrue(self.app.background_pause(owner=True)['limited'])
+
+    def test_astra_only_allowlist_admits_a_review_and_a_background_preparation_on_either_signin(self):
+        main = 'openai/gpt-6-astra'
+        path = Path(self.temp.name) / 'openclaw.json'
+        self.app.config['openclaw_config'] = str(path)
+        for i, mode in enumerate(('oauth', 'api_key')):
+            with self.subTest(mode=mode):
+                path.write_text(json.dumps({'agents': {'defaults': {'model': main, 'models': {main: {}}}},
+                                            'auth': {'profiles': {'openai:default': {'provider': 'openai', 'mode': mode}}}}))
+                sent = []
+
+                def run(command, input=None, **kw):
+                    sent.append(json.loads(input))
+                    return type('R', (), {'returncode': 0, 'stdout': json.dumps({'status': 'admitted'})})()
+
+                with patch.object(a.subprocess, 'run', side_effect=run):
+                    self.assertEqual(self.app.review_step(), 'admitted')
+                    self.assertIsNone(self.app.background_pause())
+                    self.app.preparation_gateway({'kind': 'preparation', 'action': 'start', 'job_id': str(i) * 32,
+                                                  'message': 'x', 'background': True})
+                self.assertEqual([s['kind'] for s in sent], ['review', 'preparation'])
+                self.assertTrue(all('model' not in s and 'provider' not in s for s in sent))
+                with self.store.connect() as db:
+                    db.execute("DELETE FROM review_runs")
 
     def test_background_work_on_the_chatgpt_sign_in_runs_on_gpt_61_sol_while_62_is_uncached(self):
         path = Path(self.temp.name) / 'openclaw.json'

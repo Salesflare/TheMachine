@@ -179,7 +179,8 @@ class NotificationsApp:
         its snooze choices as the dashboard's, and a meeting about to start that has a briefing. {} for anything else,
         and while it may not speak. `browser`: it is quiet because a browser that may be on its computer has
         notifications on (desk.maybe), for an app that asks the person (none=). `call`: a video meeting going on now
-        (desk.call), for its Record prompt, also while it may not speak."""
+        (desk.call), for its Record prompt, also while it may not speak. Each recording pilot gets its permission on
+        every look and gets a call only while that permission is on."""
         for tag in desk.had(ident, got):  # it showed these: their waiting email goes (notify.reached)
             with self.store.connect() as db:
                 notify.reached(db, tag, 'computer')
@@ -189,15 +190,20 @@ class NotificationsApp:
             self._desk_noted = True
         if not desk.ID.fullmatch(ident or ''):
             return {}
+        recording = desk.recording(on, self.config, getattr(self, 'config_path', None))
         with self.store.connect() as db:
-            call = desk.call(db, dt.datetime.fromisoformat(now()), self.config.get('accounts', []))  # its own prompt, also while it may not speak
+            current = dt.datetime.fromisoformat(now())
+            if all(recording.values()):
+                call = desk.call(db, current, self.config.get('accounts', []))
+                if call:
+                    recording['call'] = call
             if not up:
-                return {'call': call} if call else {}
-            meeting = desk.meeting(db, dt.datetime.fromisoformat(now()), lambda: self.meeting_prep_owner(db), (todo_states.REJECTED,))
+                return recording
+            meeting = desk.meeting(db, current, lambda: self.meeting_prep_owner(db), (todo_states.REJECTED,))
             browser = desk.maybe(db, ident) if none else 0
         found = [{**n, 'snooze': snooze_choices(self.is_work_suggestion(n['id']))} for n in found]
         return {'notices': found, **({'meeting': meeting} if meeting else {}), **({'browser': browser} if browser else {}),
-                **({'call': call} if call else {})}
+                **recording}
 
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""

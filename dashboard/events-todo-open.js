@@ -6,14 +6,20 @@
 // (todoBack). Its main message, the one it is read around (api/originals' around), is the one the window answers. The
 // window holds its to-do ({id, ids}) as .todo while open. On a slow line the viewer shows Loading after a moment, as
 // msgRoute's does, and gives way to the reply window.
-async function todoOpen(id){const s=cardOf(id),d=$('#email-dialog'),w=$('#send-dialog'),title=s?.title,slow=setTimeout(()=>mailDialog(title),400),
-  held=(x,v)=>{x.todo=v;x.addEventListener('close',()=>x.todo===v&&(x.todo=null),{once:true})};let l;
- try{[l]=await Promise.all([originalsFor(id),...['emailframe','replychat','msgview'].map(lazyPart)])}
+async function todoOpen(id,ev){const s=cardOf(id),title=s?.title;
+ if(ev){await lazyPart('replywin');return openReply(ev,()=>openEvent(ev,title),0,{id,ids:[ev]})}
+ const d=$('#email-dialog'),slow=setTimeout(()=>mailDialog(title),400);let l;
+ try{const kept=originals.get(id);
+ // A reopened to-do may link new evidence. Compare what it asked for, since some linked events won't be shown.
+ if(kept&&kept.ids!==eventIds(s||{}).join()){await kept.catch(()=>{});if(originals.get(id)===kept)originals.delete(id)}
+ [l]=await Promise.all([originalsFor(id),...['emailframe','replychat','msgview'].map(lazyPart)])}
  catch(e){clearTimeout(slow);errCaught(e);mailDialog(title);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`);return}
- clearTimeout(slow);const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
+ clearTimeout(slow);
+ const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
  if(m?.reply){d.close();const mail=!isChat(m)&&lazyPart('mailtodo');await lazyPart('replywin');await openReply(m.event_id,0,0,todo);
-  if(mail&&w.todo===todo){await mail;todoMail(w,m.event_id)}return}
- mailDialog(title);held(d,todo);await emailOpen(id,{ev:{ids:todo.ids,title,todo}});if(m)viewMore(m.event_id)}
+  const w=$('#send-dialog');if(mail&&w.todo===todo){await mail;todoMail(w,m.event_id)}return}
+ mailDialog(title);d.todo=todo;d.addEventListener('close',()=>d.todo===todo&&(d.todo=null),{once:true});
+ await emailOpen(id,{ev:{ids:todo.ids,title,todo}});if(m)viewMore(m.event_id)}
 // The "This to-do" line over a to-do's email in the reply window (todoMail), as a chat's (its look: events-message.css)
 const todoLine=()=>make('p',{class:'convo-this','data-todo':'','aria-hidden':'true'},t('This to-do'));
 // ⋮'s Back to the to-do (kebab, events-reply-chat.js) in a window opened from a to-do: the window closes and the to-do is

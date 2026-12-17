@@ -10,6 +10,10 @@ site: Connect, More sources, Remove
 
 Your LinkedIn messages. It reads them in your Machine's own browser, signed in as you, now and then during waking hours. It marks nothing as read. Replies in conversations you archived and message requests come in too; spam stays out.
 
+Files, photos, GIFs, videos, and voice messages appear under the message in [Inbox](inbox.md) and on to-dos. Tap an attachment to open the conversation in LinkedIn. Reviews and connected AIs can tell what was attached. Your Machine doesn't download the attachments.
+
+Files show their name and size when LinkedIn gives them. Shared posts, profiles, and forwarded messages are labeled when LinkedIn includes their title.
+
 If your Machine gets a LinkedIn message first through [Android notifications](android.md), it can check LinkedIn sooner during waking hours. It makes at most one extra check every five minutes per connection. If the browser is busy, it tries again shortly. The full message replaces the preview in the [Inbox](inbox.md).
 
 In the [Inbox](inbox.md), **Seen** marks the last message LinkedIn reports as read. The Machine uses only receipts LinkedIn gives it during its usual sync. If LinkedIn doesn't share a receipt, there is no **Seen** marker.
@@ -102,7 +106,9 @@ A line is one line of plain text, up to 300 characters, without placeholders or 
 
 Each sequence also has its own daily and hourly limit for new people, never above the account's.
 
-A sequence sends in its send hours, your work hours unless you pick others, spread evenly over them so it never sends in bursts. A step set to go right away waits for them too: outside them a person shows "Sends at 09:00". Over a limit, a person shows "Waits for the hourly limit" or "Waits for tomorrow's limit". Nothing is dropped. Each sequence shows its next planned send.
+A sequence spreads sends over its send hours, your work hours unless you pick others. Even a step set to go right away waits for its hours and limits. Each sequence shows its next planned send.
+
+In **People**, only the person scheduled to go next shows "Sends at". Later people show an estimate, rounded to five minutes for today or tomorrow, and just the weekday farther out. Estimates can change as people reply or accept, or as other sends use the account's limits. A person who needs a line, is waiting for an accept, or is too far out has no estimate.
 
 ### Add people with your API key
 

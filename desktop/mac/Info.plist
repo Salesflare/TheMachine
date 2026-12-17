@@ -16,7 +16,8 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>To send the iMessage replies you approve through Messages.</string>
-  <key>NSMicrophoneUsageDescription</key><string>To talk to your Machine and to dictate.</string>
+  <key>NSMicrophoneUsageDescription</key><string>To talk to your Machine, dictate, and record your voice when you choose to record a meeting.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>To record the sound your Mac plays, such as other voices in a meeting, when you choose to record.</string>
   <!-- What it saves is marked as from the internet, as a browser's downloads are -->
   <key>LSFileQuarantineEnabled</key><true/>
   <key>NSHumanReadableCopyright</key><string>AGPL-3.0-only</string>

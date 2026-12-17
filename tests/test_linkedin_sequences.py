@@ -299,7 +299,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.step(TUESDAY + dt.timedelta(hours=1))  # Ada's second: a follow-up, not a new person
         self.assertEqual([c[2] for c in self.sends()], ['ada-example', 'urn:li:msg_conversation:C1'])
         bo = self.people(sid, TUESDAY + dt.timedelta(hours=2))['bo-example']
-        self.assertEqual((bo['wait'], local(bo['wait_at'])), ('day', 'Wed 08:00'))
+        self.assertEqual((bo['sends_next'], local(bo['send_at'])), (True, 'Wed 08:00'))
         self.run_minutes(TUESDAY + dt.timedelta(days=1), 5)
         self.assertEqual(self.sends()[-1][2], 'bo-example')
 
@@ -308,7 +308,8 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.step(TUESDAY)
         self.step(TUESDAY + dt.timedelta(minutes=55))
         self.assertEqual(len(self.sends()), 1)
-        self.assertEqual(self.people(sid, TUESDAY + dt.timedelta(minutes=55))['bo-example']['wait'], 'hour')
+        bo = self.people(sid, TUESDAY + dt.timedelta(minutes=55))['bo-example']
+        self.assertEqual(local(bo['send_at']), 'Tue 11:01')
         self.step(TUESDAY + dt.timedelta(minutes=62))
         self.assertEqual(len(self.sends()), 2)
 
@@ -323,7 +324,7 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(len(self.sends()), 2)  # 3 a day on the account, the reply sent from Inbox one of them
         evening = TUESDAY + dt.timedelta(hours=12)
         waiting = [p for p in [*self.people(first, evening).values(), *self.people(other, evening).values()] if p['state'] == 'waiting']
-        self.assertEqual([(p['slug'], p['wait']) for p in waiting], [('bo-example', 'day')])
+        self.assertEqual([(p['slug'], local(p['send_at'])) for p in waiting], [('bo-example', 'Wed 08:00')])
         with self.store.connect() as db:
             with self.assertRaises(ValueError):
                 seq.save(db, first, {'cap': 4})  # never above the account's
@@ -336,7 +337,11 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         with self.store.connect() as db:  # 60 people due before Ada's second message, all waiting for tomorrow's limit
             for i in range(60):
                 seq.add(db, sid, f'P{i} Example', f'p{i}-example', 'owner', (TUESDAY - dt.timedelta(hours=1)).isoformat())
-        self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=25)))
+        at = TUESDAY + dt.timedelta(minutes=25)
+        queue = self.people(sid, at)
+        self.assertEqual(next(iter(queue)), 'ada-example')
+        self.assertTrue(queue['ada-example']['sends_next'])
+        self.assertEqual(self.step(at).get('sent'), queue['ada-example']['id'])
         self.assertEqual([c[c.index('--text') + 1] for c in self.sends()], ['One.', 'Two.'])
         self.assertEqual(self.people(sid)['ada-example']['state'], 'done')
 
@@ -345,11 +350,70 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         evening = TUESDAY + dt.timedelta(hours=8)  # 18:00 in Brussels
         self.assertEqual(self.step(evening), {'wait': 'hours'})
         ada = self.people(sid, evening)['ada-example']
-        self.assertEqual((ada['wait'], local(ada['wait_at'])), ('hours', 'Wed 09:00'))
+        self.assertEqual((ada['sends_next'], local(ada['send_at'])), (True, 'Wed 09:00'))
         with self.store.connect() as db:
             self.assertEqual(local(seq.overview(db, (), 'li', evening.isoformat())['sequences'][0]['next_at']), 'Wed 09:00')
 
     # ---- spreading
+
+    def test_forecast_matches_worker_through_hourly_limit_weekend_and_wait_step(self):
+        hours = {**NINE_TO_FIVE, 'end': '11:00'}
+        friday = TUESDAY.replace(hour=8) + dt.timedelta(days=3)
+        monday = friday + dt.timedelta(days=3)
+        with self.store.connect() as db:
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 3, 'messages_hour': 1})
+            inbox = (friday - dt.timedelta(minutes=30)).isoformat()
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+                       "VALUES('j1','s1','1',?,'sent',?,?,'a','dashboard','')", (json.dumps({'kind': 'linkedin'}), inbox, inbox))
+        other = self.make('existing', ['One.', 'Two.'], cap=3, hourly=1, hours=hours, added=friday - dt.timedelta(days=1),
+                          **{'al-example': ('Al Example', 'connected')})
+        sid = self.make('existing', ['Hi.'], cap=3, hourly=1, hours=hours, added=friday, **{
+            'bo-example': ('Bo Example', 'connected'), 'cy-example': ('Cy Example', 'connected'),
+            'di-example': ('Di Example', 'connected'), 'eve-example': ('Eve Example', 'connected')})
+        with self.store.connect() as db:
+            db.execute("UPDATE linkedin_welcome_people SET due_at=? WHERE slug='eve-example'",
+                       ((monday + dt.timedelta(minutes=50)).isoformat(),))
+        with patch.object(seq, '_jitter', return_value=1), patch.object(timeutil, 'WORK_HOURS', hours):
+            before = [*self.people(other, friday).values(), *self.people(sid, friday).values()]
+            forecast = {p['id']: p['send_at'] for p in before}
+            self.assertEqual([p['slug'] for p in before if p['sends_next']], ['al-example'])
+            self.assertEqual([local(p['send_at']) for p in before],
+                             ['Fri 09:32', 'Fri 10:34', 'Mon 09:00', 'Mon 10:02', 'Tue 10:02'])
+            actual = {}
+            for start in (friday, monday, monday + dt.timedelta(days=1)):
+                for minute in range(0, 120, 2):
+                    now = start + dt.timedelta(minutes=minute)
+                    sent = self.step(now).get('sent')
+                    if sent is not None:
+                        actual.setdefault(sent, now.isoformat())
+            self.assertEqual(len(set(forecast.values())), len(forecast))
+            self.assertEqual(forecast, actual)
+
+    def test_forecast_no_time_for_missing_lines_or_inactive_sequences(self):
+        sid = self.make('existing', ['Hi {personal_line}.'])
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Al Example', 'al-example', 'owner', TUESDAY.isoformat()), 'no-line')
+        self.assertIsNone(self.people(sid, TUESDAY)['al-example']['send_at'])
+        with self.store.connect() as db:
+            row = self.people(sid, TUESDAY)['al-example']
+            seq.set_line(db, sid, row['id'], 'Good to meet you.', TUESDAY.isoformat())
+            self.assertTrue(seq.detail(db, sid, at=TUESDAY.isoformat(), config=CONFIG)['people'][0]['sends_next'])
+            seq.pause(db, sid, None, TUESDAY.isoformat())
+        self.assertIsNone(self.people(sid, TUESDAY)['al-example']['send_at'])
+
+    def test_forecast_large_queue_has_no_per_person_queries(self):
+        sid = self.make('existing', ['Hi.'], **{'al-example': ('Al Example', 'connected')})
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO linkedin_welcome_people(sequence,slug,name,step,state,source,due_at,started_at,updated_at) "
+                           "SELECT sequence,?,'Example',step,state,source,due_at,started_at,updated_at "
+                           "FROM linkedin_welcome_people WHERE slug='al-example'", ((f'p{i}-example',) for i in range(999)))
+            queries = []
+            db.set_trace_callback(queries.append)
+            got = seq.detail(db, sid, at=TUESDAY.isoformat(), config=CONFIG)['people']
+            self.assertEqual(len(got), 1000)
+            self.assertLess(len(queries), 25)
+            self.assertEqual(sum(p['sends_next'] for p in got), 1)
+            self.assertIsNone(got[-1]['send_at'])
 
     def test_sends_spread_evenly_over_the_send_hours(self):
         self.many(6, cap=30, hours=NINE_TO_FIVE)

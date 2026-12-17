@@ -22,6 +22,7 @@ from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
 from machine.text import encoded
 import model_check
 import model_fallback
+import model_family
 from models import claude_plan_route, has_model, main_model, model_ready
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now
@@ -268,7 +269,7 @@ class FirstLookApp:
             return None
         model = main_model()
         fallback = model_check.fallback(db, model)
-        if not fallback or not chat_model.REF.fullmatch(fallback):
+        if not fallback or not chat_model.REF.fullmatch(fallback) or model_family.astra(fallback):
             return None
         return fallback if not model_check.passed(db, model) or self.first_look_failing(db) else None
 
@@ -314,7 +315,7 @@ class FirstLookApp:
         if not model_check.signed_out(found, model) or not claude_plan_route(self.config):
             return False
         primary, fallbacks = model_fallback.configured(self.config)
-        return not model_fallback.separate(primary or model, fallbacks) and not model_check.fallback(db, model)
+        return not model_fallback.separate(primary or model, fallbacks, self.config) and not model_check.fallback(db, model)
 
     def model_check_run(self, model, main=True, run=None):
         """The check itself (model_check_kick's thread): the main model's when `main`, then, when it failed or the first

@@ -13,6 +13,9 @@ pub struct Saved {
     /// A hosted Machine's session cookie, from the account's app sign-in, or that of a Machine on this computer
     /// (here.rs). Empty for a self-hosted one at its own address.
     pub cookie: Option<String>,
+    /// Recording pilot permission from this sign-in's last look. Never kept across app starts.
+    #[serde(skip)]
+    pub record_allowed: bool,
     /// The person signed out: a Machine on this computer is not signed in to by itself at the next start (here.rs).
     pub signed_out: bool,
     pub monitor: Option<String>,
@@ -58,6 +61,14 @@ pub struct Saved {
 }
 
 impl Saved {
+    /// A new sign-in starts without any recording permission, even at the same address.
+    pub fn set_machine(&mut self, machine: Option<crate::machine::Machine>) {
+        self.signed_out = machine.is_none();
+        (self.machine, self.cookie) = machine.map_or((None, None), |m| (Some(m.url), m.cookie));
+        self.seen = None;
+        self.record_allowed = false;
+    }
+
     /// What was kept, or else its second copy. One that is there and can't be read is never written over: it is put aside.
     pub fn read(file: &Path) -> Saved {
         let found = parsed(file).or_else(|| {

@@ -151,9 +151,10 @@ class ActionRunsApp:
 
     def delivery_worker(self):
         while not self.stop.wait(10):
-            if not self.config.get('delivery_enabled', False):
-                continue
             try:
+                if not self.config.get('delivery_enabled', False):
+                    self.store.wake_snoozed()  # Later and scheduled checks also work without notifications.
+                    continue
                 self.feedback_prompt_step()
                 deliver(self.store, self.config)
                 self.notify_step()
@@ -422,7 +423,11 @@ class ActionRunsApp:
         try:sent_echo.keep(self.store,self.config,action,job,result)
         except Exception as error:loop_failed(LOG,'sent message',error)
         if action.get('owed_unsure'):self._owed_due=True
-        if action.get('reply_todo'):self._handled_due=True
+        if action.get('reply_todo'):
+            self._handled_due=True
+            if hasattr(self, 'stop'):
+                try:self.handled_step(replies_only=True)
+                except Exception as error:loop_failed(LOG,'linked reply check',error)
 
     def merge_effect(self,job,action,receipt,operation,merge):
         """Durable receipt precedes optional effects; recovery never repeats a Git mutation."""
@@ -510,7 +515,8 @@ class ActionRunsApp:
                 promised = time.monotonic()
                 try:self.promise_step()
                 except Exception as error:loop_failed(LOG,'promise check',error)
-            if self.__dict__.pop('_handled_due', False) or time.monotonic() - handled >= 300:
+            checking = getattr(self, '_handled_thread', None)
+            if not (checking and checking.is_alive()) and (self.__dict__.pop('_handled_due', False) or time.monotonic() - handled >= 300):
                 try:self.handled_step()  # open to-dos newer messages show done already (handled_check.py)
                 except Exception as error:LOG.error('handled check error=%s',type(error).__name__)
             if time.monotonic() - handled >= 300:

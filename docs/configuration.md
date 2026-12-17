@@ -35,6 +35,8 @@
 | `own_transcript` | `true` | The Machine keeps its own record of each AI run in its database: the run, each model try (what was asked, and what ran when the runtime says so, else `unknown`), what the prompt was given, and for a to-do the conversation: the start message, your chat messages and the replies. Hidden model reasoning is never stored. Chat still reads the session, unless `own_transcript_reads` is on. `false`: nothing is written ([what is kept](intelligence.md#the-machines-own-record-of-a-run)) |
 | `own_transcript_reads` | `false` | A to-do's chat reads its ended runs from that record instead of OpenClaw's session, so it loads with the Gateway gone. A run's steps don't show there. A running run still reads the session. Stays off until the one import of older runs has run on the internal Machines. Needs `own_transcript` |
 | `computer_logs` | `true` | Linux with systemd: read the computer's own logs for real problems and bring each as a to-do ([The computer's own logs](usage.md#the-computers-own-logs)) |
+| `desktop_record_windows` | `false` | Let the Windows desktop app offer and start meeting recordings during the pilot. A change works without a restart |
+| `desktop_record_mac` | `false` | Let either Mac desktop build offer and start meeting recordings during the pilot. Requires macOS 14.4 or later. A change works without a restart |
 | `gateway_restart` | `true` | Whether `./install.sh` may restart the OpenClaw Gateway when it does not take a changed bridge live or can no longer run models after the swap. `false`: it never does, and ends with the command for you to run ([Install](operations.md)) |
 | `auto_update` | `true` | Installs from git (Linux, Windows through WSL2, macOS): install each new signed release nightly when nothing runs ([Update and rollback](operations.md#update-and-rollback)). Off also stops the to-do about a failed or late update. Rerun `./install.sh` after changing it |
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |
@@ -72,7 +74,7 @@
 | `browser_exit_sites` | LinkedIn, Facebook, Messenger, Instagram, X, Twitter, Threads | The sites (a host and its subdomains, such as `linkedin.com`) that go through the owner's computer while its desktop app is connected; otherwise, and other sites always, they go out from the Machine. While an app with it on is away, the sign-in dialog asks to open it first, with a way to sign in without it |
 | `browser_upload_dir` | `/tmp/openclaw/uploads` | Where the files of a step the owner confirmed are copied for the browser's upload, one folder per run |
 | `browser_lease_script` | `integrations/browser-lease.py` | Lease helper Do it runs use for the shared browser |
-| `delivery_enabled` | `false` | Send to-dos to Telegram (leave off while you test) |
+| `delivery_enabled` | `false` | Send to-do notifications (leave off while you test). Snoozes and scheduled checks still run. |
 | `delivery_batch_size` | `5` | To-dos per delivery pass |
 | `digest_at` | `08:30` | Morning digest time, but at least 5 minutes after `work_hours.morning` so the snoozes that came back are in it; also when work held over a day off goes out |
 | `evening_at` | none: 15 minutes before `work_hours.end` | Evening digest time on work days: what got done and what's open for the next work day (Settings, Notifications, Work hours, or `assistant hours --evening 17:30`; `auto` goes back to the default). Turn it off in its Notifications row |
@@ -102,7 +104,7 @@
 | `prepare_ahead_top` | `3` | How many eligible For you to-dos to keep ready. Opening the dashboard lets the Machine continue down the list for 15 minutes. Up to six ranked drafts count toward the same 24-hour limit. Set to `0` to stop ranking and opening the dashboard from starting more drafts; reviews can still request them. Values above 10 are treated as 10. |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
-| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching email subjects are never stored |
+| `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching mail stays out, with delivery failures still recorded |
 | `booking_links` | `{}` | `{"purpose": "url"}`; used when a draft offers to meet, and to tell who booked from a link sent in a chat ([Same person?](intelligence.md#same-person)) |
 | `review_worker` | `enabled: false` | `enabled`, `first_look` (true: the automatic first preview, below; false turns it off), `min_signals` (40), `max_wait_minutes` (15; 60 before 2026-11, which now also means 15), `batch_wait_minutes` (45: how long newsletters, notifications and other automated signals may wait for a review; 0 reviews them like a person's), `first_pass` (true: a small model sets aside automated signals that clearly need nothing before a review, [architecture](architecture.md#how-a-review-runs); false reviews them all), `night_pause` (true: no reviews of new signals in the quiet hours, `ASSISTANT_QUIET_HOURS`, caught up before morning; false turns it off), `gap_seconds` (600), `timeout_seconds` (1500), `outage_grace_seconds` (600), `retry_seconds` (60), `max_retry_seconds` (1800), `max_runs_per_hour` (20: regular review runs an hour at most, [architecture](architecture.md#how-a-review-runs)) |
 | `weekly_recap` | on | `enabled`, `weekday` (1 to 7, default 5), `at` (`16:00`); `enabled` counts with `chosen: true` (the Settings switch sets both), so `enabled: false` alone, as older installs wrote it, stays on |
@@ -179,6 +181,10 @@ Every account has `id`, `service`, `transport` and `boundary` (`work:<Company>` 
 ### Noise rules (`exclude`)
 
 A list of rules; an item matching all conditions of any rule is never stored, and stored copies are removed. Conditions: `channels` (Slack channel names), `bots_only`, `packages` (Android package names), `chats` (WhatsApp chat IDs), `senders` (email address substrings), `routine_recurring` (unchanged instances of recurring calendar events), `titles` (exact titles) and `text` (regexes over title and body). A rule with `routine_recurring` only keeps those meetings out of the review: they are still stored and show on the Calendar.
+
+Gmail, Outlook and IMAP still record structured delivery failures from filtered reports. The mail itself stays out of the Inbox, search and reviews. A match in the mailbox's `excluded_terms` leaves nothing, including the bounce.
+
+An existing mail system sender filter gets one quiet catch-up per mailbox, after live sync. It goes back to the filter's saved date, at most 60 days. A filter without a saved date uses the 60-day window.
 
 Built-in noise rules, on top of yours (`"default_exclude": false` on an account turns them off):
 

@@ -104,7 +104,8 @@ class Desk(unittest.TestCase):
         self.browser(HERE, 'mac')
         self.assertNotIn('browser', self.app.desk_look(ONE, True, on='mac'))  # a robot that doesn't ask
         asked = self.app.desk_look(ONE, True, on='mac', none='0')['browser']
-        self.assertEqual(self.app.desk_look(ONE, True, on='mac', none=str(asked)), {'notices': []})
+        self.assertEqual(self.app.desk_look(ONE, True, on='mac', none=str(asked)),
+                         {'notices': [], 'desktop_record_mac': False})
         self.push()
         self.assertEqual(self.to(), [HERE])
         self.assertEqual(len(self.app.desk_look(ONE, True, on='mac', none=str(asked))['notices']), 1)
@@ -312,6 +313,33 @@ class Desk(unittest.TestCase):
             self.assertEqual(self.app.desk_look(ONE, False), {'call': call()})
             self.assertEqual(self.app.desk_look(ONE, True)['call'], call())
             self.assertEqual(self.app.desk_look('', True), {})
+
+    def test_recording_pilots_follow_only_their_own_machine_config(self):
+        self.calls(('meet', '2026-11-10T09:45:00+00:00', '2026-11-10T10:15:00+00:00', '',
+                    {'video': 'https://meet.google.com/abc-defg-hij'}))
+        path = self.app.config_path = Path(self.temp.name) / 'config.json'
+        with pinned(NOW):
+            for on, other in (('windows', 'mac'), ('mac', 'windows')):
+                key, other_key = f'desktop_record_{on}', f'desktop_record_{other}'
+                for config, allowed in (({}, False), ({key: False}, False), ({key: 'true'}, False), ({key: 1}, False),
+                                        ({other_key: True}, False), ({key: True}, True), ({}, False), ([], False)):
+                    with self.subTest(on=on, config=config):
+                        path.write_text(json.dumps(config))
+                        for up in (False, True):
+                            answer = self.app.desk_look(ONE, up, on=on)
+                            self.assertIs(answer[key], allowed)
+                            self.assertNotIn(other_key, answer)
+                            self.assertEqual('call' in answer, allowed)
+                            if allowed:
+                                self.assertEqual(answer['call']['video'], 'meet')
+                        for legacy in ('linux', ''):
+                            answer = self.app.desk_look(TWO, False, on=legacy)
+                            self.assertNotIn(key, answer)
+                            self.assertNotIn(other_key, answer)
+                            self.assertEqual(answer['call']['video'], 'meet')
+                path.unlink()
+                self.assertEqual(self.app.desk_look(ONE, False, on=on), {key: False})
+                self.assertEqual(self.app.desk_look('', True, on=on), {})
 
     def test_no_offer_to_record_a_call_whose_service_brings_its_own_notes(self):
         zoom = 'Join: https://us02web.zoom.us/j/8412?pwd=a'

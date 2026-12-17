@@ -178,6 +178,24 @@ class WhatsNew(unittest.TestCase):
         for config, expected in (({}, []), (linkedin, ids), ({**linkedin, 'linkedin_sequences': False}, [])):
             self.assertEqual(self.machine().whats_new_pick(at(17, month=12), entries, config=config), expected)
 
+    def test_model_picker_notice_is_hidden_on_included_ai_even_after_the_pick(self):
+        picker, projects = 'new-model-picker-versions', 'project-board-next'
+        entries = [e for e in whats_new.ENTRIES if e['id'] in {picker, projects}]
+        day = at(17, month=12)
+        own, included = 'openai/gpt-6-luna', 'included/gpt-6-luna'  # same model ID, different plans
+        path = Path(self.temp.name) / 'openclaw.json'
+        config = {'openclaw_config': str(path)}
+        self.assertEqual(self.machine().whats_new_pick(day, entries, model=included), [projects])
+        for model in (own, 'google/gemini-4-carbon'):
+            self.assertEqual(self.machine().whats_new_pick(day, entries, model=model), [picker, projects])
+        self.assertEqual(self.store.whats_new_pick(day, entries, model=own), [picker, projects])
+        path.write_text(json.dumps({'agents': {'defaults': {'model': included}}}))
+        view = self.store.whats_new(day, entries, config)
+        self.assertEqual([e['id'] for e in view['entries']], [projects])
+        self.store.whats_new_seen(day, entries, config)
+        with self.store.connect() as db:
+            self.assertEqual(whats_new.seen(db)[1], {projects})
+
     def test_the_morning_worker_picks_with_the_main_model(self):
         app = a.App.__new__(a.App)
         with tempfile.TemporaryDirectory() as folder:
@@ -224,7 +242,7 @@ class WhatsNew(unittest.TestCase):
         self.assertIn('whats_new_seen', a.OWNER_ACTIONS)
         self.assertEqual(a.App.ACTION_HANDLERS['whats_new_seen'], 'whats_new_seen_action')
         app = a.App.__new__(a.App)
-        app.store = self.store
+        app.store, app.config = self.store, {}
         with self.assertRaises(ValueError):
             app.whats_new_seen_action('whats_new_seen', {})
         self.assertEqual(app.whats_new_seen_action('whats_new_seen', {}, owner_dashboard=True), {'whats_new': None})
@@ -233,7 +251,7 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(whats_new.problems(ENTRIES[2]), [])
         bad = {'id': 'Big One', 'date': '2026-3-1', 'weight': 5, 'title': 'Wow!', 'text': 'x', 'who': 'all', 'shade': 1}
         self.assertEqual(whats_new.problems(bad), ['unknown key shade', 'no art', 'id: lowercase letters, digits and dashes only',
-                                                   'date: YYYY-MM-DD', 'weight: 1, 2 or 3', "who: 'team' or left out",
+                                                   'date: YYYY-MM-DD', 'weight: 1, 2 or 3', "who: 'team', 'own-ai', or left out",
                                                    'no em or en dashes and no exclamation marks'])
         self.assertEqual(whats_new.problems({'id': 'a', 'date': '2026-03-01', 'title': 'A', 'text': 'B', 'art': 'routines'}), ['no weight'])
 

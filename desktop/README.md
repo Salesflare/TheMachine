@@ -250,17 +250,44 @@ it on Windows, with `MACHINE_SANDBOX_EXIT_FROM` (sandbox builds only) to let loo
 ## Recording a meeting
 
 The app records a call with no bot in it (src/record.rs, help: desktop-app): the microphone and what the computer plays,
-mixed into one 16 kHz mono track, and sends it the way the watch does. Linux only for now: it loads
+mixed into one 16 kHz mono track, and sends it the way the watch does. On Linux it loads
 libpulse-simple.so.0 when a recording starts (PulseAudio, or PipeWire's pipewire-pulse) and records the default source
-and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone. Mac (ScreenCaptureKit) and Windows (WASAPI
-loopback) come later.
+and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone.
+
+On Mac (Apple silicon and Intel), both builds record on macOS 14.4 or later: AVAudioEngine for the default
+microphone, and a private, unmuted Core Audio process tap for computer sound, with no screen capture. Older macOS
+gets no offer and no Record, since it can tell neither the other side nor the end of the call. The microphone is asked for
+first: refused, nothing is recorded and the box says how to allow it. If macOS explicitly refuses the tap, choose **Record Microphone Only**, **Open System Audio Settings**, or **Cancel**.
+A quiet call starts normally. Until computer sound was heard once, the tap is opened again now and then, so a first
+permission counts for the same recording. If the tap starts but supplies only silence, including when macOS returns zeroed audio
+after a privacy refusal, the box warns once after about two minutes of recording and offers **Open System Audio Settings**.
+Computer sound can include other apps; close or mute anything you don't want in the recording.
+
+The Mac recorder puts both streams on the same host clock, fills short gaps with silence, and reopens devices after
+a route change or sleep without adding the time spent asleep as silence. If a source can't open or is lost, the app
+continues with the other source and tells you which one is missing. Devices are opened again off the recording thread, so a slow headset doesn't
+hold up the other source. Core Audio process inputs can indicate that the call ended; if it can't tell, it keeps recording. Build either version with a macOS 14.4 or newer SDK.
+The `mac` and `mac-store` jobs log creation of the process tap, creation of its private aggregate device, and start of its
+audio stream. The smoke accepts a privacy refusal when it opens the stream, and fails on a sandbox refusal. This does not
+prove that an allowed stream carries sound. On a Mac with an audio output, run the opt-in tone check with
+`cargo test --manifest-path desktop/Cargo.toml sound_comes_from_core_audio_tap -- --ignored`. It uses a tone, not the
+microphone, and uploads nothing. Use the bundled app to check macOS permissions and the recording controls.
+
+Maintainers: Windows and Mac recording are off by default. Set `"desktop_record_windows": true` or
+`"desktop_record_mac": true` in the pilot Machine's `config.json`; the desktop app picks up its own flag on its next
+look. Before enabling either for everyone or restoring its public copy, verify on a real call that no audio permission
+is requested before Record, both voices make it into the notes where supported, and Pause, Stop, headset changes,
+the tray and notification actions work. On Mac, also try a quiet start, permission refusals, and dropping each source.
+Turning the flag off should remove new offers and starts, while leaving Stop available for a recording in progress.
 
 It never starts by itself: only the Record this meeting button, or the menu. The Machine's look answers `call`, a Zoom, Meet or Teams meeting on the calendar going on
 now, left out when that service brings its own notes (machine/delivery/desk.py). The robot's bubble offers it once
 (Record this meeting, Dismiss, and a line to tell the others); without a robot, a notification with those two buttons
-(Linux). Record a meeting in the box's menu starts one by hand. While it records, the robot shows a red dot and the
-time, and the box has Pause and Stop. It stops by hand, at 2 hours, or a minute after the last other program let go of
-the microphone (`pactl -f json list source-outputs`).
+(where system notifications are on). Record a meeting in the box's menu starts one by hand. On Mac the menu bar
+also offers Record and Stop and shows a red mark with Recording. The robot stays visible on Mac during a recording,
+even if normally hidden, so its red dot and timer can be seen when the menu bar is hidden. The box has Pause and Stop.
+It stops by hand, at 2 hours, or a minute after the last other program let go of
+the microphone if the app can tell (`pactl -f json list source-outputs` on Linux).
 
 Every 30 seconds a clip is written to `recordings/<session>/` next to app.json (folders 0700, files 0600), then sent
 with `wear_meeting_chunk` (X-Upload: voice); the Machine transcribes it and keeps only the text. A clip is deleted only
@@ -393,6 +420,35 @@ The `mac-store` job (a run by hand with **mac-store-only**) uses it in the sandb
 as the version in **mac-store-version** (App Store Connect's, `1.0` unless given) with the run's number as its build.
 Without them nothing is signed. Its ID is `computer.themachine.app`, one listing with the phone app (`mac/bundle.sh`, or the
 repository variable `MAS_BUNDLE_ID`); the direct download keeps `computer.themachine.desktop`.
+
+### App Privacy and App Review
+
+In App Store Connect, **App Privacy** → **Do you or your third-party partners collect data from this app?** → **Yes**.
+Keep the shared listing's other answers. For hosted recording, enter these answers under **User Content**:
+
+| Data type | Purpose | Linked to the user's identity? | Used for tracking? |
+|---|---|---|---|
+| Audio Data (microphone and Mac audio sent for transcription) | App Functionality | Yes | No |
+| Other User Content (transcripts and meeting notes) | App Functionality | Yes | No |
+
+Declare uploaded clips as Audio Data. Do not take Apple's real-time processing exception without verifying retention
+across the hosting and transcription providers. See [App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/).
+
+In **App Review Information**, supply a review account for a Machine with `desktop_record_mac` enabled and transcription
+configured. Paste this in **Notes** for [guidelines 2.3.1 and 2.5.14](https://developer.apple.com/app-store/review/guidelines/):
+
+> This build adds computer sound to the Mac App Store meeting recorder. Recording is off by default and enabled per
+> account during the pilot. It only starts when the user chooses Record. It records the microphone and sound played by
+> the Mac on macOS 14.4 or later. It does not record the screen. On earlier macOS versions recording is not offered.
+>
+> To try it, sign in with the review account provided above on a Mac running macOS 14.4 or later. Choose **Record a
+> meeting** from The Machine's menu bar icon. On first use, macOS asks separately for access to the microphone and
+> system audio. Allow both, then speak and play a short spoken clip in another app. A red recording indicator and timer
+> stay on screen while recording, and the menu bar item shows **Recording** with a red mark. Choose **Stop recording**
+> from the menu bar. The signed-in Machine transcribes both sources and saves a transcript and meeting notes.
+>
+> Without microphone access nothing is recorded. If you deny access, you can re-enable the app in **System Settings → Privacy & Security → Microphone** or **Screen &
+> System Audio Recording**, then try again. If macOS asks you to reopen The Machine, do so before trying again.
 
 ## Remove it
 

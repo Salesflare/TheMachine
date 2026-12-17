@@ -54,13 +54,15 @@ Select a conversation to open it. On a wide screen the list stays on the left. O
 
 If a LinkedIn, X, or Teams message came in through [Android notifications](android.md) first, a labeled preview can show at the bottom of its conversation. Your Machine only shows it when it can tell which chat it belongs to. The full message replaces it when the connection catches up.
 
+Attachments on a [LinkedIn](linkedin.md) message show under its text. Select one to open the conversation in LinkedIn. If the latest message is just a photo, GIF, video, or voice message, the Inbox preview says what was attached.
+
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**, also when you wrote last. In a Slack direct message it goes to the message itself, not to a thread. If replies aren't available, the conversation tells you why.
 
-Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
+Replies start when you press **Send**, without waiting for the next Inbox sync. Close and reopen the conversation to see the reply and whether it is still sending. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 
-If you opened the conversation from a to-do, a sent reply counts toward that to-do. From the Inbox, a reply can also count when there is one clear waiting to-do linked to the message or email thread. **Open** on the send notice takes you to that to-do when there is one.
+If you opened the conversation from a to-do, a sent reply counts toward that to-do. From the Inbox, it can also count when there is one clear to-do linked to the conversation. **Open** on the send notice takes you to that to-do when there is one.
 
 Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves the thread, and its text returns to the empty message box. If you’ve already started another draft or the reply has files, choose **Edit** to reopen the canceled draft. Once the reply shows **Sending…**, it’s too late to cancel here.
 

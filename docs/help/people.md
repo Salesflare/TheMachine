@@ -108,7 +108,7 @@ If you open a person's profile from that conversation, Back returns to the same 
 
 The button says **Sending…** as soon as you press it. The conversation stays open and your message shows at the bottom. Choose **Cancel** beside **Waiting to send** to [stop it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation even before the app itself syncs it.
 
-When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. A reply you owed can finish it if the reply does the work.
+When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. When your Machine needs to read what the reply did, the to-do shows that the reply was sent and that it's checking what is left.
 
 If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
 
@@ -171,6 +171,11 @@ To-dos that involve them stay, with their name taken out. They won't be added ag
 When an email to someone bounces, their address shows **Bounced** with the date, and another address of theirs comes first. New drafts never go to it when another address is known. If it's their only one, the send sheet warns you, and you can still send.
 
 A bounce counts when the mail server says the address doesn't exist, or after 3 temporary failures over a week. It clears when they write from that address again, or when an email to it goes through.
+
+If a filter hides a delivery report, the bounce still counts. The report stays out of the Inbox and doesn't make a to-do or send a notification.
+
+When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
+Even if People doesn't link those addresses, [a resend can show which address to use](follow-ups.md).
 
 ## Job title and photo
 

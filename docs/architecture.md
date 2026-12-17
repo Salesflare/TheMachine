@@ -373,6 +373,12 @@ A new signal about something that already has a to-do updates that to-do instead
 - A title The Machine wrote stays current: a review update or a preparation result gives it a new one when the
   situation changed (not for a mere rewording). A title you chose yourself (`title_source` `user`) is never replaced.
 
+A preparation can snooze its to-do and schedule a check. The snooze wake queues a new run in the same session with
+the earlier request for context, without treating it as a fresh approval. The normal result delivery follows the run.
+Waits on others use the review's return schedule unless a run supplies a time or the owner asks for no reminder.
+Old waits without a time are spread over local mornings, at most two per day, overdue first. Return times are read
+in Python on both plain and sealed Machines.
+
 ### Things that slipped
 
 Each review prompt also gets up to five "Possibly slipped" lines of each kind:
@@ -519,6 +525,10 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
   known (`steer`; the draft says "Bounced, now to <address>", `moved`). Follow-ups go to the working address, or skip
   email when there is none. A follow-up whose To bounced after its draft is held right before it goes and moved to the
   working address under a new revision (`follow_ups.hold_bounced`). The review gets it as a hint.
+- `follow_up_route` can also use a resend in the follow-up's own evidence: the same mailbox sent matching subject and
+  text to exactly one other address in a different thread within seven days of the bounced email. An open email
+  follow-up with a `needs_you` outcome and no draft is prepared again once when this route is available. The
+  `follow_up_address` move records the retry.
 
 ### Cancel a message before dispatch
 

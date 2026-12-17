@@ -19,6 +19,7 @@ store = []
 [build-dependencies]
 tauri-build = "2.8"
 pkg-config = "0.3" # where gtk-layer-shell is, on Linux (build.rs)
+cc = "1" # the native audio callbacks and SDK availability checks (record/mac_capture.m)
 
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] } # the pages are in the program; 2.13: GTK's bindings with glib 0.22
@@ -50,13 +51,13 @@ wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 x11rb = { version = "0.13", features = ["screensaver"] }
 zbus = "5"
-libloading = "0.9" # libpulse-simple, for recording a meeting (record.rs), from the system when a recording starts
+libloading = "0.9" # libpulse-simple, for recording a meeting (record/linux.rs), loaded when a recording starts
 
 [target.'cfg(windows)'.dependencies]
 tauri = { version = "2.13", features = ["tray-icon"] }
 webview2-com = "0.39" # as Tauri's
 windows = { version = "0.62", features = [
-    "Data_Xml_Dom", "Foundation", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_Shell_PropertiesSystem",
+    "Data_Xml_Dom", "Foundation", "Win32_Media_Audio", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Performance", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging", "UI_Notifications",
 ] }
 windows-registry = "0.6"
@@ -72,10 +73,10 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
     "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation",
 ] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
-    "std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSKeyValueObserving", "NSNotification", "NSObject", "NSOperation", "NSPathUtilities", "NSString", "NSValue", "NSURL", "objc2-core-foundation",
+    "std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSKeyValueObserving", "NSNotification", "NSObject", "NSOperation", "NSPathUtilities", "NSSet", "NSString", "NSValue", "NSURL", "objc2-core-foundation",
 ] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = [
-    "std", "block2", "bitflags", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter",
+    "std", "block2", "bitflags", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter",
 ] }
 
 [dev-dependencies]
