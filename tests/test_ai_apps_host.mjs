@@ -81,6 +81,7 @@ try {
   await app.frame.waitForFunction(() => document.querySelectorAll('.row').length === 6);
   await app.frame.waitForFunction(() => document.documentElement.dataset.mode === 'fullscreen');
   const openThird = app.frame.locator('.row[data-row="a3"] .title');
+  await sized(app.frame);
   await openThird.hover();
   await app.page.mouse.down();
   await app.context({displayMode: 'inline'});
@@ -222,6 +223,7 @@ try {
   assert.deepEqual(await texts(mixed.frame, '.group h2'), ['For you 6', 'Waiting on others 18']);
   assert.deepEqual(await ids(mixed.frame), ['a1', 'a2', 'a3', 'a4', 'a5']);
   assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  await sized(mixed.frame);
   const beforeFold = await mixed.frame.locator('[data-row="a3"] .acts').boundingBox();
   await fold.press('Enter');
   assert.equal(await fold.getAttribute('aria-expanded'), 'true');
@@ -313,6 +315,7 @@ try {
   const held = await openApp(browser, page, {result: F.sendable('a3'), answer: (n, x) => n === 'send_draft' ? stale : answer(n, x)});
   await held.frame.waitForSelector('.one [data-act="send"]');
   const before = await held.frame.$eval('.one .draft', x => x.textContent);
+  await sized(held.frame);
   const box = await held.frame.locator('.one [data-act="send"]').boundingBox();
   await held.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await held.page.mouse.down();
