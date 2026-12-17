@@ -525,21 +525,25 @@ and local embeddings. Quotation marks require the exact phrase. A name or addres
 message, including a copied recipient. A search for a person puts their correspondence ahead of mentions of their name.
 Each message says why it matched. When search finds only weaker matches, it says so first and shows at most three.
 A long message may match on a passage farther into its text. Without embeddings, exact and all-word matches still work.
-The embedding queue, model check and query embedding share one eight-second budget.
+Search skips embeddings when exact or person hits fill the page. The embedding queue, model check and query embedding
+share an eight-second budget, shortened to 1.5 seconds when a query names a known person or address and already has
+exact or person hits.
 
 **Filters.** Use `channel` to select an app, including `meeting` for [meeting notes](#meeting-notes). Naming an app in
-`query` does not select it. Use `account` with a name, address or ID from `list_connections`. Use `person` with a
+`query` does not select it. Use `account` with a name, address or ID from `list_connections`. A shared address selects
+every matching account in the searched channels; use an account ID to select just one. Use `person` with a
 Graph ID, name or address for their Graph timeline, or `from`, `to` (including Cc), or `participant` for the people on
 the message. An ambiguous name lists the matching Graph records in the connection's area. `after` includes the named day;
 `before` excludes it. Both use YYYY-MM-DD in the owner's time zone. Filters and access rules apply before choosing the
-page, including to matching parts of email files.
+page, including to matching parts of email files. Chat participants match by account identity where the source supplies
+one. LinkedIn group messages do not provide a sender ID for this filter.
 
 **Coverage.** The answer lists the owner's accounts and sources searched and their earliest recorded reading date when known.
 That date comes from coverage spans, including history, and does not promise uninterrupted coverage. Telegram excludes
 bots and channels; muted and archived chats are only read if opted in. Phone notifications and calls are outside message
 search. The answer does not report counts for messages the connection cannot see.
 
-After the embedding wait, search checks the current connection, area and Messages switch before looking up messages.
+If search uses embeddings, it repeats the lookup with the current connection, area and Messages switch after the wait.
 Learning searches and briefs with a topic also check access after embedding. Search, thread reads and `why_not` all
 use the same area-aware message check before choosing which messages to return.
 

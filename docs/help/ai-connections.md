@@ -143,6 +143,8 @@ Your Obsidian notes it can read with Messages off too. Messages is off until you
 
 Ask the AI to look in a specific app or account, between dates, or for messages from or to someone. Put words in quotes when they must appear together. Exact matches come before weaker ones, and the AI can also find messages by what they mean.
 
+If more than one connection uses the same email address, search includes all of them in the channels you asked for. Name the account ID to search just one. Chat senders match by their account identity when the app provides it.
+
 Search says where it looked and how far back the account was read, when known. Phone notifications aren't searched. Telegram leaves out bots and channels, and only reads muted or archived chats if you opted them in.
 
 Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see.

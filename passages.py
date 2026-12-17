@@ -384,8 +384,12 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     match = ' OR '.join('"' + t.replace('"', '""') + '"' for t in terms)
     columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
     joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
-    sql = (joins + " JOIN passage_search ON passage_search.rowid=p.id "
-           "WHERE passage_search MATCH ? AND rank MATCH 'bm25(2.0,1.0)' AND e.deleted=0 "
+    # LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
+    # ranked cursor outermost, so the joins run only as far as the caller reads.
+    sql = (" FROM (SELECT rowid,rank FROM passage_search WHERE passage_search MATCH ? "
+           "AND rank MATCH 'bm25(2.0,1.0)' ORDER BY rank LIMIT -1) AS hits CROSS JOIN doc_passages p ON p.id=hits.rowid "
+           "CROSS JOIN events e ON e.id=p.event_id "
+           "WHERE e.deleted=0 "
            "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))")
     args = [match, json.dumps(list(accounts)), json.dumps(want)]
     if event_ids is not None:
@@ -397,7 +401,7 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     if days:
         sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
         args.extend(days)
-    ranked_ids = db.execute('SELECT p.id,p.event_id,rank' + sql + ' ORDER BY rank', args)
+    ranked_ids = db.execute('SELECT p.id,p.event_id,hits.rank' + sql, args)
     rows, carriers = [], {}
     for i, event_id, rank in ranked_ids:
         if carrier is not None:

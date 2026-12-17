@@ -3,10 +3,14 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+import attachment_passages
 import embeddings
+import follow_ups
+import graph
 import passages
 import timeutil
-from machine.store import coverage_spans
+from machine.app import ai_message_search as search
+from machine.store import coverage_spans, events
 from test_ai_access import Base, EMBED_CONFIG, a
 
 
@@ -26,11 +30,12 @@ class Search(Base):
         with self.db() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (key,)).fetchone()[0]
 
-    def person(self, address, name='Pilot Contact', side='work'):
+    def person(self, address, name='Pilot Contact', side='work', aliases=()):
         ident = 'email:' + address
         with self.db() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,0,?)",
-                       (ident, name, json.dumps({'side': side, 'identifiers': [ident], 'emails': [address]})))
+                       (ident, name, json.dumps({'side': side, 'identifiers': [ident, *aliases],
+                                                'emails': [{'value': address, 'by': 'Gmail'}], 'ids': ['WhatsApp', 'LinkedIn', 'Slack']})))
         return ident
 
     def search(self, **args):
@@ -125,6 +130,103 @@ class Search(Base):
         self.assertIn('No bots, channels', item['limits'])
         self.assertIn('archived', item['limits'])
 
+    def test_shared_address_selects_all_matching_mailboxes_but_not_other_connections(self):
+        address = self.app.config['accounts'][0]['email']
+        self.app.config['accounts'] += [{'id': i, 'service': service, 'email': address, 'boundary': 'work:example.test'}
+                                        for i, service in [('second', 'gmail'), ('cal', 'calendar'), ('tasks', 'google_tasks')]]
+        first = self.mail('first', 'Dispatch')
+        second = self.mail('second', 'Dispatch', account='second')
+        self.mail('meeting', 'Dispatch', account='cal', kind='meeting.notes')
+        for args in ({}, {'channel': 'email'}):
+            out = self.search(account=address.upper(), **args)
+            self.assertTrue({first, second} <= {r['id'] for r in out['messages']})
+            if args:
+                self.assertEqual([r['id'] for r in out['messages']], [second, first])
+                self.assertEqual(len(out['coverage']['searched']), 2)
+        self.assertEqual([r['id'] for r in self.search(account='second', channel='email')['messages']], [second])
+
+    def test_graph_chat_identifiers_are_case_insensitive_in_direct_and_group_chats(self):
+        aliases = ('slack:u123', 'wa:15555550101', 'li:URN:LI:MSG_CONVERSATION:TEST')
+        self.person('pilot@example.test', aliases=aliases)
+        fixtures = {'slack': ({'user_id': 'U123', 'channel_id': 'D123', 'conversation_type': 'dm', 'channel_name': 'DM U123'},
+                              {'user_id': 'U123', 'channel_id': 'G123', 'conversation_type': 'group'}),
+                    'whatsapp': ({'chat_id': '15555550101@s.whatsapp.net', 'from_me': False},
+                                 {'chat_id': '123@g.us', 'sender_id': '15555550101@s.whatsapp.net', 'from_me': False}),
+                    'linkedin': ({'conversation_id': 'urn:li:msg_conversation:test', 'group': False},
+                                 {'conversation_id': 'urn:li:msg_conversation:test', 'group': True})}
+        for service, (direct, group) in fixtures.items():
+            self.app.config['accounts'].append({'id': service, 'service': service, 'boundary': 'work:example.test'})
+            ids = [self.mail(f'{service}{n}', 'Dispatch', account=service, kind=service + '.message',
+                             **{'from': 'Pilot Contact', **data}) for n, data in enumerate((direct, group))]
+            # LinkedIn supplies only a display name in a group; a direct conversation ID is not evidence there.
+            self.assertEqual({r['id'] for r in self.search(participant='Pilot Contact', channel=service)['messages']},
+                             set(ids[:1] if service == 'linkedin' else ids))
+
+    def test_scoped_sql_and_sealed_headers_find_the_same_participants_as_a_full_scan(self):
+        signal = '12345678-1234-1234-1234-123456789abc'
+        aliases = ('slack:u123', 'wa:15555550101', 'tg:123', 'sig:' + signal, 'li:urn:li:msg_conversation:test', 'x:123')
+        person = self.person('pilot@example.test', aliases=aliases)
+        target = 'Pilot <PILOT@EXAMPLE.TEST>'
+        fixtures = {
+            'gmail.message': [{'from': target}, {'to': [{'email': 'PILOT@EXAMPLE.TEST'}]}, {'cc': [target]},
+                              {'from': '"pilot@example.test" <other@example.test>'}, {'from': 'notpilot@example.test'},
+                              {'from': target, 'cc': target}, {'from': 'pilot(comment)@example.test'}],
+            'ms_graph.message': [{'to': target}, {'cc': target}], 'outlook.message': [{'from': target}, {'cc': target}],
+            'salesflare.email': [{'from': target}, {'cc': target}],
+            'intercom.conversation': [{'from': 'operator+test@intercom.io', 'contact_email': 'pilot@example.test'}],
+            'slack.message': [{'user_id': 'U123', 'channel_id': 'C123'},
+                              {'conversation_type': 'dm', 'channel_id': 'D123', 'channel_name': 'DM U123', 'user_id': 'U999'}],
+            'whatsapp.message': [{'chat_id': '15555550101@s.whatsapp.net', 'from_me': True},
+                                 {'chat_id': '123@g.us', 'sender_id': '15555550101@s.whatsapp.net'}],
+            'telegram.message': [{'chat_id': '123'}, {'chat_id': '-123', 'chat_kind': 'group', 'sender_id': '123'}],
+            'signal.message': [{'chat_id': signal}, {'chat_id': 'g:fixture', 'chat_kind': 'group', 'sender_id': signal}],
+            'linkedin.message': [{'conversation_id': 'urn:li:msg_conversation:test'},
+                                 {'conversation_id': 'urn:li:msg_conversation:group', 'group': True}],
+            'x.dm': [{'sender_id': '123'}, {'sender_id': '123', 'group': True}],
+        }
+        self.assertEqual(set(fixtures), set(follow_ups.READ_CHANNELS))
+        for kind, samples in fixtures.items():
+            for n, metadata in enumerate(samples):
+                self.mail(f'{kind}-{n}', 'Dispatch', kind=kind, **{**metadata, 'private': 'sealed fixture'})
+        for n in range(20):
+            self.mail(f'irrelevant-{n}', 'Dispatch', **{'from': 'other@example.test', 'cc': 'other@example.test'})
+        self.mail('outside-account', 'Dispatch', account='p', **{'from': target})
+        self.mail('outside-days', 'Dispatch', at='2026-10-02T12:00:00+00:00', **{'from': target})
+        days = ('2026-10-03', '2026-10-04')
+        with self.db() as db:
+            owner = graph.Owner(self.app.config, db)
+            view = search.find_people(self.app, db, 'work', person)
+            wanted = {person, *aliases}
+            expected = {'from': set(), 'to': set(), 'participant': set()}
+            rows = db.execute("SELECT id,kind,metadata FROM events WHERE account_id='w' AND occurred_at>=? AND occurred_at<?", days)
+            for i, kind, metadata in rows:
+                sender, to = search.header_people(kind, events._meta(metadata), owner)
+                for side, found in [('from', sender), ('to', to), ('participant', sender | to)]:
+                    if found & wanted:
+                        expected[side].add(i)
+            for side in expected:
+                with patch.object(db.sealer, 'open_json_object', wraps=db.sealer.open_json_object) as opened:
+                    got, _ = search.participant_ids(db, ['w'], list(fixtures), days, {side: view}, [], owner, False)
+                self.assertEqual(got, expected[side], side)
+                skipped = ('irrelevant-', 'outside-') if side == 'from' else ('outside-',)
+                self.assertFalse(any(json.loads(call.args[0])['thread_id'].startswith(skipped)
+                                     for call in opened.call_args_list), side)
+            got, _ = search.participant_ids(db, ['w'], list(fixtures), days, {'from': view, 'to': view}, [], owner, False)
+            self.assertEqual(got, expected['from'] & expected['to'])
+
+    def test_a_page_of_person_hits_skips_embedding_and_a_thin_page_gets_a_short_budget(self):
+        person = self.person('pilot@example.test')
+        sent = self.mail('sender', 'Scheduling', **{'from': 'pilot@example.test'})
+        self.app.config['embeddings'] = EMBED_CONFIG.copy()
+        with self.db() as db:
+            db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', (person, sent, a.now()))
+        with patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('timeout')) as embed:
+            self.assertEqual([r['id'] for r in self.search(query='Pilot Contact', limit=1)['messages']], [sent])
+            self.assertEqual(embed.call_count, 0)
+            self.assertEqual([r['id'] for r in self.search(query='Pilot Contact', limit=2)['messages']], [sent])
+            self.assertEqual(embed.call_count, 1)
+            self.assertEqual(embed.call_args.kwargs['timeout'], 1.5)
+
     def test_attachment_hits_apply_same_scope_and_hidden_parts_do_not_take_the_pool(self):
         self.app.config['accounts'][0]['exclude'] = [{'text': ['classified marker']}]
         hidden = self.mail('hidden', 'Project pricing')
@@ -136,3 +238,29 @@ class Search(Base):
         for args in ({}, {'participant': 'quotes@example.test'}):
             files = self.search(query='sailcloth', **args)['files']
             self.assertEqual([p['message'] for p in files], [visible])
+
+    def test_attachment_ranking_stops_the_join_at_the_pool_with_the_same_results(self):
+        ids = [self.mail(str(n), 'Milestone') for n in range(12)]
+        with self.db() as db:
+            for n, i in enumerate(ids):
+                passages.write(db, i, 'Milestone', [{'text': 'Sailcloth' + (' invoice' * (n + 1)), 'page': p + 1}
+                                                     for p in range(100)], self.store.sealer)
+            asked, terms = passages.query_terms('sailcloth', self.store.sealer)
+            old_sql = ("SELECT p.event_id,p.id,p.seq,p.head,p.text,e.title,e.occurred_at,rank FROM doc_passages p "
+                       "JOIN events e ON e.id=p.event_id JOIN passage_search ON passage_search.rowid=p.id "
+                       "WHERE passage_search MATCH ? AND rank MATCH 'bm25(2.0,1.0)' AND e.deleted=0 "
+                       "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?)) ORDER BY rank")
+            old = db.execute(old_sql, (terms[0], '["w"]', json.dumps(attachment_passages.KINDS)))
+            expected = [(p['id'], score) for score, p in passages.ranked(list(old.fetchmany(passages.POOL)), asked, 'event_id')]
+            statements = []
+            db.set_trace_callback(statements.append)
+            try:
+                actual = attachment_passages.search(db, ['w'], 'sailcloth', 6)
+            finally:
+                db.set_trace_callback(None)
+            query = next(sql for sql in statements if 'passage_search MATCH' in sql)
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + query)]
+        self.assertEqual([(p['id'], p['score']) for p in actual], expected)
+        self.assertTrue(any('CO-ROUTINE' in step for step in plan))
+        self.assertFalse(any('ORDER BY' in step for step in plan))
+        self.assertEqual(sum('WHERE p.id=' in sql for sql in statements), passages.POOL)

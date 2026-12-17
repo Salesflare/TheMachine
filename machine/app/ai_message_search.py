@@ -27,6 +27,7 @@ SNIPPET_CHARS, FILE_PARTS, WEAK = 300, 4, 3
 FILTERS = ('person', 'from', 'to', 'participant')
 ADDRESS = re.compile(r'[\w.+%-]+@[\w-]+(?:\.[\w-]+)+')
 QUOTES = re.compile(r'"([^"]*)"|“([^”]*)”')
+SEALED_CHAT_IDS = {'tg': 'telegram.message', 'sig': 'signal.message', 'x': 'x.dm'}
 mark = ai_access.untrusted
 
 
@@ -49,22 +50,30 @@ def dates(args):
 def account_scope(app, connection, args, kinds):
     ids, want = app.ai_accounts(connection, args.get('area'))
     accounts = ai_connections.own(app, app.ai_accounts(connection)[0])
-    if value := args.get('account'):
-        key = value.strip().casefold()
-        matches = [a for a in accounts if a['id'] in ids and (
-            key in {str(a.get(k) or '').casefold() for k in ('id', 'email')} or key in ai_connections.name_keys(a, accounts))]
-        if not matches:
-            raise ValueError('No such account here. Choose a name or address from list_connections.')
-        if len(matches) > 1:
-            raise ValueError('More than one account matches. Use the account ID from list_connections.')
-        ids &= {matches[0]['id']}
     services = {KINDS[k]['service'] for k in kinds} | (ai_gaps.MAIL if 'gmail.message' in kinds else set())
-    shown = [a for a in accounts if a['id'] in ids and names.account_service(a) in services]
     # Calendar accounts also hold the notes added directly to their meetings.
     if ai_meetings.CHANNEL in {READABLE[k] for k in kinds}:
-        shown.extend(a for a in accounts if a['id'] in ids and names.account_service(a) in ai_gaps.CALENDARS and a not in shown)
+        services |= ai_gaps.CALENDARS
+    shown = [a for a in accounts if a['id'] in ids and names.account_service(a) in services]
+    if value := args.get('account'):
+        key = value.strip().casefold()
+        matches = [a for a in shown if a['id'].casefold() == key]
+        if not matches:
+            matches = [a for a in shown if (a.get('email') or '').casefold() == key]
+        if not matches:
+            matches = [a for a in shown if key in ai_connections.name_keys(a, accounts)]
+            if len(matches) > 1:
+                raise ValueError('More than one account matches. Use the account ID from list_connections.')
+        if not matches:
+            raise ValueError('No such account here. Choose a name or address from list_connections.')
+        shown, ids = matches, {a['id'] for a in matches}
     phone = not args.get('channel') and any(a['id'] in ids and names.account_service(a) == 'android' for a in accounts)
     return sorted(ids), want, shown, phone, accounts
+
+
+def person_view(row):
+    view = graph.node_view(row)
+    return {**view, 'identifiers': json.loads(row['info'] or '{}').get('identifiers') or ()}
 
 
 def find_people(app, db, want, value):
@@ -80,14 +89,14 @@ def find_people(app, db, want, value):
         ids = [i for i, name in db.execute("SELECT id,name FROM graph_nodes WHERE kind IN ('person','org')")
                if str(name or '').casefold() == key]
         rows = db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
-    found = [v for v in map(graph.node_view, rows) if v['kind'] in ('person', 'org') and app.ai_node_ok(v, want)]
+    found = [v for v in map(person_view, rows) if v['kind'] in ('person', 'org') and app.ai_node_ok(v, want)]
     if len(found) > 1:
         options = [f"{mark(v['name'], 'messages')} ({mark(v['id'], 'messages')})" for v in found[:5]]
         raise ValueError('More than one person matches: ' + ', '.join(options) + '. Use a Graph ID.')
     if found:
         return found[0]
     if row is None and ADDRESS.fullmatch(key):
-        return {'id': 'email:' + key, 'kind': 'person', 'emails': [key], 'literal': True}
+        return {'id': 'email:' + key, 'kind': 'person', 'literal': True}
     raise ValueError('Not in the Graph here. Use search_graph to check the name.')
 
 
@@ -103,19 +112,19 @@ def mentioned(app, db, want, query):
     ids = [i for i, name in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'")
            if str(name or '').casefold() in runs]
     rows = db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
-    people = {v['id']: v for v in map(graph.node_view, rows) if app.ai_node_ok(v, want)}
+    people = {v['id']: v for v in map(person_view, rows) if app.ai_node_ok(v, want)}
     for address in ADDRESS.findall(lower):
         row = graph.resolve(db, 'email:' + address)
-        view = graph.node_view(row) if row else None
+        view = person_view(row) if row else None
         if view and app.ai_node_ok(view, want):
             people[view['id']] = view
         elif not view:
-            people['email:' + address] = {'id': 'email:' + address, 'emails': [address], 'literal': True}
+            people['email:' + address] = {'id': 'email:' + address, 'literal': True}
     return list(people.values())
 
 
 def identities(view):
-    return {str(i).lower() for i in [view['id'], *view.get('ids', ()), *('email:' + e for e in view.get('emails', ()))]}
+    return {i.casefold() for i in (view['id'], *view.get('identifiers', ()))}
 
 
 def header_people(kind, m, owner):
@@ -131,10 +140,54 @@ def header_people(kind, m, owner):
             (to if role == 'owner' else sender).add(identifier)
         if kind == 'slack.message' and m.get('user_id'):
             sender.add('slack:' + str(m['user_id']))
-    return sender, to
+    return {i.casefold() for i in sender}, {i.casefold() for i in to}
 
 
-def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_address):
+def mail_addresses(who):
+    return sorted(i[6:] for i in who if i.startswith('email:') and i[6:])
+
+
+def plain_participant(who, side):
+    """A cheap superset. A display name or part of an address may match here; Graph parses the actual header below."""
+    sender, recipient = "json_extract(e.metadata,'$.from')", "json_extract(e.metadata,'$.to')"
+    headers = (sender,) if side == 'from' else (recipient,) if side == 'to' else (sender, recipient)
+    parts, args = [], []
+    emails = mail_addresses(who)
+    if emails:
+        contains = ' OR '.join(f'instr(lower({h}),value)>0' for h in headers)
+        parts.append(f'EXISTS(SELECT 1 FROM json_each(?) WHERE {contains})')
+        args.append(json.dumps(emails))
+        # Keep non-ASCII and unusual RFC address spellings for the full header parser.
+        for h in headers:
+            parts.append(f"(instr({h},'@')>0 AND ({h} GLOB '*[^ -~]*' OR {h} GLOB '*[(\\]*' "
+                         f"OR {h} GLOB '* @*' OR {h} GLOB '*@ *'))")
+        # Intercom can have a real sender (contact_email) behind a relay, both read from the opened metadata.
+        parts.append("e.kind='intercom.conversation'")
+    prefixes = {identifier.partition(':')[0] for identifier in who}
+    if chat := [kind for prefix, kind in SEALED_CHAT_IDS.items() if prefix in prefixes]:
+        # A group's sender or a DM's partner can be kept in the sealed part, even when the chat ID is in the clear.
+        parts.append('e.kind IN (SELECT value FROM json_each(?))')
+        args.append(json.dumps(chat))
+    if 'slack' in prefixes:
+        # Slack supplies a sender ID in every channel. In a DM, the partner can also be in its sealed name.
+        channel = "json_extract(e.metadata,'$.channel_id')"
+        parts.append(f"(e.kind='slack.message' AND ({channel} IS NULL OR {channel} GLOB 'D*' OR "
+                     "lower(json_extract(e.metadata,'$.user_id')) IN (SELECT value FROM json_each(?))))")
+        args.append(json.dumps([i[6:] for i in who if i.startswith('slack:')]))
+    if 'wa' in prefixes:
+        chat_id = "json_extract(e.metadata,'$.chat_id')"
+        parts.append(f"(e.kind='whatsapp.message' AND (({chat_id} GLOB '*@g.us' "
+                     "AND json_type(e.metadata,'$.from_me') IS NOT 'true') OR "
+                     f"lower(substr({chat_id},1,instr({chat_id},'@')-1)) IN (SELECT value FROM json_each(?))))")
+        args.append(json.dumps([i[3:] for i in who if i.startswith('wa:')]))
+    if 'li' in prefixes:
+        parts.append("(e.kind='linkedin.message' AND lower(json_extract(e.metadata,'$.conversation_id')) "
+                     'IN (SELECT value FROM json_each(?)))')
+        args.append(json.dumps([i[3:] for i in who if i.startswith('li:')]))
+    return '(' + ' OR '.join(parts or ['0']) + ')', args
+
+
+def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_address, only=None):
     """Search real headers, including sealed Cc. Fetch metadata only, and only when a participant was asked for."""
     if not filters and not people:
         return None, set()
@@ -142,22 +195,54 @@ def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_
     asked = set().union(*(identities(v) for v in people))
     # Names already resolved by Graph need only their linked messages. An explicit address or filter can
     # find mail whose headers have not been linked yet (including a person copied to a large list).
-    linked = None
+    linked = only
     if not filters and not explicit_address:
-        linked = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id '
-                                         'IN (SELECT value FROM json_each(?))', (json.dumps([p['id'] for p in people]),))}
+        links = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id '
+                                        'IN (SELECT value FROM json_each(?))', (json.dumps([p['id'] for p in people]),))}
+        linked = links if linked is None else linked & links
     scope, args = embeddings._candidate_scope(kinds, linked, days)
-    candidates = db.execute('SELECT e.id,e.kind,e.metadata FROM events e WHERE e.deleted=0 '
-                            'AND e.account_id IN (SELECT value FROM json_each(?))' + scope, (json.dumps(accounts), *args))
+    scope = ' FROM events e WHERE e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?))' + scope
+    args = [json.dumps(accounts), *args]
     filtered, matched = set(), set()
-    for event_id, kind, metadata in candidates:
-        sender, to = header_people(kind, events._meta(metadata), owner)
+
+    sealer = db.sealer
+
+    def opened(metadata):
+        return sealer.open_json_object(metadata) if sealer else events._meta(metadata)
+
+    def consider(event_id, kind, metadata):
+        sender, to = header_people(kind, metadata, owner)
         both = sender | to
         parts = {'from': sender, 'to': to, 'participant': both, 'person': both}
         if all(parts[k] & who for k, who in strict.items()):
             filtered.add(event_id)
-            if parts['participant'] & asked:
+            if both & asked:
                 matched.add(event_id)
+
+    needs = strict or {'participant': asked}
+    checks = {side: plain_participant(who, side) for side, who in needs.items()}
+    predicate = ' AND '.join(sql for sql, _ in checks.values())
+    inputs = [v for _, values in checks.values() for v in values]
+    copies = {a for side, who in needs.items() if side != 'from' for a in mail_addresses(who)}
+    mail = [k for k in kinds if follow_ups.READ_CHANNELS.get(k) == 'email'] if copies else []
+    cursor = db.cursor()
+    cursor.row_factory = None
+    if not mail:
+        for event_id, kind, metadata in cursor.execute('SELECT e.id,e.kind,e.metadata' + scope + ' AND ' + predicate, args + inputs):
+            consider(event_id, kind, opened(metadata))
+        return filtered if strict else None, matched
+
+    # One scoped pass. The bounce index only covers outbound copies to currently flagged addresses. For other
+    # mail, open the metadata once, and run the header parser only if Cc could match.
+    sender_sql, sender_args = checks.get('from', ('1', []))
+    cc_scope = 'e.kind IN (SELECT value FROM json_each(?)) AND ' + sender_sql
+    rows = cursor.execute(f'SELECT e.id,e.kind,e.metadata,({predicate}) AS direct' + scope + f' AND (({cc_scope}) OR direct)',
+                          [*inputs, *args, json.dumps(mail), *sender_args])
+    for event_id, kind, value, direct in rows:
+        metadata = opened(value)
+        cc = metadata.get('cc')
+        if direct or (cc and any(address.casefold() in copies for _, address in graph.addresses(cc))):
+            consider(event_id, kind, metadata)
     return filtered if strict else None, matched
 
 
@@ -293,20 +378,7 @@ def coverage(db, accounts, phone, all_accounts, channel):
             **({'phone_notifications': android.MESSAGE_SEARCH_COVERAGE} if phone else {})}
 
 
-def search(app, connection, args, limit, untrusted):
-    query = ' '.join(str(args.get('query') or '').split())[:120]
-    channel = args.get('channel') or None
-    if channel is not None and channel not in ai_access.CHANNELS:
-        raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
-    kinds = [k for k, c in READABLE.items() if not channel or c == channel]
-    days, quotes = dates(args), quote_parts(query)
-    accounts, _, _, _, _ = account_scope(app, connection, args, kinds)
-    settings, vector = embeddings.settings(app.config), None
-    if accounts and settings and passages.fold(query) and not quotes:
-        try:
-            vector = embeddings.embed(settings, [embeddings.QUERY_PREFIX + query], timeout=8)[0]
-        except embeddings.EmbeddingError as error:
-            logging.getLogger('personal-assistant').info('connected AI search by meaning: %s', error)
+def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, try_meaning):
     with app.store.connect() as db:
         db.execute('BEGIN')
         connection.update(ai_access.held(db, connection, level='read'))
@@ -336,7 +408,7 @@ def search(app, connection, args, limit, untrusted):
         elif person:
             filters['person'] = person
         people = mentioned(app, db, want, query) if query and not quotes else []
-        narrowed, people_hits = participant_ids(db, accounts, kinds, days, filters, people, owner, bool(ADDRESS.search(query)))
+        narrowed, people_hits = participant_ids(db, accounts, kinds, days, filters, people, owner, bool(ADDRESS.search(query)), only)
         if narrowed is not None:
             only = narrowed if only is None else only & narrowed
         if only is not None:
@@ -344,6 +416,11 @@ def search(app, connection, args, limit, untrusted):
         order, reasons, starts, note = (ranked(app, db, accounts, kinds, days, only, visible, query, quotes,
                                               people, people_hits, limit + 1, settings, vector)
                                         if accounts else ([], {}, {}, ''))
+        if try_meaning and accounts and (only is None or only):
+            exact = sum(reasons[i] in ('phrase', 'words', 'person') for i in order)
+            if exact < limit:
+                # Release the read snapshot during the call. The second pass gets fresh access and privacy rules.
+                return 1.5 if people and exact else 8, None
         rows = app.store.events(accounts, event_ids=order[:limit], kinds=kinds, visible=lambda _: visible, search_db=db) if order else []
         rows = {r['id']: r for r in rows}
         rows = [rows[i] for i in order[:limit] if i in rows]
@@ -352,6 +429,27 @@ def search(app, connection, args, limit, untrusted):
                   **({'match': reasons[r['id']]} if query else {})} for r in rows]
         files, carriers = email_files(db, accounts, query, kinds, days, only, visible, hidden, quotes)
         covered = coverage(db, sources, phone, labels, channel)
+    return None, (accounts, order, note, rows, found, files, carriers, covered, person, filters)
+
+
+def search(app, connection, args, limit, untrusted):
+    query = ' '.join(str(args.get('query') or '').split())[:120]
+    channel = args.get('channel') or None
+    if channel is not None and channel not in ai_access.CHANNELS:
+        raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
+    kinds = [k for k, c in READABLE.items() if not channel or c == channel]
+    days, quotes = dates(args), quote_parts(query)
+    settings = embeddings.settings(app.config)
+    try_meaning = settings and passages.fold(query) and not quotes
+    timeout, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, None, try_meaning)
+    if timeout:
+        vector = None
+        try:
+            vector = embeddings.embed(settings, [embeddings.QUERY_PREFIX + query], timeout=timeout)[0]
+        except embeddings.EmbeddingError:
+            logging.getLogger('personal-assistant').info('connected AI search by meaning did not complete')
+        _, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, False)
+    accounts, order, note, rows, found, files, carriers, covered, person, filters = result
     seen = {r['id'] for r in rows}
     read = rows + [r for r in carriers if r['id'] not in seen]
     only_accounts = {r['account_id'] for r in read} if person or filters else None
