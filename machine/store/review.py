@@ -361,9 +361,13 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
     omit = kinds.KINDS.get(row['kind'], {}).get('apart', ())
-    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit})
-    caption = message_view.chat_caption(row['kind'], row['body'], metadata)
-    text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
+    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'})
+    if row['kind'] in kinds.CODING_SESSIONS:
+        from machine.sources.coding_chats import new_turns, note_body
+        text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')))
+    else:
+        caption = message_view.chat_caption(row['kind'], row['body'], metadata)
+        text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
     text = text or UNREADABLE.get(metadata.get('unreadable'), '')
     matched = bool(passage) and not offset and len(text) > preview
     offset = passage if matched else offset
@@ -845,7 +849,10 @@ class ReviewStore:
             remember_name(db, identifier, name, address)
 
     def begin_analysis(self, accounts, limit=40, owner_session=None, owner_run=None):
+        from machine.sources.coding_chats import ACCOUNT_IDS
         accounts = list(dict.fromkeys(accounts))
+        coding = [a for a in accounts if a in ACCOUNT_IDS]
+        live = [a for a in accounts if a not in ACCOUNT_IDS]
         owner_run = service_run(owner_session, owner_run)
         with self.connect() as db:
             scope = db.execute('SELECT preview,window_hours,budget,promising FROM review_runs WHERE run_id=?', (owner_run,)).fetchone() if owner_run else None
@@ -856,8 +863,8 @@ class ReviewStore:
             quick_rows = []
             if quick:
                 claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
-                if claimed < budget and elapsed < 900:
-                    quick_rows = self.most_promising(db, accounts, since, min(max(int(limit), 1), budget - claimed))
+                if claimed < budget and elapsed < 900 and live:
+                    quick_rows = self.most_promising(db, live, since, min(max(int(limit), 1), budget - claimed))
             begin_review_write(db)
             # A retry resumes its own claim, not an unrelated task in the main transcript.
             active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
@@ -910,6 +917,7 @@ class ReviewStore:
                 limit = min(int(limit), budget - claimed)
             limit = min(max(int(limit), 1), budget)
             recovered_from = None
+            last_look = []
             if quick:
                 # Ranking can open thousands of signals. When a selected version changed meanwhile, it stays pending.
                 current = dict(db.execute('SELECT id,version FROM events WHERE id IN (SELECT value FROM json_each(?)) '
@@ -919,10 +927,10 @@ class ReviewStore:
             else:
                 # A set-aside message that may need the owner gets one more look, in a regular review and within its budget
                 # (review_last_look.py): a few per review, never one of its own
-                last_look = review_last_look.due(self, db, accounts, min(review_last_look.LAST_LOOK_CAP, limit // 4),
+                last_look = review_last_look.due(self, db, live, min(review_last_look.LAST_LOOK_CAP, limit // 4),
                                                  dt.datetime.fromisoformat(now())) if not since else []
                 limit -= len(last_look)
-                counts = {a: db.execute('SELECT count(*) FROM events WHERE account_id=? AND analyzed_version<version AND deferrals<? AND occurred_at>=?', (a, SET_ASIDE_AFTER, since)).fetchone()[0] for a in accounts}
+                counts = {a: db.execute('SELECT count(*) FROM events WHERE account_id=? AND analyzed_version<version AND deferrals<? AND occurred_at>=?', (a, SET_ASIDE_AFTER, since)).fetchone()[0] for a in live}
                 # Give unfinished historical claims first chance, rather than replacing
                 # their least recent items with a new batch and forgetting them again.
                 # One query over recent abandoned claims (older pending items are still
@@ -935,10 +943,16 @@ class ReviewStore:
                     ((timeutil.clock() - dt.timedelta(days=7)).isoformat(), SET_ASIDE_AFTER, since)).fetchall()
                 # Far behind: recent messages that may need the owner first, a third for what came in first (review_catch_up.py)
                 rows, recovered_from = ((None if since else review_catch_up.claim(self, db, counts, limit, signal_weight, interrupted, dt.datetime.fromisoformat(now())))
-                                        or self.share_out(db, accounts, counts, limit, since, interrupted))
+                                        or self.share_out(db, live, counts, limit, since, interrupted))
                 # What it claimed stays the same; it reads the likeliest to bring a to-do first (todo_likely.py), and the
                 # set-aside messages' one more look after them, oldest first, as before
                 rows = self.likely_first(db, rows) + last_look
+            room = max(0, limit + len(last_look) - len(rows))
+            if coding and room and not quick:
+                rows += [dict(r) for r in db.execute(
+                    'SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND analyzed_version<version '
+                    'AND deferrals<? AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?',
+                    (encoded(coding), SET_ASIDE_AFTER, since, min(room, 8)))]
             if not rows and not (owner_run and project_next.claimed(db, owner_run, now())):
                 return {'events': [], 'analysis_id': None}
             analysis_id = uuid.uuid4().hex
@@ -1599,10 +1613,16 @@ class ReviewStore:
         """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
         machine/app/batch_review.py): unreviewed like deferred ones, but not the review's choice to wait, so they count
         no deferral and keep their place in the queue. Host-owned: the plugin never takes it from a model."""
+        from machine.sources.coding_chats import private_evidence
         owner_run = service_run(owner_session, owner_run)
         released = set(released_ids or ())
         # A move to a board's last stage proven by a live page: opened here, before the write transaction (project_success.py)
-        checked = project_success.check_links(self.connect, self.accounts, stages if isinstance(stages, list) else [])
+        stage_moves = stages if isinstance(stages, list) else []
+        if stage_moves and all(isinstance(m, dict) for m in stage_moves):
+            with self.connect() as db:
+                hidden = {str(r['id']) for r in private_evidence(db, [m.get('event_id') for m in stage_moves])}
+            stage_moves = [m for m in stage_moves if str(m.get('event_id')) not in hidden]
+        checked = project_success.check_links(self.connect, self.accounts, stage_moves)
         with self.connect() as db:
             begin_review_write(db)
             row = db.execute('SELECT * FROM analyses WHERE id=?', (analysis_id,)).fetchone()
@@ -1615,6 +1635,7 @@ class ReviewStore:
             if row['status'] != 'running':
                 raise OwnerError('Analysis expired; begin a fresh review')
             items = json.loads(row['items'])
+            private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             if not reviewed <= {i['id'] for i in items}:
                 raise OwnerError('Reviewed IDs must belong to this batch')
@@ -1631,7 +1652,7 @@ class ReviewStore:
                     if not set(ids) <= batch:
                         raise OwnerError('Project event IDs must belong to this batch')
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (project_spread.py)
-                project_spread.label(db, {n: ids for n, ids in projects.items() if ids}, graph.Owner(self.own_config(), db), now())
+                project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
             moved = []
             if stages is not None:
                 # Projects on a board moved by what a message in this batch means (graph.set_stage): the owner's own move wins
@@ -1642,6 +1663,8 @@ class ReviewStore:
                 for m in stages:
                     if not str(m.get('event_id') or '').isdigit() or int(m['event_id']) not in batch:
                         raise ValueError('A move\'s event_id must belong to this batch')
+                    if int(m['event_id']) in private:
+                        continue
                     if project_success.off_board(db, m):  # a project on no board: its condition, or done with its proof
                         moved.append(project_success.done_off_board(db, m, checked, 'review', now()))
                         continue
@@ -1663,7 +1686,7 @@ class ReviewStore:
                 if not {int(t['event_id']) for t in team} <= {i['id'] for i in items}:
                     raise ValueError('A team event_id must belong to this batch')
                 shared_graph.ensure(db)
-                shared_graph.judge(db, team)
+                shared_graph.judge(db, [t for t in team if int(t['event_id']) not in private])
             # A reply from the other side on a board project needs the owner's answer, and a board's stage, its next step
             # or automated follow-ups never stand in for it: it gets a to-do (prepared ahead), or the review says in
             # replies why it needs no answer (a thanks, a confirmation, a decline that ends it).
@@ -1706,6 +1729,9 @@ class ReviewStore:
                      and str(q.get('event_id') or '').isdigit() and str(q.get('why') or '').strip()} if isinstance(no_todo, list) else {}
             whys = {}
             for item in items:
+                if item['id'] in private:
+                    answered.pop(item['id'], None)
+                    quiet.pop(item['id'], None)
                 said = {**({'no_todo': quiet[item['id']]} if item['id'] in quiet else {}),
                         **({'no_reply': answered[item['id']]} if item['id'] in answered else {})}
                 if said:

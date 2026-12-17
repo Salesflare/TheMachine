@@ -119,6 +119,11 @@ def _name(key):
     return re.sub(r'[\s_-]', '', str(key)).casefold()
 
 
+def secret_name(key):
+    """Is this a credential label in a structured block, where a value need not look like a token?"""
+    return _name(key) in _STRICT_NAMES | _LOOSE_NAMES or bool(_ENDS_SECRET.search(key))
+
+
 def _secret_value(name, value):
     """Whether this value, next to this normalized name, is a secret to remove."""
     value = value.strip()

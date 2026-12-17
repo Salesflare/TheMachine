@@ -214,7 +214,7 @@ class Exclusions(unittest.TestCase):
         """machine/services.py `android`: a service whose phone app repeats what it reads lists that app, so its
         notifications stay out while it is connected. A new service is listed here or gets its app."""
         import machine.services as services
-        no_app = {'imap','icloud_calendar','caldav','proton_calendar','ics','exchange',  # no app of their own
+        no_app = {'claude_code','codex_chat','imap','icloud_calendar','caldav','proton_calendar','ics','exchange',  # no app of their own
                   'outlook_calendar',  # Outlook's app is mail first: a calendar connection never hides its mail
                   'android','gateway','rss','web_page','google_docs','browser',  # the phone itself, the Machine, the web
                   'obsidian',  # a vault on a computer, read by the desktop app: its phone app's notifications are not it

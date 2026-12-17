@@ -44,7 +44,7 @@ def shown(service, error, hosted=False):
 
 class SetupErrorWords(unittest.TestCase):
     def test_every_connector_setup_error_reads_without_ids_or_codes_and_says_what_to_do(self):
-        services = sorted(s for s, row in service_registry.SERVICES.items() if row.get('name'))  # google_docs: no source
+        services = sorted(s for s, row in service_registry.SERVICES.items() if row.get('name') and s not in service_registry.INTERNAL)
         self.assertGreater(len(services), 30)
         for service in services:
             for error in codes(service):

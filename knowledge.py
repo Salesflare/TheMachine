@@ -26,6 +26,7 @@ import sqlite3
 import graph
 import shared_graph
 import timeutil
+from machine.kinds import CODING_SESSIONS
 from machine.store import row_sides
 
 KINDS = ('person', 'org', 'project')
@@ -193,6 +194,8 @@ def held_check(db, area=None):
         return thread, loaded['calls'].get(thread, (None, None))
 
     def check(r):
+        if r['kind'] in CODING_SESSIONS:
+            return True
         thread, (verdict, hand) = call(r)
         if r['id'] in loaded['hidden'] or thread in loaded['threads']:
             return True

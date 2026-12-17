@@ -665,9 +665,9 @@ def refresh_install_paths(config, facts, paths):
 
 def supported_services():
     """The services an account in config.json may name: every service in the registry (machine/services.py) that is
-    a service of its own (a name; not google_docs, a Docs connection's provider), plus connector plugins
+    a named, non-internal service (not a Docs provider or a private local source), plus connector plugins
     (connectors/<service>.py, see docs/adding-a-source.md), so a new source is never refused on the next install."""
-    return set(services.field('name')) | {
+    return (set(services.field('name')) - services.INTERNAL) | {
         p.stem for p in (ROOT / 'connectors').glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem)}
 
 
