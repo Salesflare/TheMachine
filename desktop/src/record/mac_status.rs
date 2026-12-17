@@ -1,7 +1,21 @@
-//! Recording coverage and its warning, independent of macOS devices and clocks.
+//! Recording coverage and its warning, and when to open a device again, independent of macOS devices and clocks.
+use std::time::Duration;
+
+/// A device that just opened gets this long for its first packet: a Bluetooth headset needs a moment.
+const SETTLE: Duration = Duration::from_secs(3);
+
+pub(super) fn reopen(open: bool, changed: bool, delivers: bool, age: Duration) -> bool {
+    changed || !open || !delivers && age >= SETTLE
+}
+
+/// A tap opened before the person allowed system audio can go on giving zeros. Until any sound was heard, open another:
+/// often in the first minute, while macOS asks, then now and then (allowed later, in System Settings).
+pub(super) fn retry_silent_tap(heard: bool, recording: Duration, age: Duration) -> bool {
+    !heard && age >= Duration::from_secs(if recording < Duration::from_secs(60) { 5 } else { 30 })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Playback {
-    Unsupported,
     Denied,
     Missing,
     Open,
@@ -28,7 +42,6 @@ impl Sources {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Warning {
     MicUnavailable,
-    PlaybackUnsupported,
     PlaybackUnavailable,
     PlaybackUnheard,
 }
@@ -38,18 +51,14 @@ impl Warning {
     pub fn code(self) -> &'static str {
         match self {
             Self::MicUnavailable => "record_mac_input_only_playback",
-            Self::PlaybackUnsupported => "record_mac_output_unsupported",
             Self::PlaybackUnavailable => "record_mac_output_missing",
             Self::PlaybackUnheard => "record_mac_output_unheard",
         }
     }
 
-    pub fn settings(self) -> Option<bool> {
-        match self {
-            Self::MicUnavailable => Some(false),
-            Self::PlaybackUnsupported => None,
-            Self::PlaybackUnavailable | Self::PlaybackUnheard => Some(true),
-        }
+    /// Which settings help: system audio, or else the microphone.
+    pub fn system_audio(self) -> bool {
+        self != Self::MicUnavailable
     }
 }
 
@@ -70,7 +79,6 @@ impl Coverage {
     pub fn observe(&mut self, sources: Sources, recorded: bool, playback: &[i16]) -> (Option<Warning>, bool) {
         let limit = 120 * super::RATE as usize;
         let warning = match sources.playback {
-            Playback::Unsupported => Some(Warning::PlaybackUnsupported),
             Playback::Missing | Playback::Denied => Some(Warning::PlaybackUnavailable),
             Playback::Open => {
                 if recorded && !self.heard {
@@ -108,7 +116,7 @@ mod tests {
     #[test]
     fn only_a_refusal_needs_confirmation_before_recording() {
         assert!(Playback::Denied.needs_confirmation());
-        for playback in [Playback::Open, Playback::Missing, Playback::Unsupported] {
+        for playback in [Playback::Open, Playback::Missing] {
             assert!(!playback.needs_confirmation());
         }
     }
@@ -147,11 +155,26 @@ mod tests {
         let denied = Sources { playback: Playback::Denied, ..BOTH };
         assert_eq!(Coverage::new(Playback::Denied).observe(denied, true, &[0; 10]),
                    (Some(Warning::PlaybackUnavailable), false)); // the start dialog already said it
-        let old_mac = Sources { playback: Playback::Unsupported, ..BOTH };
-        assert_eq!(coverage.observe(old_mac, true, &[0; 10]), (Some(Warning::PlaybackUnsupported), true));
-        assert_eq!(Warning::PlaybackUnsupported.settings(), None);
-        assert_eq!(Warning::MicUnavailable.settings(), Some(false));
-        assert_eq!(Warning::PlaybackUnavailable.settings(), Some(true));
-        assert_eq!(Warning::PlaybackUnheard.settings(), Some(true));
+        assert!(!Warning::MicUnavailable.system_audio());
+        assert!(Warning::PlaybackUnavailable.system_audio() && Warning::PlaybackUnheard.system_audio());
+    }
+
+    #[test]
+    fn a_device_slow_to_start_is_not_closed_before_its_first_packet() {
+        let s = Duration::from_secs;
+        assert!(!reopen(true, false, false, s(2)));
+        assert!(reopen(true, false, false, s(3)));
+        assert!(!reopen(true, false, true, s(600)));
+        assert!(reopen(true, true, true, s(0)) && reopen(false, false, false, s(0)));
+    }
+
+    #[test]
+    fn a_silent_tap_is_opened_again_until_sound_was_heard_once() {
+        let s = Duration::from_secs;
+        assert!(!retry_silent_tap(false, s(4), s(4)));
+        assert!(retry_silent_tap(false, s(5), s(5))); // macOS's question was just answered
+        assert!(!retry_silent_tap(false, s(90), s(5)));
+        assert!(retry_silent_tap(false, s(90), s(30)));
+        assert!(!retry_silent_tap(true, s(5), s(5)) && !retry_silent_tap(true, s(900), s(900)));
     }
 }

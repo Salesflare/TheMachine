@@ -73,12 +73,12 @@ void *machine_mac_mic(void *ctx, Release release, Samples samples) {
     @autoreleasepool {
         MachineSamples *sink = [MachineSamples new];
         sink.context = ctx; sink.releaseContext = release; sink.samples = samples;
-        AVAudioEngine *engine = [AVAudioEngine new];
-        AVAudioInputNode *input = engine.inputNode;
-        AVAudioFormat *format = [input outputFormatForBus:0];
-        if (format.sampleRate <= 0 || format.channelCount == 0 || format.commonFormat != AVAudioPCMFormatFloat32) return NULL;
-        // A route can disappear between reading the format and installing the tap.
+        // A route can disappear at any step here, and AVAudioEngine then throws. It must not reach Rust.
         @try {
+            AVAudioEngine *engine = [AVAudioEngine new];
+            AVAudioInputNode *input = engine.inputNode;
+            AVAudioFormat *format = [input outputFormatForBus:0];
+            if (format.sampleRate <= 0 || format.channelCount == 0 || format.commonFormat != AVAudioPCMFormatFloat32) return NULL;
             [input installTapOnBus:0 bufferSize:1024 format:nil block:^(AVAudioPCMBuffer *buffer, AVAudioTime *time) {
                 const float *const *channels = buffer.floatChannelData;
                 if (channels && channels[0] && time.isHostTimeValid) {
@@ -87,14 +87,14 @@ void *machine_mac_mic(void *ctx, Release release, Samples samples) {
                 }
             }];
             [engine prepare];
+            if (![engine startAndReturnError:NULL]) {
+                [input removeTapOnBus:0];
+                return NULL;
+            }
+            return stream(^{ [engine stop]; [input removeTapOnBus:0]; });
         } @catch (NSException *exception) {
             return NULL;
         }
-        if (![engine startAndReturnError:NULL]) {
-            [input removeTapOnBus:0];
-            return NULL;
-        }
-        return stream(^{ [engine stop]; [input removeTapOnBus:0]; });
     }
 }
 
@@ -188,8 +188,8 @@ bool machine_mac_playback_alive(AudioObjectID device) {
 }
 
 // No process identity leaves this call. An incomplete view (including a sandbox that cannot see its own
-// active input) must not be mistaken for evidence that the call ended.
-int machine_mac_other_inputs(void) {
+// active input, while `recording` the microphone) must not be mistaken for evidence that the call ended.
+int machine_mac_other_inputs(bool recording) {
     if (@available(macOS 14.4, *)) {
         AudioObjectPropertyAddress list = address(kAudioHardwarePropertyProcessObjectList);
         AudioObjectID ids[1024];
@@ -210,7 +210,7 @@ int machine_mac_other_inputs(void) {
                 else return 1;
             }
         }
-        return own && !unknown ? 0 : -1;
+        return (own || !recording) && !unknown ? 0 : -1;
     }
     return -1;
 }

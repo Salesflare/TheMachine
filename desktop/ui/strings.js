@@ -161,7 +161,6 @@ window.MachineText = {
     record_mac_mic_privacy: 'Microphone access is off. Allow The Machine to use it in System Settings.',
     record_mac_input_only_playback: 'The microphone is unavailable. Only computer sound can be recorded.',
     record_mac_output_missing: 'Computer sound is unavailable. Only your microphone can be recorded.',
-    record_mac_output_unsupported: 'Recording computer sound requires macOS 14.4 or later.',
     record_mac_output_unheard: 'No computer sound has been recorded. If you expected sound, check System Audio Settings.',
     record_windows_sound: 'Couldn’t start Windows audio.',
     record_disk: 'Recording stopped: couldn’t save it on this computer.',

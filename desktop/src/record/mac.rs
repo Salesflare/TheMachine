@@ -1,8 +1,8 @@
 //! AVAudioEngine input and a Core Audio process tap on macOS 14.4 or later.
-use super::mac_clock::{frames, mono, realign};
+use super::mac_clock::{fits, frames, gap, mono, Gap, PACKET};
 use super::timeline::Track;
 use super::{RATE, STEP};
-use crate::record::mac_status::{Playback, Sources};
+use crate::record::mac_status::{reopen, retry_silent_tap, Playback, Sources};
 use std::ffi::{c_int, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{mpsc, Arc, Mutex};
@@ -11,7 +11,6 @@ use std::time::{Duration, Instant};
 const LOOK: Duration = Duration::from_secs(1);
 const GONE: Duration = Duration::from_secs(5);
 const LATENCY: u64 = (RATE / 5) as u64;
-const MAX_PACKET: usize = 8_192;
 
 type Samples = extern "C" fn(*mut c_void, *const f32, u32, u32, f64, u64);
 type Reclaim = extern "C" fn(*mut c_void);
@@ -25,16 +24,12 @@ extern "C" {
     fn machine_mac_playback_alive(aggregate: u32) -> bool;
     fn machine_mac_close(stream: *mut c_void);
     fn machine_mac_default(input: bool, rate: *mut f64) -> u32;
-    fn machine_mac_other_inputs() -> c_int;
+    fn machine_mac_other_inputs(recording: bool) -> c_int;
     fn machine_mac_clock(continuous: bool) -> u64;
 }
 
 pub(in crate::record) fn supported() -> bool {
-    true // the lowest supported macOS still has AVAudioEngine
-}
-
-pub(in crate::record) fn may_tap() -> bool {
-    unsafe { machine_mac_can_tap() }
+    unsafe { machine_mac_can_tap() } // before 14.4 neither the other side nor the end of the call can be known
 }
 
 pub(in crate::record) fn authorize_mic() -> bool {
@@ -58,7 +53,7 @@ fn default_device(input: bool) -> (u32, f64) {
 }
 
 struct Capture {
-    // No playback samples are kept while the microphone permission prompt is open.
+    // No samples are kept until the recording takes the stream.
     armed: AtomicBool,
     last_packet: AtomicU64,
     track: Mutex<Track>,
@@ -66,7 +61,7 @@ struct Capture {
 
 extern "C" fn samples(ctx: *mut c_void, data: *const f32, count: u32, stride: u32, rate: f64, ns: u64) {
     let (count, stride) = (count as usize, stride as usize);
-    if count == 0 || count > MAX_PACKET || !(1..=32).contains(&stride) || !(8_000.0..=384_000.0).contains(&rate) {
+    if !fits(count, stride, rate) {
         return;
     }
     // The native block owns an Arc for ctx and the SDK's sample buffer for the duration of this call.
@@ -78,7 +73,7 @@ extern "C" fn samples(ctx: *mut c_void, data: *const f32, count: u32, stride: u3
     }
     // The audio callback never waits for the consumer and does not allocate.
     if let Ok(mut track) = capture.track.try_lock() {
-        let mut block = [0; MAX_PACKET * 2 + 1]; // at most 2 output samples per input frame
+        let mut block = [0; PACKET + 1];
         let (at, count) = mono(ns, rate, data, stride, &mut block);
         track.put(at, &block[..count]);
     }
@@ -88,17 +83,34 @@ extern "C" fn release(ctx: *mut c_void) {
     drop(unsafe { Arc::from_raw(ctx.cast::<Capture>()) });
 }
 
+/// A device being opened: that can take a second (Bluetooth), and the other side is recorded meanwhile. When nobody waits
+/// for it any more, its thread closes what it opened.
+type Opening = mpsc::Receiver<Result<Stream, bool>>;
+
 struct Stream {
     native: *mut c_void,
     capture: Arc<Capture>,
     aggregate: u32,
 }
 
+// SAFETY: Core Audio and AVAudioEngine may be closed on another thread than the one that opened them; one owner does it.
+unsafe impl Send for Stream {}
+
 impl Stream {
-    fn open(mic: bool, cursor: u64) -> Result<Self, bool> {
+    /// Closes `old` first, if given, as a headset may not open twice.
+    fn opening(mic: bool, old: Option<Stream>) -> Opening {
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            drop(old);
+            let _ = tx.send(Self::open(mic));
+        });
+        rx
+    }
+
+    fn open(mic: bool) -> Result<Self, bool> {
         let capture = Arc::new(Capture {
-            armed: AtomicBool::new(mic),
-            last_packet: AtomicU64::new(0), track: Mutex::new(Track::new(cursor)),
+            armed: AtomicBool::new(false),
+            last_packet: AtomicU64::new(0), track: Mutex::new(Track::new(0)),
         });
         let ctx = Arc::into_raw(capture.clone()).cast_mut().cast();
         let mut denied = false;
@@ -134,6 +146,10 @@ impl Drop for Stream {
 pub(in crate::record) struct Sound {
     mic: Option<Stream>,
     played: Option<Stream>,
+    opening_mic: Option<Opening>,
+    opening_playback: Option<Opening>,
+    mic_opened: Instant,
+    playback_opened: Instant,
     playback: Playback,
     mic_device: (u32, f64),
     output_device: (u32, f64),
@@ -142,58 +158,76 @@ pub(in crate::record) struct Sound {
     look_at: Instant,
     last_mic: Option<Instant>,
     unknown_until: Instant,
+    started: Instant,
+    /// The computer's sound came through at least once.
+    heard: bool,
 }
 
 impl Sound {
     pub fn new() -> Self {
         let now = Instant::now();
         Self {
-            mic: None, played: None, playback: Playback::Unsupported,
-            mic_device: (0, 0.), output_device: (0, 0.), cursor: frames(nanos(false)),
+            mic: None, played: None, opening_mic: None, opening_playback: None, mic_opened: now, playback_opened: now,
+            playback: Playback::Missing, mic_device: (0, 0.), output_device: (0, 0.), cursor: frames(nanos(false)),
             slept: nanos(true).saturating_sub(nanos(false)), look_at: now + LOOK,
-            last_mic: None, unknown_until: now,
+            last_mic: None, unknown_until: now, started: now, heard: false,
         }
     }
 
     pub fn open_playback(&mut self) -> Playback {
-        if !may_tap() {
-            return Playback::Unsupported;
+        self.output_device = default_device(false);
+        if self.output_device.0 != 0 {
+            self.playback_came(Stream::open(false));
         }
-        self.reopen_playback(default_device(false));
         self.playback
     }
 
-    fn reopen_playback(&mut self, device: (u32, f64)) {
-        self.output_device = device;
-        self.played = None;
-        if device.0 == 0 {
-            self.playback = Playback::Missing;
-            return;
-        }
-        self.playback = match Stream::open(false, self.cursor) {
+    fn playback_came(&mut self, came: Result<Stream, bool>) {
+        self.playback_opened = Instant::now();
+        match came {
             Ok(tap) => {
+                tap.arm(self.cursor);
                 self.played = Some(tap);
-                Playback::Open
+                self.playback = Playback::Open;
             }
-            Err(true) => Playback::Denied,
-            Err(false) => Playback::Missing,
-        };
+            Err(false) if self.played.is_some() => {} // another try at a silent tap: that one is still there
+            Err(denied) => {
+                self.played = None;
+                self.playback = if denied { Playback::Denied } else { Playback::Missing };
+            }
+        }
+    }
+
+    fn mic_came(&mut self, came: Result<Stream, bool>) {
+        self.mic_opened = Instant::now();
+        if let Ok(mic) = came {
+            mic.arm(self.cursor);
+            self.mic = Some(mic);
+            self.unknown_until = self.mic_opened + GONE + LOOK;
+        }
     }
 
     pub fn open_microphone(&mut self) -> Result<(), &'static str> {
-        self.cursor = frames(nanos(false));
         self.mic_device = default_device(true);
-        self.mic = open_mic(self.mic_device, self.cursor);
+        if can_open_mic(self.mic_device) {
+            self.mic_came(Stream::open(true));
+        }
+        self.cursor = frames(nanos(false)); // opening took a moment: start from here
+        self.restart_tracks();
         let now = Instant::now();
         self.last_mic = self.mic.as_ref().map(|_| now);
         self.look_at = now + LOOK;
+        self.started = now;
         if !self.sources().can_record() {
             return Err(self.mic_problem("record_mac_mic"));
         }
-        if let Some(play) = &self.played {
-            play.arm(self.cursor);
-        }
         Ok(())
+    }
+
+    fn restart_tracks(&self) {
+        for stream in self.mic.iter().chain(&self.played) {
+            stream.arm(self.cursor);
+        }
     }
 
     pub fn sources(&self) -> Sources {
@@ -204,37 +238,67 @@ impl Sound {
         if unsafe { machine_mac_mic_allowed() } { unavailable } else { "record_mac_mic_privacy" }
     }
 
+    /// Opens again what changed, stopped or is missing, off this thread.
+    fn look(&mut self) {
+        let device = default_device(true);
+        let changed = device != self.mic_device;
+        if (changed || self.opening_mic.is_none()) &&
+            reopen(self.mic.is_some(), changed, self.mic.as_ref().is_some_and(Stream::recent), self.mic_opened.elapsed())
+        {
+            self.mic_device = device;
+            let old = self.mic.take();
+            if changed || old.is_some() {
+                self.unknown_until = Instant::now() + GONE + LOOK;
+            }
+            self.opening_mic = can_open_mic(device).then(|| Stream::opening(true, old));
+        }
+        let device = default_device(false);
+        let changed = device != self.output_device;
+        if self.playback == Playback::Denied || !changed && self.opening_playback.is_some() {
+            return;
+        }
+        // A healthy tap can have nothing to deliver while the Mac is quiet. Reopen on a route change, after sleep, or
+        // when Core Audio reports its device is gone.
+        let alive = self.played.as_ref().is_some_and(|tap| unsafe { machine_mac_playback_alive(tap.aggregate) });
+        if changed || !alive {
+            self.output_device = device;
+            let old = self.played.take();
+            self.opening_playback = (device.0 != 0).then(|| Stream::opening(false, old));
+            if device.0 == 0 {
+                self.playback = Playback::Missing;
+            }
+        } else if retry_silent_tap(self.heard, self.started.elapsed(), self.playback_opened.elapsed()) {
+            self.opening_playback = Some(Stream::opening(false, None)); // the silent one stays until this one is there
+        }
+    }
+
     pub fn read(&mut self, mic: &mut [i16], played: &mut [i16]) -> Result<Sources, &'static str> {
         let at = frames(nanos(false));
         let slept = nanos(true).saturating_sub(nanos(false));
-        if realign(self.cursor, at, self.slept, slept) {
-            self.cursor = at;
-            self.slept = slept;
-            self.mic = None;
-            self.played = None;
-            self.look_at = Instant::now();
-            self.last_mic = self.last_mic.map(|_| self.look_at);
+        match gap(self.cursor, at, self.slept, slept) {
+            Gap::None => {}
+            Gap::Stall => {
+                self.cursor = at.saturating_sub(LATENCY);
+                self.restart_tracks();
+            }
+            Gap::Sleep => {
+                self.cursor = at;
+                self.slept = slept;
+                (self.mic, self.played, self.opening_mic, self.opening_playback) = (None, None, None, None);
+                self.look_at = Instant::now();
+                self.last_mic = self.last_mic.map(|_| self.look_at);
+                self.unknown_until = self.look_at + GONE + LOOK;
+            }
+        }
+        if let Some(came) = came(&mut self.opening_mic) {
+            self.mic_came(came);
+        }
+        if let Some(came) = came(&mut self.opening_playback) {
+            self.playback_came(came);
         }
         if Instant::now() >= self.look_at {
             self.look_at = Instant::now() + LOOK;
-            let device = default_device(true);
-            if self.mic.as_ref().is_none_or(|s| !s.recent()) || device != self.mic_device {
-                self.mic = None;
-                self.mic = open_mic(device, self.cursor);
-                self.mic_device = device;
-                self.unknown_until = Instant::now() + GONE + LOOK;
-            }
-            let device = default_device(false);
-            // A healthy tap can have nothing to deliver while the Mac is quiet. Reopen on a route
-            // change, after sleep, or when Core Audio reports its device is gone.
-            if matches!(self.playback, Playback::Open | Playback::Missing) &&
-                (device != self.output_device || self.played.as_ref().is_none_or(|tap| !unsafe { machine_mac_playback_alive(tap.aggregate) }))
-            {
-                self.reopen_playback(device);
-                if let Some(tap) = &self.played {
-                    tap.arm(self.cursor);
-                }
-            }
+            self.look();
         }
         let ready = self.cursor + STEP as u64 + LATENCY;
         let wait = ready.saturating_sub(frames(nanos(false)));
@@ -255,16 +319,17 @@ impl Sound {
         }
         if let Some(tap) = &self.played {
             tap.take(played);
+            self.heard |= played.iter().any(|&sample| sample != 0);
         }
         self.cursor += STEP as u64;
         Ok(sources)
     }
 
     pub fn others(&mut self) -> Option<bool> {
-        if self.mic.as_ref().is_none_or(|stream| !stream.recent()) || Instant::now() < self.unknown_until {
+        if self.mic.as_ref().is_some_and(|stream| !stream.recent()) || Instant::now() < self.unknown_until {
             return None;
         }
-        match unsafe { machine_mac_other_inputs() } {
+        match unsafe { machine_mac_other_inputs(self.mic.is_some()) } {
             0 => Some(false),
             1 => Some(true),
             _ => None,
@@ -272,8 +337,18 @@ impl Sound {
     }
 }
 
-fn open_mic(device: (u32, f64), cursor: u64) -> Option<Stream> {
-    (device.0 != 0 && unsafe { machine_mac_mic_allowed() }).then(|| Stream::open(true, cursor).ok()).flatten()
+/// What an opening ended with, once.
+fn came(opening: &mut Option<Opening>) -> Option<Result<Stream, bool>> {
+    let came = match opening.as_ref()?.try_recv() {
+        Err(mpsc::TryRecvError::Empty) => return None,
+        came => came.unwrap_or(Err(false)),
+    };
+    *opening = None;
+    Some(came)
+}
+
+fn can_open_mic(device: (u32, f64)) -> bool {
+    device.0 != 0 && unsafe { machine_mac_mic_allowed() }
 }
 
 /// CI calls the same tap setup inside the signed app. No microphone, samples, files or uploads.
@@ -297,8 +372,8 @@ mod tests {
     #[test]
     #[ignore]
     fn sound_comes_from_core_audio_tap() {
-        assert!(may_tap(), "macOS 14.4 or later");
-        let tap = Stream::open(false, frames(nanos(false))).ok().expect("open the system audio tap");
+        assert!(supported(), "macOS 14.4 or later");
+        let tap = Stream::open(false).ok().expect("open the system audio tap");
         let cursor = frames(nanos(false));
         tap.arm(cursor);
         let mut track_at = cursor;

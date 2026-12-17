@@ -1,5 +1,14 @@
 //! Place packets from separate devices on the same 16 kHz host clock.
-use super::RATE;
+use super::{RATE, STEP};
+
+/// The most 16 kHz samples of one packet: 400 ms, the longest AVAudioEngine gives and all a track holds.
+pub(super) const PACKET: usize = 4 * STEP;
+
+/// A packet this can take. AVAudioEngine's are 100 to 400 ms, so their frames grow with the device's rate.
+pub(super) fn fits(count: usize, stride: usize, rate: f64) -> bool {
+    count > 0 && (1..=32).contains(&stride) && (8_000.0..=384_000.0).contains(&rate)
+        && count as f64 * f64::from(RATE) <= PACKET as f64 * rate
+}
 
 pub(super) fn frames(ns: u64) -> u64 {
     ((u128::from(ns) * u128::from(RATE) + 500_000_000) / 1_000_000_000) as u64
@@ -23,9 +32,24 @@ pub(super) fn mono(
     (at, count)
 }
 
-// mach_absolute_time stops in sleep. A growing difference with the continuous clock still tells us to reopen.
-pub(super) fn realign(cursor: u64, at: u64, slept_before: u64, slept_now: u64) -> bool {
-    at.saturating_sub(cursor) > u64::from(RATE) / 2 || slept_now.saturating_sub(slept_before) > 250_000_000
+#[derive(Debug, PartialEq)]
+pub(super) enum Gap {
+    None,
+    /// The recorder itself was late: go on from live sound, with the open devices.
+    Stall,
+    /// The Mac slept: open the devices again too.
+    Sleep,
+}
+
+// mach_absolute_time stops in sleep. A growing difference with the continuous clock still shows it.
+pub(super) fn gap(cursor: u64, at: u64, slept_before: u64, slept_now: u64) -> Gap {
+    if slept_now.saturating_sub(slept_before) > 250_000_000 {
+        Gap::Sleep
+    } else if at.saturating_sub(cursor) > u64::from(RATE) / 2 {
+        Gap::Stall
+    } else {
+        Gap::None
+    }
 }
 
 #[cfg(test)]
@@ -49,9 +73,25 @@ mod tests {
     }
 
     #[test]
-    fn a_long_stall_or_sleep_restarts_from_live_audio() {
-        assert!(!realign(1000, 4200, 75_000, 100_000));
-        assert!(realign(1000, 44_000, 75_000, 100_000));
-        assert!(realign(1000, 4200, 75_000, 7_000_000_000));
+    fn only_sleep_reopens_devices_and_a_stall_goes_on_from_live_audio() {
+        assert_eq!(gap(1000, 4200, 75_000, 100_000), Gap::None);
+        assert_eq!(gap(1000, 44_000, 75_000, 100_000), Gap::Stall);
+        assert_eq!(gap(1000, 4200, 75_000, 7_000_000_000), Gap::Sleep);
+        assert_eq!(gap(1000, 44_000, 75_000, 7_000_000_000), Gap::Sleep);
+    }
+
+    #[test]
+    fn packets_of_100_to_400_ms_fit_at_every_device_rate() {
+        let mut block = [0; PACKET + 1];
+        for rate in [8_000usize, 16_000, 24_000, 44_100, 48_000, 88_200, 96_000, 192_000, 384_000] {
+            for tenths in [1, 4] {
+                let input = vec![0.5; rate * tenths / 10];
+                assert!(fits(input.len(), 1, rate as f64), "{rate} Hz, {tenths}00 ms");
+                let (_, n) = mono(7_000_000_013, rate as f64, &input, 1, &mut block);
+                assert!(n.abs_diff(STEP * tenths) <= 1);
+                assert!(block[..n].iter().all(|&s| s == 16384));
+            }
+        }
+        assert!(!fits(0, 1, 48_000.0) && !fits(4800, 0, 48_000.0) && !fits(4800, 1, f64::NAN) && !fits(48_000, 1, 48_000.0));
     }
 }

@@ -1,7 +1,7 @@
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/record/mac_capture.m");
-        cc::Build::new().file("src/record/mac_capture.m").flag("-fobjc-arc").flag("-fblocks")
+        cc::Build::new().file("src/record/mac_capture.m").flag("-fobjc-arc").flag("-fobjc-arc-exceptions").flag("-fblocks")
             .compile("machine_mac_capture");
         for framework in ["AVFoundation", "CoreAudio", "Foundation"] {
             println!("cargo:rustc-link-lib=framework={framework}");

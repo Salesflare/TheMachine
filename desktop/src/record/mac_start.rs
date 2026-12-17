@@ -53,6 +53,14 @@ fn sound(app: &AppHandle, machine: &Machine) -> Option<audio::Sound> {
     if !allowed(app, machine) {
         return None;
     }
+    if !audio::authorize_mic() {
+        failed(app, "record_mac_mic_privacy".into());
+        super::later(app, crate::open);
+        return None;
+    }
+    if !allowed(app, machine) {
+        return None;
+    }
     let mut sound = audio::Sound::new();
     let playback = sound.open_playback();
     if !allowed(app, machine) {
@@ -68,10 +76,6 @@ fn sound(app: &AppHandle, machine: &Machine) -> Option<audio::Sound> {
             _ => return None,
         }
     }
-    if !allowed(app, machine) {
-        return None;
-    }
-    audio::authorize_mic();
     if !allowed(app, machine) {
         return None;
     }

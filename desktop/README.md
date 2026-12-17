@@ -254,18 +254,19 @@ mixed into one 16 kHz mono track, and sends it the way the watch does. On Linux 
 libpulse-simple.so.0 when a recording starts (PulseAudio, or PipeWire's pipewire-pulse) and records the default source
 and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone.
 
-On Mac (Apple silicon and Intel), both builds use AVAudioEngine for the default microphone. On macOS 14.4 or later
-both also use a private, unmuted Core Audio process tap for computer sound, with no screen capture.
-On older macOS, recording starts with the microphone alone and the box says so. If macOS
-explicitly refuses the tap, choose **Record Microphone Only**, **Open System Audio Settings**, or **Cancel**.
-A quiet call starts normally. If the tap starts but supplies only silence, including when macOS returns zeroed audio
+On Mac (Apple silicon and Intel), both builds record on macOS 14.4 or later: AVAudioEngine for the default
+microphone, and a private, unmuted Core Audio process tap for computer sound, with no screen capture. Older macOS
+gets no offer and no Record, since it can tell neither the other side nor the end of the call. The microphone is asked for
+first: refused, nothing is recorded and the box says how to allow it. If macOS explicitly refuses the tap, choose **Record Microphone Only**, **Open System Audio Settings**, or **Cancel**.
+A quiet call starts normally. Until computer sound was heard once, the tap is opened again now and then, so a first
+permission counts for the same recording. If the tap starts but supplies only silence, including when macOS returns zeroed audio
 after a privacy refusal, the box warns once after about two minutes of recording and offers **Open System Audio Settings**.
 Computer sound can include other apps; close or mute anything you don't want in the recording.
 
 The Mac recorder puts both streams on the same host clock, fills short gaps with silence, and reopens devices after
 a route change or sleep without adding the time spent asleep as silence. If a source can't open or is lost, the app
-continues with the other source and tells you which one is missing. On macOS 14.4 and later, Core Audio process inputs
-can indicate that the call ended; if it can't tell, it keeps recording. Build either version with a macOS 14.4 or newer SDK.
+continues with the other source and tells you which one is missing. Devices are opened again off the recording thread, so a slow headset doesn't
+hold up the other source. Core Audio process inputs can indicate that the call ended; if it can't tell, it keeps recording. Build either version with a macOS 14.4 or newer SDK.
 The `mac` and `mac-store` jobs log creation of the process tap, creation of its private aggregate device, and start of its
 audio stream. The smoke accepts a privacy refusal when it opens the stream, and fails on a sandbox refusal. This does not
 prove that an allowed stream carries sound. On a Mac with an audio output, run the opt-in tone check with
@@ -438,15 +439,15 @@ configured. Paste this in **Notes** for [guidelines 2.3.1 and 2.5.14](https://de
 
 > This build adds computer sound to the Mac App Store meeting recorder. Recording is off by default and enabled per
 > account during the pilot. It only starts when the user chooses Record. It records the microphone and sound played by
-> the Mac on macOS 14.4 or later. It does not record the screen. On earlier macOS versions it records the microphone only.
+> the Mac on macOS 14.4 or later. It does not record the screen. On earlier macOS versions recording is not offered.
 >
 > To try it, sign in with the review account provided above on a Mac running macOS 14.4 or later. Choose **Record a
-> meeting** from The Machine's menu bar icon. On first use, macOS asks separately for access to system audio and the
-> microphone. Allow both, then speak and play a short spoken clip in another app. A red recording indicator and timer
+> meeting** from The Machine's menu bar icon. On first use, macOS asks separately for access to the microphone and
+> system audio. Allow both, then speak and play a short spoken clip in another app. A red recording indicator and timer
 > stay on screen while recording, and the menu bar item shows **Recording** with a red mark. Choose **Stop recording**
 > from the menu bar. The signed-in Machine transcribes both sources and saves a transcript and meeting notes.
 >
-> If you deny access, you can re-enable the app in **System Settings → Privacy & Security → Microphone** or **Screen &
+> Without microphone access nothing is recorded. If you deny access, you can re-enable the app in **System Settings → Privacy & Security → Microphone** or **Screen &
 > System Audio Recording**, then try again. If macOS asks you to reopen The Machine, do so before trying again.
 
 ## Remove it

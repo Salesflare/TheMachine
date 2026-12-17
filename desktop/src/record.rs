@@ -247,7 +247,7 @@ fn controls(can: bool, live: Option<&Live>) -> State {
             let state = State {
                 playback_only: l.mac_audio.playback_only,
                 audio_warning: l.mac_audio.warning.map(mac_status::Warning::code),
-                audio_settings: l.mac_audio.warning.and_then(mac_status::Warning::settings).map(|playback| if playback { "system" } else { "mic" }),
+                audio_settings: l.mac_audio.warning.map(|w| if w.system_audio() { "system" } else { "mic" }),
                 ..state
             };
             state
@@ -519,7 +519,7 @@ pub fn record_audio_settings(app: AppHandle) -> Result<(), String> {
     {
         let playback = LIVE.lock().unwrap().as_ref()
             .and_then(|live| live.mac_audio.warning)
-            .and_then(mac_status::Warning::settings);
+            .map(mac_status::Warning::system_audio);
         if let Some(playback) = playback {
             return mac_start::open_settings(&app, playback);
         }
