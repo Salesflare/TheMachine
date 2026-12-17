@@ -39,14 +39,15 @@ def _signed(raw):
     return said.get('user') if said.get('bot_id') or said.get('bot_profile') or said.get('app_id') else None
 
 
-def learn(source, state, channel, messages):
+def learn(source, me, state, channel, messages):
     """Notes in state['bot_users'] which members seen on this page are The Machine's bot. Slack is asked once for each:
-    the other side of a DM, who a message opens with, and who an app's message is by."""
+    the other side of a DM, who a message opens with, and who an app's message is by. me: the member it reads as."""
     known = state.setdefault('bot_users', {})
     messages = [m for m in messages or () if isinstance(m, dict)]
     if not messages or not isinstance(source, Slack):
         return
-    asked = {_dm_with(channel), *(_opens_with(m) for m in messages), *(_signed(m) for m in messages)} - {None, source.account.get('user_id')} - set(known)
+    people = {_said(m).get('user') for m in messages if not _signed(m)}  # what the bot posts always names its app
+    asked = {_dm_with(channel), *(_opens_with(m) for m in messages), *(_signed(m) for m in messages)} - people - {None, me} - set(known)
     for member in sorted(asked):
         try:
             user = source.get('users.info', {'user': member}).get('user') or {}

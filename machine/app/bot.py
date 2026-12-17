@@ -12,6 +12,7 @@ import threading
 import time
 
 import i18n
+from machine import bot
 from machine.bot import jobs, run
 from machine.sources import slack_bot
 from models import has_model
@@ -47,9 +48,9 @@ class BotApp:
         """The Fleet's loop tells of waiting messages here (fleet_attach)."""
         self.fleet.bot_waiting = self.bot_waiting
 
-    def bot_waiting(self, _count=0):
+    def bot_waiting(self, count):
         """Only a note: never any work in the Fleet's own loop."""
-        if jobs.on(self.config):
+        if count and bot.on(self.config):
             self.__dict__['bot_due'] = True
             self.bot_wake().set()
 
@@ -75,7 +76,7 @@ class BotApp:
 
     def bot_tick(self, pool=None):
         """One look. True while something is under way. pool None works the jobs here, one by one (tests)."""
-        on = jobs.on(self.config) and getattr(self, 'fleet', None) is not None
+        on = bot.on(self.config) and getattr(self, 'fleet', None) is not None
         if time.monotonic() >= self.__dict__.get('bot_tidy_at', 0):
             self.bot_tidy()
             self.__dict__['bot_tidy_at'] = time.monotonic() + HOUSEKEEPING

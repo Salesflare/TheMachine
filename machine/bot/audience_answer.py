@@ -204,8 +204,8 @@ def rank(question, sources, vectors, settings, deadline):
     if words and sources:
         with closing(sqlite3.connect(':memory:')) as index:
             index.execute('PRAGMA temp_store=MEMORY')
-            index.execute('CREATE VIRTUAL TABLE docs USING fts5(title,body)')
-            index.executemany('INSERT INTO docs(rowid,title,body) VALUES(?,?,?)',
+            index.execute('CREATE VIRTUAL TABLE temp.docs USING fts5(title,body)')
+            index.executemany('INSERT INTO temp.docs(rowid,title,body) VALUES(?,?,?)',
                               ((i, s.title, s.body) for i, s in enumerate(sources)))
             query = ' OR '.join(f'"{w}"' for w in dict.fromkeys(words[:32]))
             keyword = [r[0] for r in index.execute('SELECT rowid FROM docs WHERE docs MATCH ? ORDER BY rank LIMIT ?',

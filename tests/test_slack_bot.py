@@ -14,6 +14,7 @@ import fleet
 import machine.app.history as history
 import machine.app.sync as sync
 import machine.main as machine_main
+from machine import bot
 from machine.app import bot as bot_app, start_message
 from machine.bot import audience_answer, jobs, run
 from machine.sources import slack_bot
@@ -422,7 +423,7 @@ class Delivery(Case):
             self.app.bot_waiting(1)
             self.assertFalse(self.app.bot_tick())
         self.assertEqual(self.cloud.calls, [])
-        self.assertEqual(jobs.capability(self.config, None), {})
+        self.assertEqual(bot.capability(self.config, None), {})
 
     def test_it_is_told_with_the_machines_addresses(self):
         self.app.fleet.directory(refresh=True)
@@ -685,7 +686,7 @@ class Collector(unittest.TestCase):
         self.assertLessEqual(len(asked), 2)  # once for its name, as any member, and once for this
         state = self.store.checkpoint('slack')
         self.assertEqual(state['bot_users'][BOT], True)
-        self.assertFalse(state['bot_users'][MATE])
+        self.assertNotIn(MATE, state['bot_users'])  # who writes without an app's mark is a person: no lookup
         self.assertIn(self.ts[0], next(c for c in state['channels'] if c['id'] == 'C1')['threads'])  # what colleagues say under it still comes in
         state.update(phase='discover')
         self.store.commit_page('slack', state, [])
@@ -696,9 +697,9 @@ class Collector(unittest.TestCase):
         state, channel = {}, {'id': 'D1', 'name': 'DM ' + BOT, 'type': 'dm'}
         page = self.pages()['D1']
         with self.assertRaises(sources.SourceError):
-            slack_bot.learn(self.Source({}, [], {BOT: sources.SourceError('network:TimeoutError:users.info')}), state, channel, page)
+            slack_bot.learn(self.Source({}, [], {BOT: sources.SourceError('network:TimeoutError:users.info')}), ME, state, channel, page)
         self.assertEqual(state['bot_users'], {})
-        slack_bot.learn(self.Source({}, [], {BOT: sources.SourceError('slack_user_not_found:users.info')}), state, channel, page)
+        slack_bot.learn(self.Source({}, [], {BOT: sources.SourceError('slack_user_not_found:users.info')}), ME, state, channel, page)
         self.assertEqual(state['bot_users'], {BOT: False})
 
     def test_older_messages_leave_it_out_too(self):

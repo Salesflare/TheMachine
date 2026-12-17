@@ -37,16 +37,6 @@ def in_seconds(seconds):
     return stamp(timeutil.clock() + dt.timedelta(seconds=seconds))
 
 
-def on(config):
-    return (config or {}).get('slack_bot') is True
-
-
-def capability(config, sent):
-    """What this Machine tells the cloud next to its addresses (Fleet.directory): bot 1 while the switch is on, 0 once
-    it went off, and nothing at all on a Machine that never had it on."""
-    return {'bot': 1} if on(config) else {'bot': 0} if 'bot' in (sent or {}) else {}
-
-
 # ---------------------------------------------------------------- jobs
 def add(db, ident, fleet, conversation, kind, body, expires_at, state=NEW):
     """Keeps a job. False for one it has already."""

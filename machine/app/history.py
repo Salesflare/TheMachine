@@ -744,7 +744,7 @@ class HistoryApp:
         messages = [m for m in page.get('messages') or [] if isinstance(m, dict)]
         names = slack_page_names(self.store, channel, messages)
         state['bot_users'] = {**(live.get('bot_users') or {}), **(state.get('bot_users') or {})}
-        slack_bot.learn(source, state, channel, messages)
+        slack_bot.learn(source, account.get('user_id'), state, channel, messages)
         events = []
         for raw in messages:
             if raw.get('subtype') == 'message_deleted' or (thread and raw.get('ts') == thread[1]):

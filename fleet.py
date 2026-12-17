@@ -86,8 +86,7 @@ import fleet_trust
 import fleet_learnings
 import fleet_promises
 import embeddings
-from machine import services, todo_states
-from machine.bot import jobs as bot_jobs
+from machine import bot, services, todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_address, dashboard_link
 import timeutil
@@ -1677,7 +1676,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # (support.report, support.snapshot), only while its owner allows it here (support_round)
         self.support_read = None
         self.support_due = False
-        self.woken = self.bot_waiting = None  # bot_waiting(n): messages to the bot wait (App.bot_waiting). woken(items): a source's content-free news for this Machine, read now (App.fleet_woken)
+        self.woken, self.bot_waiting = None, lambda count: None  # woken(items): a source's content-free news for this Machine, read now (App.fleet_woken). bot_waiting: App.bot_waiting
         with self.connect() as db:
             ensure(db)
             shared_graph.ensure(db)
@@ -1736,7 +1735,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             # remove_work: it removes a Work Fleet's company data when asked, after its owner leaves (removals_round)
             # app_address: its Tailscale address, for the phone app's sign-in (None deletes it on the Network)
             me = {'emails': account_emails(self.config), 'dashboard': dashboard_address(self.config), 'remove_work': True,
-                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot_jobs.capability(self.config, self.meta('me_sent'))}
+                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent'))}
             if self.meta('me_sent') != me:
                 try:
                     self.relay.call('POST', '/me', me, timeout=30)
@@ -3122,12 +3121,13 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 self.shared_round()
             except (ValueError, OSError, KeyError, TypeError, Unavailable, Off) as error:
                 LOG.error('shared connectors error=%s', type(error).__name__)
-        self.connects_due = bool(found.get('connects')) or self.connects_due  # a sign-in waits for this Machine (connects_round)
-        self.support_due = bool(found.get('support')) or self.support_due  # the team asks for a support read (support_round)
-        if found.get('bot') and self.bot_waiting:
-            self.bot_waiting(found['bot'])  # its person wrote to the bot: only noted here (machine/app/bot.py)
+        if found.get('connects'):
+            self.connects_due = True  # a sign-in waits for this Machine: picked up right after (connects_round)
+        if found.get('support'):
+            self.support_due = True  # The Machine team asks for a support read: answered right after (support_round)
         if isinstance(found.get('wakes'), list) and self.woken:
             self.woken(found['wakes'])  # a source with news (App.fleet_woken, which never raises)
+        self.bot_waiting(found.get('bot'))  # its person wrote to the bot: only noted here (machine/app/bot.py)
         for ask in found.get('asks', []):
             if sealing and ask.get('id') and sealing.taken(ask['id']):
                 continue  # taken before: its answer is sent or waits in the outbox, so it's never acted on twice

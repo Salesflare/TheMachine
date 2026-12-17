@@ -313,7 +313,7 @@ def sync_slack(store, config, account, source=None):
             raise
     scan.pop('failed', None)
     names = slack_page_names(store, channel, page.get('messages', []))
-    slack_bot.learn(source, state, channel, page.get('messages', []))
+    slack_bot.learn(source, account.get('user_id'), state, channel, page.get('messages', []))
     skipped = Skips('slack_invalid_message')  # a message it can't take is counted, never failing the channel's page
     def one(raw):
         if raw.get('subtype') == 'message_deleted':
