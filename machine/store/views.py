@@ -25,6 +25,7 @@ import lookalike
 import learning_loop
 import locale_prefs
 import mail_senders
+import preparation_state
 from machine.browser import (
     browser_link,
     browser_view_link,
@@ -995,6 +996,7 @@ class ViewsStore(ConversationStore):
             # message updated the to-do (update_card), the owner answered or the run went on, they are an older run's and
             # no view shows them: the row keeps them, the to-do doesn't ask them.
             asks=bool(job) and job['status']=='blocked' and not job['error']
+            wait=preparation_state.provider_wait_note(job['status'],job['error'],job['provider_wait']) if job else None
             if job: suggestion.update(preparation_status=job['status'],preparation_reason=job['reason'],preparation_error=job['error'],
                                       preparation_details=job['details'],preparation_started_at=job['started_at'],preparation_retried=job['auto_retries']>0,
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
@@ -1003,7 +1005,7 @@ class ViewsStore(ConversationStore):
                                       preparation_move_to=job.get('move_to') if job['status']=='blocked' else None,
                                       preparation_use=use_view(db,job.get('use_events')) if job['status']=='blocked' else None,
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,
-                                      preparation_hold=getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
+                                      preparation_hold={'why':'ai','note':wait} if wait else getattr(self,'preparation_holds',{}).get(suggestion['id']) if job['status']=='queued' else None)
             suggestion.update(self.suggestion_result(suggestion, db, pre))
             if 'next_actions' in suggestion:
                 suggestion['next_actions'] = next_actions.todo_visible(suggestion['next_actions'])

@@ -166,7 +166,7 @@ FEEDBACK_COLUMN ="(SELECT feedback FROM decisions f WHERE f.suggestion_id=s.id A
 
 
 # A to-do as its buttons read it (machine/cards.controls): its run's state and the owner's last note on it
-CARD_COLUMNS = ('p.status preparation_status,p.reason preparation_reason,p.error preparation_error,p.questions preparation_questions,'
+CARD_COLUMNS = ('p.status preparation_status,p.reason preparation_reason,p.error preparation_error,p.provider_wait preparation_provider_wait,p.questions preparation_questions,'
                 '(SELECT choice FROM decisions WHERE id=p.decision_id) preparation_cause,' + FEEDBACK_COLUMN)
 EDIT_ROWS = ('SELECT s.*,d.message_id,d.edit_failures,'+CARD_COLUMNS+' FROM suggestions s '
              'JOIN deliveries d ON s.id=d.suggestion_id LEFT JOIN preparations p ON s.id=p.suggestion_id '

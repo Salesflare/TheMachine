@@ -3,6 +3,7 @@ import datetime
 import json
 import hashlib
 import re
+import i18n
 import journal_scrub
 import message_seal
 from machine import action_basis, todo_states
@@ -24,7 +25,14 @@ REVIEW_REASONS = {'mcp_runtime_limit','context_overflow','model_unavailable','au
 
 # Reasons that are the AI's or the Gateway's, never one batch's: the same for every signal, so a review that failed for
 # one is never split up or blamed on a signal (machine/store/review_split.py).
-ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing','provider_overloaded','provider_error'}
+PROVIDER_REASONS = {'provider_overloaded', 'provider_error'}
+ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing'} | PROVIDER_REASONS
+PROVIDER_BACKOFF = (60, 120, 300, 900)
+PROVIDER_DEADLINE = datetime.timedelta(hours=6)
+PREPARATION_WAITING = 'Waiting for the AI to come back. Then I’ll carry on.'
+PROVIDER_NAMES = {'openai': 'OpenAI', 'openai-codex': 'OpenAI', 'azure-openai': 'Azure OpenAI', 'anthropic': 'Anthropic',
+                  'claude-cli': 'Anthropic', 'google': 'Google', 'gemini-cli': 'Google', 'openrouter': 'OpenRouter',
+                  'included': 'Included AI', 'xai': 'xAI'}
 
 # Reasons that are the owner's sign-in to the AI (signed out, a sign-in that lapsed or was refused): theirs to fix, not
 # a bug, so a review or preparation that failed for one stays out of the error reports, as a usage limit does. The AI's
@@ -58,7 +66,7 @@ def run_basis(db, job):
     """What a run records when it starts (preparation_runs.basis): what allowed it (action_basis.from_decision), marked
     retry:'auto' when it is an automatic retry of a failed run rather than the ask itself."""
     basis = action_basis.from_decision(db, job.get('decision_id'), job.get('action_id'), job.get('suggestion_id'))
-    if job.get('error') in FAILED_BEFORE:
+    if job.get('error') in FAILED_BEFORE or job.get('error') in PROVIDER_REASONS:
         basis = {**basis, 'retry': 'auto'}
     return json.dumps(basis, ensure_ascii=False)
 
@@ -77,6 +85,8 @@ def initialize(db):
     columns = {r['name'] for r in db.execute('PRAGMA table_info(preparations)')}
     if 'session_job_id' not in columns:
         db.execute('ALTER TABLE preparations ADD COLUMN session_job_id TEXT')
+    if 'provider_wait' not in columns:
+        db.execute('ALTER TABLE preparations ADD COLUMN provider_wait TEXT')
     run_columns = {r['name'] for r in db.execute('PRAGMA table_info(preparation_runs)')}
     if 'retry_at' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN retry_at TEXT')
@@ -122,6 +132,17 @@ def initialize(db):
 
 
 START_KEEP_DAYS = 2
+
+
+def provider_wait_note(status, error, provider_wait, *, lang=None):
+    """One status line for the dashboard, notifications and connected AIs. Only public provider names leave here."""
+    if status == 'starting' and error == 'openclaw_unavailable':
+        return i18n.t(PREPARATION_WAITING, lang=lang)
+    if status == 'queued' and error in PROVIDER_REASONS:
+        name = (json.loads(provider_wait or '{}').get('name') or i18n.t('The AI service', lang=lang))
+        if error == 'provider_overloaded':
+            return i18n.t('{} is overloaded right now. I’ll carry on as soon as it answers.', name, lang=lang)
+        return i18n.t('{} isn’t responding right now. I’ll carry on as soon as it answers.', name, lang=lang)
 
 
 def start_run(db, job_id, suggestion_id, session_job_id, stamp, basis=None):

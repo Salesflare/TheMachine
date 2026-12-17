@@ -13,8 +13,8 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-choice="
 suggestionCard=(s,section)=>{const live=redoCardWas(s,section);
  if(s.status!=='instructions'||closed(s)||s.send_later||changing.has(s.id)||!s.outcome&&!taskActions(s).some(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)))return live;
  const kept=redoAsked.get(s.id),asked=kept&&Date.now()-kept.at<9e5?kept.v:s.latest_feedback?.feedback||'',failed=s.preparation_status==='blocked';
- const since=['starting','running'].includes(s.preparation_status)&&s.preparation_started_at,was=htmlNodes(live).querySelector('article');
- const head=failed?preparationNote(s,'',true):html`<label>${s.preparation_status==='queued'&&holdNote(s.preparation_hold)||(s.latest_feedback?.asked?.length?'Carrying on with your answer…':'Making your change…')}${since?html` <span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</label>`;
+ const wait=holdNote(s.preparation_hold),since=!wait&&['starting','running'].includes(s.preparation_status)&&s.preparation_started_at,was=htmlNodes(live).querySelector('article');
+ const head=failed?preparationNote(s,'',true):html`<label>${wait||(s.latest_feedback?.asked?.length?'Carrying on with your answer…':'Making your change…')}${since?html` <span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</label>`;
  const box=htmlNodes(html`<div class="change-editor redo-box" role="status">${head}${asked?html`<p class="redo-asked" translate="no">${t('You asked: “{}”',asked)}</p>`:''}</div>`);
  return htmlEdit(redoCardWas({...s,status:'prepared',preparation_status:''},section),f=>{const a=f.querySelector('article');if(!a)return;a.dataset.status=s.status;
   for(const q of ['.card-badges','.status-line','.actions']){const mine=a.querySelector(q),theirs=was?.querySelector(q);if(mine&&theirs)mine.replaceWith(theirs);else mine?.remove()}

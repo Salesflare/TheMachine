@@ -9,8 +9,8 @@ treats a usage limit as a rate limit and moves to the next model), so holding wo
 So the rules are set aside while such a fallback is known to work: its last check answered within OK_SECONDS and
 nothing failed since. The check is one tiny one-shot turn on that model alone (`openclaw infer model run --model`, or
 Claude Code's own print mode on the Claude CLI route: turn; strict: no other model answers for it), made only while
-the main model's limits would hold work back, at most every
-CHECK_GAP. A failed check, or a run that still ended on a usage limit, brings the rules back until a check passes.
+the main model's limits hold work back or a to-do waits on a provider failure, at most every CHECK_GAP. A failed
+check, or a run that still ended on a usage limit, brings the rules back until a check passes.
 No content goes out: the prompt is fixed."""
 from __future__ import annotations
 
@@ -143,6 +143,11 @@ class Health:
         with self.lock:
             for seen in self.seen.values():
                 seen['failed'] = max(seen.get('failed', 0), now_s)
+
+    def observed(self, model, ok):
+        """A terminal Gateway receipt is also evidence for the exact configured model that served it."""
+        with self.lock:
+            self.seen.setdefault(model, {})['ok' if ok else 'failed'] = time.time()
 
     def refresh(self, config, models, now_s=None):
         """Checks the fallbacks in order until one works, skipping those checked within CHECK_GAP or found working

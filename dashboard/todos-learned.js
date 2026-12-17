@@ -132,6 +132,7 @@ $('#suggestions').addEventListener('toggle',e=>{const d=e.target;if(d.open&&(d.i
 // (openCardLink); a change from another device comes in with the next refresh.
 const scopeLegacy=(()=>{try{const v=localStorage.getItem('scope-filter');return ['work','personal'].includes(v)?v:null}catch{return null}})();
 let scopeFilter=scopeLegacy||'all',scopeSynced,scopeSaving=0,scopeMigrated=false;
+const scopeGroup=(cls='scope-filter',label=t('Show'))=>html`<div class="${cls}" role="group" aria-label="${label}">${[['all','All'],['work','Work'],['personal','Personal']].map(([v,name])=>html`<button type="button" data-scope="${v}" aria-pressed="${scopeFilter===v}">${t(name)}</button>`)}</div>`;
 function scopeSave(v){scopeSaving++;
  return sharePost('set_locale',{todo_scope:v})
   .then(l=>{if(l&&'todo_scope' in l){state.locale=l;scopeSynced=l.todo_scope}try{localStorage.removeItem('scope-filter')}catch{}})
