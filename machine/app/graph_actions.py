@@ -423,7 +423,8 @@ class GraphActionsApp:
             elif args.get('project') and (args.get('stage') or args.get('board')):
                 placed, verdict = project_success.gate(db, args, checked)  # the last stage only with its proof
                 said = graph.set_stage(db, args['project'], placed.get('stage'), 'agent', now(), board=args.get('board'), stages=args.get('stages'),
-                                       reason=args.get('reason'), event_id=args.get('event_id'), next_step=args.get('next'), org=args.get('org'))
+                                       reason=args.get('reason'), event_id=args.get('event_id'), next_step=args.get('next'), org=args.get('org'),
+                                       events=args.get('event_ids') or (), separate=args.get('separate'), separate_reason=args.get('separate_reason'))
                 project_success.after_move(db, placed, said, verdict, now())
                 changed = changed or 'kept' not in said
             if args.get('close_project'):
@@ -1518,6 +1519,13 @@ class GraphActionsApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner merges people here, on the dashboard; reviews use graph with merge or different')
         pair = [str(args.get('a') or ''), str(args.get('b') or '')]
+        if all(n.startswith('project:') for n in pair):
+            import project_duplicates
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                said = project_duplicates.decide(db, *pair, args.get('same') is True, now())
+            self.graph_later()
+            return said
         return self.graph_action({('merge' if args.get('same') is True else 'different'): pair}, source='owner')
 
     def graph_same_all_action(self, name, args, owner_dashboard=False):
@@ -1525,14 +1533,18 @@ class GraphActionsApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner merges people here, on the dashboard; reviews use graph with merge or different')
         with self.store.connect() as db:
-            if args.get('undo'):
+            if str(args.get('undo') or '').startswith('project:'):
+                import project_duplicates
+                db.execute('BEGIN IMMEDIATE')
+                said = project_duplicates.undo(db, str(args['undo']), now())
+            elif args.get('undo'):
                 said = {'split': graph.unmerge_all(db, args['undo'])}
             else:
                 pairs = args.get('pairs')
                 if not isinstance(pairs, list):
                     raise ValueError('pairs is the list of [a, b] person ids shown under Same person?')
                 said = graph.merge_all(db, pairs[:200], now())
-        if said.get('merged') or said.get('split'):
+        if said.get('merged') or said.get('split') or said.get('undone'):
             self.graph_later()
         return said
 

@@ -37,6 +37,9 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
+     'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
+     'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
     {'id': 'connected-ai-send', 'date': '2026-12-17', 'weight': 2, 'flag': 'ai_apps', 'title': 'Send a draft from your AI chat',
      'text': 'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'draftoptions'},

@@ -9,6 +9,7 @@ const aiOptions=(list,now)=>list.map(([v,l])=>`<option value="${v}"${v===now?' s
 const aiSwitch=(key,label,on)=>`<label class="ai-ev">${esc(t(label))}<button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ai-event="${key}"></button></label>`;
 const aiEditPanel=(c,both,open)=>`<span class="ai-controls"><select data-ai-level aria-label="Access">${aiOptions(AI_LEVELS,c.level)}</select>${both?`<select data-ai-area aria-label="What it can see">${aiOptions(AI_AREAS,c.area)}</select>`:''}<select data-ai-expiry aria-label="For how long">${aiOptions([['',c.expired?'Renew for…':'Extend…'],...AI_EXPIRY],'')}</select></span>
 <span class="ai-controls"><button type="button" class="ghost" data-ai-activity aria-expanded="${open}">Activity</button>${c.level!=='off'?'<button type="button" class="ghost" data-ai-off>Turn off now</button>':''}<button type="button" class="ghost" data-ai-remove>Remove</button></span>
+<small class="ai-msg-note"><strong>Messages</strong> Reads email, chats and meeting notes. You approve changes.</small>
 ${aiSwitch('send','Send when I say so',!!c.send_when_asked)}
 ${aiView.send_notice?`<small class="ai-msg-note">${esc(aiView.send_notice)}</small>`:''}
 <span class="ai-evs"><span class="ai-ev-label">Events</span>${AI_EVENTS.map(([k,l])=>aiSwitch(k,l,c.events?.includes(k)||false)).join('')}</span>

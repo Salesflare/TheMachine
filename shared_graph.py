@@ -946,10 +946,10 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         return bool(seen), max((at for _, at in seen), default=None)
 
     def waiting_since(node_id):
-        """When the owner first wrote since the other side last did (graph._waiting_since), from the shared messages only."""
+        """The latest shared message, when it was from the owner."""
         since = None
         for at, mine in sorted(wrote[r[0]] for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=? AND probable=0', (node_id,)) if r[0] in wrote):
-            since = (since or at) if mine else None
+            since = at if mine else None
         return since
 
     records = {}
@@ -1024,7 +1024,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
                       # since: where the owner's board sorts it and counts its days from; waiting: when the owner last
                       # wrote without an answer, from shared messages only (a held thread's timing never goes)
                       'since': row['stage_at'] or row['pcreated'], **({'waiting': w} if row['board'] and (w := waiting_since(row['id'])) else {}),
-                      **_why(db, row, deep),
+                      **_why(db, row, deep, tiles.get(row['id'])),
                       'org': {'name': org['name'], 'd': keyed(key, 'domain:' + domain),
                               **({'logo': team_logo(org['logo'])} if team_logo(org['logo']) else {})} if org else None,
                       'people': sorted({h for p in linked for h in people.get(p, [])}), 'timeline': project_story(row), 'threads': thread_tags(row['id']),
@@ -1070,13 +1070,14 @@ def on_thread(body, mine):
     return False
 
 
-def _why(db, row, views):
+def _why(db, row, views, tile=None):
     """Share each summary only when its own source is shared in this recipient's scope. A next-step update can
     happen without moving the stage, so it has separate provenance. Owner-written reasons have no source.
     Legacy next steps without provenance stay local until refreshed; never guess from the last stage move."""
-    why_source, next_source = row['stage_event_id'], row['next_step_event_id']
+    why_source = row['stage_event_id']
+    next_step, next_source = (tile.get('next'), tile.get('next_event_id')) if tile is not None else (row['next_step'], row['next_step_event_id'])
     return {'why': row['stage_reason'] if not why_source or views.get(why_source) == 'team' else None,
-            'next': row['next_step'] if next_source and views.get(next_source) == 'team' else None}
+            'next': next_step if next_source and views.get(next_source) == 'team' else None}
 
 
 def _line(text):
