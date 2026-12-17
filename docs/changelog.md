@@ -162,7 +162,7 @@ Released in [release-20261213-2136](https://github.com/Salesflare/TheMachine/rel
 - Reactions on LinkedIn messages and X direct messages show on the message ([#2926](https://github.com/Salesflare/TheMachine/pull/2926))
 - Google Docs and Word files are saved as searchable knowledge by default ([#2920](https://github.com/Salesflare/TheMachine/pull/2920), [#2915](https://github.com/Salesflare/TheMachine/pull/2915))
 - Email attachments can provide searchable text from PDFs and Office files ([#2962](https://github.com/Salesflare/TheMachine/pull/2962))
-- Learning can also learn how you work from what you write in Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X, and keep learning as new messages come in (off by default: history_notes_channels) ([#2881](https://github.com/Salesflare/TheMachine/pull/2881), [#2958](https://github.com/Salesflare/TheMachine/pull/2958))
+- Learning can also learn how you work from what you write in Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X, and keep learning as new messages come in (off by default) ([#2881](https://github.com/Salesflare/TheMachine/pull/2881), [#2958](https://github.com/Salesflare/TheMachine/pull/2958))
 
 **Improved**
 
