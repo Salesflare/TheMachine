@@ -26,7 +26,7 @@ Slack reactions show on the message. With Sign in with Slack, you can add or tak
 
 ## What it keeps
 
-What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so you see every message before it goes out.
+What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so nothing goes out without your approval.
 
 When a message arrives, Slack tells the hosting service which conversation has news. It passes on only that to your Machine and stores nothing.
 
