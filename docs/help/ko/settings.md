@@ -17,7 +17,7 @@ translated: 67bbd4f54042fb32
 - **글쓰기**: 서명과 글쓰기 방식을 설정할 수 있어요. [글쓰기](writing.md)를 참고하세요.
 - **스킬**: 내 Machine이 따르는 사용 방법을 확인할 수 있어요. [스킬](skills.md)을 참고하세요.
 - **앱**: 휴대폰과 컴퓨터용 The Machine 앱, 연결한 Claude, ChatGPT 및 다른 AI와 각 앱의 권한을 확인할 수 있어요. 컴퓨터에서는 Windows, Mac, Linux용 데스크톱 앱이 표시돼요. Windows와 Linux에는 **다운로드**, Mac에는 **Mac App Store**가 표시되고, **이 컴퓨터**에 설치된 앱도 표시돼요. [모바일 앱](mobile-app.md), [데스크톱 앱](desktop-app.md), [다른 AI 연결하기](ai-connections.md)를 참고하세요.
-- **모델**: 대신 내용을 읽고 초안을 작성하는 AI와 사용 한도를 확인할 수 있어요. [모델](model.md)을 참고하세요. **Codex 및 Claude Code**도 여기에서 확인할 수 있어요. [Claude Code 또는 Codex로 넘기기](hand-to-agent.md)를 참고하세요. 아래의 **의미로 검색**도 확인하세요.
+- **모델**: 대신 내용을 읽고 초안을 작성하는 AI와 사용 한도를 확인할 수 있어요. [모델](model.md)을 참고하세요. **Codex 및 Claude Code**도 여기에서 확인할 수 있어요. [Claude Code 또는 Codex에 넘기기](hand-to-agent.md)를 참고하세요. 아래의 **의미로 검색**도 확인하세요.
 
 표시할 내용이 없는 탭은 숨겨져요.
 
