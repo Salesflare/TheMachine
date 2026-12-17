@@ -359,7 +359,7 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         row = {**row, 'body': ''}
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
-    omit = {'owner.card': ('files',), 'linkedin.message': ('attachments', 'attachment_fallback')}.get(row['kind'], ())
+    omit = kinds.KINDS.get(row['kind'], {}).get('apart', ())
     compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit})
     caption = message_view.chat_caption(row['kind'], row['body'], metadata)
     text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
