@@ -36,7 +36,9 @@ Reactions show on the message they're on. Hover over a message or press and hold
 
 ## LinkedIn welcome
 
-Not on every Machine yet. It welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.
+The **Welcome new sign-ups** preset in LinkedIn sequences welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.
+
+Use **Welcome new sign-ups** in **LinkedIn sequences** to set it up. If sequences are disabled, use the standalone welcome:
 
 1. On the LinkedIn card in **Connections**, open **LinkedIn welcome** and press **Set up**.
 2. Write the note and the two messages. Put `first_name` in curly braces in any of the three boxes to insert the person's first name. The note counter estimates its length with a long first name.
@@ -51,7 +53,7 @@ The key starts it for someone with the tool `start_linkedin_welcome`, giving the
 
 ## LinkedIn sequences
 
-Not on every Machine yet. Where it's on, the LinkedIn welcome above becomes one of your sequences, with its texts, people and approval as they were. A sequence sends the steps you approved to each person you add, by itself, within its limits.
+LinkedIn sequences are available when you connect LinkedIn. Each new sequence stays off until you approve it. If you already set up the welcome, it keeps its texts, people, and approval.
 
 On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it says how many are on or paused and when the next send is. It opens by itself when a sequence needs you; otherwise it stays as you left it.
 

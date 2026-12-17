@@ -1,5 +1,5 @@
 // LinkedIn sequences on the LinkedIn card (flag linkedin_sequences): the list, the editor of a "Connect or message,
-// thank on accept" sequence and its people, at 390 and 1280 in both themes. Made-up data only.
+// thank on accept" sequence and its people, at 390 and 1440 in both themes. Made-up data only.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
@@ -94,7 +94,7 @@ const inside=async(page,sel)=>page.evaluate(s=>[...document.querySelectorAll(s)]
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of [[390,844],[1280,800]])for(const colorScheme of ['light','dark']){
+ for(const [width,height] of [[390,844],[1440,900],[1280,800]])for(const colorScheme of ['light','dark']){
   const mobile=width===390,context=await browser.newContext({viewport:{width,height},colorScheme,
    isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce',deviceScaleFactor:Number(process.env.SHOT_SCALE)||1}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());

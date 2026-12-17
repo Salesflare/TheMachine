@@ -5,6 +5,7 @@ AI's call. Only while the config flag "linkedin_welcome" is on."""
 import ai_access
 import linkedin_welcome
 
+from machine import feature_flags
 from machine.owner_error import OwnerError
 
 
@@ -28,11 +29,13 @@ class LinkedInWelcomeApp:
     def linkedin_welcome_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner sets the LinkedIn welcome, on the dashboard')
-        if name == 'linkedin_welcome_view' and self.config.get('linkedin_sequences'):
+        if name == 'linkedin_welcome_view' and feature_flags.on(self.config, 'linkedin_sequences'):
             return {'sequences': True}  # the card shows LinkedIn sequences instead, the welcome among them
-        if not self.config.get('linkedin_welcome'):
+        if not feature_flags.on(self.config, 'linkedin_welcome') or not feature_flags.linkedin_welcome_on(self.config):
             raise OwnerError('The LinkedIn welcome isn’t on for this Machine')
         with self.store.connect() as db:
+            if name == 'linkedin_welcome_view':
+                return self.linkedin_welcome_view(db)
             db.execute('BEGIN IMMEDIATE')
             if name == 'linkedin_welcome_save':
                 texts, cap, source = args.get('texts'), args.get('cap'), args.get('adds') or None  # not `source`: the dashboard sets that

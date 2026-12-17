@@ -37,7 +37,9 @@ Reacties verschijnen bij het bericht waar ze bij horen. Beweeg de muisaanwijzer 
 
 ## LinkedIn-welkomstberichten
 
-Nog niet beschikbaar op elke Machine. Met deze functie verwelkomt je Machine mensen die door een van je connecties worden toegevoegd, zoals een aanmeldingsstap in Zapier: eerst een connectieverzoek met een notitie, daarna een bericht 2 uur nadat ze het verzoek accepteren en nog een bericht 3 dagen later.
+Met deze functie verwelkomt je Machine mensen die door een van je connecties worden toegevoegd, zoals een aanmeldingsstap in Zapier: eerst een connectieverzoek met een notitie, daarna een bericht 2 uur nadat ze het verzoek accepteren en nog een bericht 3 dagen later.
+
+Je vindt het sjabloon voor nieuwe aanmeldingen onder **LinkedIn-reeksen**. Staan reeksen uit, gebruik dan de aparte welkomstfunctie:
 
 1. Open op de LinkedIn-kaart onder **Koppelingen** **LinkedIn-welkomstberichten** en druk op **Instellen**.
 2. Schrijf de notitie en de twee berichten. Zet `first_name` tussen accolades in een van de drie vakken om de voornaam van de persoon in te voegen. De teller voor de notitie schat de lengte op basis van een lange voornaam.
@@ -52,7 +54,7 @@ De sleutel start de reeks voor iemand met de tool `start_linkedin_welcome`, met 
 
 ## LinkedIn-reeksen
 
-Nog niet beschikbaar op elke Machine. Waar deze functie beschikbaar is, wordt de bovenstaande LinkedIn-welkomstreeks een van je reeksen, met de teksten, mensen en goedkeuring zoals die waren. Een reeks verstuurt de stappen die je hebt goedgekeurd vanzelf naar iedereen die je toevoegt, binnen de ingestelde limieten.
+LinkedIn-reeksen zijn beschikbaar zodra je LinkedIn koppelt. Elke nieuwe reeks blijft uit totdat je die goedkeurt. Als je de welkomstfunctie al hebt ingesteld, blijven de teksten, mensen en goedkeuring behouden.
 
 Open op de LinkedIn-kaart onder **Koppelingen** **LinkedIn-reeksen**. Ingeklapt zie je hoeveel reeksen actief of gepauzeerd zijn en wanneer het volgende bericht wordt verstuurd. De lijst wordt vanzelf geopend als een reeks je aandacht nodig heeft. Anders blijft hij zoals je hem hebt achtergelaten.
 

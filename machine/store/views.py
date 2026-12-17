@@ -79,7 +79,7 @@ import bring_in
 import kept_lessons
 import missed_work
 import next_actions
-from machine import linkedin_profile
+from machine import feature_flags, linkedin_profile
 import own_addresses
 import priority
 import recurring
@@ -1214,7 +1214,8 @@ class ViewsStore(ConversationStore):
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
-            if account.get('service') == 'linkedin' and any(map((self.config or {}).get, ('linkedin_welcome', 'linkedin_sequences'))):
+            if account.get('service') == 'linkedin' and not account.get('shared') and (
+                    feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
                 channel_health = {'li_welcome': True}  # the welcome's card (linkedin_welcome.py), or its sequences while that flag is on
             if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (leaddelta_people.py)
                 import leaddelta_people

@@ -37,7 +37,9 @@ Las reacciones aparecen en el mensaje correspondiente. Pasa el cursor por encima
 
 ## Bienvenida de LinkedIn
 
-Todavía no está disponible en todas las Machine. Da la bienvenida a las personas que añade uno de tus contactos, como un paso de registro en Zapier: envía una solicitud de contacto con una nota, luego un mensaje 2 horas después de que la acepten y otro 3 días más tarde.
+Da la bienvenida a las personas que añade uno de tus contactos, como un paso de registro en Zapier: envía una solicitud de contacto con una nota, luego un mensaje 2 horas después de que la acepten y otro 3 días más tarde.
+
+Encontrarás la plantilla de bienvenida para nuevos registros en **Secuencias de LinkedIn**. Si las secuencias están desactivadas, usa la bienvenida independiente:
 
 1. En la tarjeta de LinkedIn de **Conexiones**, abre **Bienvenida de LinkedIn** y pulsa **Configurar**.
 2. Escribe la nota y los dos mensajes. Pon `first_name` entre llaves en cualquiera de los tres campos para insertar el nombre de la persona. El contador de la nota calcula su longitud con un nombre largo.
@@ -52,7 +54,7 @@ La clave la inicia para alguien con la herramienta `start_linkedin_welcome`, que
 
 ## Secuencias de LinkedIn
 
-Todavía no está disponible en todas las Machine. Cuando lo está, la bienvenida de LinkedIn anterior pasa a ser una de tus secuencias, con los mismos textos, personas y aprobación. Una secuencia envía por su cuenta a cada persona que añadas los pasos que hayas aprobado, dentro de los límites establecidos.
+Las secuencias están disponibles al conectar LinkedIn. Cada secuencia nueva permanece desactivada hasta que la apruebes. Si ya configuraste la bienvenida, se conservan sus textos, personas y aprobación.
 
 En la tarjeta de LinkedIn de **Conexiones**, abre **Secuencias de LinkedIn**. Si está cerrada, indica cuántas secuencias están activas o en pausa y cuándo será el próximo envío. Se abre automáticamente cuando una secuencia necesita tu atención; si no, se queda como la dejaste.
 

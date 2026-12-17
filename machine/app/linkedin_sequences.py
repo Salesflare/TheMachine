@@ -7,6 +7,7 @@ import ai_access
 import i18n
 import linkedin_sequences as seq
 
+from machine import feature_flags
 from machine.owner_error import OwnerError
 
 STATES = {'pause': seq.pause, 'resume': seq.resume, 'stop': seq.stop}
@@ -25,7 +26,7 @@ class LinkedInSequencesApp:
         rows = self.linkedin_welcome_sources(db)
         li = seq.account(self.config)
         now = ai_access.stamp()
-        return {**seq.overview(db, [(r['id'], r['name']) for r in rows], li['id'] if li else None),
+        return {**seq.overview(db, [(r['id'], r['name']) for r in rows], li['id'] if li else None, config=self.config),
                 'has_key': any(r['kind'] == 'key' and r['expires_at'] > now for r in rows), 'connected': bool(li)}
 
     def _linkedin_person(self, db, sid, slug, name, company, line):
@@ -38,14 +39,16 @@ class LinkedInSequencesApp:
     def linkedin_sequences_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner sets LinkedIn sequences, on the dashboard')
-        if not self.config.get('linkedin_sequences'):
+        if not feature_flags.on(self.config, 'linkedin_sequences'):
             raise OwnerError('LinkedIn sequences aren’t on for this Machine')
         sid = args.get('id')
         try:
             with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
                 if name == 'linkedin_sequences_view':
                     return self.linkedin_sequences_overview(db)
+                if name == 'linkedin_sequence_get':
+                    return seq.detail(db, sid if isinstance(sid, int) else None, self.linkedin_sequences_connections(db), config=self.config)
+                db.execute('BEGIN IMMEDIATE')
                 if name == 'linkedin_limits_save':
                     li = seq.account(self.config)
                     if not li:
@@ -64,6 +67,8 @@ class LinkedInSequencesApp:
                         raise OwnerError('Pick a connection with Read & edit.')
                     seq.save(db, sid, changes)
                 elif name == 'linkedin_sequence_approve':
+                    if not seq.flag_on(seq.get(db, sid), self.config):
+                        raise OwnerError('The LinkedIn welcome isn’t on for this Machine')
                     li = seq.account(self.config)
                     if not li:
                         raise OwnerError('Connect LinkedIn first.')
@@ -81,7 +86,8 @@ class LinkedInSequencesApp:
                     if not found:
                         raise OwnerError('Paste LinkedIn profile links, one per line.')
                     got = [self._linkedin_person(db, sid, *p) for p in found[:500]]
-                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db)), 'added': got.count('added') + got.count('resumed'),
+                    return {**seq.detail(db, sid, self.linkedin_sequences_connections(db), config=self.config),
+                            'added': got.count('added') + got.count('resumed'),
                             'no_line': got.count('no-line'), 'given': len(found)}
                 elif name == 'linkedin_sequence_person':
                     person, do = args.get('person'), args.get('do')
@@ -91,6 +97,6 @@ class LinkedInSequencesApp:
                         seq.set_line(db, sid, person, args.get('line'))
                     else:
                         (seq.stop_person if do == 'stop' else seq.remove_person)(db, sid, person)
-                return seq.detail(db, sid, self.linkedin_sequences_connections(db))
+                return seq.detail(db, sid, self.linkedin_sequences_connections(db), config=self.config)
         except ValueError as error:
             raise OwnerError(str(error), field=getattr(error, 'field', None)) from None

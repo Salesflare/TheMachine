@@ -8,8 +8,9 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import ai_access
 import follow_ups
@@ -581,15 +582,24 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
 
     def test_with_the_flag_off_nothing_runs(self):
         self.make('existing', ['One.', 'Two.'], **{'ada-example': ('Ada Example', 'connected')})
-        self.assertEqual(self.step(TUESDAY, {'accounts': [ACCOUNT]}), {'wait': 'flag'})
+        self.assertEqual(self.step(TUESDAY, {'accounts': [ACCOUNT], 'linkedin_sequences': False, 'linkedin_welcome': False}), {'wait': 'flag'})
         self.assertEqual(self.reader.calls, [])
+
+    def test_welcome_keeps_an_explicit_opt_out_when_the_other_flag_is_unset(self):
+        for welcome, sequences, runs in (
+                (None, None, True), (False, None, False), (True, None, True), (None, False, False), (None, True, True),
+                (False, False, False), (False, True, True), (True, False, True), (True, True, True)):
+            with self.subTest(welcome=welcome, sequences=sequences):
+                config = {k: v for k, v in (('linkedin_welcome', welcome), ('linkedin_sequences', sequences)) if v is not None}
+                self.assertIs(seq.flag_on({'preset': 'welcome'}, config), runs)
+                self.assertIs(seq.flag_on({'preset': 'existing'}, config), sequences is not False)
 
 
 class Dashboard(Base):
     """The owner's actions and a connected AI's tools, behind the flag."""
     def setUp(self):
         super().setUp()
-        self.app.config['accounts'] = [*(self.app.config.get('accounts') or []), {'id': 'li', 'service': 'linkedin'}]
+        self.app.config['accounts'] = [*(self.app.config.get('accounts') or []), dict(ACCOUNT)]
         _, tokens = self.signed_in('draft')
         self.bearer = tokens['access_token']
         with self.db() as db:
@@ -605,13 +615,115 @@ class Dashboard(Base):
         return result['isError'], (json.loads(result['content'][0]['text']) if not result['isError'] else result['content'][0]['text'])
 
     def test_flag_off_changes_nothing(self):
+        self.app.config.update(linkedin_sequences=False, linkedin_welcome=False)
         with self.assertRaises(OwnerError):
             self.act('linkedin_sequences_view')
-        self.assertNotIn('add_to_linkedin_sequence', ai_access.flags_on(self.app.config))
+        self.assertTrue({'start_linkedin_welcome', 'list_linkedin_sequences',
+                         'add_to_linkedin_sequence'}.isdisjoint(ai_access.flags_on(self.app.config)))
         self.app.config['linkedin_welcome'] = True
         self.assertNotIn('sequences', self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True))
         self.app.config['linkedin_sequences'] = True
         self.assertEqual(self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True), {'sequences': True})
+
+    def test_default_config_without_linkedin_does_not_poll_or_show_sequences(self):
+        self.app.config['accounts'].pop()
+        with self.db() as db:
+            self.assertFalse(any(c.get('li_welcome') for c in self.store.connector_views(db, self.app.config['accounts'])))
+        self.app.stop = Mock()
+        self.app.stop.wait.side_effect = [False, True]  # one tick of the worker
+        with patch.object(seq, 'step') as step:
+            self.app.linkedin_sequences_worker()
+            step.assert_not_called()
+
+    def test_first_views_and_worker_leave_missing_tables_alone(self):
+        tables = ('linkedin_sequences', 'linkedin_limits', 'linkedin_welcome_people', 'linkedin_welcome_steps')
+        with self.db() as db:
+            for table in tables:
+                db.execute(f'DROP TABLE {table}')
+        # Zero busy timeout makes an accidental writer fail immediately while another connection holds the write lock.
+        connect = self.app.store.connect
+
+        @contextmanager
+        def no_wait():
+            with connect() as db:
+                db.execute('PRAGMA busy_timeout=0')
+                yield db
+
+        reader = FakeReader()
+        with connect() as locked, patch.object(self.app.store, 'connect', no_wait):
+            locked.execute('BEGIN IMMEDIATE')
+            self.assertTrue(self.store.connector_views(locked, self.app.config['accounts'])[-1]['li_welcome'])
+            got = self.act('linkedin_sequences_view')
+            self.assertEqual((got['sequences'], got['limits']), ([], seq.LIMITS))
+            self.assertEqual(self.refused('linkedin_sequence_get', id=1)[0], 'That sequence is gone.')
+            self.assertEqual(self.app.ai_tool_list_linkedin_sequences({'id': self.cid, 'area': 'both'}, {})[0], {'sequences': []})
+            self.app.config.update(linkedin_sequences=False, linkedin_welcome=True)
+            welcome = self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True)
+            self.assertEqual((welcome['state'], welcome['approved'], welcome['people']), ('off', False, []))
+            del self.app.config['linkedin_sequences']
+            del self.app.config['linkedin_welcome']
+            self.assertEqual(seq.step(no_wait, self.app.config, reader, TUESDAY.isoformat()), {'wait': 'off'})
+        self.assertEqual(reader.calls, [])
+        self.assertTrue(self.tool('start_linkedin_welcome', name='Fixture Person',
+                                  linkedin_url='https://www.linkedin.com/in/fixture-person/')[0])
+        self.assertTrue(self.tool('add_to_linkedin_sequence', sequence='Follow-ups',
+                                  linkedin_url='https://www.linkedin.com/in/fixture-person/')[0])
+        with connect() as db:
+            self.assertFalse(any(seq._has(db, table) for table in tables))
+
+    def test_defaults_never_send_without_approval_even_with_people_and_ai_calls(self):
+        profile = 'https://www.linkedin.com/in/fixture-person/'
+        reader = FakeReader()
+        with self.db() as db:
+            welcome = seq.create(db, 'LinkedIn welcome', 'welcome', account='li', sources=[self.cid], texts=TEXTS)
+            draft = seq.create(db, 'Follow-ups', account='li', sources=[self.cid])
+            seq.save(db, draft['id'], {'steps': [{**x, 'text': 'Hello.'} for x in draft['steps']]})
+        for tool, args in (
+                ('start_linkedin_welcome', {'name': 'Fixture Person', 'linkedin_url': profile}),
+                ('add_to_linkedin_sequence', {'sequence': 'Follow-ups', 'linkedin_url': profile})):
+            error, said = self.tool(tool, **args)
+            self.assertTrue(error, said)
+            self.assertIn('not on', said)
+        with self.db() as db:
+            self.assertEqual([seq.counts(db, sid)['waiting'] for sid in (welcome['id'], draft['id'])], [0, 0])
+            for sid in (welcome['id'], draft['id']):  # newly added people are waiting in both drafts
+                self.assertEqual(seq.add(db, sid, '', 'fixture-person', 'owner', TUESDAY.isoformat()), 'added')
+        self.assertEqual(seq.step(self.db, self.app.config, reader, TUESDAY.isoformat()), {'wait': 'off'})
+        self.assertEqual(reader.calls, [])
+        self.assertEqual(self.tool('list_linkedin_sequences')[1]['sequences'], [
+            {'name': name, 'on': False, 'people': {'waiting': 1, 'done': 0, 'stopped': 0}, 'you_may_add': True}
+            for name in ('LinkedIn welcome', 'Follow-ups')])
+
+    def test_a_work_only_ai_never_hears_of_a_personal_sequence(self):
+        self.act('linkedin_sequence_create', name='Clients')
+        mine = self.act('linkedin_sequence_create', name='Old friends', area='personal')
+        self.act('linkedin_sequence_save', id=mine['id'], area='personal')
+        with self.db() as db:
+            self.assertEqual(seq.get(db, mine['id'])['area'], 'personal')
+            db.execute("UPDATE ai_connections SET area='work' WHERE id=?", (self.cid,))
+        names = lambda: [s['name'] for s in self.tool('list_linkedin_sequences')[1]['sequences']]  # noqa: E731
+        self.assertEqual(names(), ['Clients'])
+        error, said = self.tool('add_to_linkedin_sequence', sequence='Old friends', linkedin_url='https://www.linkedin.com/in/fixture-person/')
+        self.assertTrue(error, said)
+        self.assertIn('No LinkedIn sequence by that name', said)  # the same words as for one that doesn't exist
+        self.act('linkedin_sequence_save', id=mine['id'], sources=[self.cid])  # the owner lets this AI add people to it
+        self.assertEqual(names(), ['Clients', 'Old friends'])
+
+    def test_an_explicit_welcome_opt_out_keeps_an_approved_welcome_from_resuming(self):
+        s = self.act('linkedin_sequence_create', name='Welcome', preset='welcome')
+        s = self.act('linkedin_sequence_save', id=s['id'], sources=[self.cid],
+                     steps=[{**x, 'text': 'Hello.'} for x in s['steps']])
+        self.act('linkedin_sequence_approve', id=s['id'], revision=s['revision'])
+        self.act('linkedin_sequence_people', id=s['id'], text='https://www.linkedin.com/in/fixture-person/')
+        self.app.config['linkedin_welcome'] = False
+        self.assertEqual(self.act('linkedin_sequence_get', id=s['id'])['state'], 'off')
+        self.assertFalse(self.tool('list_linkedin_sequences')[1]['sequences'][0]['on'])
+        error, said = self.tool('add_to_linkedin_sequence', sequence='Welcome', linkedin_url='https://www.linkedin.com/in/other-fixture/')
+        self.assertTrue(error, said)
+        self.assertIn('not on', said)
+        reader = FakeReader()
+        self.assertEqual(seq.step(self.db, self.app.config, reader, TUESDAY.isoformat()), {'wait': 'flag'})
+        self.assertEqual(reader.calls, [])
 
     def test_create_edit_approve_add_people_and_stop_one(self):
         self.app.config['linkedin_sequences'] = True

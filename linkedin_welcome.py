@@ -11,13 +11,15 @@ import linkedin_sequences as seq
 from linkedin_sequences import (CAP, NOTE_MAX, READER, SENDS_OWED, WHY, Reader, abilities, account, connected_in_graph, folded,  # noqa: F401
                                 forget, forget_sends, owed_keys, same_person, send_keys, slug_of, step, subprocess, whose)
 import i18n
+from machine import feature_flags
 from timeutil import now as now_iso
 
 TEXTS = ('invite', 'dm1', 'dm2')
 
 
 def _welcome(db):
-    seq.ensure(db)
+    if not seq._has(db, 'linkedin_sequences'):
+        return None
     r = db.execute("SELECT id FROM linkedin_sequences WHERE preset='welcome' ORDER BY id LIMIT 1").fetchone()
     return seq.get(db, r['id']) if r else None
 
@@ -109,7 +111,7 @@ def stop(db, at=None, by='owner'):
 
 def running(db, config):
     s = _welcome(db)
-    return seq.running(db, s, config) if s else 'flag' if not (config or {}).get('linkedin_welcome') else 'off'
+    return seq.running(db, s, config) if s else 'off' if feature_flags.linkedin_welcome_on(config) else 'flag'
 
 
 def add(db, name, slug, source, at=None):
