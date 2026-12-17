@@ -55,7 +55,7 @@ import urllib.parse
 
 import error_feed
 import timeutil
-from machine import names
+from machine import names, todo_states
 from machine.owner_error import OwnerError
 from machine.kinds import TO_PERSON
 
@@ -1648,15 +1648,16 @@ class AgentJobs:
             raise OwnerError(f'{TOOLS.get(tool_id, "That tool")} is not available on this Machine')
         return found
 
-    def view(self, row):
+    def view(self, row, *, include_remote_link=True):
         files = json.loads(row['files'] or '[]')
         asks = json.loads(row['asks'] or '[]')
         out = {k: row[k] for k in ('id', 'tool', 'place', 'status', 'progress', 'summary', 'error', 'error_kind', 'turns', 'outcome',
                                    'created_at', 'updated_at', 'started_at', 'finished_at')}
         out['draft_updated'] = bool(row['draft_updated'])
-        out['can_follow_up'] = bool(row['session_id']) and row['place'] != 'cloud'
+        out['can_follow_up'] = self.can_answer(row)
         url = row['url'] if APP_LINK.fullmatch(row['url'] or '') else None
-        out.update(name=TOOLS.get(row['tool'], row['tool']), files=files, has_diff=bool(row['diff']), url=url, url_elsewhere=elsewhere_link(url),
+        out.update(name=TOOLS.get(row['tool'], row['tool']), files=files, has_diff=bool(row['diff']), url=url,
+                   url_elsewhere=elsewhere_link(url) if include_remote_link else None,
                    app=('Open in Codex' if url.startswith('codex://') else 'Open in Codex cloud' if row['place'] == 'cloud'
                         else 'Open in Claude' if 'claude.ai' in url else 'Open') if url else None,
                    app_name=('Codex' if url.startswith('codex://') else 'Codex cloud' if row['place'] == 'cloud'
@@ -1680,6 +1681,16 @@ class AgentJobs:
             for r in db.execute(f"SELECT * FROM agent_jobs WHERE suggestion_id IN ({','.join('?' * len(chunk))}) ORDER BY created_at", chunk):
                 rows[r['suggestion_id']] = r
         return rows
+
+    @staticmethod
+    def latest_one(db, suggestion_id):
+        return db.execute('SELECT * FROM agent_jobs WHERE suggestion_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1',
+                          (suggestion_id,)).fetchone()
+
+    @staticmethod
+    def can_answer(row):
+        return bool(row['session_id'] and row['place'] not in ('cloud', 'device')
+                    and not row['outcome'] and row['status'] in ('result', 'failed'))
 
     def annotate(self, db, suggestions):
         rows = self.latest(db, [s['id'] for s in suggestions])
@@ -1706,7 +1717,7 @@ class AgentJobs:
                                    task=parts.get('task'), note=parts.get('note'), about=parts.get('about') or (), history=parts.get('history') or (),
                                    sources=parts.get('sources') or (), inline=any(t['place'] != 'local' for t in self.tools()))}
 
-    def start(self, suggestion_id, tool_id, brief, note=None):
+    def start(self, suggestion_id, tool_id, brief, note=None, *, check=None, then=None):
         tool = self.tool(tool_id, wait=True)
         if len(str(note or '')) > ASK_MAX:
             raise OwnerError('The note is too long')
@@ -1720,8 +1731,11 @@ class AgentJobs:
             raise OwnerError('No such to-do')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            busy = db.execute(f"SELECT tool FROM agent_jobs WHERE suggestion_id=? AND status IN ({','.join('?' * len(ACTIVE))})",
-                              (str(suggestion_id), *ACTIVE)).fetchone()
+            card = check(db) if check else db.execute('SELECT status FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
+            if not card or card['status'] not in todo_states.OPEN_NOT_SNOOZED:
+                raise OwnerError('Only an open to-do that is not snoozed can be handed off')
+            busy = db.execute("SELECT tool FROM agent_jobs WHERE suggestion_id=? AND status IN (SELECT value FROM json_each(?))",
+                              (str(suggestion_id), json.dumps(ACTIVE))).fetchone()
             if busy:
                 raise OwnerError(f'{TOOLS.get(busy["tool"])} is already on this to-do')
             job_id = 'aj_' + secrets.token_hex(8)
@@ -1731,6 +1745,8 @@ class AgentJobs:
             db.execute('INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,asks,turns,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                        (job_id, str(suggestion_id), tool['id'], tool['place'], 'sent', brief, '[]', 1, at, at))
             db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=?', (self.draft_revision(db, suggestion_id), job_id))
+            if then:
+                then(db)
         self.card_changed(suggestion_id)
         try:
             self.prepare_folder(job_id, brief, parts)
@@ -1741,7 +1757,7 @@ class AgentJobs:
         self.launch(job_id, brief, resume=None)
         return self.get(job_id)
 
-    def follow_up(self, job_id, text):
+    def follow_up(self, job_id, text, *, check=None, then=None):
         text = str(text or '').strip()
         if not text:
             raise OwnerError('Say what should change')
@@ -1752,6 +1768,11 @@ class AgentJobs:
             row = db.execute('SELECT * FROM agent_jobs WHERE id=?', (str(job_id),)).fetchone()
             if not row:
                 raise OwnerError('No such job')
+            if check:
+                card = check(db)
+                last = self.latest_one(db, card['id'])
+                if (card['status'] in todo_states.CLOSED or not last or last['id'] != row['id'] or not self.can_answer(row)):
+                    raise OwnerError('That coding job cannot take an answer here')
             if row['status'] in ACTIVE:
                 raise OwnerError('It is still working on it')
             if not row['session_id']:
@@ -1763,6 +1784,8 @@ class AgentJobs:
             db.execute("UPDATE agent_jobs SET status='sent',asks=?,turns=turns+1,progress=NULL,error=NULL,error_kind=NULL,outcome=NULL,"
                        'updated_at=?,started_at=NULL,finished_at=NULL WHERE id=?', (json.dumps(asks[-20:], ensure_ascii=False), now(), row['id']))
             db.execute('UPDATE agent_jobs SET draft_revision=? WHERE id=?', (self.draft_revision(db, row['suggestion_id']), row['id']))
+            if then:
+                then(db)
         self.card_changed(row['suggestion_id'])
         self.launch(row['id'], text, resume=row['session_id'])
         return self.get(row['id'])

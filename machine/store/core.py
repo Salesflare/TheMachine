@@ -240,6 +240,10 @@ class StoreCore:
               CREATE TABLE IF NOT EXISTS decision_annotations(
                 decision_id TEXT PRIMARY KEY REFERENCES decisions(id),status TEXT NOT NULL,
                 reason TEXT NOT NULL,superseded_by TEXT);
+              CREATE TABLE IF NOT EXISTS todo_private_notes(
+                id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL REFERENCES suggestions(id) ON DELETE CASCADE,
+                connection_id TEXT NOT NULL,text TEXT NOT NULL,created_at TEXT NOT NULL,withdrawn_at TEXT);
+              CREATE INDEX IF NOT EXISTS todo_private_notes_card ON todo_private_notes(suggestion_id,created_at) WHERE withdrawn_at IS NULL;
               CREATE TABLE IF NOT EXISTS deliveries(
                 suggestion_id TEXT PRIMARY KEY REFERENCES suggestions(id),status TEXT NOT NULL,
                 message_id TEXT,error TEXT,updated_at TEXT NOT NULL,needs_edit INTEGER NOT NULL DEFAULT 0);

@@ -44,6 +44,9 @@ const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message b
  text:catalogText(en,'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.'),art:'stop'};
 const BROWSING={id:'browser-prepare',title:catalogText(en,'Browser history can help prepare to-dos'),
  text:catalogText(en,'Matching browser history can help prepare to-dos after you accept the new notice. Turn it off in Connections under Use it to prepare to-dos.'),art:'watch'};
+const AIWORK={id:'connected-ai-todo-work',title:catalogText(en,'More ways to work on to-dos with your AI'),
+ text:catalogText(en,'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'aiwork'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -78,7 +81,7 @@ const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')]
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
-  news={entries:[GOALS,SETUP,REACT,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
+  news={entries:[GOALS,SETUP,REACT,LINKEDIN,AIWORK]};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
    assert.equal(await shown(page),entry.title);
@@ -86,7 +89,7 @@ try{
    const box=await dialog(page).boundingBox();
    assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
-   if(entry!==LINKEDIN)await page.locator('#whats-new .wn-acts .primary').click();
+   if(entry!==AIWORK)await page.locator('#whats-new .wn-acts .primary').click();
   }
   await context.close();
  }

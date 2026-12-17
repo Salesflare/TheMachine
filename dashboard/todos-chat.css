@@ -79,6 +79,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 /* Your own messages: a soft, low-contrast pill on the right; whom it went to, small above it, when that changes */
 .chat-msg.you .bubble{padding:9px 16px;border-radius:20px;background:color-mix(in srgb,var(--text) 8%,var(--bg))}
 .chat-to{margin:0 0 4px;font-size:var(--chat-meta);color:var(--chat-quiet)}
+.chat-context{white-space:pre-wrap}
 /* People's messages (email, WhatsApp, Intercom): a light quote with the sender above */
 .chat-source .bubble{padding:1px 0 1px 14px;border-left:2px solid color-mix(in srgb,var(--text) 16%,transparent);color:var(--muted)}
 .chat-source.you{align-items:flex-end}.chat-source.you .bubble{padding:1px 14px 1px 0;border-left:0;border-right:2px solid color-mix(in srgb,var(--c-accent) 45%,transparent);border-radius:0;background:none}

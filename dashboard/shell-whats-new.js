@@ -29,22 +29,23 @@ const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s'
 const wnTaskRows=n=>wnR('c',30,18,380,144,14)
  +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
 const WN_ART={
+ aiwork:()=>wnChoice()+wnGo(236,90,34)+wnTick(342,90),
  // The approved first step and the follow-up it leads to.
  liseq:()=>wnKept(true)+wnTick(100,124),
  goals:()=>wnTaskRows(3),
  todosections:()=>wnTaskRows(2)+wnBar(52,122,96,'s')+'<path class="e" d="M30 105h380m-36 16 6 6 6-6"/>',
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
- stop:()=>WN_ART.chats()+wnR('f',320,130,20,20,4),
- rxpick:()=>WN_ART.chats()+wnR('f',146,43,148,33,16)+wnTick(220,60),
- inbox:()=>WN_ART.chats()+wnR('c',14,10,70,160,12),
+ stop:()=>wnChat()+wnR('f',320,130,20,20,4),
+ rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
+ inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
  inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
  // A done mark between messages, beside a new dot and a linked promise.
  inboxhistory:()=>wnChat(true)+wnR('c',14,10,70,160,12)+wnC('m',29,36,4)+wnBar(40,33,32,'s')
   +wnBar(28,62,42,'m',4)+'<path class="l" d="M28 70h42"/>',
- inboxjump:()=>WN_ART.chats()+wnGo(46,90,25),
- slackreply:()=>WN_ART.chats()+wnGo(364,144,16),
- ticks:()=>WN_ART.chats()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
+ inboxjump:()=>wnChat()+wnGo(46,90,25),
+ slackreply:()=>wnChat()+wnGo(364,144,16),
+ ticks:()=>wnChat()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
  taskimport:()=>wnKept(true),
  // The to-do list clears two rows and leaves one thing to do.
  lessnoise:()=>wnKept(true,true),
@@ -91,7 +92,7 @@ const WN_ART={
   +wnGo(176,90,14,2)+`${wnR('c',212,14,162,112,10)}<path class="e" d="M212 40h162M212 68h162M212 96h162M264 14v112M320 14v112"/>`+wnR('f',265,41,54,26,0)
   +wnR('c',290,98,116,72,10)+wnBar(304,112,60,'s')+wnBar(304,130,88)+wnBar(304,144,70)+wnR('m',378,108,18,18,4),
  // The owner's profile: their picture and name, then its lines (one lit), each with Edit (pencil) and Remove (cross)
- profile:()=>`${wnR('c',70,14,300,152,12)}${wnC('m',102,44,18)}`+wnBar(130,34,120,'s',8)+wnBar(130,50,80)+wnStar(344,40,9)
+ profile:()=>wnR('c',70,14,300,152,12)+wnC('m',102,44,18)+wnBar(130,34,120,'s',8)+wnBar(130,50,80)+wnStar(344,40,9)
   +[0,1,2].map(i=>{const y=86+i*26;return (i===1?wnR('f',84,y-11,272,22,6):'')+wnBar(96,y-3,[52,40,60][i],'s',5)+wnBar(166,y-3,[100,84,112][i],'b',5)
    +`<path class="l" d="M309 ${y+5}l2-4 6-6 2 2-6 6z"/><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
  kept:()=>wnKept(false),
@@ -103,12 +104,12 @@ const WN_ART={
   +`<g class="l" transform="translate(336 126) scale(.8)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`+wnBar(244,136,72),
  // The team brief's lines as to-dos: who waits, a line on what they asked, what's at stake, the teammates in touch
  brief:()=>[[270,60],[282,48],[262,68]].map(([x,w],i)=>{const y=14+i*52;
-  return `${wnR('c',50,y,340,44,10)}${wnC(i===1?'f':'m',74,y+22,11)}`+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
+  return wnR('c',50,y,340,44,10)+wnC(i===1?'f':'m',74,y+22,11)+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
    +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
- chats:()=>wnChat(false),
+ chats:wnChat,
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
- compose:()=>`${wnR('c',30,38,160,104,12)}${wnC('m',58,66,14)}`+wnBar(80,58,84,'s')+wnBar(80,72,56)
+ compose:()=>wnR('c',30,38,160,104,12)+wnC('m',58,66,14)+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +wnR('t',44,96,132,28,8)+wnIcon('gmail','l',52,101,.75)+wnBar(76,107,88,'m')
   +wnGo(196,90,14,2)
   +wnR('c',230,14,158,152,12)+wnBar(246,30,20,'b')+wnBar(274,30,84,'s')+`<path class="e" d="M230 46h158M230 74h158"/>`+wnBar(246,57,110,'s')

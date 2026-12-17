@@ -1,0 +1,145 @@
+"""Use real MCP grants and stored receipts; no messages, browsers, or coding jobs run."""
+import json
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import agent_jobs
+import ai_access
+from machine.store import todo_context
+from test_ai_access import Base
+import timeutil
+
+
+class TodoWork(Base):
+    def setUp(self):
+        super().setUp()
+        self.app.config['ai_apps'] = True
+        self.bearer = self.signed_in('draft')[1]['access_token']
+
+    def good(self, name, **args):
+        error, result = self.tool(self.bearer, name, id=args.pop('id', self.work_card), **args)
+        self.assertFalse(error, result)
+        return result
+
+    def test_context_is_a_private_chat_note_without_work_and_has_undo(self):
+        note = 'The review is internal.\nhttps://notes.example/plan'
+        with self.db() as db:
+            before = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.work_card,)).fetchone())
+        self.good('add_todo_context', text=note)
+        with self.db() as db:
+            self.assertEqual(dict(db.execute('SELECT * FROM suggestions WHERE id=?', (self.work_card,)).fetchone()), before)
+            self.assertFalse(db.execute('SELECT 1 FROM decisions WHERE suggestion_id=?', (self.work_card,)).fetchone())
+            self.assertEqual(db.execute('SELECT count(*) FROM preparations').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0], 0)
+            prompt = todo_context.prompt(db, self.work_card)
+            self.assertIn(json.dumps(note), prompt)
+            self.assertIn('do not authorize actions', prompt)
+            chat, results = self.app.card_chat_service(db, self.work_card)
+            self.assertEqual([(i['text'], i['private_context']) for i in chat if i.get('private_context')],
+                             [(note, 'Private note via Claude')])
+        self.assertIn(note, self.good('get_todo')['private_context'][0]['text'])
+        self.assertNotIn(note, json.dumps(self.store.snapshot(self.app.config['accounts'], lean=True, connectors=False)['decisions']))
+        self.good('undo_change')
+        self.assertEqual(self.good('get_todo')['private_context'], [])
+        with self.db() as db:
+            self.assertEqual(todo_context.prompt(db, self.work_card), '')
+            self.assertTrue(db.execute('SELECT withdrawn_at FROM todo_private_notes WHERE suggestion_id=?', (self.work_card,)).fetchone()[0])
+        self.assertEqual([row['outcome'] for row in self.activity() if row['tool'] == 'add_todo_context'], ['ok'])
+
+    def test_context_limits_access_and_fallback(self):
+        error, text = self.tool(self.bearer, 'ask_for_changes', id=self.work_card, change='On Thursday')
+        self.assertTrue(error)
+        self.assertIn('add_todo_context', text)
+        error, text = self.tool(self.bearer, 'add_todo_context', id=self.work_card, text='a' * 1501)
+        self.assertTrue(error)
+        self.assertIn('1500', text)
+        draft = {'kind': 'email', 'revision': 'r1', 'to': ['reader@example.org'], 'body': 'The existing draft.'}
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(draft), self.work_card))
+        for n in range(5):
+            self.good('add_todo_context', text=f'Private note {n}')
+        self.assertTrue(self.tool(self.bearer, 'add_todo_context', id=self.work_card, text='Too many')[0])
+        with self.db() as db:
+            self.assertEqual(json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0]), draft)
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.home_card,))
+        self.assertTrue(self.tool(self.bearer, 'add_todo_context', id=self.home_card, text='Closed')[0])
+        for level, area, tid in [('read', 'both', self.work_card), ('draft', 'work', self.home_card)]:
+            token = self.signed_in(level, area)[1]['access_token']
+            self.assertTrue(self.tool(token, 'add_todo_context', id=tid, text='Not allowed')[0])
+            self.assertEqual(self.activity()[-1]['outcome'], 'refused')
+
+    def test_handoff_uses_dashboard_brief_and_same_job(self):
+        app = self.app
+        app.agents = agent_jobs.AgentJobs(self.db, app.config, Path(self.temp.name) / 'jobs', card=app.agent_card)
+        launch = Mock()
+        app.agents.launch = launch
+        app.agents.prepare_folder = Mock()
+        tools = [{'id': 'codex', 'name': 'Codex', 'place': 'local'}]
+        with patch.object(app.agents, 'tools', return_value=tools):
+            blocked, text = self.tool(self.bearer, 'handoff_todo', id=self.work_card, tool='codex')
+            self.assertTrue(blocked)
+            self.assertIn('source material', text)
+            launch.assert_not_called()
+            with self.db() as db:
+                db.execute("UPDATE ai_connections SET messages=1 WHERE level='draft'")
+            brief = app.agent_action('agent_draft', {'suggestion_id': self.work_card})['brief']
+            first = self.good('handoff_todo', tool='codex', instructions='Check the outline first.')['agent_job']
+            self.assertEqual(first['status'], 'sent')
+            self.assertEqual(launch.call_args.args[1], agent_jobs.with_note(brief, 'Check the outline first.'))
+            job_id = launch.call_args.args[0]
+            blocked, text = self.tool(self.bearer, 'handoff_todo', id=self.work_card, tool='codex')
+            self.assertTrue(blocked)
+            self.assertIn('already on this to-do', text)
+            self.assertIn(first['link'], text)
+            with self.db() as db:
+                db.execute("UPDATE agent_jobs SET status='running',progress=? WHERE id=?", ('Running secret /tmp/private', job_id))
+            self.assertEqual(self.good('get_todo')['agent_job']['progress'], 'Running a command.')
+            with self.db() as db:
+                db.execute("UPDATE agent_jobs SET status='waiting' WHERE id=?", (job_id,))
+            self.assertFalse(self.good('get_todo')['agent_job']['can_answer'])
+            self.assertTrue(self.tool(self.bearer, 'handoff_todo', id=self.work_card, tool='codex', answer='Outline A')[0])
+            with self.db() as db:
+                db.execute("UPDATE agent_jobs SET status='result',summary=?,session_id=?,url=? WHERE id=?",
+                           ('Which outline should I use?', 'thread', 'https://example.org/job', job_id))
+            job = self.good('get_todo')['agent_job']
+            self.assertEqual(job['status'], 'waiting')
+            self.assertIn('Which outline', job['question'])
+            self.assertEqual(job['open_run'], 'https://example.org/job')
+            read = self.signed_in('read')[1]['access_token']
+            self.assertNotIn('question', self.tool(read, 'get_todo', id=self.work_card)[1]['agent_job'])
+            self.assertTrue(self.tool(read, 'handoff_todo', id=self.work_card, tool='codex', answer='Outline A')[0])
+            self.good('handoff_todo', tool='codex', answer='Outline A')
+            launch.assert_called_with(job_id, 'Outline A', resume='thread')
+            with self.db() as db:
+                db.execute("UPDATE agent_jobs SET status='failed',error_kind='limit',error='raw failure text' WHERE id=?", (job_id,))
+            job = self.good('get_todo')['agent_job']
+            self.assertIn('usage limit', job['reason'])
+            self.assertNotIn('raw failure text', json.dumps(job))
+            with self.db() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM agent_jobs').fetchone()[0], 1)
+            work = self.signed_in('draft', 'work')[1]['access_token']
+            self.assertEqual(self.tool(work, 'handoff_todo', id=self.home_card, tool='codex'), (True, 'No such to-do here'))
+            self.assertEqual(self.activity()[-1]['outcome'], 'refused')
+        self.assertEqual(launch.call_count, 2)
+        self.assertCountEqual([row['detail'] for row in self.activity() if row['tool'] == 'handoff_todo' and row['outcome'] == 'ok'],
+                              ['Handed to Codex', 'Passed on an answer'])
+
+    def test_recent_runs_are_opt_in_bounded_and_do_not_include_raw_receipts(self):
+        at = timeutil.now()
+        with self.db() as db:
+            db.execute('INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,finished_at)'
+                       " VALUES(?,?,?,'timed_out',?,?)", ('prep', self.work_card, 'session', '2026-01-01T09:00:00+00:00', at))
+            db.execute('INSERT INTO preparation_calls(job_id,call_id,tool,params,result,error,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?)',
+                       ('prep', 'call', 'browser', '{"action":"screenshot","url":"https://private.example"}',
+                        'Raw result', 'target closed: /home/example/private.png', at, at))
+            db.execute('INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id)'
+                       " VALUES(?,?,?,?,?,?,?,?,?,?)", ('sent', self.work_card, 'r', '{"kind":"email","body":"Private email text"}',
+                                                        'sent', at, at, 'approval', 'dashboard', '<test@example.org>'))
+        self.assertNotIn('runs', self.good('get_todo'))
+        send, prep = self.good('get_todo', runs=True)['runs']
+        self.assertEqual((send['kind'], send['channel'], send['state']), ('send', 'email', 'sent'))
+        self.assertIn('ran out of time', prep['reason'])
+        self.assertEqual(prep['tools'], [{'at': at, 'tool': 'browser screenshot', 'state': 'failed',
+                                        'reason': 'The tool or page was not available.'}])
+        for private in ('private.example', 'Raw result', '/home/', 'Private email text'):
+            self.assertNotIn(private, json.dumps([send, prep]))

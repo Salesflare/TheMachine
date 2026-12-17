@@ -219,7 +219,9 @@ PROMISES = [('mine', 'recap', 0, 'Wren Fairhaven', 'send the pilot recap', 0, 'o
             ('theirs', 'recap', 1, 'Wren Fairhaven', 'get the IT lead’s security questions', 2, 'open'), ('theirs', 'intro', 1, 'Sunniva Juniper', 'book a call', -1, 'kept'),
             ('theirs', 'partner', 2, 'Dorian Yarrowby', 'send their integration wish list', 5, 'open'), ('theirs', 'invoice', 1, 'Caspian Northcott', 'confirm the payment arrived', 1, 'open')]
 # A card handed to Claude Code, with its result (agent_jobs.py), and sign-ins saved for the browser (browser_login.py)
-JOB = {'story': 'api', 'tool': 'claude', 'files': ['rate-limits.md'],
+JOB = {'story': 'api', 'tool': 'claude',
+       'private_context': 'The target is the batch import. The limit for single requests is just background.\nhttps://docs.example/batch-import',
+       'files': ['rate-limits.md'],
        'summary': 'Checked the API docs: the contacts endpoint allows 600 requests a minute per key and answers 429 with Retry-After past that.\n\n'
                   'Wrote the answer in rate-limits.md, with the bulk export as the faster option.'}
 # (site, username, account): a site can keep a Work and a Personal sign-in side by side

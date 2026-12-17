@@ -2,7 +2,8 @@
 
 Other AIs (Claude, ChatGPT, Cursor, Codex, GBrain and anything else that speaks MCP) can connect to a Machine. They
 read to-dos, promises, team briefs, active skills and the Graph. With **Read & edit** they also add to-dos and drafts and make Graph
-changes the owner can undo. With **Messages** on they can also search and read messages. They never send and never act.
+changes the owner can undo, save private to-do context, and request a coding handoff the owner asks for. With **Messages**
+on they can also search and read messages. They never send messages.
 
 This page is the design. What the owner sees is in [the help article](help/ai-connections.md). It is about AIs from
 outside only: The Machine's own agent, Do it and [coding agents](agents.md) are not affected.
@@ -207,6 +208,8 @@ who changed a record outlives the 90 days of Undo.
 | `decline_suggestion` | Read | Keeps the owner's no to a `suggestion` this AI was given, or with `later` their not now ([Suggestions](#suggestions)) |
 | `list_todos` | Read | Open (or snoozed, or done: looking done and done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project, and who it came `from` (who, channel and when) where this connection may see that message. Open to-dos are grouped into For you and Waiting on others before paging, each in dashboard order (`notify.open_order`, `priority.py`). Open to-dos already marked urgent still have `urgent: true`. Later is in wake order and Done is newest first by when each to-do was marked done or started to look done |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
+| `add_todo_context` | Read & edit | Save the owner's private `text` (including links) on an open to-do by `id`. At most 5 active notes, 1,500 characters each. Works without a draft, including on snoozed to-dos. Shows in the to-do's chat with the AI's name and in `get_todo.private_context`. Prep reads it as private background; it does not start work, open links, authorize an action or change the to-do or draft. Undo in Activity withdraws the note. With `ai_apps` on, that connection can also call `undo_change` |
+| `handoff_todo` | Read & edit | Only when asked by the owner: hand off one to-do by `id` and `tool` (`codex` or `claude`), optionally with their `instructions`. Uses the dashboard's default brief and normal runner, place and permissions. It requires an available runner, an open to-do that is not snoozed, no active coding job and access to the source material. To continue the job, give the owner's `answer` instead of instructions when `get_todo.agent_job.can_answer` is true. Up to 4,000 characters. A waiting runner cannot take an answer; a finished, resumable job can. Activity records the handoff or reply. Stop an active job from the to-do |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when. With `status` settled: those kept or dropped in the last 30 days, with how ([Settled promises and a person's record](#settled-promises-and-a-persons-record)) |
 | `list_events` | Read | On unless `ai_calendar` is false ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. With Messages on, `notes`: the ids of the event's [meeting notes](#meeting-notes), for `read_thread`. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
@@ -249,9 +252,16 @@ who changed a record outlives the 90 days of Undo.
 Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
 and the refusal is logged. The AI can't raise its own level.
 
-**Never.** No send, no Do it (but `do_todo` and `ask_for_changes` behind `ai_apps`), no chat note, no Reopen, no calendar write, no new or edited routine; of existing
-to-dos only Mark done, Snooze, Not needed, Rename and Move, of promises Done, Not needed and Move date, of routines
-Pause and Resume, each with Undo. In the Graph never a merge, a delete, a
+**Run details.** `get_todo(runs: true)` shows up to 15 recent preparations, approved steps and sends, newest first, with
+up to 12 recorded calls per preparation. It uses the same journal and outbox as the dashboard and returns only plain
+step labels, states, times and safe failure reasons. It omits raw errors, tool inputs and outputs, recipients and message
+text. `get_todo.agent_job` shows the latest coding job; a question from the agent's reply is included only with both
+areas and Messages on, and no withheld source material.
+
+**Never.** No send, no general to-do chat turn, no Reopen, no calendar write, and no new or edited routine.
+`add_todo_context` saves background only. `handoff_todo` uses the dashboard's coding agents; `do_todo` and `ask_for_changes` require `ai_apps`.
+The AI can mark a to-do done, snooze, dismiss, rename or move it; mark a promise done, dismiss it or move its date;
+and pause or resume a routine. Those changes have Undo. In the Graph never a merge, a delete, a
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 

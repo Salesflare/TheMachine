@@ -37,6 +37,9 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connected-ai-todo-work', 'date': '2026-12-17', 'weight': 2, 'title': 'More ways to work on to-dos with your AI',
+     'text': 'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'aiwork'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',

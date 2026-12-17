@@ -63,7 +63,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_model, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later
+from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later, todo_context
 from outlook_snooze import snooze_send_status
 import recurring
 import run_record
@@ -388,6 +388,10 @@ class CardChatApp:
         sent_files = chat_files.listed(db, [r['id'] for r in db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice='other' AND source='dashboard'", (suggestion_id,))])
         # A note that answered the to-do's question (decision_asks): the question shows as its own line, the note alone
         answered = {r['decision_id']: json.loads(r['questions']) for r in db.execute('SELECT decision_id,questions FROM decision_asks WHERE suggestion_id=?', (suggestion_id,))}
+        for note in todo_context.active(db, suggestion_id):
+            name = ai_access.connection_name(db, note['connection_id'])
+            owner.append({'kind': 'you', 'text': note['text'], 'via': 'context', 'at': chat_ms(note['created_at']),
+                          'private_context': i18n.t('Private note via {}', name) if name else i18n.t('Private note via a connected AI')})
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
         for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
                             'ORDER BY rowid', (suggestion_id,)):

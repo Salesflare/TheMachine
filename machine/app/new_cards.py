@@ -99,7 +99,7 @@ def agent_about(card, views):
 def agent_history(owner, results, skip='', keep=6):
     """The card's chat so far, as short background lines, newest last: what the owner asked and what came back. The
     owner's latest note is skipped (it goes in the brief word for word)."""
-    turns = [(i['at'], 'I asked', i['text']) for i in owner if i.get('kind') == 'you' and i.get('via') != 'agent']
+    turns = [(i['at'], 'I asked', i['text']) for i in owner if i.get('kind') == 'you' and i.get('via') not in ('agent', 'context')]
     turns += [(i['at'], f"{i.get('name') or 'The agent'} answered", i['text']) for i in owner if i.get('kind') == 'agent']
     turns += [(r['at'], 'The Machine answered', r['text']) for replies in results.values() for r in replies if r.get('kind') == 'reply']
     skip = ' '.join(str(skip or '').split())

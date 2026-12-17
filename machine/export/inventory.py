@@ -65,7 +65,7 @@ _BY_PART = {
         email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
-        recaps recap_items thread_snoozes slipped milestones chat_stops preparations preparation_runs preparation_calls
+        recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
@@ -364,6 +364,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     talk_lines todo:suggestion_id
     task_links todo:suggestion_id account:account_id
     task_pages todo:card_id
+    todo_private_notes todo:suggestion_id
     team_asks fleet:fleet
     team_blobs fleet:fleet
     team_files fleet:fleet
@@ -396,7 +397,7 @@ TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits 
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
     recaps recurring_offers recurring_series result_files result_passages routine_runs routines rule_changes run_turns section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
-    tool_approval_proposals topic_routes voice_merges voices''')
+    todo_private_notes tool_approval_proposals topic_routes voice_merges voices''')
 NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for line in '''
     activity_blocks: a Do it job's id, a time and a fixed reason word
     activity_seen: which activity lines were seen: a day, a kind and a row id

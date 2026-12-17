@@ -33,15 +33,15 @@ class AgentsApp:
             raise OwnerError('Hand off to Claude Code or Codex from the dashboard')
         return self.agent_action(name, args)
 
-    def agent_action(self, name, args):
+    def agent_action(self, name, args, *, check=None, then=None):
         if not self.agents:
             raise OwnerError('Handing off to Claude Code or Codex is off on this Machine')
         if name == 'agent_draft':
             return self.agents.draft(args['suggestion_id'])
         if name == 'agent_send':
-            return self.agents.start(args['suggestion_id'], args['tool'], args.get('brief'), args.get('note'))
+            return self.agents.start(args['suggestion_id'], args['tool'], args.get('brief'), args.get('note'), check=check, then=then)
         if name == 'agent_follow_up':
-            return self.agents.follow_up(args['job_id'], args.get('text'))
+            return self.agents.follow_up(args['job_id'], args.get('text'), check=check, then=then)
         if name == 'agent_retry':
             return self.agents.retry(args['job_id'])
         if name == 'agent_cancel':

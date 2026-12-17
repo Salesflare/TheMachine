@@ -35,7 +35,15 @@ Each change shows in **Activity** with **Undo**. Undo on a to-do marked done ope
 
 As in the app, Undo doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
-A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
+A draft waits until you read it and press Send yourself. A connected AI never sends a message.
+
+## Add context or hand off work
+
+Say “add this link and my notes to the planning to-do.” With **Read & edit**, the AI can save up to five private notes per open to-do, each up to 1,500 characters including links. Your note appears in the to-do's chat with the AI's name. The Machine reads it the next time it prepares that to-do. It doesn't open the links, start work or change a draft. **Undo** in **Activity** takes it back.
+
+Say “hand the planning to-do to Codex” or ask for Claude Code. With **Read & edit**, the AI uses the same brief and runner as **Hand off** in the to-do. You can add instructions. If a job asks a question and can continue, you can give the AI your answer. If a job can't start or take an answer, the AI points you to the to-do or to Settings.
+
+Ask “what happened on this to-do?” to check whether a coding job is running, how the last preparation went, or whether a step or send worked. The AI can read recent outcomes from The Machine. It doesn't see raw logs or tool inputs. It may direct you to the to-do for details it can't read.
 
 ## Cards in Claude and ChatGPT
 
