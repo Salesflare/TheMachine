@@ -245,7 +245,7 @@ def inline_messages(sources, budget):
     return '\n\n'.join(out)
 
 
-def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=None, about=(), history=(), sources=(), inline=False):
+def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=None, about=(), history=(), sources=(), private=(), inline=False):
     """The job as the owner first sees it, in the order the agent needs it: the task (the card's next step, never its
     latest chat reply), the owner's own note word for word, who and what it is about, what happened so far (as
     background), what the card prepared, the source messages in the folder (links only as a second reference), what
@@ -258,6 +258,9 @@ def brief_for(card, drafts=(), links=(), files=(), messages=(), task=None, note=
     if note:
         lines += ['My note on the to-do, as I wrote it:', note[:2000], '']
     lines += ['About:', f'- The to-do in The Machine: {title or "a task"}', *[f'- {a}' for a in list(about)[:6]], '']
+    if private:  # saved through a connected AI: it helps the work, and never belongs in what the agent publishes
+        lines += ['Private background from me (keep its words and links out of commits, pull requests and messages):',
+                  *[f'- {plain(n).strip()}'.replace('\n', '\n  ') for n in private], '']
     history = [h for h in history if str(h).strip()][-6:]
     body = plain(card.get('body')).strip()
     if history or body:
@@ -1714,7 +1717,7 @@ class AgentJobs:
         return {'suggestion_id': str(suggestion_id), 'tools': self.tools(), 'gets': gets_for(parts),
                 'line': f'Picks up “{title[:160]}” and reports back here. Sends nothing itself.',
                 'brief': brief_for(parts['card'], parts.get('drafts') or (), parts.get('links') or (), parts.get('files') or (), parts.get('messages') or '',
-                                   task=parts.get('task'), note=parts.get('note'), about=parts.get('about') or (), history=parts.get('history') or (),
+                                   task=parts.get('task'), note=parts.get('note'), about=parts.get('about') or (), history=parts.get('history') or (), private=parts.get('private') or (),
                                    sources=parts.get('sources') or (), inline=any(t['place'] != 'local' for t in self.tools()))}
 
     def start(self, suggestion_id, tool_id, brief, note=None, *, check=None, then=None):

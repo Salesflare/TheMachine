@@ -82,7 +82,12 @@ class TodoWork(Base):
             launch.assert_not_called()
             with self.db() as db:
                 db.execute("UPDATE ai_connections SET messages=1 WHERE level='draft'")
+            plain = app.agent_action('agent_draft', {'suggestion_id': self.work_card})['brief']
+            self.good('add_todo_context', text='The spec is at https://example.com/spec')
             brief = app.agent_action('agent_draft', {'suggestion_id': self.work_card})['brief']
+            self.assertIn('Private background from me', brief)
+            self.assertIn('- The spec is at https://example.com/spec', brief)
+            self.assertTrue(set(plain.splitlines()) <= set(brief.splitlines()))  # nothing else moved out
             first = self.good('handoff_todo', tool='codex', instructions='Check the outline first.')['agent_job']
             self.assertEqual(first['status'], 'sent')
             self.assertEqual(launch.call_args.args[1], agent_jobs.with_note(brief, 'Check the outline first.'))

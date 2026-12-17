@@ -16,7 +16,7 @@ from machine.config import WORKSPACE
 from machine.store.cards import owner_title
 from machine.store.facts import suggestion_scope
 from machine.store.views import source_lines_shown
-from machine.store import todo_moves
+from machine.store import todo_context, todo_moves
 from machine import todo_states
 from machine.text import body_after_title
 import missed_work
@@ -163,8 +163,11 @@ class NewCardsApp:
         except (ValueError, sqlite3.Error):
             views = []
         note = note['feedback'].strip() if note else ''
+        with self.store.connect() as db:
+            private = [r['text'] for r in todo_context.active(db, suggestion_id)]
         return {'card': card, 'drafts': drafts, 'links': links, 'files': files, 'messages': agent_messages(views), 'sources': views,
                 'task': card_task(card), 'note': note, 'about': agent_about(card, views), 'history': agent_history(*chat, skip=note),
+                'private': private,
                 'message_kinds': [v['kind'] for v in views]}
 
     def new_card(self, args, suggestion_id=None):
