@@ -1452,6 +1452,7 @@ class TaskFirstBrief(unittest.TestCase):
         limits = ('\n\nLimits:\n- You may read what you need and make or change files in this folder.\n'
                   '- If you rewrite the message prepared above, save only its new text (no To or Subject lines) in draft.md: '
                   'it replaces the draft on the to-do, which I check and send myself.\n'
+                  + agent_jobs.draft_description_rule() + '\n'
                   '- Leave anything that sends, publishes, pays or submits for me: prepare it and say what is left.')
         for place in ('local', 'device', 'cloud'):
             with (self.subTest(place=place), patch.object(jobs, 'card', return_value=parts),
