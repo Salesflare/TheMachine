@@ -26,12 +26,11 @@ const btnsOf=id=>{const bs=sending(id)?[]:S.todos[id]?.buttons||[],done=bs.findI
  return snooze>=0&&done>snooze?bs.map((b,i)=>i===snooze?bs[done]:i===done?bs[snooze]:b):bs};
 const sendOf=id=>sending(id)?null:S.todos[id]?.send||null;
 const btn=(b,id,cls='')=>{const busy=S.busy[id];
- if(b.kind==='change')return html`<button type="button" class="btn${cls}" data-act="change" data-id="${id}" aria-expanded="${S.more[id]==='change'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
+ if(b.kind==='change'||b.kind==='snooze')return html`<button type="button" class="btn${cls}" data-act="${b.kind}" data-id="${id}" aria-expanded="${S.more[id]===b.kind?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
  if(b.kind==='review'&&sendOf(id)&&S.view!=='one')return html`<button type="button" class="btn lead${cls}" data-act="get" data-id="${id}">${reviewSend(b.label)}</button>`;  // to the draft here, where Send is
  if(b.kind==='review'&&sendOf(id))return html`<button type="button" class="btn${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${t('Edit')}</button>`;
  if(b.kind==='review')return html`<button type="button" class="btn lead${cls}" data-act="review" data-id="${id}" data-url="${b.url}">${reviewSend(b.label)}</button>`;
  if(b.kind==='link')return html`<button type="button" class="btn${cls}" data-act="link" data-id="${id}" data-url="${b.url}">${b.label}</button>`;
- if(b.kind==='snooze')return html`<button type="button" class="btn${cls}" data-act="snooze" data-id="${id}" aria-expanded="${S.more[id]==='snooze'?'true':'false'}"${busy?raw(' disabled'):''}>${b.label}</button>`;
  return html`<button type="button" class="btn${cls}" data-act="${b.kind}" data-id="${id}"${b.kind==='do'?html` title="${t(DO_TIP)}"`:''}${busy?raw(' disabled'):''}>${b.label}</button>`};
 // Ask for changes: the draft's own change chips (its response_options, as the dashboard shows them), then Something
 // else, which asks in the chat: what the owner types there is theirs to say, and the AI passes it on (ask_for_changes)
@@ -43,7 +42,7 @@ const lineOf=id=>{const l=S.line[id],act=l?.undo?'undo':l?.check?'check':'';
 // presses never run into the limits set for what the AI does by itself (ai_access.PRESSABLE)
 const pressOf=id=>{const c=shownCards[id];return c?.press?{press:c.press,...c.seen&&{seen:c.seen}}:{}};
 const metaLine=(x,waiting)=>{const bits=[x.area==='work'?t('Work'):x.area==='personal'?t('Personal'):'',dueText(x.due),x.project?unwrap(x.project):''].filter(Boolean);
- return html`<div class="meta">${!x.status||waiting&&x.status==='waiting on others'?'':stateChip(x.status)}${bits.map(b=>html`<span>${b}</span>`)}</div>`};
+ return html`<div class="meta">${!x.status||waiting&&x.status==='waiting on others'?'':stateChip(x.status)}${bits.map(b=>html`<span>${b}</span>`)}</div>${x.status_note?html`<p class="line">${x.status_note}</p>`:''}`};
 
 // A row: its title opens the to-do here (get_todo); its main action as on the single card, then Mark done and Snooze.
 // When those don't fit on one line (a phone, longer words), the main action and More, as on the single card.
@@ -111,6 +110,7 @@ let wide=0;new ResizeObserver(()=>{const w=appMain.clientWidth;if(w===wide)retur
 // What a tool answered, drawn: a list, one to-do, or a change to one already here (its new state and buttons)
 function restate(d,section){const x=S.list.find(x=>x.id===d.id);if(!x)return;
  for(const k of ['status','title','due','area','project'])if(Object.hasOwn(d,k))x[k]=d[k];
+ x.status_note=d.status_note;
  if(section===undefined||section===x.section)return;
  if(Object.hasOwn(S.sections,x.section))S.sections[x.section]--;
  if(Object.hasOwn(S.sections,section))S.sections[section]++;
@@ -126,7 +126,7 @@ function update(r,id,focus){
  if(c)S.todos[id]=c;
  restate({id,...d},Object.hasOwn(S.sections,'')?'':c?.section??null);
  if(focus){S.view='one';S.one=d}
- else if(S.one?.id===id)S.one={...S.one,...d};
+ else if(S.one?.id===id)S.one={...S.one,status_note:null,...d};
  if(d.title!=null&&S.view==='one'&&S.one?.id===id)S.one=d;
  S.fresh[id]={d,c};
  return c||{};

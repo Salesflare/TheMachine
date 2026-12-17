@@ -65,7 +65,7 @@ later.sort((a,b)=>(setAside(a)-setAside(b))||(a.snoozed_until||'').localeCompare
 
 const recent=finished.sort((a,b)=>closedAt(b).localeCompare(closedAt(a))),doneTotal=state.done_counts?.[scopeFilter]??recent.length;
 {const seen=doneTotal+':'+recent.slice(0,30).map(s=>s.id).join(',');if(seen!==doneSeen){doneSeen=seen;pagerDrop('done')}}if(!first)donePager();
-putIfChanged($('#suggestion-summary'),make('div',{class:'summary-row'},make('div',{class:'scope-filter',role:'group','aria-label':'Show'},[['all','All'],['work','Work'],['personal','Personal']].map(([v,label])=>make('button',{type:'button','data-scope':v,'aria-pressed':scopeFilter===v},label)))));
+putIfChanged($('#suggestion-summary'),make('div',{class:'summary-row'},htmlNodes(scopeGroup())));
 putIfChanged($('#suggestion-stats'),make('div',{class:'stats'},[[fuv.foryou,'For you','mint','foryou'],[later,'Later','lavender','later']].map(([items,title,tone,key])=>make('button',{type:'button',class:`stat t-${tone}${items.length?'':' zero'}`,'data-fold-tile':key,'aria-expanded':!!items.length&&(key==='later'?laterOpen:!folded.has(key)),
  'aria-label':items.length?t('{} {}, tap to show or hide',items.length,t(title)):items.length+' '+t(title),...(items.length?{}:{disabled:''})},make('b',{},items.length),make('span',{},title)))));
 $('#badge-inbox').textContent=(open.length-fuHidden+(fleetData?fleetCards.length:scopeFilter==='personal'?0:state.fleet?.waiting||0))||'';if(scopeFilter==='all'&&!shownCached)appBadge(+$('#badge-inbox').textContent||0);$('#tab-fleet').hidden=!state.fleet?.on;$('#tab-inbox').hidden=!state.inbox;$('#badge-fleet').textContent='';

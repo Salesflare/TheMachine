@@ -86,6 +86,8 @@ When Included AI is your main model and its month is used up, work waits for the
 
 If your Machine has a fallback model on another plan or provider, it takes over when a limit is reached, and nothing waits. The top of the dashboard says "ChatGPT limit reached, using your fallback." If the fallback stops working, the pauses come back.
 
+If a to-do's AI service is overloaded or briefly stops responding, the to-do carries on with a working fallback you configured, even if it already started using tools. Without a working fallback it waits and tries again for up to six hours. New to-dos still start on your usual model.
+
 ## Change the main model
 
 The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change sign-in** under **AI**. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

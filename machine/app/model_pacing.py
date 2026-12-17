@@ -17,6 +17,7 @@ from machine.upkeep import model_discovery
 import model_budget
 import model_check
 import model_fallback
+import preparation_state
 from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
 import pacing
 from timeutil import now
@@ -128,19 +129,25 @@ class ModelPacingApp:
         primary, fallbacks = model_fallback.configured(self.config)
         return model_fallback.separate(primary or openclaw_model(self.config), fallbacks, self.config)
 
-    def fallback_covers(self):
-        """The fallback that carries work past the main model's usage limits, when one is known to work
+    def fallback_covers(self, *, provider_failure=False):
+        """The fallback that carries work past the main model's usage limits or a provider failure, when known to work
         (model_fallback.py); None: the usage rules apply. Included AI as a fallback is the stand-in the owner picked at a
         limit (the account's "Use Included AI"): it carries work only while that limit is reached
-        (limit_reached), so their own plan's rules hold as before the rest of the time."""
+        (limit_reached), unless it is already configured and asked to cover a provider failure."""
         try:
             found = self.fallback_health().working(self.fallback_models())
         except Exception as error:  # noqa: BLE001 - the usage rules apply
             LOG.error('fallback check error=%s', type(error).__name__)
             return None
-        if found and model_budget.provider_of(found) == INCLUDED and not self.limit_reached():
+        if found and model_budget.provider_of(found) == INCLUDED and not provider_failure and not self.limit_reached():
             return None
         return found
+
+    def observe_fallback(self, receipt):
+        model = receipt.get('served_model')
+        ok = receipt.get('status') == 'ok'
+        if model and (ok or receipt.get('reason') in preparation_state.PROVIDER_REASONS) and model in self.fallback_models():
+            self.fallback_health().observed(model, ok)
 
     def limit_reached(self, now_s=None):
         """The main model's usage limit is reached now: a run ended on it (usage_limit, for this provider), or one of its
@@ -174,7 +181,7 @@ class ModelPacingApp:
 
     def check_fallback(self):
         """From the usage worker: checks the fallback (model_fallback.Health.refresh) only while the main model's
-        limits would hold work back (the earliest rule: follow-ups) or a usage limit holds it."""
+        limits would hold work back (the earliest rule: follow-ups), or a preparation waits on a provider failure."""
         models = self.fallback_models()
         if not models:
             return None
@@ -182,7 +189,13 @@ class ModelPacingApp:
         usage = model_budget.for_model(getattr(self, 'model_usage', None), openclaw_model(self.config))
         limit = getattr(self, 'usage_limit', None)
         if not (model_budget.follow_up_pause(usage, now_s) or (limit and limit['until'] > now_s)):
-            return None
+            store = getattr(self, 'store', None)
+            if not store:
+                return None
+            with store.connect() as db:
+                if not db.execute("SELECT 1 FROM preparations WHERE status='queued' AND error IN (?,?) LIMIT 1",
+                                  tuple(preparation_state.PROVIDER_REASONS)).fetchone():
+                    return None
         found = self.fallback_health().refresh(self.config, models, now_s)
         LOG.info('fallback check working=%s', bool(found))
         return found
@@ -383,7 +396,14 @@ class ModelPacingApp:
         through Claude Code, Claude Code's own reading, since OpenClaw has none for it). A failed read
         keeps the last one. The resets come from the Codex CLI's own sign-in when it is the same account."""
         self.model_usage_wake = getattr(self, 'model_usage_wake', None) or threading.Event()
+        def check_fallback():
+            try:
+                self.check_fallback()
+            except Exception as error:  # noqa: BLE001 - never stops the worker
+                LOG.error('fallback check error=%s', type(error).__name__)
+
         while not self.stop.is_set():
+            self.model_usage_wake.clear()
             try:
                 if model_discovery.step(self.config, self.store.path.parent):
                     catalog = getattr(self, 'chat_catalog', None)
@@ -392,21 +412,22 @@ class ModelPacingApp:
             except Exception as error:  # noqa: BLE001 - upkeep never stops the worker
                 LOG.warning('model discovery error=%s', type(error).__name__)
             self.refresh_model_usage()
-            try:  # a fallback billed apart: checked while the main model's limits would hold work back (model_fallback.py)
-                self.check_fallback()
-            except Exception as error:  # noqa: BLE001 - never stops the worker
-                LOG.error('fallback check error=%s', type(error).__name__)
+            check_fallback()
             try:  # the models a chat can pick (chat_model.py): read again every ten minutes
                 self.chat_models()
             except Exception as error:  # noqa: BLE001 - never stops the worker
                 LOG.error('model list error=%s', type(error).__name__)
-            self.model_usage_wake.clear()
-            if self.stop.wait(60):
-                break
-            for _ in range(240):  # the rest of five minutes, or sooner when a run ended
-                if self.stop.is_set() or self.model_usage_wake.is_set():
+            woken = False
+            for seconds in range(300):
+                if self.stop.wait(1):
                     break
-                self.stop.wait(1)
+                if self.model_usage_wake.is_set():
+                    woken = True
+                    if seconds < 59:  # an outage needs a fallback now; keep usage reads at least a minute apart
+                        self.model_usage_wake.clear()
+                        check_fallback()
+                if woken and seconds >= 59:
+                    break
 
     def read_model_usage(self):
         """The plan's usage, read now; its reply, or None (the last reading stays)."""
