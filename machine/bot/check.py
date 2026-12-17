@@ -95,14 +95,26 @@ def with_bot(app, source, account_id, channel):
 
 
 def to_the_bot(app, source, entry, account_id, channel, record):
-    """A mention of this bot, the direct message with it, or a reply in a thread it already confirmed."""
-    root = record.get('thread_ts') or record['ts']
+    """A mention of this bot or the direct message with it (a reply without a mention: alone_with_bot)."""
     if entry['kind'] == 'mention':
         return any(ours(app, source, account_id, m) for m in re.findall(MEMBER, record['text']))
-    if entry['kind'] == 'dm':
-        return channel.startswith('D') and with_bot(app, source, account_id, channel)
+    return entry['kind'] == 'dm' and channel.startswith('D') and with_bot(app, source, account_id, channel)
+
+
+def alone_with_bot(app, source, account_id, channel, ts, thread, person):
+    """A reply without a mention, for the bot only while its thread holds just them and the bot since they last asked
+    it there (a message of theirs this Machine confirmed): Slack's record of the reply, else None. One read: the thread
+    from that message to this one."""
     with app.store.connect() as db:
-        return root != record['ts'] and jobs.confirmed_thread(db, f'{channel}:{root}')
+        last = jobs.last_asked(db, f'{channel}:{thread}')
+    if not last or thread == ts or float(last) >= float(ts):
+        return None
+    page = source.first('conversations.replies', {'channel': channel, 'ts': thread, 'oldest': last, 'latest': ts, 'inclusive': 'true', 'limit': 50})
+    since = [m for m in page.get('messages') or () if isinstance(m, dict) and float(last) <= float(m.get('ts') or 0) <= float(ts)]
+    if page.get('has_more') or not all(str(m.get('user') or '').lower() == person and not m.get('bot_id')
+                                       or m.get('bot_id') and ours(app, source, account_id, m.get('user')) for m in since):
+        return None  # someone else is in it now: a fresh mention asks the bot again
+    return next((m for m in since if m.get('ts') == ts and m.get('thread_ts') == thread), None)
 
 
 def named(store, text):
@@ -132,7 +144,12 @@ def confirm(app, entry):
     person, said, source = str(body['person']).lower(), body.get('text'), app.slack_source(found)
     try:
         record = stored(app.store, found['id'], message)
-        if not (theirs(record, person, said) and to_the_bot(app, source, entry, found['id'], channel, record)):
+        if entry['kind'] == 'followup':
+            thread = thread if thread != ts else str((record or {}).get('thread_ts') or ts)  # the collector knows the thread too
+            record = alone_with_bot(app, source, found['id'], channel, ts, thread, person) if TS.fullmatch(thread) else None
+            if not theirs(record, person, said):
+                return UNCONFIRMED, None
+        elif not (theirs(record, person, said) and to_the_bot(app, source, entry, found['id'], channel, record)):
             thread = thread if thread != ts else str((record or {}).get('thread_ts') or ts)  # the collector knows the thread too
             record = live(source, channel, ts, thread if TS.fullmatch(thread) else ts)
             if not (theirs(record, person, said) and to_the_bot(app, source, entry, found['id'], channel, record)):
