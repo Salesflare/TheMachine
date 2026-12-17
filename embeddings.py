@@ -648,7 +648,6 @@ class Index:
         self.ident, self.dims, self.seq = ident, dims, -1
         self.keys, self.free = array.array('q'), []  # per slot: its key, or -1 when free
         self.scales, self.sizes = array.array('f'), array.array('f')  # per slot: its step, and step * sum of |stored values|
-        self.most = (0.0, 0.0)  # the largest step and size kept (bounds only grow until a reload)
         # per dimension: every slot's stored value; new slots wait in `added`, one vector after another, until a search
         # (or a change) moves them over a dimension at a time (a byte at a time took seconds for a big index)
         self.columns, self.added = [bytearray() for _ in range(dims)], bytearray()
@@ -711,7 +710,6 @@ class Index:
         # value / step + 128, rounded to the nearest (all positive, so int() of it + 0.5), without a Python loop
         row = bytes(map(int, map((128.5).__add__, map((1 / step).__mul__, vector)))) if step else bytes([128]) * self.dims
         size = step * sum(row.translate(DISTANCE)) * (1 + 1e-6)  # rounded up as kept
-        self.most = (max(self.most[0], step), max(self.most[1], size))
         if self.free:
             slot = self.free.pop()
             self.keys[slot], self.scales[slot], self.sizes[slot] = key, step, size
@@ -754,57 +752,64 @@ class Index:
             out[b::wide] = raw[b::width]
         return memoryview(out).cast('I' if wide == 4 else 'Q'), half + 128 * sum(q), step, math.fsum(map(abs, probe)) / 2
 
-    def close(self, db, vectors_sql, passages_sql, args, skip, probes, keep, visible=None):
-        """The signals whose best (margin over its floor) could be among the `keep` best at or over 0: every one whose
-        upper bound reaches the keep-th best lower bound (0 when fewer). First the slots that could reach a floor with
-        the largest scale and size (a compare per slot in C), then only their signals' bounds and whether the search may
-        see them (the same SQL as the exact read). None when a probe has another length. probes: [(vector, floor)]."""
+    def bounds(self, probes, skip):
+        """An independent snapshot of slot bounds for the probes, in margin above their floors. Use each vector's
+        own quantization error. The lock only protects the mutable columns and slot arrays, not any row reads."""
         if any(len(vector) != self.dims for vector, _ in probes):
             return None
-        n, keys, (scale, size) = len(self.keys), self.keys, self.most
-        scored, flat, near = [], [], set()
+        bounds = {}
         for vector, floor in probes:
             lanes = self.lanes(vector)
             if lanes is None:  # a probe of zeros: every cosine is 0
-                flat.append(floor)
-                if floor <= SLACK:
-                    near.update(range(n))
-                continue
-            values, off, step, spread = lanes
-            scored.append((*lanes, floor))
-            room = floor - scale * spread - step / 2 * size - SLACK  # what (lane - off) * step * scale must reach
-            if room <= 0:
-                near.update(range(n))
-            elif scale:
-                least = off + math.floor(room / (step * scale)) - 1
-                near.update(itertools.compress(range(n), map(least.__le__, values)))
-        events = sorted({keys[slot] >> SHIFT for slot in near if keys[slot] >= 0} - set(skip))
+                scores = ((key, -floor, -floor) for key in self.keys) if floor <= 0 else ()
+            else:
+                values, off, step, spread = lanes
+                scores = ((key, middle - error, middle + error)
+                          for key, scale, size, lane in zip(self.keys, self.scales, self.sizes, values)
+                          for middle in ((lane - off) * step * scale - floor,)
+                          for error in (scale * spread + step / 2 * size + SLACK,))
+            for key, low, high in scores:
+                if high >= 0 and key >= 0 and key >> SHIFT not in skip:
+                    old = bounds.get(key)
+                    bounds[key] = (max(low, old[0]), max(high, old[1])) if old else (low, high)
+        return bounds
+
+    @staticmethod
+    def close(db, vectors_sql, passages_sql, args, bounds, keep, visible=None):
+        """Keep every event whose upper bound reaches the keep-th *visible* lower bound (or zero when fewer).
+        Check the highest upper bounds first: neither a hidden nor an out of scope event may raise the bar."""
+        if bounds is None:
+            return None
+        events = sorted({key >> SHIFT for key in bounds})
         if not events:
             return set()
         within = (*args, json.dumps(events))
-        seen = {r[0] << SHIFT for r in db.execute(vectors_sql + AMONG.format('v'), within)}
-        seen.update((r[0] << SHIFT) + r[1] + 1 for r in db.execute(passages_sql + AMONG.format('p'), within))
-        if visible is not None:
-            allowed = visible_ids(db, sorted({key >> SHIFT for key in seen}), visible)
-            seen = {key for key in seen if key >> SHIFT in allowed}
-        best_low, best_high = {}, {}
-        for slot in near:
-            key = keys[slot]
-            if key not in seen:
-                continue
-            scale_, size_, low, high = self.scales[slot], self.sizes[slot], -math.inf, -math.inf
-            for values, off, step, spread, floor in scored:
-                estimate, error = (values[slot] - off) * step * scale_, scale_ * spread + step / 2 * size_ + SLACK
-                low, high = max(low, estimate - error - floor), max(high, estimate + error - floor)
-            for floor in flat:
-                low, high = max(low, -SLACK - floor), max(high, SLACK - floor)
-            if high >= 0:
+        seen = itertools.chain((r[0] << SHIFT for r in db.execute(vectors_sql + AMONG.format('v'), within)),
+                               ((r[0] << SHIFT) + r[1] + 1 for r in db.execute(passages_sql + AMONG.format('p'), within)))
+        best = {}
+        for key in seen:
+            if key in bounds:
                 event_id = key >> SHIFT
-                best_low[event_id] = max(best_low.get(event_id, -math.inf), low)
-                best_high[event_id] = max(best_high.get(event_id, -math.inf), high)
-        top = heapq.nlargest(keep, best_low.values())
-        bar = max(top[-1], 0) if len(top) == keep else 0
-        return {event_id for event_id, high in best_high.items() if high >= bar}
+                low, high = bounds[key]
+                old = best.get(event_id)
+                best[event_id] = (max(low, old[0]), max(high, old[1])) if old else (low, high)
+        order = sorted(best, key=lambda i: best[i][1], reverse=True)
+        top, allowed, bar = [], set(), 0
+        for start in range(0, len(order), 64):
+            ids = [i for i in order[start:start + 64] if best[i][1] >= bar]
+            if not ids:
+                break
+            shown = visible_ids(db, ids, visible) if visible is not None else ids
+            allowed.update(shown)
+            for i in shown:
+                low = best[i][0]
+                if len(top) < keep:
+                    heapq.heappush(top, low)
+                elif low > top[0]:
+                    heapq.heapreplace(top, low)
+            if len(top) == keep:
+                bar = max(0, top[0])
+        return {i for i in allowed if best[i][1] >= bar}
 
 
 def keep_index(key, index):
@@ -937,13 +942,16 @@ def words_lead(order, word_hits, room):
     return order[:cut] + lead + [i for i in order[cut:] if i not in lead]
 
 
-def _candidate_scope(kinds, only_ids):
+def _candidate_scope(kinds, only_ids, days=None):
     """SQL and arguments narrowing the events a search may rank (alias e)."""
     sql, args = '', []
     for column, values in (('kind', kinds), ('id', only_ids)):
         if values is not None:
-            sql += f" AND e.{column} IN ({','.join('?' * len(values))})"
-            args.extend(values)
+            sql += f' AND e.{column} IN (SELECT value FROM json_each(?))'
+            args.append(json.dumps(list(values)))
+    if days:
+        sql += " AND e.occurred_at>=? AND e.occurred_at<?"
+        args.extend(days)
     return sql, args
 
 
@@ -953,26 +961,36 @@ def visible_ids(db, ids, visible):
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
 
 
-def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None):
+def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
+            days=None, match=None, newest=False, skip=()):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out."""
     words = search_words(query)
-    if not words:
+    if not words and not match:
         return []
-    marks = ','.join('?' for _ in accounts)
-    scope, args = _candidate_scope(kinds, only_ids)
+    scope, args = _candidate_scope(kinds, only_ids, days)
     if browsing_days:
         from machine.sources import browser_history
         scope += ' AND ' + browser_history.SHOWN.format(e='e') + ' AND e.occurred_at>=? AND e.occurred_at<?'
         args.extend(browsing_days)
-    select = 'e.id' if visible is None else 'e.*'
-    sql = (f'SELECT {select} FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-           'AND e.account_id IN (' + marks + ') AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
-           + ' ORDER BY event_search.rank')
-    params = (message_seal.match(db, words, ' OR '), *accounts, *args)
+    if skip:
+        scope += ' AND e.id NOT IN (SELECT value FROM json_each(?))'
+        args.append(json.dumps(list(skip)))
+    sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
+           'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
+           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
+    params = (match or message_seal.match(db, words, ' OR '), json.dumps(list(accounts)), *args)
     if visible is None:
         return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
-    return list(itertools.islice((r['id'] for r in db.execute(sql, params) if visible(r)), limit))
+    return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
+
+
+def iter_visible(db, ids, visible):
+    """Read ranked rows in order. Callers may stop as soon as their page fills."""
+    ids = iter(ids)
+    while batch := list(itertools.islice(ids, 32)):
+        allowed = visible_ids(db, batch, visible)
+        yield from (i for i in batch if i in allowed)
 
 
 def fuse(rankings, similarity):
@@ -985,7 +1003,7 @@ def fuse(rankings, similarity):
 
 
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
-            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None):
+            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
     signal scores by its best part (its start or a later passage, Hit.start) and shows once. signals_only:
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
@@ -1019,17 +1037,24 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
         probes += [(r['id'], r['version'], v) for r, v in zip(missing, vectors)]
     asked = vectors[len(missing)] if vector_needed else query_vector
     scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
-    keyword, keep = None, max(limit * 3, 30)
+    keep = max(limit * 3, 30)
 
-    def words(db):
-        return [i for i in fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids,
-                                    visible=visible(db) if visible else None) if i not in skip]
+    with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
+        if not db.in_transaction:
+            db.execute('BEGIN')  # words, bounds, exact scores and privacy use the same SQLite snapshot
+        shown = visible(db) if visible else None
+        if shown is not None:
+            checked = {}
+            check = shown
 
-    if probes or asked:
-        if query.strip():  # before the index is held (one search at a time): another search scores meanwhile
-            with connect() as db:
-                keyword = words(db)
-        with connect() as db, held_index(db, connect, model, dims) as index:
+            def shown(row):
+                i = row['id']
+                if i not in checked:
+                    checked[i] = check(row)
+                return checked[i]
+        keyword = fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids,
+                          visible=keyword_visible or shown, days=days, skip=skip) if query.strip() else []
+        if probes or asked:
             # A seed may have changed/deleted while its embedding request was running.
             versions = {r[0]: r[1] for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in seeds) + ')', seeds)} if seeds else {}
             live_probes = [vector for event_id, version, vector in probes if versions.get(event_id) == version]
@@ -1037,17 +1062,19 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             # vector) by events_account_time and looked each vector up: a search took twice as long.
             alone, size = bool(asked) and not live_probes, len(asked) if asked else 0
             history = ' AND e.history=0' if signals_only else ''
-            scope, scope_args = _candidate_scope(kinds, only_ids)
-            vectors_from = ('FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.account_id IN (' + marks + ') '
+            scope, scope_args = _candidate_scope(kinds, only_ids, days)
+            vectors_from = ('FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
                             'AND e.deleted=0 AND v.version=e.version AND v.model=? AND v.dims=?' + history + scope)
-            passages_from = ('FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE e.account_id IN (' + marks + ') '
+            passages_from = ('FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
                              'AND e.deleted=0 AND p.version=e.version AND p.model=? AND p.dims=?' + history + scope)
-            args = (*accounts, model, dims, *scope_args)
+            args = (json.dumps(list(accounts)), model, dims, *scope_args)
             # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
             # similarity is shown) are read and scored exactly below. Without an index every vector is.
-            shown = visible(db) if visible else None
-            within = index and index.close(db, 'SELECT v.event_id ' + vectors_from, 'SELECT p.event_id,p.seq ' + passages_from, args, skip,
-                                           [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), keep, shown)
+            with held_index(db, connect, model, dims) as index:
+                bounds = index and index.bounds([(vector, floor) for vector in live_probes] +
+                                                ([(asked, query_floor)] if asked else []), skip)
+            within = Index.close(db, 'SELECT v.event_id ' + vectors_from, 'SELECT p.event_id,p.seq ' + passages_from,
+                                 args, bounds, keep, shown)
             narrow = ('', '') if within is None else (AMONG.format('v'), AMONG.format('p'))
             if within is not None:
                 args = (*args, json.dumps(sorted(within | set(keyword or ()))))
@@ -1076,8 +1103,12 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if best and best[0] >= 0 and best > part.get(event_id, (-1, 0))[:2]:
                     part[event_id] = (*best, start, chars)
             if shown is not None and within is None:
-                # If the index was unavailable, check the exact hits before any rank cutoff.
-                allowed = visible_ids(db, list({i for _, _, i in scored} | part.keys()), shown)
+                # If the index was unavailable, check exact hits in score order until the same semantic cutoff.
+                exact = {i: (m, s) for m, s, i in scored}
+                for i, p in part.items():
+                    exact[i] = max(exact.get(i, (-1, 0)), p[:2])
+                order = sorted(exact, key=lambda i: (*exact[i], i), reverse=True)
+                allowed = set(itertools.islice(iter_visible(db, order, shown), keep)) | set(keyword)
                 scored = [s for s in scored if s[2] in allowed]
                 part = {i: p for i, p in part.items() if i in allowed}
     if part:  # one line per signal: its best part
@@ -1090,8 +1121,5 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     semantic = [i for _, _, i in scored[:keep]]
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    if keyword is None:
-        with connect() as db:
-            keyword = words(db)
     best = fuse((semantic, keyword), similarity)[:limit]
     return [hit(i) for i in best]
