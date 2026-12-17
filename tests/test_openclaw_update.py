@@ -52,6 +52,7 @@ class Fake:
             code = self.repair_exit
         elif tool == 'openclaw' and rest[:1] == ('update',):
             self.test.config.write_text('{"migrated": true}')
+            self.test.relocate()
             self.test.package(self.lands or rest[rest.index('--tag') + 1])
             code = self.update_exit
         elif tool == 'openclaw' and rest[:2] == ('models', 'status'):  # the main model; a provider it names but has not: missing
@@ -95,6 +96,11 @@ class Update(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute('CREATE TABLE config_machine_state(state_key TEXT PRIMARY KEY, value_json TEXT, updated_at_ms INTEGER)')
             db.execute("INSERT INTO config_machine_state VALUES('other','first',1)")
+        self.agent_db = self.home / '.openclaw/agents/main/agent/openclaw-agent.sqlite'
+        self.agent_db.parent.mkdir(parents=True)
+        with closing(sqlite3.connect(self.agent_db)) as db, db:  # where 2026.11.10 keeps the shared sign-ins
+            db.execute('CREATE TABLE auth_profile_store(store_key TEXT PRIMARY KEY, store_json TEXT, updated_at INTEGER)')
+            db.execute("INSERT INTO auth_profile_store VALUES('primary',?,1)", (STORE % 'r1',))
         self.package('2026.11.10')
 
     def package(self, version, folder=None):
@@ -105,6 +111,24 @@ class Update(unittest.TestCase):
 
     def cfg(self):
         return json.loads(self.config.read_text())
+
+    def relocate(self):
+        """What 2026.11.33's doctor does: the shared store from the main agent's row into the state database's."""
+        with closing(sqlite3.connect(self.agent_db)) as agent, agent, closing(sqlite3.connect(self.db)) as state, state:
+            for (found,) in agent.execute("SELECT store_json FROM auth_profile_store WHERE store_key='primary'").fetchall():
+                state.execute("INSERT INTO config_machine_state VALUES('authProfiles.store',?,1)", (found,))
+                agent.execute("DELETE FROM auth_profile_store WHERE store_key='primary'")
+
+    def signins(self):
+        """Where the shared store is now: {'state' or 'agent': its refresh token}."""
+        found = {}
+        with closing(sqlite3.connect(self.db)) as db:
+            for (text,) in db.execute("SELECT value_json FROM config_machine_state WHERE state_key='authProfiles.store'"):
+                found['state'] = json.loads(text)['profiles']['openai-codex:default']['refresh']
+        with closing(sqlite3.connect(self.agent_db)) as db:
+            for (text,) in db.execute("SELECT store_json FROM auth_profile_store WHERE store_key='primary'"):
+                found['agent'] = json.loads(text)['profiles']['openai-codex:default']['refresh']
+        return found
 
     def rows(self):
         with closing(sqlite3.connect(self.db)) as db:
@@ -121,7 +145,7 @@ class Update(unittest.TestCase):
     def updated(self):
         self.assertEqual(self.go('update', Fake(self)), {'openclaw': '2026.11.33', 'updated': True})
         with closing(sqlite3.connect(self.db)) as db, db:  # after it: a sign-in, and a change the old one never saw
-            db.execute("INSERT INTO config_machine_state VALUES('authProfiles.store',?,2)", (STORE % 'r2',))
+            db.execute("UPDATE config_machine_state SET value_json=? WHERE state_key='authProfiles.store'", (STORE % 'r2',))
             db.execute("UPDATE config_machine_state SET value_json='after' WHERE state_key='other'")
 
     def test_an_update_runs_the_command_that_names_its_channel_and_keeps_a_copy_first(self):
@@ -173,8 +197,7 @@ class Update(unittest.TestCase):
         self.updated()
         fake = Fake(self)
         self.assertEqual(self.go('back', fake), {'openclaw': '2026.11.10', 'updated': True, 'back': True})
-        rows = self.rows()
-        self.assertEqual((json.loads(rows['authProfiles.store']), rows['other']), (json.loads(STORE % 'r2'), 'first'))
+        self.assertEqual((self.signins(), self.rows()['other']), ({'agent': 'r2'}, 'first'))  # its own place, never a second
         self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
         self.assertFalse(any(r[0] == 'npm' for r in fake.ran))  # the update's own copy of the package
         self.assertFalse(up.STAGE.exists() or up.LIVE_PACKAGE.exists() or up.DOING.exists())
@@ -211,8 +234,8 @@ class Update(unittest.TestCase):
                 self.assertTrue(not stops or ('systemctl', '--user', 'start', up.GATEWAY) in fake.ran[stops[-1]:])  # started again
         shutil.rmtree(up.KEPT_PACKAGE), shutil.rmtree(up.STAGE)  # a copy kept without its package: npm, and without npm nothing changes
         self.assertIn('could not be installed', str(self.go('back', Fake(self, npm_ok=False))))
-        with closing(sqlite3.connect(up.KEPT / 'db/state/openclaw.sqlite')) as db, db:  # a copy that can't take the sign-ins
-            db.execute('DROP TABLE config_machine_state')
+        with closing(sqlite3.connect(up.KEPT / 'db/agents/main/agent/openclaw-agent.sqlite')) as db, db:  # can't take the sign-ins
+            db.execute('DROP TABLE auth_profile_store')
             db.execute('CREATE TABLE t(x)')
         self.assertIn('could not be made ready', str(self.go('back', Fake(self))))
         self.assertEqual(self.rows(), before)
@@ -262,8 +285,7 @@ class Update(unittest.TestCase):
                         self.go('back', Fake(self))
                 self.assertIn(json.loads(up.DOING.read_text())['step'], ('switching', 'switched'))
                 self.assertEqual(self.go('settle_left', Fake(self)), {'openclaw': '2026.11.10', 'updated': True, 'back': True})
-                rows = self.rows()
-                self.assertEqual((json.loads(rows['authProfiles.store']), rows['other']), (json.loads(STORE % 'r2'), 'first'))
+                self.assertEqual((self.signins(), self.rows()['other']), ({'agent': 'r2'}, 'first'))
                 self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
                 self.assertFalse(up.DOING.exists() or list(self.home.rglob('*.putback')))
 

@@ -351,12 +351,14 @@ def stage_data(files):
                 vault.write_private(temp, json.dumps(merged, indent=2).encode())
                 continue
             shutil.copy2(copy, temp)
-            if live.exists():
-                openclaw_side.carry_signins(live, temp)
+        root = HOME / '.openclaw'
+        copies = {str(Path(f).relative_to(root)): putback(f) for f, copy in files if copy and not f.endswith('openclaw.json')}
+        openclaw_side.carry_signins(databases(), copies)
+        for temp in copies.values():
             with closing(sqlite3.connect(temp)) as db:
                 checked = db.execute('PRAGMA quick_check').fetchone()[0]
             if checked != 'ok':
-                raise sqlite3.DatabaseError(f'{file}: {checked}')
+                raise sqlite3.DatabaseError(f'{temp.name}: {checked}')
         synced(*[putback(f) for f, copy in files if copy])
     except (OSError, sqlite3.Error, ValueError, openclaw_side.OpenClawError) as error:
         raise Refused(f'OpenClaw\'s data from before could not be made ready ({str(error)[-300:]}). Nothing changed.')
