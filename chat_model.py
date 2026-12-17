@@ -31,7 +31,7 @@ from machine import openclaw_cli
 
 # Every thinking level OpenClaw knows, from none to most; a model supports some of them.
 LEVELS = ('off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra')
-REF = re.compile(r'[a-z0-9-]{1,40}/[A-Za-z0-9._:/-]{1,120}')
+REF = re.compile(r'[a-z0-9][a-z0-9._-]{0,39}/[A-Za-z0-9._:/-]{1,120}')
 CATALOG_SECONDS = 600  # how long one reading of the Gateway's model list holds
 MAX_MODELS = 80
 FAST_TIERS = {'priority', 'fast', 'ultrafast'}  # service tiers that are a model's fast option

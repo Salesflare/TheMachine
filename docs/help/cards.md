@@ -42,7 +42,9 @@ A to-do that only needs a reply closes by itself when your Machine reads the ans
 
 When a message comes from an address that only looks like someone you know, like sam@acme-corp.example for sam@acmecorp.example, its to-do says so plainly: "This isn’t Sam Lee." It shows them by their own address, never by the name they used. Your Machine checks such a message with the person at the address you already have, never with the one that wrote.
 
-A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others**, folded above Coming back later, until a new message brings it back.
+A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others** until a new message or its next check-in time brings it back. To wait only for their reply, ask for no reminder in the to-do's chat.
+
+A to-do waiting for a date goes under **Coming back later** and shows when it returns. If your Machine promised a check, it does the check then and brings back what it found. See [Snooze](snooze.md).
 
 The same goes after you asked a question back: it returns the morning before its deadline, at the deadline when that is later today, or the next morning once it has passed, says whom it is still waiting on, and its button is **Write a nudge**: a short draft for you to check and send. Its summary from before is under **Details**.
 

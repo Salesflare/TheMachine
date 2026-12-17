@@ -1,8 +1,11 @@
 //! Align independent devices to one clock, using each packet's timestamp rather than counting device samples.
-use super::{RATE, STEP};
+#[cfg(any(windows, test))]
+use super::RATE;
+use super::STEP;
 
 const CAPACITY: usize = 4 * STEP;
 
+#[cfg(any(windows, test))]
 pub(super) fn frames(qpc_100ns: u64) -> u64 {
     // Round to the nearest 16 kHz sample. Use one origin for every device.
     ((u128::from(qpc_100ns) * u128::from(RATE) + 5_000_000) / 10_000_000) as u64
@@ -10,6 +13,7 @@ pub(super) fn frames(qpc_100ns: u64) -> u64 {
 
 /// A match to a mic session beats ordinary desktop sound. An explicitly selected, non-default
 /// endpoint is considered only if it matches. The caller breaks ties in default role order.
+#[cfg(any(windows, test))]
 pub(super) fn output_rank(mic: &[u32], output: &[u32], is_default: bool) -> Option<u8> {
     if output.iter().any(|p| *p != 0 && mic.contains(p)) {
         Some(0)
@@ -62,6 +66,7 @@ impl Track {
 
 /// Try the endpoints in preference order, keeping the open stream if it still wins.
 /// In particular, keep using a working fallback if the preferred device still won't open.
+#[cfg(any(windows, test))]
 pub(super) fn choose<K: PartialEq, S, E>(
     stream: &mut Option<(K, S)>, order: impl IntoIterator<Item = K>,
     mut open: impl FnMut(&K) -> Result<S, E>,

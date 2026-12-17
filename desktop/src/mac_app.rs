@@ -9,9 +9,10 @@ use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSApplication, NSAutoresizingMaskOptions, NSButton, NSColor, NSEventModifierFlags, NSModalResponse, NSRunningApplication, NSTextField, NSTitlebarSeparatorStyle, NSView, NSWindow,
     NSWindowDidExitFullScreenNotification, NSWindowTitleVisibility,
 };
-use objc2_foundation::{ns_string, NSArray, NSDictionary, NSError, NSNotificationCenter, NSObjectNSKeyValueObserverRegistration, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{ns_string, NSArray, NSDictionary, NSError, NSNotificationCenter, NSObjectNSKeyValueObserverRegistration, NSPoint, NSRect, NSSet, NSSize, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent, UNNotification, UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse,
+    UNNotificationAction, UNNotificationActionOptions, UNNotificationCategory, UNNotificationCategoryOptions,
     UNUserNotificationCenter, UNUserNotificationCenterDelegate,
 };
 use std::cell::RefCell;
@@ -559,7 +560,11 @@ define_class!(
 
         #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
         fn opened(&self, _center: &UNUserNotificationCenter, response: &UNNotificationResponse, answer: &Block<dyn Fn()>) {
-            notify::opened(&response.notification().request().identifier().to_string());
+            let id = response.notification().request().identifier().to_string();
+            match response.actionIdentifier().to_string().as_str() {
+                action @ ("record" | "dismiss" | "stop") => notify::acted(&id, action),
+                _ => notify::opened(&id),
+            }
             answer.call(());
         }
     }
@@ -582,6 +587,19 @@ pub fn notices_start() {
     };
     center.setDelegate(Some(ProtocolObject::from_ref(&*own)));
     std::mem::forget(own); // the center doesn't keep it
+    let action = |id: &str, title: &str, options| UNNotificationAction::actionWithIdentifier_title_options(
+        &NSString::from_str(id), &NSString::from_str(title), options);
+    let category = |name: &NSString, actions: &[Retained<UNNotificationAction>]| {
+        UNNotificationCategory::categoryWithIdentifier_actions_intentIdentifiers_options(
+            name, &NSArray::from_retained_slice(actions), &NSArray::new(), UNNotificationCategoryOptions::empty())
+    };
+    center.setNotificationCategories(&NSSet::from_retained_slice(&[
+        category(ns_string!("meeting-offer"), &[
+            action("record", "Record this meeting", UNNotificationActionOptions::Foreground),
+            action("dismiss", "Dismiss", UNNotificationActionOptions::empty()),
+        ]),
+        category(ns_string!("meeting-recording"), &[action("stop", "Stop", UNNotificationActionOptions::empty())]),
+    ]));
     notices_look(|| {});
 }
 
@@ -625,6 +643,11 @@ pub fn notice(id: &str, title: &str, line: &str) {
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(title));
     content.setBody(&NSString::from_str(line));
+    if id == crate::record::RECORDING {
+        content.setCategoryIdentifier(ns_string!("meeting-recording"));
+    } else if id.strip_prefix(crate::record::OFFER).is_some_and(|event| event.parse::<i64>().is_ok()) {
+        content.setCategoryIdentifier(ns_string!("meeting-offer"));
+    }
     let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&NSString::from_str(id), &content, None);
     center.addNotificationRequest_withCompletionHandler(&request, None);
 }

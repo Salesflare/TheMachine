@@ -174,6 +174,23 @@ class App(unittest.TestCase):
         self.assertEqual(self.checks, [])
         self.assertEqual(self.app.background_pause()['window'], '5h')
 
+    def test_new_astra_fallback_does_not_run_or_clear_the_hold(self):
+        Path(self.app.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': {
+            'primary': 'openai/gpt-6.1-sol', 'fallbacks': ['work-api/gpt-6.3-astra', 'other-key/gpt-6.2-sol']}}}}))
+        self.app.model_usage = usage(100)
+        self.assertEqual(self.app.check_fallback(), 'other-key/gpt-6.2-sol')
+        self.assertEqual(self.app.limit_fallback(), 'other-key/gpt-6.2-sol')
+        self.assertEqual(self.checks, ['other-key/gpt-6.2-sol'])
+
+    def test_new_astra_fallback_uses_its_allowed_sol_sibling(self):
+        primary, astra, sol = 'openai/gpt-6.1-sol', 'work-api/gpt-6.3-astra', 'work-api/gpt-6.2-sol'
+        Path(self.app.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {
+            'models': {ref: {} for ref in (primary, astra, sol)}, 'model': {'primary': primary, 'fallbacks': [astra]}}}}))
+        self.app.model_usage = usage(100)
+        self.assertEqual(self.app.check_fallback(), sol)
+        self.assertEqual(self.app.limit_fallback(), sol)
+        self.assertEqual(self.checks, [sol])
+
 
 class StandIn(unittest.TestCase):
     """Included AI standing in at a usage limit (the owner's Use Included AI on the limit banner): the banner offers it

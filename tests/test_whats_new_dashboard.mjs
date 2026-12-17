@@ -25,6 +25,9 @@ const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'
 const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
 const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
 const en=await readCatalog('en');
+const MODEL_PICKER={id:'new-model-picker-versions',title:catalogText(en,'New models in the picker'),
+ text:catalogText(en,'When your AI plan gets a newer version of a model, your Machine can add it to the picker. Your current choice stays the same.'),
+ action:{label:catalogText(en,'Open Model settings'),run:'go-settings-model'},art:'picker'};
 const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
  text:catalogText(en,'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.'),
  action:{label:catalogText(en,'Open What I’ve learned'),run:'go-learning'},art:'goals'};
@@ -83,7 +86,7 @@ const swipe=(page,dx)=>page.evaluate(dx=>{const d=document.querySelector('#whats
 const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')].find(s=>!s.hidden)?.id);
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,AIWORK],[MESSAGE_SEARCH,AIWORK]]){  // the dialog shows five at most
+ for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,MODEL_PICKER],[MESSAGE_SEARCH,AIWORK]]){  // the dialog shows five at most
   news={entries};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
@@ -92,7 +95,7 @@ try{
    const box=await dialog(page).boundingBox();
    assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
-   if(entry!==AIWORK)await page.locator('#whats-new .wn-acts .primary').click();
+   if(entry!==news.entries.at(-1))await page.locator('#whats-new .wn-acts .primary').click();
   }
   await context.close();
  }

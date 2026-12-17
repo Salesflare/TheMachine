@@ -32,6 +32,7 @@ import time
 
 import model_budget
 import model_fallback
+import model_family
 from machine import ai_training, claude_signin
 from machine import openclaw_cli
 from machine.credentials.refresh import REVOKED
@@ -357,13 +358,13 @@ def candidates(config, model, catalog=None):
     (model_fallback.separate), then the first model of each other provider the Gateway lists (chat_model.Catalog rows,
     signed-in ones only, each provider's recommended first). At most FALLBACKS."""
     primary, fallbacks = model_fallback.configured(config)
-    found = model_fallback.separate(primary or model, fallbacks)
+    found = model_fallback.separate(primary or model, fallbacks, config)
     own = model_budget.provider_of(primary or model)
     seen = {own, *(model_budget.provider_of(m) for m in found)}
     for row in catalog or []:
         ref = row.get('ref') if isinstance(row, dict) else None
         provider = model_budget.provider_of(ref)
-        if provider and provider not in seen:
+        if provider and provider not in seen and not model_family.astra(ref):
             found.append(ref)
             seen.add(provider)
     return found[:FALLBACKS]

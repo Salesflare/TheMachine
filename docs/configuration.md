@@ -35,7 +35,8 @@
 | `own_transcript` | `true` | The Machine keeps its own record of each AI run in its database: the run, each model try (what was asked, and what ran when the runtime says so, else `unknown`), what the prompt was given, and for a to-do the conversation: the start message, your chat messages and the replies. Hidden model reasoning is never stored. Chat still reads the session, unless `own_transcript_reads` is on. `false`: nothing is written ([what is kept](intelligence.md#the-machines-own-record-of-a-run)) |
 | `own_transcript_reads` | `false` | A to-do's chat reads its ended runs from that record instead of OpenClaw's session, so it loads with the Gateway gone. A run's steps don't show there. A running run still reads the session. Stays off until the one import of older runs has run on the internal Machines. Needs `own_transcript` |
 | `computer_logs` | `true` | Linux with systemd: read the computer's own logs for real problems and bring each as a to-do ([The computer's own logs](usage.md#the-computers-own-logs)) |
-| `desktop_record_windows` | `false` | Let the desktop app on Windows offer to record a meeting. Off while the first recordings are tried; recording on Linux does not depend on it. A change works without a restart |
+| `desktop_record_windows` | `false` | Let the Windows desktop app offer and start meeting recordings during the pilot. A change works without a restart |
+| `desktop_record_mac` | `false` | Let either Mac desktop build offer and start meeting recordings during the pilot. Requires macOS 14.4 or later. A change works without a restart |
 | `gateway_restart` | `true` | Whether `./install.sh` may restart the OpenClaw Gateway when it does not take a changed bridge live or can no longer run models after the swap. `false`: it never does, and ends with the command for you to run ([Install](operations.md)) |
 | `auto_update` | `true` | Installs from git (Linux, Windows through WSL2, macOS): install each new signed release nightly when nothing runs ([Update and rollback](operations.md#update-and-rollback)). Off also stops the to-do about a failed or late update. Rerun `./install.sh` after changing it |
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |
@@ -73,7 +74,7 @@
 | `browser_exit_sites` | LinkedIn, Facebook, Messenger, Instagram, X, Twitter, Threads | The sites (a host and its subdomains, such as `linkedin.com`) that go through the owner's computer while its desktop app is connected; otherwise, and other sites always, they go out from the Machine. While an app with it on is away, the sign-in dialog asks to open it first, with a way to sign in without it |
 | `browser_upload_dir` | `/tmp/openclaw/uploads` | Where the files of a step the owner confirmed are copied for the browser's upload, one folder per run |
 | `browser_lease_script` | `integrations/browser-lease.py` | Lease helper Do it runs use for the shared browser |
-| `delivery_enabled` | `false` | Send to-dos to Telegram (leave off while you test) |
+| `delivery_enabled` | `false` | Send to-do notifications (leave off while you test). Snoozes and scheduled checks still run. |
 | `delivery_batch_size` | `5` | To-dos per delivery pass |
 | `digest_at` | `08:30` | Morning digest time, but at least 5 minutes after `work_hours.morning` so the snoozes that came back are in it; also when work held over a day off goes out |
 | `evening_at` | none: 15 minutes before `work_hours.end` | Evening digest time on work days: what got done and what's open for the next work day (Settings, Notifications, Work hours, or `assistant hours --evening 17:30`; `auto` goes back to the default). Turn it off in its Notifications row |

@@ -65,7 +65,7 @@ from machine.sources import gateway
 from machine.web import passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, graph_promises, row_sides, send_later
+from machine.store import browsing_refs, graph_promises, message_view, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
@@ -1873,9 +1873,12 @@ class AiApp:
         if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
         else:  # an invite: as written, less its meeting passcode
-            title, body = ai_access.readable(title), ai_access.readable(body)
+            title, body = ai_access.readable(title), ai_access.readable(message_view.chat_caption(r['kind'], body, m))
             if start:
                 body = embeddings.passage_text(body, start)
+            if not r.get('deleted') and (files := message_view.attachment_notes(r['kind'], m)):
+                # Keep discovery of the file ahead of the caption's clipping point, inside the same untrusted text.
+                body = '\n'.join([*(ai_access.readable(f) for f in files), *([body] if body else [])])
         sender = ai_meetings.written_by(r) if r['kind'] in ai_meetings.KINDS else m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
         channel = READABLE[r['kind']]

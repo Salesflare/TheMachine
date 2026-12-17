@@ -179,7 +179,7 @@ class NotificationsApp:
         its snooze choices as the dashboard's, and a meeting about to start that has a briefing. {} for anything else,
         and while it may not speak. `browser`: it is quiet because a browser that may be on its computer has
         notifications on (desk.maybe), for an app that asks the person (none=). `call`: a video meeting going on now
-        (desk.call), for its Record prompt, also while it may not speak. Windows gets its recording permission on
+        (desk.call), for its Record prompt, also while it may not speak. Each recording pilot gets its permission on
         every look and gets a call only while that permission is on."""
         for tag in desk.had(ident, got):  # it showed these: their waiting email goes (notify.reached)
             with self.store.connect() as db:
@@ -190,12 +190,10 @@ class NotificationsApp:
             self._desk_noted = True
         if not desk.ID.fullmatch(ident or ''):
             return {}
-        recording = {}
-        if on == 'windows':
-            recording['desktop_record_windows'] = desk.record_windows(self.config, getattr(self, 'config_path', None))
+        recording = desk.recording(on, self.config, getattr(self, 'config_path', None))
         with self.store.connect() as db:
             current = dt.datetime.fromisoformat(now())
-            if recording.get('desktop_record_windows', True):
+            if all(recording.values()):
                 call = desk.call(db, current, self.config.get('accounts', []))
                 if call:
                     recording['call'] = call

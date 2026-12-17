@@ -360,7 +360,9 @@ class HandledFirst(unittest.TestCase):
 
     def test_waiting_on_them_with_only_a_nudge_waits_on_others(self):
         card = self.prepared()
-        self.assertEqual(json.loads(card['outcome']), {'state': 'waiting', 'waiting_on': 'Sam Lee'})
+        outcome = json.loads(card['outcome'])
+        self.assertGreater(outcome.pop('until'), '2026-10-22T07:00:00+00:00')  # every wait comes back by itself
+        self.assertEqual(outcome, {'state': 'waiting', 'waiting_on': 'Sam Lee'})
         self.assertEqual(machine_cards.todo_state(card), 'waiting on others')
         self.assertTrue(card['next_action'])  # the nudge is still there to send
 

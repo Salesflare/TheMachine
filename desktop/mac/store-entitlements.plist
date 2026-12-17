@@ -15,7 +15,8 @@
   <key>com.apple.security.files.user-selected.read-write</key><true/>
   <!-- What a page downloads or a to-do leaves goes to Downloads (src/files.rs) -->
   <key>com.apple.security.files.downloads.read-write</key><true/>
-  <!-- Talk and dictation; macOS still asks the person -->
+  <!-- Talk, dictation, and meeting microphone; macOS still asks the person -->
   <key>com.apple.security.device.audio-input</key><true/>
+  <key>com.apple.security.device.microphone</key><true/>
 </dict>
 </plist>
