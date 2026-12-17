@@ -219,10 +219,10 @@ LAZY_WITH = {
     'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
     'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'mailhtml', 'followups'),  # only while their dialogs are open; compose comes with mailhtml (lazyPeer)
-    'compose': ('mailhtml', 'kept'),  # the editor serializes formatted mail with its companion part; replyKeep runs once kept is in
+    'compose': ('mailhtml', 'kept', 'replyin'),  # mail editing uses its peer; replyRestore is called from replyin
     'sendlater': ('compose',),  # the send dialog keeps the batch it approves
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
-    'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
+    'replyctx': ('compose', 'emailframe', 'msgview', 'msgticks', 'rx', 'replybox', 'threadend'),  # replyReady loads the conversation renderers before openReply shows it
     'clearrun': ('clearlive', 'keys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive and keys are in
     'clearlive': ('clearrun',),  # only openClearRun loads it
     'keys': ('clearrun', 'clearlive', 'snooze'),  # each runs only in its own open dialog, once that part is in
@@ -237,16 +237,17 @@ LAZY_WITH = {
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws
-    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady; and replyslack for a Slack channel)
-    'replyslack': ('sendcancel',),  # openReply loads it before opening the Slack window
+    'replybox': ('compose', 'mailhtml', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyReady loads these before replyContext draws the box, plus replyslack in openReply for a channel
+    'replyslack': ('sendcancel', 'kept', 'receiptart', 'replyin'),  # openReply loads it after replyReady and sendcancel
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe', 'replyattach', 'replytransfer'),  # openReply loaded these first
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
     'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
     'replymarks': ('msgview',),  # loaded only by msgview, once gmThread drew its cards in an open reply window
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
-    'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
-    'msgticks': ('receiptart',),
+    'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyReady load it with the message renderer
+    'msgticks': ('receiptart', 'replyin', 'compose', 'sendcancel', 'replysent'),  # pending bubbles run in the reply window; retries run after replysent handled the send
+    'receiptart': ('compose', 'kept', 'replyin'),  # only pending reply helpers use these, once the reply window is ready
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
     'ciview': ('msgmedia', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
@@ -257,7 +258,7 @@ LAZY_WITH = {
     'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'replytransfer': ('compose', 'replyattach'),  # replyMore runs it after openReply loads both (clipboard naming and draft)
-    'replysent': ('compose', 'sendcancel', 'kept'),  # openReply loads these before replySend or the reply's redraw can run
+    'replysent': ('compose', 'sendcancel', 'receiptart', 'replyin'),  # the open reply window loads these before sending or restoring a pending send
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

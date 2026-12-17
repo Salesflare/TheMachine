@@ -5,8 +5,10 @@
 // gives way as a phone's keyboard opens (events-reply-context.css). An email's thread sits under the box as its quoted
 // history, one page with it, and scrolling down reads older ones (replyBox's mailQuote, events-reply-box.js).
 async function replyContext(id,hit=self.ibChatHit?.(id)||id){const key='event='+hit,d=$('#send-dialog');let list;
- try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[hit]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('msgticks'),lazyPart('threadend')])}catch(e){errCaught(e);if(hit!==id)return replyContext(id);return}
+ try{list=await(originals.get(key)||eventsFor(key,{ids:[hit]}))}catch(e){errCaught(e);if(hit!==id)return replyContext(id);return}
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
+ // Use the snapshot for this opening only. Reopening gets new messages, including replies sent while it was closed.
+ originals.delete(key);
  const [first]=list,chat=isChat(first),td=d.todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
  const draw=()=>{const near=nearOf(key,list),rows=replyRows(box,[...near.before,first,...near.after,...added]),all=chat?rows:reactsIn(rows);more=near.earlier;
   box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box);box.cancelPosts?.()};box.rd=draw;d.ctx=box;

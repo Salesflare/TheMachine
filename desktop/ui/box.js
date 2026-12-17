@@ -286,7 +286,8 @@
   });
 
   // The menu, also a right click on the robot
-  function menu(open) {
+  function menu(open, focus = true) {
+    const focused = $('menu').contains(document.activeElement) ? document.activeElement.id : null;
     $('menu').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open));
     if (!open) return $('panel').classList.remove('crowded');
@@ -297,7 +298,7 @@
     if (machine) $('menu-dashboard').parentElement.after(el('li', {id: 'menu-speak', role: 'radiogroup', ariaLabel: t.speak, title: t.speakHint}, el('span', {className: 'where', textContent: t.speak}),
       ...Object.entries(t.speaks).filter(([when]) => when !== 'calm' || !mac).map(([when, name]) => el('button', {type: 'button', className: 'name', id: 'speak-' + when, role: 'radio', onclick: () => setSpeaks(when)}, name, icon('done')))));
     showSpeaks();
-    $('menu').querySelector('button').focus();
+    if (focus || focused) (document.getElementById(focused) || $('menu').querySelector('button')).focus();
   }
   const mac = navigator.platform.startsWith('Mac'); // which doesn't tell whether a Focus is on
   function showSpeaks() {
@@ -317,13 +318,20 @@
   function recorded(s) {
     const was = rec;
     rec = s || {};
+    if (!$('menu').hidden && (rec.can !== was.can || rec.on !== was.on)) menu(true, false);
     $('rec-bar').hidden = !rec.on;
     $('rec-bar').classList.toggle('paused', !!rec.paused);
     $('rec-pause').textContent = rec.paused ? t.recordResume : t.recordPause;
     $('rec-waits').hidden = !(rec.waiting && !rec.on);
     $('rec-waits-text').textContent = rec.held === 'record_other' ? words(rec.held) : t.recordWaiting; // the Machine's own words go in the title
     $('rec-waits-text').title = rec.held && rec.held !== 'record_other' ? words(rec.held) : '';
-    if (rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
+    const privacy = rec.problem === 'record_mic_privacy';
+    const micProblem = privacy || rec.problem === 'record_mic_lost' ||
+      rec.problem === 'record_windows_sound' || (rec.problem === 'record_mic' && navigator.platform.startsWith('Win'));
+    $('rec-problem').hidden = !micProblem;
+    $('rec-problem-text').textContent = micProblem ? words(rec.problem) : '';
+    $('rec-mic-settings').hidden = !privacy;
+    if (!micProblem && rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
     recTick();
   }
   async function recordStart() {
@@ -333,6 +341,8 @@
   $('rec-stop').textContent = t.recordStop;
   $('rec-waits-text').textContent = t.recordWaiting;
   $('rec-discard').textContent = t.recordDiscard;
+  $('rec-mic-settings').textContent = t.recordMicSettings;
+  $('rec-mic-settings').addEventListener('click', () => native.recordMicSettings().catch(fail));
   $('rec-pause').addEventListener('click', () => native.recordPause(!rec.paused));
   $('rec-stop').addEventListener('click', () => native.recordStop());
   $('rec-discard').addEventListener('click', () => native.recordDiscard());

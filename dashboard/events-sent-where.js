@@ -14,11 +14,13 @@ function replyPoll(id,w){if(w.poll)return;w.poll=true;
  sharePost('message_reply_status',{suggestion_id:id}).then(r=>replyNotice(id,r)).catch(errCaught).finally(()=>w.poll=false)}
 function replyNotice(id,r){
  if(r.state==='not_sent'||r.state==='cancelled')return sentWatch.delete(id);
- const s=r.todo_state;if(r.state!=='sent'||s==='checking'||!sentWatch.delete(id))return;
- toastOpen(t(s==='waiting'?'Sent. Moved to Waiting on others.':s==='done'?'Sent. Moved to Done.':r.todo_id?'Sent. Kept open.':'Sent.'),r.todo_id)}
+ const s=r.todo_state,w=sentWatch.get(id);if(r.state!=='sent'||!w||(s||'sent')===w.place)return;
+ w.place=s||'sent';if(s!=='checking')sentWatch.delete(id);
+ toastOpen(s==='checking'?t('Sent. Checking if this is done…'):s==='open'?t('Sent. Kept open. {}',r.todo_reason||t('The reply didn’t finish the to-do.')):todoSent(s),r.todo_id);
+ if(r.todo_id)refresh()}
 // A sent reply's copy can land behind the live cursor, or replace an event already in view.
 function replyCopy(box,p,r){const id=r.message?.event_id;
- if(!id||!r.synced&&p.copy===id)return false;
- if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes.delete(p.copy)}
+ if(!id||box.echoes?.get(id)===r.message)return false;
+ if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes?.delete(p.copy)}
  (box.echoes||=new Map()).set(p.copy=id,r.message);return true
 }

@@ -16,12 +16,13 @@ const assets=JSON.parse(execFileSync('python3',['-c',
  'import json; from machine.config import BRAND_ASSETS; print(json.dumps({k: str(v) for k, v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
 const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
 const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true,total:3120,signals_24h:14,pending:0,
- last_success:new Date(Date.now()-6*60e3).toISOString(),last_sync_signals:2,backfill:{back_to:'2026-08',done:true},sync_activity:[]};
-const soon=h=>new Date(Date.now()+h*3600e3).toISOString();
+ last_success:'2026-12-10T15:54:00Z',last_sync_signals:2,backfill:{back_to:'2026-08',done:true},sync_activity:[]};
+const fixtureNow=new Date('2026-12-10T16:00:00Z'),soon=h=>new Date(+fixtureNow+h*3600e3).toISOString();
+const sendTimes=['2026-12-10T16:22:00Z','2026-12-10T17:03:00Z','2026-12-11T08:31:00Z','2026-12-14T10:02:00Z'];
 const limits={invites_day:20,invites_hour:5,messages_day:50,messages_hour:10};
 let overview={sequences:[
- {id:1,name:'LinkedIn welcome',area:'work',state:'on',why:null,approved:true,counts:{waiting:4,done:12,stopped:2},next_at:soon(1)},
- {id:2,name:'Partner outreach',area:'work',state:'on',why:null,approved:true,counts:{waiting:3,done:1,stopped:1},next_at:soon(2)},
+ {id:1,name:'LinkedIn welcome',area:'work',state:'on',why:null,approved:true,counts:{waiting:4,done:12,stopped:2},next_at:soon(0.25)},
+ {id:2,name:'Partner outreach',area:'work',state:'on',why:null,approved:true,counts:{waiting:5,done:1,stopped:1},next_at:sendTimes[0]},
  {id:3,name:'Event follow-up',area:'work',state:'off',why:null,approved:false,counts:{waiting:0,done:0,stopped:0},next_at:null}],
  limits,limit_max:{invites_day:100,invites_hour:20,messages_day:150,messages_hour:30},has_key:true,connected:true,
  connections:[{id:'zap',name:'Signup workflow'}],
@@ -31,13 +32,15 @@ const steps=[
  {key:'b2',type:'invite',when:'not-connected',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup. Happy to connect!'},
  {key:'c3',type:'message',when:'always',after:30,unit:'minutes',from:'accept',text:'Thanks for connecting, {first_name}!'}];
 const person=(id,name,company,extra)=>({id,slug:name.toLowerCase().replace(' ','-'),name,company,step:'a1',state:'waiting',due_at:soon(-1),started_at:soon(-30),personal_line:null,messages:[],
- invited_at:null,accepted_at:null,why:null,wait:null,wait_at:null,step_type:'message',step_no:1,...extra});
+ invited_at:null,accepted_at:null,why:null,send_at:null,sends_next:false,step_type:'message',step_no:1,...extra});
 const detail={id:2,name:'Partner outreach',area:'work',preset:'connect',steps,cap:15,hourly:4,hours:null,sources:['zap'],account:'li',revision:3,approved:true,
- state:'on',why:null,counts:{waiting:3,done:1,stopped:1},next_at:soon(2),limits,allowed:[20,5],work_hours:{days:[1,2,3,4,5],start:'09:00',end:'17:30'},
+ state:'on',why:null,counts:{waiting:5,done:1,stopped:1},next_at:sendTimes[0],limits,allowed:[20,5],work_hours:{days:[1,2,3,4,5],start:'08:00',end:'17:30'},
  note_max:200,line_max:300,vars:['first_name','name','company','personal_line'],connections:[{id:'zap',name:'Signup workflow'}],people:[
-  person(1,'Avery Stone','Northwind',{wait:'hour',wait_at:soon(0.5)}),
+  person(1,'Avery Stone','Northwind',{send_at:sendTimes[0],sends_next:true}),
+  person(3,'Riley Brook','Contoso',{send_at:sendTimes[1],step:'c3',step_no:3}),
+  person(7,'Taylor Moss','Fabrikam',{send_at:sendTimes[2]}),
+  person(8,'Quinn Reed','Contoso',{send_at:sendTimes[3]}),
   person(2,'Jordan Lake','Fabrikam',{step:'accept',step_type:null,step_no:null,invited_at:soon(-20),skipped:[{step_no:1,why:'not-connected'}]}),
-  person(3,'Riley Brook','Contoso',{wait:'pace',wait_at:soon(0.3),step:'c3',step_no:3}),
   person(4,'Casey Moor',null,{state:'done'}),
   person(5,'Morgan Vale','Tailspin',{state:'stopped',why:'They wrote back'})]};
 // the same one with {personal_line} in its note and its first message
@@ -45,15 +48,15 @@ const bees='Your talk on bees made me plant a whole field.',mite='Loved the piec
  note=line=>`Hi {first}, ${line} Happy to connect!`,hello=line=>`Hi {first}, good to see you at the meetup. ${line}`,
  says=(first,line)=>[['message',hello(line),'connected'],['invite',note(line),'not-connected']].map(([type,text,when])=>({type,when,text:text.replace('{first}',first)})),
  ownSteps=[{...steps[0],text:hello('{personal_line}').replace('first}','first_name}')},{...steps[1],text:note('{personal_line}').replace('first}','first_name}')},steps[2]],
- own={...detail,steps:ownSteps,people:[
+ own={...detail,steps:ownSteps,counts:{waiting:2,done:1,stopped:1},people:[
   {...detail.people[0],personal_line:bees,messages:says('Avery',bees)},
-  {...detail.people[4],id:6,name:'Robin Field',slug:'robin-field',why:'No personal line',messages:says('Robin','{personal_line}')},
-  {...detail.people[1],personal_line:mite},detail.people[3]]};
+  {...detail.people[6],id:6,name:'Robin Field',slug:'robin-field',why:'No personal line',messages:says('Robin','{personal_line}')},
+  {...detail.people[4],personal_line:mite},detail.people[5]]};
 // a busy one, as the server orders it: who needs a line, who goes next, who is done or stopped
 const crowd={...own,counts:{waiting:297,done:90,stopped:33},people:[
  ...Array.from({length:3},(_,i)=>({...own.people[1],id:1000+i,name:`Robin Field ${i+1}`})),
- ...Array.from({length:297},(_,i)=>({...own.people[0],id:2000+i,name:`Avery Stone ${i+1}`,wait:'day',wait_at:soon(20)})),
- ...Array.from({length:120},(_,i)=>({...detail.people[i%4?3:4],id:3000+i,name:`Casey Moor ${i+1}`}))]};
+ ...Array.from({length:297},(_,i)=>({...own.people[0],id:2000+i,name:`Avery Stone ${i+1}`,sends_next:i===0,send_at:sendTimes[i]??null})),
+ ...Array.from({length:120},(_,i)=>({...detail.people[i%4?5:6],id:3000+i,name:`Casey Moor ${i+1}`}))]};
 let shown=detail;
 // how the section stands on a closed card: running, one paused by the owner, one that needs the owner, none
 const some=overview.sequences,changed=(i,x)=>({...overview,sequences:some.map((s,n)=>n===i?{...s,...x,next_at:null}:s)}),
@@ -96,7 +99,8 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[390,844],[1440,900],[1280,800]])for(const colorScheme of ['light','dark']){
   const mobile=width===390,context=await browser.newContext({viewport:{width,height},colorScheme,
-   isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce',deviceScaleFactor:Number(process.env.SHOT_SCALE)||1}),page=await context.newPage();
+   isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'UTC',reducedMotion:'reduce',deviceScaleFactor:Number(process.env.SHOT_SCALE)||1}),page=await context.newPage();
+  await context.clock.setFixedTime(fixtureNow);
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   page.on('pageerror',err=>errors.push(err.message));
   const asked=[];let yes=true;page.on('dialog',d=>{asked.push(d.message());yes?d.accept():d.dismiss()});
@@ -170,17 +174,22 @@ try{
   await list.locator('[data-lsq="people"][data-id="2"]').click();
   await dialog.locator('#lsq-people').waitFor();await quiet(page);
   const lines=await dialog.locator('.lsq-person').allTextContents();
-  assert.ok(lines[0].includes(text('Waits for the hourly limit')),lines[0]);
-  assert.ok(lines[1].includes(text('Invited, waits for an accept')),lines[1]);
-  assert.ok(lines[4].includes('They wrote back'),lines[4]);
+  assert.deepEqual(await dialog.locator('.lsq-person .lsq-name small:last-child').allTextContents(),[
+   text('Step {}: message',1)+' · '+text('Sends at {}','16:22'),
+   text('Step {}: message',3)+' · '+text('Around {}','17:05'),
+   text('Step {}: message',1)+' · '+text('Tomorrow, around {}','08:30'),
+   text('Step {}: message',1)+' · Monday',
+   text('Step {} skipped: not connected',1)+' · '+text('Invited, waits for an accept'),
+   text('Done'),text('Stopped')+': They wrote back']);
+  assert.equal(lines.filter(s=>s.includes(text('Sends at {}','16:22'))).length,1);
   assert.ok(await inside(page,'#lsq-people .head-link'),`${tag}: Stop and Remove stay in the dialog`);
   await shot('people-two-steps');
   // a step left out because its condition didn't apply says so, never like it went; a missing line shows when they're added
   const said=p=>page.evaluate(p=>lsqPersonLine(p),{state:'waiting',step_no:2,step_type:'invite',due_at:soon(-1),skipped:[],...p});
-  assert.equal(await said({skipped:[{step_no:1,why:'not-connected'}]}),[text('Step {} skipped: not connected',1),text('Step {}: connection request',2),text('Next in line')].join(' · '));
+  assert.equal(await said({skipped:[{step_no:1,why:'not-connected'}]}),[text('Step {} skipped: not connected',1),text('Step {}: connection request',2)].join(' · '));
   assert.equal(await said({state:'done',skipped:[{step_no:2,why:'connected'}]}),[text('Step {} skipped: connected',2),text('Done')].join(' · '));
-  assert.equal(await said({needs_line:true}),text('No personal line: add one to send'));
-  assert.equal(await said({step_no:1,step_type:'either'}),[text('Step {}: message or invite',1),text('Next in line')].join(' · '));
+  assert.equal(await said({needs_line:true,send_at:sendTimes[0]}),text('No personal line: add one to send'));
+  assert.equal(await said({step_no:1,step_type:'either',due_at:soon(1)}),text('Step {}: message or invite',1));
   // ---- what is refused shows in the window, and nothing typed is lost
   const error=dialog.locator('#lsq-error'),approve=dialog.locator('[data-lsqf="approve"]'),close=dialog.locator('.snooze-heading button'),
    seen=l=>l.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=Math.max(0,d.top)&&r.bottom<=Math.min(innerHeight,d.bottom)&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
@@ -240,11 +249,11 @@ try{
   assert.deepEqual(sent[0],{key:'a1',pair:'b2',type:'either',when:'always',after:0,unit:'minutes',from:'previous',text:'Hi {first_name}, good to meet you at the meetup.'});
   assert.equal(sent[1].pair,'');
   // its people, numbered as the editor shows the steps: the pair is step 1, by what went; nothing said skipped for the other half
-  shown={...shown,people:[detail.people[0],{...detail.people[1],step_no:1,step_type:'invite',skipped:[]},{...detail.people[2],step_no:2},...detail.people.slice(3)]};
+  shown={...shown,people:detail.people.map(p=>p.id===2?{...p,step_no:1,step_type:'invite',skipped:[]}:p.id===3?{...p,step_no:2}:p)};
   await list.locator('[data-lsq="people"][data-id="2"]').click();await dialog.locator('#lsq-people').waitFor();await quiet(page);
   const named=await dialog.locator('.lsq-person').allTextContents();
-  assert.ok(named[1].includes([text('Step {}: connection request',1),text('Invited, waits for an accept')].join(' · '))&&!named[1].includes(text('Step {} skipped: not connected',1)),named[1]);
-  assert.ok(named[2].includes(text('Step {}: message',2)),named[2]);
+  assert.ok(named[4].includes([text('Step {}: connection request',1),text('Invited, waits for an accept')].join(' · '))&&!named[4].includes(text('Step {} skipped: not connected',1)),named[4]);
+  assert.ok(named[1].includes(text('Step {}: message',2)),named[1]);
   await shot('people');await close.click();shown=detail;
   // ---- {personal_line}: the note says how much room is left for it, and Approve that it goes out as written
   shown=own;await edit();asked.length=0;

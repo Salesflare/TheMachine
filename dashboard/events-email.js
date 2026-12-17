@@ -40,7 +40,8 @@ const hasOriginal=s=>Boolean(s.source_line||(!['owner','machine'].includes(s.ori
 // A meeting's notes lead ("Source: notes from Board meeting", meeting_mail.py): not an email, even with its notes mail among the originals
 // and the message the line names decides: a WhatsApp line with an email among the rest is not one
 const isEmail=s=>s.source_mark?.kind?/^(gmail|email)\./.test(s.source_mark.kind):/^Source: email/.test(s.source_line||'')||!/^Source: notes from /.test(s.source_line||'')&&!lineNamed(srcHead(s))&&(s.original_urls||[]).some(u=>/^https:\/\/(mail\.google\.com|outlook\.(office|office365|live)\.com)\//.test(u));
-const originalsFor=id=>{if(!originals.has(id))originals.set(id,request('api/originals?id='+id).then(r=>{around.set(id,r.around||null);return r.originals}).catch(e=>{originals.delete(id);throw e}));return originals.get(id)};
+const originalsFor=id=>{if(!originals.has(id)){const read=request('api/originals?id='+id).then(r=>{around.set(id,r.around||null);return r.originals}).catch(e=>{originals.delete(id);throw e});
+ read.ids=eventIds(cardOf(id)||{}).join();originals.set(id,read)}return originals.get(id)};
 // How each kind of message reads (its header, text, a chat as one thread) is the lazy part 'msgview' (events-message.js):
 // the viewer loads it with the message, so the first load doesn't carry it.
 // Files attached to this card's email draft, as links that open over the Tailscale dashboard.
@@ -61,6 +62,6 @@ const prefetchSeen=window.IntersectionObserver?new IntersectionObserver(entries=
 let prefetchScan=0;if(prefetchSeen)new MutationObserver(()=>{cancelAnimationFrame(prefetchScan);prefetchScan=requestAnimationFrame(()=>{for(const b of document.querySelectorAll('[data-original="read"][data-id]'))if(!prefetched.has(b.dataset.id))prefetchSeen.observe(b.closest('.card-details')?b.closest('article'):b)})}).observe(document.body,{childList:true,subtree:true});
 const mailDialog=title=>{const d=$('#email-dialog');$('#email-title').textContent=title||t('Original');setHTML($('#email-content'),html`<p class="muted">Loading…</p>`);if(!d.open)d.showModal()};
 // A to-do's messages open where the Inbox opens them (todoOpen: the lazy part 'msgtodo', events-todo-open.js)
-const openEmail=id=>lazyPart('msgtodo').then(()=>todoOpen(id));
+const openEmail=(id,ev)=>lazyPart('msgtodo').then(()=>todoOpen(id,ev));
 // The link to an event in its own calendar: Google Calendar, Outlook, or another one
 const calOpenLabel=(url,acct)=>{let h='';try{h=new URL(url).hostname}catch{}const s=svcOf(acct);return /(^|\.)google\.com$/.test(h)||s==='calendar'?'Open in Google Calendar ↗':/(^|\.)(outlook\.(com|office\.com|office365\.com|live\.com)|office\.com|live\.com)$/.test(h)||s==='outlook_calendar'?'Open in Outlook ↗':'Open in calendar ↗'};

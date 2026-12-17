@@ -19,6 +19,8 @@ import test_ux as ux
 import timeutil
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
+from machine.sources import bounce_backfill
+from machine.store import action_outcomes
 import sources
 import sqlite3
 
@@ -158,6 +160,8 @@ class Recording(unittest.TestCase):
         unread.start()
         self.addCleanup(unread.stop)
         self.store = machine_main.Store(Path(self.tmp.name) / 'events.sqlite')
+        self.store.config = {'accounts': [GMAIL]}
+        self.store.exclusions = {}
 
     def at(self, stamp):
         self.clock.stop()
@@ -199,6 +203,93 @@ class Recording(unittest.TestCase):
         self.assertEqual((row['value'], row['bounced_at'], row['bounce_kind']), ('sam@client.example', '2026-10-12T09:00:05+00:00', 'hard'))
         self.assertEqual(person['bounced'], {'sam@client.example': '2026-10-12T09:00:05+00:00'})
         self.assertEqual(self.app().bounce_step()['flagged'], 0)  # once
+
+    def test_a_sender_or_text_filter_keeps_only_structured_bounce_evidence(self):
+        before = self.add()
+        for rule in ({'senders': ['mailer-daemon@googlemail.com']}, {'text': ['Address not found']},
+                     {'titles': ['Delivery Status Notification (Failure)']}):
+            with self.subTest(rule=rule):
+                self.store.exclusions['work'] = [rule]
+                event = report('filtered', '2026-10-15T09:00:05+00:00')
+                plain = {**event, 'source_id': 'plain', 'metadata': {k: v for k, v in event['metadata'].items() if k != 'bounce'},
+                         'body': 'Address not found\nFinal-Recipient: rfc822; pat@example.com\nAction: failed\nStatus: 5.1.1'}
+                self.assertEqual(self.add(event, plain), before)
+                self.app().bounce_step()
+                self.assertIn('sam@client.example', self.flags())
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM email_bounce_events').fetchone()[0], 1)
+                    self.assertEqual(db.execute("SELECT count(*) FROM event_search WHERE event_search MATCH 'failure'").fetchone()[0], 0)
+
+    def test_subject_filter_and_literal_exclusion_for_each_mailbox_type(self):
+        cases = [('gmail', gmail_dsn()), ('outlook', ms_graph.payload(OUTLOOK_NDR)), ('imap', ms_graph.payload(OUTLOOK_NDR))]
+        for service, payload in cases:
+            with self.subTest(service=service):
+                account = {**GMAIL, 'id': service, 'service': service}
+                config = {'accounts': [account], 'excluded_email_subjects': ['.*']}
+                store = machine_main.Store(Path(self.tmp.name) / f'{service}.sqlite')
+                store.config = config
+                raw = {'id': 'dsn', 'threadId': 'ab', 'labelIds': ['INBOX'], 'internalDate': '1791814805000', 'payload': payload}
+                found = bounces.read_report(payload)['recipients'][0]
+                blocked = {**account, 'excluded_terms': [found['status']]}
+                convert = machine_sources_gmail.message_event
+                self.assertIsNone(convert(blocked, raw, config, filtered_bounces=True))
+                self.assertIsNone(convert(account, raw, config))
+                store.commit_page(service, {}, [convert(account, raw, config, filtered_bounces=True)])
+                with store.connect() as db:
+                    self.assertIn(found['address'], bounces.flags(db, [found['address']]))
+                    self.assertEqual(db.execute('SELECT count(*) FROM events').fetchone()[0], 0)
+
+    def test_backfill_resumes_after_live_sync_and_keeps_only_the_relevant_report(self):
+        self.store = machine_main.Store(Path(self.tmp.name) / 'backfill.sqlite')
+        rule = {'senders': ['mailer-daemon@googlemail.com']}
+        account = {**GMAIL, 'exclude': [rule]}
+        config = {'accounts': [account]}
+        read_at = dt.datetime.fromisoformat(NOW)
+        added = read_at - dt.timedelta(days=10)
+        original = '<sent@example.com>'
+
+        def raw(source_id, at, recipient):
+            return {'id': source_id, 'threadId': 'ab', 'labelIds': ['INBOX'], 'internalDate': str(int(at.timestamp() * 1000)),
+                    'payload': gmail_dsn(recipient, original=original)}
+
+        app = self.app(**config)
+        fake = unittest.mock.Mock()
+        fake.get.side_effect = lambda resource, params: {
+            'messages': {'messages': [{'id': 'old'}], 'nextPageToken': 'next'} if 'pageToken' not in params else {'messages': [{'id': 'hit'}]},
+            'messages/old': raw('old', added - dt.timedelta(days=1), 'older@example.com'),
+            'messages/hit': raw('hit', read_at - dt.timedelta(days=2), 'sam@client.example'),
+        }[resource]
+        app.HISTORY_SOURCES = {'mail': (lambda *_: fake, machine_sources_gmail.message_event)}
+        self.assertFalse(app.history_bounces(read_at))
+        self.assertFalse(fake.get.called)
+        recorded = {'account': 'work', 'rule': rule}
+        ids = self.add(mail('out', (read_at - dt.timedelta(days=3)).isoformat(), mine=True))
+        self.store.commit_page('work', {'mode': 'incremental'}, [])
+        saved = self.store.suggest('sent', 'Send the notes', 'Share the meeting notes.', [ids['out']], 'now', '08:30')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO recap_items(id,week,n,kind,ref,line,data,status,decided_at) "
+                       "VALUES('r_demo','2026-10-12',1,'noise','work','',?,'filtered',?)", (json.dumps(recorded), added.isoformat()))
+            draft = {'kind': 'email', 'account_id': 'work', 'to': ['sam@client.example'], 'body': 'Meeting notes.'}
+            sent_at = (read_at - dt.timedelta(days=3)).isoformat()
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+                       "VALUES('sent',?,'r1',?,'sent',?,?,'tap','dashboard',?)", (saved['id'], json.dumps(draft), sent_at, sent_at, original))
+        self.assertTrue(app.history_bounces(read_at))
+        self.assertIn(f'after:{int(added.timestamp())}', fake.get.call_args_list[0].args[1]['q'])
+        restarted = self.app(**config)
+        restarted.store = machine_main.Store(self.store.path)
+        restarted.HISTORY_SOURCES = app.HISTORY_SOURCES
+        self.assertFalse(restarted.history_bounces(read_at))
+        with patch.object(follow_ups, 'bounced') as notify:
+            self.assertTrue(restarted.history_bounces(read_at + bounce_backfill.GAP))
+            notify.assert_not_called()
+        self.assertEqual(fake.get.call_args_list[2].args[1]['pageToken'], 'next')
+        self.assertFalse(restarted.history_bounces(read_at + dt.timedelta(days=1)))
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT address FROM email_bounce_events')], ['sam@client.example'])
+            self.assertEqual(db.execute('SELECT status FROM action_jobs WHERE id=?', ('sent',)).fetchone()[0], 'sent')
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE source_id IN ('hit','old')").fetchone()[0], 0)
+            proof = [o for o in action_outcomes.of(db, 'action_job', 'sent') if o['kind'] == 'bounced'][0]
+            self.assertEqual({l['kind'] for l in proof['links']}, {'action_job', 'delivery_report'})
 
     def test_another_working_address_becomes_the_first(self):
         self.add(mail('out1', '2026-10-12T09:00:00+00:00', mine=True), report('dsn1', '2026-10-12T09:00:05+00:00'))
@@ -456,6 +547,96 @@ class AnotherAddress(FollowUpsAfterABounce):
             self.assertEqual(steered['to'], ['sam@newco.example'])
             self.assertEqual(bounces.mark_draft(db, steered)['moved'], {'sam@newco.example': 'sam@client.example'})  # "Bounced, now to ..."
             self.assertEqual(db.execute('SELECT state FROM follow_up_cards').fetchone()[0], 'open')  # not stopped
+
+    def test_a_waiting_recipient_question_is_prepared_again_in_the_working_thread(self):
+        ids = self.add(mail('alternate', '2026-10-12T09:00:00+00:00', mine=True, who='sam@newco.example',
+                            thread='aa11', title='Revised pilot', **{'message-id': '<alt@example.com>'}))
+        with self.store.connect() as db:
+            graph.label(db, [ids['alternate']], 'Acme pilot', 'review', NOW)
+            db.execute("UPDATE events SET metadata=json_set(metadata,'$.thread_id','bb22','$.message-id','<bad@example.com>') WHERE id=?",
+                       (self.ev['out1'],))
+        self.other_address()
+        self.turn_on()
+        app = self.app()
+        self.assertEqual(app.follow_up_step()['drafted'], 1)
+        with self.store.connect() as db:
+            sid = db.execute('SELECT suggestion_id FROM follow_up_cards').fetchone()[0]
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
+            db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (job,))
+        question = {'state': 'needs_you', 'needs': 'Naar welk adres zal ik dit sturen?'}
+        self.store.prepare(sid, 'Zodra de ontvanger bekend is.', job, outcome=question)
+        self.store.exclusions['work'] = [{'senders': ['mailer-daemon@googlemail.com']}]
+        self.add(report('filtered-dsn', '2026-10-13T09:00:05+00:00', thread='bb22'))
+        app.follow_up_step()
+        self.assertIn('sam@newco.example', app.follow_up_lines(sid))
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+            self.assertEqual(row['status'], 'accepted')
+            retry, = db.execute("SELECT job_id FROM preparations WHERE suggestion_id=? AND status='queued'", (sid,)).fetchall()
+            db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (retry['job_id'],))
+        self.store.prepare(sid, 'Zodra de ontvanger bekend is.', retry['job_id'], outcome=question)
+        app.follow_up_step()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM preparations WHERE suggestion_id=? AND status='queued'", (sid,)).fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM todo_moves WHERE suggestion_id=? AND reason='follow_up_address'", (sid,)).fetchone()[0], 1)
+        draft = {'kind': 'email', 'account_id': 'work', 'to': ['sam@client.example'], 'in_reply_to': '<bad@example.com>',
+                 'thread_id': 'bb22', 'subject': 'Re: Pilot', 'body': 'Any news?'}
+        for recipient in (draft['to'], [], ['sam@client.example', 'sam@newco.example']):
+            _, action, _ = app.draft_checked(row, {'suggestion_id': sid, 'next_action': {**draft, 'to': recipient}})
+            self.assertEqual((action['to'], action['thread_id'], action['in_reply_to'], action['subject']),
+                             (['sam@newco.example'], 'aa11', '<alt@example.com>', 'Re: Revised pilot'))
+            self.assertNotIn('to_options', action)
+        reply_at = int(dt.datetime.fromisoformat('2026-10-12T10:00:00+00:00').timestamp() * 1000)
+        reply = {'id': 'real-reply', 'internalDate': str(reply_at),
+                 'payload': {'headers': [{'name': 'From', 'value': 'sam@newco.example'}]}}
+        with patch.object(app, 'follow_up_thread', return_value={'messages': [reply]}) as thread:
+            self.assertEqual(app.follow_up_recheck({'suggestion_id': sid}, action)[0], 'changed')
+            self.assertEqual(thread.call_args.args[1], 'aa11')
+
+    def follow_up_with_resends(self, *resends, original_at='2026-10-13T09:00:00+00:00'):
+        ids = self.add(mail('out1', original_at, mine=True, thread='bb22', title='Pilot dates', body='Could we meet on Friday?',
+                            **{'message-id': '<bad@example.com>'}), *resends)
+        with self.store.connect() as db:
+            graph.label(db, [ids[m['source_id']] for m in resends], 'Acme pilot', 'review', NOW)
+        self.build()
+        self.turn_on()
+        self.add(report('dsn1', '2026-10-13T09:00:05+00:00', thread='bb22', original='<bad@example.com>'))
+        app = self.app()
+        app.bounce_step()
+        self.assertEqual(app.follow_up_step()['drafted'], 1)
+        with self.store.connect() as db:
+            self.assertNotIn('sam@newco.example', bounces.person_emails(db, 'sam@client.example'))
+            return app, db.execute('SELECT s.* FROM suggestions s JOIN follow_up_cards f ON f.suggestion_id=s.id').fetchone()
+
+    def resend(self, *, at='2026-10-13T10:00:00+00:00', title=' Fwd: Re : Pilot   dates ', body='Could we\nmeet on Friday?'):
+        return mail('resend', at, mine=True, who='sam@newco.example', thread='aa11', title=title, body=body,
+                    **{'message-id': '<resend@example.com>'})
+
+    def test_a_resend_to_another_domain_resolves_the_recipient_without_a_graph_link(self):
+        app, row = self.follow_up_with_resends(self.resend())
+        self.assertIn('Do not ask which address to use.', app.follow_up_lines(row['id']))
+        draft = {'kind': 'email', 'account_id': 'work', 'to': ['sam@client.example'], 'subject': 'Re: Pilot dates', 'body': 'Any news?'}
+        _, action, _ = app.draft_checked(row, {'suggestion_id': row['id'], 'next_action': draft})
+        self.assertEqual((action['to'], action['thread_id'], action['in_reply_to']),
+                         (['sam@newco.example'], 'aa11', '<resend@example.com>'))
+
+    def test_a_send_with_different_text_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(body='Could we meet on Monday?'))
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_a_send_with_a_different_subject_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(title='Contract dates'))
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_a_send_more_than_seven_days_later_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(), original_at='2026-10-06T09:59:59+00:00')
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_the_same_mail_sent_to_two_others_does_not_prove_an_address(self):
+        other = mail('bulk', '2026-10-13T11:00:00+00:00', mine=True, who='ops@other.example', thread='cc33', title='Pilot dates',
+                     body='Could we meet on Friday?', **{'message-id': '<bulk@example.com>'})
+        app, row = self.follow_up_with_resends(self.resend(), other)
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
 
     def test_marking_many_drafts_looks_each_bounce_up_once_per_connection(self):
         """The to-do list marks every draft: each bounced address is looked up in the Graph once, not once per draft, and
