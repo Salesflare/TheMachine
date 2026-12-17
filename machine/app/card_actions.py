@@ -96,9 +96,9 @@ def doable_now(action):
 
 def owner_turn(db, suggestion_id, job_id):
     """The owner's own message (card chat or Change note) that started this preparation: its decision row
-    (feedback, created_at), or None for a run nobody asked for in words (prepared ahead, a bare Do it, a review)."""
+    (feedback, created_at, surface), or None for a run nobody asked for in words (prepared ahead, a bare Do it, a review)."""
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
-    turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
+    turn = db.execute("SELECT id,feedback,created_at,surface FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
 
@@ -355,8 +355,8 @@ class CardActionsApp:
             raise ValueError('rename needs the owner’s own message in this turn asking for that name; leave it out (title alone is the generated title)')
         if args.get('do_now') is True:
             if not doable:raise ValueError('do_now is for a doc edit or a final step that reaches nobody; a message, invite or sharing waits for the owner')
-            if early or not turn:raise ValueError('do_now needs the owner’s own message in this turn asking for this step; save without it, for their Confirm')
-        elif 'do_now' not in args and turn and not early and [a for a in doable if a.get('revision') not in before]:
+            if early or not turn or turn['surface']=='slack':raise ValueError('do_now needs the owner’s own message in this turn asking for this step, not one from Slack; save without it, for their Confirm')
+        elif 'do_now' not in args and turn and turn['surface']!='slack' and not early and [a for a in doable if a.get('revision') not in before]:
             raise ValueError(ask_do_now(turn,[a for a in doable if a.get('revision') not in before]))
         # Carrying out one step never drops the other waiting steps; with one kept it isn't done. After do_now: only its own step runs.
         action,kept=self.store.kept_steps(args['suggestion_id'],args.get('job_id'),action,args.get('do_now') is True)
