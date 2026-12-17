@@ -50,13 +50,13 @@ wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 x11rb = { version = "0.13", features = ["screensaver"] }
 zbus = "5"
-libloading = "0.9" # libpulse-simple, for recording a meeting (record.rs), from the system when a recording starts
+libloading = "0.9" # libpulse-simple, for recording a meeting (record/linux.rs), loaded when a recording starts
 
 [target.'cfg(windows)'.dependencies]
 tauri = { version = "2.13", features = ["tray-icon"] }
 webview2-com = "0.39" # as Tauri's
 windows = { version = "0.62", features = [
-    "Data_Xml_Dom", "Foundation", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_Shell_PropertiesSystem",
+    "Data_Xml_Dom", "Foundation", "Win32_Media_Audio", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Performance", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging", "UI_Notifications",
 ] }
 windows-registry = "0.6"
