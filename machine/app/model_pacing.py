@@ -13,6 +13,7 @@ import graph
 import graph_board_reviews
 from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
+from machine.upkeep import model_discovery
 import model_budget
 import model_check
 import model_fallback
@@ -126,7 +127,7 @@ class ModelPacingApp:
     def fallback_models(self):
         """OpenClaw's fallbacks billed apart from the main model (model_fallback.separate)."""
         primary, fallbacks = model_fallback.configured(self.config)
-        return model_fallback.separate(primary or openclaw_model(self.config), fallbacks)
+        return model_fallback.separate(primary or openclaw_model(self.config), fallbacks, self.config)
 
     def fallback_covers(self, *, provider_failure=False):
         """The fallback that carries work past the main model's usage limits or a provider failure, when known to work
@@ -403,6 +404,13 @@ class ModelPacingApp:
 
         while not self.stop.is_set():
             self.model_usage_wake.clear()
+            try:
+                if model_discovery.step(self.config, self.store.path.parent):
+                    catalog = getattr(self, 'chat_catalog', None)
+                    if catalog:
+                        catalog.read_at = 0.0
+            except Exception as error:  # noqa: BLE001 - upkeep never stops the worker
+                LOG.warning('model discovery error=%s', type(error).__name__)
             self.refresh_model_usage()
             check_fallback()
             try:  # the models a chat can pick (chat_model.py): read again every ten minutes

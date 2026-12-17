@@ -269,6 +269,8 @@ pub fn show_or_not(app: &AppHandle) {
     let shared = app.state::<Shared>();
     let off = shared.picking.load(Ordering::Relaxed) || shared.saved.lock().unwrap().no_robot;
     let wanted = !off && (box_open(app) || !shared.away.load(Ordering::Relaxed) && !shared.full.load(Ordering::Relaxed));
+    #[cfg(target_os = "macos")]
+    let wanted = wanted || crate::record::active(); // the menu bar may be hidden in full screen
     if robot.is_visible().unwrap_or(true) != wanted {
         trace!("robot shown {wanted}: away {}, full screen {}", shared.away.load(Ordering::Relaxed), shared.full.load(Ordering::Relaxed));
         seen(&robot, wanted);
@@ -500,7 +502,10 @@ pub fn place(app: &AppHandle) {
     let Some((index, screen)) = screen(app) else { return };
     let shared = app.state::<Shared>();
     let mut robot = corner(app, &screen).robot(screen.area);
-    if shared.hidden.load(Ordering::Relaxed) {
+    let hidden = shared.hidden.load(Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    let hidden = hidden && !crate::record::active();
+    if hidden {
         robot = peek(robot, screen.area);
     }
     let around = box_at(robot, screen.area, BOX_WIDTH, *shared.height.lock().unwrap());

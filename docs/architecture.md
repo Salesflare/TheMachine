@@ -373,6 +373,12 @@ A new signal about something that already has a to-do updates that to-do instead
 - A title The Machine wrote stays current: a review update or a preparation result gives it a new one when the
   situation changed (not for a mere rewording). A title you chose yourself (`title_source` `user`) is never replaced.
 
+A preparation can snooze its to-do and schedule a check. The snooze wake queues a new run in the same session with
+the earlier request for context, without treating it as a fresh approval. The normal result delivery follows the run.
+Waits on others use the review's return schedule unless a run supplies a time or the owner asks for no reminder.
+Old waits without a time are spread over local mornings, at most two per day, overdue first. Return times are read
+in Python on both plain and sealed Machines.
+
 ### Things that slipped
 
 Each review prompt also gets up to five "Possibly slipped" lines of each kind:

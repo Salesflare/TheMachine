@@ -264,25 +264,67 @@ def wait_until(due, digest_at='08:30', current=None, due_at=None):
     return target.astimezone(dt.timezone.utc).isoformat()
 
 
-def waiting_due(db, stamp, suggestion_id=None):
-    return [row for row in db.execute("SELECT id,outcome,done_when,done_check,result_check FROM suggestions WHERE status='prepared' AND handled_hint IS NULL "
-                                      "AND json_extract(outcome,'$.state')='waiting'"
-                                      + (' AND id=?' if suggestion_id is not None else ''),
-                                      (suggestion_id,) if suggestion_id is not None else ())
-            if '' < str(json.loads(row['outcome']).get('until') or '') <= stamp and not done_checks.holds(row, stamp) and not result_checks.pending(row, stamp)]
+def waiting_due(db, stamp, suggestion_id=None, *, include_undated=False):
+    rows = []
+    for row in db.execute("SELECT id,outcome,done_when,done_check,result_check,due,due_at,created_at FROM suggestions "
+                          "WHERE status='prepared' AND handled_hint IS NULL AND json_extract(outcome,'$.state')='waiting'"
+                          + (' AND id=?' if suggestion_id is not None else ''),
+                          (suggestion_id,) if suggestion_id is not None else ()):
+        # Only the state of a sealed outcome is in the clear.
+        outcome = json.loads(row['outcome'])
+        until = outcome.get('until') or ''
+        if (include_undated and not until and not outcome.get('no_reminder')
+                or '' < until <= stamp and not done_checks.holds(row, stamp) and not result_checks.pending(row, stamp)):
+            rows.append(row)
+    return rows
+
+
+def legacy_wait_key(row, stamp, day):
+    passed = row['due_at'] < stamp if row['due_at'] else bool(row['due'] and row['due'] < day)
+    return not passed, row['created_at'], row['id']
+
+
+def pace_legacy_waits(db, rows, stamp):
+    """Fill old waits once, two per local morning. Keep the same cap when a Machine was offline."""
+    local = dt.datetime.fromisoformat(stamp).astimezone(local_tz())
+    day = local.date().isoformat()
+    key = lambda row: legacy_wait_key(row, stamp, day)
+    old, timed = [], []
+    for row in rows:
+        outcome = json.loads(row['outcome'])
+        if not outcome.get('until'):
+            old.append(row)
+        elif outcome.get('legacy_wait'):
+            timed.append(row)
+        else:
+            yield row, 'chase_time'
+    first = local.replace(hour=9, minute=0, second=0, microsecond=0)
+    if first <= local:
+        first += dt.timedelta(days=1)
+    for index, row in enumerate(sorted(old, key=key)):
+        until = (first + dt.timedelta(days=index // 2)).astimezone(dt.timezone.utc).isoformat()
+        outcome = {**json.loads(row['outcome']), 'until': until, 'legacy_wait': True}
+        db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (encoded(outcome), row['id']))
+    if timed and 9 <= local.hour < 21:
+        start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc).isoformat()
+        count = db.execute("SELECT count(*) FROM todo_moves WHERE reason='legacy_chase_time' AND at>=?", (start,)).fetchone()[0]
+        for row in sorted(timed, key=key)[:max(0, 2 - count)]:
+            yield row, 'legacy_chase_time'
 
 
 def return_waiting(db, ids=None):
     """To-dos the review left waiting on someone else (CardsStore.wait_on_others) whose time to chase has come: back as
     open to-dos that say whom they still wait on (outcome still_waiting, until a new message or a run), with one
-    notification each. Those waiting after a run (no `until`) stay, and so does one whose page is still to be read first
+    notification each. Explicit waits without reminders stay, and so does one whose page is still to be read first
     (done_checks.holds), or what came for it still to check against what was agreed (result_checks.pending). Returns how many."""
     stamp = now()
-    # `until` is read here, not in SQL: on a sealed Machine only the outcome's state is in the clear
-    rows = waiting_due(db, stamp) if ids is None else [row for sid in ids for row in waiting_due(db, stamp, sid)]
-    for row in rows:
-        bring_back(db, row, stamp)
-    return len(rows)
+    rows = (waiting_due(db, stamp, include_undated=True) if ids is None else
+            [row for sid in ids for row in waiting_due(db, stamp, sid, include_undated=True)])
+    count = 0
+    for row, why in pace_legacy_waits(db, rows, stamp):
+        bring_back(db, row, stamp, why)
+        count += 1
+    return count
 
 
 def follow_up_due(db, suggestion_id, stamp):
@@ -291,7 +333,7 @@ def follow_up_due(db, suggestion_id, stamp):
     to-do beside it. Not while its page or what came is still to be checked (then a later pass). True when it came back."""
     row = db.execute("SELECT id,outcome,done_when,done_check,result_check FROM suggestions WHERE id=? AND status='prepared' AND handled_hint IS NULL "
                      "AND json_extract(outcome,'$.state')='waiting'", (suggestion_id,)).fetchone()
-    if not row or done_checks.holds(row, stamp) or result_checks.pending(row, stamp):
+    if not row or outcomes._outcome(row).get('no_reminder') or done_checks.holds(row, stamp) or result_checks.pending(row, stamp):
         return False
     bring_back(db, row, stamp, 'follow_up_due', nudge=True)
     return True
@@ -841,12 +883,14 @@ class CardsStore:
         stamp, sid, own = now(), card['id'], card['origin'] == 'owner'
         deadline = (card['due'] or due) if own else (due or card['due'])
         # the card's time of day (an owner's "tomorrow 9:00") belongs to the card's own deadline only
-        until = wait_until(deadline, digest_at, due_at=card['due_at'] if deadline and deadline == card['due'] else None)
+        no_reminder = outcomes._outcome(card).get('no_reminder')
+        until = None if no_reminder else wait_until(deadline, digest_at, due_at=card['due_at'] if deadline and deadline == card['due'] else None)
+        timing = {'no_reminder': True} if no_reminder else {'until': until}
         db.execute('UPDATE suggestions SET ' + KEEP_OWNER_TITLE + ',based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,'
                    + ('due=coalesce(due,?)' if own else 'due=coalesce(?,due)') + ",outcome=?,next_action=NULL,early=0,deliver_after=NULL,"
                    'snoozed_until=NULL,resume_status=NULL,awaiting=NULL,handled_hint=NULL,undo_until=NULL,completed_from=NULL,feedback_until=NULL WHERE id=?',
                    (title[:300], title[:300], kept_based_on(card, body), body[:5000], encoded(ids), encoded(accounts), source_line(evidence, db), due,
-                    encoded({'state': 'waiting', 'waiting_on': waiting_on, 'until': until}), sid))
+                    encoded({'state': 'waiting', 'waiting_on': waiting_on, **timing}), sid))
         todo_moves.transition(db, sid, todo_states.PREPARED, 'waits_on_others', at=stamp)
         decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', f'Updated with a new signal. Waiting on: {waiting_on}', 'assistant', stamp, who=decision_rows.BY_MACHINE)
         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')", (stamp, sid))
@@ -857,8 +901,8 @@ class CardsStore:
         if project:
             graph.label(db, event_ids, project, 'card', stamp)
         return {'id': sid, 'status': 'prepared', 'duplicate': False, 'updated': True, 'waiting_on': waiting_on, 'returns_at': until,
-                'note': 'The existing card was updated and now waits under Waiting on others. It comes back as a to-do when a new '
-                        'message on it arrives, or at returns_at so the owner can chase them.'}
+                'note': 'The existing card was updated and now waits under Waiting on others. It comes back when a new message arrives'
+                        + (' without a reminder.' if no_reminder else ', or at returns_at so the owner can chase them.')}
 
     def update_card(self, db, card, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen, waiting_on=None, hold=False):
         """A new signal about a matter that already has a card. An open card gets the new evidence, title and body,

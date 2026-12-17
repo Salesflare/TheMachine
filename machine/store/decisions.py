@@ -43,7 +43,7 @@ from machine.cards import (
 )
 from machine.config import LOG
 from machine.store import browsing_refs, card_explanations
-from machine.store.cards import rename_in, return_waiting, source_line, waiting_due
+from machine.store.cards import rename_in, return_waiting, source_line, wait_until, waiting_due
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
@@ -372,6 +372,12 @@ def keeps_preparation(db, suggestion_id):
     slept = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice='snooze'", (suggestion_id,)).fetchone()[0]
     return bool(slept) and not db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('update','prepare_ahead') AND created_at>?",
                                           (suggestion_id, slept)).fetchone()
+
+
+def recheck_decision(db, suggestion_id):
+    """Link back to the request without making it this run's approval to act."""
+    job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+    return action_basis.SNOOZE_RECHECK + ((job[0] or '').removeprefix(action_basis.SNOOZE_RECHECK) if job else '')
 
 
 def close_by_itself(db, row, decision_id, feedback, source, stamp, undo_hours, lapsed=False):
@@ -1019,7 +1025,7 @@ class DecisionsStore:
         if choice == 'not_done':
             return self._not_done(db, row, feedback, decision_id, source)
         if choice == 'retry':
-            job=db.execute('SELECT status,error,job_id FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
+            job=db.execute('SELECT status,error,job_id,decision_id FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             ahead=row['status']=='pending' and job and job['status']=='blocked'  # a prepared-ahead run stuck on a blocker (settle_ahead)
             if row['status'] not in todo_states.PREPARING and not ahead or not job or job['status']!='blocked':
                 if row['status'] in todo_states.TAKEN_ON and job and job['status'] in ('queued','starting','running','done'):
@@ -1034,7 +1040,8 @@ class DecisionsStore:
                 db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=?',(suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'retry')
             # The owner's own Try again runs, but brings no new automatic retries: those wait for something new
-            self.queue_preparation(db,suggestion_id,decision_id,resume_action=True,keep_retries=source in action_basis.TAPS)
+            self.queue_preparation(db,suggestion_id,job['decision_id'] if job['decision_id'].startswith(action_basis.SNOOZE_RECHECK) else decision_id,
+                                   resume_action=True,keep_retries=source in action_basis.TAPS)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
             return {'status':'accepted' if ahead else row['status'],'retrying':True}
         if row['status'] == 'completed':
@@ -1110,7 +1117,9 @@ class DecisionsStore:
         if status in todo_states.PREPARING:
             if choice == 'other':
                 db.execute("UPDATE preparations SET status='cancelled' WHERE suggestion_id=?",(suggestion_id,))
-            self.queue_preparation(db,suggestion_id,decision_id,resume_action=choice=='accept' and row['status']=='snoozed')
+            check = unsnoozed and outcomes._outcome(row).get('recheck')
+            self.queue_preparation(db,suggestion_id,recheck_decision(db,suggestion_id) if check else decision_id,
+                                   resume_action=unsnoozed and not check)
         elif status in todo_states.CLOSED_OR_SNOOZED:
             # Stop unfinished work; a finished preparation stays recorded as done. Its confirmed step waits, paused.
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status!='done'",(now(),suggestion_id))
@@ -1620,7 +1629,7 @@ class DecisionsStore:
         return True
 
     def wake_snoozed_todo(self, db, suggestion_id, stamp, incoming=False):
-        row = db.execute("SELECT id,resume_status FROM suggestions WHERE id=? AND status='snoozed' AND NOT EXISTS("
+        row = db.execute("SELECT id,resume_status,outcome FROM suggestions WHERE id=? AND status='snoozed' AND NOT EXISTS("
                          "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')",
                          (suggestion_id,)).fetchone()
         if not row:
@@ -1628,6 +1637,9 @@ class DecisionsStore:
         status = row['resume_status'] if row['resume_status'] in todo_states.OPEN_NOT_SNOOZED else 'pending'
         db.execute('UPDATE suggestions SET snoozed_until=NULL,resume_status=NULL WHERE id=?', (suggestion_id,))
         todo_moves.transition(db, suggestion_id, status, 'snooze_over')
+        if status in todo_states.PREPARING and outcomes._outcome(row).get('recheck'):
+            self.queue_preparation(db, suggestion_id, recheck_decision(db, suggestion_id))
+            return  # the run's result, not a bare reminder, is the notification
         if status in todo_states.PREPARING and not keeps_preparation(db, suggestion_id):
             self.queue_preparation(db,suggestion_id,action_basis.SNOOZE_RESUMED+stamp,resume_action=True)
         # Exactly one new outbox intent per elapsed snooze. An unknown previous send must be reconciled.
@@ -1644,7 +1656,7 @@ class DecisionsStore:
         with self.connect() as db:
             undo_ids = [r[0] for r in db.execute(undos, (stamp,))]
             snooze_ids = [r[0] for r in db.execute(snoozes, (stamp,))]
-            waiting = [r['id'] for r in waiting_due(db, stamp)]
+            waiting = [r['id'] for r in waiting_due(db, stamp, include_undated=True)]
             handoffs = [sid for sid, _ in handoffs_due(db)]
             if not (undo_ids or snooze_ids or waiting or handoffs):
                 return 0
@@ -1809,7 +1821,9 @@ class DecisionsStore:
             if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
                 raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
-            row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested,due,due_at,outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if row and (outcome or {}).get('state') == 'waiting' and 'until' not in outcome and not outcome.get('no_reminder'):
+                outcome = {**outcome, 'until': wait_until(row['due'], (self.config or {}).get('digest_at', '08:30'), due_at=row['due_at'])}
             action_json=encoded(next_action) if next_action else None
             if job_id and job and job['job_id']==job_id and job['status']=='done' and row and row['status']=='prepared' and row['body']==body and row['next_action']==action_json:
                 return {'status':'prepared','replayed':True}
@@ -1821,7 +1835,7 @@ class DecisionsStore:
                 raise OwnerError('Preparation canceled or replaced by newer owner feedback')
             if not row or row['status'] not in todo_states.TAKEN_ON:
                 raise OwnerError('Prepare only an owner-accepted suggestion or written instruction')
-            if row['status'] == 'prepared' and row['body'] == body and row['next_action']==action_json:
+            if row['status'] == 'prepared' and row['body'] == body and row['next_action']==action_json and outcomes._outcome(row) == (outcome or {}):
                 proposals.note(db, suggestion_id, 'preparation', job_id)  # another run, the same words: its own revision
                 return {'status': 'prepared', 'replayed': True}
             if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
@@ -1868,11 +1882,7 @@ class DecisionsStore:
             if job_id:
                 preparation_state.note_saved(db,job_id,now())
             if (outcome or {}).get('state')=='snoozed':
-                # "Remind me about this on Tuesday": the same snooze as the Snooze button. The card leaves
-                # Ready for you and comes back (with its notification) then; nothing is notified now.
-                done=self._decide(db,suggestion_id,'snooze','','snooze-ask:'+(job_id or uuid.uuid4().hex),'assistant',snoozed_until=outcome['until'])
-                return {'status':'snoozed','snoozed_until':done['snoozed_until'],
-                        'note':'Result saved and the card is snoozed until then. Do not also add an automation or reminder for it.',**named}
+                return {**self.snooze_preparation(db, suggestion_id, job_id, outcome), **named}
             # A new result is worth a notification, not only an invisible edit.
             db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(suggestion_id,))
             # The confirmed final step went through (a verified receipt): like a sent message, the card is done.
@@ -1881,7 +1891,19 @@ class DecisionsStore:
                 # Just done shows it with its result until they saw it, and the phone hears of it (App.report_done).
                 db.execute('UPDATE suggestions SET done_report=? WHERE id=?',(now(),suggestion_id))
                 return {'status':'completed','reported':True,'note':'Result saved; the confirmed step went through, so the card is done.',**named}
-        return {'status': 'prepared', 'note': 'Result saved. The service itself executed nothing.', **named}
+        return {'status': 'prepared', 'note': 'Result saved. The service itself executed nothing.', **named,
+                **({'returns_at': outcome.get('until')} if (outcome or {}).get('state') == 'waiting' else {})}
+
+    def snooze_preparation(self, db, suggestion_id, job_id, outcome):
+        done = self._decide(db, suggestion_id, 'snooze', '', 'snooze-ask:' + (job_id or uuid.uuid4().hex), 'assistant',
+                            snoozed_until=outcome['until'])
+        note = 'Result saved and the to-do is snoozed until then. Do not also add an automation or reminder for it.'
+        if outcome.get('recheck'):
+            db.execute("UPDATE suggestions SET resume_status=?,early=0 WHERE id=?", (todo_states.INSTRUCTIONS, suggestion_id))
+            db.execute("UPDATE deliveries SET reminder=0 WHERE suggestion_id=? AND status='queued'",
+                       (suggestion_id,))
+            note = 'Check scheduled. The to-do comes back with the result. Do not also add an automation or reminder for it.'
+        return {'status': 'snoozed', 'snoozed_until': done['snoozed_until'], 'note': note}
 
     def _briefing_saved(self, suggestion_id, body, job_id, outcome, note_kind, require_note):
         """A chat run's result on a meeting briefing (meeting_prep.chat_rule): its note's kind for the learning loop and,
@@ -1900,7 +1922,8 @@ class DecisionsStore:
             if job_id and (note_kind or require_note):
                 self.tag_note(suggestion_id, note_kind, db)
             proposals.keep(db, suggestion_id)
-            db.execute('UPDATE suggestions SET body=?,next_action=NULL,outcome=NULL WHERE id=?', (body, suggestion_id))
+            db.execute('UPDATE suggestions SET body=?,next_action=NULL,outcome=? WHERE id=?',
+                       (body, encoded(outcome) if (outcome or {}).get('recheck') else None, suggestion_id))
             proposals.note(db, suggestion_id, 'preparation', job_id)
             todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'briefing_note')
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
@@ -1908,8 +1931,7 @@ class DecisionsStore:
             if job_id:
                 preparation_state.note_saved(db, job_id, now())
             if (outcome or {}).get('state') == 'snoozed':
-                done = self._decide(db, suggestion_id, 'snooze', '', 'snooze-ask:' + (job_id or uuid.uuid4().hex), 'assistant', snoozed_until=outcome['until'])
-                return {'status': 'snoozed', 'snoozed_until': done['snoozed_until'], 'note': 'Saved, and the briefing is snoozed until then.'}
+                return self.snooze_preparation(db, suggestion_id, job_id, outcome)
         return {'status': 'pending', 'note': 'Saved. The briefing stays to read; nothing was sent or carried out.'}
 
     def review_body(self, suggestion_id, body):

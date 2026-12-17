@@ -29,6 +29,7 @@ const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s'
 const wnTaskRows=n=>wnR('c',30,18,380,144,14)
  +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
 const WN_ART={
+ picker:()=>wnChoice(),
  // The approved first step and the follow-up it leads to.
  liseq:()=>wnKept(true)+wnTick(100,124),
  goals:()=>wnTaskRows(3),
@@ -146,7 +147,7 @@ const WN_ART={
 let wn;
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last.
 // All changes opens the full changelog on the site (docs/changelog.md, themachine.computer/changelog).
-function whatsNewGo(i){const d=$('#whats-new'),{n,i:was}=wn;if(i<0||i>=n)return;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.classList.contains('primary')?'.primary':'.ghost');
+function whatsNewGo(i){const d=$('#whats-new'),{n,i:was}=wn;if(i<0||i>=n)return;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.matches('.primary')?'.primary':'.ghost');
  // the way in is set before the view comes up
  d.classList.toggle('wn-back',i<was);void d.offsetWidth;
  // Each group in the dialog has one element per entry, or is absent.

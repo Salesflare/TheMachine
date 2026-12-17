@@ -22,6 +22,8 @@ from pathlib import Path
 
 import claude_print
 import model_budget
+import model_family
+from models import background_swap
 from machine import openclaw_gateway
 from machine import openclaw_cli
 
@@ -48,11 +50,22 @@ def configured(config):
     return primary.strip(), fallbacks[:8]
 
 
-def separate(primary, fallbacks):
-    """The fallbacks billed apart from the primary: another provider (model_budget.provider_of, so `openai-codex` is the
-    same ChatGPT sign-in as `openai`). Same provider counts as the same limits, to be safe."""
+def separate(primary, fallbacks, config=None):
+    """Background fallbacks billed apart from the primary, replacing GPT Astra with an allowed Sol when possible."""
     own = model_budget.provider_of(primary)
-    return [m for m in fallbacks if model_budget.provider_of(m) and model_budget.provider_of(m) != own]
+    out = []
+    for ref in fallbacks:
+        provider = model_budget.provider_of(ref)
+        if not provider or provider == own:
+            continue
+        if model_family.astra(ref):
+            swap = background_swap(config, ref) if config is not None else None
+            if not swap:
+                continue
+            ref = '/'.join(swap)
+        if ref not in out:
+            out.append(ref)
+    return out
 
 
 def claude_route(config, model=None):

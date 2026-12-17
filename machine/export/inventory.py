@@ -638,7 +638,7 @@ DATA_FILES = {
     'attachments': 'attachments', 'whatsapp-photos': 'attachments', 'open-attachments': 'attachments',
     'agent-jobs': 'agents', 'prompt-receipts': 'activity', 'voice': 'preferences', 'signatures.json': 'preferences',
     'notes.txt': 'memories', 'slack-rounds.json': 'messages', 'bug-queue.json': 'activity', 'bug-offers.json': 'activity',
-    'integrations': 'settings', 'connectors': 'settings', 'git': 'settings',
+    'integrations': 'settings', 'connectors': 'settings', 'git': 'settings', 'model-discovery.json': 'settings',
 }
 
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along

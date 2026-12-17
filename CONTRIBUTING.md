@@ -126,7 +126,8 @@ What every pull request needs:
   `machine/store/whats_new.py`, in the pull request that ships it: a new id, the day it merges, a `weight` (how much a
   person would care: 3 a new thing most people will use, 2 a clear improvement to something they use, 1 a small change
   worth a line; set it honestly, it decides what gets shown), a short title, one or two short sentences on what changed
-  and what they can do now, `who: 'team'` when only a Work Fleet can use it, and optionally a button that opens it (a
+  and what they can do now, `who: 'team'` when only a Work Fleet can use it or `who: 'own-ai'` when it doesn't apply
+  to Included AI, and optionally a button that opens it (a
   palette command id). Fixes, polish and internal work get none. Add its strings to `i18n/en.json`.
 - Give it a picture (every new candidate needs one; `scripts/release.py cut` refuses one without): a small drawing of the feature in `WN_ART` (`dashboard/shell-whats-new.js`), named by the entry's
   `art`. Draw it as inline SVG on the 440 by 180 canvas with the classes listed there (they use the theme's colors, so

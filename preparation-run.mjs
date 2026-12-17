@@ -191,6 +191,8 @@ try {
     result=await unarchived(()=>callGatewayFromCli('agent',{timeout:'20000'}, {
       agentId:'main', sessionKey:session+sessionId,
       message:request.message, idempotencyKey:request.job_id, timeout:runSeconds,
+      ...(kind==='preparation' && request.background===true ?
+          {inputProvenance:{kind:'internal_system',sourceTool:'machine-background'}} : {}),
       ...(kind==='preparation' && typeof request.browsing_context==='string' &&
           Array.from(request.message + request.browsing_context).length<=60000 ? {extraSystemPrompt:request.browsing_context}:{}),
       deliver:false, disableMessageTool:true,
@@ -205,7 +207,7 @@ try {
       // background_model), only one the owner's model allowlist allows.
       // An owner's chat turn gets the model and thinking level picked for it (assistant.py chat_turn_args, chat_model.py).
       ...(typeof request.provider==='string' && typeof request.model==='string' &&
-          /^[a-z0-9-]{1,40}$/.test(request.provider) && /^[a-z0-9._:/-]{1,120}$/i.test(request.model) ? {provider:request.provider, model:request.model}:{}),
+          /^[a-z0-9][a-z0-9._-]{0,39}$/.test(request.provider) && /^[a-z0-9._:/-]{1,120}$/i.test(request.model) ? {provider:request.provider, model:request.model}:{}),
       ...(typeof request.thinking==='string' && /^(off|minimal|low|medium|high|xhigh|adaptive|max|ultra)$/.test(request.thinking) ? {thinking:request.thinking}:{}),
     },scope));
     if (result?.runId!==request.job_id) throw Object.assign(new Error('Unconfirmed admission'),{unconfirmed:true});
