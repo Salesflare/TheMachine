@@ -219,9 +219,9 @@ class BotApp:
             rows = jobs.due(db)
         for row in rows:
             body = jobs.reply_body(row)
-            state, wait = 'sent', 0
+            state, wait, went = 'sent', 0, {}
             try:
-                self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
+                went = self.fleet.relay.call('POST', '/bot-reply', body, timeout=30) or {}
             except network.Limited as error:
                 wait = max(5, min(RETRY_MAX, int(error.retry_after or 0)))
             except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError) as error:
@@ -237,6 +237,8 @@ class BotApp:
                     continue
                 if state == 'sent':
                     jobs.sent(db, row)
+                    if body['basis'] == 'shared' and went.get('delivered') == 'none' and went.get('why') != 'uncertain':
+                        jobs.unshared(db, row['job_id'])  # it never reached the thread
                     continue
                 if body['basis'] == 'shared':
                     jobs.unshared(db, row['job_id'])

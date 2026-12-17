@@ -20,8 +20,10 @@ from machine.sources import slack_bot
 from machine.sources.slack import Slack
 from machine.store import decision_rows
 import network
+import model_service
 import network_crypto as nc
 import sources
+import test_audience_answer
 import timeutil
 import work_removal
 
@@ -43,13 +45,13 @@ class Cloud:
 
     def __init__(self):
         self.calls, self.waiting, self.replies, self.fail = [], {}, [], {}
-        self.fleets = [FLEET]
+        self.fleets, self.delivered = [FLEET], {'delivered': 'dm', 'why': ''}
 
     def put(self, ident, kind='dm', text='', fleet_id=FLEET, member='m1', **more):
         place = {'type': 'dm', 'name': ''} if kind in ('dm', 'action') else {'type': 'channel', 'name': 'deals'}
         body = {'v': 1, 'id': ident, 'platform': 'slack', 'tenant': TEAM, 'person': ME, 'fleet': fleet_id, 'kind': kind, 'conversation': 'c1', 'text': text,
                 'quoted': [], 'place': place, 'audience': {'safe': False, 'why': 'unknown', 'digest': 'd1'}, 'sent_at': later(0), 'expires_at': later(), **more}
-        box = nc.seal_box(body, nc.unb64(nc.public_keys(PRIVATE)['box'], 32), f'{ident}|{fleet_id}|{member}'.encode(), info=b'themachine-bot-job-v1')
+        box = nc.seal_box(body, nc.unb64(nc.public_keys(self.private)['box'], 32), f'{ident}|{fleet_id}|{member}'.encode(), info=b'themachine-bot-job-v1')
         self.waiting[ident] = {'id': ident, 'box': box, 'expires_at': body['expires_at']}
 
     def call(self, method, path, body=None, timeout=30):
@@ -69,7 +71,7 @@ class Cloud:
                 self.waiting.pop(ident, None)
         if path == '/bot-reply' and (body['job'], body['seq']) not in [(r['job'], r['seq']) for r in self.replies]:
             self.replies.append(body)
-        return {'delivered': 'dm', 'why': ''}
+        return self.delivered
 
     def said(self, job):
         return [(r['kind'], r['basis'], r['text'], r['final']) for r in self.replies if r['job'] == job]
@@ -228,6 +230,15 @@ class Channels(Case):
         self.send('p2', 'action', action={'name': 'share', 'ref': 'j1:1'})
         self.assertEqual(self.cloud.last('p2')['basis'], 'shared')
 
+    def test_a_post_that_never_reached_the_thread_can_be_pressed_again(self):
+        self.send('j1', 'mention', 'Did they agree?')
+        for ident, why, again in (('p1', 'unknown', 'shared'), ('p2', 'uncertain', 'private')):  # uncertain: it may be there
+            self.cloud.delivered = {'delivered': 'none', 'why': why}
+            self.send(ident, 'action', action={'name': 'share', 'ref': 'j1:1'})
+            self.assertEqual(self.cloud.last(ident)['basis'], 'shared')
+            self.send(ident + 'x', 'action', action={'name': 'share', 'ref': 'j1:1'})
+            self.assertEqual(self.cloud.last(ident + 'x')['basis'], again)
+
     def test_two_people_in_one_thread_stay_apart(self):
         """Each person's messages come to their own Machine; one from the other is refused here, whatever it carries."""
         self.send('j1', 'mention', 'Did they agree?')
@@ -260,6 +271,49 @@ class Channels(Case):
         added = []
         self.app.bot_lines({'decision_id': 'slack-j1'}, mock.Mock(add=lambda *a: added.append(a)))
         self.assertEqual(added, [('bot', lines, start_message.BRIEF)])
+
+
+class SafeChannel(unittest.TestCase):
+    """The real channel answer (machine/bot/audience_answer.py) on the sealed store, with only the model stubbed."""
+
+    def test_a_mention_is_answered_in_the_thread_from_what_the_whole_fleet_can_see(self):
+        base = test_audience_answer.AudienceAnswer()
+        base.setUp()
+        self.addCleanup(base.doCleanups)
+        next(a for a in base.config['accounts'] if a['service'] == 'slack').update(team_id=TEAM, user_id=ME)
+        base.event('The renewal is signed.')
+        base.event('PERSONAL_MARKER renewal', verdict='personal')
+        cloud, prompts, replies = Cloud(), {}, {'audience_answer': test_audience_answer.REPLY, 'bot': '{"is": "work"}'}
+        cloud.private = base.fleet.relay.private
+        base.fleet.relay = cloud
+        app = object.__new__(machine_main.App)
+        app.store, app.config, app.fleet, app.stop, app.graph_dirty = base.store, base.config, base.fleet, threading.Event(), threading.Event()
+        app.bot_attach()
+
+        def model(_config, prompt, *_args, purpose=None, **_more):
+            prompts[purpose] = prompt
+            return replies[purpose]
+
+        def mention(ident, **audience):
+            cloud.put(ident, 'mention', 'What about the renewal?', fleet_id=test_audience_answer.FLEET, member='me',
+                      audience={'safe': True, 'why': 'fleet', 'digest': 'd9', **audience})
+            app.bot_waiting(1)
+            app.bot_tick()
+            return cloud.last(ident)
+
+        with mock.patch.object(model_service, 'run', side_effect=model), mock.patch.object(bot_app, 'has_model', return_value=True), \
+                mock.patch.object(type(app), 'search_ask_model', return_value=(None, None)):
+            got = mention('j1')
+            self.assertEqual((got['kind'], got['basis'], got['digest'], got['final']), ('answer', 'audience', 'd9', True))
+            self.assertEqual(got['text'], 'The renewal is ready.\n\nFrom\n- Email with client.example, Dec 3')
+            self.assertEqual(list(prompts), ['audience_answer'])
+            self.assertIn('The renewal is signed.', prompts['audience_answer'])
+            self.assertNotIn('PERSONAL_MARKER', prompts['audience_answer'])
+            replies['audience_answer'] = 'NONE'
+            self.assertEqual(mention('j2')['basis'], 'private')
+            prompts.clear()
+            self.assertEqual(mention('j3', safe=False)['basis'], 'private')
+            self.assertNotIn('audience_answer', prompts)
 
 
 class Work(Case):

@@ -94,7 +94,7 @@ notes, or threads still in the one-hour hold. A sensitive thread or one shared w
 For a teammate's message, the Machine requires the matching signed sharing record from the publisher. Older
 messages without that record can still appear in the Team Graph. They become eligible for channel answers when
 the publisher's Machine has the Slack bot on and sends them again with the new record. The Machine checks the selected sources again after one
-model turn without tools. If a source changed or the answer cannot be based on the available evidence, the
+model turn without tools ([how a message to the bot is worked](slack-bot.md)). If a source changed or the answer cannot be based on the available evidence, the
 Machine falls back to a private response. The Slack service also checks the channel's audience before posting.
 
 ## Asking a teammate to do something
