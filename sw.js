@@ -222,7 +222,7 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification(data.title || 'The Machine', {
     body: data.body || '', tag: data.tag || undefined, renotify: !!data.tag && !data.silent, silent: !!data.silent,
     icon: 'brand/app-icon-192.png', badge: 'brand/app-icon-badge-96.png',
-    data: {url: new URL(data.url || '.', self.registration.scope).href},
+    data: {url: new URL(data.url || '.', self.registration.scope).href, approval: data.approval},
     // Quick buttons (machine/delivery/push.py QUICK), at most two. Fleet questions: Answer once and Decline open the
     // dashboard at the question, which asks to confirm. Stop, on an answer that goes by itself, stops it there at once.
     actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [],
@@ -233,10 +233,10 @@ self.addEventListener('push', event => {
 // dashboard opens and does it, with Undo (openQuickLink in todos-list.js). It takes the button from this worker only,
 // once and within QUICK_AGE, by a random id (#quick=): a link from anywhere else can't make it do anything.
 const QUICK = ['snooze2h', 'snooze', 'done', 'prepare'], QUICK_ID = /^k_[a-f0-9]{16}$/, QUICK_AGE = 5 * 6e4;
-async function quickKeep(tag, action) {
+async function quickKeep(tag, action, approval) {
   const id = 'k_' + [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
   await (await caches.open(SHARE)).put(new URL('quick/' + id, scopeUrl()).href,
-    new Response(JSON.stringify({tag, action}), {headers: {'Content-Type': 'application/json', 'X-At': String(Date.now())}}));
+    new Response(JSON.stringify({tag, action, approval}), {headers: {'Content-Type': 'application/json', 'X-At': String(Date.now())}}));
   return id;
 }
 async function quickTake(id) {
@@ -253,9 +253,11 @@ self.addEventListener('notificationclick', event => {
   // A to-do's notification opens the to-do itself in the list (#card=), wherever it is now, never its chat. One shown
   // before this worker (#chat=<id>, or #card=<id>&or=chat) too. Open draft lands there as well, its draft in full.
   url = url.replace(/#chat=([a-f0-9]{16})$/, '#card=$1').replace(/#card=([a-f0-9]{16})&or=chat$/, '#card=$1');
-  const tag = event.notification.tag, quick = QUICK.includes(event.action) && /^[a-f0-9]{16}$/.test(tag || '');
+  const tag = event.notification.tag, approval = event.notification.data?.approval;
+  const undo = event.action === 'undo_send' && /^ai_send:aic_[a-f0-9]{16}:[a-f0-9]{32}$/.test(approval || '');
+  const quick = (QUICK.includes(event.action) || undo) && /^[a-f0-9]{16}$/.test(tag || '');
   event.waitUntil((async () => {
-    if (quick) url = new URL('#quick=' + await quickKeep(tag, event.action), scopeUrl()).href;
+    if (quick) url = new URL('#quick=' + await quickKeep(tag, event.action, undo ? approval : undefined), scopeUrl()).href;
     const open = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
     const client = open.find(c => c.url.startsWith(self.registration.scope));
     // An open dashboard shows the link itself (only its # part changes): never navigate it, which reloads the page.

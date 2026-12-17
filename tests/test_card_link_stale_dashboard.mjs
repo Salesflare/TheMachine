@@ -20,6 +20,7 @@ const open=Array.from({length:12},(_,i)=>({id:(i+1).toString(16).padStart(16,'a'
 const done=Array.from({length:35},(_,i)=>({id:(i+1).toString(16).padStart(16,'c'),title:'Earlier done '+i,body:'Done.',status:'completed',scope:'work',created_at:now,event_ids:[1]}));
 const card={id:ID,title:'Book the train',body:'Ready to book.',status:'new',scope:'work',created_at:now,event_ids:[1]};
 const cards=[...open,card,...done];
+const approvals=[];
 const waiting=()=>{for(const k of ['done_report','snoozed_until'])delete card[k];card.status='new'};
 const MOVES={
  'done, in Just done':{move:()=>{card.status='completed';card.done_report=now},where:`#section-just-done ~ #task-${ID}`},
@@ -32,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/sw.js'){res.setHeader('Content-Type','text/javascript');res.end(SW);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/cards/done'){res.end(JSON.stringify({cards:[],next:null,total:0}));return}
- if(url.pathname==='/api/action'){res.end('{}');return}
+ if(url.pathname==='/api/action'){const call=JSON.parse(body||'{}');if(call.action==='talk_undo')approvals.push(call.args);res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -65,6 +66,20 @@ try{
    waiting();await page.goto(base);await page.locator('#task-'+ID).first().waitFor();const tap=await arm();
    move();await page.evaluate(()=>{shownAt-=6e4});await tap();await landed(where,`${via}, ${what}`);
    if(shots&&via==='app')await page.screenshot({path:`${shots}/${label}-${what.toLowerCase().replace(/[^a-z]+/g,'-')}.png`})}
+  waiting();await page.goto(base);await page.locator('#task-'+ID).first().waitFor();
+  await TAPS.app();await page.evaluate(id=>window.__tap({notification:{data:{tag:'ai-send-'+id}}}),ID);
+  await page.locator(`.chat-layout[data-chat="${ID}"]`).waitFor({state:'attached'});
+  assert.equal(new URL(page.url()).hash,'#chat='+ID);
+  await page.goto(base);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const approval='ai_send:aic_'+'a'.repeat(16)+':'+'b'.repeat(32), before=approvals.length;
+  await worker.evaluate(async({id,approval,url})=>{
+   await self.registration.showNotification('Email queued by Sample AI',{tag:id,data:{url,approval}});
+   const [notification]=await self.registration.getNotifications({tag:id});
+   const w=ExtendableEvent.prototype.waitUntil;ExtendableEvent.prototype.waitUntil=function(p){if(this.isTrusted)return w.call(this,p);self.__last=Promise.resolve(p)};
+   self.dispatchEvent(new NotificationEvent('notificationclick',{notification,action:'undo_send'}));await self.__last;
+  },{id:ID,approval,url:base+'#chat=ai-send-'+ID});
+  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Canceled'));
+  assert.deepEqual(approvals.slice(before),[{suggestion_id:ID,approval_id:approval}]);
   // a link that starts the page (the app from cold, an email's Open), with &or=chat from before: the to-do too
   for(const [what,{move,where}] of Object.entries(MOVES)){waiting();move();await page.goto('about:blank');await page.goto(base+'#card='+ID+'&or=chat');await landed(where,`cold, ${what}`)}
   // unchanged: the next read leaves the page as it is (no second landing, no scroll back to it)

@@ -7,12 +7,16 @@ import hashlib
 import json
 import re
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 import ai_access
 import ai_apps
+import activity_log
 from unittest.mock import patch
 
 from pinned import pinned
+from machine.owner_error import OwnerError
+from machine.store import decision_rows
 from test_ai_access import Base, HOST, LISTED, MODERN_META, a
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
@@ -752,7 +756,10 @@ class Send(Apps):
         claude = self.signed_in('draft')[1]['access_token']
         self.assertNotIn('send_draft', [t['name'] for t in self.rpc(claude, 'tools/list')['result']['tools']])
         self.assertNotIn('send', self.card(claude))  # Review and send opens it in The Machine there
-        self.assertIn('error', self.rpc(claude, 'tools/call', {'name': 'send_draft', 'arguments': {'id': self.work_card, 'revision': 'r1'}}))
+        error, answer = self.tool(claude, 'send_draft', id=self.work_card, revision='r1', approval='Please send it.')
+        self.assertTrue(error)
+        self.assertIn('Send when I say so', answer)
+        self.assertIn('#ai=aic_', answer)
         gpt = self.signed_in_as(CHATGPT)
         tool = next(t for t in self.rpc(gpt, 'tools/list')['result']['tools'] if t['name'] == 'send_draft')
         self.assertEqual((tool['_meta']['ui']['visibility'], tool['_meta']['openai/visibility']), (['app'], 'private'))
@@ -830,6 +837,178 @@ class Send(Apps):
         self.assertTrue(self.send(bearer, 'r1', token)['isError'])
         self.assertTrue(self.send(bearer, 'r2', token)['isError'])
         self.assertEqual(self.jobs(), [])
+
+
+class SendByRequest(Base):
+    DRAFT = Send.DRAFT
+    rpc = Apps.rpc
+    flag = Apps.flag
+
+    def setUp(self):
+        super().setUp()
+        self.flag()
+        self.bearer = self.signed_in('draft')[1]['access_token']
+        with self.db() as db:
+            self.cid = ai_access.bearer(db, 'Bearer ' + self.bearer)[0]['id']
+        self.notice = self.enterContext(patch('machine.app.ai_send.notice'))
+        self.ready()
+
+    def ready(self, **values):
+        Send.ready(self, account_id=values.pop('account_id', 'w'), **values)
+
+    def grant(self, **values):
+        return self.app.ai_dashboard_action('ai_change', {'id': self.cid, **values}, owner_dashboard=True)
+
+    def tools(self):
+        return {t['name']: t for t in self.rpc(self.bearer, 'tools/list')['result']['tools']}
+
+    def read(self):
+        error, item = self.tool(self.bearer, 'get_todo', id=self.work_card)
+        self.assertFalse(error, item)
+        return item['draft']
+
+    def send(self, revision='r1', **values):
+        return self.tool(self.bearer, 'send_draft', id=self.work_card, revision=revision,
+                         approval=values.pop('approval', 'Please send it.'), **values)
+
+    def allow(self):
+        self.grant(send_when_asked=True, messages=True)
+
+    def test_owner_only_and_discovery(self):
+        self.assertNotIn('send_draft', self.tools())
+        self.assertFalse(self.app.ai_dashboard_action('ai_connections', {}, True)['connections'][0]['send_when_asked'])
+        with self.assertRaises(OwnerError):
+            self.app.ai_dashboard_action('ai_change', {'id': self.cid, 'send_when_asked': True}, False)
+        self.allow()
+        tool = self.tools()['send_draft']
+        self.assertTrue(tool['annotations']['destructiveHint'])
+        self.assertTrue(tool['annotations']['openWorldHint'])
+        self.assertFalse(tool['annotations']['readOnlyHint'])
+        self.assertIn('approval', tool['inputSchema']['required'])
+        self.grant(send_when_asked=False)
+        self.assertNotIn('send_draft', self.tools())
+        self.assertIn('Press Send', self.send()[1])
+
+    def test_existing_connection_defaults_to_off_on_upgrade(self):
+        with self.db() as db:
+            db.execute('ALTER TABLE ai_connections DROP COLUMN send_when_asked')
+            ai_access.ensure(db)
+        self.assertFalse(self.app.ai_dashboard_action('ai_connections', {}, True)['connections'][0]['send_when_asked'])
+        self.assertNotIn('send_draft', self.tools())
+        self.assertIn('Press Send', self.send()[1])
+
+    def test_a_never_read_stale_or_changed_revision_is_refused(self):
+        self.allow()
+        self.assertTrue(self.send()[0])
+        self.assertEqual(self.read()['revision'], 'r1')
+        with self.db() as db:
+            db.execute("UPDATE ai_draft_reads SET at='2000-01-01T00:00:00+00:00'")
+        self.assertTrue(self.send()[0])
+        self.read()
+        self.ready(revision='r2')
+        self.assertIn('changed', self.send()[1])
+        self.assertTrue(self.send('r2')[0])
+        self.assertEqual(Send.jobs(self), [])
+
+    def test_create_result_counts_as_the_current_read(self):
+        self.allow()
+        error, created = self.tool(self.bearer, 'create_draft', to=['sam@example.com'], subject='Office hours',
+                                   body='Hi Sam,\n\nYes, we can meet at noon.', area='work')
+        self.assertFalse(error, created)
+        revision = created['draft']['revision']
+        error, result = self.tool(self.bearer, 'send_draft', id=created['id'], revision=revision, approval='Send it.')
+        self.assertFalse(error, result)
+        self.assertEqual(result['draft']['state'], 'waiting_to_send')
+
+    def test_requires_approval_area_level_and_messages(self):
+        self.grant(send_when_asked=True)
+        self.assertIn('Messages is off', self.send()[1])
+        self.grant(messages=True, level='read')
+        self.assertNotIn('send_draft', self.tools())
+        self.assertIn('only read', self.send()[1])
+        self.grant(level='draft', area='personal')
+        self.assertIn('No such to-do', self.send()[1])
+        self.grant(area='work')
+        self.ready(account_id='p')
+        self.read()
+        self.assertIn('sender is outside', self.send()[1])
+        self.assertIn('exact words', self.send(approval='')[1])
+        self.assertEqual(Send.jobs(self), [])
+
+    def test_sends_only_a_whole_email(self):
+        self.allow()
+        for fields, why in [({'cc': ['copy@example.com']}, 'Cc'), ({'attachments': [{'name': 'sample.pdf'}]}, 'attachments'),
+                            ({'to_options': ['pick@example.com']}, 'choose the recipient'),
+                            ({'body': 'Your verification code is 123456.'}, 'hidden'),
+                            ({'kind': 'slack'}, 'email')]:
+            with self.subTest(why=why):
+                self.ready(**fields)
+                self.read()
+                error, text = self.send()
+                self.assertTrue(error, text)
+                self.assertIn(why, text)
+        self.assertEqual(Send.jobs(self), [])
+
+    def test_parallel_retry_uses_one_hold_and_can_be_undone(self):
+        self.allow()
+        self.read()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = list(pool.map(lambda _: self.send(), range(2)))
+        self.assertFalse(first[0], first)
+        self.assertEqual(first, second)
+        held = first[1]['draft']
+        self.assertEqual(held['state'], 'waiting_to_send')
+        [job] = Send.jobs(self)
+        self.assertEqual(self.read()['undo_until'], job['retry_at'])
+        from machine.delivery.push import app_notice
+        notice_tag = 'ai-send-' + self.work_card
+        notice = app_notice(self.store, self.app.config, notice_tag, 'result', 2)
+        self.assertIn('Email queued by ', notice['title'])
+        self.assertEqual(notice['labels']['open'], 'Open to undo')
+        self.assertEqual(notice, app_notice(self.store, self.app.config, self.work_card, 'result', 2))
+        with self.db() as db:
+            basis = json.loads(db.execute('SELECT basis FROM action_jobs').fetchone()[0])
+            self.assertEqual((basis['kind'], basis['connection'], basis['quote']), ('ai_approval', self.cid, 'Please send it.'))
+            row = db.execute('SELECT actor,feedback FROM decisions WHERE id=?', (basis['approval'],)).fetchone()
+            self.assertEqual(tuple(row), ('ai:' + self.cid, 'Please send it.'))
+            self.assertIn('reported this approval: “Please send it.”', activity_log._basis_line(db, basis))
+        error, undone = self.tool(self.bearer, 'undo_change', id=self.work_card, revision='r1')
+        self.assertFalse(error, undone)
+        self.assertTrue(undone['unsent'])
+        self.assertEqual(app_notice(self.store, self.app.config, notice_tag, 'result', 2), {'gone': True})
+        self.assertEqual(self.send()[1]['draft']['state'], 'cancelled')
+        self.assertEqual(len(Send.jobs(self)), 1)
+
+    def test_hourly_cap_counts_first_approvals_only(self):
+        self.allow()
+        self.read()
+        self.assertFalse(self.send()[0])
+        with self.db() as db:
+            for i in range(4):
+                decision_rows.write(db, f'ai_send:{self.cid}:earlier{i}', self.work_card, 'send', '',
+                                    f'ai:{self.cid}', who=decision_rows.AS_NAMED)
+            db.execute("UPDATE action_jobs SET status='cancelled'")
+        self.assertEqual(self.send()[1]['draft']['state'], 'cancelled')
+        self.ready(revision='r2')
+        self.read()
+        error, answer = self.send('r2')
+        self.assertTrue(error)
+        self.assertIn('5 drafts an hour', answer)
+        self.assertEqual(len(Send.jobs(self)), 1)
+
+    def test_too_late_and_report_unconfirmed_or_sent_once(self):
+        self.allow()
+        self.read()
+        self.assertFalse(self.send()[0])
+        with self.db() as db:
+            db.execute("UPDATE action_jobs SET retry_at='2000-01-01T00:00:00+00:00'")
+        self.assertIn('too late', self.tool(self.bearer, 'undo_change', id=self.work_card)[1])
+        for status, delivery in [('uncertain', 'not_confirmed'), ('sent', 'sent')]:
+            with self.db() as db:
+                db.execute('UPDATE action_jobs SET status=?', (status,))
+            draft = self.send()[1]['draft']
+            self.assertEqual(draft.get('state', 'sent'), delivery)
+        self.assertEqual(len(Send.jobs(self)), 1)
 
 
 class Changes(Apps):

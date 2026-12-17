@@ -8,6 +8,7 @@ import i18n
 import next_actions
 import talk_live
 import timeutil
+from machine.action_basis import AI_SEND_HOLD
 from machine.store.decisions import delivery_rows, delivery_state
 
 DRAFTS = ('email_reply', 'reply', *next_actions.SEND_KINDS)
@@ -46,9 +47,10 @@ def for_todos(db, rows, accounts):
 
 def undo_until(job, at):
     """The initial voice/card hold, not a queued worker retry or a follow-up's spacing."""
-    if job['status'] == 'queued' and job['source'] in ('voice', 'ai_card') and (retry := job['retry_at']) and retry > at:
+    if job['status'] == 'queued' and (retry := job['retry_at']) and retry > at:
+        hold = AI_SEND_HOLD if job['source'].startswith('ai:') else talk_live.UNDO_SECONDS if job['source'] in ('voice', 'ai_card') else None
         delay = dt.datetime.fromisoformat(retry) - dt.datetime.fromisoformat(job['updated_at'])
-        if round(delay.total_seconds()) == talk_live.UNDO_SECONDS:
+        if round(delay.total_seconds()) == hold:
             return retry
     return None
 
@@ -64,6 +66,14 @@ def card_send(db, connection_id, todo_id, *, held=True, revision=None):
         return None
     until = undo_until(row, timeutil.now())
     return {**dict(row), 'undo_until': until} if until or not held else None
+
+
+def approved_send(db, connection_id, todo_id, revision=None):
+    row = db.execute("SELECT approval_id,status,source,created_at,updated_at,retry_at FROM action_jobs "
+                     "WHERE suggestion_id=? AND source=? AND approval_id GLOB ? AND (? IS NULL OR revision=?) "
+                     "ORDER BY created_at DESC LIMIT 1",
+                     (todo_id, f'ai:{connection_id}', f'ai_send:{connection_id}:*', revision, revision)).fetchone()
+    return {**dict(row), 'undo_until': undo_until(row, timeutil.now())} if row else None
 
 
 def outcomes(db, drafts, accounts):

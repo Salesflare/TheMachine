@@ -555,7 +555,13 @@ class CardChatApp:
                 payload = json.loads(r['payload'])
             except ValueError:
                 continue
-            if r['source'] in ('voice', 'ai_card'):  # a yes to Talk live's, Siri's or the Android assistant's confirm question, or Send on the card in an AI's chat: Undo while the send still waits (talk_live.py)
+            basis = action_basis.read(r['basis']) or {}
+            if basis.get('kind') == 'ai_approval':
+                wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
+                owner.append({'kind': 'event', 'text': i18n.t('Email queued by {}', basis['name']), 'mine': False,
+                              'at': chat_ms(r['created_at']) - 1,
+                              **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
+            if r['source'] in ('voice', 'ai_card'):
                 wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
                 via = (action_basis.read(r['basis']) or {}).get('via')
                 said = 'Sent from the card in ChatGPT' if r['source'] == 'ai_card' else \

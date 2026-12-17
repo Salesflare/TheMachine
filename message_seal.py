@@ -171,6 +171,7 @@ DERIVED = {'ai_asks': ('asked_for',),  # what a connected AI asked its owner for
            'doc_passages': ('head', 'spot', 'text'),
            'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
+                ('action_jobs', 'basis', frozenset({'kind'})),
                 ('suggestions', 'next_action', frozenset({'kind'})), ('proposal_revisions', 'next_action', frozenset({'kind'})),
                 ('suggestions', 'outcome', frozenset({'state'})))
 # The phone's notifications reach the app through android_inbox, written by the Gateway's plugin

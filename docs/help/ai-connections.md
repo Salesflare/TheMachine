@@ -35,7 +35,17 @@ Each change shows in **Activity** with **Undo**. Undo on a to-do marked done ope
 
 As in the app, Undo doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
-A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
+A draft waits for you to approve it. Press **Send** yourself, or give one connected AI permission to send a ready email when you ask.
+
+## Send when I say so
+
+In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Send when I say so**. It's off for every new and existing connection. Sending from chat also needs **Read & edit** and **Messages**.
+
+Ask the AI to show or read the whole draft, then say “send it” in the same chat. It must have read that exact version in the last 30 minutes. A changed draft needs another look and another yes. If there's anything the AI can't show in full, such as attachments, use **Send** in The Machine.
+
+To cancel within 30 seconds, ask the AI to undo it or use **Undo** in the to-do's chat. If result notifications are on, the send can also appear on your phone or computer. The AI can check whether delivery was confirmed. Each connection can queue up to five sends an hour.
+
+**Activity** shows the to-do, the AI and the words it reported. The Machine doesn't independently verify that those words came from you, so only turn this on for an AI you trust to follow your instructions.
 
 ## Cards in Claude and ChatGPT
 
@@ -49,7 +59,7 @@ Press **All** to see the full result, then use your chat app's Show here option 
 
 On a ready email draft, **Ask for changes** (under More) offers short changes, or you can say in the chat what to change. The Machine keeps the recipients and attachments. If the to-do's description no longer fits the draft, it updates that too. Undo brings both back.
 
-The email draft keeps the closing and your first name. Your configured signature block is added separately when sent. If you give exact wording, The Machine keeps it as you wrote it. You still read the new draft and press Send yourself.
+The email draft keeps the closing and your first name. Your configured signature block is added separately when sent. If you give exact wording, The Machine keeps it as you wrote it. Read the new draft again before approving it.
 
 After **Do it**, **Mark done**, **Snooze** or **Not needed**, you go back to the list if you opened the to-do there. If you opened just one to-do, it stays open and shows its current state. **Undo** is there when available. The card checks for changes when you open a to-do or come back to the chat.
 
@@ -57,7 +67,7 @@ In ChatGPT, press **Send** on a ready email. The to-do goes back to the list if 
 
 The draft says **Sent** only once its send is confirmed. A send can leave a to-do open, and marking a to-do done doesn't send its draft. A new draft on the same to-do has its own status. If confirmation takes longer, use **Check again**. The card gives a private failure reason only on the connection that sent it.
 
-In Claude, **Review and send** opens the draft in The Machine. The AI itself can't send.
+In Claude, **Review and send** opens the draft in The Machine.
 
 ## What it learns from you
 
@@ -145,7 +155,7 @@ Teammates' Team Graph records never go to an outside AI.
 
 For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. It also finds earlier AI results, marked as such.
 
-Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
+Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. Messages lets the AI read. Sending an approved draft needs the separate **Send when I say so** switch.
 
 The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
 

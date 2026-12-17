@@ -191,6 +191,7 @@ def seed_ai(app):
         chatgpt = sign_in('chatgpt', 'ChatGPT', 'read', 'work')
         sign_in('claude', 'Claude', 'draft', 'work')
         cid = sign_in('claude', 'Claude', 'draft', 'work')
+        ai_access.change(db, cid, messages=True, send_when_asked=True)
         key = ai_access.new_key(db, 'Morning script', 'read', 'both', '7d')['id']
         lines = [(cid, 26, 'brief', 'ok', ''), (cid, 25.5, 'get_learnings', 'ok', '8 learnings'),
                  (cid, 25, 'list_todos', 'ok', '6 to-dos'), (cid, 24, 'search_graph', 'ok', '2 found'),

@@ -269,17 +269,19 @@ def meta_saved(db, key):
 
 
 def _read_ai(db, config):
-    """Each connected AI: its access, area, Messages and events, and when it ends. Never its name, key or tokens."""
+    """Each connected AI's permissions and expiry. Never its name, key or tokens."""
     if not _has(db, 'ai_connections'):
         return None
-    columns = {r[1] for r in db.execute('PRAGMA table_info(ai_connections)')}
-    extra = [c if c in columns else 'NULL' for c in ('messages', 'events')]  # columns added after the table first shipped
     out = []
-    for r in db.execute(f'SELECT id,kind,level,area,expires_at,{extra[0]},{extra[1]} FROM ai_connections').fetchall():
-        ref, area, until = r[0], r[3], r[4]
-        for setting, value in (('signin', r[1]), ('level', r[2]), ('area', area),
-                               ('messages', bool(r[5]) if 'messages' in columns else None),
-                               ('events', (r[6] or OFF) if 'events' in columns else None)):
+    rows = db.execute('SELECT * FROM ai_connections')
+    names = [column[0] for column in rows.description]
+    for row in rows.fetchall():
+        r = dict(zip(names, row))
+        ref, area, until = r['id'], r['area'], r['expires_at']
+        for setting, value in (('signin', r['kind']), ('level', r['level']), ('area', area),
+                               ('messages', bool(r['messages']) if 'messages' in r else None),
+                               ('events', (r['events'] or OFF) if 'events' in r else None),
+                               ('send_when_asked', bool(r['send_when_asked']) if 'send_when_asked' in r else None)):
             if value is not None:
                 out.append(_item('ai', 'ai_connection', ref, setting, value, area, until=until if setting == 'level' else None))
     return out
@@ -506,6 +508,8 @@ def link_action(db, job_id, suggestion_id, action, basis, at=None):
             found += _in_force(db, 'machine', 'config', ('self_fix_auto', 'self_fix_auto_push', 'self_fix_push'))
         elif how == 'ahead':
             found += _in_force(db, 'machine', 'config', ('prepare_ahead',))
+        elif how == 'ai_approval':
+            found += _in_force(db, 'ai_connection', basis['connection'], ('level', 'area', 'messages', 'send_when_asked'))
         at = at or _stamp()
         db.executemany('INSERT OR IGNORE INTO action_grants(job_id,suggestion_id,grant_kind,grant_id,grant_version,account_id,at) VALUES(?,?,?,?,?,?,?)',
                        [(str(job_id), str(suggestion_id), r[1], r[0], r[2], r[5], at) for r in found])

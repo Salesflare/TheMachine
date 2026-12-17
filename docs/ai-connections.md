@@ -2,7 +2,8 @@
 
 Other AIs (Claude, ChatGPT, Cursor, Codex, GBrain and anything else that speaks MCP) can connect to a Machine. They
 read to-dos, promises, team briefs, active skills and the Graph. With **Read & edit** they also add to-dos and drafts and make Graph
-changes the owner can undo. With **Messages** on they can also search and read messages. They never send and never act.
+changes the owner can undo. With **Messages** on they can also search and read messages. A separate, owner-only switch
+allows sending a ready email after approval in chat.
 
 This page is the design. What the owner sees is in [the help article](help/ai-connections.md). It is about AIs from
 outside only: The Machine's own agent, Do it and [coding agents](agents.md) are not affected.
@@ -133,6 +134,8 @@ Each AI that connects is one connection, with:
   (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
   projects and team briefs only with Work.
 - **Messages**: off until the owner turns it on ([Messages](#messages)).
+- **Send when I say so**: off per connection, including existing ones. Only the owner can change it in Settings,
+  Apps, through the same dashboard checks as Messages. Sign-in and `propose_setting` cannot grant it.
 - **Expires**: after 1 day, 7 days, 30 days or 1 year, the default on the consent page, the account's page and Add a
   key (`ai_access.EXPIRY_DEFAULT`). An expired connection is refused (and logged) until the owner extends it or the AI
   signs in again.
@@ -222,7 +225,7 @@ who changed a record outlives the 90 days of Undo.
 | `do_todo` | Read & edit | **With `ai_apps` on (the default).** The owner's own **Do it** on one to-do that waits for them (`id`), through the same path and checks as `mark_done` (choice accept, refused on any other status): The Machine prepares it as when the owner presses Do it, and **never sends**: what it prepares waits for the owner in The Machine. The result is the to-do as `get_todo` gives it, with a note that nothing was sent. **Undo** in Activity stops the run while it is queued or running (the chat's Stop) and opens the to-do again; once prepared, Undo says nothing was sent and Not needed sets it aside. Counts toward the 20 a day, unless pressed on the card ([Apps](#apps)). Not destructive, idempotent |
 | `ask_for_changes` | Read & edit | **With `ai_apps` on (the default).** Rewrites the ready email draft shown by `get_todo` (`id`, `change`: the owner's words, up to 1,000 characters). One turn without tools gets its subject and text, the current to-do description, and the request as data. A reply keeps its subject. Recipients, sender, files, thread, title and other steps stay as they are. If the description no longer fits, the same turn updates it in the owner's language; an omitted or empty description keeps the old one. The edit is logged in Activity and **Undo** restores the draft and description together, unless either changed since or a send is under way. A new revision needs a fresh Send. The closing and first name belong in the draft, the configured signature block is added separately, and exact text from the owner stays as given. Refused if the draft isn't ready, a send or other work is under way, or the draft contains a hidden code or passcode. Each started turn counts toward the 20 a day unless pressed on the card. Not destructive |
 | `undo_change` | Read & edit | **With `ai_apps` on (the default).** Undo on The Machine's card in the chat, or asked of the AI: this connection's own last Do it, Ask for changes, Mark done, Snooze or Not needed on one to-do (`id`) goes back exactly as **Undo** in Activity does (`ai_undo`, with all its checks: refused once anything changed the to-do since, or when that change was undone already). Do it's run stops while it still runs. Another connection's change is never its to undo. The result is the to-do as `get_todo` gives it now. Not destructive |
-| `send_draft` | Read & edit | **With `ai_apps` on (the default), ChatGPT only, for The Machine's card only** (`visibility: ["app"]`, [Apps](#apps)). Sends the draft (`id`, `revision`) the owner pressed Send on in the card. Refused without the card's Send token for that very to-do, revision and connection (once, 15 minutes), so the AI can't send by calling it. Held 10 seconds for Undo on the card, then the outbox sends it as any approved draft |
+| `send_draft` | Read & edit | **With `ai_apps` on (the default)**: when the owner enabled **Send when I say so** and Messages, send the ready email (`id`, `revision`, `approval`: the words just spoken or written in this chat after the draft was shown or read in full). Held 30 seconds for `undo_change`. Capped at five sends per connection per hour. The ChatGPT card still calls it with its own Send token and keeps its 10-second hold. Destructive, idempotent for a model call, open world |
 | `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
 | `move_todo` | Read & edit | The owner's own Move between Work and Personal on one to-do (`id`, `area`: work or personal), through `Store.move_card` with the AI's source. Only for a connection that sees both areas; with Messages on never into Work, which shares it with the owner's team; with several companies the owner picks one in the app. Its chat says "Moved to Personal in <AI name>". **Undo** in Activity is the move's own Undo, refused once it moved again. Destructive and idempotent |
 | `close_promise` | Read & edit | Done (`outcome` kept) or Not needed (dropped) on one open promise from `list_promises` (`id`, an optional `note` up to 200 characters), through `Store.update_promise_in` with the AI's source (`promise_log` `ai:<connection>`): never counted as the owner's own Not needed. A promise that is a to-do closes on its to-do (`mark_done`, `dismiss_todo`). **Undo** in Activity opens it again with its note (`Store.reopen_promise`, also the dashboard's Undo). Destructive and idempotent |
@@ -246,17 +249,16 @@ who changed a record outlives the 90 days of Undo.
 | `list_linkedin_sequences` | Read | Available when LinkedIn is connected, unless `linkedin_sequences` is `false` ([Behind a flag](#behind-a-flag)). The owner's LinkedIn sequences (`linkedin_sequences.py`): each one's name, whether it is on, how many people wait, are done or stopped, whether this connection may add people, and `needs_personal_line` when its texts use `{personal_line}`. Only those in this connection's area, or that the owner lets it add people to. Never who is in them |
 | `add_to_linkedin_sequence` | Read & edit | Available when LinkedIn is connected, unless `linkedin_sequences` is `false`. One person (`sequence` by its name, `linkedin_url`, optional `name`, `company` and `personal_line`) into one of the owner's LinkedIn sequences, which sends the owner's approved steps by itself within its limits and send hours ([LinkedIn](sources.md#linkedin)). Refused unless the sequence lists this connection under Adds people and is on as approved; once per profile in a sequence; shares the 500 a day per connection with `start_linkedin_welcome`, and the refusal says when adding works again. Like that tool, sent without a per-item OK: the owner approved the steps once. `personal_line` goes into this person's texts as given, where the steps say `{personal_line}`; Approve tells the owner so, and People shows each message before it goes. It is outside text, checked here (`linkedin_sequences.clean_line`: one line of plain text, at most 300 characters, no placeholders or links, and an invite note still within LinkedIn's limit). Without one where the steps need it, the person is in the list, stopped, and the answer says so |
 
-Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
-and the refusal is logged. The AI can't raise its own level.
+Most tools are listed even when a connection can't use them. `send_draft` is shown to the model only when **Send when I say so** is on and the connection has Read & edit. A refusal explains what to change and where and is logged. The AI can't raise its own level or turn on sending.
 
-**Never.** No send, no Do it (but `do_todo` and `ask_for_changes` behind `ai_apps`), no chat note, no Reopen, no calendar write, no new or edited routine; of existing
+**Never.** No sending without approval, no chat note, no Reopen, no calendar write, no new or edited routine; outside the draft and Do it tools above, of existing
 to-dos only Mark done, Snooze, Not needed, Rename and Move, of promises Done, Not needed and Move date, of routines
 Pause and Resume, each with Undo. In the Graph never a merge, a delete, a
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 
 **To-dos from an AI** are marked reviewed, like a Fleet request (`App.fleet_card`): no review or preparation reads them
-by themselves, and the owner sees "From Claude" on them. A draft goes out only when the owner taps Send.
+by themselves, and the owner sees "From Claude" on them. A draft goes out only when the owner taps Send or gives explicit approval in an opted-in AI chat.
 
 **Limits.** At most 20 new to-dos, 20 to-dos marked done, 20 each snoozed, marked not needed, renamed and moved, and 20 each of promise closes, promise
 dates, routine pauses and resumes (`OWNER_CHANGES`, each its own count), 500 people added to LinkedIn sequences and the welcome (`PEOPLE_PER_DAY`), and 50 Graph changes and learnings a day per connection, and 10
@@ -698,14 +700,13 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   doesn't count toward the AI's 20 a day: no limit where the host keeps `_meta` from its model (ChatGPT, whose Apps SDK
   says so: `ai_access.CARD_PROVEN`), and 300 a day for each change elsewhere (`CARD_PER_DAY`: Claude's docs don't say
   `_meta` stays from the model, so a model there could send it). The per-minute rate counts every call.
-- **Send in the card, on ChatGPT only.** No tool the AI calls sends. On ChatGPT, whose Apps SDK says `_meta` is
+- **Send in the card, on ChatGPT only.** On ChatGPT, whose Apps SDK says `_meta` is
   "delivered only to the component. Hidden from the model", a ready email the card can show exactly as it goes out
   (`ai_app.ai_sendable`: Telegram's one-press draft, `card_draft` full, and the very draft `get_todo` shows; no Cc, Bcc,
   attachment or forward; no code hidden, nothing cut; the card then shows all of its text, and "+ your signature" or
   "+ the email it answers, quoted" for what goes under it) carries a Send token in `_meta` (`ai_access.send_token`: HMAC over the connection, the to-do and the draft's
-  revision, 15 minutes, works once). Send in the single card calls `send_draft`, listed only to ChatGPT with
-  `visibility: ["app"]` (`APP_ONLY`); the server refuses any call without a valid token, whoever makes it, since no
-  host promises to refuse a model's call to an app-only tool. It goes the one way a draft goes out
+  revision, 15 minutes, works once). Send in the single card calls `send_draft`; by default it is listed only to
+  ChatGPT with `visibility: ["app"]`. The card path always requires a valid token. It goes the one way a draft goes out
   (`Store.confirm_action`, source `ai_card`, basis `card`), held 10 seconds for **Undo** on the card as a yes by voice is
   (`undo_change` cancels it). The card returns to the list if it came from one and shows “Sending…”. **Undo** appears
   once the hold is confirmed. If the Send reply is lost, the card reads the to-do to recover any remaining Undo time.
@@ -718,6 +719,13 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   (`ai_access.host_kind`): one that also lists another place gets no Send. Claude's docs don't say `_meta` stays
   from the model, so there, and on any other AI, Review and send opens the draft in The Machine
   (`#send=<id>&revision=<n>`).
+- **Send on request.** For an opted-in connection the model may call `send_draft`. It must pass explicit approval
+  from the owner in the current chat, after reading or showing the exact draft in full. The server cannot authenticate
+  the host's transcript. It checks the current grant and matching draft read from the last 30 minutes (including card
+  refresh, `create_draft` and `ask_for_changes` results) inside the queue transaction. The full email must pass the
+  same send checks as the card. The outbox's existing row for that revision is returned on replay; Undo never makes
+  that revision sendable again by the model. Activity attributes the words to the connected AI. The result gives the
+  Undo deadline; `get_todo` reports delivery using the same delivery state as the card.
 - **Tested** in a fake host (`tests/apps-host.mjs`, in the fenced browser): a sandboxed frame on its own origin with the
   strict CSP, as each host, failing on any request or CSP violation.
 
@@ -1058,7 +1066,7 @@ tag (`release.py cut` starts that build when `claude-plugin/` changed too), so t
 - One endpoint per Machine, end to end, and next to it the official app's shared address. On the shared address the
   account signs in and routes, but the Machine still issues and checks every token and holds the data.
 - Self-hosted Machines reach cloud AIs through TLS passthrough, never a proxy that reads the calls.
-- Tools never send. Sending after the owner approves is the owner's Send on the to-do, not a tool.
+- An email goes out after the owner's Send press or explicit approval in a chat with an AI they enabled for sending.
 - Apps draw tool results; they add no new reach. Every button is one of the tools, on the same connection.
 - Events wake an AI, they don't widen it: off per event until the owner turns it on, only what the connection can
   already read, and webhook delivery only.

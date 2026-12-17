@@ -88,15 +88,14 @@ function remindBack(until){const r=state.reminders||{},tg=!!r.telegram,push=(r.p
   act:tg||push?null:pushOK&&devicePush.perm!=='denied'?{label:'Turn on notifications',id:'push-on'}:DEV.ios&&!inApp()?{label:'Add to Home Screen',id:'install-app'}:null}}
 function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash);if(!m||!state?.suggestions||quickBusy)return;history.replaceState(null,'',location.pathname+location.search);if(!navigator.serviceWorker)return;quickBusy=true;
  navigator.serviceWorker.ready.then(r=>new Promise((ok,no)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(Error('timeout')),15000);
-  (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(String(d.tag||''),String(d.action||''))).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}
-async function quickRun(id,action){const run=QUICK_RUN[action],s=cardOf(id);if(!run||!/^[a-f0-9]{16}$/.test(id))return;
+  (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(d.tag,d.action,d.approval)).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}
+async function quickRun(id,action,approval){if(!/^[a-f0-9]{16}$/.test(id))return;
+ if(action==='undo_send'&&approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'));await refresh();return}
+ const run=QUICK_RUN[action],s=cardOf(id);if(!run)return;
  if(!s||closed(s)||s.status==='snoozed'||action==='prepare'&&!chasing(s)){chatGo(id);return}
  if(action==='prepare'){await saveDecision(id,'accept');return}
  const done=await decideOrWait(id,[{choice:run[0],feedback:'',...(run[1]?{snooze_option:run[1]}:{})}],run[0]);await refresh();if(done?.waiting)return;
  if(run[0]==='complete'){toast(t('Marked done'),false,id);return}
- toast(remindBack(done?.snoozed_until).line);toastEl.append(' ',make('button',{type:'button','data-quick-undo':id},t('Undo')));toastFor(15000)}
-// Undo of that snooze: back where it was (Unsnooze). Its own attribute: the Snooze dialog's toast has its own Undo
-$('#toast').addEventListener('click',async e=>{const b=e.target.closest('[data-quick-undo]');if(!b)return;b.disabled=true;
- try{await decidePost(b.dataset.quickUndo,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Unsnoozed it'))}catch(err){errCaught(err);toast(err.message,true)}});
+ lazyRun('snooze',()=>quickSnoozed(id,done))}
 function openSnooze(id,custom=false,after){lazyRun('snooze',()=>{if(snoozeOpen(id,custom))after?.()})}
 function openSnoozeLink(){const link=/^#snooze(-custom)?=([a-f0-9]{16})$/.exec(location.hash);if(link&&state.suggestions){if(state.suggestions.some(s=>s.id===link[2]&&!closed(s))){if($('#snooze-dialog').open)$('#snooze-dialog').close();openSnooze(link[2],!!link[1])}history.replaceState(null,'',location.pathname)}}

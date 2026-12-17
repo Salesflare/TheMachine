@@ -220,6 +220,8 @@ def _basis_line(db, basis):
     if not shown:
         return None
     kind, quote = shown
+    if kind == 'ai_approval':
+        return i18n.t('{} reported this approval: “{}”', basis.get('name') or 'AI', action_basis.clip(basis.get('quote')))
     if kind == 'voice' and basis.get('via') == action_basis.SIRI:
         return i18n.t('Approved with Siri')
     if kind == 'voice' and basis.get('via') == action_basis.ANDROID:

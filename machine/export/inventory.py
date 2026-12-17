@@ -101,7 +101,7 @@ _BY_PART = {
         share_lines share_meta share_out share_people share_private share_rules share_threads team_asks team_blobs
         team_files team_mail team_pending team_records team_sources team_wants team_learnings team_learning_votes
         contact_shares contact_marks family_invite_log family_invite_offers ai_asks ai_clients ai_codes ai_connections ai_tokens
-        ai_folded ai_writes ai_activity ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
+        ai_folded ai_writes ai_activity ai_draft_reads ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
@@ -118,7 +118,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
 REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
-OPERATIONAL = _names('''activity_seen ai_activity ai_asks ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
+OPERATIONAL = _names('''activity_seen ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
@@ -174,6 +174,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     agent_jobs todo:suggestion_id
     ahead_holds todo:suggestion_id
     ai_activity todo:todo_id
+    ai_draft_reads todo:todo_id
     ai_event_outbox todo:todo_id
     ai_writes person:node_id
     analyses message:items[]

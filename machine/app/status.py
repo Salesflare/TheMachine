@@ -101,6 +101,7 @@ def compact_status(result):
 
 # What let a send through, in plain words (action_jobs.basis, action_basis.py)
 SEND_OK = {'todo': 'the owner tapped Send in the dashboard', 'telegram': 'the owner tapped Send in Telegram', 'voice': 'the owner said yes by voice', 'card': "the owner pressed Send on The Machine's card in their AI's chat",
+           'ai_approval': 'a connected AI reported approval in chat',
            'chat': 'the owner asked for it in words', 'doit': 'the owner tapped Do it', 'follow_up': "the owner's follow-up settings"}
 SENDS_NOTE = ("sends is The Machine's own outbox for this to-do's messages, newest first, and settles whether one went out: "
               "a mailbox search that doesn't show the copy never makes a sent one unconfirmed.")

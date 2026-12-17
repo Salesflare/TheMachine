@@ -11,6 +11,7 @@ const AI_LEVELS=[['off','Off'],['read','Read'],['draft','Read & edit']],AI_AREAS
 const aiDay=v=>localeDate(new Date(v),DL,{day:'numeric',month:'short',year:'numeric'});
 async function aiLoad(){if(aiBusy)return;aiBusy=true;try{aiView=await aiPost('ai_connections');renderAi()}catch(e){errCaught(e);notice(e.message,true)}finally{aiBusy=false}}
 const aiWord=(list,v)=>t((list.find(([k])=>k===v)||[v,v])[1]);
+function aiOpenConnection(id){aiEdit=id;aiOpen='';settingsOpen('apps');renderAi()}
 function aiConnection(c){const both=(aiView.areas||[]).length>1,lines=aiLines[c.id],edit=aiEdit===c.id,open=edit&&aiOpen===c.id;
  const said=c.level==='off'?[t('Off'),...(c.kind==='key'?[]:[t('signs in again when turned on')])]:c.expired?[t('Expired')]:[aiWord(AI_LEVELS,c.level),...(both?[aiWord(AI_AREAS,c.area)]:[]),t('until {}',aiDay(c.expires_at))];
  said.push(c.used_at?t('last used {}',ago(c.used_at)):t('not used yet'));if(c.watching?.length)said.push(t('watching events'));if(c.refused)said.push(t(['{} refused','{} refused'],c.refused));
@@ -60,7 +61,7 @@ function aiAddress(r){const p=r.pairing;
 $('#ai-official').addEventListener('click',async e=>{
  if(e.target.closest('[data-ai-get]'))aiPairGo();
  else if(e.target.closest('[data-ai-retry]'))try{const r=await aiPost('ai_pair_state',{fresh:true});aiView.reach=r.reach;renderAi()}catch(err){errCaught(err);notice(err.message,true)}});
-async function aiDo(action,args,done){try{const r=await aiPost(action,args);if(r.connections){aiView=r}else await aiLoad();renderAi();if(done)notice(t(done))}catch(e){errCaught(e);notice(e.message,true)}}
+async function aiDo(action,args,done){try{const r=await aiPost(action,args);if(r.connections){aiView=r}else await aiLoad();renderAi();if(done)notice(t(done))}catch(e){renderAi();errCaught(e);notice(e.message,true)}}
 $('#ai-list').addEventListener('change',e=>{const id=e.target.closest('[data-ai]')?.dataset.ai,k=['level','area','expiry'].find(k=>e.target.matches(`[data-ai-${k}]`));
  if(id&&k&&e.target.value)aiDo('ai_change',{id,[k]:e.target.value},'Saved')});
 $('#ai-list').addEventListener('click',async e=>{const row=e.target.closest('[data-ai]');if(!row)return;const id=row.dataset.ai,name=aiView.connections.find(c=>c.id===id)?.name;

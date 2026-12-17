@@ -2011,12 +2011,14 @@ class DecisionsStore:
         if basis['kind']=='none':action_basis.missing(db,'confirm_action.'+re.sub(r'[^A-Za-z0-9_]','_',str(source))[:30],self.code_version)
         return json.dumps(basis,ensure_ascii=False)
 
-    def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None):
+    def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None,check=None):
         # later: the moment the owner picked for it (Send later, machine/store/send_later.py): the same approval, only no outbox job yet
         # hold: seconds the send waits before the outbox takes it (a yes by voice: Undo in the chat meanwhile, undo_voice_send)
         # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if check and (existing := check(db)) is not None:
+                return existing
             row=db.execute('SELECT * FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             action=next_actions.selected(row['next_action'],revision) if row else None
             proposals.keep(db, suggestion_id)  # what an approval is about is always in the log
@@ -2082,7 +2084,8 @@ class DecisionsStore:
             job_id=uuid.uuid4().hex;stamp=now()
             send_later.insert_job(db,job_id,suggestion_id,revision,action,'local_preparation' if action['kind'] in ('prepare','finish') else 'queued',stamp,approval_id,source,
                 self.based(db,basis,source,approval_id),retry_at=(dt.datetime.fromisoformat(stamp)+dt.timedelta(seconds=hold)).isoformat() if hold else None)
-            decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,stamp, who=decision_rows.AS_NAMED)
+            words = basis['quote'] if basis and basis['kind']=='ai_approval' else ''
+            decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send',words,source,stamp, who=decision_rows.AS_NAMED)
             if action['kind'] not in ('prepare','finish'):follow_ups.queued(db,suggestion_id,job_id,action,stamp)  # an automated follow-up: spaced with its batch
             if source in ('telegram','dashboard'):db.execute('UPDATE suggestions SET early=0 WHERE id=?',(suggestion_id,))
             if action['kind'] in ('prepare','finish'):
@@ -2095,18 +2098,21 @@ class DecisionsStore:
         return {'status':'queued'}
 
     def undo_voice_send(self, suggestion_id, approval_id):
-        """Undo in the chat on a send approved by voice, or on The Machine's card in an AI's chat (source ai_card,
-        ai_app.ai_tool_send_draft): it is canceled while it still waits (confirm_action's hold)."""
+        """Cancel a send with an Undo hold while it still waits."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            job=db.execute("SELECT id,status,retry_at FROM action_jobs WHERE suggestion_id=? AND approval_id=? AND source IN ('voice','ai_card')",(str(suggestion_id or ''),str(approval_id or ''))).fetchone()
+            job=db.execute("SELECT id,status,retry_at,source,created_at FROM action_jobs WHERE suggestion_id=? AND approval_id=? AND "
+                           "(source IN ('voice','ai_card') OR (source LIKE 'ai:%' AND approval_id LIKE 'ai_send:%'))",
+                           (str(suggestion_id or ''),str(approval_id or ''))).fetchone()
             if not job:
                 raise OwnerError('Nothing to undo.')
             if job['status']=='cancelled':
                 return {'status':'cancelled'}
-            if job['status']!='queued' or not job['retry_at'] or job['retry_at']<=now():
+            if (job['status']!='queued' or not job['retry_at'] or job['retry_at']<=now() or
+                    job['source'].startswith('ai:') and (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['created_at'])).total_seconds()>=action_basis.AI_SEND_HOLD):
                 raise OwnerError('It’s already on its way.')
             db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),job['id']))
+            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
         return {'status':'cancelled'}
 
     def make_new_docs(self, suggestion_id):

@@ -31,6 +31,9 @@ const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
 const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your connected AI'),
  text:catalogText(en,'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
+const AI_SEND={id:'connected-ai-send',title:catalogText(en,'Send a draft from your AI chat'),
+ text:catalogText(en,'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You have 30 seconds to undo.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'draftoptions'};
 const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
  text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};
 const LINKEDIN={id:'linkedin-sequences',title:catalogText(en,'Set up LinkedIn follow-ups'),
@@ -78,7 +81,7 @@ const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')]
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
-  news={entries:[GOALS,SETUP,REACT,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
+  news={entries:[GOALS,SETUP,REACT,LINKEDIN,AI_SEND]};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
    assert.equal(await shown(page),entry.title);
@@ -86,8 +89,9 @@ try{
    const box=await dialog(page).boundingBox();
    assert.ok(box.x>=16&&box.x+box.width<=width-16&&box.y>=0&&box.y+box.height<=height);
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
-   if(entry!==LINKEDIN)await page.locator('#whats-new .wn-acts .primary').click();
+   if(entry!==AI_SEND)await page.locator('#whats-new .wn-acts .primary').click();
   }
+  await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new .wn-view.on [data-wn-run]').click());
   await context.close();
  }
  for(const width of [1440,390])for(const colorScheme of ['light','dark']){

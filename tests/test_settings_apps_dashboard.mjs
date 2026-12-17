@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -39,13 +39,19 @@ const OWN_QR=JSON.parse(execFileSync('python3',['-c','import json,qr,sys;print(j
 const HOSTED={hosted:true},SELF={hosted:false,url:OWN,link:OWN_LINK,qr:OWN_QR};
 const SIGNIN='The app signs in with your account.',SIGNIN_NET='The app signs in with your account on The Machine Network.';
 const dashboard=await dashboardPage();
+const assets=JSON.parse(execFileSync('python3',['-c','import json; from machine.config import BRAND_ASSETS; print(json.dumps({k:str(v) for k,v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
+const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
+const SEND_ID='aic_0123456789abcdef';
+let sendOn=false;
 let store=STORE,phoneApp=HOSTED;
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(Object.hasOwn(assets,url.pathname)){res.setHeader('Content-Type',assetType[url.pathname.split('.').at(-1)]||'image/png');res.end(await readFile(assets[url.pathname]));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({desktop_app:desktopApp(req.headers['user-agent']),suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],phone_app_store:store,notify:{app_push_ready:true,prefs:{},app_devices:[],push_devices:0,phone_app:phoneApp}}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
-  if(action==='ai_connections'){res.end(JSON.stringify({connections:[],areas:['work'],reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
+  if(action==='ai_change'){assert.equal(args.id,SEND_ID);assert.equal(typeof args.send_when_asked,'boolean');sendOn=args.send_when_asked}
+  if(['ai_connections','ai_change'].includes(action)){res.end(JSON.stringify({connections:[{id:SEND_ID,name:'Example AI',level:'draft',area:'work',messages:true,send_when_asked:sendOn,expires_at:'2099-01-01'}],areas:['work','personal'],reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -67,6 +73,23 @@ async function open(page,url){await page.goto('about:blank');await page.goto(url
  await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});await page.locator('#ai-official a[data-ai-claude]').waitFor()}
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height] of [[390,844],[1440,900],[1440,700]])for(const colorScheme of ['light','dark']){
+  sendOn=false;
+  const context=await browser.newContext({viewport:{width,height},colorScheme}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  await open(page,base+'/#ai='+SEND_ID);
+  const sw=page.getByRole('switch',{name:'Send when I say so'});
+  await sw.waitFor();assert.equal(await sw.getAttribute('aria-checked'),'false');
+  for(const enabled of [false,true]){
+   if(enabled){await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postData()?.includes('send_when_asked')),sw.click()]);assert.equal(sendOn,true);await page.getByText('Saved',{exact:true}).waitFor()}
+   await sw.evaluate(el=>el.scrollIntoView({block:'center'}));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(shots)await page.screenshot({path:`${shots}/ai-send-${width}x${height}-${colorScheme}-${enabled?'on':'off'}.png`,animations:'disabled'});
+  }
+  await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postData()?.includes('send_when_asked')),sw.click()]);assert.equal(sendOn,false);
+  await context.close();
+ }
  // The desktop app's window (window.machineDesktop): an app already, with notifications and downloads of its own
  {store=STORE;const context=await browser.newContext({viewport:{width:1024,height:640}}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
