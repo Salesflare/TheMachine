@@ -148,6 +148,7 @@
 | `gh` | `gh` | The GitHub CLI the GitHub connection uses |
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |
 | `openclaw_config`, `openclaw_workspace` | `~/.openclaw/openclaw.json`, `~/.openclaw/workspace` (or `OPENCLAW_WORKSPACE`) | OpenClaw's config file and workspace |
+| `coding_chats` | off | Maintainer opt-in: `{"claude": true, "codex": true, "leave_out": ["folder"]}`. Only JSON `true` enables each local reader. Folder names or paths exclude their descendants. See [Coding agents](agents.md#maintainers-local-coding-conversations). |
 | `credential_broker` | `false` | `true` runs The Machine's own sign-in service, the one owner of the ChatGPT sign-in and API keys ([Sign-in service](credential-broker.md)). Off: OpenClaw keeps its own sign-ins, as before |
 | `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, empty | The sign-in service's sealed vault, and optional local hours (`HH:MM-HH:MM`) for its renewals. Empty: any time of day, at a quiet moment (never while a to-do run, a review or a chat turn runs) |
 | `credential_broker_model_url` | ChatGPT's Codex responses endpoint | Where one-shot turns on the ChatGPT sign-in go when they take it from the sign-in service (model_direct.py) |

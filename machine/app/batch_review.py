@@ -115,10 +115,10 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id', 'gateway_message_id')
 SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
-HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
+HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url')
-PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund')
+PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 
@@ -438,7 +438,7 @@ class BatchReviewApp:
         when there is nothing to claim (or another review's claim runs). Raises HandOver when only an agent turn can
         take it."""
         host = {'_review_session': session, '_review_run': run_id}
-        accounts = [a['id'] for a in self.config['accounts']]
+        accounts = self.review_accounts()
         claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
         if claim.get('busy') or not claim.get('analysis_id'):
             return None
@@ -593,6 +593,10 @@ class BatchReviewApp:
             what, event_id, who = str(args.get('what') or '').strip(), args.get('event_id'), str(args.get('who') or '').strip()
             if args.get('id') or args.get('direction') != 'mine' or not what or not str(event_id).isdigit() or int(event_id) in saved_ids:
                 return
+            from machine.sources.coding_chats import private_evidence
+            with self.store.connect() as db:
+                if private_evidence(db, [int(event_id)]):
+                    return  # a private coding session never falls back to an inferred to-do
             todo = {'event_ids': [int(event_id)], 'title': what[:90],
                     'body': f'Promised{" to " + who if who else ""} in this conversation: {what}.'[:300]}
             if args.get('due'):

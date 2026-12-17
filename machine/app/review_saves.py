@@ -34,8 +34,11 @@ class ReviewSavesApp:
     ACTIONS = {'suggest': 'suggest_action', 'suggest_save': 'suggest_save_action'}
 
     def suggest_action(self, name, args, owner_dashboard):
+        from machine.sources.coding_chats import private_evidence
         with self.store.connect() as db:
             args = review_saves.ready(db, args)
+            if private_evidence(db, args['event_ids']):
+                raise ValueError('Private coding sessions are only for recall, owner promises and corroborating finished work')
         try:
             saved = self.action('suggest_save', args, owner_dashboard)
         except ValueError as error:

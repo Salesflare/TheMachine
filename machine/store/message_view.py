@@ -33,7 +33,7 @@ import sqlite3
 
 import graph
 import own_addresses
-from machine import reactions
+from machine import kinds, reactions, services
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
@@ -1261,6 +1261,9 @@ def shape(kind, o, m):
         o['from'] = actor
     elif kind == 'web_page.change':
         shape_page_change(o, m)
+    elif kind in kinds.CODING_SESSIONS:
+        o['app'] = services.SERVICES[kinds.KINDS[kind]['service']]['name']
+        o['card'] = {'ref': ' · '.join(x for x in (o['app'], m.get('project_folder', '')) if x)}
     elif view == 'card':
         read_as = getattr(_connector(kind), 'read_as', None)
         if read_as:  # the connector's own words for its codes, also in events stored with them

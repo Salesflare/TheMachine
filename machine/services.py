@@ -74,7 +74,12 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        'own_number': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
+# Internal sources have names for message views, never accounts or settings cards.
+INTERNAL = frozenset(('claude_code', 'codex_chat'))
+
 SERVICES = {
+    'claude_code': {**_NO, 'name': 'Claude Code'},
+    'codex_chat': {**_NO, 'name': 'Codex'},
     # mail and calendars
     'gmail': {**_NO, 'name': 'Gmail', 'read_now': True, 'label': 'Gmail', 'short': 'Gmail', 'sharing': 'Gmail', 'group': MAIL, 'signin': 'google',
               'transports': ('gog', 'gogcli', 'himalaya')},
@@ -225,4 +230,4 @@ def android_apps():
 
 def page():
     """The rows as the page carries them, with only populated PAGE_FIELDS."""
-    return {key: {name: row[name] for name in PAGE_FIELDS if row[name]} for key, row in SERVICES.items()}
+    return {key: {name: row[name] for name in PAGE_FIELDS if row[name]} for key, row in SERVICES.items() if key not in INTERNAL}

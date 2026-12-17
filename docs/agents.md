@@ -117,3 +117,46 @@ Codex and Claude Code**.
 - **Draft changes.** A job may replace the draft only while that same turn is still active and the draft still has the
   revision handed to it. A cancel, a newer turn or the owner's edit wins; the result then stays available without
   replacing the owner's draft. Send and execution permissions are unchanged.
+
+## Maintainers: local coding conversations
+
+`coding_chats` is an opt-in local reader for the owner's own interactive terminal sessions. It reads Claude Code's
+default and configured project folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`).
+Sessions with ambiguous provenance, program runs, sidechains, Machine jobs, and folders in `leave_out` are skipped.
+After about 30 minutes of quiet it adds one private session note to regular review, newest first after live signals.
+Only the last seven days are eligible; four note updates per tool per UTC day. A continuation updates the same event.
+All search and Ask use retained notes. Switching the reader off stops collection; it does not erase what is saved.
+For completion and promises, review needs the owner's own words. Fleet, Team Graph and Connected AIs do not read these notes;
+the existing Only you gate holds them out of knowledge exports unless the owner includes private material.
+Events and earlier versions use normal export, source deletion, and version retention. To remove selected notes while
+collection is off, maintainers can use the store's source deletion path with `coding-claude` or `coding-codex` and session IDs.
+Scan positions use checkpoints; the seven-day window is an import limit, not a retention setting.
+
+## Getting there from other computers
+
+1. **The existing Connected AIs route, recommended.** The Claude plugin already installs The Machine's MCP endpoint;
+   Codex can connect to it over streamable HTTP with OAuth. Reuse that sign-in, with a new upload-only grant off by
+   default. Install or update the plugin/helper, sign in, enable the grant on that connection, and enable the hook
+   on each computer. No credentials are taken from the tools' caches.
+   - [Claude hooks](https://code.claude.com/docs/en/hooks#hook-input-and-output) offer command hooks with a local
+     transcript path and MCP tool hooks with templated input. An MCP hook alone cannot read and process that path.
+     Use a command hook to wake the reader, then an authenticated local sender. The transcript can lag the hook,
+     so wait for quiet and keep the unsent cursor for retry.
+   - [Codex hooks](https://developers.openai.com/codex/hooks) offer local command hooks with a transcript path
+     and require trust for a new hook. Configure and trust the uploader once. As with Claude, the hook wakes a
+     reader/sender; it does not give a shell script access to the host's MCP OAuth token. A helper needs a supported
+     MCP client sign-in or a separate uploader authorization under the same Machine account. Neither path gets
+     transcripts for sessions run only in claude.ai/code or Codex cloud. Cloud MCP hooks do not supply local files.
+2. **The paired computer.** Pair a Machine on the computer with the hosted owner's account, verify the key pairing,
+   and enable an upload-only grant on both. Reuse the paired device identity, pinned keys and signed, sealed
+   envelopes in `agent_jobs.py` and `network_crypto.py`, with the hosted Machine as recipient. Add a dedicated
+   relay operation and acknowledgments in that direction; the current tickets are for jobs and results. It only
+   reads files on an awake paired computer; it cannot reach Claude or Codex cloud transcripts.
+3. **The desktop app, only if needed.** Sign in to The Machine's desktop app on each computer, grant local folder
+   access and enable upload. The app would run the same reader and post through an owner-only endpoint, much like
+   Obsidian's uploader. This adds platform packaging and permission work and requires the app to run. It cannot
+   reach transcripts that exist only in Claude or Codex cloud.
+
+All three carry the same bounded v1 JSON records, with the tool and session ID, byte range, metadata, and role-marked
+turns. Send each session's ranges in order and keep the local cursor until the receiver acknowledges that position.
+The intake validates every record independently of transport. Add permissions and delivery separately.

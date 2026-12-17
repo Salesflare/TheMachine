@@ -42,7 +42,7 @@ from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
 from machine.app.recall import recall
-from machine.sources import browser_history
+from machine.sources import browser_history, coding_chats
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
 from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
 from machine.config import LOG, RULE_FILES, WORKSPACE
@@ -697,11 +697,12 @@ class ReviewApp:
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
                          notes=self.store.notes_to_learn(), handoffs=self.waiting_handoffs_text(),
-                         sorting=self.store.sort_text(run['run_id']), sources=source_notes(account_services(self.config)) + companies_prompt(self.config),
+                         sorting=self.store.sort_text(run['run_id']), sources=source_notes(
+                             [*account_services(self.config), *(a['service'] for a in coding_chats.accounts(self.config, self.store))]) + companies_prompt(self.config),
                          fitting=self.store.fit_text(run['run_id']), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
                          batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))),  # both differ per batch
                          orgs=self.store.org_check_text(run['run_id']))
-            build = lambda parts: review_prompt(run['run_id'], [a['id'] for a in self.config['accounts']], **parts)
+            build = lambda parts: review_prompt(run['run_id'], self.review_accounts(), **parts)
             # Every block within one budget (smaller after a run refused for its size): what can go goes first, then a
             # board's look through the history and the once-a-day board check take the room left, as they record what
             # they ask of this run once built
@@ -1218,6 +1219,14 @@ class ReviewApp:
             return {**enrichment.status(db, self.config), 'people': enrichment.people_status(db)}
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
+        ids = args.get('event_ids') or []
+        with self.store.connect() as db:
+            private = coding_chats.private_evidence(db, ids)
+        if private:
+            if not any(coding_chats.owner_quote(json.loads(r['metadata']), args.get('owner_quote')) for r in private):
+                raise ValueError('A coding session needs an exact quote in an Owner turn that confirms completion')
+            # Never copy a private session quote or link into a to-do with other readers.
+            return self.store.looks_handled(args['suggestion_id'], 'The owner reported finishing the work', ids, private_reason=True)
         if args.get('plan_changed') is True:  # a newer message overturned its plan: it closes by itself (Store.plan_changed)
             return self.store.plan_changed(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
         if args.get('paid') is True:  # a newer message shows a bill to-do paid: it closes by itself (Store.bill_paid)
@@ -1242,6 +1251,9 @@ class ReviewApp:
             result = {**result, 'already_read': known, 'note': ALREADY_READ}
         return result
 
+    def review_accounts(self):
+        return [a['id'] for a in self.config['accounts']] + coding_chats.account_ids(self.config, getattr(self, 'store', None))
+
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
@@ -1250,6 +1262,8 @@ class ReviewApp:
         if name in ('events', 'related'):
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])
+        if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
+            accounts += coding_chats.account_ids(self.config, getattr(self, 'store', None))
         selected = args.get('account_ids', [])
         scope = self.routine_read_scope(args) if name in ('events', 'related') and args.get('_routine_session') else None
         if scope is not None:  # a routine's run a message started: that message's area only, never "all"

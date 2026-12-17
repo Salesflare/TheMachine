@@ -1706,8 +1706,8 @@ exit 0
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('Unsupported sources', result.stderr)
         self.assertIn('browser', [a['id'] for a in json.loads(self.config.read_text())['accounts']])
-        from machine.services import SERVICES
-        self.assertEqual({key for key, row in SERVICES.items() if row['name']} - installer.supported_services(), set())
+        from machine.services import INTERNAL, SERVICES
+        self.assertEqual({key for key, row in SERVICES.items() if row['name']} - installer.supported_services(), INTERNAL)
         self.assertNotIn('google_docs', installer.supported_services())  # a Docs connection's provider, no service of its own
 
     def test_a_self_hosted_install_updates_itself_daily_from_signed_releases_only(self):

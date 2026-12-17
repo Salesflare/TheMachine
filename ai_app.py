@@ -70,6 +70,7 @@ from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
 from machine import services
+from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, private_card
 from machine.app.review import first_eta_minutes
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
@@ -319,13 +320,11 @@ class AiApp:
         """Whether the to-do or promise a queued event tells of is in this connection's area as it is now: the gates the
         events were collected by (ai_visible, ai_promise_ok), so narrowing a connection holds back what waits too."""
         ids, want = self.ai_accounts(connection, None)
-        if want is None:
-            return True
         if name == 'promise.due':
             row = db.execute('SELECT area,account_id FROM promises WHERE id=?', (data.get('promise_id'),)).fetchone()
             return bool(row) and self.ai_promise_ok(row, want)
-        row = db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
-        return bool(row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
+        row = db.execute('SELECT account_ids,event_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
+        return bool(row) and not private_card(db, row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
 
     @staticmethod
     def ai_event_line(db, connection_id, state, row, detail):
@@ -654,13 +653,13 @@ class AiApp:
             raise ValueError(f'This connection can only see {allowed.capitalize()}')
         want = area or (None if allowed == 'both' else allowed)
         # never Browser history (machine/sources/browser_history.py): a connected AI doesn't see the owner's browsing
-        return {a['id'] for a in self.config.get('accounts', []) if a.get('service') != 'browser'
+        return {a['id'] for a in self.config.get('accounts', []) if a.get('service') != 'browser' and a['id'] not in CODING_ACCOUNTS
                 and (want is None or graph.account_side(a) == want)}, want
 
     def ai_promise_ok(self, promise, want):
         """Whether a promise is in the area a call sees (want None: both): the review's word on it, else its mailbox's
         (row_sides.promise_side), as a to-do's People lines judge it."""
-        return want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want
+        return promise['account_id'] not in CODING_ACCOUNTS and (want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want)
 
     def ai_card_area(self, account_ids, pinned=None):
         if pinned == 'personal':  # the owner's own life on a work mailbox (todo_areas.py)
@@ -672,6 +671,8 @@ class AiApp:
     def ai_visible(self, account_ids, ids, want, pinned=None):
         """A to-do or promise is visible when its area is the one asked for (all, when both). pinned: a to-do's area column."""
         mine = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or [])
+        if CODING_ACCOUNTS.intersection(mine):
+            return False
         if want is None:
             return True
         return self.ai_card_area(mine, pinned) == want and bool(set(mine) & ids)
@@ -835,7 +836,7 @@ class AiApp:
         r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
         if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
             raise ai_access.TodoUnavailable('No such to-do here')
-        if not self.ai_visible(r['account_ids'], ids, want, r['area']):
+        if not self.ai_visible(r['account_ids'], ids, want, r['area']) or private_card(db, r):
             if refuse:
                 raise ai_access.Refused('No such to-do here', i18n.t('Refused: outside this connection’s area'))
             raise ValueError('No such to-do here')
@@ -1719,7 +1720,7 @@ class AiApp:
         connection may not read is "a meeting" at its time. Connected AIs get it unless ai_spoken_brief is false
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
-        keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
+        keep = (lambda kind, row: row.get('account') in ids if kind == 'meeting'
                                           else self.ai_promise_ok(row, want) if kind == 'promise'
                                           else self.ai_visible(row.get('account_ids'), ids, want, row.get('area')))
         current = timeutil.clock()

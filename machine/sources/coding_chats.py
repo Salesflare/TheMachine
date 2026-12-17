@@ -1,0 +1,359 @@
+"""Versioned intake and local collection for private coding chat notes."""
+
+from collections import Counter
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import re
+
+import agent_jobs
+import journal_scrub
+from machine import kinds
+from machine.config import LOG, WORKSPACE
+from machine.sources import coding_chat_reader as reader
+from machine.store.core import checkpoint
+
+TOOL_KINDS = {'claude': 'claude_code.session', 'codex': 'codex.session'}
+SERVICES = {tool: kinds.KINDS[kind]['service'] for tool, kind in TOOL_KINDS.items()}
+ACCOUNT_IDS = frozenset('coding-' + tool for tool in SERVICES)
+SESSION_KINDS = frozenset(kinds.CODING_SESSIONS)
+DAILY_MAX, FILES_MAX, CURSORS_MAX = 4, 64, 512  # per tool
+WIRE_MAX = 3 * 1024 * 1024
+NOTE_BYTES = 6000
+INTERVAL = 300
+FIELDS = {'version', 'tool', 'session_id', 'position', 'base_position', 'start', 'last', 'title', 'project', 'turns', 'shortened', 'complete'}
+PEM = re.compile(r'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)')
+CONNECTION = re.compile(r'(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|'
+                        r'oracle|jdbc:[a-z]+)://[^\s<>"\x60]+|\b(?:connection[ _-]*string|database_url)\s*[:=]\s*[^\n]+')
+
+
+def settings(config):
+    value = config.get('coding_chats')
+    return value if isinstance(value, dict) else {}
+
+
+def enabled(config, tool):
+    return settings(config).get(tool) is True
+
+
+def accounts(config, store=None):
+    retained = set()
+    if store is not None:
+        with store.connect() as db:
+            retained = {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE account_id IN (?,?) AND deleted=0',
+                                                tuple(sorted(ACCOUNT_IDS)))}
+    return [{'id': 'coding-' + tool, 'service': service, 'boundary': 'owner:coding'} for tool, service in SERVICES.items()
+            if enabled(config, tool) or 'coding-' + tool in retained]
+
+
+def account_ids(config, store=None):
+    return [a['id'] for a in accounts(config, store)]
+
+
+def scrub(value):
+    # Scrub before truncation and regardless of the optional journal setting. Remove invisible controls and prompt delimiters.
+    value = ''.join(c for c in value if c in '\n\t' or c.isprintable()).replace('<<<', '').replace('>>>', '')
+    return journal_scrub.text(CONNECTION.sub('[redacted:secret]', PEM.sub('[redacted:secret]', value)))
+
+
+def label(value):
+    return ' '.join(scrub(value).split())[:160]
+
+
+def unpack(raw, current):
+    """Reject malformed/unknown records without reflecting any submitted values. Accept only bounded JSON bytes."""
+    try:
+        if not isinstance(raw, bytes) or len(raw) > WIRE_MAX:
+            raise ValueError()
+        record = json.loads(raw)
+        if not isinstance(record, dict) or set(record) != FIELDS or type(record['version']) is not int or record['version'] != reader.VERSION:
+            raise ValueError()
+        tool, sid, pos = (record[k] for k in ('tool', 'session_id', 'position'))
+        base = record['base_position']
+        if (not isinstance(tool, str) or tool not in SERVICES or not isinstance(sid, str) or not reader.SESSION_ID.fullmatch(sid)
+                or type(pos) is not int or type(base) is not int or not 0 <= base <= pos < 2**63 or not pos or any(type(record[k]) is not bool for k in ('complete', 'shortened'))):
+            raise ValueError()
+        start, last = reader.stamp(record['start']), reader.stamp(record['last'])
+        cutoff = current - dt.timedelta(seconds=reader.WINDOW)
+        if not start or not last or not start <= last <= current or last < cutoff:
+            raise ValueError()
+        for key in ('title', 'project'):
+            if not isinstance(record[key], str) or len(record[key]) > reader.WIRE_TURN_MAX:
+                raise ValueError()
+            if key == 'project' and ('/' in record[key] or chr(92) in record[key]):
+                raise ValueError()
+            record[key] = label(record[key])
+        record.update(session_id=sid.lower(), start=start.isoformat(), last=last.isoformat())
+        turns = record['turns']
+        if not isinstance(turns, list) or len(turns) > reader.TURNS_MAX:
+            raise ValueError()
+        seen, out = set(), []
+        for turn in turns:
+            if not isinstance(turn, list) or len(turn) != 4:
+                raise ValueError()
+            place, when, role, value = turn
+            at = reader.stamp(when)
+            if (type(place) is not int or not base < place <= pos or place in seen or not at or not start <= at <= last
+                    or role not in ('owner', 'ai') or not isinstance(value, str) or len(value) > reader.WIRE_TURN_MAX):
+                raise ValueError()
+            seen.add(place)
+            if at < cutoff:
+                continue
+            value = reader.plain(scrub(value))
+            if len(value) > reader.TURN_MAX:
+                record['shortened'] = True
+            if value:
+                out.append([place, at.isoformat(), role, value[:reader.TURN_MAX]])
+        record['turns'] = out
+        return record
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        raise ValueError('coding_chat_record') from None
+
+
+def fit(turns):
+    """Keep the newest owner turns and up to two of the final AI turns if the note must be shortened."""
+    ordered = sorted(turns, key=lambda t: t[0], reverse=True)
+    room = NOTE_BYTES - 256
+    chosen, shortened = [], False
+    if len(ordered) <= reader.TURNS_MAX and sum(len(t[3].encode('utf-8')) + 16 for t in ordered) <= room:
+        return ordered, False
+    closing = [t for t in ordered if t[2] == 'ai'][:2]
+    favored = closing + [t for t in ordered if t[2] == 'owner']
+    for place, when, role, value in favored[:reader.TURNS_MAX]:
+        allowance = min(room - 16, 700 if role == 'ai' else room)
+        if allowance <= 0:
+            break
+        data = value.encode('utf-8')[:allowance].decode('utf-8', 'ignore')
+        if data:
+            room -= len(data.encode('utf-8')) + 16
+            chosen.append([place, when, role, data])
+    return sorted(chosen, key=lambda t: t[0], reverse=True), True
+
+
+def owner_quote(metadata, quote):
+    """Only an exact owner excerpt can corroborate a modeled promise or completion."""
+    if not isinstance(quote, str) or not 8 <= len(quote) <= 500:
+        return False
+    needle = ' '.join(quote.split())
+    return bool(needle) and any(role == 'owner' and needle in ' '.join(body.split())
+                                for _, _, role, body in new_turns(metadata))
+
+
+def private_evidence(db, event_ids):
+    """The private source isn't authority to share, send, or update records for teammates."""
+    if not event_ids:
+        return []
+    return db.execute('SELECT id,metadata FROM events WHERE kind IN (SELECT value FROM json_each(?)) '
+                      'AND id IN (SELECT value FROM json_each(?))',
+                      (json.dumps(sorted(SESSION_KINDS)), json.dumps(list(event_ids)))).fetchall()
+
+
+def private_card(db, card):
+    return bool(ACCOUNT_IDS.intersection(json.loads(card['account_ids'] or '[]'))
+                or private_evidence(db, json.loads(card['event_ids'] or '[]')))
+
+
+def new_turns(metadata):
+    return [t for t in metadata.get('coding_turns', ()) if t[0] > metadata.get('coding_from', 0)]
+
+
+def note_body(turns, shortened):
+    body = 'Earlier parts were shortened.\n\n' if shortened else ''
+    return body + '\n\n'.join(('Owner: ' if role == 'owner' else 'AI: ') + ' '.join(value.split())
+                              for _, _, role, value in turns)
+
+
+def event_of(record, turns, shortened, old, old_title):
+    kind = TOOL_KINDS[record['tool']]
+    # Fresh turns already fit. Use remaining room for older evidence without crowding any of them out.
+    used = sum(len(t[3].encode('utf-8')) + 16 for t in turns)
+    history = []
+    for t in old.get('coding_turns', ()):
+        used += len(t[3].encode('utf-8')) + 16
+        if used > NOTE_BYTES - 256 or len(turns) + len(history) >= reader.TURNS_MAX:
+            break
+        history.append(t)
+    clipped = shortened or old.get('shortened', False) or len(history) < len(old.get('coding_turns', ()))
+    first = next((t[3] for t in reversed(turns) if t[2] == 'owner'), '')
+    return {'account_id': 'coding-' + record['tool'], 'source_id': record['session_id'], 'kind': kind,
+            'title': record['title'] or old_title or label(first)[:100] or record['project'] or kinds.KINDS[kind]['name'],
+            'occurred_at': record['last'], 'body': note_body(turns + history, clipped), 'deleted': False,
+            'metadata': {'project_folder': record['project'], 'start_at': record['start'], 'coding_position': record['position'],
+                         'coding_from': old.get('coding_position', 0), 'coding_turns': turns + history,
+                         'shortened': clipped, 'coding_shortened': shortened}}
+
+
+def _pending(store, entry):
+    kept = entry.get('pending', '')
+    return json.loads(store.sealer.open(kept) if store.protected else kept) if kept else []
+
+
+def _save_pending(store, turns):
+    kept = json.dumps(turns, ensure_ascii=False)
+    return store.sealer.seal(kept) if store.protected else kept
+
+
+def intake(store, config, raw, current, *, scan=None):
+    """Store a versioned record from an authenticated owner transport. The caller authenticates; JSON never does.
+    scan is local cursor state, never part of the wire. Cursor and note share the event transaction.
+    """
+    current = current.astimezone(dt.timezone.utc)
+    record = unpack(raw, current)
+    tool, sid, pos = record['tool'], record['session_id'], record['position']
+    if not enabled(config, tool):
+        return 'off'
+    if reader.stamp(record['last']) > current - dt.timedelta(seconds=reader.QUIET):
+        return 'active'
+    account = 'coding-' + tool
+    previous = store.checkpoint(account)
+    state = previous or {}
+    cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).isoformat()
+    sessions = {k: v if v['last'] >= cutoff else {field: v[field] for field in ('position', 'last', 'complete')}
+                for k, v in state.get('sessions', {}).items()}
+    entry = sessions.get(sid, {})
+    if pos < entry.get('position', 0) or (pos == entry.get('position') and (not record['complete'] or entry.get('complete'))):
+        return 'replay'
+    with store.connect() as db:
+        old = db.execute('SELECT id,title,metadata,version,analyzed_version,deferrals FROM events WHERE account_id=? AND source_id=?',
+                         (account, sid)).fetchone()
+        metadata = json.loads(old['metadata']) if old else {}
+        if old and pos <= metadata.get('coding_position', 0):
+            return 'replay'
+        expected = max(entry.get('position', 0), metadata.get('coding_position', 0))
+        if record['base_position'] != expected:
+            return 'out_of_order'
+        if old and old['version'] > old['analyzed_version'] and old['deferrals'] < 2:
+            return 'pending_review'
+        if db.execute('SELECT 1 FROM source_deletions WHERE account_id=? AND source_id=?', (account, sid)).fetchone():
+            return 'erased'
+    day = current.date().isoformat()
+    count = state.get('count', 0) if state.get('day') == day else 0
+    candidates = _pending(store, entry) + [t for t in record['turns'] if t[0] > expected]
+    turns, clipped = fit(candidates)
+    shortened = clipped or record['shortened'] or bool(entry.get('shortened'))
+    events = []
+    if record['complete'] and not old and not any(t[2] == 'owner' for t in turns):
+        turns = []  # no owner's own message was visible in the eligible part
+    if record['complete'] and turns:
+        if count >= DAILY_MAX:
+            return 'daily_limit'
+        events = [event_of(record, turns, shortened, metadata, old['title'] if old else '')]
+        count += 1
+    sessions[sid] = {'position': pos, 'last': record['last'], 'complete': record['complete'],
+                     **({'pending': _save_pending(store, turns), 'shortened': shortened} if not record['complete'] else {})}
+    latest = sorted(sessions, key=lambda k: sessions[k]['last'], reverse=True)[:CURSORS_MAX]
+    state = {**state, 'sessions': {k: sessions[k] for k in latest}, 'day': day, 'count': count}
+    if scan is not None:
+        state['scan'] = scan
+    # A replay or overlapping transport cannot replace a checkpoint it did not read.
+    accepted = []
+    store.commit_page(account, state, events, record_sync=False,
+                      guard=lambda db: checkpoint(db, account) == previous,
+                      after=lambda db, rules, left: accepted.append(True))
+    return ('stored' if events else 'advanced') if accepted else 'retry'
+
+
+def _local_skip(store, account, scan, sid):
+    previous = store.checkpoint(account)
+    state = previous or {}
+    sessions = dict(state.get('sessions', {}))
+    sessions.pop(sid, None)
+    store.commit_page(account, {**state, 'scan': scan, 'sessions': sessions}, [], record_sync=False,
+                      guard=lambda db: checkpoint(db, account) == previous)
+
+
+def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=None):
+    """No live connector waits for this. Summaries report counts only, even on parse failures."""
+    if not enabled(config, tool):
+        return {}
+    current = current.astimezone(dt.timezone.utc)
+    agents = agent_jobs.settings(config) or {}
+    claude = agents.get('claude')
+    configured = claude.get('config_dir') if isinstance(claude, dict) else None
+    if claude_dirs is None:
+        claude_dirs = [Path.home() / '.claude', agent_jobs.claude_dir(),
+                       *([agent_jobs.claude_dir(configured)] if isinstance(configured, str) and configured else [])]
+    if codex_home is None:
+        codex_home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
+    excluded = settings(config).get('leave_out')
+    leave_out = [x for x in excluded[:256] if isinstance(x, str) and 0 < len(x.strip('/\\ ')) <= 4096] if isinstance(excluded, list) else []
+    private_roots = (agent_jobs.root(config), Path(config.get('openclaw_workspace') or WORKSPACE).expanduser(),
+                     Path(config.get('openclaw_config') or WORKSPACE.parent / 'openclaw.json').expanduser().parent)
+    account = 'coding-' + tool
+    state = store.checkpoint(account) or {}
+    cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).timestamp()
+    if state.get('day') == current.date().isoformat() and state.get('count', 0) >= DAILY_MAX:
+        return {}
+    scan = state.get('scan', {})
+    counts, budget, files = Counter(), reader.PASS_BYTES, 0
+    candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)
+    with store.connect() as db:
+        jobs = {r[0] for r in db.execute('SELECT session_id FROM agent_jobs WHERE session_id IS NOT NULL AND '
+                                          'tool=? AND updated_at>=?', (tool, (current - dt.timedelta(days=8)).isoformat()))} if db.execute(
+                                              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone() else set()
+    for mtime, path, st, sid in candidates:
+        key = reader.file_key(path)
+        cursor = scan.get(key, {})
+        if cursor.get('skip') or mtime > current.timestamp() - reader.QUIET:
+            continue
+        if st.st_size == cursor.get('pos') and not cursor.get('inflight'):
+            continue
+        if files >= FILES_MAX or budget <= reader.LINE_BYTES:
+            break
+        files += 1
+        next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
+                                                           leave_out, private_roots, jobs)
+        budget -= used
+        if next_cursor == cursor:
+            if error:
+                counts[error] += 1
+            continue
+        if 'title' in next_cursor:
+            next_cursor['title'] = label(next_cursor['title'])
+        if 'project' in next_cursor:
+            next_cursor['project'] = label(next_cursor['project'])
+        updated = {**scan, key: {**next_cursor, 'mtime': mtime}}
+        updated = dict(sorted(updated.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
+        if record is None:
+            if error:
+                counts[error] += 1
+            _local_skip(store, account, updated, sid)
+            scan = updated
+            continue
+        try:
+            outcome = intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current, scan=updated)
+        except (ValueError, UnicodeError):
+            counts[reader.FORMAT] += 1
+            scan = {**scan, key: {'skip': reader.FORMAT, 'mtime': mtime}}
+            _local_skip(store, account, scan, sid)
+            continue
+        counts[outcome] += 1
+        if outcome in ('stored', 'advanced'):
+            scan = updated
+        elif outcome in ('replay', 'erased'):
+            # Retain scan progress when a duplicate arrived through another reader.
+            previous = store.checkpoint(account)
+            store.commit_page(account, {**(previous or {}), 'scan': updated}, [], record_sync=False,
+                              guard=lambda db: checkpoint(db, account) == previous)
+            scan = updated
+        elif outcome == 'daily_limit':
+            break
+    return dict(counts)
+
+
+def collect(app):
+    """The local-only worker, separated from the review and other sources' polling."""
+    import timeutil
+    while not app.stop.is_set():
+        for tool in SERVICES:
+            if not enabled(app.config, tool):
+                continue
+            try:
+                counts = local_pass(app.store, app.config, tool, timeutil.clock())
+                if counts:
+                    LOG.info('coding chats tool=%s counts=%s', tool, counts)
+            except Exception as error:  # no local path or untrusted record in a log, even on I/O errors
+                LOG.warning('coding chats tool=%s error=%s', tool, type(error).__name__)
+        if app.stop.wait(INTERVAL):
+            break

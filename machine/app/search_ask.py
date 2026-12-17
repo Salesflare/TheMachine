@@ -35,7 +35,7 @@ import search_ask
 import shared_graph
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
-from machine.sources import browser_history
+from machine.sources import browser_history, coding_chats
 
 LOG = logging.getLogger('personal-assistant')
 AREAS = (None, 'work', 'personal')
@@ -178,6 +178,9 @@ class SearchAskApp:
         those days' messages. hits: {'ids', 'starts'} to fill with everything the search found, messages or not (the
         meeting notes and promises Ask reads from it, machine/app/ask_memory.py). only: the connections it is about."""
         accounts = self.search_ask_within(area, only)
+        # Private, mixed-area coding notes are in the owner's All search. A mailbox or company lookup never includes them.
+        coding = coding_chats.account_ids(self.config, self.store) if area is None and only is None else []
+        accounts += coding
         if not accounts:
             return []
         order, starts = [], {}
@@ -194,9 +197,9 @@ class SearchAskApp:
             return self.search_ask_browsing(question, accounts, days)
         if hits is not None:
             hits.update(ids=order[:FOUND if not days else FOUND_IN_DAYS], starts=starts)
-        rows = self.store.events(accounts, event_ids=order, kinds=list(graph.MESSAGE_KINDS))
+        rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS])
         for row in rows:  # a long one that matched further on: the answer reads that part, not its start
-            if row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
+            if row['kind'] not in coding_chats.SESSION_KINDS and row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
                 row['body'] = embeddings.passage_text(row['body'], starts[row['id']])
         if days:
             rows = [r for r in rows if self.search_ask_in(r, days)]

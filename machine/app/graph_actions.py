@@ -375,6 +375,15 @@ class GraphActionsApp:
 
     def graph_action(self, args, source='agent'):
         """People and projects for the agent: look up, explore around, label, merge and say who someone is."""
+        from machine.sources.coding_chats import private_evidence
+        evidence = [args.get('event_id'), *(args.get('event_ids') or [])] if isinstance(args.get('event_ids', []), list) else [args.get('event_id')]
+        if isinstance(args.get('split'), list):
+            evidence.extend(i for part in args['split'] if isinstance(part, dict) and isinstance(part.get('event_ids'), list)
+                            for i in part['event_ids'])
+        if any(i is not None for i in evidence):
+            with self.store.connect() as db:
+                if private_evidence(db, evidence):
+                    raise OwnerError('Private coding notes stay out of the Graph')
         changed = shown = False  # shown: the owner's change is on its page already (graph.show_*), the build can follow
         if 'share' in args or 'keep_private' in args:
             # The owner in chat: "keep this thread to me", "share it with the team", "keep Acme private". Never a review's
@@ -1159,6 +1168,12 @@ class GraphActionsApp:
         return self.store.undo_merge(args['suggestion_id'],args['approval_id'],source)
 
     def remember_fact_action(self, name, args, owner_dashboard=False):
+        ids = args.get('event_ids')
+        if isinstance(ids, list) and ids:
+            from machine.sources.coding_chats import private_evidence
+            with self.store.connect() as db:
+                if private_evidence(db, ids):
+                    raise OwnerError('Private coding notes stay out of facts')
         if args.get('kind') == 'skill':  # notes about one kind of task: offered as a skill on a card, never made by itself
             return self.propose_skill_from_notes(args.get('name'), args.get('description'), args.get('text'), args.get('replaces'), args.get('skill'),
                                                  args.get('related'), args.get('relation'), args.get('new') is True, args.get('base'))

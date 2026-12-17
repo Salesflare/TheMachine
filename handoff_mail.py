@@ -127,8 +127,11 @@ class HandoffMail:
 
     # -- what can go
     def card(self, card_id):
+        from machine.sources.coding_chats import private_card
         with self.app.store.connect() as db:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
+            if card and private_card(db, card):
+                raise OwnerError('This to-do has private coding notes')
         if not card:
             raise OwnerError('No such to-do')
         if not work_card(card['account_ids'], self.app.config.get('accounts', [])):

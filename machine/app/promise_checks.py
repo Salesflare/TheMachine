@@ -630,7 +630,9 @@ class PromiseChecksApp:
                     return None  # closed or rescheduled since the worker selected it
                 return self.promise_card(dict(current), _db=db, ahead=ahead, quiet=quiet)
         title, body = promise_text(promise_who_named(_db, p))
-        home = promise_home(_db, p)
+        from machine.sources import coding_chats
+        private = p['account_id'] in coding_chats.ACCOUNT_IDS
+        home = None if private else promise_home(_db, p)
         if home is not None and home['status'] in CARD_OPEN:
             # Its matter already has an open to-do: the promise joins it, no second card.
             _db.execute('UPDATE suggestions SET due=coalesce(due,?) WHERE id=?', (p['due'], home['id']))
@@ -651,16 +653,16 @@ class PromiseChecksApp:
         evidence = [last['id'], p['event_id']] if last else [p['event_id']]
         # A closed to-do on the same matter comes back with the promise (one to-do per matter): theirs came due, or the
         # owner promised more after closing it.
-        if p.get('refund'):  # a refund's chase: its draft is plain code (refund_card), and its day is theirs, not the owner's
+        if private or p.get('refund'):  # no automatic preparation of private coding notes
             ahead = False
         # Where the review placed it when it noted it (company, personal); a company no longer set up is no word
         area = p.get('area')
-        accounts = todo_areas.placed(area, self.config.get('accounts'))
+        accounts = [] if private else todo_areas.placed(area, self.config.get('accounts'))
         company = area if accounts and area != todo_areas.PERSONAL else None
         saved = self.store.suggest('promise:%d' % p['id'], promise_title(p, title), body[:700], evidence, 'now', self.config.get('digest_at', '08:30'),
-                                   work=area != todo_areas.PERSONAL and self.is_work(accounts or [p['account_id']]),
-                                   company=company, personal=area == todo_areas.PERSONAL, due=None if p.get('refund') else p['due'], ahead=ahead, _db=_db,
-                                   owner_step=bool(p.get('owner_step')), quiet=quiet,
+                                   work=area != todo_areas.PERSONAL and (private or self.is_work(accounts or [p['account_id']])),
+                                   company=company, personal=not private and area == todo_areas.PERSONAL, due=None if p.get('refund') else p['due'], ahead=ahead, _db=_db,
+                                   owner_step=bool(p.get('owner_step')), quiet=quiet, private_area=area if private else None,
                                    **({'card_id': home['id'], 'match': True, 'reopen': 'due'} if home is not None else {}))
         with contextlib.nullcontext(_db) as db:
             if db.execute("UPDATE promises SET status='carded',suggestion_id=?,updated_at=? WHERE id=? AND status='open'", (saved['id'], now(), p['id'])).rowcount:

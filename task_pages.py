@@ -130,6 +130,11 @@ class TaskPages:
                     if r['body']]
 
     def share(self, card_id, leave_out=(), days=DEFAULT_DAYS):
+        from machine.sources.coding_chats import private_card
+        with self.app.store.connect() as db:
+            card = db.execute('SELECT account_ids,event_ids FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
+            if card and private_card(db, card):
+                raise OwnerError('This to-do has private coding notes')
         state, record = self.load(card_id)
         if state != 'offered':
             raise ValueError('This to-do has no task page to add.' if state not in LIVE else 'This to-do already has a task page.')

@@ -659,7 +659,7 @@ class DecisionsStore:
         with self.connect() as db:
             return kept_steps(db, suggestion_id, job_id, action, do_now)
 
-    def looks_handled(self, suggestion_id, reason, event_ids):
+    def looks_handled(self, suggestion_id, reason, event_ids, *, private_reason=False):
         """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification
         was still held (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
         reason = no_you(' '.join(str(reason or '').split()))  # an event line: never "You ..."
@@ -682,6 +682,11 @@ class DecisionsStore:
             newest = db.execute('SELECT max(ingested_at) FROM events WHERE id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
             if said and (newest or '') <= said:
                 return {'skipped': 'the owner said it is not done; only a newer signal can show otherwise'}
+            if private_reason:
+                # A private coding note can confirm ordinary completion. It cannot prove the separate,
+                # explicit outcome check of work that is waiting for a result.
+                if outcomes.waits_for_result(row):
+                    return {'skipped': 'needs the agreed outcome proof'}
             if outcomes.result_seen(db, row, reason, event_ids, now()) == 'checking':
                 return {'saved': True, 'checking': True, 'note': 'It waited for this result: checked against what was agreed, it closes by itself or comes back.'}
         return {'saved': True}

@@ -621,7 +621,7 @@ class CardsStore:
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,
-                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None):
+                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None):
         """A new card, or with match (the review) the existing card about the same matter brought up to date:
         card_id names the card the reviewer judged to be the same matter, separate says it is a different one.
         waiting_on: the review's word that the owner did their part of that open card and the next step is someone
@@ -647,7 +647,7 @@ class CardsStore:
                 return self.suggest(dedupe_key, title, body, event_ids, when, digest_at, work, urgent, due, ahead, awaiting, project,
                                     card_id, separate, reopen, match, _db=db, suggestion_id=suggestion_id, owner_step=owner_step,
                                     expires_at=expires_at, expires_what=expires_what, company=company, personal=personal, waiting_on=waiting_on,
-                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape)
+                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area)
         importance, shape = priority.clean(importance, shape)
         if not dedupe_key or not title or not body or not event_ids:
             raise ValueError('Evidence, title, body and stable dedupe_key are required')
@@ -804,8 +804,8 @@ class CardsStore:
                 db.execute('UPDATE suggestions SET org=? WHERE id=?', (org, suggestion_id))
             if importance or shape:
                 db.execute('UPDATE suggestions SET importance=?,shape=? WHERE id=?', (importance, shape, suggestion_id))
-            if company:  # pinned there, as a move is: a later signal on another company's mailbox doesn't pull it back
-                db.execute('UPDATE suggestions SET area=? WHERE id=?', (company, suggestion_id))
+            if company or private_area:  # an area's label does not grant access to a private source
+                db.execute('UPDATE suggestions SET area=? WHERE id=?', (company or private_area, suggestion_id))
             db.execute('INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,?,?)',
                        (suggestion_id, 'previewed' if preview else 'not_sent' if quiet else 'queued', now()))
             if preview and wanted:
@@ -1297,7 +1297,9 @@ class CardsStore:
                 ids, pinned = json.loads(row['account_ids'] or '[]'), area
             else:
                 area = todo_areas.check(area, row['account_ids'], accounts, row['area'])
-                ids, pinned = todo_areas.accounts_in(area, accounts), area
+                from machine.sources.coding_chats import ACCOUNT_IDS
+                private = ACCOUNT_IDS.intersection(json.loads(row['account_ids'] or '[]'))
+                ids, pinned = sorted(private) if private else todo_areas.accounts_in(area, accounts), area
                 # a task app holds every area (task_sync.py): it never joins one by its setting
                 ids = [i for i in ids if not any(a['id'] == i and a.get('service') in task_sync.SERVICES for a in accounts)] or ids
                 if not ids:

@@ -121,6 +121,8 @@ KINDS = {
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     # the owner's own notes from an Obsidian vault, through the desktop app (machine/sources/obsidian.py)
     'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True, 'notes': True},
+    'claude_code.session': {**_NO, 'service': 'claude_code', 'name': 'Claude Code session', 'view': 'card', 'family': CARD, 'mark': 'claude'},
+    'codex.session': {**_NO, 'service': 'codex_chat', 'name': 'Codex session', 'view': 'card', 'family': CARD, 'mark': 'codex'},
     'owner.card': {**_NO, 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
     'fleet.request': {**_NO, 'service': None, 'name': 'Fleet', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'fleet.brief': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
@@ -202,5 +204,6 @@ RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 # The owner's own browsing (machine/sources/browser_history.py): private context, never a
 # to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.
 BROWSING = of(service='browser')
+CODING_SESSIONS = of(service='claude_code') + of(service='codex_chat')
 BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
                     'message. Use the messages it is about.')
