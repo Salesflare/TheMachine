@@ -193,7 +193,7 @@ def expire(db):
 def prune(db):
     old = in_seconds(-KEPT_DAYS * 86400)
     db.execute('DELETE FROM bot_jobs WHERE created_at<? AND (message IS NULL OR created_at<?)', (old, in_seconds(-ASKED_DAYS * 86400)))
-    db.execute("UPDATE bot_jobs SET body='{}',said=NULL,verdict=NULL,suggestion_id=NULL WHERE created_at<? AND body<>'{}'", (old,))
+    db.execute("UPDATE bot_jobs SET body='{}',said=NULL,verdict=NULL,suggestion_id=NULL WHERE created_at<?", (old,))  # body is sealed: no compare on it
     db.execute('DELETE FROM bot_outbox WHERE created_at<?', (old,))
     db.execute('DELETE FROM bot_conversations WHERE updated_at<?', (in_seconds(-CONVERSATION_DAYS * 86400),))
 
