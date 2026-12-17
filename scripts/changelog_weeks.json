@@ -244,7 +244,7 @@
   }
  },
  "2026-12-07": {
-  "stamp": "d1e82c4d481844ef74f4291efedf19f15689e19ecc70de7979ab980542933186",
+  "stamp": "07b4b81f430c02e089c955266885070c7cdc2bc3a1e8ac2bba6e525e3aae4155",
   "days": [
    "2026-12-13",
    "2026-12-12",
@@ -267,7 +267,7 @@
    },
    {
     "title": "Routines that run when something happens",
-    "text": "Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up.",
+    "text": "Tell it what to watch for, like: whenever a customer reports a bug, check GitHub and prepare a follow-up.",
     "refs": [
      "o2947"
     ],

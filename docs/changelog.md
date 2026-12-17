@@ -146,7 +146,7 @@ Email and chats now share one Inbox. Routines can run when something happens, li
 **Highlights**
 
 - **One Inbox for email and chat.** Read and answer your email and chats in one list that shows who is waiting on whom. ([#2807](https://github.com/Salesflare/TheMachine/pull/2807), [Help](help/inbox.md))
-- **Routines that run when something happens.** Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. ([#2947](https://github.com/Salesflare/TheMachine/pull/2947), [Help](help/routines.md))
+- **Routines that run when something happens.** Tell it what to watch for, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. ([#2947](https://github.com/Salesflare/TheMachine/pull/2947), [Help](help/routines.md))
 - **Record meetings without a bot.** Record meeting notes from Android or Wear OS, or record calls on Linux without a bot joining. ([#2625](https://github.com/Salesflare/TheMachine/pull/2625), [#2630](https://github.com/Salesflare/TheMachine/pull/2630), [#2634](https://github.com/Salesflare/TheMachine/pull/2634), [#2629](https://github.com/Salesflare/TheMachine/pull/2629), [#2552](https://github.com/Salesflare/TheMachine/pull/2552), [Help](help/desktop-app.md))
 - **Discoveries from the web.** Once a week it looks for what could change what you do, and makes a to-do only when it finds something. ([#2897](https://github.com/Salesflare/TheMachine/pull/2897), [Help](help/routines.md))
 - **Add a to-do from your watch.** Press Add a to-do on your Wear OS watch and say it. ([#2545](https://github.com/Salesflare/TheMachine/pull/2545), [#2549](https://github.com/Salesflare/TheMachine/pull/2549), [#2551](https://github.com/Salesflare/TheMachine/pull/2551), [Help](help/wear-os.md))
@@ -269,7 +269,7 @@ Released in [release-20261211-0232](https://github.com/Salesflare/TheMachine/rel
 **Added**
 
 - WhatsApp group pictures appear in the Inbox and conversations ([#2793](https://github.com/Salesflare/TheMachine/pull/2793))
-- The Machine is available as an agent in Microsoft 365 Copilot ([#2782](https://github.com/Salesflare/TheMachine/pull/2782))
+- An agent for Microsoft 365 Copilot is built, and not available until Microsoft approves it ([#2782](https://github.com/Salesflare/TheMachine/pull/2782))
 - Email replies appear inline on computers, with a Gmail-style thread layout ([#2772](https://github.com/Salesflare/TheMachine/pull/2772), [#2713](https://github.com/Salesflare/TheMachine/pull/2713), [#2766](https://github.com/Salesflare/TheMachine/pull/2766), [#2739](https://github.com/Salesflare/TheMachine/pull/2739))
 - Pages opened from the Inbox, to-dos, or Calendar link back to their original tab ([#2779](https://github.com/Salesflare/TheMachine/pull/2779))
 - Intercom can be shared with a separate read-only sign-in ([#2778](https://github.com/Salesflare/TheMachine/pull/2778))
