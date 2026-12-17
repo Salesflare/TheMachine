@@ -106,15 +106,56 @@ async () => {
         .sort((x, y) => Math.abs((x.width || 0) - 200) - Math.abs((y.width || 0) - 200));
       return {name, headline: txt(m.headline), url: typeof m.profileUrl === 'string' ? m.profileUrl : '',
               photo: pic.rootUrl && arts[0] ? pic.rootUrl + arts[0].fileIdentifyingUrlPathSegment : '', me: pUrn.endsWith(meUrn)}; };
+    // Keep the description, never the asset, preview or download URL. The normalized reply can carry
+    // linked entities in included; use a title already there, without following a reference over the network.
+    const plainName = value => {
+      const name = txt(value);
+      return typeof name === 'string' && !/https?:\/\/|\/\/\S+\?/i.test(name)
+        ? [...name.replace(/\s+/g, ' ').trim().slice(0, 240)].slice(0, 120).join('') : '';
+    };
+    const attachments = m => {
+      const out = [];
+      for (const part of (Array.isArray(m.renderContent) ? m.renderContent.slice(0, 30) : [])) {
+        const host = part?.hostUrnData;
+        const linked = host && byUrn[host.hostUrn];
+        const post = part?.sharedPost || (host?.type === 'FEED_UPDATE' ? host : null);
+        const profile = part?.sharedProfile || (['PROFILE', 'MEMBER_PROFILE'].includes(host?.type) ? host : null);
+        const forward = part?.forwardedMessageContent;
+        const file = part?.file;
+        const kind = file ? 'file' : post ? 'post' : profile ? 'profile' : forward ? 'forwarded' : '';
+        const media = part?.vectorImage ? 'photo' : part?.externalMedia || part?.video ? 'video' : part?.audio ? 'voice' : '';
+        if (!kind && media) {
+          out.push({kind: media});
+          if (out.length === 10) break;
+          continue;
+        }
+        const name = plainName(file?.name || file?.fileName || post?.title || profile?.title || profile?.name
+          || ((post || profile) && linked?.title) || (profile && linked?.name)
+          || forward?.title || forward?.originalMessage?.subject);
+        if (!kind || !name) continue;
+        const type = file?.mediaType || file?.mimeType, size = file?.byteSize ?? file?.size;
+        out.push({name, kind,
+          ...((typeof type === 'string' && /^[\w.+-]{1,40}\/[\w.+-]{1,60}$/.test(type)) ? {type} : {}),
+          ...(Number.isSafeInteger(size) && size >= 0 ? {size} : {})});
+        if (out.length === 10) break;
+      }
+      return out;
+    };
     const msg = (m) => { const s = person(m['*sender']);
       let body = txt(m.body);
-      if (!body && m.renderContentFallbackText) body = m.renderContentFallbackText;
+      const fallback = m.renderContentFallbackText;
+      // Keep the same stored text as older reads. Views can replace this provider placeholder with the media labels.
+      const usesFallback = !body && typeof fallback === 'string' && fallback && !/https?:\/\/|\/\/\S+\?/i.test(fallback);
+      if (usesFallback) body = fallback;
       if (!body && (m.renderContent || []).length) body = '[attachment]';
       // Its reactions as the message carries them (no extra request): [emoji, how many, whether the owner is one of them].
       const reactions = (Array.isArray(m.reactionSummaries) ? m.reactionSummaries : []).slice(0, 20)
         .filter(r => r && typeof r.emoji === 'string' && r.emoji && Number.isSafeInteger(r.count) && r.count > 0)
         .map(r => [r.emoji, r.count, r.viewerReacted === true]);
-      return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt, subject: txt(m.subject) || null, text: body, reactions}; };
+      const files = attachments(m);
+      return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt,
+              subject: txt(m.subject) || null, text: body, reactions, ...(files.length ? {attachments: files} : {}),
+              ...(usesFallback && files.some(a => !a.name) ? {attachment_fallback: true} : {})}; };
     const seen = c => {
       const members = c['*conversationParticipants'] || [];
       const list = c['*seenReceipts'] || c.seenReceipts?.['*elements'] || c.seenReceipts?.elements || c.seenReceipts;
