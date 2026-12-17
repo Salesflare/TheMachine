@@ -1116,6 +1116,7 @@ class AgentJobs(unittest.TestCase):
             with self.subTest(said=said):
                 job_id = jobs.start(self.sid, tool, 'sleep then stop')['id']
                 jobs.cancel(job_id)
+                [t.join(10) for t in threading.enumerate() if t.name == 'agent-job']  # or the stopped run reports its own failure below
                 with self.store.connect() as db:
                     db.execute("UPDATE agent_jobs SET status='running' WHERE id=?", (job_id,))
                     db.execute('DELETE FROM error_feed')
