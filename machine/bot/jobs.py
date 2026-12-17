@@ -6,6 +6,7 @@ Tables (this module owns them): bot_jobs (one message or button press, and how f
 import datetime as dt
 import json
 import re
+import sqlite3
 
 import timeutil
 
@@ -23,8 +24,9 @@ DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
 
 def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS bot_jobs(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,conversation TEXT NOT NULL,kind TEXT NOT NULL,'
-               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,message TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
+               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,message TEXT,thread TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
                'seq INTEGER NOT NULL DEFAULT 0,tries INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,expires_at TEXT NOT NULL)')
+    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS bot_jobs_message ON bot_jobs(message)')  # each Slack message is worked once
     db.execute('CREATE TABLE IF NOT EXISTS bot_conversations(fleet TEXT NOT NULL,conversation TEXT NOT NULL,suggestion_id TEXT NOT NULL,'
                'alone INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,PRIMARY KEY(fleet,conversation))')
     db.execute('CREATE TABLE IF NOT EXISTS bot_outbox(job_id TEXT NOT NULL,seq INTEGER NOT NULL,fleet TEXT NOT NULL,suggestion_id TEXT,'
@@ -47,9 +49,22 @@ def add(db, ident, fleet, conversation, kind, body, expires_at, state=NEW):
                       (ident, fleet, conversation, kind, state, json.dumps(body), stamp(), expires_at)).rowcount == 1
 
 
-def confirmed(db, ident, message):
-    """Slack says its person wrote it there (machine/bot/check.py): from now on the collector leaves that message to it."""
-    db.execute('UPDATE bot_jobs SET message=? WHERE id=?', (message, ident))
+def confirmed(db, entry, found, conversation):
+    """Slack says its person wrote it there (machine/bot/check.py): its words and place as Slack has them are the job's
+    now, and the collector leaves that message to it. False when another job had that message already."""
+    body = {**entry['body'], 'text': found['text'], **({'files': True} if found['files'] else {})}
+    try:
+        db.execute('UPDATE bot_jobs SET message=?,thread=?,conversation=?,body=? WHERE id=?',
+                   (found['message'], found['thread'], conversation, json.dumps(body), entry['id']))
+    except sqlite3.IntegrityError:
+        return False
+    entry.update(message=found['message'], thread=found['thread'], conversation=conversation, body=body)
+    return True
+
+
+def confirmed_thread(db, thread):
+    """Whether a message of this person's in that thread ('channel:thread ts') was confirmed before."""
+    return db.execute('SELECT 1 FROM bot_jobs WHERE thread=? AND message IS NOT NULL LIMIT 1', (thread,)).fetchone() is not None
 
 
 def again(db, ident):

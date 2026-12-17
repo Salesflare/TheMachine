@@ -20,15 +20,20 @@ that fails is answered with one line and never worked.
 ### Checked in Slack itself
 
 The cloud only passes messages on, so the Machine doesn't take its word for one. It looks the message up with its
-person's own Slack connection (`machine/bot/check.py`): there at that channel and time, written by them, saying what the
-job says. A mention, a direct message and a reply without a mention are all looked up. What the Slack connection
-already kept is looked at first; otherwise one read of that one message, ahead of the connection's own reads. Slack
+person's own Slack connection (`machine/bot/check.py`): there at that channel and time, written by them, not edited,
+saying what the job says, and written to this bot: a mention of The Machine's own bot user, the direct message with it,
+or a reply in a thread the Machine already confirmed a message of theirs in. It must also be new: at most 5 minutes older
+than when the job came. Each Slack message is worked once. From then on Slack's words are the request, with the
+Machine's own names for the people in it, and a channel's conversation is its thread; the cloud's text is only compared.
+What the Slack connection already kept is looked at first, as a hint only (an edited copy is read again); otherwise one
+read of that one message, asked for under its thread as the connection asks, ahead of the connection's own reads. Slack
 allows such an app one of these reads a minute per workspace, so an answer waits up to a minute when a read just went,
 and the connection's next read waits a minute after it. When Slack can't say yet, the message waits its turn.
 
 Without their own Slack connection to that workspace nothing is worked: the person is told, privately, to connect Slack
-in The Machine first. A message that isn't there, or another person's, or with other words (also one edited since) is
-answered privately with "Couldn't confirm this message" and never worked. A button press comes with the bot's own
+in The Machine first. A message that isn't there, or another person's, or with other words, or edited, or not to this bot
+is answered privately with "Couldn't confirm this message" and never worked; a reply in a thread gets no word. An older
+one is answered with "too old, send it again". A button press comes with the bot's own
 message that holds the button, so there is nothing of theirs to look up: only Stop is taken that way, and only for work
 the same person asked for. Any other button needs a check of its own.
 
@@ -39,7 +44,7 @@ the same person asked for. Any other button needs a check of its own.
 - **Work** becomes a to-do on the person's Machine and starts right away, as New to-do and Do it would. Its steps come
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
-- **Help**, or an empty mention, is answered without a model.
+- **Help**, or an empty mention, is answered without a model. A message with only files says files aren't read yet.
 - **A message between people** in a thread where the person used the bot gets no reply.
 
 One small model turn decides which it is, and whether the person wants the answer privately. For a message written to the
@@ -52,11 +57,14 @@ answered, and what the to-do says. That first turn doesn't see the thread. A sec
 when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turn gets that
 beside the question, marked as other people's. When it was filled in, Search reads the question again with it. That second
-turn runs on the main model, the first on the lighter one. A to-do's work gets the same few words, never the thread.
+turn runs on the main model, the first on the lighter one. Those words are for Search only: a to-do's work gets nothing
+of the thread.
 
 **Nothing written in Slack approves a send or a change elsewhere.** It can ask for work, change a draft or answer a
 question. Sending, booking and other approvals stay on the to-do, which the answer links to: The Machine refuses to send or
-carry out a step on words from Slack (`send_now`, `do_now`), also when the work only goes on after them.
+carry out a step on words from Slack (`send_now`, `do_now`), also when the work only goes on after them. Work asked for in
+Slack only prepares: its run, and The Machine carrying it on after its Slack reads, may read and look things up but no
+tool that writes (`preparation_state.tool_intent`); what would go out or change waits on the to-do for Send or Confirm.
 
 ## Where the answer goes
 

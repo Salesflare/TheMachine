@@ -155,6 +155,8 @@ class BotApp:
             except (network.nc.SealError, ValueError, TypeError):
                 continue
         why, until = self.bot_refusal(ident, body, ref)
+        if not why and any(key in body for key in check.LOCAL):
+            why = 'not_valid'  # what this Machine decides about a message, never the cloud
         with self.store.connect() as db:
             if why == 'expired':
                 return True
@@ -205,19 +207,23 @@ class BotApp:
         why; while Slack can't say yet, it waits its turn."""
         if entry.get('message'):
             return True  # confirmed before a restart
-        found = check.confirm(self, entry)
+        verdict, found = check.confirm(self, entry)
         with self.store.connect() as db:
-            if found == check.OK:
-                jobs.confirmed(db, entry['id'], jobs.place(entry['body'].get('message')) if entry['kind'] != 'action' else None)
+            if verdict == check.OK and found and not jobs.confirmed(db, entry, found, check.conversation(db, entry, found)):
+                verdict = 'taken'
+            if verdict == check.OK:
                 return True
-            if isinstance(found, int):
+            if isinstance(verdict, int):
                 jobs.again(db, entry['id'])
-                self.__dict__.setdefault('bot_after', {})[entry['id']] = time.monotonic() + found
+                self.__dict__.setdefault('bot_after', {})[entry['id']] = time.monotonic() + verdict
                 return False
-        LOG.warning('bot job not confirmed job=%s why=%s', entry['id'], found)
+        LOG.warning('bot job not confirmed job=%s why=%s', entry['id'], verdict)
+        if verdict == 'taken' or (verdict == check.UNCONFIRMED and entry['kind'] == 'followup'):
+            return run.silent(self, entry)  # that message is another job's already, or a word in a thread not to the bot
         alone = {**entry, 'body': {**entry['body'], 'alone': True}}
-        run.say(self, alone, i18n.t('Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.')
-                if found == check.CONNECT else i18n.t('Couldn’t confirm this message in Slack, so your Machine left it.'), kind='error')
+        run.say(self, alone, {check.CONNECT: i18n.t('Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.'),
+                              check.OLD: i18n.t('That message is too old for your Machine now. Send it again.')}.get(
+                    verdict, i18n.t('Couldn’t confirm this message in Slack, so your Machine left it.')), kind='error')
         return False
 
     def bot_failed(self, entry):
