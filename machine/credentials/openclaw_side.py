@@ -390,6 +390,23 @@ def chatgpt_model_name(config):
     return models.SMALL_MODELS['openai']
 
 
+def carry_signins(current, target):
+    """The sign-ins in OpenClaw database `current` into `target`, a copy of it from before an OpenClaw update that goes
+    back in its place (machine/openclaw_update.py): a refresh token works once, so the copy's are used up after a
+    refresh, and the owner would have to sign in again. Every auth store `current` has, written whole; a store the
+    copy lacks stays lacking. How many stores it carried."""
+    with _open(current) as db:
+        stores = _stores(db)
+    if not stores:
+        return 0
+    carried = 0
+    with _open(target, write=True) as db:
+        for cell, store in stores:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (cell[0],)).fetchone():
+                carried += db.execute(CELL_SQL[cell][1], (json.dumps(store, separators=(',', ':')), _ms(), cell[4])).rowcount
+    return carried
+
+
 def _ms():
     return int(time.time() * 1000)
 
