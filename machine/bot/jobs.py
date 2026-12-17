@@ -42,9 +42,19 @@ def in_seconds(seconds):
 
 # ---------------------------------------------------------------- jobs
 def add(db, ident, fleet, conversation, kind, body, expires_at, state=NEW):
-    """Keeps a job. False for one it has already."""
-    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,message,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',
-                      (ident, fleet, conversation, kind, state, place(body.get('message')), json.dumps(body), stamp(), expires_at)).rowcount == 1
+    """Keeps a job. False for one it has already. Where its message is counts only once it is confirmed (confirmed)."""
+    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
+                      (ident, fleet, conversation, kind, state, json.dumps(body), stamp(), expires_at)).rowcount == 1
+
+
+def confirmed(db, ident, message):
+    """Slack says its person wrote it there (machine/bot/check.py): from now on the collector leaves that message to it."""
+    db.execute('UPDATE bot_jobs SET message=? WHERE id=?', (message, ident))
+
+
+def again(db, ident):
+    """Back in line, not counted as a try: it waits for Slack."""
+    db.execute("UPDATE bot_jobs SET state='new',tries=tries-1 WHERE id=? AND state='running'", (ident,))
 
 
 def place(message):

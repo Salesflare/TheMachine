@@ -13,7 +13,7 @@ import time
 
 import i18n
 from machine import bot
-from machine.bot import jobs, run
+from machine.bot import check, jobs, run
 from machine.sources import slack_bot
 from models import has_model
 import network
@@ -89,7 +89,10 @@ class BotApp:
             jobs.expire(db)
             ready, watched = jobs.ready(db), jobs.watched(db)
         running = self.__dict__.setdefault('bot_running', set())
+        after = self.__dict__.setdefault('bot_after', {})
         for entry in ready:
+            if after.get(entry['id'], 0) > time.monotonic():
+                continue
             if pool is None:
                 self.bot_work(entry)
             elif len(running) < AT_ONCE and entry['id'] not in running:
@@ -188,13 +191,34 @@ class BotApp:
                     return jobs.ended(db, entry['id'], jobs.EXPIRED if why == 'expired' else jobs.REFUSED)
             if entry['tries'] >= TRIES:
                 return self.bot_failed(entry)
-            run.work(self, entry)
+            if self.bot_checked(entry):
+                run.work(self, entry)
         except Exception as error:  # noqa: BLE001 - said once, never worked again: part of it may be done
             LOG.error('bot job=%s error=%s', entry['id'], type(error).__name__)
             try:
                 self.bot_failed(entry)
             except sqlite3.Error as busy:
                 LOG.error('bot job=%s not told error=%s', entry['id'], type(busy).__name__)
+
+    def bot_checked(self, entry):
+        """Whether its person wrote this in Slack (machine/bot/check.py). If not, it is never worked and only they are told
+        why; while Slack can't say yet, it waits its turn."""
+        if entry.get('message'):
+            return True  # confirmed before a restart
+        found = check.confirm(self, entry)
+        with self.store.connect() as db:
+            if found == check.OK:
+                jobs.confirmed(db, entry['id'], jobs.place(entry['body'].get('message')) if entry['kind'] != 'action' else None)
+                return True
+            if isinstance(found, int):
+                jobs.again(db, entry['id'])
+                self.__dict__.setdefault('bot_after', {})[entry['id']] = time.monotonic() + found
+                return False
+        LOG.warning('bot job not confirmed job=%s why=%s', entry['id'], found)
+        alone = {**entry, 'body': {**entry['body'], 'alone': True}}
+        run.say(self, alone, i18n.t('Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.')
+                if found == check.CONNECT else i18n.t('Couldn’t confirm this message in Slack, so your Machine left it.'), kind='error')
+        return False
 
     def bot_failed(self, entry):
         run.say(self, entry, i18n.t('Something went wrong on your Machine. Try again.'), kind='error')

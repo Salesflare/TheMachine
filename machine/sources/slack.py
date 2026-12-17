@@ -100,6 +100,7 @@ class Slack:
         # The collector and the history backfill (machine/app/history.py history_slack) share this client, so one
         # limited read waits for the other's: never two in Slack's minute.
         self.limited_lock = threading.Lock()
+        self.first_lock = threading.Lock()  # first(): one at a time
         self.read_seconds = max(limits['floor'], int(config.get('slack_read_seconds', limits['read_seconds'])))
         self.last_limited = time.monotonic()
         # Machines on one workspace (a team's hosted servers, an own install) share that one read a minute. Each reads
@@ -194,14 +195,36 @@ class Slack:
     def pace(self, method):
         stamp = time.monotonic()
         delay = self.limited_wait(stamp) if method in self.limited_reads else max(0, self.CALL_GAP.get(method, 2) - (stamp - self.last_call))
+        for _ in range(3):
+            before = self.last_limited
+            self.nap(delay)
+            if method not in self.limited_reads or self.last_limited == before:
+                break
+            delay = self.limited_wait()  # a first() read went meanwhile: Slack's minute starts again
+        self.last_call = time.monotonic()
+        if method in self.limited_reads:
+            self.last_limited = self.last_call
+
+    def nap(self, delay):
         if self.stop is not None:
             if self.stop.wait(delay):
                 raise SourceError('collector_stopped')
         else:
             time.sleep(delay)
-        self.last_call = time.monotonic()
-        if method in self.limited_reads:
-            self.last_limited = self.last_call
+
+    FIRST_GAP = 61  # seconds after any history or replies read before a first() one: Slack's minute, not this collector's round
+
+    def first(self, method, params):
+        """A history or replies read ahead of the collector's own (the bot's check of a message, machine/bot/check.py):
+        it waits only for Slack's minute since the last read, and the collector's next read waits a minute after it.
+        Off the collector's round, so a refusal says nothing about its minute."""
+        if method not in self.limited_reads:
+            raise SourceError('slack_method_not_allowed')
+        with self.first_lock:
+            stamp = time.monotonic()
+            self.nap(max(0, 2 - (stamp - self.last_call), self.FIRST_GAP - (stamp - self.last_limited)))
+            self.last_call = self.last_limited = time.monotonic()
+            return self.read(method, params, paced=False)
 
     def request(self, method, values, fresh=False):
         """The GET for one Web API method: straight to Slack with the owner's own sign-in (Sign in with Slack,
@@ -233,8 +256,9 @@ class Slack:
                 return self.read(method, params)
         return self.read(method, params)
 
-    def read(self, method, params):
-        self.pace(method)
+    def read(self, method, params, paced=True):
+        if paced:
+            self.pace(method)
         values = urllib.parse.urlencode(params or {})
         broker = self.account.get('transport') == 'broker'
         request = self.request(method, values)
@@ -255,7 +279,7 @@ class Slack:
             if error.code == 429:
                 # Spread out computers that share the connection, so they don't all retry at once.
                 retry_after += random.randint(5, 60)
-                if method in self.limited_reads:
+                if method in self.limited_reads and paced:
                     self.read_went(True)
             raise SourceError('slack:' + method, error.code, retry_after) from None
         except (urllib.error.URLError, TimeoutError, http.client.HTTPException) as error:
@@ -270,11 +294,11 @@ class Slack:
             raise SourceError('invalid_json') from None
         if not isinstance(data, dict) or not data.get('ok'):
             label = data.get('error') if isinstance(data, dict) else None
-            if label == 'ratelimited' and method in self.limited_reads:
+            if label == 'ratelimited' and method in self.limited_reads and paced:
                 self.read_went(True)
             raise SourceError('slack_' + (label if label in SLACK_LABELS else 'invalid_response') + ':' + method,
                               retry_after=60 if label == 'ratelimited' else None)
-        if method in self.limited_reads:
+        if method in self.limited_reads and paced:
             self.read_went(False)
         return data
 

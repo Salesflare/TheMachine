@@ -14,9 +14,23 @@ Each message runs on its writer's own Machine, as that person. In a thread with 
 to their own Machine, and each has a conversation of their own there.
 
 Before a message is worked, the Machine checks that it opens with its own key for a Work Fleet it is in now, that it
-hasn't expired (24 hours), and that the writer is the person of its own Slack connection in that workspace. Without
-such a connection, the link made on the account page decides. A message that fails is answered with one line and never
-worked.
+hasn't expired (24 hours), and that the writer is the person of its own Slack connection in that workspace. A message
+that fails is answered with one line and never worked.
+
+### Checked in Slack itself
+
+The cloud only passes messages on, so the Machine doesn't take its word for one. It looks the message up with its
+person's own Slack connection (`machine/bot/check.py`): there at that channel and time, written by them, saying what the
+job says. A mention, a direct message and a reply without a mention are all looked up. What the Slack connection
+already kept is looked at first; otherwise one read of that one message, ahead of the connection's own reads. Slack
+allows such an app one of these reads a minute per workspace, so an answer waits up to a minute when a read just went,
+and the connection's next read waits a minute after it. When Slack can't say yet, the message waits its turn.
+
+Without their own Slack connection to that workspace nothing is worked: the person is told, privately, to connect Slack
+in The Machine first. A message that isn't there, or another person's, or with other words (also one edited since) is
+answered privately with "Couldn't confirm this message" and never worked. A button press comes with the bot's own
+message that holds the button, so there is nothing of theirs to look up: only Stop is taken that way, and only for work
+the same person asked for. Any other button needs a check of its own.
 
 ## What a message becomes
 

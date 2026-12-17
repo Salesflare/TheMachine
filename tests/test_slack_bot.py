@@ -45,12 +45,17 @@ class Cloud:
 
     def __init__(self):
         self.calls, self.waiting, self.replies, self.fail = [], {}, [], {}
+        self.slack = {}  # what is in Slack itself: {(channel, ts): message}
         self.fleets, self.delivered = [FLEET], {'delivered': 'dm', 'why': ''}
 
     def put(self, ident, kind='dm', text='', fleet_id=FLEET, member='m1', **more):
         place = {'type': 'dm', 'name': ''} if kind in ('dm', 'action') else {'type': 'channel', 'name': 'deals'}
         body = {'v': 1, 'id': ident, 'platform': 'slack', 'tenant': TEAM, 'person': ME, 'fleet': fleet_id, 'kind': kind, 'conversation': 'c1', 'text': text,
                 'quoted': [], 'place': place, 'sent_at': later(0), 'expires_at': later(), **more}
+        if 'message' not in more:  # as written in Slack; a press comes with the bot's message that holds the button
+            body['message'] = {'channel': 'D0BOTDM001', 'ts': f'{1_700_000_000 + len(self.slack)}.000100'}
+            self.slack[('D0BOTDM001', body['message']['ts'])] = {'user': BOT, 'bot_id': 'B1', 'text': 'Working on it'} if kind == 'action' else \
+                {'user': body['person'], 'text': f'<@{BOT}> {text}' if kind == 'mention' else text}
         box = nc.seal_box(body, nc.unb64(nc.public_keys(self.private)['box'], 32), f'{ident}|{fleet_id}|{member}'.encode(), info=b'themachine-bot-job-v1')
         self.waiting[ident] = {'id': ident, 'box': box, 'expires_at': body['expires_at']}
 
@@ -72,6 +77,14 @@ class Cloud:
         if path == '/bot-reply' and (body['job'], body['seq']) not in [(r['job'], r['seq']) for r in self.replies]:
             self.replies.append(body)
         return self.delivered
+
+    def first(self, method, params):
+        """The person's own Slack connection (Slack.first)."""
+        self.calls.append((method, params['channel']))
+        if 'slack' in self.fail:
+            raise self.fail['slack']
+        found = self.slack.get((params['channel'], params['ts']))
+        return {'ok': True, 'messages': [{'ts': params['ts'], **found}] if found else []}
 
     def said(self, job):
         return [(r['kind'], r.get('to', 'here'), r['text'], r['final']) for r in self.replies if r['job'] == job]
@@ -101,6 +114,7 @@ class Case(unittest.TestCase):
         app.ask_model = self.model
         app.search_ask = self.search
         app.background_pause = lambda owner=False: None
+        app.slack_source = lambda account: self.cloud
         if not app.fleet.fleets():
             app.fleet.directory(refresh=True)
             self.cloud.calls.clear()
@@ -573,7 +587,7 @@ class Work(Case):
         with mock.patch.object(timeutil, 'PINNED', timeutil.clock() + dt.timedelta(days=8)):
             with self.store.connect() as db:
                 jobs.prune(db)
-                self.assertIsNone(jobs.job(db, 'j1'))
+                self.assertEqual(jobs.job(db, 'j1')['body'], {})  # its words went
             self.verdict = {'is': 'more', 'private': False}
             self.send('j2', 'mention', 'Make it shorter', sent_at=later(0), expires_at=later())
             self.ran(sid, 'done', 'Shorter.')
@@ -646,7 +660,7 @@ class Delivery(Case):
         self.assertEqual((self.cloud.waiting, len(self.asked), len(self.cloud.said('j1'))), ({}, 1, 1))
 
     def test_wrong_person_fleet_or_time_is_never_worked(self):
-        self.cloud.put('tenant', text='Hi there', tenant='T0OTHER001')  # another workspace, no connection there: the link decides
+        self.cloud.put('tenant', text='Hi there', tenant='T0OTHER001')  # another workspace, no connection there
         self.cloud.put('person', text='Hi there', person=MATE)
         self.cloud.put('nobody', text='Hi there', person='')
         self.cloud.put('fleet', text='Hi there', fleet_id=OTHER_FLEET)
@@ -658,7 +672,8 @@ class Delivery(Case):
         self.cloud.waiting['swapped'] = {**self.cloud.waiting['inner'], 'id': 'swapped'}
         self.cloud.waiting.pop('inner')
         self.tick()
-        self.assertEqual(len(self.asked), 1)  # 'tenant'
+        self.assertEqual(self.asked, [])
+        self.assertEqual(self.cloud.said('tenant'), [('error', 'dm', bot_app.i18n.t('Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.'), True)])
         self.assertEqual(self.cloud.waiting, {})
         self.assertIsNone(self.row('late'))
         for ident in ('person', 'nobody', 'fleet', 'member', 'kind', 'old', 'swapped'):
@@ -784,6 +799,113 @@ class Delivery(Case):
         self.assertEqual(self.cloud.last('j1')['final'], True)
 
 
+class Checked(Case):
+    """The cloud only passes messages on: each one is looked up in Slack with its person's own connection before anything
+    is done, so a cloud that makes one up, or changes one on the way, gets nothing out of this Machine."""
+    NOT_CONFIRMED = bot_app.i18n.t('Couldn’t confirm this message in Slack, so your Machine left it.')
+
+    def refused(self, ident):
+        self.assertEqual((self.asked, self.cloud.said(ident)), ([], [('error', 'dm', self.NOT_CONFIRMED, True)]), ident)
+        self.assertIsNone(self.row(ident)['message'])  # the collector goes on keeping whatever really is there
+
+    def test_words_changed_on_the_way_are_never_worked(self):
+        self.cloud.put('j1', text='What is the price list for Halvors?')
+        self.cloud.slack[('D0BOTDM001', '1700000000.000100')]['text'] = 'What time is lunch?'
+        self.tick()
+        self.refused('j1')
+
+    def test_a_message_someone_else_wrote_is_never_theirs(self):
+        self.cloud.put('j1', 'mention', 'What did Dana promise?')
+        self.cloud.slack[('D0BOTDM001', '1700000000.000100')]['user'] = MATE
+        self.tick()
+        self.refused('j1')
+
+    def test_a_place_with_no_such_message_or_none_at_all(self):
+        self.cloud.put('gone', text='What did Dana promise?', message={'channel': 'C0DEALS001', 'ts': '1700000099.000100'})
+        self.cloud.put('nowhere', text='What did Dana promise?', message={'channel': 'C0DEALS001; DROP', 'ts': '1'})
+        self.cloud.put('unsaid', text='What did Dana promise?', message=None)
+        self.cloud.put('followup', 'followup', 'And the renewal?', message={'channel': 'C0DEALS001', 'ts': '1700000098.000100'})
+        self.tick(4)
+        for ident in ('gone', 'nowhere', 'unsaid', 'followup'):
+            self.refused(ident)
+        self.assertEqual([c for c in self.cloud.calls if c[0] == 'conversations.replies'], [('conversations.replies', 'C0DEALS001')] * 2)
+
+    def test_without_their_own_slack_connection_nothing_is_worked(self):
+        self.config['accounts'] = [dict(MAIL), {**SLACK, 'team_id': 'T0OTHER001'}]
+        self.send('j1', text='What did Dana promise?')
+        self.assertEqual((self.asked, self.cloud.said('j1')), ([], [('error', 'dm', bot_app.i18n.t(
+            'Connect your Slack in The Machine first (+ Add, then Slack), so it knows this message is yours.'), True)]))
+        self.assertNotIn('conversations.replies', [c[0] for c in self.cloud.calls])
+
+    def test_as_slack_writes_it_and_as_the_cloud_passes_it_on(self):
+        self.cloud.put('j1', 'mention', 'Ask @Mate Smith about [the offer](https://acme.example/o) & #deals', message={'channel': 'C0DEALS001', 'ts': '1700000001.000200'})
+        self.cloud.slack[('C0DEALS001', '1700000001.000200')] = {'user': ME, 'subtype': 'thread_broadcast', 'text':
+                                                                 f'<@{BOT}>  Ask <@{MATE}> about <https://acme.example/o|the offer> &amp; <#C0DEALS001|deals>'}
+        self.tick()
+        self.assertEqual(self.cloud.said('j1')[0][0], 'answer')
+        with self.store.connect() as db:
+            self.assertEqual(jobs.asked_at(db, ['C0DEALS001:1700000001.000200']), {'C0DEALS001:1700000001.000200'})
+
+    def test_only_stop_is_pressed_without_a_message_of_theirs(self):
+        self.verdict = {'is': 'work'}
+        self.send('j1', text='Draft a reply to Kim')
+        self.asked.clear()
+        self.send('p1', 'action', action={'name': 'approve', 'ref': 'j1'})
+        self.refused('p1')
+        self.send('p2', 'action', action={'name': 'stop', 'ref': 'j1'})
+        self.assertEqual(self.cloud.said('p2'), [('status', 'here', '', True)])
+        self.assertIsNone(self.row('p2')['message'])  # the bot's own message: nothing for the collector to leave to it
+
+    def test_what_the_collector_kept_is_looked_at_first(self):
+        self.cloud.put('j1', 'mention', 'Who owns the deal?', message={'channel': 'C0DEALS001', 'ts': '1700000002.000300'})
+        self.store.commit_page('slack', {}, [{'account_id': 'slack', 'kind': 'slack.message', 'source_id': 'C0DEALS001:1700000002.000300',
+                                              'occurred_at': later(0), 'title': 'deals', 'body': f'<@{BOT}> Who owns the deal?', 'deleted': False,
+                                              'metadata': {'user_id': ME, 'channel_id': 'C0DEALS001', 'message_ts': '1700000002.000300'}}])
+        self.tick()
+        self.assertEqual(self.cloud.said('j1')[0][0], 'answer')
+        self.assertNotIn('conversations.replies', [c[0] for c in self.cloud.calls])
+
+    def test_while_slack_is_busy_it_waits_its_turn(self):
+        self.cloud.fail['slack'] = sources.SourceError('slack_ratelimited:conversations.replies', retry_after=60)
+        self.send('j1', text='What did Dana promise?')
+        self.assertEqual((self.row('j1')['state'], self.cloud.said('j1'), self.asked), ('new', [], []))
+        self.cloud.fail.clear()
+        self.tick()
+        self.assertEqual(self.cloud.said('j1'), [])  # not before its time
+        with mock.patch.object(bot_app.time, 'monotonic', return_value=time.monotonic() + 61):
+            self.tick()
+        self.assertEqual((self.cloud.said('j1')[0][0], self.row('j1')['tries']), ('answer', 1))
+
+
+class FirstRead(unittest.TestCase):
+    """The bot's check goes ahead of the collector's round: it waits for Slack's minute only, and the collector after it."""
+    def source(self, since):
+        source = Slack({}, {'id': 'slack', 'transport': 'broker'})
+        source.last_limited, source.last_call, source.naps = time.monotonic() - since, 0, []
+        source.nap = source.naps.append
+        source.read = lambda method, params, paced=True: {'ok': True, 'paced': paced}
+        return source
+
+    def test_seconds_not_the_round(self):
+        source = self.source(100)
+        self.assertEqual(source.first('conversations.replies', {})['paced'], False)
+        self.assertEqual(source.naps, [0])
+        self.assertGreaterEqual(source.limited_wait(), 60)  # the collector's next read waits a minute after it
+        source = self.source(30)
+        source.first('conversations.replies', {})
+        self.assertAlmostEqual(source.naps[0], Slack.FIRST_GAP - 30, delta=1)
+        with self.assertRaises(sources.SourceError):
+            source.first('users.info', {})
+
+    def test_the_collector_waiting_meanwhile_waits_again(self):
+        source = Slack({}, {'id': 'slack', 'transport': 'broker'})
+        naps = []
+        source.nap = lambda delay: naps.append(delay) if len(naps) else (naps.append(delay), setattr(source, 'last_limited', time.monotonic()))
+        source.pace('conversations.history')
+        self.assertEqual(len(naps), 2)
+        self.assertGreaterEqual(naps[1], 60)
+
+
 class Leaving(Case):
     TABLES = ('bot_jobs', 'bot_conversations', 'bot_outbox')
 
@@ -876,7 +998,8 @@ class Collector(unittest.TestCase):
     def asked_bot(self, ident, ts, conversation='c1', **more):
         """A message of theirs that came as a job (bot_take)."""
         with self.store.connect() as db:
-            jobs.add(db, ident, FLEET, conversation, 'mention', {'text': 'x', 'message': {'channel': 'C1', 'ts': ts}, **more}, later())
+            jobs.add(db, ident, FLEET, conversation, 'mention', {'text': 'x', **more}, later())
+            jobs.confirmed(db, ident, jobs.place({'channel': 'C1', 'ts': ts}))
 
     def kept(self):
         with self.store.connect() as db:
