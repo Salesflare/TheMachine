@@ -1624,12 +1624,11 @@ def _address_questions(db, room):
                         "AND NOT EXISTS(SELECT 1 FROM todo_moves m WHERE m.suggestion_id=s.id AND m.reason='follow_up_address') "
                         "AND NOT EXISTS(SELECT 1 FROM scheduled_sends ss WHERE ss.suggestion_id=s.id AND ss.state='waiting')"):
         drafts = next_actions.actions(r['next_action'])
-        question = str(_outcome(r['outcome']).get('needs') or '')
-        if not (len(drafts) == 1 and drafts[0].get('to_options') or not drafts
-                and re.search(r'\b(?:which|what|choose|pick|select)\b.*\b(?:address|email|recipient)\b', question, re.I)):
+        options = drafts[0].get('to_options') if len(drafts) == 1 else None
+        if not (options or not drafts and _outcome(r['outcome']).get('state') == 'needs_you'):
             continue
         route = bounces.follow_up_route(db, r['suggestion_id'])
-        if route and (not drafts or {str(a).lower() for a in drafts[0]['to_options']} <= route['bad'] | {route['to']}):
+        if route and (not options or {str(a).lower() for a in options} <= route['bad'] | {route['to']}):
             found.append(r)
             if len(found) >= room:
                 break

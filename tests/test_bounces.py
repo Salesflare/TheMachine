@@ -563,7 +563,8 @@ class AnotherAddress(FollowUpsAfterABounce):
             sid = db.execute('SELECT suggestion_id FROM follow_up_cards').fetchone()[0]
             job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
             db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (job,))
-        self.store.prepare(sid, 'Ready once the recipient is known.', job, outcome={'state': 'needs_you', 'needs': 'Which email address should I use?'})
+        question = {'state': 'needs_you', 'needs': 'Naar welk adres zal ik dit sturen?'}
+        self.store.prepare(sid, 'Zodra de ontvanger bekend is.', job, outcome=question)
         self.store.exclusions['work'] = [{'senders': ['mailer-daemon@googlemail.com']}]
         self.add(report('filtered-dsn', '2026-10-13T09:00:05+00:00', thread='bb22'))
         app.follow_up_step()
@@ -571,7 +572,13 @@ class AnotherAddress(FollowUpsAfterABounce):
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
             self.assertEqual(row['status'], 'accepted')
-            self.assertEqual(db.execute("SELECT count(*) FROM preparations WHERE suggestion_id=? AND status='queued'", (sid,)).fetchone()[0], 1)
+            retry, = db.execute("SELECT job_id FROM preparations WHERE suggestion_id=? AND status='queued'", (sid,)).fetchall()
+            db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (retry['job_id'],))
+        self.store.prepare(sid, 'Zodra de ontvanger bekend is.', retry['job_id'], outcome=question)
+        app.follow_up_step()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM preparations WHERE suggestion_id=? AND status='queued'", (sid,)).fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM todo_moves WHERE suggestion_id=? AND reason='follow_up_address'", (sid,)).fetchone()[0], 1)
         draft = {'kind': 'email', 'account_id': 'work', 'to': ['sam@client.example'], 'in_reply_to': '<bad@example.com>',
                  'thread_id': 'bb22', 'subject': 'Re: Pilot', 'body': 'Any news?'}
         for recipient in (draft['to'], [], ['sam@client.example', 'sam@newco.example']):
@@ -585,6 +592,51 @@ class AnotherAddress(FollowUpsAfterABounce):
         with patch.object(app, 'follow_up_thread', return_value={'messages': [reply]}) as thread:
             self.assertEqual(app.follow_up_recheck({'suggestion_id': sid}, action)[0], 'changed')
             self.assertEqual(thread.call_args.args[1], 'aa11')
+
+    def follow_up_with_resends(self, *resends, original_at='2026-10-13T09:00:00+00:00'):
+        ids = self.add(mail('out1', original_at, mine=True, thread='bb22', title='Pilot dates', body='Could we meet on Friday?',
+                            **{'message-id': '<bad@example.com>'}), *resends)
+        with self.store.connect() as db:
+            graph.label(db, [ids[m['source_id']] for m in resends], 'Acme pilot', 'review', NOW)
+        self.build()
+        self.turn_on()
+        self.add(report('dsn1', '2026-10-13T09:00:05+00:00', thread='bb22', original='<bad@example.com>'))
+        app = self.app()
+        app.bounce_step()
+        self.assertEqual(app.follow_up_step()['drafted'], 1)
+        with self.store.connect() as db:
+            self.assertNotIn('sam@newco.example', bounces.person_emails(db, 'sam@client.example'))
+            return app, db.execute('SELECT s.* FROM suggestions s JOIN follow_up_cards f ON f.suggestion_id=s.id').fetchone()
+
+    def resend(self, *, at='2026-10-13T10:00:00+00:00', title=' Fwd: Re : Pilot   dates ', body='Could we\nmeet on Friday?'):
+        return mail('resend', at, mine=True, who='sam@newco.example', thread='aa11', title=title, body=body,
+                    **{'message-id': '<resend@example.com>'})
+
+    def test_a_resend_to_another_domain_resolves_the_recipient_without_a_graph_link(self):
+        app, row = self.follow_up_with_resends(self.resend())
+        self.assertIn('Do not ask which address to use.', app.follow_up_lines(row['id']))
+        draft = {'kind': 'email', 'account_id': 'work', 'to': ['sam@client.example'], 'subject': 'Re: Pilot dates', 'body': 'Any news?'}
+        _, action, _ = app.draft_checked(row, {'suggestion_id': row['id'], 'next_action': draft})
+        self.assertEqual((action['to'], action['thread_id'], action['in_reply_to']),
+                         (['sam@newco.example'], 'aa11', '<resend@example.com>'))
+
+    def test_a_send_with_different_text_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(body='Could we meet on Monday?'))
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_a_send_with_a_different_subject_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(title='Contract dates'))
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_a_send_more_than_seven_days_later_does_not_prove_an_address(self):
+        app, row = self.follow_up_with_resends(self.resend(), original_at='2026-10-06T09:59:59+00:00')
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
+
+    def test_the_same_mail_sent_to_two_others_does_not_prove_an_address(self):
+        other = mail('bulk', '2026-10-13T11:00:00+00:00', mine=True, who='ops@other.example', thread='cc33', title='Pilot dates',
+                     body='Could we meet on Friday?', **{'message-id': '<bulk@example.com>'})
+        app, row = self.follow_up_with_resends(self.resend(), other)
+        self.assertNotIn('Delivery reports resolved the recipient.', app.follow_up_lines(row['id']))
 
     def test_marking_many_drafts_looks_each_bounce_up_once_per_connection(self):
         """The to-do list marks every draft: each bounced address is looked up in the Graph once, not once per draft, and

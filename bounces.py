@@ -36,6 +36,7 @@ import re
 import own_addresses
 from machine import mail_quotes, stamps
 from machine.store import event_pages
+from machine.text import same_text
 from timeutil import now
 
 SCHEMA = '''
@@ -549,9 +550,43 @@ def working(db, address):
     return next((a for a in others if a not in bad), None)
 
 
+def _follow_up_resend(db, address, failed, alternatives):
+    """A resend of the bounced message, in a different thread of the same mailbox."""
+    from next_actions import base_subject
+
+    failure = db.execute('SELECT account_id,original_id,thread_id,bounced_at FROM email_bounces WHERE address=? AND cleared_at IS NULL',
+                         (address,)).fetchone()
+    if not failure:
+        return None
+    bounced_at = parse_time(failure['bounced_at'])
+    for original, meta in failed:
+        sent_at = parse_time(original['occurred_at'])
+        if original['account_id'] != failure['account_id'] or sent_at > bounced_at:
+            continue
+        if (meta['message-id'].strip() == failure['original_id'] if failure['original_id'] else meta['thread_id'] == failure['thread_id']):
+            break
+    else:
+        return None
+    if meta.get('truncated') or meta.get('unreadable'):
+        return None
+    subject = base_subject(original['title'])
+    candidates = [(r, m) for r, m in alternatives if r['account_id'] == original['account_id']
+                  and m['thread_id'] != meta['thread_id'] and subject == base_subject(r['title'])
+                  and not (m.get('truncated') or m.get('unreadable'))
+                  and dt.timedelta(0) < parse_time(r['occurred_at']) - sent_at <= dt.timedelta(days=7)]
+    if not candidates:
+        return None
+    ids = [original['id'], *(r['id'] for r, _ in candidates)]
+    bodies = dict(db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)))
+    body = bodies[original['id']]
+    if body and body.strip():
+        return next(((r, m) for r, m in candidates if same_text(body, bodies[r['id']])), None)
+    return None
+
+
 def follow_up_route(db, suggestion_id):
     """The single reachable recipient of a follow-up with evidence of a send to both addresses in this mailbox."""
-    rows = db.execute("SELECT e.account_id,e.title,e.metadata,e.source_id,e.occurred_at FROM follow_up_cards f JOIN suggestions s ON s.id=f.suggestion_id "
+    rows = db.execute("SELECT e.id,e.account_id,e.title,e.metadata,e.source_id,e.occurred_at FROM follow_up_cards f JOIN suggestions s ON s.id=f.suggestion_id "
                       "JOIN json_each(s.event_ids) ids JOIN events e ON e.id=ids.value "
                       "WHERE f.suggestion_id=? AND f.channel='email' AND f.state='open' AND e.kind='gmail.message' AND e.deleted=0 "
                       "ORDER BY e.occurred_at DESC,e.id DESC LIMIT 20", (suggestion_id,))
@@ -563,16 +598,23 @@ def follow_up_route(db, suggestion_id):
         to = addresses_in(m.get('to'))
         if len(to) != 1 or m.get('cc') or m.get('bcc') or not m.get('thread_id') or not m.get('message-id'):
             return None
-        sent.setdefault(to[0], (row, m))
+        sent.setdefault(to[0], []).append((row, m))
     bad = flags(db, sent)
     reachable = sent.keys() - bad.keys()
     if not bad or len(reachable) != 1:
         return None
     to = next(iter(reachable))
-    row, m = sent[to]
+    latest = {a: sends[0] for a, sends in sent.items()}
+    row, m = latest[to]
     if any(to not in person_emails(db, a) or other['account_id'] != row['account_id'] or meta['thread_id'] == m['thread_id']
-           for a, (other, meta) in sent.items() if a in bad):
-        return None
+           for a, (other, meta) in latest.items() if a in bad):
+        if len(bad) != 1:
+            return None
+        address = next(iter(bad))
+        resend = _follow_up_resend(db, address, sent[address], sent[to])
+        if not resend:
+            return None
+        row, m = resend
     return {'to': to, 'bad': set(bad), 'account_id': row['account_id'], 'thread_id': m['thread_id'],
             'in_reply_to': m['message-id'].strip(), 'subject': row['title'], 'source_id': row['source_id'], 'at': row['occurred_at']}
 

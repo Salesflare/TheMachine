@@ -175,6 +175,7 @@ A bounce counts when the mail server says the address doesn't exist, or after 3 
 If a filter hides a delivery report, the bounce still counts. The report stays out of the Inbox and doesn't make a to-do or send a notification.
 
 When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
+Even if People doesn't link those addresses, [a resend can show which address to use](follow-ups.md).
 
 ## Job title and photo
 
