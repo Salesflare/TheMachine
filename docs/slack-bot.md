@@ -52,7 +52,7 @@ Machine can't read what they want, it picks the direct message. **Stop** is the 
 Messages, conversations and replies are in `bot_jobs`, `bot_conversations` and `bot_outbox`, their text sealed as other
 messages are. A message is stored before it is acknowledged, and a reply before it is sent. A restart goes on where it
 was, and the cloud takes each reply once. A reply goes once it is sent, messages after 7 days, conversations after 30
-days without a message, and all of it at once when the Machine leaves that Fleet or its work is
-removed. Logs have ids and error names, never text.
+days without a message, and all of it at once when the Machine leaves that Fleet or its
+work is removed. Logs have ids and error names, never text.
 
 The Slack connection leaves the bot out of what it collects ([Slack](sources.md#slack)).

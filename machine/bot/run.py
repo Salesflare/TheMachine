@@ -195,7 +195,8 @@ def question(app, entry):
     get at most what "this" stands for, marked as other people's, as everyone there may read the answer."""
     with app.store.connect() as db:
         before = jobs.questions(db, entry)
-    found = app.search_ask(entry['body']['text'], before=before, refers=entry['body'].get('refers') or '')
+    refers = entry['body'].get('refers')
+    found = app.search_ask(entry['body']['text'], before=before, **({'refers': refers} if refers else {}))
     if found.get('answer'):
         sources = [': '.join(filter(None, (clean(s.get('from'), 60), clean(s.get('title'), 120)))) for s in found.get('sources') or ()]
         return say(app, entry, with_sources(found['answer'], sources))
