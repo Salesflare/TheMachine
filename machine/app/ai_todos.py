@@ -10,6 +10,7 @@ import priority
 import timeutil
 from machine import todo_states
 from machine.cards import looks_done_at, todo_section
+from machine.sources.coding_chats import ACCOUNT_IDS
 
 
 SECTIONS = {'open': ('foryou', 'waiting'), 'snoozed': ('later',), 'done': ('done',)}
@@ -30,8 +31,12 @@ def ordered(app, db, status, ids, area):
     statuses = (todo_states.SNOOZED,) if status == 'snoozed' else todo_states.OPEN_NOT_SNOOZED
     rows = map(dict, db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) '
                                 'ORDER BY created_at DESC,id', (json.dumps(statuses),)))
+    # A card can be moved to a different account after it was saved.
+    private = {str(r[0]) for r in db.execute('SELECT id FROM events WHERE account_id IN (?,?)', tuple(sorted(ACCOUNT_IDS)))}
     def visible(row):
-        return not (row['deliver_after'] and row['deliver_after'] > stamp) and app.ai_visible(row['account_ids'], ids, area, row['area'])
+        return (not (row['deliver_after'] and row['deliver_after'] > stamp)
+                and app.ai_visible(row['account_ids'], ids, area, row['area'])
+                and not private.intersection(str(i) for i in json.loads(row['event_ids'] or '[]')))
 
     found = [row for row in rows if visible(row)]
     for row in found:

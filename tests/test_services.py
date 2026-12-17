@@ -125,6 +125,7 @@ def service_lists():
 # Gmail is 'Gmail' and 'imap' 'Other email' on every line
 BEFORE = {
     'names.SERVICES': {
+        'claude_code': 'Claude Code', 'codex_chat': 'Codex',
         'gmail': 'Gmail', 'calendar': 'Google Calendar', 'outlook': 'Outlook', 'outlook_calendar': 'Outlook Calendar', 'imap': 'Other email',
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar', 'exchange': 'Exchange',
         'slack': 'Slack', 'teams': 'Microsoft Teams', 'salesflare': 'Salesflare', 'salesforce': 'Salesforce', 'android': 'Android',

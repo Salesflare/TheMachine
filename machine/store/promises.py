@@ -32,7 +32,7 @@ import memory_use
 import run_stamp
 import todo_areas
 from timeutil import local_tz, now
-from machine import todo_states
+from machine import kinds, todo_states
 from machine.owner_error import OwnerError
 
 
@@ -656,7 +656,11 @@ class PromisesStore:
 
     def promise(self, args, digest_at='08:30'):
         """Record a promise from a reviewed message, or update an open one (id with status or due)."""
+        from machine.sources import coding_chats
         if args.get('id') is not None:
+            with self.connect() as db:
+                if coding_chats.private_evidence(db, [args.get('event_id'), *(args.get('event_ids') or [])]):
+                    raise ValueError('Use ordinary corroboration to update a promise')
             return self.update_promise(args, digest_at)
         direction = args.get('direction')
         if direction not in ('mine', 'theirs'):
@@ -674,6 +678,12 @@ class PromisesStore:
         if args.get('refund') is not None and direction != 'theirs':
             raise ValueError("refund is money someone owes the owner back: direction 'theirs'")
         area = todo_areas.said(args, getattr(self, 'accounts', None) or [])
+        with self.connect() as db:
+            private = coding_chats.private_evidence(db, [args.get('event_id')])
+        if private and (direction != 'mine' or not coding_chats.owner_quote(json.loads(private[0]['metadata']), args.get('owner_quote'))):
+            raise ValueError('A coding session can record only the owner’s own promise, with an exact quote from an Owner turn')
+        if private and area is None:
+            area = todo_areas.WORK if args.get('work') is True else todo_areas.PERSONAL
         again = self.dropped_again(args.get('event_id'), direction, what)  # a model call: before the write lock
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -687,10 +697,11 @@ class PromisesStore:
                 refund, why = refunds.check(event, args['refund'], due, today, own_message(dict(event), self.owner_user_ids))
                 if refund is None:
                     return {'skipped': why}
-            if not event or (event['kind'] not in OWN_KINDS and refund is None):
+            coding = bool(event and event['kind'] in kinds.CODING_SESSIONS)
+            if not event or (event['kind'] not in OWN_KINDS and refund is None and not coding):
                 raise ValueError('event_id is the email, Slack, WhatsApp, Telegram, LinkedIn or X message with the promise; '
                                  + MEETING_PROMISE)
-            own = own_message(dict(event), self.owner_user_ids)
+            own = coding and coding_chats.owner_quote(json.loads(event['metadata']), args.get('owner_quote')) or own_message(dict(event), self.owner_user_ids)
             if direction == 'mine' and not own:
                 raise ValueError("The owner's promises are in messages they sent (a reply, a yes or a reaction to a request); event_id is that message; "
                                  + MEETING_PROMISE)
