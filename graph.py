@@ -68,7 +68,7 @@ from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
-from machine.text import said_in
+from machine.text import name_match, said_in
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE COLLATE NOCASE,created_at TEXT NOT NULL,closed_at TEXT);
@@ -901,22 +901,6 @@ def name_words(name, identifier=None):
         if len(parts) >= 2 and all(re.fullmatch(r'[a-z]{2,}', p) for p in parts) and not ROLE.match(local + '@'):
             return parts
     return []
-
-
-def name_match(a, b):
-    """'same' (the same full name), 'similar' (the same first name, or one a short form of the other, and no other
-    surname: "Ann" and "Ann Lee", "Alex Lee" and "Alexander Lee", "Ann Lee" and "Ann Marie Lee") or None. An initial is
-    no name: "P" matches nobody, and "Ann L" is at most similar to "Ann L"."""
-    if not a or not b or min(len(a[0]), len(b[0])) < 2:
-        return None
-    if a == b:
-        return 'same' if len(a) >= 2 and len(a[-1]) >= 2 else 'similar'
-    first = a[0] == b[0] or (min(len(a[0]), len(b[0])) >= 3 and (a[0].startswith(b[0]) or b[0].startswith(a[0])))
-    if not first:
-        return None
-    if len(a) >= 2 and len(b) >= 2 and a[-1] != b[-1]:
-        return None  # another surname: another person
-    return 'similar'
 
 
 def linkedin_key(url):
