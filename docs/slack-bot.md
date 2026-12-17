@@ -32,9 +32,11 @@ One small model turn decides which it is, and whether the person wants the answe
 answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
 meant for it.
 
-Only the writer of a message can ask for anything. What was written in the thread before it goes along in a block marked as
-untrusted, only to explain what words like "this" refer to. That turn sees none of the person's data. The turns that look
-up and answer a question get the question, never the thread. A to-do's work gets the thread in the same kind of block.
+Only the writer of a message can ask for anything, and their own words stay the request: they are what is looked up and
+answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
+when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
+can add is what those words stand for: at most 80 characters, each word from the thread. The answering turn gets that
+beside the question, marked as other people's. A to-do's work gets the thread in a marked block too.
 
 Sending, booking and other approvals stay on the to-do, which the answer links to.
 
@@ -42,16 +44,15 @@ Sending, booking and other approvals stay on the to-do, which the answer links t
 
 Where the person asked: the direct message, the channel or the thread. Who else is there makes no difference, guests and
 Slack Connect included: the person who asks decides. When they ask for it privately, it goes to their direct message.
-Each message says this for its own answer only, so a later
-message in the thread is answered there again. When the Machine can't read what they want, it picks the direct message. **Stop** is the to-do chat's
-own Stop.
+Each message says this for its own answer only, so a later message in the thread is answered there again. When the
+Machine can't read what they want, it picks the direct message. **Stop** is the to-do chat's own Stop.
 
 ## What is kept
 
 Messages, conversations and replies are in `bot_jobs`, `bot_conversations` and `bot_outbox`, their text sealed as other
 messages are. A message is stored before it is acknowledged, and a reply before it is sent. A restart goes on where it
 was, and the cloud takes each reply once. A reply goes once it is sent, messages after 7 days, conversations after 30
-days without a message, and all of it at once when the Machine leaves that Fleet or its work is removed. Logs have ids and error names,
-never text.
+days without a message, and all of it at once when the Machine leaves that Fleet or its work is
+removed. Logs have ids and error names, never text.
 
 The Slack connection leaves the bot out of what it collects ([Slack](sources.md#slack)).

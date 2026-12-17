@@ -576,12 +576,12 @@ class SearchAskApp:
         model = '/'.join(swap) if swap else None
         return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
-    def search_ask(self, question, area=None, plan=None, before=None):
+    def search_ask(self, question, area=None, plan=None, before=None, refers=''):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
-        it may go on from (search_ask.earlier). Never sends, drafts or makes a to-do."""
+        it may go on from (search_ask.earlier). refers: what "this" in it stands for (search_ask.prompt). Never sends, drafts or makes a to-do."""
         import help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -605,7 +605,7 @@ class SearchAskApp:
         listed = ask_connections.listed(self, area) if read is None else []
         try:
             if read is None:
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, bool(browsers(self.config, self.search_ask_accounts(area))))
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, bool(browsers(self.config, self.search_ask_accounts(area))), refers)
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -631,7 +631,7 @@ class SearchAskApp:
                                            [r['id'] for r in rows or ()])
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
-                                memory=kept, kept=tags, before=before)
+                                memory=kept, kept=tags, before=before, refers=refers)
             failed = []
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
             if short and read and not (scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))):  # nothing kept here answers it, or not all of it
@@ -645,7 +645,7 @@ class SearchAskApp:
                         scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                     rows = more + list(rows or [])
                     found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
-                                        memory=kept, kept=tags, before=before)
+                                        memory=kept, kept=tags, before=before, refers=refers)
                     if found:
                         found.pop('short', None)
             memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only

@@ -78,7 +78,7 @@ def again(db, ident):
 
 
 def decided(db, ident, verdict, body):
-    """Kept before anything is done about it, so a restart never reads the message twice (body: with the question on its own)."""
+    """Kept before anything is done about it, so a restart never reads the message twice (body: with what was read from it)."""
     db.execute('UPDATE bot_jobs SET verdict=?,body=? WHERE id=?', (verdict, json.dumps(body), ident))
 
 
@@ -105,8 +105,7 @@ def questions(db, entry):
     """What this person asked just before in this conversation, oldest first."""
     rows = db.execute("SELECT body FROM bot_jobs WHERE fleet=? AND conversation=? AND verdict='question' AND id<>? ORDER BY rowid DESC LIMIT ?",
                       (entry['fleet'], entry['conversation'], entry['id'], BEFORE)).fetchall()
-    bodies = [json.loads(r['body']) for r in reversed(rows)]
-    return [b.get('asked') or b['text'] for b in bodies]
+    return [json.loads(r['body'])['text'] for r in reversed(rows)]
 
 
 def about(db, suggestion_id):
