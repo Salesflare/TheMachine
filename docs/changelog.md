@@ -4,14 +4,14 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 14, 2026
 
-To-do cards in Claude and ChatGPT let you use Undo; ChatGPT can also send approved email drafts. iMessage from your Mac brings those chats into your Inbox.
+Work through your to-dos right in Claude or ChatGPT. iMessage chats from your Mac can now come in too.
 
 **Highlights**
 
-- **To-do cards in Claude and ChatGPT.** Ask your connected AI for your to-dos and they show as cards. ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3173](https://github.com/Salesflare/TheMachine/pull/3173), [#3133](https://github.com/Salesflare/TheMachine/pull/3133), [Help](help/card-chat.md))
+- **To-do cards in Claude and ChatGPT.** Ask Claude or ChatGPT for your to-dos and work through them right in the chat, with Undo. ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3173](https://github.com/Salesflare/TheMachine/pull/3173), [#3133](https://github.com/Salesflare/TheMachine/pull/3133), [Help](help/card-chat.md))
 - **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/imessage.md))
 - **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s notes, with names fixed and numbers checked against the deck. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
-- **Goals in What I’ve learned.** Add a goal or confirm one The Machine finds in your messages. ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/dashboard.md))
+- **Goals that steer your to-dos.** Say what you’re working toward, and to-dos that help with it can show up sooner. ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/dashboard.md))
 - **Files on Intercom replies.** A reply in Intercom can now carry files, like a PDF a customer asked for. ([#3121](https://github.com/Salesflare/TheMachine/pull/3121), [Help](help/intercom.md))
 
 ### December 16, 2026
@@ -141,11 +141,11 @@ Released in [release-20261214-2350](https://github.com/Salesflare/TheMachine/rel
 
 ## Week of December 7, 2026
 
-One Inbox for email and chat shows what is waiting on you. Routines that run when something happens can respond to a new message.
+Email and chats now share one Inbox. Routines can run when something happens, like a customer reporting a bug.
 
 **Highlights**
 
-- **One Inbox for email and chat.** See what’s waiting on you, or on someone else. ([#2807](https://github.com/Salesflare/TheMachine/pull/2807), [Help](help/inbox.md))
+- **One Inbox for email and chat.** Read and answer your email and chats in one list that shows who is waiting on whom. ([#2807](https://github.com/Salesflare/TheMachine/pull/2807), [Help](help/inbox.md))
 - **Routines that run when something happens.** Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. ([#2947](https://github.com/Salesflare/TheMachine/pull/2947), [Help](help/routines.md))
 - **Record meetings without a bot.** Record meeting notes from Android or Wear OS, or record calls on Linux without a bot joining. ([#2625](https://github.com/Salesflare/TheMachine/pull/2625), [#2630](https://github.com/Salesflare/TheMachine/pull/2630), [#2634](https://github.com/Salesflare/TheMachine/pull/2634), [#2629](https://github.com/Salesflare/TheMachine/pull/2629), [#2552](https://github.com/Salesflare/TheMachine/pull/2552), [Help](help/desktop-app.md))
 - **Discoveries from the web.** Once a week it looks for what could change what you do, and makes a to-do only when it finds something. ([#2897](https://github.com/Salesflare/TheMachine/pull/2897), [Help](help/routines.md))

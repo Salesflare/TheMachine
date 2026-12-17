@@ -3,11 +3,11 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "To-do cards in Claude and ChatGPT let you use Undo; ChatGPT can also send approved email drafts. iMessage from your Mac brings those chats into your Inbox.",
+   "summary": "Work through your to-dos right in Claude or ChatGPT. iMessage chats from your Mac can now come in too.",
    "highlights": [
     {
      "title": "To-do cards in Claude and ChatGPT",
-     "text": "Ask your connected AI for your to-dos and they show as cards.",
+     "text": "Ask Claude or ChatGPT for your to-dos and work through them right in the chat, with Undo.",
      "app": "todos",
      "help": "card-chat",
      "refs": [
@@ -35,8 +35,8 @@
      ]
     },
     {
-     "title": "Goals in What I’ve learned",
-     "text": "Add a goal or confirm one The Machine finds in your messages.",
+     "title": "Goals that steer your to-dos",
+     "text": "Say what you’re working toward, and to-dos that help with it can show up sooner.",
      "app": "learning",
      "help": "dashboard",
      "refs": [
@@ -767,11 +767,11 @@
   {
    "start": "2026-12-07",
    "end": "2026-12-13",
-   "summary": "One Inbox for email and chat shows what is waiting on you. Routines that run when something happens can respond to a new message.",
+   "summary": "Email and chats now share one Inbox. Routines can run when something happens, like a customer reporting a bug.",
    "highlights": [
     {
      "title": "One Inbox for email and chat",
-     "text": "See what’s waiting on you, or on someone else.",
+     "text": "Read and answer your email and chats in one list that shows who is waiting on whom.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
@@ -2157,11 +2157,11 @@
   {
    "start": "2026-11-30",
    "end": "2026-12-06",
-   "summary": "Two-way task app sync covers Todoist, Microsoft To Do, and Google Tasks. Your Obsidian notes can now inform answers and to-dos.",
+   "summary": "Todoist, Microsoft To Do and Google Tasks now sync both ways with your to-dos. Your Obsidian notes can inform answers and to-dos.",
    "highlights": [
     {
-     "title": "Two-way task app sync",
-     "text": "Sync to-dos both ways with Todoist, Microsoft To Do, and Google Tasks.",
+     "title": "Sync with your task app",
+     "text": "Todoist, Microsoft To Do and Google Tasks stay in step with your to-dos, both ways.",
      "app": "todos",
      "refs": [
       "o2459",
@@ -2177,7 +2177,7 @@
     },
     {
      "title": "Your Obsidian notes",
-     "text": "Your notes show up in search and Ask.",
+     "text": "Your notes show up in search and Ask, and help prepare your to-dos.",
      "app": "connections",
      "help": "obsidian",
      "refs": [
@@ -2204,8 +2204,8 @@
      ]
     },
     {
-     "title": "Mac App Store",
-     "text": "Get The Machine for your Mac from the Mac App Store.",
+     "title": "Mac app in the App Store",
+     "text": "Get The Machine for your Mac from the Mac App Store, next to the download.",
      "help": "desktop-app",
      "refs": [
       "o2414",
@@ -3096,11 +3096,11 @@
   {
    "start": "2026-11-23",
    "end": "2026-11-29",
-   "summary": "Google document edits now cover Docs, Sheets, and Slides. Send later lets you choose when an approved message goes out.",
+   "summary": "Edit Google Docs, Sheets and Slides straight from a to-do. Approve a message now and pick when it goes out.",
    "highlights": [
     {
-     "title": "Google document edits",
-     "text": "Approve changes to Google Docs, Sheets, and Slides from a to-do.",
+     "title": "Edit Google files from a to-do",
+     "text": "Change a linked Google Doc, Sheet or Slides file from a to-do, after you approve the edit.",
      "app": "todos",
      "help": "cards",
      "refs": [
@@ -3119,7 +3119,7 @@
      ]
     },
     {
-     "title": "Better meeting briefings",
+     "title": "Briefings that remember earlier meetings",
      "text": "Briefings bring what was agreed in earlier meetings and what’s still open.",
      "app": "calendar",
      "help": "calendar",
@@ -3130,7 +3130,7 @@
     },
     {
      "title": "Ask a family member’s Machine",
-     "text": "Ask a family member’s Machine a question; family members can review answers before sending them.",
+     "text": "Put a question to a relative’s Machine and get an answer they can check first.",
      "app": "connections",
      "help": "family",
      "refs": [
@@ -5334,7 +5334,7 @@
      ]
     },
     {
-     "title": "Write an email right here",
+     "title": "Write an email from any address",
      "text": "Click an email address to write from your own mailbox, without leaving The Machine.",
      "app": "conversations",
      "help": "email-composer",
@@ -7576,10 +7576,10 @@
   {
    "start": "2026-11-02",
    "end": "2026-11-08",
-   "summary": "The phone app brings The Machine and its notifications to your phone. Search older messages to find past emails, meetings, and WhatsApp chats.",
+   "summary": "The Machine now has a phone app with notifications. Search reaches about a year of older email, meetings and WhatsApp chats.",
    "highlights": [
     {
-     "title": "Phone app",
+     "title": "The Machine on your phone",
      "text": "Open your Machine from the phone app and get notifications there.",
      "help": "phone-app",
      "refs": [
@@ -7592,8 +7592,8 @@
      ]
     },
     {
-     "title": "Search older messages",
-     "text": "Search about a year of older mail, meetings, and WhatsApp chats.",
+     "title": "Search a year back",
+     "text": "Find older email, meetings and WhatsApp chats from about the past year.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
@@ -10985,7 +10985,7 @@
    "summary": "Calendar events can now be created and edited in The Machine. Graph editing lets you manage people, organizations, and projects directly.",
    "highlights": [
     {
-     "title": "Calendar events",
+     "title": "A calendar you can edit",
      "text": "Create and edit calendar events and invite guests from The Machine.",
      "app": "calendar",
      "help": "calendar",
@@ -10998,7 +10998,7 @@
      ]
     },
     {
-     "title": "Graph editing",
+     "title": "Edit people and projects",
      "text": "Create and manage people, organizations, or projects directly in the Graph.",
      "app": "graph",
      "help": "graph",
