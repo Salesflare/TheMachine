@@ -10,9 +10,10 @@ const tag=html.slice(html.indexOf('class SafeHTML'),html.indexOf('\n',html.index
 const htmlT=html.split('\n').find(s=>s.startsWith('const htmlT='));
 const people=await readFile(new URL('../dashboard/events-conv-people.js',import.meta.url),'utf8');
 const reactions=await readFile(new URL('../dashboard/events-reactions.js',import.meta.url),'utf8');
+const media=await readFile(new URL('../dashboard/events-message-media.js',import.meta.url),'utf8');
 const noop=()=>{},doc={addEventListener:noop,head:{append:noop}};
 const built=new Function('esc','sender','safeURL','fileSize','t','groupSender','document','addEventListener','make','self',
- [fmt,tag,htmlT,block,people,reactions,'return messageHTML'].join('\n'))(esc,sender,safeURL,fileSize,t,s=>s,doc,noop,noop,{});
+ [fmt,tag,htmlT,media,block,people,reactions,'return messageHTML'].join('\n'))(esc,sender,safeURL,fileSize,t,s=>s,doc,noop,noop,{});
 const messageHTML=(...a)=>String(built(...a));
 const at='2026-10-20T20:04:00Z';
 const bare=messageHTML({kind:'signal',from:'',occurred_at:at,title:'A signal',body:'Something happened'},'s1',1);
