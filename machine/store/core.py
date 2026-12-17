@@ -1081,7 +1081,9 @@ class StoreCore:
         with self.connect():  # outside a request, the connect itself makes them (_connect)
             pass
 
-    def checkpoint(self, account):
+    def checkpoint(self, account, *, db=None):
+        if db is not None:
+            return checkpoint(db, account)
         with self.connect() as db:
             return checkpoint(db, account)
 

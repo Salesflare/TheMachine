@@ -188,7 +188,7 @@ PAGE_FIELDS = ('name', 'messenger', 'receipts')
 
 def page():
     """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only."""
-    return {kind: {name: row[name] for name in PAGE_FIELDS if name != 'receipts' or row[name]} for kind, row in KINDS.items()}
+    return {kind: {name: row[name] for name in PAGE_FIELDS if row[name]} for kind, row in KINDS.items()}
 
 
 def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=None):

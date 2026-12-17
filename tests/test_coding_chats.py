@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ai_app import AiApp
 from assistant import Store
@@ -41,6 +41,13 @@ def meta(sid=SID, **extra):
     return {'type': 'session_meta', 'timestamp': WHEN.isoformat(),
             'payload': {'id': sid, 'cwd': '/workspace/project-example', 'timestamp': WHEN.isoformat(),
                         'originator': 'codex_cli_rs', 'source': 'cli', **extra}}
+
+
+def response(*blocks, role='user', **extra):
+    return {'type': 'response_item', 'timestamp': WHEN.isoformat(),
+            'payload': {'type': 'message', 'role': role,
+                        'content': [{'type': 'input_text' if role == 'user' else 'output_text', 'text': text}
+                                    for text in blocks], **extra}}
 
 
 class CodingChats(unittest.TestCase):
@@ -94,7 +101,7 @@ class CodingChats(unittest.TestCase):
         self.review('claude')
         self.write('claude', [claude('Next choose the archive policy.')], append=True)
         with patch.object(reader, '_row', wraps=reader._row) as read:
-            self.assertEqual(self.run_pass('claude'), {'stored': 1})
+            self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=3)), {'stored': 1})
             self.assertEqual(read.call_count, 1)
         new, = self.rows('claude')
         self.assertEqual((new['id'], new['version']), (row['id'], 2))
@@ -141,33 +148,146 @@ class CodingChats(unittest.TestCase):
         self.assertIn('AI: The quiet queue', row['body'])
         self.assertIn('Owner: Decide on a quiet queue.', row['body'])
 
-    def test_multi_gigabyte_sparse_line_is_bounded_and_can_resume(self):
-        path = self.write('codex', [meta(), codex('A kept turn.')])
+    def test_multi_gigabyte_tail_with_unfinished_line_and_background_writes(self):
+        path = self.write('codex', [meta(), codex('Skip the head of this file.')])
         with path.open('r+b') as stream:
-            stream.seek(0, 2)
-            stream.write(b'{"type":"response_item","payload":{"body":"')
             stream.seek(3 * 1024**3)
-            stream.write(b'"}}\n')
-        os.utime(path, (WHEN.timestamp(), WHEN.timestamp()))
-        got = reader.read_file('codex', path, path.stat(), SID, {}, OLD.timestamp(), reader.PASS_BYTES)
-        cursor, record, used, error = got
-        self.assertIsNone(error)
-        self.assertLessEqual(used, reader.FILE_BYTES)
-        self.assertFalse(record['complete'])
-        self.assertTrue(record['shortened'])
-        newer, _, page, error = reader.read_file('codex', path, path.stat(), SID, cursor, OLD.timestamp(), reader.PASS_BYTES)
-        self.assertIsNone(error)
-        self.assertGreater(newer['pos'], cursor['pos'])
-        self.assertLessEqual(page, reader.FILE_BYTES)
+            stream.write(b'\n')
+        recent = {**codex('Keep the tail of this file.'), 'timestamp': WHEN.isoformat()}
+        old = {**codex('Skip this expired turn.'), 'timestamp': OLD.isoformat()}
+        self.write('codex', [old, recent], append=True, mtime=NOW, partial=b'{"type":')
+        pages = []
+        read = reader.read_file
 
-    def test_unknown_or_changed_shape_yields_nothing_and_reports_once(self):
-        self.write('claude', [claude('Do not keep this.'), {'type': 'surprise', 'secret': 'private-fixture'}])
-        self.assertEqual(self.run_pass('claude'), {reader.FORMAT: 1})
-        self.assertEqual(self.rows('claude'), [])
+        def observe(*args, **kwargs):
+            result = read(*args, **kwargs)
+            pages.append(result[2])
+            return result
+
+        with patch.object(reader, 'read_file', side_effect=observe):
+            self.assertEqual(self.run_pass('codex'), {'advanced': 1})
+            key = reader.file_key(path)
+            scan = self.store.checkpoint('coding-codex')['scan'][key]
+            self.assertGreaterEqual(scan['pos'], path.stat().st_size - 32 * 1024**2)
+            self.write('codex', [], append=True, mtime=NOW, partial=b'"token_usage_record"}\n')
+            for _ in range(18):
+                if self.run_pass('codex').get('stored'):
+                    break
+        self.assertLessEqual(max(pages), reader.FILE_BYTES)
+        self.assertLessEqual(sum(pages), 33 * 1024**2)
+        row, = self.rows('codex')
+        self.assertIn('Keep the tail', row['body'])
+        self.assertNotIn('Skip', row['body'])
+        self.assertTrue(row['metadata']['shortened'])
+        self.assertEqual(row['occurred_at'], WHEN.isoformat())
+
+    def test_unknown_rows_and_malformed_json_do_not_hide_known_turns(self):
+        self.write('claude', [{'type': 'api-request'}, {'type': 'bridge-session'}], partial=b'not json\n')
+        self.write('claude', [{'type': 'atis-latch'}, claude('Keep this conversation.')], append=True)
+        self.assertEqual(self.run_pass('claude'), {'malformed': 1, 'stored': 1})
+        row, = self.rows('claude')
+        self.assertIn('Keep this conversation', row['body'])
         self.assertEqual(self.run_pass('claude'), {})
-        self.write('codex', [{'type': 'new_format', 'payload': {'body': 'Do not keep me.'}}])
+        self.write('codex', [{'type': 'token_usage_record'}, meta(), codex('Keep this one too.')])
+        self.assertEqual(self.run_pass('codex'), {'stored': 1})
+
+    def test_unknown_format_retries_only_after_reader_upgrade(self):
+        self.write('codex', [{'type': 'new_format'}])
         self.assertEqual(self.run_pass('codex'), {reader.FORMAT: 1})
         self.assertEqual(self.rows('codex'), [])
+        self.write('codex', [meta(), codex('Now recognized.')])
+        self.assertEqual(self.run_pass('codex'), {})
+        with patch.object(reader, 'READER_VERSION', reader.READER_VERSION + 1):
+            self.assertEqual(self.run_pass('codex'), {'stored': 1})
+        self.write('claude', [claude('Do not keep this.'), {'type': 'user', 'message': 'changed shape'}])
+        self.assertEqual(self.run_pass('claude'), {reader.FORMAT: 1})
+        self.assertEqual(self.rows('claude'), [])
+
+    def test_legacy_format_skip_and_saved_event_resume_after_upgrade(self):
+        path = self.write('claude', [claude('The earlier choice passed review.')])
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        self.review('claude')
+        key = reader.file_key(path)
+        # The old reader stored an unversioned skip and cleared the session checkpoint.
+        self.store.commit_page('coding-claude', {'scan': {key: {'skip': reader.FORMAT}}}, [], record_sync=False)
+        self.write('claude', [{'type': 'api-request'}, claude('Import just the new decision.')], append=True)
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        updated, = self.rows('claude')
+        self.assertEqual(updated['version'], 2)
+        self.assertNotIn('earlier choice', review_view(updated)['body'])
+        self.assertIn('just the new decision', review_view(updated)['body'])
+
+    def test_claude_injected_rows_can_precede_provenance_without_blocking_growth(self):
+        self.write('claude', [{'type': 'summary', 'summary': 'Do not save a generated title.'},
+                              claude('Do not save the notification.', entrypoint='sdk-cli',
+                                     origin={'kind': 'task-notification'}, promptSource='system')], mtime=NOW)
+        self.assertEqual(self.run_pass('claude'), {'uncertain': 1})
+        self.write('claude', [claude('The owner chose blue.', entrypoint='claude-vscode',
+                                    origin={'kind': 'human'}, promptSource='typed')], append=True, mtime=NOW)
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        row, = self.rows('claude')
+        self.assertEqual(row['title'], 'The owner chose blue.')
+        self.assertNotIn('Do not save', row['body'])
+
+    def test_claude_owner_origin_and_desktop_entrypoint(self):
+        rows = [claude('Owner legacy terminal.'), claude('Never copy meta.', isMeta=True),
+                claude('Never copy synthetic.', isSynthetic=True),
+                claude('Never copy summary.', isCompactSummary=True),
+                claude('Never copy missing origin.', promptSource='typed'),
+                claude('Never copy system.', origin={'kind': 'human'}, promptSource='system')]
+        for kind in (None, 'task-notification', 'peer'):
+            rows.append(claude('Never copy automated.', origin={'kind': kind}, promptSource='system'))
+        for source in ('typed', 'queued', 'sdk'):
+            rows.append(claude('Owner from ' + source + '.', entrypoint='claude-desktop',
+                               origin={'kind': 'human'}, promptSource=source))
+        self.write('claude', rows)
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        row, = self.rows('claude')
+        self.assertNotIn('Never copy', row['body'])
+        for value in ('legacy terminal', 'from typed', 'from queued', 'from sdk'):
+            self.assertIn(value, row['body'])
+
+    def test_codex_desktop_responses_are_structural_and_only_final_ai_text_survives(self):
+        self.write('codex', [meta(originator='Codex Desktop', source='vscode', thread_source='user'),
+                             response('<environment_context>Injected A</environment_context>'),
+                             response('# AGENTS.md instructions for /fixture\n<INSTRUCTIONS>Injected B</INSTRUCTIONS>'),
+                             response('<permissions instructions>Injected C</permissions instructions>'),
+                             response('<plugin_instructions>Injected D</plugin_instructions>'),
+                             response('<app_context>Injected E</app_context>'),
+                             response('Keep the response owner words.', '<attached_file>Injected F</attached_file>'),
+                             response('Discard commentary.', role='assistant', phase='commentary'),
+                             response('Keep the final answer.', role='assistant', phase='final_answer'),
+                             codex('Keep the final answer.', 'task_complete')])
+        self.assertEqual(self.run_pass('codex'), {'stored': 1})
+        row, = self.rows('codex')
+        self.assertEqual(row['body'].count('Owner: Keep the response owner words.'), 1)
+        self.assertEqual(row['body'].count('AI: Keep the final answer.'), 1)
+        self.assertNotIn('Injected', row['body'])
+        self.assertNotIn('commentary', row['body'])
+
+    def test_codex_editor_event_first_also_uses_one_copy(self):
+        self.write('codex', [meta(originator='codex_vscode', source='vscode', thread_source='user'),
+                             codex('Keep the first copy.'), response('Keep the first copy.')])
+        self.assertEqual(self.run_pass('codex'), {'stored': 1})
+        row, = self.rows('codex')
+        self.assertEqual(row['body'].count('Keep the first copy.'), 1)
+
+    def test_codex_event_wins_when_both_copies_exist_across_passes(self):
+        path = self.write('codex', [meta(), response('Keep one copy.')], mtime=NOW,
+                          partial=b'{"type":')
+        self.assertEqual(self.run_pass('codex'), {'advanced': 1})
+        event = codex('Keep one copy.')
+        hidden = codex('Do not keep pasted text.')
+        hidden['payload']['text_elements'] = [{'byte_range': {'start': 0, 'end': 10}}]
+        with path.open('ab') as stream:
+            stream.write(json.dumps(event).encode()[8:] + b'\n')
+        self.write('codex', [response('Do not keep pasted text.'), hidden,
+                             response('A separate response-only prompt.')], append=True, mtime=NOW)
+        self.assertEqual(self.run_pass('codex'), {'stored': 1})
+        row, = self.rows('codex')
+        self.assertEqual(row['body'].count('Keep one copy.'), 1)
+        self.assertNotIn('pasted text', row['body'])
+        self.assertIn('A separate response-only prompt.', row['body'])
 
     def test_program_subagent_and_machine_paths(self):
         inputs = [
@@ -193,9 +313,9 @@ class CodingChats(unittest.TestCase):
         self.config['coding_chats']['leave_out'] = ['folder-example']
         self.write('claude', [claude('omit', cwd='/workspace/folder-example/child')])
         self.write('claude', [claude('old', sid=SID2, timestamp=OLD.isoformat())], sid=SID2, mtime=OLD)
-        self.write('codex', [meta(), codex('still active')], mtime=NOW)
+        self.write('codex', [meta(), {**codex('still active'), 'timestamp': NOW.isoformat()}], mtime=NOW)
         self.assertEqual(self.run_pass('claude'), {'left_out': 1})
-        self.assertEqual(self.run_pass('codex'), {})
+        self.assertEqual(self.run_pass('codex'), {'advanced': 1, 'active': 1})
         self.assertEqual(self.rows('claude') + self.rows('codex'), [])
 
     def test_redacts_before_storage_and_drops_non_prose(self):
@@ -273,15 +393,44 @@ class CodingChats(unittest.TestCase):
             self.assertTrue(knowledge.held_check(db)(row))
 
     def test_daily_budget_and_live_signal_first(self):
-        for n in range(coding_chats.DAILY_MAX + 2):
+        self.assertEqual(coding_chats.DAILY_MAX, 12)
+        for n in range(14):
             sid = f'{100+n:08x}' + SID[8:]
-            self.write('codex', [meta(sid), codex(f'Choice number {n}')], sid=sid, mtime=WHEN + dt.timedelta(seconds=n))
+            moment = WHEN + dt.timedelta(seconds=n)
+            self.write('codex', [meta(sid), {**codex(f'Choice number {n}.'), 'timestamp': moment.isoformat()}],
+                       sid=sid, mtime=NOW - dt.timedelta(seconds=n))
         self.assertEqual(self.run_pass('codex').get('stored'), coding_chats.DAILY_MAX)
         self.assertEqual(len(self.rows('codex')), coding_chats.DAILY_MAX)
         self.store.commit_page('live', {}, [dict(account_id='live', kind='owner.card', source_id='live', title='Live signal', body='An active item',
                                                  occurred_at=now(), metadata={}, deleted=False)])
         claim = self.store.begin_analysis(['coding-codex', 'live'], 1)
         self.assertEqual([r['account_id'] for r in claim['events']], ['live'])
+        self.assertEqual({r['source_id'] for r in self.rows('codex')},
+                         {f'{100+n:08x}' + SID[8:] for n in range(2, 14)})
+        self.assertEqual(self.run_pass('codex', NOW + dt.timedelta(days=1)).get('stored'), 2)
+
+    def test_active_owner_gets_a_part_after_three_hours_and_session_waits_between_notes(self):
+        first = NOW - dt.timedelta(hours=3, minutes=1)
+        self.write('claude', [claude('Start the design.', timestamp=first.isoformat()),
+                              claude('Keep talking.', timestamp=NOW.isoformat())], mtime=NOW)
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        self.review('claude')
+        later = NOW + dt.timedelta(hours=1)
+        self.write('claude', [claude('A new design choice.', timestamp=later.isoformat())], append=True, mtime=later)
+        self.assertEqual(self.run_pass('claude', later + dt.timedelta(minutes=31)).get('session_limit'), 1)
+        self.assertEqual(self.rows('claude')[0]['version'], 1)
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=3)).get('stored'), 1)
+        self.assertIn('A new design choice.', self.rows('claude')[0]['body'])
+
+    def test_worker_logs_skip_counts_only_when_they_change(self):
+        app = type('CollectorApp', (), {'config': {'coding_chats': {'codex': True}}, 'store': self.store})()
+        app.stop = Mock()
+        app.stop.is_set.return_value = False
+        app.stop.wait.side_effect = [False, False, False, True]
+        with patch.object(coding_chats, 'local_pass', side_effect=[
+                {'active': 2}, {'active': 2}, {'active': 3}, {}]), patch.object(coding_chats.LOG, 'info') as log:
+            coding_chats.collect(app)
+        self.assertEqual([call.args[-1] for call in log.call_args_list], [{'active': 2}, {'active': 3}, {}])
 
     def test_wire_rejects_invalid_values_and_replay(self):
         path = self.write('codex', [meta(), codex('One decision.')])
@@ -301,7 +450,7 @@ class CodingChats(unittest.TestCase):
         row, = self.rows('claude')
         self.review('claude')
         self.write('claude', [claude('The decision after review.')], append=True)
-        self.run_pass('claude')
+        self.run_pass('claude', NOW + dt.timedelta(hours=3))
         with self.store.connect() as db:
             self.store.exclude_sources(db, 'coding-claude', [SID])
             self.assertEqual(event_versions.readings(db, row['id']), [])

@@ -9,16 +9,16 @@ import re
 
 import agent_jobs
 import journal_scrub
+import timeutil
 from machine import kinds
 from machine.config import LOG, WORKSPACE
 from machine.sources import coding_chat_reader as reader
-from machine.store.core import checkpoint
 
 TOOL_KINDS = {'claude': 'claude_code.session', 'codex': 'codex.session'}
 SERVICES = {tool: kinds.KINDS[kind]['service'] for tool, kind in TOOL_KINDS.items()}
 ACCOUNT_IDS = frozenset('coding-' + tool for tool in SERVICES)
 SESSION_KINDS = frozenset(kinds.CODING_SESSIONS)
-DAILY_MAX, FILES_MAX, CURSORS_MAX = 4, 64, 512  # per tool
+DAILY_MAX, FILES_MAX, CURSORS_MAX = 12, 64, 512  # per tool
 WIRE_MAX = 3 * 1024 * 1024
 NOTE_BYTES = 6000
 INTERVAL = 300
@@ -203,13 +203,14 @@ def intake(store, config, raw, current, *, scan=None):
     tool, sid, pos = record['tool'], record['session_id'], record['position']
     if not enabled(config, tool):
         return 'off'
-    if reader.stamp(record['last']) > current - dt.timedelta(seconds=reader.QUIET):
+    if scan is None and reader.stamp(record['last']) > current - dt.timedelta(seconds=reader.QUIET):
         return 'active'
     account = 'coding-' + tool
     previous = store.checkpoint(account)
     state = previous or {}
     cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).isoformat()
-    sessions = {k: v if v['last'] >= cutoff else {field: v[field] for field in ('position', 'last', 'complete')}
+    sessions = {k: v if v['last'] >= cutoff else {field: value for field, value in v.items()
+                                                 if field in ('position', 'last', 'complete', 'stored_at')}
                 for k, v in state.get('sessions', {}).items()}
     entry = sessions.get(sid, {})
     if pos < entry.get('position', 0) or (pos == entry.get('position') and (not record['complete'] or entry.get('complete'))):
@@ -223,24 +224,30 @@ def intake(store, config, raw, current, *, scan=None):
         expected = max(entry.get('position', 0), metadata.get('coding_position', 0))
         if record['base_position'] != expected:
             return 'out_of_order'
-        if old and old['version'] > old['analyzed_version'] and old['deferrals'] < 2:
-            return 'pending_review'
         if db.execute('SELECT 1 FROM source_deletions WHERE account_id=? AND source_id=?', (account, sid)).fetchone():
             return 'erased'
     day = current.date().isoformat()
     count = state.get('count', 0) if state.get('day') == day else 0
-    candidates = _pending(store, entry) + [t for t in record['turns'] if t[0] > expected]
+    candidates = [t for t in _pending(store, entry) if t[1] >= cutoff] + [t for t in record['turns'] if t[0] > expected]
     turns, clipped = fit(candidates)
     shortened = clipped or record['shortened'] or bool(entry.get('shortened'))
     events = []
-    if record['complete'] and not old and not any(t[2] == 'owner' for t in turns):
+    no_owner = record['complete'] and not old and not any(t[2] == 'owner' for t in turns)
+    if no_owner:
         turns = []  # no owner's own message was visible in the eligible part
+    stored_at = entry.get('stored_at')
     if record['complete'] and turns:
         if count >= DAILY_MAX:
             return 'daily_limit'
+        if stored_at and reader.stamp(stored_at) > current - dt.timedelta(seconds=reader.PART):
+            return 'session_limit'
+        if old and old['version'] > old['analyzed_version'] and old['deferrals'] < 2:
+            return 'pending_review'
         events = [event_of(record, turns, shortened, metadata, old['title'] if old else '')]
+        stored_at = current.isoformat()
         count += 1
     sessions[sid] = {'position': pos, 'last': record['last'], 'complete': record['complete'],
+                     **({'stored_at': stored_at} if stored_at else {}),
                      **({'pending': _save_pending(store, turns), 'shortened': shortened} if not record['complete'] else {})}
     latest = sorted(sessions, key=lambda k: sessions[k]['last'], reverse=True)[:CURSORS_MAX]
     state = {**state, 'sessions': {k: sessions[k] for k in latest}, 'day': day, 'count': count}
@@ -249,18 +256,27 @@ def intake(store, config, raw, current, *, scan=None):
     # A replay or overlapping transport cannot replace a checkpoint it did not read.
     accepted = []
     store.commit_page(account, state, events, record_sync=False,
-                      guard=lambda db: checkpoint(db, account) == previous,
+                      guard=lambda db: store.checkpoint(account, db=db) == previous,
                       after=lambda db, rules, left: accepted.append(True))
-    return ('stored' if events else 'advanced') if accepted else 'retry'
+    return ('stored' if events else 'no_owner' if no_owner else 'advanced') if accepted else 'retry'
 
 
-def _local_skip(store, account, scan, sid):
+def _local_scan(store, account, scan):
     previous = store.checkpoint(account)
-    state = previous or {}
-    sessions = dict(state.get('sessions', {}))
-    sessions.pop(sid, None)
-    store.commit_page(account, {**state, 'scan': scan, 'sessions': sessions}, [], record_sync=False,
-                      guard=lambda db: checkpoint(db, account) == previous)
+    store.commit_page(account, {**(previous or {}), 'scan': scan}, [], record_sync=False,
+                      guard=lambda db: store.checkpoint(account, db=db) == previous)
+
+
+def _scan_page(store, scan, key, cursor, mtime):
+    saved = {**cursor, 'mtime': mtime}
+    for field in ('title', 'project'):
+        if field in saved:
+            saved[field] = label(saved[field])
+    if 'response' in saved:
+        begin, (end, when, role, body) = saved['response']
+        # Only the scrubbed, sealed fallback may survive across passes. Its raw copy stays in the rollout.
+        saved['response'] = _save_pending(store, [begin, [end, when, role, scrub(body)]])
+    return dict(sorted({**scan, key: saved}.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
 
 
 def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=None):
@@ -283,76 +299,102 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
     account = 'coding-' + tool
     state = store.checkpoint(account) or {}
     cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).timestamp()
-    if state.get('day') == current.date().isoformat() and state.get('count', 0) >= DAILY_MAX:
-        return {}
     scan = state.get('scan', {})
     counts, budget, files = Counter(), reader.PASS_BYTES, 0
+    ready = []
     candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)
     with store.connect() as db:
         jobs = {r[0] for r in db.execute('SELECT session_id FROM agent_jobs WHERE session_id IS NOT NULL AND '
                                           'tool=? AND updated_at>=?', (tool, (current - dt.timedelta(days=8)).isoformat()))} if db.execute(
                                               "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone() else set()
-    for mtime, path, st, sid in candidates:
-        key = reader.file_key(path)
-        cursor = scan.get(key, {})
-        if cursor.get('skip') or mtime > current.timestamp() - reader.QUIET:
-            continue
-        if st.st_size == cursor.get('pos') and not cursor.get('inflight'):
-            continue
-        if files >= FILES_MAX or budget <= reader.LINE_BYTES:
-            break
-        files += 1
-        next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
-                                                           leave_out, private_roots, jobs)
-        budget -= used
-        if next_cursor == cursor:
-            if error:
-                counts[error] += 1
-            continue
-        if 'title' in next_cursor:
-            next_cursor['title'] = label(next_cursor['title'])
-        if 'project' in next_cursor:
-            next_cursor['project'] = label(next_cursor['project'])
-        updated = {**scan, key: {**next_cursor, 'mtime': mtime}}
-        updated = dict(sorted(updated.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
-        if record is None:
-            if error:
-                counts[error] += 1
-            _local_skip(store, account, updated, sid)
-            scan = updated
-            continue
+    def save(key, cursor, record, mtime):
+        nonlocal scan
+        saved = {k: v for k, v in cursor.items() if k not in ('pending_since', 'last')} if record['complete'] else cursor
+        updated = _scan_page(store, scan, key, saved, mtime)
         try:
             outcome = intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current, scan=updated)
         except (ValueError, UnicodeError):
             counts[reader.FORMAT] += 1
-            scan = {**scan, key: {'skip': reader.FORMAT, 'mtime': mtime}}
-            _local_skip(store, account, scan, sid)
-            continue
+            scan = _scan_page(store, scan, key, reader.skip(reader.FORMAT), mtime)
+            _local_scan(store, account, scan)
+            return
         counts[outcome] += 1
-        if outcome in ('stored', 'advanced'):
+        if outcome in ('stored', 'advanced', 'no_owner'):
             scan = updated
         elif outcome in ('replay', 'erased'):
-            # Retain scan progress when a duplicate arrived through another reader.
-            previous = store.checkpoint(account)
-            store.commit_page(account, {**(previous or {}), 'scan': updated}, [], record_sync=False,
-                              guard=lambda db: checkpoint(db, account) == previous)
+            _local_scan(store, account, updated)
             scan = updated
-        elif outcome == 'daily_limit':
+        elif outcome in ('daily_limit', 'session_limit', 'pending_review'):
+            # Preserve the bounded excerpt so a growing rollout cannot move the tail past it overnight.
+            waiting = {**cursor, 'inflight': True}
+            if outcome == 'daily_limit':
+                midnight = current.replace(hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=1)
+                waiting.update(retry_at=midnight.timestamp(), wait_reason=outcome)
+            elif outcome == 'session_limit':
+                stored_at = store.checkpoint(account)['sessions'][record['session_id']]['stored_at']
+                waiting.update(retry_at=reader.stamp(stored_at).timestamp() + reader.PART, wait_reason=outcome)
+            if record['position'] > record['base_position']:
+                save(key, waiting, {**record, 'complete': False}, mtime)
+            elif outcome != 'pending_review':
+                scan = _scan_page(store, scan, key, waiting, mtime)
+                _local_scan(store, account, scan)
+
+    for mtime, path, st, sid in candidates:
+        key = reader.file_key(path)
+        cursor = scan.get(key, {})
+        if reader.skipped(cursor):
+            continue
+        if st.st_size == cursor.get('pos') and st.st_ino == cursor.get('inode'):
+            if not cursor.get('inflight'):
+                continue
+            if current.timestamp() < cursor.get('retry_at', 0):
+                counts[cursor['wait_reason']] += 1
+                continue
+        if files >= FILES_MAX or budget < reader.FILE_BYTES:
             break
+        files += 1
+        resume = 0
+        if cursor.get('skip'):
+            with store.connect() as db:
+                old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
+            resume = max(state.get('sessions', {}).get(sid, {}).get('position', 0),
+                         json.loads(old['metadata']).get('coding_position', 0) if old else 0)
+            cursor = {}
+        else:
+            cursor = {k: v for k, v in cursor.items() if k != 'mtime'}
+        if 'response' in cursor:
+            cursor['response'] = _pending(store, {'pending': cursor['response']})
+        next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
+                                                           leave_out, private_roots, jobs, current=current.timestamp(),
+                                                           resume=resume, counts=counts)
+        budget -= used
+        if error:
+            counts[error] += 1
+        if record is None:
+            if next_cursor != cursor:
+                scan = _scan_page(store, scan, key, next_cursor, mtime)
+                _local_scan(store, account, scan)
+        elif record['complete']:
+            ready.append((key, next_cursor, record, mtime))
+        else:
+            save(key, next_cursor, record, mtime)
+    for key, cursor, record, mtime in sorted(ready, key=lambda result: result[2]['last'], reverse=True):
+        save(key, cursor, record, mtime)
     return dict(counts)
 
 
 def collect(app):
     """The local-only worker, separated from the review and other sources' polling."""
-    import timeutil
+    previous = {}
     while not app.stop.is_set():
         for tool in SERVICES:
             if not enabled(app.config, tool):
                 continue
             try:
                 counts = local_pass(app.store, app.config, tool, timeutil.clock())
-                if counts:
+                if counts != previous.get(tool):
                     LOG.info('coding chats tool=%s counts=%s', tool, counts)
+                    previous[tool] = counts
             except Exception as error:  # no local path or untrusted record in a log, even on I/O errors
                 LOG.warning('coding chats tool=%s error=%s', tool, type(error).__name__)
         if app.stop.wait(INTERVAL):

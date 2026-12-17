@@ -120,11 +120,21 @@ Codex and Claude Code**.
 
 ## Maintainers: local coding conversations
 
-`coding_chats` is an opt-in local reader for the owner's own interactive terminal sessions. It reads Claude Code's
-default and configured project folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`).
-Sessions with ambiguous provenance, program runs, sidechains, Machine jobs, and folders in `leave_out` are skipped.
-After about 30 minutes of quiet it adds one private session note to regular review, newest first after live signals.
-Only the last seven days are eligible; four note updates per tool per UTC day. A continuation updates the same event.
+`coding_chats` is an opt-in local reader for the owner's interactive Claude Code and Codex conversations in the
+terminal, desktop apps, and recognized editor extensions. It reads Claude Code's default and configured project
+folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`). It skips program runs, sidechains,
+Machine jobs, sessions it cannot identify as interactive, and folders in `leave_out`.
+
+Only the owner's own prompts count as owner turns. System messages, injected context, and attachments are excluded.
+Codex replies contribute their final answer, as AI text. A private note becomes eligible when the owner has been
+quiet for 30 minutes or has kept talking for three hours. Background file writes do not reset the quiet period.
+
+Only the last seven days are eligible. New notes follow live signals in review. The reader saves up to 12 notes per
+tool per UTC day, newest eligible notes first, with at least three hours between updates to the same session. Notes
+that do not fit wait for the next UTC day while still in the window. A continuation updates the same event.
+For a large existing file, the reader checks its origin at the start, then reads at most the last 32 MiB at first.
+The note shows when the earlier part was shortened. The service log reports counts by skip reason when they change.
+
 All search and Ask use retained notes. Switching the reader off stops collection; it does not erase what is saved.
 For completion and promises, review needs the owner's own words. Fleet, Team Graph and Connected AIs do not read these notes;
 the existing Only you gate holds them out of knowledge exports unless the owner includes private material.
