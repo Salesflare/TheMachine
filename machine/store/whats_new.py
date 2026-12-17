@@ -37,6 +37,9 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connected-ai-message-search', 'date': '2026-12-17', 'weight': 2, 'title': 'Find messages in connected AIs',
+     'text': 'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',

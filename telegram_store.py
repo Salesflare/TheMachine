@@ -51,6 +51,8 @@ LOCK_NAME = 'LOCK'
 # when the owner opts them in (account `telegram_include`).
 GROUP_LIMIT = 50
 SERVICE_IDS = {'777000', '42777'}
+SEARCH_COVERAGE = ('Private chats and small groups. No bots, channels, Telegram service messages or Saved Messages. '
+                   'Muted, archived and larger group chats are read only if opted in.')
 BACKFILL_DAYS = 7
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value TEXT);

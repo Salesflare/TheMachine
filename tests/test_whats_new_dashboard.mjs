@@ -31,6 +31,9 @@ const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
 const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your connected AI'),
  text:catalogText(en,'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
+const MESSAGE_SEARCH={id:'connected-ai-message-search',title:catalogText(en,'Find messages in connected AIs'),
+ text:catalogText(en,'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'mail'};
 const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
  text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};
 const LINKEDIN={id:'linkedin-sequences',title:catalogText(en,'Set up LinkedIn follow-ups'),
@@ -78,7 +81,7 @@ const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')]
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark']){
-  news={entries:[GOALS,SETUP,REACT,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
+  news={entries:[GOALS,SETUP,REACT,MESSAGE_SEARCH,LINKEDIN]};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
    assert.equal(await shown(page),entry.title);

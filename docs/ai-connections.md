@@ -233,7 +233,7 @@ who changed a record outlives the 90 days of Undo.
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields; a project's `about`, its description, as the owner's own through `project_about.edit`), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
-| `search_messages` | Read, with Messages on | Find messages by meaning and keywords (`query`, optional), `channel` and `area`: who, when, subject and a snippet of up to 300 characters, each with its thread. Channel `meeting` is [meeting notes](#meeting-notes). With `person` (an id from `search_graph`): only the messages with that person or organization, from every address and number merged into them, as their Graph page's timeline has them. Without a query, newest first. With a query on email (or every channel), also `files`: up to 4 parts of email files that answer it (`attachment_passages.py`), each with its `message` id, `file`, `where` (page, heading, cell range or slide) and text, only of emails this call may read, all inside `<untrusted source="email">` |
+| `search_messages` | Read, with Messages on | [Search messages](#messages) by exact words, participants and meaning, or list the newest without a query. Filters: `channel`, `area`, `account`, `person`, `from`, `to`, `participant`, `after` and `before`. Returns who, when, subject, a snippet of up to 300 characters, a thread ID and why it matched. Also returns up to four matching parts of readable email files, with their page, heading, cell range or slide. |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters; or a meeting's notes, up to 20,000 characters ([Meeting notes](#meeting-notes)) |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (best matching rules and facts first), `limit` (30, at most 100 of each) and, with Messages on, `person` or `channel` (how the owner wrote to them, or there) ([Learnings and the brief](#learnings-and-the-brief)) |
@@ -520,11 +520,24 @@ in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `
 ("Refused: Messages is off for this connection"). It also lets `search_notes` and `get_note` read the owner's kept documents (Docs and Notion)
 and earlier results of The Machine's own work (written from messages); without it they read Obsidian notes only.
 
-**Search.** With a query, `search_messages` uses the same ranking as Ask: local embeddings and FTS5 keyword matches.
-A long message can match on a passage farther into its text, and the snippet starts there. The embedding queue, model
-check and query embedding share one eight-second budget. If local embeddings are off, unavailable or out of time, the
-keyword search returns messages that match all the search words, newest first. Messages that the connection cannot read
-do not take slots from the results.
+**Search.** Exact phrases lead, followed by matches with all the search words, then the combined ranking by keywords
+and local embeddings. Quotation marks require the exact phrase. A name or address can also match someone on the
+message, including a copied recipient. A search for a person puts their correspondence ahead of mentions of their name.
+Each message says why it matched. When search finds only weaker matches, it says so first and shows at most three.
+A long message may match on a passage farther into its text. Without embeddings, exact and all-word matches still work.
+The embedding queue, model check and query embedding share one eight-second budget.
+
+**Filters.** Use `channel` to select an app, including `meeting` for [meeting notes](#meeting-notes). Naming an app in
+`query` does not select it. Use `account` with a name, address or ID from `list_connections`. Use `person` with a
+Graph ID, name or address for their Graph timeline, or `from`, `to` (including Cc), or `participant` for the people on
+the message. An ambiguous name lists the matching Graph records in the connection's area. `after` includes the named day;
+`before` excludes it. Both use YYYY-MM-DD in the owner's time zone. Filters and access rules apply before choosing the
+page, including to matching parts of email files.
+
+**Coverage.** The answer lists the owner's accounts and sources searched and their earliest recorded reading date when known.
+That date comes from coverage spans, including history, and does not promise uninterrupted coverage. Telegram excludes
+bots and channels; muted and archived chats are only read if opted in. Phone notifications and calls are outside message
+search. The answer does not report counts for messages the connection cannot see.
 
 After the embedding wait, search checks the current connection, area and Messages switch before looking up messages.
 Learning searches and briefs with a topic also check access after embedding. Search, thread reads and `why_not` all
@@ -532,7 +545,8 @@ use the same area-aware message check before choosing which messages to return.
 
 A legacy batch checks access before each call and again before sending its buffered replies. If access ended, no
 buffered data goes out. If access narrowed, a reply from the wider grant is withheld unless its messages can be
-checked against the current area, Messages switch and requested channel. Calls are not run again. Activity still
+checked against the current area, Messages switch and requested channel. Search coverage describes the scope at the
+time of the search, so a buffered search is withheld if its grant narrows. Calls are not run again. Activity still
 records the calls that ran, even if their replies were withheld.
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`) and [meeting notes](#meeting-notes),

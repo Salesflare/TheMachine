@@ -3,15 +3,18 @@ exactly: the same results as reading and comparing every stored vector, kept cur
 import array
 import contextlib
 import math
+import os
 import random
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
 import embeddings as emb
 import machine.main as machine_main
+import message_seal
 
 DIMS = 256
 SETTINGS = {'url': 'http://127.0.0.1:9', 'model': 'm', 'dims': DIMS}
@@ -202,4 +205,101 @@ class Search(unittest.TestCase):
                     thread.join()
             self.assertEqual(([key[1:] for key in emb.INDEXES], reads), ([('m', DIMS)], [None]))
             self.assertEqual(self.search(probe, 'plan'), self.every_vector(probe, 'plan'))
-        self.assertEqual(reads, [None, []])  # then kept current like any other
+            self.assertEqual(reads, [None, []])  # then kept current like any other
+
+
+class SearchCost(unittest.TestCase):
+    def test_visible_results_match_full_check_without_opening_all_candidates(self):
+        benchmark = bool(os.environ.get('MACHINE_SEARCH_BENCH'))
+        count = 115_000 if benchmark else 6_000
+        with tempfile.TemporaryDirectory(dir=Path.cwd() if benchmark else None) as temp:
+            store = machine_main.Store(Path(temp) / 'events.sqlite', protect=True)
+            fake = Fake(79)
+            probe = fake.topics[0]
+            # Common words and plenty of marginal vectors. One concentrated vector used to inflate every bound.
+            vectors = [emb.pack(fake.vector(topic=0, noise=0.35)) for _ in range(90)]
+            vectors += [emb.pack(fake.vector(topic=0, noise=1.05)) for _ in range(350)]
+            vectors += [emb.pack(fake.vector(topic=0, noise=2.6)) for _ in range(360)]
+            vectors += [emb.pack(fake.vector(topic=1 + i % 11, noise=0.7)) for i in range(1024)]
+            vectors.append(emb.pack([1.0] + [0.0] * (DIMS - 1)))
+            with store.connect() as db:
+                db.executemany("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
+                               "VALUES('work',?,'gmail.message','2026-11-01T00:00:00+00:00',?,?,?,'h','2026-11-01T00:00:00+00:00')",
+                               [(str(i), 'Routing memo', f'Report {i}: planning updates and schedules.',
+                                 '{"thread_id":"t%d","snippet":"fixture %d"}' % (i, i)) for i in range(1, count + 1)])
+                db.executemany("INSERT INTO event_vectors(event_id,version,model,dims,vector) VALUES(?,1,'m',?,?)",
+                               ((i, DIMS, vectors[-1] if i == count else vectors[(i - 1) if i <= 800 else 800 + (i % 1024)])
+                                for i in range(1, count + 1)))
+            checks = unseals = 0
+            factory_count = 0
+            first, second = threading.Event(), threading.Event()
+            real_open = message_seal.Sealer.open_any
+
+            def opened(sealer, value):
+                nonlocal unseals
+                unseals += message_seal.is_sealed(value) or message_seal.is_sealed_json(value)
+                return real_open(sealer, value)
+
+            def visible(row):
+                nonlocal checks
+                checks += 1
+                return row['id'] > 85 and row['id'] % 7 != 0
+
+            def gate(db):
+                nonlocal factory_count
+                factory_count += 1
+                return visible
+
+            def search(**kwargs):
+                return emb.related(store.connect, SETTINGS, ['work'], query='routing timetable', query_vector=probe,
+                                   query_floor=0.2, limit=15, **kwargs)
+
+            with store.connect() as db:
+                allowed = [r['id'] for r in db.execute('SELECT * FROM events') if visible(r)]
+            with patch.object(emb, 'held_index', lambda *args: contextlib.nullcontext()):
+                expected = search(only_ids=allowed)
+            with store.connect() as db:
+                # Warm the index explicitly. The production large-index cold path builds in the background.
+                index = emb.Index(None, DIMS)
+                index.refresh(db, 'm')
+            path = Path(store.path)
+            stat = path.stat()
+            index.ident = (stat.st_dev, stat.st_ino)
+            emb.keep_index((str(path), 'm', DIMS), index)
+            try:
+                checks = 0
+                with patch.object(message_seal.Sealer, 'open_any', opened):
+                    self.assertEqual(search(visible=gate), expected)
+                self.assertEqual(factory_count, 1)
+                self.assertLess(checks, 600)
+                self.assertLess(unseals, 1950)
+                self.assertTrue(expected and all(i > 85 for i, _ in expected))
+
+                def delayed(db):
+                    def check(row):
+                        if not first.is_set():
+                            first.set()
+                            self.assertTrue(second.wait(5), 'another search was blocked by a visibility check')
+                        return visible(row)
+                    return check
+
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    waiting = pool.submit(search, visible=delayed)
+                    try:
+                        self.assertTrue(first.wait(5))
+                        self.assertEqual(pool.submit(search, visible=gate).result(5), expected)
+                    finally:
+                        second.set()
+                    self.assertEqual(waiting.result(5), expected)
+                if benchmark:
+                    import time
+                    def measured():
+                        start = time.monotonic()
+                        self.assertEqual(search(visible=gate), expected)
+                        return round(time.monotonic() - start, 3)
+                    one = measured()
+                    with ThreadPoolExecutor(max_workers=6) as pool:
+                        six = list(pool.map(lambda _: measured(), range(6)))
+                    print(f'{count} sealed vectors: {checks} total checks; one {one} s; six {six} s')
+            finally:
+                emb.INDEXES.clear()

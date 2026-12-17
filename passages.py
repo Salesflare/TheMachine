@@ -368,7 +368,8 @@ def backfill(store, batch=BATCH):
 
 # ------------------------------------------------------------------------------------------------- finding
 
-def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, linked=(), near=None, per_doc=PER_DOC, visible=None, now=None):
+def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, linked=(), near=None, per_doc=PER_DOC,
+           visible=None, now=None, days=None, carrier=None, part_visible=None):
     """[{event_id, id, seq, head, ref, text, score}] best first: the parts of the accounts' documents (KINDS, or
     `only_kinds`) that answer the query, by words (BM25), reranked (the module's note). event_ids: only these documents.
     linked: event ids tied to the records asked about (the Graph). near: {event id: closeness in meaning} when
@@ -381,19 +382,35 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
         return []
     want = list(only_kinds or KINDS)
     match = ' OR '.join('"' + t.replace('"', '""') + '"' for t in terms)
-    sql = (f"SELECT p.id,p.event_id,p.seq,p.head,p.spot,p.text,bm25(passage_search,2.0,1.0) AS rank,"
-           f"e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side "
-           f"FROM passage_search JOIN doc_passages p ON p.id=passage_search.rowid JOIN events e ON e.id=p.event_id "
-           f"WHERE passage_search MATCH ? AND e.deleted=0 AND e.account_id IN ({','.join('?' * len(accounts))}) "
-           f"AND e.kind IN ({','.join('?' * len(want))})")
-    args = [match, *accounts, *want]
+    columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
+    joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
+    sql = (joins + " JOIN passage_search ON passage_search.rowid=p.id "
+           "WHERE passage_search MATCH ? AND rank MATCH 'bm25(2.0,1.0)' AND e.deleted=0 "
+           "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))")
+    args = [match, json.dumps(list(accounts)), json.dumps(want)]
     if event_ids is not None:
         ids = [int(i) for i in event_ids]
         if not ids:
             return []
-        sql += f" AND p.event_id IN ({','.join('?' * len(ids))})"
-        args += ids
-    rows = db.execute(sql + ' ORDER BY rank LIMIT ?', (*args, POOL)).fetchall()
+        sql += ' AND p.event_id IN (SELECT value FROM json_each(?))'
+        args.append(json.dumps(ids))
+    if days:
+        sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
+        args.extend(days)
+    ranked_ids = db.execute('SELECT p.id,p.event_id,rank' + sql + ' ORDER BY rank', args)
+    rows, carriers = [], {}
+    for i, event_id, rank in ranked_ids:
+        if carrier is not None:
+            if event_id not in carriers:
+                carriers[event_id] = carrier(event_id)
+            if not carriers[event_id]:
+                continue
+        row = dict(db.execute('SELECT ' + columns + joins + ' WHERE p.id=?', (i,)).fetchone(), rank=rank)
+        if part_visible is not None and not part_visible(row, carriers.get(event_id)):
+            continue
+        rows.append(row)
+        if len(rows) == POOL:
+            break
     if visible is not None:
         rows = [r for r in rows if visible(r)]
     out = []

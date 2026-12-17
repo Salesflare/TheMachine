@@ -141,7 +141,9 @@ For a doc, or a PDF or Office file attached to an email, it gets the parts that 
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
-The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
+Ask the AI to look in a specific app or account, between dates, or for messages from or to someone. Put words in quotes when they must appear together. Exact matches come before weaker ones, and the AI can also find messages by what they mean.
+
+Search says where it looked and how far back the account was read, when known. Phone notifications aren't searched. Telegram leaves out bots and channels, and only reads muted or archived chats if you opted them in.
 
 Meeting notes are the ones you added to a meeting, the ones The Machine wrote, and those from Zoom, Google Meet, Teams, Granola, Fireflies or Notion. What you paste under **Notes** counts as notes. A transcript never goes out, and neither do the notes of a meeting the AI may not see.
 

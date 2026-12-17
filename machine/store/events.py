@@ -3,6 +3,7 @@ Android feed, tombstones, reading events back (events, meeting, calendar and its
 checkpoints. A mixin of Store (assistant.py), like App's mixins; StoreCore (core.py) opens the database and seals
 what is written here. Moved out of assistant.py as is."""
 import collections
+import contextlib
 import datetime as dt
 import hashlib
 import html
@@ -60,7 +61,7 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
-def message_check(db, config, area=None):
+def message_check(db, config, area=None, *, owner=None):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
@@ -69,11 +70,11 @@ def message_check(db, config, area=None):
     config = config if isinstance(config, dict) else {}
     accounts = {a['id']: a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id')}
     rules = {i: routine_rules((a.get('exclude') or []) + default_exclusions(config, a))[0] for i, a in accounts.items()}
-    gone = owner = None
+    gone = None
     broken = False
     try:
         if graph.anyone_forgotten(db):
-            gone, owner = graph.forgotten(db), graph.Owner(config, db)
+            gone, owner = graph.forgotten(db), owner if owner is not None else graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
     is_held = knowledge.held_check(db, area)  # loads the private threads and Only you messages once for every row
@@ -83,7 +84,7 @@ def message_check(db, config, area=None):
         meta = row['metadata'] if isinstance(row['metadata'], dict) else _meta(row['metadata'])
         if row['account_id'] not in accounts:
             return 'Its account is no longer on this Machine.'
-        if excluded_by_rules(rules.get(row['account_id']), {'title': row['title'], 'body': row['body'], 'metadata': meta}):
+        if rules[row['account_id']] and excluded_by_rules(rules[row['account_id']], {'title': row['title'], 'body': row['body'], 'metadata': meta}):
             return 'An exclusion rule covers it.'
         if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
             return 'It is from someone deleted permanently.'
@@ -1034,12 +1035,13 @@ class EventsStore:
             db.execute('COMMIT')
         return count
 
-    def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None, *, visible=None):
+    def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None, *,
+               visible=None, days=None, search_db=None, page=False):
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
-        limit = max(len(set(event_ids)), 1) if event_ids is not None else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
-        sql = 'SELECT e.* FROM events e WHERE e.account_id IN (' + ','.join('?' for _ in account_ids) + ') AND ' + browser_history.SHOWN.format(e='e')
-        args = list(account_ids)
+        limit = max(len(set(event_ids)), 1) if event_ids is not None and not page else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
+        sql = 'SELECT e.* FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND ' + browser_history.SHOWN.format(e='e')
+        args = [json.dumps(list(account_ids))]
         if pending:
             sql += ' AND e.analyzed_version<e.version'
             if reviewable:
@@ -1050,9 +1052,12 @@ class EventsStore:
         if since:
             sql += ' AND e.occurred_at>=?'
             args.append(since)
+        if days:
+            sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
+            args.extend(days)
         if kinds:  # only these kinds (New to-do's Email pill: emails)
-            sql += ' AND e.kind IN (' + ','.join('?' for _ in kinds) + ')'
-            args.extend(kinds)
+            sql += ' AND e.kind IN (SELECT value FROM json_each(?))'
+            args.append(json.dumps(list(kinds)))
         if query:
             sql += ' AND e.id IN (SELECT rowid FROM event_search WHERE event_search MATCH ?)'
             # Treat search input as words, not arbitrary FTS operators.
@@ -1060,13 +1065,13 @@ class EventsStore:
         if event_ids is not None:
             if not event_ids:
                 return []
-            sql += ' AND e.id IN (' + ','.join('?' for _ in event_ids) + ')'
-            args.extend(event_ids)
+            sql += ' AND e.id IN (SELECT value FROM json_each(?))'
+            args.append(json.dumps(list(event_ids)))
         # Upcoming appointments nearest first; email and historical signals newest first.
         sql += " ORDER BY CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN 0 ELSE 1 END, "
         sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC"
         args.extend([now(), now()])
-        with self.connect() as db:
+        with (contextlib.nullcontext(search_db) if search_db is not None else self.connect()) as db:
             if visible is None:
                 rows = [dict(r) for r in db.execute(sql + ' LIMIT ?', (*args, limit))]
             else:
