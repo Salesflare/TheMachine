@@ -43,4 +43,4 @@ Members can be stricter than the Fleet, not looser. Their own choices are kept, 
 
 ## The same in both
 
-Nothing is sent without your OK: you see each draft and press Send. Do it and coding agents work the same. Sign-in always needs an authenticator code or a passkey.
+Nothing goes out without your approval. Do it and coding agents work the same. Sign-in always needs an authenticator code or a passkey.
