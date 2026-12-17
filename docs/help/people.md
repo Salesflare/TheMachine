@@ -108,7 +108,7 @@ If you open a person's profile from that conversation, Back returns to the same 
 
 The button says **Sending…** as soon as you press it. The conversation stays open and your message shows at the bottom. Choose **Cancel** beside **Waiting to send** to [stop it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation even before the app itself syncs it.
 
-When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. A reply you owed can finish it if the reply does the work.
+When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. When your Machine needs to read what the reply did, the to-do shows that the reply was sent and that it's checking what is left.
 
 If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
 

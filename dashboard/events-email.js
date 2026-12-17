@@ -61,6 +61,6 @@ const prefetchSeen=window.IntersectionObserver?new IntersectionObserver(entries=
 let prefetchScan=0;if(prefetchSeen)new MutationObserver(()=>{cancelAnimationFrame(prefetchScan);prefetchScan=requestAnimationFrame(()=>{for(const b of document.querySelectorAll('[data-original="read"][data-id]'))if(!prefetched.has(b.dataset.id))prefetchSeen.observe(b.closest('.card-details')?b.closest('article'):b)})}).observe(document.body,{childList:true,subtree:true});
 const mailDialog=title=>{const d=$('#email-dialog');$('#email-title').textContent=title||t('Original');setHTML($('#email-content'),html`<p class="muted">Loading…</p>`);if(!d.open)d.showModal()};
 // A to-do's messages open where the Inbox opens them (todoOpen: the lazy part 'msgtodo', events-todo-open.js)
-const openEmail=id=>lazyPart('msgtodo').then(()=>todoOpen(id));
+const openEmail=(id,ev)=>lazyPart('msgtodo').then(()=>todoOpen(id,ev));
 // The link to an event in its own calendar: Google Calendar, Outlook, or another one
 const calOpenLabel=(url,acct)=>{let h='';try{h=new URL(url).hostname}catch{}const s=svcOf(acct);return /(^|\.)google\.com$/.test(h)||s==='calendar'?'Open in Google Calendar ↗':/(^|\.)(outlook\.(com|office\.com|office365\.com|live\.com)|office\.com|live\.com)$/.test(h)||s==='outlook_calendar'?'Open in Outlook ↗':'Open in calendar ↗'};

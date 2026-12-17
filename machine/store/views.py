@@ -983,8 +983,14 @@ class ViewsStore(ConversationStore):
         found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(f'SELECT p.*,{agent_jobs.shown_preparation(db)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
                                                               +(' WHERE p.suggestion_id IN ('+','.join('?' for _ in cards)+')' if few else ''),[c['id'] for c in cards] if few else [])} if cards else {}
         pre=self.card_reads(db,cards)
+        replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
         for suggestion in cards:
             job=found.get(suggestion['id'])
+            if reply := replies.get(suggestion['id']):
+                if reply['todo_state'] == 'checking':
+                    suggestion['conversation_reply'] = {**reply, 'text': i18n.t('Sent. Checking if this is done…')}
+                elif reply.get('todo_reason'):
+                    suggestion['conversation_reply'] = {**reply, 'text': i18n.t('Sent. Kept open. {}', reply['todo_reason'])}
             # A run's questions are the to-do's only while that run waits on them (blocked, by its own word). Once a newer
             # message updated the to-do (update_card), the owner answered or the run went on, they are an older run's and
             # no view shows them: the row keeps them, the to-do doesn't ask them.

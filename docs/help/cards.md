@@ -24,7 +24,9 @@ The **To-dos** page groups them:
 
 Sometimes a prepared to-do has a short note about a choice your Machine made, like why it picked a different time. Tap the note to read the earlier message or see what your Machine learned. Ordinary steps don't get a note. It uses sources from the to-do's own area and leaves out sources kept private.
 
-After you send, a short note says where the to-do went, like "Sent. Moved to Done." or "Sent. Moved to Later until Mon." A reply that only promises the work, like "I'll send it by Tuesday", keeps the to-do open: "Sent. Kept open." **Open** takes you to it. Search finds a to-do by its title or by who it went to, also in Later and Done.
+After you send, a short note says where the to-do went, like "Sent. Moved to Done." or "Sent. Moved to Later until Mon." If your reply needs a check, the to-do says "Sent. Checking if this is done…" while your Machine reads it.
+
+A reply that only promises the work, like "I'll send it by Tuesday", keeps the to-do open. The send notice says why. **Open** takes you to the to-do. Search finds it by title or by who it went to, also in Later and Done.
 
 **For you** puts first what's overdue or due by tomorrow, then questions from your Fleet, then a board's follow-ups, then the rest. Within each, newest first. A to-do keeps its place while your Machine prepares it and when it's done: only its mark changes. The other open groups put overdue or due by tomorrow first, the rest newest first. The sidebar keeps the same order.
 

@@ -6,11 +6,13 @@
 // (todoBack). Its main message, the one it is read around (api/originals' around), is the one the window answers. The
 // window holds its to-do ({id, ids}) as .todo while open. On a slow line the viewer shows Loading after a moment, as
 // msgRoute's does, and gives way to the reply window.
-async function todoOpen(id){const s=cardOf(id),d=$('#email-dialog'),w=$('#send-dialog'),title=s?.title,slow=setTimeout(()=>mailDialog(title),400),
+async function todoOpen(id,ev){const s=cardOf(id),d=$('#email-dialog'),w=$('#send-dialog'),title=s?.title,slow=setTimeout(()=>mailDialog(title),400),
   held=(x,v)=>{x.todo=v;x.addEventListener('close',()=>x.todo===v&&(x.todo=null),{once:true})};let l;
- try{[l]=await Promise.all([originalsFor(id),...['emailframe','replychat','msgview'].map(lazyPart)])}
+ try{[l]=await Promise.all([originalsFor(id),...['emailframe','replychat','msgview'].map(lazyPart)]);
+ if(eventIds(s||{}).some(i=>!l.some(o=>o.event_id===i))){originals.delete(id);l=await originalsFor(id)}}
  catch(e){clearTimeout(slow);errCaught(e);mailDialog(title);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`);return}
- clearTimeout(slow);const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
+ clearTimeout(slow);if(ev){d.close();return lazyRun('replywin',()=>openReply(ev,()=>openEvent(ev,title),0,{id,ids:[ev]}))}
+ const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
  if(m?.reply){d.close();const mail=!isChat(m)&&lazyPart('mailtodo');await lazyPart('replywin');await openReply(m.event_id,0,0,todo);
   if(mail&&w.todo===todo){await mail;todoMail(w,m.event_id)}return}
  mailDialog(title);held(d,todo);await emailOpen(id,{ev:{ids:todo.ids,title,todo}});if(m)viewMore(m.event_id)}

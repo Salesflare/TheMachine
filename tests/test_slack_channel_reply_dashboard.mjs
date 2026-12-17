@@ -21,7 +21,7 @@ const now=Date.parse(project.at)+60_000;
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,review_health:{},
  review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-let drafts=[],confirms=[],synced=false,threadJob='queued';
+let drafts=[],confirms=[],synced=false,threadJob='queued',finishApproval;
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid'),json=(obj,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(obj))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dash);return}
@@ -42,7 +42,9 @@ const server=createServer(async(req,res)=>{
    return [id,{status:'sent',...(synced?{synced:true,message:{kind:'slack',event_id:9001+i,from:'You',body:draft.body,chat:'#project-room',occurred_at:stamp}}:{})}]
   }))});
   if(action==='message_reply_send'){drafts.push(args);return json({suggestion_id:String(drafts.length).padStart(16,'a'),revision:'r'+drafts.length})}
-  if(action==='confirm_action'){confirms.push(args);return json({})}
+  if(action==='confirm_action'){confirms.push(args);if(confirms.length===3)await new Promise(ok=>finishApproval=ok);return json({})}
+  if(action==='message_reply_status'&&args.suggestion_id==='aaaaaaaaaaaaaaa3')return json({state:'sent',synced:true,message:{
+   kind:'slack',event_id:9010,from:'You',body:drafts[2].body,chat:project.who,occurred_at:new Date(now).toISOString()}});
   if(action==='cancel_send'){assert.equal(args.approval_id,confirms[1].approval_id);threadJob='cancelled';return json({status:'cancelled'})}
   return json({error:'Not in this fixture'},400)
  }
@@ -138,6 +140,20 @@ if(process.env.SLACK_REPLY_PREVIEW){
    assert.equal(await go.isHidden(),true);
    assert.equal(drafts.length,2);
    await shot('read-only');
+   if(phone)await win.evaluate(d=>d.close());
+   const openProject=()=>page.locator('[data-ib-event="'+project.id+'"]').click();
+   await openProject();await win.locator('.reply-name').waitFor();
+   await text.fill('A reply that outlives the window.');await go.click();
+   try{
+    const requested=Date.now();while(!finishApproval&&Date.now()-requested<4000)await new Promise(ok=>setTimeout(ok,25));
+    assert.ok(finishApproval,'approval is in flight');
+    await win.evaluate(d=>d.close());await openProject();
+    const bubble=win.locator('.convo-say').filter({hasText:drafts[2].body});await bubble.waitFor();
+    assert.equal(await win.locator('.reply-send-state').last().textContent(),label('Sending…'));
+    finishApproval();await win.locator('.sl-reply[data-sl-thread="9010"]').waitFor({state:'attached'});
+    assert.equal(await bubble.count(),1);
+    assert.deepEqual([drafts.length,confirms.length],[3,3]);
+   }finally{finishApproval?.();finishApproval=null}
    if(!phone&&!shots){
     await page.route(u=>u.pathname==='/api/inbox'&&u.searchParams.has('cursor'),r=>r.fulfill({json:{...data.inbox,items:[former]}}));
     await page.goto(`http://127.0.0.1:${server.address().port}/?off-page=1#conversations/${project.id}`);

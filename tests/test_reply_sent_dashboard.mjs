@@ -63,7 +63,9 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(b.action==='cancel_send'){cancels.push(a);const job=jobs.get(a.job_id);
    if(job!=='queued'||claimOnCancel){if(job==='queued')jobs.set(a.job_id,'sending');res.end('{"status":"too_late"}')}
    else{jobs.set(a.job_id,'cancelled');res.end('{"status":"cancelled"}')}return}
-  const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
+  let r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
+  if(r&&a.event===wa.id&&jobs.get('r1')==='sending')r={...r,recent:[{sid:'r1',rev:1,anchor:wa.id,body:SAID,
+   from:'You',kind:kept.kind,chat:kept.chat,occurred_at:new Date(NOW).toISOString(),pend:'sending'}]};
   if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
  if(brand){res.setHeader('Content-Type',brand.endsWith('png')?'image/png':'font/woff2');res.end(readFileSync(new URL(`../brand/${brand}`,import.meta.url)));return}
@@ -75,7 +77,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
  for(const [width,height,scheme] of sizes){
   jobs.clear();data=before;nextJob='sending';sends=[];confirms=[];cancels=[];synced=claimOnCancel=false;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',hasTouch:width===390});
@@ -109,6 +111,17 @@ try{
   const cancel=win.locator('#send-ctx').getByRole('button',{name:english('Cancel'),exact:true});
   assert.equal(await cancel.count(),0,'the worker has already started sending');
   await shot('sending');
+  await win.evaluate(d=>d.close());await open();
+  assert.match(await mine(),/^See you Monday\.\s*Sending…$/,'reopening while the send is in flight');
+  assert.equal(await win.locator('#send-body').inputValue(),'','reopening does not bring the approved text back to the composer');
+  if(split){
+   await page.reload();await row().waitFor();
+   if(!await win.evaluate(d=>d.open))await open();
+   await win.locator('.convo-say',{hasText:SAID}).waitFor();
+   assert.match(await mine(),/^See you Monday\.\s*Sending…$/,'after reload while the outbox is still sending');
+   assert.equal(await win.locator('#send-body').inputValue(),'','the approved reply is not restored as an unsent draft');
+   assert.deepEqual(confirms,['r1'],'opening a pending message never re-approves it');
+  }
   // it went: its time where Sending… was
   jobs.set('r1','sent');await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
@@ -121,6 +134,8 @@ try{
   await win.locator('[data-delivery-id="'+kept.event_id+'"]').waitFor();
   assert.equal(await win.locator('.convo-say').filter({hasText:SAID}).count(),1,'the stored send replaces its temporary bubble');
   assert.ok(await win.evaluate(d=>d.open),'still open');await shot('sent');
+  await win.evaluate(d=>d.close());await open();
+  assert.equal(await win.locator('.convo-say').filter({hasText:SAID}).count(),1,'reopening in the same second shows the sent reply');
   if(split){  // a reload: it's there, the Machine's own (sent_echo)
    await page.reload();await page.waitForFunction(()=>document.querySelector('#send-dialog')?.open&&document.querySelector('#send-ctx .convo-say'));
    assert.match(await mine(),/^See you Monday\.\s*15:01$/,'after a reload');
