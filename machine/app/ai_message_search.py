@@ -378,7 +378,7 @@ def coverage(db, accounts, phone, all_accounts, channel):
             **({'phone_notifications': android.MESSAGE_SEARCH_COVERAGE} if phone else {})}
 
 
-def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, try_meaning):
+def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, try_meaning, scans):
     with app.store.connect() as db:
         db.execute('BEGIN')
         connection.update(ai_access.held(db, connection, level='read'))
@@ -408,7 +408,13 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
         elif person:
             filters['person'] = person
         people = mentioned(app, db, want, query) if query and not quotes else []
-        narrowed, people_hits = participant_ids(db, accounts, kinds, days, filters, people, owner, bool(ADDRESS.search(query)), only)
+        # The pass by meaning asks the same people the same thing seconds later: reuse the header scan while every input,
+        # so also this connection's accounts and the people it may see, is the same. Access is checked on the rows below.
+        asked = repr((accounts, sorted(only) if only is not None else None, sorted((k, sorted(identities(v))) for k, v in filters.items()),
+                      sorted(sorted(identities(v)) for v in people), owner))
+        if asked not in scans:
+            scans[asked] = participant_ids(db, accounts, kinds, days, filters, people, owner, bool(ADDRESS.search(query)), only)
+        narrowed, people_hits = scans[asked]
         if narrowed is not None:
             only = narrowed if only is None else only & narrowed
         if only is not None:
@@ -441,14 +447,14 @@ def search(app, connection, args, limit, untrusted):
     days, quotes = dates(args), quote_parts(query)
     settings = embeddings.settings(app.config)
     try_meaning = settings and passages.fold(query) and not quotes
-    timeout, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, None, try_meaning)
+    timeout, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, None, try_meaning, scans := {})
     if timeout:
         vector = None
         try:
             vector = embeddings.embed(settings, [embeddings.QUERY_PREFIX + query], timeout=timeout)[0]
         except embeddings.EmbeddingError:
             logging.getLogger('personal-assistant').info('connected AI search by meaning did not complete')
-        _, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, False)
+        _, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, False, scans)
     accounts, order, note, rows, found, files, carriers, covered, person, filters = result
     seen = {r['id'] for r in rows}
     read = rows + [r for r in carriers if r['id'] not in seen]
