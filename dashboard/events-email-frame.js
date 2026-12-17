@@ -12,7 +12,7 @@ const DARK_OK=/color-scheme[^;>]*dark|prefers-color-scheme\s*:\s*dark/i;
 const under=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor;if(!/^transparent$|, 0\)$/.test(c))return c}return '#fff'};
 // local: nothing from outside loads (a mail opened from Spam cleanup: a tracking pixel would tell the sender the address is live)
 function emailDoc(html,images,id,ev,local,page){
-const doc=html.replace(/cid:([^"'\s)>]+)/gi,(m,c)=>{const p=images[c]??images[decodeURIComponent(c)];return p===undefined?m:apiURL(`api/attachment?id=${id}&event=${encodeURIComponent(ev)}&part=${encodeURIComponent(p)}`)});
+const doc=html.replace(/cid:([^"'\s)>]+)/gi,(m,c)=>{const p=images[c]??images[decodeURIComponent(c)];return p===undefined?m:new URL(`api/attachment?id=${id}&event=${encodeURIComponent(ev)}&part=${encodeURIComponent(p)}`,document.baseURI).href});
 return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{color:#202124;${dark()?'background:#fff;border-radius:8px;padding:18px!important':'padding:0!important'}}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}
 </style>`+doc}
 // A link in an email opens outside: a new tab, or the phone's browser in the app. The app's WebView has no windows, so

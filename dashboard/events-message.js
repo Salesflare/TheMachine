@@ -25,7 +25,7 @@ const OPEN_VIA={gmail:'gmail',slack:'slack',whatsapp:'whatsapp',telegram:'telegr
 const outlookURL=u=>/^https:\/\/outlook\./.test(u);
 const openVia=o=>'via-'+(o.source==='gmail.message'&&outlookURL(o.url)?'outlook':OPEN_VIA[o.source?kindService(o.source):'']||(o.view==='email'||o.kind==='email'?'mail':'link'));
 const openLink=o=>!o.url||!safeURL(o.url)?'':html`<p class="email-open"><a class="read-original ${openVia(o)}" href="${o.url}" target="_blank" rel="noreferrer">${o.kind==='calendar'?t(calOpenLabel(o.url,o.account_id)):o.app?t('Open in {} ↗',o.app):o.kind==='email'?t('Open in {} ↗',outlookURL(o.url)?'Outlook':'Gmail'):t('Open original')}</a></p>`;
-const attachmentsHTML=(o,id)=>(o.attachments||[]).length?html`<div class="attachments">${o.attachments.map(a=>html`<a class="attachment" href="api/attachment?id=${id}&event=${encodeURIComponent(o.event_id)}&part=${encodeURIComponent(a.part)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}</div>`:'';
+const attachmentsHTML=(o,id)=>attachmentChips(o.attachments,a=>'api/attachment?id='+id+'&event='+encodeURIComponent(o.event_id)+'&part='+encodeURIComponent(a.part));
 const srcIcon=o=>o.source?html`<span class="icon">${markIco(sourceMark(o.source,o.account_id,o.app))}</span>`:'';
 // A notification: its app with its icon and the time, then its title (when the dialog's title isn't it) and text, once each
 function noteHead(o,shown){const app=o.app_name||o.app||kindLabel(o.kind);
@@ -124,7 +124,7 @@ const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
-const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||o.attachments?.length||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 // What a phone notification said of several messages at once: the newest of those is the to-do's
 const told=!mark&&!quiet&&msgs.some(o=>!main.includes(o.event_id)&&about(o))&&msgs.findLast(about),isMain=o=>told?o===told:about(o);
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
@@ -140,7 +140,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(o.react||o.mark){days.at(-1).turns.push({line:o.mark?markLine(o):rxLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
- const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
+ const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}${threadAttachments(o)}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);

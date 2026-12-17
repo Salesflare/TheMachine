@@ -18,3 +18,4 @@ const mailMarkup=s=>[s,/&lt;/.test(s)&&new DOMParser().parseFromString(s,'text/h
 // The viewer's body for a message's stored text (fillMessage in events-message.js): in the frame when it is HTML, else
 // as text (its text()).
 async function mailShown(box,said,o,id,text){const m=mailMarkup(said);if(!m)return text();await lazyPart('emailframe');emailFrame(box,{html:m},o,id)}
+const draftFilesBlock=(id,files)=>html`<div class="draft-files"><h3>Attached to your draft</h3><div class="attachments">${draftFileLinks(id,files)}</div></div>`;

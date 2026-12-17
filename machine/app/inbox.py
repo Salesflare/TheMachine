@@ -589,6 +589,9 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                 by = '' if said_mine else last['from']
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
+            if row['kind'] == 'linkedin.message' and not message_view.chat_caption(row['kind'], shown.get('body') or ''):
+                files = meta.get('attachments') or []
+                what = (files[0]['name'] if files else '')
         person = crm_people.get(row['id'])
         who, place = row_names(db, row, meta, mine, names, person, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words

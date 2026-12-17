@@ -1,13 +1,12 @@
 // The messages behind each card, read in a dialog. HTML renders in a sandboxed frame:
 // no scripts, forms or navigation of the dashboard; links open outside (events-email-frame.js).
 const originals=new Map(),emailViews=new Map(),around=new Map();  // around: what was said around a to-do's source message
-const fileSize=b=>!b?'':b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
+const fileSize=b=>b==null?'':b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
 // A mailing list's rewrite as people say it: Google Groups' "'Sam Lee' via Sales" is "Sam Lee via Sales", and a group named
 // after its address ("info@acme.com readers") is that address (assistant.group_sender).
 const groupSender=v=>{const m=/^'(.+)' via (.+)$/.exec(v);if(!m)return v;const at=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+/.exec(m[2].trim());return `${m[1].trim()} via ${at?at[0]:m[2].trim()}`};
 const sender=v=>groupSender(String(v||'').replace(/\s*<[^>]+>/,'').replace(/^"|"$/g,'').trim())||String(v||'');
 const linkify=t=>html`${String(t??'').split(/(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g).map((x,i)=>i%2?html`<a href="${x}" target="_blank" rel="noreferrer">${x}</a>`:x)}`;
-const apiURL=path=>new URL(path,document.baseURI).href;
 // Any card built from collected messages can show them, including older cards without a source line.
 const eventIds=s=>{try{return Array.isArray(s.event_ids)?s.event_ids:JSON.parse(s.event_ids||'[]')}catch{return []}};
 // Each service by its own logo (dashboard.html --i-*): where a to-do came from and what its prepared step goes out on.
@@ -16,11 +15,11 @@ const svcOf=id=>(state?.connectors||[]).find(c=>c.id===id)?.service||'';
 const VIA_NAME={gmail:'Gmail',mail:'Email',gdocs:'Google Docs',file:'Doc',gcal:'Google Calendar',cal:'Calendar',handoff:'Hand off',browser:'Browser',github:'GitHub'};
 // On a button that already says what it does, the logo is only a picture (hidden from screen readers).
 const viaIco=(k,quiet,via=t(VIA_NAME[k]||SOURCE_KINDS.sends[k]?.name||service(k)||'The source'))=>k?quiet?html`<i class="via-ico via-${k}" aria-hidden="true"></i>`:html`<i class="via-ico via-${k}" role="img" aria-label="${via}" title="${via}"></i>`:'';
-const STEP_VIA={finish:'browser'};for(const k of ['slack','whatsapp','telegram','signal','imessage','linkedin','x','intercom','teams','linear','handoff'])STEP_VIA[k]=k;
+const stepVia=k=>k==='finish'?'browser':/^(slack|whatsapp|telegram|signal|imessage|linkedin|x|intercom|teams|linear|handoff)$/.test(k)?k:'';
 // A final step on GitHub that runs with gh or a GitHub MCP server (github_route.py) shows GitHub's logo, else the browser.
 // Mail and calendar steps by their account: Gmail or Outlook, Google or Outlook Calendar, else the plain line icon
 const mailVia=svc=>['gmail','outlook'].includes(svc)?svc:'mail',calVia=svc=>svc==='calendar'?'gcal':svc==='outlook_calendar'?svc:'cal';
-const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):STEP_VIA[a?.kind]||'';
+const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):stepVia(a?.kind);
 // A to-do's source by the message its line names (views.source_marks), never another one's; else by the line's words
 const srcHead=s=>(/^Source:\s*([^·\n]+)/i.exec(s.source_line||'')?.[1]||'').trim();
 const cardViaIcon=s=>{const v=srcHead(s),svc=(Array.isArray(s.account_ids)?s.account_ids:(()=>{try{return JSON.parse(s.account_ids||'[]')}catch{return []}})()).map(svcOf),m=s.source_mark,k=m&&sourceMark(m.kind,m.account_id,m.app);
@@ -44,9 +43,9 @@ const originalsFor=id=>{if(!originals.has(id))originals.set(id,request('api/orig
 // How each kind of message reads (its header, text, a chat as one thread) is the lazy part 'msgview' (events-message.js):
 // the viewer loads it with the message, so the first load doesn't carry it.
 // Files attached to this card's email draft, as links that open over the Tailscale dashboard.
-const draftFileLinks=(id,files)=>html`${(files||[]).map(a=>html`<a class="attachment" href="${'api/draft-attachment?id='+encodeURIComponent(id)+'&sha='+encodeURIComponent(a.sha256)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}`;
-const draftFiles=s=>{const seen=new Set();return taskActions(s).filter(a=>['email','email_demo'].includes(a.kind)).flatMap(a=>a.attachments||[]).filter(a=>!seen.has(a.sha256)&&seen.add(a.sha256))};
-const draftFilesBlock=s=>{const files=draftFiles(s);return files.length?html`<div class="draft-files"><h3>Attached to your draft</h3><div class="attachments">${draftFileLinks(s.id,files)}</div></div>`:''};
+const fileLinks=(files,href)=>html`${files?.map(a=>html`<a class="attachment" href="${href(a)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}`;
+const draftFileLinks=(id,files)=>fileLinks(files,a=>'api/draft-attachment?id='+encodeURIComponent(id)+'&sha='+encodeURIComponent(a.sha256));
+const draftFiles=s=>{const seen=new Set();return taskActions(s).flatMap(a=>['email','email_demo'].includes(a.kind)?a.attachments||[]:[]).filter(a=>!seen.has(a.sha256)&&seen.add(a.sha256))};
 const emailViewFor=(id,ev)=>{const key=id+':'+ev;if(!emailViews.has(key))emailViews.set(key,request(`api/email?id=${id}&event=${encodeURIComponent(ev)}`).catch(e=>{emailViews.delete(key);return {html:'',failed:e?.status!==404||!!e.retry}}));return emailViews.get(key)};
 // Cards on screen read their email ahead, quietly: two at a time when the browser is idle, each card once, the last
 // PREFETCH_KEEP kept. Opening one is then instant.
@@ -54,7 +53,7 @@ const PREFETCH_KEEP=30,prefetchQueue=[],prefetched=new Set();let prefetching=0;
 const idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);
 function trim(map){while(map.size>PREFETCH_KEEP)map.delete(map.keys().next().value)}
 function prefetchNext(){while(prefetching<2&&prefetchQueue.length){const id=prefetchQueue.shift();prefetching++;
- idle(async()=>{try{const list=await originalsFor(id),first=list[0];if(first?.kind==='email')await emailViewFor(id,first.event_id);trim(originals);trim(emailViews);trim(around)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
+ idle(async()=>{try{const [first]=await originalsFor(id);if(first?.kind==='email')await emailViewFor(id,first.event_id);[originals,emailViews,around].forEach(trim)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
 // A to-do's source sits behind Details: the to-do itself coming into sight reads its original ahead.
 const prefetchSeen=window.IntersectionObserver?new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;prefetchSeen.unobserve(e.target);const id=e.target.dataset.id||e.target.querySelector('[data-original="read"][data-id]')?.dataset.id;
  if(id&&!prefetched.has(id)&&!originals.has(id)){prefetched.add(id);prefetchQueue.push(id)}}prefetchNext()},{rootMargin:'100px'}):null;

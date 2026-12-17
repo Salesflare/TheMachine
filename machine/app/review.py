@@ -355,6 +355,10 @@ def metadata_page(row, offset):
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
     if note_source(row['kind']):
         metadata = untrusted_note({'title': '', 'body': ''}, metadata, note_source(row['kind']))[1]
+    if row['kind'] == 'linkedin.message' and metadata.get('attachments'):
+        import ai_access
+        metadata = {**metadata, 'attachments': [{**a, 'name': ai_access.untrusted(a['name'], 'linkedin')}
+                                                for a in metadata['attachments']]}
     text = encoded(metadata)
     if offset < 0 or offset > len(text):
         raise ValueError('Use a valid metadata_offset')

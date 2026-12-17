@@ -27,7 +27,8 @@ def readable(items):
     for item in items:
         item.pop('gmail', None)
         body, cut = shown_body(item['body'])
-        item.update(body=body, clipped=item['clipped'] or cut, attachments=[])
+        item.update(body=body, clipped=item['clipped'] or cut)
+        item.setdefault('attachments', [])
     return items
 
 

@@ -130,6 +130,25 @@ def thread_url(conversation):
     return 'https://www.linkedin.com/messaging/thread/' + urllib.parse.quote(match[1]) + '/' if match else 'https://www.linkedin.com/messaging/'
 
 
+def attachments(raw):
+    """Only named items from the reader. In particular, a custom reader cannot pass through a download URL."""
+    out = []
+    for item in raw[:10] if isinstance(raw, list) else ():
+        if not isinstance(item, dict):
+            continue
+        kind, name = item.get('kind'), item.get('name')
+        if kind not in ('file', 'post', 'profile', 'forwarded') or not isinstance(name, str) or re.search(r'https?://|//\S+\?', name, re.I):
+            continue
+        name = ' '.join(name[:240].split())[:120]
+        if not name:
+            continue
+        type_, size = item.get('type'), item.get('size')
+        out.append({'name': name, 'kind': kind,
+                    **({'type': type_} if kind == 'file' and isinstance(type_, str) and re.fullmatch(r'[\w.+-]{1,40}/[\w.+-]{1,60}', type_, re.ASCII) else {}),
+                    **({'size': size} if kind == 'file' and type(size) is int and 0 <= size < 2**53 else {})})
+    return out
+
+
 def event(account, raw, helpers):
     urn, conversation, at = raw.get('urn'), raw.get('conversation'), raw.get('at')
     if (not isinstance(urn, str) or not urn.startswith('urn:li:msg_message:') or not isinstance(conversation, str)
@@ -147,6 +166,8 @@ def event(account, raw, helpers):
                 'source_url': thread_url(conversation), 'truncated': len(body) > 40000,
                 'transport': 'linkedin_inbox_browser',
                 'coverage': 'Paged LinkedIn inbox conversations and messages; read without marking them read.'}
+    if files := attachments(raw.get('attachments')):
+        metadata['attachments'] = files
     token = raw.get('originToken')
     if raw['fromMe'] and isinstance(token, str) and re.fullmatch(r'assistant-[a-zA-Z0-9_-]{1,128}', token):
         metadata['linkedin_sent_job'] = token.removeprefix('assistant-')

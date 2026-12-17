@@ -10,6 +10,8 @@ site: Connect, More sources, Remove
 
 Your LinkedIn messages. It reads them in your Machine's own browser, signed in as you, now and then during waking hours. It marks nothing as read. Replies in conversations you archived and message requests come in too; spam stays out.
 
+Files appear under the message in [Inbox](inbox.md) and on to-dos, with their name and size when LinkedIn gives them. Tap a file to open the conversation in LinkedIn. Your Machine reads the names for reviews, but doesn't download the files. Shared posts, profiles, and forwarded messages are labeled when LinkedIn includes their title.
+
 If your Machine gets a LinkedIn message first through [Android notifications](android.md), it can check LinkedIn sooner during waking hours. It makes at most one extra check every five minutes per connection. If the browser is busy, it tries again shortly. The full message replaces the preview in the [Inbox](inbox.md).
 
 In the [Inbox](inbox.md), **Seen** marks the last message LinkedIn reports as read. The Machine uses only receipts LinkedIn gives it during its usual sync. If LinkedIn doesn't share a receipt, there is no **Seen** marker.

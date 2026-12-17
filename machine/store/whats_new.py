@@ -37,6 +37,10 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'linkedin-files', 'date': '2026-12-17', 'weight': 1, 'service': 'linkedin',
+     'title': 'Files in LinkedIn messages',
+     'text': 'See which files came with a LinkedIn message. Select a file to open the conversation in LinkedIn.',
+     'art': 'files'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',

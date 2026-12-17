@@ -54,6 +54,8 @@ Select a conversation to open it. On a wide screen the list stays on the left. O
 
 If a LinkedIn, X, or Teams message came in through [Android notifications](android.md) first, a labeled preview can show at the bottom of its conversation. Your Machine only shows it when it can tell which chat it belongs to. The full message replaces it when the connection catches up.
 
+Files on a [LinkedIn](linkedin.md) message show under its text. Choose a file to open the conversation in LinkedIn.
+
 Chat bubbles and emails leave space between paragraphs. A single line break starts a new line without adding a gap. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. In email, select the three dots below a reply to read its quoted history when it is folded.
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**, also when you wrote last. In a Slack direct message it goes to the message itself, not to a thread. If replies aren't available, the conversation tells you why.
