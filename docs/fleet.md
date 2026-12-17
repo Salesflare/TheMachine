@@ -83,6 +83,20 @@ When an email reaches you and a teammate (or a shared address like info@), the f
 
 What your Machine tells the others depends on your rule for shared emails ([Your rules](#your-rules)).
 
+### Answers in Slack channels
+
+When the Slack bot is enabled, it can answer in a thread only if Slack confirms that everyone in the channel is a
+current member of the linked Work Fleet and the Fleet's Shared Graph is on. The Machine reads eligible client
+messages from that Fleet's Work connections, messages teammates shared with the whole Fleet, and the current
+Slack message and its thread context. It does not read personal data, internal Slack from connected accounts,
+notes, or threads still in the one-hour hold. A sensitive thread or one shared with named teammates stays out.
+
+For a teammate's message, the Machine requires the matching signed sharing record from the publisher. Older
+messages without that record can still appear in the Team Graph. They become eligible for channel answers when
+the publisher sends them again with the new record. The Machine checks the selected sources again after one
+model turn without tools. If a source changed or the answer cannot be based on the available evidence, the
+Machine falls back to a private response. The Slack service also checks the channel's audience before posting.
+
 ## Asking a teammate to do something
 
 Besides questions, a Work Fleet carries two kinds of requests: **intros** and **handoffs**.
