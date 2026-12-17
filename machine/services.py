@@ -188,6 +188,7 @@ SWITCHES = {
     'todoist': ('Bring in tasks', 'Add and close tasks'), 'ms_todo': ('Bring in tasks', 'Add and close tasks'),
     'ticktick': ('Bring in tasks', 'Add and close tasks'),
     'google_tasks': ('Bring in tasks', 'Add and close tasks'),
+    'claude_code': ('Read coding chats', None), 'codex_chat': ('Read coding chats', None),
     'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
