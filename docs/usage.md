@@ -55,7 +55,8 @@ Telegram uses OpenClaw's existing bot and message route, never a second poller.
 - **Change** opens Telegram's native reply box. Only a reply to that exact prompt, within ten minutes, counts as instructions.
 - If the native reply box is unavailable, reply to the confirmed plain prompt. No slash command or dashboard visit is needed; the legacy slash command remains for compatibility only.
 - A Change that asks for the to-do itself back later ("remind me about this next Tuesday") snoozes it, the same as **Snooze**. It leaves your list, says "Snoozed until Tue, Oct 27 at 09:00" and comes back then. A date without a time lands at your morning.
-- No separate reminder is made for that. A reminder about something else, or a recurring one, still is.
+- A to-do waiting for a date is snoozed too. If The Machine promised to check something then, it does the check and brings back its result. Steps that need your approval still wait for it.
+- A to-do waiting on someone else instead comes back at its check-in time or when they reply. You can ask in its chat to wait for their reply without a reminder. A separate or recurring reminder is still an automation.
 
 ### Weekly recap
 

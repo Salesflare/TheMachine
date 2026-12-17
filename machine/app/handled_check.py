@@ -225,7 +225,8 @@ HELD_TRIES, HELD_GRACE = 3, 600
 
 # The plain save of a run that turned out done already: what the run itself would save (handled_gate's text says so)
 DONE_DROPS = ('next_action', 'next_actions', 'needs', 'needs_first', 'owner_step', 'waiting_on', 'step', 'title', 'rename',
-              'send_now', 'do_now', 'done_when', 'done_check', 'follow_up', 'follow_up_why')
+              'send_now', 'do_now', 'done_when', 'done_check', 'follow_up', 'follow_up_why',
+              'wait_until', 'no_reminder', 'snooze_until', 'recheck')
 
 
 class HandledCheckApp:
