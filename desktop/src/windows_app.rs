@@ -2,10 +2,10 @@
 //! page that ended, how many wait on its icon in the taskbar, and Windows' own notifications.
 use crate::keys::{self, Held};
 use crate::{dash, later, notify};
-use ::windows::core::{Error, HSTRING};
+use ::windows::core::{Error, HSTRING, IInspectable, Interface};
 use ::windows::Data::Xml::Dom::XmlDocument;
 use ::windows::Foundation::TypedEventHandler;
-use ::windows::UI::Notifications::{NotificationSetting, ToastNotification, ToastNotificationManager};
+use ::windows::UI::Notifications::{NotificationSetting, ToastActivatedEventArgs, ToastNotification, ToastNotificationManager};
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -169,20 +169,32 @@ pub fn notices_lets() -> notify::Lets {
 }
 
 pub fn notice(id: &str, title: &str, line: &str) {
-    if let Err(error) = toast(id, title, line) {
+    notice_asking(id, title, line, &[]);
+}
+
+pub fn notice_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
+    if let Err(error) = toast(id, title, line, buttons) {
         eprintln!("could not notify: {error}");
     }
 }
 
-fn toast(id: &str, title: &str, line: &str) -> Result<(), Error> {
+fn toast(id: &str, title: &str, line: &str, buttons: &[(String, String)]) -> Result<(), Error> {
     let page = XmlDocument::new()?;
-    page.LoadXml(&HSTRING::from(xml(title, line)))?;
+    page.LoadXml(&HSTRING::from(xml(title, line, buttons)))?;
     let toast = ToastNotification::CreateToastNotification(&page)?;
     toast.SetTag(&id.into())?;
     toast.SetGroup(&GROUP.into())?;
     let todo = id.to_string();
-    toast.Activated(&TypedEventHandler::new(move |_, _| {
-        notify::opened(&todo);
+    let actions: Vec<_> = buttons.iter().map(|(action, _)| action.clone()).collect();
+    toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(move |_, args| {
+        if actions.is_empty() {
+            notify::opened(&todo);
+        } else if let Some(action) = args.as_ref().and_then(|a| a.cast::<ToastActivatedEventArgs>().ok()).and_then(|a| a.Arguments().ok()) {
+            let action = action.to_string_lossy();
+            if actions.contains(&action) {
+                notify::acted(&todo, &action); // clicks on the toast body are never consent
+            }
+        }
         Ok(())
     }))?;
     ToastNotificationManager::CreateToastNotifierWithId(&ID.into())?.Show(&toast)?;
@@ -195,7 +207,7 @@ fn toast(id: &str, title: &str, line: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn xml(title: &str, line: &str) -> String {
+fn xml(title: &str, line: &str, buttons: &[(String, String)]) -> String {
     let plain = |text: &str| -> String {
         let text = text.chars().filter(|c| !c.is_control());
         text.map(|c| match c {
@@ -206,7 +218,17 @@ fn xml(title: &str, line: &str) -> String {
         }).collect()
     };
     let (title, line) = (plain(title), plain(line));
-    format!("<toast><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{line}</text></binding></visual><audio silent=\"true\"/></toast>")
+    let actions = if buttons.is_empty() { String::new() } else {
+        let mut actions = String::from("<actions>");
+        for (id, label) in buttons {
+            use std::fmt::Write;
+            let _ = write!(actions, "<action content=\"{}\" arguments=\"{}\" activationType=\"foreground\"/>",
+                plain(label).replace('"', "&quot;"), plain(id).replace('"', "&quot;"));
+        }
+        actions.push_str("</actions>");
+        actions
+    };
+    format!("<toast><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{line}</text></binding></visual>{actions}<audio silent=\"true\"/></toast>")
 }
 
 pub fn notice_gone(id: &str) {
@@ -227,7 +249,9 @@ mod tests {
 
     #[test]
     fn its_words_are_only_words() {
-        assert!(xml("a <b> & \"c\"\u{0}", "</text>").contains("<text>a &lt;b&gt; &amp; \"c\"</text><text>&lt;/text&gt;</text>"));
+        assert!(xml("a <b> & \"c\"\u{0}", "</text>", &[]).contains("<text>a &lt;b&gt; &amp; \"c\"</text><text>&lt;/text&gt;</text>"));
+        assert!(xml("Offer", "In a meeting", &[("record".into(), "Record \"this\" <now>".into())])
+            .contains("content=\"Record &quot;this&quot; &lt;now&gt;\" arguments=\"record\""));
     }
 
     #[test]

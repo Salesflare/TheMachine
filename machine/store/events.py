@@ -13,6 +13,7 @@ import sqlite3
 import urllib.request
 import uuid
 
+import bounces
 import error_feed
 import embeddings
 import graph
@@ -678,20 +679,26 @@ class EventsStore:
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
         rules = self.exclusions.get(account)
         left = set()
-        routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # read, and left out by what: coverage_spans
+        subjects = [e for e in events if e.get('subject_filtered')]
+        events = [e for e in events if not e.get('subject_filtered')]
+        excluded_source_ids = [*excluded_source_ids, *(e['source_id'] for e in subjects)]
+        left.update(e['source_id'] for e in subjects)
+        routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # coverage_spans
+        reports = subjects
         if rules:
             dropping, keeping = routine_rules(rules)
             hits = {e['source_id']: i for e in events if (i := first_rule(dropping, e)) is not None}
             dropped, by_rule = list(hits), [rules.index(dropping[i]) for i in hits.values()]
             if dropped:
-                events = [e for e in events if e['source_id'] not in set(dropped)]
+                reports += [e for e in events if e['source_id'] in hits and bounces.structured(e)]
+                events = [e for e in events if e['source_id'] not in hits]
                 excluded_source_ids = [*excluded_source_ids, *dropped]
                 left.update(dropped)
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
         with self.connect() as db:
-            if guard is not None:
+            if guard is not None or reports:
                 db.execute('BEGIN IMMEDIATE')
-                if not guard(db):
+                if guard is not None and not guard(db):
                     return 0
             events, repeats = self.connected_app_repeats(db, account, events)
             by_rule += repeats
@@ -703,6 +710,10 @@ class EventsStore:
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
                     left.update(dropped)
             self.exclude_sources(db, account, excluded_source_ids)
+            if not history:
+                if any(e['account_id'] != account for e in reports):
+                    raise OwnerError('Event account does not match the checkpoint boundary')
+                bounces.filtered(db, self.config, reports)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
             keeping = event_versions.keeps(self.config)
             gone_found = {}  # deleted or revoked at the source just now: what ties run detail to them, read before the text goes
@@ -746,6 +757,11 @@ class EventsStore:
                     digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
                                                           if k not in ('video', 'created') and (k, v) != ('transparency', 'opaque')
                                                           and (k != 'event_type' or v == 'birthday')}}
+                linkedin = event['kind'] == 'linkedin.message'
+                if linkedin and 'attachments' in event['metadata']:
+                    # A reread can see what came with this same message, without waking a second review.
+                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
+                                                          if k not in ('attachments', 'attachment_fallback')}}
                 mail = event['kind'] == 'gmail.message'
                 if mail:
                     digest_event = mail_digest_event(event)
@@ -766,6 +782,12 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind else '')
                                  + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
+                if linkedin and old and not event['deleted'] and 'attachments' not in event['metadata']:
+                    details = {k: v for k, v in json.loads(old['metadata']).items() if k in ('attachments', 'attachment_fallback')}
+                    if details:
+                        if old['content_hash'] != digest:
+                            details.pop('attachment_fallback', None)  # old reader, but the message itself changed
+                        event = {**event, 'metadata': {**event['metadata'], **details}}
                 if counts is not None:
                     before = json.loads(old['metadata']) if old else {}
                     stamp = before.get('reaction_observed_at') if before.get('reaction_counts') == counts else None
@@ -788,7 +810,7 @@ class EventsStore:
                         if old['title'] != event['title']:
                             # not a version: the same message, its Slack ids now shown as names
                             db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
-                    elif digest_event is not event and not mail:
+                    elif digest_event is not event and not mail and (not linkedin or json.loads(old['metadata']) != event['metadata']):
                         self.update_event_details(db, old['id'], event['metadata'])
                     if slack and counts is not None:
                         if not stamp:

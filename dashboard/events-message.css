@@ -34,6 +34,8 @@
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me>.convo-say:first-of-type{border-top-right-radius:16px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me>.convo-say:last-child{border-bottom-right-radius:16px}
 :is(#email-content,#send-ctx) .convo-im .convo-said{flex:0 1 auto;min-width:0;max-width:100%}
+.convo-said>.attachments{margin:6px 0 2px}
+.convo-said>.attachments:first-child{margin-top:0}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say>.convo-t{flex:none;margin:0 0 0 auto;font-size:11px;line-height:1.7;color:var(--faint);font-variant-numeric:tabular-nums}
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say>.convo-t{color:color-mix(in srgb,var(--text) 55%,transparent)}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say.convo-main{margin-left:0;padding-left:12px;border-left:0;box-shadow:0 0 0 2px var(--mint)}

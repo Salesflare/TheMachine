@@ -371,6 +371,7 @@ class CardChatApp:
                 made = own_files.pop(suggestion_id, None) if kind == 'owner.card' else None
                 owner.append({'kind': 'source', 'from': clamp(who, 120), 'via': via, 'title': clamp(v['title'], 200),
                               'text': text, 'mine': v['from'] == 'You', 'at': at, **({'files': made} if made else {}),
+                              **({'attachments': v['attachments'], 'url': v['url']} if kind == 'linkedin.message' and v.get('attachments') else {}),
                               **({'quoted': quoted} if quoted and text else {})})
         # A chat source has only its channel and handle ("#DM U…"): name it after the person the card's sends go to
         for r in db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):

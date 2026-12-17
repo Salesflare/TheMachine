@@ -17,6 +17,7 @@ import http.client
 import http.server
 import importlib.util
 import json
+import re
 import os
 import socket
 import sys
@@ -69,6 +70,8 @@ class FakeTransport:
 
     def send(self, action, job):
         n = self.sent.record(action.get('kind', 'email'), action)
+        if action.get('kind') == 'telegram':
+            return {'message_id': f"telegram:{action['chat_id']}:{1000 + n}"}
         return {'message_id': f'sandbox-{n}', 'thread_id': f'sandbox-thread-{n}'}
 
     def reconcile(self, action, job):
@@ -84,7 +87,7 @@ def quiet_workers(app, sent):
         setattr(app, name, lambda *a, **k: None)
     transport = FakeTransport(sent)
     original = app.action_step
-    app.action_step = lambda transport_=None: original(transport)
+    app.action_step = lambda transport_=None, **args: original(transport, **args)
     import slack_api
     from machine import reaction_send
     # Give the demo Slack connection a made-up user grant. Provider writes never leave this process.
@@ -135,6 +138,34 @@ def seed_model(app):
     app.chat_catalog.refresh(app.config)
     # Settings > Signatures imports the mailbox's own: a made-up Gmail signature, no Google call.
     app.mail_read = lambda config, account, *a: {'signature': '<div><b>Alex Morgan</b></div><div style="color:#4e6b34">Lumen Labs</div><div><a href="https://lumenlabs.example">lumenlabs.example</a></div>'}
+
+
+def seed_reply(app):
+    """A sandbox-only reply to a to-do, with a deterministic stand-in for its meaning check."""
+    import timeutil
+    account, chat = 'home-telegram', '7041'
+    at = dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=5)
+    def add(n, words, stamp):
+        source = f'{chat}:{n}'
+        app.store.commit_page(account, {}, [{'account_id': account, 'source_id': source, 'kind': 'telegram.message',
+            'occurred_at': stamp.isoformat(), 'title': 'Sample review', 'body': words, 'deleted': False,
+            'metadata': {'chat_id': chat, 'chat_name': 'Taylor Lane', 'chat_kind': 'dm', 'message_id': n, 'from_me': False}}])
+        with app.store.connect() as db:
+            return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, source)).fetchone()[0]
+    old = add(1, 'The sample is ready to try.', at)
+    new = add(2, 'Did the sample work?', at + dt.timedelta(minutes=1))
+    sid = app.store.suggest('demo-sample-reply', 'Answer whether the sample worked',
+                            'Taylor asked if the sample worked.', [new, old], work=False, separate=True)['id']
+    def judge(_config, prompt):
+        event = re.findall(r'^- event (\d+):', prompt, re.M)
+        if sid not in prompt or not event:
+            return '[]'
+        time.sleep(2)  # let the demo show the checking state
+        answer = {'todo': sid, 'state': 'open', 'reason': 'The sample still needs to be tested.'}
+        if 'Yes, the sample worked.' in prompt:
+            answer.update(state='done', reason='Answered whether the sample worked', event_id=int(event[-1]))
+        return json.dumps([answer])
+    app.handled_check_model = judge
 
 
 def fake_help(config, prompt, model=None, thinking=None):
@@ -507,6 +538,7 @@ def main():
     parser.add_argument('--port', type=int, default=8870, help='the dashboard port; the Network uses port+1 and the app port+2')
     parser.add_argument('--dir', help='where the sandbox install goes (emptied first)')
     parser.add_argument('--cheer', choices=[name for name, _ in VARIANTS], help='play this daily celebration when the next to-do is marked done')
+    parser.add_argument('--reply-demo', action='store_true', help='add a sample Telegram to-do: reply “Yes, the sample worked.” to finish it')
     args = parser.parse_args()
     states = load.parse_states(args.state)
     for port in (args.port, args.port + 1, args.port + 2):
@@ -523,6 +555,8 @@ def main():
     sent = Sent(directory / 'sent.jsonl')
     app = assistant.App(config, config_path)
     quiet_workers(app, sent)
+    if args.reply_demo:
+        seed_reply(app)
     seed_model(app)
     app.help_model = fake_help
     app.ask_model = fake_ask

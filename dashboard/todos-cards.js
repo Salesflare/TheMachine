@@ -9,6 +9,7 @@ const cardFiles=s=>{const docs=(s.files||[]).filter(f=>!/^image\//.test(f.type||
 const bodyAfterTitle=(title,body)=>{const words=x=>[...String(x||'').matchAll(/[\p{L}\p{N}]+/gu)],head=String(title||'').trim(),text=String(body||'');
  const t=words(head),b=words(text),n=t.length;if(!n||b.length<n||t.some((w,i)=>w[0].toLowerCase()!==b[i][0].toLowerCase()))return text;if(b.length===n)return '';
  const end=b[n-1].index+b[n-1][0].length;return !/…$/.test(head)&&/[\n.!?:;…]/.test(head.slice(-1)+text.slice(end,b[n].index))?text.slice(end).replace(/^[\s.!?:;,…–—-]+/,''):text};
+const NUDGE='Write a nudge',chasing=s=>s.labels?.accept===NUDGE&&s.preparation_status!=='blocked',DO_LABELS=['Do it',NUDGE,'Write reply','Write email','Write message','Write it'];
 function cardBody(s,section){const asked=section==='Chat'?'':askedBody(s);if(asked)return asked;if(section!=='Chat'&&chasing(s))return html`${skillProposal(s)}${proposedSkillBox(s)}`;const named=resultLinks(s),parts=named.parts;let text=parts[0],lead='';
 const m=text.match(/^\*\*([^*\n]+)\*\*(?:\s*\n([\s\S]+)|$)/);if(m&&(m[2]||parts.length>1)){lead=m[1];text=m[2]||''}
 // no body that only repeats the title, only what follows it
@@ -173,10 +174,10 @@ const basedOnLine=s=>{const b=s.based_on;if(!b||typeof b!=='object')return '';
  const day=b.at?localeDate(new Date(b.at),DL,{weekday:'short',day:'numeric',month:'short'}):'';
  // opens here, so no ↗ (that is for links out)
  const label=html`${what}${day?html` · <span class="src-date">${day}</span>`:''}`;
- return html`<p class="note gap-line based-on"><button type="button" class="link" data-id="${s.id}"${b.event_id!=null?html` data-held-read="${b.event_id}"`:html` data-original="read"`}>${label}</button></p>`};
+ return html`<p class="note gap-line based-on"><button type="button" class="link"${b.event_id!=null?html` data-evidence="${b.event_id}"`:html` data-original="read" data-id="${s.id}"`}>${label}</button></p>`};
 const explainLabels={short:q=>t('Kept it short: “{}”',q),timing:q=>t('Chose the timing: “{}”',q),channel:q=>t('Chose the channel: “{}”',q),omit:q=>t('Left something out: “{}”',q),format:q=>t('Chose the format: “{}”',q),recipient:q=>t('Chose who to ask: “{}”',q),order:q=>t('Chose what comes first: “{}”',q)};
 const explanationLine=s=>{const x=s.explanation;if(s.status!=='prepared'||!x||!explainLabels[x.choice])return '';
- return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-held-read="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
+ return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-evidence="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
 // gap_note.py ELSEWHERE
 const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  if(!g||closed(s)||s.status==='snoozed'||hint||w.delegated||s.follow_up||withTeammate(s))return '';
@@ -636,23 +637,23 @@ function firstTip(s,section,choices){if(closed(s)||section!=='For you')return ''
  return tipLine('change',html`${choices.some(([c,l])=>c=='accept'&&DO_LABELS.includes(l))?html`${t(DO_TIP)}<br>`:''}${htmlT('Not quite right? {} tells me what to change. {} clears it.',act(change),act(reject))}`)}
 // A send held for a new message in the thread: that message (who, when, a few words), a tap to read it, and a redo of the draft for it.
 function heldBy(s,m){const who=m.from||'';
- return html`<div class="held-by"><p class="held-who">${who?html`<b translate="no">${who}</b>`:''}${who&&m.at?' · ':''}${m.at?time(m.at,true):''}</p>${m.snippet?html`<p class="held-snip" translate="no">${m.snippet}</p>`:''}<div class="held-acts"><button type="button" class="ghost" data-id="${s.id}" data-held-redo="${who}">${t('Redo for this message')}</button>${m.event_id?html`<button type="button" class="link" data-held-read="${m.event_id}">${t('Read it')}</button>`:''}</div></div>`}
+ return html`<div class="held-by"><p class="held-who">${who?html`<b translate="no">${who}</b>`:''}${who&&m.at?' · ':''}${m.at?time(m.at,true):''}</p>${m.snippet?html`<p class="held-snip" translate="no">${m.snippet}</p>`:''}<div class="held-acts"><button type="button" class="ghost" data-id="${s.id}" data-held-redo="${who}">${t('Redo for this message')}</button>${m.event_id?html`<button type="button" class="link" data-id="${s.id}" data-held-read="${m.event_id}">${t('Read it')}</button>`:''}</div></div>`}
 // Whether a link opens one of the to-do's own source messages (original_urls): the same page, its query aside.
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
 function suggestionCard(s,section){
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again.
 const answered=s.status==='prepared'&&outState(s)==='answered';
-const smart=taskActions(s),tpSent=taskPageSent(s,smart);
+const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
 const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal?'goal':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
-const ask=askQuestion(s,smart,hint);
+const ask=!checking&&askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.
 const retryPointless=s.preparation_cause==='retry'&&askBlocked(s);
 const asked=s.send_later?[['send-now','Send now'],['send-time','Change time'],['send-cancel','Cancel'],['reject','Not needed']]:ask?[...(askNamed(s)?[]:[['answer','Answer']]),...(s.preparation_status==='blocked'&&!retryPointless?[['retry',retryLabel(s.preparation_reason)]]:[]),['complete','Mark done'],['snooze','Snooze'],['reject','Not needed']]:withTeammate(s)?[['checkin','Check in now'],['complete','Mark done'],['snooze','Snooze'],['reject','Not needed']]:s.status==='pending'?[...(s.preparation_status==='blocked'?[['retry',retryLabel(s.preparation_reason)]]:[['accept',s.labels?.accept||doVerb(s)]]),['complete','Mark done'],['snooze','Snooze'],['change','Ask for changes'],['reject',s.labels?.reject||'Not needed']]:s.status==='snoozed'?[s.handoff_wait?['checkin','Check in now']:['accept','Unsnooze'],['snooze','Change time'],['reject','Not needed']]:[...(s.preparation_status==='blocked'?[['retry',retryLabel(s.preparation_reason)]]:answered||waitAhead(s)?[['accept',doVerb(s)]]:[]),['complete','Mark done'],['snooze','Snooze'],['change','Ask for changes'],['reject','Not needed']];
-const choices=toRead(s)?[['complete','Done'],['snooze','Snooze'],['reject','Not needed']]:box&&!closed(s)?asked.filter(([c])=>(s.facebook_birthdays?['snooze','reject']:['complete','snooze','reject']).includes(c)):ownerStep(s)&&!ask?ownerStepChoices(asked,s):asked;
+const choices=checking?[['complete','Mark done']]:toRead(s)?[['complete','Done'],['snooze','Snooze'],['reject','Not needed']]:box&&!closed(s)?asked.filter(([c])=>(s.facebook_birthdays?['snooze','reject']:['complete','snooze','reject']).includes(c)):ownerStep(s)&&!ask?ownerStepChoices(asked,s):asked;
 const undo=closed(s)&&s.undo_until&&Date.parse(s.undo_until)>Date.now();
 const confirming=!closed(s)&&snoozeChecks(s),status=confirming?t('Sending…'):cardState(s),tn=confirming?'lavender':lapsed(s)||toRead(s)?'muted':tone(cleanupSettled(s)?'prepared':(s.needs_owner||snoozeNeedsAttention(s))?'pending':s.status);
 // One status line, under the title: where it stands and what's left for you. A later sign that it's
@@ -662,7 +663,9 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  if(s.send_later&&(s.status==='snoozed'||s.send_later.unread))return line(laterLine(s));
  if(s.status==='snoozed'&&s.snoozed_until&&outState(s)==='snoozed')return line('Snoozed until '+snoozedUntil(s.snoozed_until));
  if(closed(s)&&expiredLine(s))return line(expiredLine(s),' outcome done');
- if(closed(s))return doneLine(s);if(s.status==='snoozed')return '';
+ if(closed(s))return doneLine(s);
+ if(reply)return line(reply.text);
+ if(s.status==='snoozed')return '';
  // To read says so in words, in place of its chip
  if(readHint(s))return line(readHint(s),' read-line');
  let o=null;if(s.status==='prepared'&&s.outcome)try{o=JSON.parse(s.outcome)}catch{}

@@ -5123,12 +5123,20 @@
    "kind": "linkedin.message",
    "minutes_ago": 592,
    "title": "Ayla Penrose",
-   "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Orchard Street Bakery, any advice on tooling?",
+   "body": "I attached the pilot outline. Could you check the scope?",
    "metadata": {
     "from": "Ayla Penrose",
     "headline": "Head of Sales at Orchard Street Bakery",
     "conversation_id": "li-aylapenrose",
     "source_url": "https://linkedin.example/messaging/aylapenrose",
+    "attachments": [
+     {
+      "name": "Pilot outline.pdf",
+      "kind": "file",
+      "type": "application/pdf",
+      "size": 24576
+     }
+    ],
     "reaction_counts": [
      [
       "👍",

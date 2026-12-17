@@ -27,6 +27,7 @@ import time
 import abilities
 import attachment_passages
 import bookings
+import bounces
 import check_now
 import doc_pages
 import embeddings
@@ -37,6 +38,8 @@ from machine.store import history, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
+from machine.sources import bounce_backfill
+from machine.sources.exclusions import routine_rules
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
@@ -291,6 +294,9 @@ class HistoryApp:
         why = self.history_wait(current)
         if why and why != 'off':
             return self.history_waits(why)
+        if (why != 'off' or not self.history_hold(current)) and self.history_bounces(current or dt.datetime.fromisoformat(now())):
+            self.history_waits(None)
+            return True
         # every other step, or each with history off: email files (attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
         if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
@@ -395,6 +401,45 @@ class HistoryApp:
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
+
+    def history_bounces(self, current):
+        """Repair filtered delivery reports after live mail is in, under the ordinary history rate holds."""
+        resting = self.__dict__.get('collector_resting')
+        for account in self.history_accounts():
+            aid = account['id']
+            if kind(account, self.config) != 'mail' or (resting is not None and aid not in resting):
+                continue
+            rules = routine_rules(account.get('exclude'))[0]
+            if not rules:
+                continue
+            with self.store.connect() as db:
+                if not history.first_import_done(db, aid):
+                    continue
+                if db.execute('SELECT 1 FROM checkpoints WHERE account_id=? AND error IS NOT NULL', (aid,)).fetchone():
+                    continue
+                state = bounces.backfill_state(db, aid) or bounce_backfill.start(db, aid, rules, current)
+            if not state or not state['senders'] or state.get('next_at', '') > current.isoformat():
+                continue
+            reports = []
+            try:
+                reports, token = bounce_backfill.page(self.config, account, *self.HISTORY_SOURCES['mail'], state)
+            except SourceError as error:
+                self.history_rest(error)
+                if error.status == 400 and state.get('token'):
+                    state.pop('token')  # the provider expired that page token; repeat this sender
+                state['next_at'] = (current + dt.timedelta(seconds=WAIT_SECONDS)).isoformat()
+            else:
+                state['token'] = token
+                if not token:
+                    state['senders'].pop(0)
+                state['next_at'] = (current + bounce_backfill.GAP).isoformat()
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if live:
+                    db.execute('BEGIN IMMEDIATE')
+                    bounce_backfill.keep(db, self.config, aid, routine_rules(account.get('exclude'))[0], reports)
+                    bounces.save_backfill(db, aid, state)
+            return True
+        return False
 
     def history_attachments(self):
         """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""

@@ -93,7 +93,7 @@ async function lsqClick(e){const b=e.target.closest('[data-lsqf]');if(!b)return;
   if(act==='save'||act==='approve'){lsqCur=await lsqPost('linkedin_sequence_save',lsqForm());
    if(act==='approve')try{await lsqPost('linkedin_sequence_approve',{id:lsqCur.id,revision:lsqCur.revision})}
     catch(e){lsqDraw();lsqRefresh();e.message=t('Saved, but not turned on: {}',t(e.message));throw e}
-   lsqDialog().close();lsqRefresh();toast(act==='approve'?t('On. It starts with the next send window.'):t('Saved.'));return}
+   lsqDialog().close();lsqRefresh();toast(act==='approve'?t('On'):t('Saved.'));return}
   const v=await lsqPost('linkedin_sequence_state',{id:lsqCur.id,do:act});if(act==='delete')return lsqDialog().close();
   lsqCur={...v,...lsqForm()};lsqDraw(false);lsqRefresh()})}  // what was typed and not saved stays
 const lsqRefresh=()=>lsqPost('linkedin_sequences_view').catch(errCaught);

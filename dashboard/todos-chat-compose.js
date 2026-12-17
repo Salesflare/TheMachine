@@ -67,7 +67,9 @@ function chatKeyboard(){const v=window.visualViewport;if(!v)return;const kb=Math
  vvVars();document.body.classList.toggle('kb-open',typing&&(kb>0||innerHeight<screen.height*.6));
  if(typing&&chatAtEnd)requestAnimationFrame(chatToEnd)}
 window.visualViewport?.addEventListener('resize',chatKeyboard);window.visualViewport?.addEventListener('scroll',chatKeyboard);addEventListener('resize',chatKeyboard);chatKeyboard();
-function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;chatKeepPlace(()=>chatPatch(log,chatLog(s)));
+function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
+ if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
+ chatKeepPlace(()=>chatPatch(log,chatLog(s)));
  const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest);setHTML(menu.querySelector('.chat-menu-list'),html`${rest}${chatDrawerButton()}`);}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
  chatSendState();chatFades();chatPreviews();cmPaint('chat');self.keptBoxes?.()}

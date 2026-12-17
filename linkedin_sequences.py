@@ -43,6 +43,8 @@ import secrets
 import subprocess
 import sys
 import unicodedata
+from bisect import bisect_left, insort
+from heapq import heappop, heappush
 from pathlib import Path
 
 import abilities
@@ -59,6 +61,8 @@ from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
 EXPIRE_DAYS, CAP, HOURLY = 21, 20, 5
+PASS_SECONDS = 120
+SEND_ORDER = 'due_at,id'
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
@@ -414,6 +418,14 @@ def ahead(s, row):
     return [] if i is None else s['steps'][i:]
 
 
+def _needs_line(s, row):
+    return not row['personal_line'] and uses_line(ahead(s, row))
+
+
+def _approved_source(s, row):
+    return row['source'] == 'owner' or row['source'] in s['sources']
+
+
 def _given(person):
     """What is known about someone for their texts; their first name from their name until LinkedIn shows it."""
     got = {k: ' '.join(str(dict(person).get(k) or '').split()) for k in VARS}
@@ -605,39 +617,50 @@ def _day_start(local):
     return _utc(local.replace(hour=0, minute=0, second=0, microsecond=0))
 
 
+_SEND_ROWS = ('FROM linkedin_welcome_steps s JOIN linkedin_welcome_people p ON p.id=s.person_id '
+              f'WHERE s.outcome IN {SENT}')
+_FIRST_SENDS = f'SELECT p.sequence,s.person_id,MIN(s.at) AS at {_SEND_ROWS} AND s.kind IS NOT NULL'
+_INBOX_SENDS = ("FROM action_jobs WHERE json_extract(payload,'$.kind')='linkedin' "
+                "AND status IN ('sent','sending','uncertain') AND updated_at>=?")
+
+
 def _sends(db, account, kind, since):
     """Sends of this kind on this account since then, newest first: (count, latest time)."""
-    r = db.execute(f'SELECT COUNT(*),MAX(s.at) FROM linkedin_welcome_steps s JOIN linkedin_welcome_people p ON p.id=s.person_id '
-                   f'JOIN linkedin_sequences q ON q.id=p.sequence WHERE s.kind=? AND s.outcome IN {SENT} AND s.at>=? AND q.account IS ?',
+    r = db.execute(f'SELECT COUNT(*),MAX(s.at) {_SEND_ROWS} AND s.kind=? AND s.at>=? '
+                   'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account IS ?)',
                    (kind, since, account)).fetchone()
     count = r[0]
     if kind == 'message' and _has(db, 'action_jobs'):  # the owner's own Inbox sends count too (never held for it)
-        count += db.execute("SELECT COUNT(*) FROM action_jobs WHERE json_extract(payload,'$.kind')='linkedin' "
-                            "AND status IN ('sent','sending','uncertain') AND updated_at>=?", (since,)).fetchone()[0]
+        count += db.execute(f'SELECT COUNT(*) {_INBOX_SENDS}', (since,)).fetchone()[0]
     return count, r[1]
 
 
 def _starts(db, sid, since):
     """People this sequence sent a first step to since then: (count, latest first send)."""
-    r = db.execute(f'SELECT COUNT(*),MAX(f) FROM (SELECT MIN(s.at) f FROM linkedin_welcome_steps s JOIN linkedin_welcome_people p ON p.id=s.person_id '
-                   f'WHERE p.sequence=? AND s.kind IS NOT NULL AND s.outcome IN {SENT} GROUP BY s.person_id) WHERE f>=?', (sid, since)).fetchone()
+    r = db.execute(f'SELECT COUNT(*),MAX(at) FROM ({_FIRST_SENDS} AND p.sequence=? GROUP BY s.person_id) WHERE at>=?',
+                   (sid, since)).fetchone()
     return r[0], r[1]
 
 
 def gate(db, s, kind, first, at):
     """Whether a send of this kind (first: a person's first step) may go now: None, or (why, from when) with why
     'hours' (outside its send hours), 'day' (tomorrow's limit), 'hour' (the hourly limit) or 'pace' (spread out)."""
-    now = _at(at)
+    return _gate(s, kind, first, _at(at), lambda: limits(db, s['account']),
+                 lambda since: _sends(db, s['account'], kind, since), lambda since: _starts(db, s['id'], since))
+
+
+def _gate(s, kind, first, now, limits_for_account, sends, starts):
     here = now.astimezone(local_tz())
     hours = hours_of(s)
     if not in_window(hours, here):
         return 'hours', _utc(next_open(hours, here))
-    lim, day, hour_ago = limits(db, s['account']), _day_start(here), _utc(now - dt.timedelta(hours=1))
-    tomorrow = _utc(next_open(hours, (here + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)))
-    used, last = _sends(db, s['account'], kind, day)
+    lim, day, hour_ago = limits_for_account(), _day_start(here), _utc(now - dt.timedelta(hours=1))
+    def tomorrow():
+        return _utc(next_open(hours, (here + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)))
+    used, last = sends(day)
     if used >= lim[kind + 's_day']:
-        return 'day', tomorrow
-    used_hour, _ = _sends(db, s['account'], kind, hour_ago)
+        return 'day', tomorrow()
+    used_hour, _ = sends(hour_ago)
     if used_hour >= lim[kind + 's_hour']:
         return 'hour', _utc(now + dt.timedelta(minutes=10))
     work = timeutil.WORK_HOURS
@@ -646,10 +669,10 @@ def gate(db, s, kind, first, at):
         if due > now:
             return 'pace', _utc(due)
     if first:
-        started, last_start = _starts(db, s['id'], day)
+        started, last_start = starts(day)
         if started >= s['cap']:
-            return 'day', tomorrow
-        if _starts(db, s['id'], hour_ago)[0] >= s['hourly']:
+            return 'day', tomorrow()
+        if starts(hour_ago)[0] >= s['hourly']:
             return 'hour', _utc(now + dt.timedelta(minutes=10))
         if last_start:
             due = _at(last_start) + dt.timedelta(minutes=window_minutes(hours) / s['cap'] * _jitter(last_start + str(s['id'])))
@@ -1020,26 +1043,34 @@ def _skipped(db, person_id, x, at):
     _log(db, person_id, x['key'], 'skipped', at, 'connected' if x['when'] == 'not-connected' else 'not-connected')
 
 
-def advance(db, s, row, done_key, at, **cols):
-    """After the step `done_key` (sent or skipped): the next one that applies, when it is due, or done."""
-    person = {**dict(row), **cols}
+def _following(s, person, done_key, at):
+    """Steps passed over, then the next step and its due time."""
     i = _index(s, done_key)
+    skipped = []
     connected = person.get('conversation') or person.get('accepted_at')  # a message went to them, or they accepted
     for x in s['steps'][(i + 1 if i is not None else len(s['steps'])):]:
         if x['when'] == 'not-connected' and connected:
-            _skipped(db, row['id'], x, at)
+            skipped.append(x)
             continue
         wait = dt.timedelta(minutes=x['after'] * UNITS[x['unit']])
         if x['from'] == 'accept':
             if not person.get('invited_at'):
                 continue  # not invited by this sequence: a step after their accept isn't theirs
             if not person.get('accepted_at'):
-                _move(db, row['id'], 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES)), at, **cols)
-                return 'accept'
-            _move(db, row['id'], x['key'], _utc(max(_at(at), _at(person['accepted_at']) + wait)), at, **cols)
-            return x['key']
-        _move(db, row['id'], x['key'], _utc(_at(at) + wait), at, **cols)
-        return x['key']
+                return skipped, 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES))
+            return skipped, x['key'], _utc(max(_at(at), _at(person['accepted_at']) + wait))
+        return skipped, x['key'], _utc(_at(at) + wait)
+    return skipped, 'done', None
+
+
+def advance(db, s, row, done_key, at, **cols):
+    """After the step `done_key` (sent or skipped): the next one that applies, when it is due, or done."""
+    skipped, key, due = _following(s, {**dict(row), **cols}, done_key, at)
+    for x in skipped:
+        _skipped(db, row['id'], x, at)
+    if key != 'done':
+        _move(db, row['id'], key, due, at, **cols)
+        return key
     if cols:
         _move(db, row['id'], done_key, row['due_at'], at, **cols)
     db.execute("UPDATE linkedin_welcome_people SET state='done',why=NULL,updated_at=? WHERE id=?", (at, row['id']))
@@ -1067,11 +1098,11 @@ def step(connect, config, reader=None, current=None):
                 idle.append(why)
                 continue
             for r in db.execute("SELECT id,source FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall():
-                if r['source'] != 'owner' and r['source'] not in s['sources']:
+                if not _approved_source(s, r):
                     _end(db, r['id'], 'stopped', 'source', at)  # only people added through an approved source are sent anything
             if uses_line(s['steps']):  # the owner put {personal_line} in after they were added: nothing half goes to them
                 for r in db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall():
-                    if not r['personal_line'] and uses_line(ahead(s, r)):
+                    if _needs_line(s, r):
                         _end(db, r['id'], 'stopped', 'missing-personal_line', at)
             waiting = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting'", (s['id'],)).fetchall()
             for person_id in replied(db, waiting):
@@ -1090,7 +1121,7 @@ def step(connect, config, reader=None, current=None):
     with connect() as db:
         ids = [s['id'] for s, _ in live]
         rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting' AND step!='accept' AND due_at<=? "
-                          f"AND sequence IN ({','.join('?' * len(ids))}) ORDER BY due_at,id", (at, *ids)).fetchall()
+                          f"AND sequence IN ({','.join('?' * len(ids))}) ORDER BY {SEND_ORDER}", (at, *ids)).fetchall()
         by_id = {s['id']: (s, li) for s, li in live}
         held = {}  # the limits are the same for everyone at the same kind of step, so a long line costs one check each
         for row in rows:
@@ -1368,34 +1399,163 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
 
 # ------------------------------------------------------------------ what the owner sees
 
+PREVIEW_PEOPLE = 1000
+PREVIEW_SEQUENCES = 24
+PREVIEW_HISTORY = 4096
+
+
+def _scheduled(db, target, at, config):
+    """Forecast successful sends from the current queue, including known follow-up steps, for one account."""
+    account_id = target['account']
+    if not account_id or running(db, target, config) or (config is not None and (
+            not account(config, account_id) or abilities.refuse(config, account_id)
+            or config.get('linkedin_welcome_dry_run'))):
+        return {}, None
+    candidates = db.execute("SELECT * FROM linkedin_sequences WHERE account=? AND state='on' AND approved=revision LIMIT ?",
+                            (account_id, PREVIEW_SEQUENCES + 1)).fetchall()
+    if len(candidates) > PREVIEW_SEQUENCES:
+        return {}, None
+    live = {s['id']: s for s in map(_row, candidates) if flag_on(s, config)}
+    start = _at(at).astimezone(dt.timezone.utc)
+    end = start + dt.timedelta(days=7)
+    end_at = _utc(end)
+    ids = ','.join('?' * len(live))
+    first_sends = f'{_FIRST_SENDS} AND p.sequence IN ({ids}) GROUP BY s.person_id'
+    rows = db.execute(
+        f'WITH first_sends AS ({first_sends}) SELECT p.*,f.at AS first_at FROM linkedin_welcome_people p '
+        f"LEFT JOIN first_sends f ON p.id=f.person_id WHERE p.sequence IN ({ids}) AND p.state='waiting' "
+        f"AND p.step!='accept' AND p.due_at<? ORDER BY {SEND_ORDER} LIMIT ?",
+        (*live, *live, end_at, PREVIEW_PEOPLE + 1)).fetchall()
+    if not rows or len(rows) > PREVIEW_PEOPLE:
+        return {}, None
+    lanes = {}
+    remaining = set()
+
+    def queue(person, first):
+        s = live[person['sequence']]
+        i = _index(s, person['step'])
+        if i is None or person['due_at'] >= end_at:
+            return False
+        kind = s['steps'][i]['type']
+        heappush(lanes.setdefault((s['id'], kind, first), []), (person['due_at'], person['id'], i, person))
+        return True
+
+    for r in rows:
+        s = live[r['sequence']]
+        if _approved_source(s, r) and not _needs_line(s, r):
+            if queue(dict(r), r['first_at'] is None) and s['id'] == target['id']:
+                remaining.add(r['id'])
+    if not remaining:
+        return {}, None
+
+    # Midnight may be less than an hour ago; both windows need the same history as gate.
+    since = min(_day_start(start.astimezone(local_tz())), _utc(start - dt.timedelta(hours=1)))
+    sent = {'invite': [], 'message': []}
+    started = {sid: [] for sid in live}
+    history = db.execute(f"SELECT s.kind,s.at {_SEND_ROWS} AND s.kind IN ('invite','message') AND s.at>=? "
+                         'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account=?) ORDER BY s.at LIMIT ?',
+                         (since, account_id, PREVIEW_HISTORY + 1)).fetchall()
+    begins = db.execute(f'SELECT sequence,at FROM ({first_sends}) WHERE at>=? ORDER BY at LIMIT ?',
+                        (*live, since, PREVIEW_HISTORY + 1)).fetchall()
+    inbox = db.execute(f'SELECT updated_at {_INBOX_SENDS} ORDER BY updated_at LIMIT ?',
+                       (since, PREVIEW_HISTORY + 1)).fetchall() if _has(db, 'action_jobs') else []
+    if len(history) + len(begins) + len(inbox) > PREVIEW_HISTORY:
+        return {}, None
+    for kind, stamp in history:
+        sent[kind].append(stamp)
+    for sid, stamp in begins:
+        started[sid].append(stamp)
+    inbox = [r[0] for r in inbox]
+    lim = limits(db, account_id)
+
+    def read(times, after, extra=()):
+        n = len(times) - bisect_left(times, after)
+        return n + len(extra) - bisect_left(extra, after), times[-1] if n else None
+
+    times, next_id, now = {}, None, start
+    gap = dt.timedelta(seconds=PASS_SECONDS)
+    opens = {}
+    while lanes and remaining and now < end:
+        stamp = _utc(now)
+        next_at, best = end, None
+        # Held sends don't block another lane. The first eligible lane head wins by the worker's due_at,id order.
+        for lane, pending in lanes.items():
+            sid, kind, first = lane
+            head = pending[0]
+            due = max(head[0], opens.get(sid, ''))
+            if due > stamp:
+                next_at = min(next_at, _at(due))
+                continue
+            if best is not None and best[0][:2] <= head[:2]:
+                continue
+            held = _gate(live[sid], kind, first, now, lambda: lim,
+                         lambda since: read(sent[kind], since, inbox if kind == 'message' else ()),
+                         lambda since: read(started[sid], since))
+            if not held:
+                best = head, lane
+            elif held[0] == 'hours' and held[1] > stamp:
+                opens[sid] = held[1]
+                next_at = min(next_at, _at(held[1]))
+            else:
+                next_at = now + gap
+        if best is None:
+            now += max(1, -((now - next_at) // gap)) * gap
+            continue
+        (_, pid, i, person), lane = best
+        sid, kind, first = lane
+        heappop(lanes[lane])
+        if not lanes[lane]:
+            del lanes[lane]
+        if next_id is None:
+            next_id = pid
+        if pid in remaining:
+            times[pid] = stamp
+            remaining.remove(pid)
+        insort(sent[kind], stamp)
+        if first:
+            insort(started[sid], stamp)
+        if kind == 'message':
+            person['conversation'] = person['conversation'] or True
+        else:
+            person['invited_at'] = stamp
+        s = live[sid]
+        _, person['step'], person['due_at'] = _following(s, person, s['steps'][i]['key'], stamp)
+        if person['step'] not in ('done', 'accept'):
+            queue(person, False)
+        now += gap
+    return times, next_id
+
+
 def counts(db, sid):
     got = dict(db.execute('SELECT state,COUNT(*) FROM linkedin_welcome_people WHERE sequence=? GROUP BY state', (sid,)).fetchall())
     return {'waiting': got.get('waiting', 0), 'done': got.get('done', 0), 'stopped': got.get('stopped', 0) + got.get('expired', 0)}
 
 
-def waits(db, s, at=None):
-    """{person id: (why, from when)} for the people due now who wait for a limit or the send hours, and the next
-    planned send of the sequence (ISO or None)."""
+def _next_send(db, s, at=None):
+    """The overview's next planned send for one sequence, without forecasting the queue after it."""
+    if s['state'] != 'on':
+        return None
     at = at or now_iso()
-    out, cache, soonest = {}, {}, None
-    rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' ORDER BY due_at,id LIMIT 1000",
-                      (s['id'],)).fetchall()
+    cache, soonest = {}, None
+    rows = db.execute(f'WITH first_sends AS ({_FIRST_SENDS} AND p.sequence=? GROUP BY s.person_id) '
+                      'SELECT p.step,p.due_at,f.at IS NULL AS first FROM linkedin_welcome_people p LEFT JOIN first_sends f ON p.id=f.person_id '
+                      f"WHERE p.sequence=? AND p.state='waiting' AND p.step!='accept' ORDER BY {SEND_ORDER} LIMIT 1000",
+                      (s['id'], s['id']))
     for r in rows:
         i = _index(s, r['step'])
         if i is None:
             continue
         when = max(r['due_at'], at)
-        first = not db.execute(f'SELECT 1 FROM linkedin_welcome_steps WHERE person_id=? AND kind IS NOT NULL AND outcome IN {SENT}',
-                               (r['id'],)).fetchone()
-        key = (s['steps'][i]['type'], first, when if r['due_at'] > at else '')
+        if soonest is not None and when >= soonest:
+            break
+        kind, first = s['steps'][i]['type'], bool(r['first'])
+        key = kind, first, when
         if key not in cache:
-            cache[key] = gate(db, s, key[0], first, when)
+            cache[key] = gate(db, s, kind, first, when)
         held = cache[key]
-        if held and r['due_at'] <= at:
-            out[r['id']] = held
         planned = held[1] if held else when
         soonest = min(soonest or planned, planned)
-    return out, soonest if s['state'] == 'on' else None
+    return soonest
 
 
 def people(db, sid, limit=200, order='started_at DESC,id DESC', values=()):
@@ -1423,9 +1583,8 @@ def overview(db, connections=(), account_id=None, at=None, config=None):
     out = []
     for s in sequences(db):
         enabled = flag_on(s, config)
-        _, nxt = waits(db, s, at) if enabled else ({}, None)
         out.append({'id': s['id'], 'name': s['name'], 'area': s['area'], 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
-                    'approved': s['approved'] == s['revision'], 'counts': counts(db, s['id']), 'next_at': nxt})
+                    'approved': s['approved'] == s['revision'], 'counts': counts(db, s['id']), 'next_at': _next_send(db, s, at) if enabled else None})
     return {'sequences': out, 'limits': limits(db, account_id), 'limit_max': LIMIT_MAX,
             'connections': [{'id': c, 'name': n} for c, n in connections],
             'presets': [{'id': k, 'name': i18n.t(v)} for k, v in PRESETS.items()]}
@@ -1447,7 +1606,7 @@ def detail(db, sid, connections=(), at=None, config=None):
     if not s:
         raise OwnerError('That sequence is gone.')
     enabled = flag_on(s, config)
-    held, nxt = waits(db, s, at) if enabled else ({}, None)
+    times, next_id = _scheduled(db, s, at or now_iso(), config)
     plist, skips, steps = [], {}, s['steps']
     both = {k for x in joined(steps) if x.get('pair') for k in (x['key'], x['pair'])}  # one of the two always skips: no news
     no = lambda key: shown_at(steps, _index(s, key)) + 1 if _index(s, key) is not None else None  # noqa: E731
@@ -1456,15 +1615,17 @@ def detail(db, sid, connections=(), at=None, config=None):
         if no(r['step']) and r['step'] not in both:
             skips.setdefault(r['person_id'], []).append({'step_no': no(r['step']), 'why': r['why']})
     for p in in_order(db, sid):
-        wait = held.get(p['id'])
         shown = {k: v for k, v in p.items() if k not in ('first_name', 'invited_step')}
-        plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']), 'wait': wait[0] if wait else None, 'wait_at': wait[1] if wait else None,
+        plist.append({**shown, 'messages': _messages(s, p), 'why': _why(p['why']),
+                      'send_at': times.get(p['id']), 'sends_next': p['id'] == next_id,
                       'skipped': skips.get(p['id'], []),
-                      'needs_line': p['state'] == 'waiting' and not p['personal_line'] and uses_line(ahead(s, p)),
+                      'needs_line': p['state'] == 'waiting' and _needs_line(s, p),
                       **({'step_type': 'invite', 'step_no': no(invited(s, p))} if p['step'] == 'accept' else
                          {'step_type': next((x['type'] for x in joined(steps) + steps if x['key'] == p['step']), None), 'step_no': no(p['step'])})})
+    plist.sort(key=lambda p: (0, '') if p['needs_line'] or p['why'] and p['messages'] else
+               (1, p['send_at']) if p['send_at'] else (2, ''))
     return {**s, 'steps': joined(steps), 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
-            'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': nxt,
+            'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': min(times.values(), default=None),
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,
             'connections': [{'id': c, 'name': n} for c, n in connections]}

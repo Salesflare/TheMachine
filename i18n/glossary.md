@@ -68,6 +68,9 @@ Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, TickTick, Google
 
 ## Terms
 
+In LinkedIn messages, **Shared post**, **Shared profile**, and **Forwarded message** describe the item a sender included. Keep the item's title in the placeholder.
+In the Inbox, **Photo attached**, **Video attached**, and **Voice message attached** describe what came with a LinkedIn message that has no text. Use the same terms as the **Photo**, **Video**, and **Voice message** labels below the message.
+
 **Seen** in a LinkedIn conversation is the short label for a confirmed read by another participant. Use LinkedIn's local wording for that marker.
 
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
