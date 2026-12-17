@@ -407,10 +407,7 @@ class Side:
 
 def chatgpt_model_name(config):
     """The model the app runs on the ChatGPT sign-in, from models.py (never a name of this module's own)."""
-    try:
-        picked = models.background_model(config)
-    except models.BackgroundModelUnavailable:
-        picked = None  # the tiny sign-in check can still check the owner's main model
+    picked = models.background_model(config)
     if picked and picked[0] in models.CHATGPT_PROVIDERS:
         return picked[1]
     provider, _, name = (models.openclaw_model(config) or '').partition('/')

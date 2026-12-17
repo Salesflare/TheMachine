@@ -23,7 +23,6 @@ import fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
-import model_family
 from machine import action_basis, names as display_names
 from machine.browser import preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -183,7 +182,7 @@ class CardChatApp:
         found = chat_model.view(self.config, self.chat_models(read=False))
         swap = background_swap(self.config, found['main']['model'])
         main = found['main']['model']
-        found['background'] = '/'.join(swap) if swap else None if model_family.astra(main) else main or ''
+        found['background'] = '/'.join(swap) if swap else main or ''
         drafts = job_model(self.config, 'drafts')  # drafts on a model of their own: a second row there
         found['drafts'] = '/'.join(drafts) if drafts else None
         if swap and not chat_model.chosen(self.config):  # Help runs on the lighter model unless a model was picked

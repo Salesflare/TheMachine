@@ -17,3 +17,9 @@ assert.deepEqual(route('agent:main:assistant-review-preparation-'+job,
 assert.deepEqual(route('agent:main:explicit:model-run-799fa247-68a7-4bce-8d83-1cb499e12149'), {fallbacksOverride:[safe]});
 assert.deepEqual(route('agent:main:assistant-review-signals-'+job,
   {modelProviderId:'other-key',modelId:'claude-sonnet-4-6'}), {fallbacksOverride:[]});
+
+const astra = 'openai/gpt-6-astra';
+const astraConfig = {agents:{defaults:{models:{[astra]:{}},model:{primary:astra,fallbacks:[astra,safe]}}}};
+const review = {sessionKey:'agent:main:assistant-review-signals-'+job, modelProviderId:'openai'};
+assert.deepEqual(backgroundFallbacks(astraConfig, {...review, modelId:'gpt-6-astra'}), {fallbacksOverride:[safe]});
+assert.deepEqual(backgroundFallbacks(astraConfig, {...review, modelId:'gpt-6.10-sol'}), {fallbacksOverride:[]});

@@ -416,7 +416,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `evals/closing-checks/`), `machine/store/evidence_moments.py` (from when on something is news on a to-do: per
   conversation its evidence is in, and since its newest message elsewhere), `machine/store/whats_new.py` (the `WhatsNewStore` mixin and `ENTRIES`: the
   pool of What's new candidates, the morning's pick of up to five (`pick_step`, run by `retention_worker`; an entry
-  for a Work Fleet or for one main model only goes where that fits) and what a
+  for a Work Fleet, an owner's own AI plan, or one main model only goes where that fits) and what a
   person saw; its dialog is
   `dashboard/shell-whats-new.js`), `machine/store/done_milestones.py` (the `DoneMilestonesStore` mixin and
   `LEVELS`: the milestone on done to-dos due on To-dos, shown once; its card and share image are

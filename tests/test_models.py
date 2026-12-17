@@ -46,8 +46,7 @@ class Models(unittest.TestCase):
         self.openclaw('openai/gpt-6-astra')
         self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
         self.openclaw('openai/gpt-6-astra', {'openai/gpt-6-astra': {}})
-        with self.assertRaises(models.BackgroundModelUnavailable):
-            models.background_model(self.config)
+        self.assertIsNone(models.background_model(self.config))  # keep using the main model
         self.openclaw('openai/gpt-6-astra', {'openai/*': {}})
         self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
 

@@ -12,7 +12,7 @@ from machine import openclaw_cli, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.upkeep import memory_rebuild
 import model_family
-from models import INCLUDED, openclaw_version
+from models import INCLUDED, openclaw_version, uncached_chatgpt_sol
 import onboarding
 
 LOG = logging.getLogger('personal-assistant')
@@ -36,8 +36,8 @@ def family(ref):
     return None
 
 
-def additions(allowed, rows, added):
-    """One newest runnable entry per represented provider/family. Remember a removed high-water mark."""
+def additions(allowed, rows, added, main, config):
+    """One newest runnable entry per family, plus a first Sol for an Astra main."""
     siblings, newest, versions = {}, {}, {}
     for ref, entry in sorted(allowed.items()):
         found = family(ref)
@@ -46,11 +46,22 @@ def additions(allowed, rows, added):
             if group not in siblings or version > versions[group]:
                 siblings[group] = ref, entry
                 versions[group] = version
+    bootstrap = (main.partition('/')[0], model_family.GPT_SOL) if main in allowed and model_family.astra(main) else None
+    if bootstrap in siblings or not isinstance(allowed.get(main), dict):
+        bootstrap = None
     for ref in added:
         found = family(ref)
-        if found and found[0] in versions:
-            group, version = found
+        if not found:
+            continue
+        group, version = found
+        if group == bootstrap:  # the owner removed the Sol we added; don't seed the family again
+            bootstrap = None
+        if group in versions:
             versions[group] = max(versions[group], version)
+    if bootstrap:
+        siblings[bootstrap] = main, allowed[main]
+        versions[bootstrap] = ()
+    uncached = uncached_chatgpt_sol(config, main) if bootstrap else None
     for row in rows:
         if not isinstance(row, dict) or row.get('available') is not True or not isinstance(row.get('key'), str):
             continue
@@ -60,6 +71,8 @@ def additions(allowed, rows, added):
             continue
         group, version = found
         if group not in versions or version <= versions[group]:
+            continue
+        if group == bootstrap and ref.partition('/')[2].lower() == uncached:
             continue
         # At the same version prefer the shorter id (e.g. a Claude alias over its dated snapshot).
         rank = version, -len(ref), ref
@@ -146,7 +159,9 @@ def step(config, folder, run=openclaw_cli.try_run, now=None):
         rows = json.loads(result.stdout).get('models') if result.returncode == 0 else None
         if not isinstance(rows, list) or len(rows) > MAX_ROWS:
             raise CheckFailed()
-        new = additions(allowed, rows, added)
+        model = ((settings.get('agents') or {}).get('defaults') or {}).get('model')
+        primary = model.get('primary') if isinstance(model, dict) else model
+        new = additions(allowed, rows, added, primary.strip() if isinstance(primary, str) else '', config)
         if new:
             if _stamp(path) != mtime or rebuilding() or openclaw_gateway.starting(config):
                 return False

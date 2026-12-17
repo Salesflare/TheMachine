@@ -6,7 +6,8 @@ import re
 GPT = re.compile(json.loads((Path(__file__).parent / 'openclaw-plugin/model-families.json').read_text())['gpt'])
 CLAUDE = re.compile(r'claude-(opus|sonnet|haiku|fable)-([0-9]{1,2}(?:[.-][0-9]{1,2})*)(?:-[0-9]{8})?')
 CLAUDE_OLD = re.compile(r'claude-([0-9]{1,2}(?:[.-][0-9]{1,2})*)-(opus|sonnet|haiku|fable)(?:-[0-9]{8})?')
-GEMINI = re.compile(r'gemini-([0-9]+(?:\.[0-9]+)*)-(pro|flash(?:-lite)?)(?:-preview(?:-[0-9]{2}-[0-9]{2})?)?')
+GEMINI = re.compile(r'gemini-([0-9]+(?:\.[0-9]+)*)-(pro|flash(?:-lite)?|carbon|neon|argon|hydrogen)(?:-preview(?:-[0-9]{2}-[0-9]{2})?)?')
+GPT_SOL = ('gpt', 'sol')
 
 
 def versioned(name):

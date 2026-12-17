@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import chat_model
+import models
 from machine import openclaw_cli
 from machine.upkeep import model_discovery as discovery
 
@@ -76,6 +77,10 @@ class Discovery(unittest.TestCase):
              {'manage_url': 'https://host.example'}, 'cli'),
             ('claude-cli/claude-3-5-haiku-20241022', 'claude-cli/claude-haiku-4-5', {}, {}, 'cli'),
             ('google/gemini-3-pro-preview', 'google/gemini-3.1-pro-preview', {}, {}, 'api_key'),
+            ('google/gemini-4-carbon', 'google/gemini-4.1-carbon', {}, {}, 'api_key'),
+            ('google/gemini-4-neon', 'google/gemini-4.1-neon', {}, {}, 'api_key'),
+            ('google/gemini-4-argon', 'google/gemini-4.1-argon', {}, {}, 'api_key'),
+            ('google/gemini-4-hydrogen', 'google/gemini-4.1-hydrogen', {}, {}, 'api_key'),
             ('azure.test/gpt-6.1-terra', 'azure.test/gpt-6.2-terra', {}, {}, 'api_key'),
         )
         for index, (old, new, entry, config, signin) in enumerate(cases):
@@ -87,8 +92,42 @@ class Discovery(unittest.TestCase):
                 self.path.write_text(json.dumps(data))
                 self.rows = []
                 self.add(new)
+                if old.startswith('google/gemini-4-'):
+                    self.add(*(f'google/gemini-99-{tier}' for tier in ('carbon', 'neon', 'argon', 'hydrogen', 'pro', 'flash')
+                               if not old.endswith('-' + tier)))
                 self.assertTrue(discovery.step({**self.config, **config}, self.folder, self.run_cli, 100000 + index))
                 self.assertEqual(self.defaults(), {**before, 'models': {**before['models'], new: entry}})
+
+    def test_astra_only_on_chatgpt_and_a_key_adds_sol_on_first_check_and_preserves_removal(self):
+        main, sol = 'openai/gpt-6-astra', 'openai/gpt-6.10-sol'
+        for mode, version, expected in (('oauth', '2026.11.10', sol), ('api_key', '2026.11.2', 'openai/gpt-6.2-sol'),
+                                        ('oauth', '2026.11.2', 'openai/gpt-6.1-sol')):
+            with self.subTest(mode=mode, version=version):
+                self.package.write_text(json.dumps({'name': 'openclaw', 'version': version}))
+                entry = {'agentRuntime': {'id': 'openclaw'}}
+                before = self.settings({main: {**entry, 'alias': 'main'}}, main=main)
+                data = json.loads(self.path.read_text())
+                data['auth'] = {'profiles': {'openai:default': {'provider': 'openai', 'mode': mode}}}
+                self.path.write_text(json.dumps(data))
+                folder = self.folder / f'{mode}-{version}'
+                folder.mkdir()
+                self.rows = []
+                self.add('openai/gpt-6.1-sol', 'openai/gpt-6.2-sol', 'openai-codex/gpt-6.99-sol', 'openai/gpt-6.99-luna')
+                if expected == sol:
+                    self.add(sol)
+                self.add('openai/gpt-6.99-sol', available=False)
+                self.add('openai/gpt-6.98-sol', tags=['missing'])
+                self.assertIsNone(models.background_model(self.config))
+                self.assertTrue(discovery.step(self.config, folder, self.run_cli, 100000))
+                self.assertEqual(self.defaults(), {**before, 'models': {**before['models'], expected: entry}})
+                self.assertEqual(models.background_model(self.config), tuple(expected.split('/')))
+                self.assertEqual(json.loads((folder / discovery.STATE).read_text())['added'][expected]['from'], main)
+                self.assertFalse(discovery.step(self.config, folder, self.run_cli, 100001))
+                self.path.write_text(json.dumps(data))  # remove the added Sol
+                self.add('openai/gpt-6.11-sol')
+                self.assertFalse(discovery.step(self.config, folder, self.run_cli, 100000 + discovery.DAY))
+                self.assertEqual(self.defaults(), before)
+                self.assertIsNone(models.background_model(self.config))
 
     def test_older_unknown_unavailable_missing_and_other_families_or_providers_are_not_added(self):
         old = 'openai/gpt-6.2-sol'

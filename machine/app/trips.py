@@ -53,7 +53,7 @@ class TripsApp:
         if stand_in:
             return stand_in(text)
         import model_service
-        swap = background_model(self.config)  # never the costliest model for background work
+        swap = background_model(self.config)
         return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=EXTRACT_TURN_SECONDS)
 
     def trip_extract_run(self):

@@ -17,8 +17,7 @@ from machine.upkeep import model_discovery
 import model_budget
 import model_check
 import model_fallback
-import model_family
-from models import INCLUDED, background_swap, claude_plan_route, included as models_included, main_model, openclaw_model
+from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
 import pacing
 from timeutil import now
 
@@ -215,8 +214,6 @@ class ModelPacingApp:
             return max(full, key=lambda f: f['until'] or 0)
         if owner:
             return None
-        if not covered and model_family.astra(model) and not background_swap(self.config, model):
-            return {'window': 'model', 'until': None, 'limited': False}
         hold = getattr(self, 'memory_rebuild_hold', None)  # a quiet night for OpenClaw's memory rebuild (memory_rebuild.py)
         held = hold() if hold else None
         if held:
@@ -310,7 +307,7 @@ class ModelPacingApp:
         which window, until when, the sign-in's name. None when they don't wait, or a usage limit holds them (model_pause
         says that)."""
         found = getattr(self, 'review_paused', None)
-        if not found or found.get('limited') or found.get('window') in ('memory', 'signin', 'model') or not (self.config.get('review_worker') or {}).get('enabled') \
+        if not found or found.get('limited') or found.get('window') in ('memory', 'signin') or not (self.config.get('review_worker') or {}).get('enabled') \
                 or self.fallback_covers():
             return None
         if found.get('until') and found['until'] <= time.time():
