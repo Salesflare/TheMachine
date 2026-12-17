@@ -31,7 +31,7 @@ class AudienceAnswer(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         path = Path(temp.name)
-        self.config = {'fleet': {'url': 'https://fleet.example'}, 'database': str(path / 'events.sqlite'),
+        self.config = {'slack_bot': True, 'fleet': {'url': 'https://fleet.example'}, 'database': str(path / 'events.sqlite'),
                        'network_keys': str(path / 'keys.json'), 'accounts': [
                            {'id': 'work', 'boundary': 'work:Example', 'email': 'member@work.example', 'service': 'gmail'},
                            {'id': 'private', 'boundary': 'personal:Home', 'email': 'member@work.example', 'service': 'gmail'},
@@ -181,6 +181,8 @@ class AudienceAnswer(unittest.TestCase):
                              identities={a: {'audience': True} for a in allowed})
             _, threads, _, _ = sg.collect(db, scope, key, key)
             self.assertFalse(any(t.get('audience') for t in threads.values()))
+        self.config['slack_bot'] = False
+        self.assertEqual(sg.audience_accounts(self.fleet, FLEET), set())
 
     def test_rechecks_even_uncited_sources_and_current_sharing_after_model(self):
         event = self.event('OWN_RECHECK')

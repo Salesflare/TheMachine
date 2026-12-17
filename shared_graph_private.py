@@ -35,7 +35,10 @@ def thread_of(kind, metadata, event_id):
 
 
 def audience_accounts(fleet, ref):
-    """The Fleet's own Work connections. A connection labeled Personal stays out even on a work boundary."""
+    """The Fleet's own Work connections. A connection labeled Personal stays out even on a work boundary. None with the
+    Slack bot off: the mark these give a shared thread is part of its hash, so it sends that mail to the Fleet once more."""
+    if fleet.config.get('slack_bot') is not True:
+        return set()
     allowed = set(fleet.fleet_accounts(ref))
     return {a['id'] for a in fleet.config.get('accounts', ()) if a.get('id') in allowed
             and not a.get('retired') and graph.account_side(a) != 'personal'}
