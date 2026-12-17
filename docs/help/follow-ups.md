@@ -63,6 +63,8 @@ After the last follow-up with no reply, the project shows "No reply after 3 foll
 
 If their email bounced and they have another address, the follow-up goes there instead ("Bounced, now to <address>"). A draft whose address bounces before it goes is held: "Not sent: <address> bounced", and moves to their other address to wait for your Send.
 
+A resend can also show which address to use. If you sent the same subject and text to just one other address from the same mailbox within seven days, and both emails are on the follow-up, it uses the resend's thread. If a follow-up was waiting for you to pick an address, it prepares the draft again once the address is clear.
+
 With no other address, follow-ups move to LinkedIn or WhatsApp when that's allowed and you talk there. Otherwise they stop with "Email bounced". When the project matters, you get a to-do to find a new address.
 
 ## Where you see it

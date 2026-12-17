@@ -80,6 +80,10 @@ To preview a daily To-dos celebration, run `python3 sandbox/run.py --state busy 
 to-do done in that sandbox. Restart the sandbox and use a fresh browser context to replay it.
 Run `python3 sandbox/run.py --help` for the other variants.
 
+Run `python3 sandbox/run.py --state busy --reply-demo` to try a typed Telegram reply without sending anything outside
+the sandbox. Open **Answer whether the sample worked** and send **Yes, the sample worked.** to see it move to Done.
+Try other text to see the to-do stay open.
+
 ## Pull requests
 
 What every pull request needs:

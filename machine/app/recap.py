@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import threading
 
+import bounces
 import goals
 import graph
 import i18n
@@ -79,7 +80,8 @@ def recap_noise(db, since):
             if not app:
                 continue  # an app with no name to say: no offer that reads " notifications"
             where, rule = app + ' notifications', {'packages': [m['package_name']]}
-        elif kind in ('gmail.message', 'salesflare.email') and sender and re.search(r'(?i)no-?reply|notification|alert|digest|news|mailer|updates?@', sender):
+        elif kind in ('gmail.message', 'salesflare.email') and sender and (
+                bounces.system_sender(sender) or re.search(r'(?i)no-?reply|notification|alert|digest|news|mailer|updates?@', sender)):
             where, rule = sender, {'senders': [sender.lower()]}
         else:
             continue
@@ -378,10 +380,12 @@ def weekly_recap_message(store, config, current=None):
     # changes until the owner taps, and a tap changes only their own filters or cards.
     items = []
     busy = [(k, v) for k, v in sorted(noise.items(), key=lambda kv: -kv[1]['n']) if k[0] and v['n'] >= 20 and v['rule'] not in kept_rules][:3]
+    mailboxes = {a['id'] for a in config.get('accounts', []) if a.get('service', 'gmail') in ('gmail', 'outlook', 'imap')}
     for (account, where), v in busy:
+        note = '\n' + t('Delivery failures are still noticed.') if account in mailboxes and bounces.system_rule_senders(v['rule']) else ''
         items.append({'kind': 'noise', 'ref': account, 'data': {'account': account, 'rule': v['rule'], 'label': f'{where} ({names.get(account, account)})'},
                       'line': '**' + t('Busy without results') + f"**\n{recap_escape(where)} ({recap_escape(names.get(account, account))}): "
-                              + t('{} this week, no to-dos', f"{v['n']:,}")})
+                              + t('{} this week, no to-dos', f"{v['n']:,}") + note})
     again = [s for s in snoozed if s['id'] in open_cards and not (s['id'] in kept_cards and s['last'] <= kept_cards[s['id']])][:3]
     for s in again:
         items.append({'kind': 'snoozed', 'ref': s['id'], 'data': {'title': open_cards[s['id']]['title']},

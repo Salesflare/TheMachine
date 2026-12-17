@@ -190,10 +190,12 @@ def zoom_notes_link(sender, htmls):
     return found.get('my_notes') or found.get('summary')
 
 
-def message_event(account, raw, config=None):
+def message_event(account, raw, config=None, *, filtered_bounces=False):
     headers = {h['name'].lower(): h.get('value', '')
                for h in raw.get('payload', {}).get('headers', [])}
-    if email_subject_excluded(config or {}, headers.get('subject', '')):
+    excluded_subject = email_subject_excluded(config or {}, headers.get('subject', ''))
+    report = bounces.read_report(raw.get('payload')) if filtered_bounces or not excluded_subject else None
+    if excluded_subject and not (report and filtered_bounces and 'SENT' not in (raw.get('labelIds') or ())):
         return None
     bodies = {'text/plain': [], 'text/html': []}
 
@@ -217,8 +219,15 @@ def message_event(account, raw, config=None):
     content = [raw.get('snippet', ''),
                *(h.get('value','') for h in raw.get('payload',{}).get('headers',[])),
                *bodies['text/plain'], *bodies['text/html']]
+    if terms and report:
+        content += [report.get('original_id') or '', *(r['address'] for r in report['recipients']),
+                    *(r['status'] or '' for r in report['recipients'])]
     if any(term in html.unescape(value).casefold() for term in terms for value in content):
         return None
+    if excluded_subject:
+        return {'account_id': account['id'], 'source_id': raw['id'], 'kind': 'gmail.message', 'subject_filtered': True,
+                'occurred_at': dt.datetime.fromtimestamp(int(raw['internalDate']) / 1000, dt.timezone.utc).isoformat(),
+                'metadata': {'bounce': report, 'from': headers.get('from', ''), 'thread_id': raw.get('threadId')}}
     subject, people = headers.get('subject', ''), mail_people(headers)
     body, quoted = trim_quoted_history(message_body(raw.get('payload'), subject, people), subject, people)
     metadata = {key: headers.get(key, '') for key in ['from', 'to', 'cc', 'date', 'message-id', 'in-reply-to']}
@@ -231,7 +240,6 @@ def message_event(account, raw, config=None):
         metadata['reaction_protected'] = True
     if verified_sender.verified(account, raw.get('payload', {}).get('headers')):
         metadata[verified_sender.KEY] = True
-    report = bounces.read_report(raw.get('payload'))  # a delivery report (bounce): its recipients, read from its structure
     if report:
         metadata['bounce'] = report
     # Sealed at rest with the rest of what a message says (not in message_seal.PLAIN_METADATA). Empty: it had none, so
@@ -413,7 +421,8 @@ def _sync_mail(store, config, account, microsoft):
     recent_modified = {}
 
     def read(source_id):
-        return lambda: skipped.take(message_event, account, source.get('messages/' + source_id, {'format': 'full'}), config)
+        return lambda: skipped.take(lambda raw: message_event(account, raw, config, filtered_bounces=True),
+                                    source.get('messages/' + source_id, {'format': 'full'}))
 
     def listing(resource, params):
         """The page of messages or changes, or None when this round reads only what waits (Outlook: Graph failed it)."""

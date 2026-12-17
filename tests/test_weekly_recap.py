@@ -97,6 +97,15 @@ class WeeklyRecap(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM recap_items ORDER BY n')]
 
+    def test_the_mail_system_filter_explains_that_bounces_still_count(self):
+        self.store.commit_page('work', {}, [
+            {'account_id': 'work', 'source_id': f'dsn{i}', 'kind': 'gmail.message', 'occurred_at': ago(1),
+             'title': 'Delivery report', 'body': 'Delivery status.', 'metadata': {'from': 'postmaster@example.com'},
+             'deleted': False} for i in range(20)])
+        mail_choice = next(m for m in self.send() if 'postmaster@example.com' in m['message'])
+        self.assertIn('Delivery failures are still noticed.', mail_choice['message'])
+        self.assertEqual(self.labels(mail_choice), [['Stop checking', 'Keep checking']])
+
     def test_what_needs_the_owner_comes_first_with_names_dates_and_promise_links(self):
         card = self.store.suggest('late', 'Chase Sam for the contract', 'Body.', [self.mail_event])['id']
         self.promise('theirs', 'Sam Lee', 'send the signed contract', due='2026-10-20', card=card, status='carded')
