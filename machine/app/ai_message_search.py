@@ -147,44 +147,48 @@ def mail_addresses(who):
     return sorted(i[6:] for i in who if i.startswith('email:') and i[6:])
 
 
-def plain_participant(who, side):
-    """A cheap superset. A display name or part of an address may match here; Graph parses the actual header below."""
-    sender, recipient = "json_extract(e.metadata,'$.from')", "json_extract(e.metadata,'$.to')"
-    headers = (sender,) if side == 'from' else (recipient,) if side == 'to' else (sender, recipient)
-    parts, args = [], []
-    emails = mail_addresses(who)
-    if emails:
-        contains = ' OR '.join(f'instr(lower({h}),value)>0' for h in headers)
-        parts.append(f'EXISTS(SELECT 1 FROM json_each(?) WHERE {contains})')
-        args.append(json.dumps(emails))
-        # Keep non-ASCII and unusual RFC address spellings for the full header parser.
-        for h in headers:
-            parts.append(f"(instr({h},'@')>0 AND ({h} GLOB '*[^ -~]*' OR {h} GLOB '*[(\\]*' "
-                         f"OR {h} GLOB '* @*' OR {h} GLOB '*@ *'))")
-        # Intercom can have a real sender (contact_email) behind a relay, both read from the opened metadata.
-        parts.append("e.kind='intercom.conversation'")
+def _side_sql(name, headers):
+    """One participant filter's cheap superset as fixed text, with its values as named parameters (_side_args). A display
+    name or part of an address may match here; Graph parses the actual header below."""
+    sql = ("(EXISTS(SELECT 1 FROM json_each(:NAME_mail) WHERE " + ' OR '.join(f'instr(lower({h}),value)>0' for h in headers) + ')'
+           # Keep non-ASCII and unusual RFC address spellings for the full header parser.
+           + ''.join(f" OR (:NAME_mail<>'[]' AND instr({h},'@')>0 AND ({h} GLOB '*[^ -~]*' OR {h} GLOB '*[(\\]*' "
+                     f"OR {h} GLOB '* @*' OR {h} GLOB '*@ *'))" for h in headers)
+           # Intercom can have a real sender (contact_email) behind a relay, both read from the opened metadata.
+           + " OR (:NAME_mail<>'[]' AND e.kind='intercom.conversation')"
+           # A group's sender or a DM's partner can be kept in the sealed part, even when the chat ID is in the clear.
+           " OR e.kind IN (SELECT value FROM json_each(:NAME_sealed))"
+           # Slack supplies a sender ID in every channel. In a DM, the partner can also be in its sealed name.
+           " OR (:NAME_slack<>'[]' AND e.kind='slack.message' AND (json_extract(e.metadata,'$.channel_id') IS NULL "
+           "OR json_extract(e.metadata,'$.channel_id') GLOB 'D*' "
+           "OR lower(json_extract(e.metadata,'$.user_id')) IN (SELECT value FROM json_each(:NAME_slack))))"
+           " OR (:NAME_wa<>'[]' AND e.kind='whatsapp.message' AND ((json_extract(e.metadata,'$.chat_id') GLOB '*@g.us' "
+           "AND json_type(e.metadata,'$.from_me') IS NOT 'true') OR lower(substr(json_extract(e.metadata,'$.chat_id'),1,"
+           "instr(json_extract(e.metadata,'$.chat_id'),'@')-1)) IN (SELECT value FROM json_each(:NAME_wa))))"
+           " OR (:NAME_li<>'[]' AND e.kind='linkedin.message' AND lower(json_extract(e.metadata,'$.conversation_id')) "
+           "IN (SELECT value FROM json_each(:NAME_li))))")
+    return f"(:NAME_on=0 OR {sql})".replace('NAME', name)
+
+
+SENDER, RECIPIENT = "json_extract(e.metadata,'$.from')", "json_extract(e.metadata,'$.to')"
+SIDES = {'from': (SENDER,), 'to': (RECIPIENT,), 'participant': (SENDER, RECIPIENT), 'person': (SENDER, RECIPIENT)}
+DIRECT_SQL = '(' + ' AND '.join(_side_sql(side, headers) for side, headers in SIDES.items()) + ')'
+# One scoped pass, fixed text. The bounce index only covers outbound copies to currently flagged addresses. For other
+# mail (:cc_kinds), the metadata is opened once, and the header parser runs only if Cc could match.
+HEADERS_SQL = ('SELECT e.id,e.kind,e.metadata,' + DIRECT_SQL + ' AS direct FROM events e WHERE e.deleted=0 '
+               'AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.kind IN (SELECT value FROM json_each(:kinds)) '
+               'AND e.occurred_at>=:start AND e.occurred_at<:end '
+               'AND ((e.kind IN (SELECT value FROM json_each(:cc_kinds)) AND ' + _side_sql('from', (SENDER,)) + ') OR direct)')
+LINKED_HEADERS_SQL = HEADERS_SQL + ' AND e.id IN (SELECT value FROM json_each(:ids))'
+
+
+def _side_args(name, who):
+    """who None: no such filter. An empty one matches nothing."""
+    on, who = who is not None, who or ()
     prefixes = {identifier.partition(':')[0] for identifier in who}
-    if chat := [kind for prefix, kind in SEALED_CHAT_IDS.items() if prefix in prefixes]:
-        # A group's sender or a DM's partner can be kept in the sealed part, even when the chat ID is in the clear.
-        parts.append('e.kind IN (SELECT value FROM json_each(?))')
-        args.append(json.dumps(chat))
-    if 'slack' in prefixes:
-        # Slack supplies a sender ID in every channel. In a DM, the partner can also be in its sealed name.
-        channel = "json_extract(e.metadata,'$.channel_id')"
-        parts.append(f"(e.kind='slack.message' AND ({channel} IS NULL OR {channel} GLOB 'D*' OR "
-                     "lower(json_extract(e.metadata,'$.user_id')) IN (SELECT value FROM json_each(?))))")
-        args.append(json.dumps([i[6:] for i in who if i.startswith('slack:')]))
-    if 'wa' in prefixes:
-        chat_id = "json_extract(e.metadata,'$.chat_id')"
-        parts.append(f"(e.kind='whatsapp.message' AND (({chat_id} GLOB '*@g.us' "
-                     "AND json_type(e.metadata,'$.from_me') IS NOT 'true') OR "
-                     f"lower(substr({chat_id},1,instr({chat_id},'@')-1)) IN (SELECT value FROM json_each(?))))")
-        args.append(json.dumps([i[3:] for i in who if i.startswith('wa:')]))
-    if 'li' in prefixes:
-        parts.append("(e.kind='linkedin.message' AND lower(json_extract(e.metadata,'$.conversation_id')) "
-                     'IN (SELECT value FROM json_each(?)))')
-        args.append(json.dumps([i[3:] for i in who if i.startswith('li:')]))
-    return '(' + ' OR '.join(parts or ['0']) + ')', args
+    ids = {prefix: [i[len(prefix) + 1:] for i in who if i.startswith(prefix + ':')] for prefix in ('slack', 'wa', 'li')}
+    values = {'mail': mail_addresses(who), 'sealed': [kind for prefix, kind in SEALED_CHAT_IDS.items() if prefix in prefixes], **ids}
+    return {name + '_on': int(on), **{f'{name}_{k}': json.dumps(v) for k, v in values.items()}}
 
 
 def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_address, only=None):
@@ -200,9 +204,6 @@ def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_
         links = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id '
                                         'IN (SELECT value FROM json_each(?))', (json.dumps([p['id'] for p in people]),))}
         linked = links if linked is None else linked & links
-    scope, args = embeddings._candidate_scope(kinds, linked, days)
-    scope = ' FROM events e WHERE e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?))' + scope
-    args = [json.dumps(accounts), *args]
     filtered, matched = set(), set()
 
     sealer = db.sealer
@@ -220,25 +221,17 @@ def participant_ids(db, accounts, kinds, days, filters, people, owner, explicit_
                 matched.add(event_id)
 
     needs = strict or {'participant': asked}
-    checks = {side: plain_participant(who, side) for side, who in needs.items()}
-    predicate = ' AND '.join(sql for sql, _ in checks.values())
-    inputs = [v for _, values in checks.values() for v in values]
     copies = {a for side, who in needs.items() if side != 'from' for a in mail_addresses(who)}
     mail = [k for k in kinds if follow_ups.READ_CHANNELS.get(k) == 'email'] if copies else []
+    start, end = days or ('', '~')
+    values = {'accounts': json.dumps(accounts), 'kinds': json.dumps(list(kinds)), 'start': start, 'end': end, 'cc_kinds': json.dumps(mail)}
+    for side in SIDES:
+        values.update(_side_args(side, needs.get(side)))
+    if linked is not None:
+        values['ids'] = json.dumps(list(linked))
     cursor = db.cursor()
     cursor.row_factory = None
-    if not mail:
-        for event_id, kind, metadata in cursor.execute('SELECT e.id,e.kind,e.metadata' + scope + ' AND ' + predicate, args + inputs):
-            consider(event_id, kind, opened(metadata))
-        return filtered if strict else None, matched
-
-    # One scoped pass. The bounce index only covers outbound copies to currently flagged addresses. For other
-    # mail, open the metadata once, and run the header parser only if Cc could match.
-    sender_sql, sender_args = checks.get('from', ('1', []))
-    cc_scope = 'e.kind IN (SELECT value FROM json_each(?)) AND ' + sender_sql
-    rows = cursor.execute(f'SELECT e.id,e.kind,e.metadata,({predicate}) AS direct' + scope + f' AND (({cc_scope}) OR direct)',
-                          [*inputs, *args, json.dumps(mail), *sender_args])
-    for event_id, kind, value, direct in rows:
+    for event_id, kind, value, direct in cursor.execute(HEADERS_SQL if linked is None else LINKED_HEADERS_SQL, values):
         metadata = opened(value)
         cc = metadata.get('cc')
         if direct or (cc and any(address.casefold() in copies for _, address in graph.addresses(cc))):
