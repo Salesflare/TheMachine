@@ -183,7 +183,7 @@ class MailApp:
             body, cut = shown_body(item['body'])  # read by people: never the model's quoted-history marker
             item.update(body=body, clipped=item['clipped'] or cut)
             source = item.pop('gmail')
-            item['attachments'] = []
+            item.setdefault('attachments', [])
             if not source:
                 continue
             key = (source['account_id'], source['message_id'])

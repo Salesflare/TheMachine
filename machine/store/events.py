@@ -757,6 +757,11 @@ class EventsStore:
                     digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
                                                           if k not in ('video', 'created') and (k, v) != ('transparency', 'opaque')
                                                           and (k != 'event_type' or v == 'birthday')}}
+                linkedin = event['kind'] == 'linkedin.message'
+                if linkedin and 'attachments' in event['metadata']:
+                    # A reread can see what came with this same message, without waking a second review.
+                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
+                                                          if k not in ('attachments', 'attachment_fallback')}}
                 mail = event['kind'] == 'gmail.message'
                 if mail:
                     digest_event = mail_digest_event(event)
@@ -777,6 +782,12 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind else '')
                                  + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
+                if linkedin and old and not event['deleted'] and 'attachments' not in event['metadata']:
+                    details = {k: v for k, v in json.loads(old['metadata']).items() if k in ('attachments', 'attachment_fallback')}
+                    if details:
+                        if old['content_hash'] != digest:
+                            details.pop('attachment_fallback', None)  # old reader, but the message itself changed
+                        event = {**event, 'metadata': {**event['metadata'], **details}}
                 if counts is not None:
                     before = json.loads(old['metadata']) if old else {}
                     stamp = before.get('reaction_observed_at') if before.get('reaction_counts') == counts else None
@@ -799,7 +810,7 @@ class EventsStore:
                         if old['title'] != event['title']:
                             # not a version: the same message, its Slack ids now shown as names
                             db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
-                    elif digest_event is not event and not mail:
+                    elif digest_event is not event and not mail and (not linkedin or json.loads(old['metadata']) != event['metadata']):
                         self.update_event_details(db, old['id'], event['metadata'])
                     if slack and counts is not None:
                         if not stamp:

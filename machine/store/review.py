@@ -337,6 +337,13 @@ def local_when(value):
 OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT))
 
 
+def attachment_evidence(kind, metadata):
+    if files := message_view.attachment_notes(kind, metadata):
+        import ai_access
+        return [ai_access.untrusted(line, 'linkedin') for line in files]
+    return []
+
+
 def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief=False, owner_in_thread=False, team_inbox=None, assigned=None,
                 passage=None, owner_ids=(), later=None):
     """What a reviewer needs from a signal, without sync bookkeeping. brief: bulk mail as a title line (bulk_kind).
@@ -353,14 +360,14 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         row = {**row, 'body': ''}
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
-    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k != 'coding_turns'
-                                                  and not (k == 'files' and row['kind'] == 'owner.card')})
-    body = message_view.intercom_body(row['kind'], metadata, row['body'])
+    omit = kinds.KINDS.get(row['kind'], {}).get('apart', ())
+    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'})
     if row['kind'] in kinds.CODING_SESSIONS:
         from machine.sources.coding_chats import new_turns, note_body
         text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')))
     else:
-        text = re.sub(r'\s+', ' ', body).strip()
+        caption = message_view.chat_caption(row['kind'], row['body'], metadata)
+        text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
     text = text or UNREADABLE.get(metadata.get('unreadable'), '')
     matched = bool(passage) and not offset and len(text) > preview
     offset = passage if matched else offset
@@ -379,6 +386,8 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         view['source_id_clipped'] = True
     if compact:
         view['metadata'] = compact
+    if not row.get('deleted') and (files := attachment_evidence(row['kind'], metadata)):
+        view['attachments'] = files
     if row['kind'] == 'calendar.event' and all_day_span(metadata):  # its date as the owner's calendar has it, not occurred_at's UTC day
         view['all_day_on'] = all_day_span(metadata)[0]
     elif local := local_when(row['occurred_at']):
@@ -1222,8 +1231,10 @@ class ReviewStore:
         who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
             (m.get('sender_display') or m.get('user_id') or '?')
         when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
-        text = ' '.join(e['body'].split())
-        return f"{when} {clamp(who, 160)}: {clamp(text, 160)}", clamp(text, 160) == text
+        text = ' '.join(message_view.chat_caption(e.get('kind'), e['body'], m).split())
+        files = attachment_evidence(e.get('kind'), m)
+        lead = ' · '.join(part for part in (clamp(text, 160), next(iter(files), '')) if part)
+        return f"{when} {clamp(who, 160)}: {lead}", clamp(text, 160) == text and not files
 
     def same_chat(self, db, row, hours, limit, after):
         """A chat signal's other messages in the same chat within `hours`: the `limit` closest before it (newest first),

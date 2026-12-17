@@ -64,7 +64,6 @@ SERVICE_LISTS = {
     'team_learnings.py': 1,
     'work_or_personal.py': 1,
     'dashboard/connections-cards.js': 2,
-    'dashboard/events-email.js': 1,
     'dashboard/events-message.js': 1,
     'dashboard/graph-record.js': 1,
     'dashboard/setup-card.js': 1,
