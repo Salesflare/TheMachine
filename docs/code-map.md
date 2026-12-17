@@ -374,7 +374,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   imports `assistant` or a module of a higher layer. Moved so far, besides the mixins above: `machine/config.py`
   (`ROOT`, `WORKSPACE`, `DEFAULT_CONFIG`, `LOG`, the brand assets and rule files), `machine/timing.py` (a request's
   timing, `SLOW_REQUEST_SECONDS`, `aside`: a write a request leaves for after its answer), `machine/mail_quotes.py` (which lines of a mail
-  its sender wrote and which they quote, in plain text and HTML), `machine/text.py` (message text: quoted history, bodies, attachments, `clamp`,
+  its sender wrote and which they quote, in plain text and HTML), `machine/ai_press.py` (the tokens that prove a press in a connected AI's card), `machine/text.py` (message text: quoted history, bodies, attachments, `clamp`,
   `encoded`, `seal_copy`, `body_after_title`: a to-do's body without its title again, as the dashboard's `bodyAfterTitle`), `machine/prompts/` (`review.py`: the review prompt, source notes, how facts are worded;
   `profile.py`: the profile, voices, skills, roles, organizations, history and import prompts; `bias.py`: model bias
   corrections, such as plain drafts, per model family), `machine/cards.py`
