@@ -37,6 +37,9 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'new-model-picker-versions', 'date': '2026-12-17', 'weight': 2, 'title': 'New models in the picker',
+     'text': 'When OpenClaw sees a newer version of a model from your AI plan, it can show up in the picker. Your current choice stays the same.',
+     'action': {'label': 'Open Model settings', 'run': 'go-settings-model'}, 'art': 'picker'},
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},

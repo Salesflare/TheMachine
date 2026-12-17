@@ -398,7 +398,10 @@ class Checks(unittest.TestCase):
         path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-6-astra'}}}}))
         self.assertEqual(a.background_model(self.app.config), ('openai', 'gpt-6.1-sol'))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6-astra', 'models': {'openai/gpt-6-astra': {}}}}}))
-        self.assertIsNone(a.background_model(self.app.config))  # the owner's allowlist doesn't have it: theirs
+        with self.assertRaises(models.BackgroundModelUnavailable):
+            a.background_model(self.app.config)  # the allowlist has no safe alternative
+        self.assertEqual(self.app.background_pause()['window'], 'model')
+        self.assertIsNone(self.app.background_pause(owner=True))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.1-sol'}}}))
         self.assertIsNone(a.background_model(self.app.config))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6-astra'}}}))

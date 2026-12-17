@@ -13,10 +13,12 @@ import graph
 import graph_board_reviews
 from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
+from machine.upkeep import model_discovery
 import model_budget
 import model_check
 import model_fallback
-from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
+import model_family
+from models import INCLUDED, background_swap, claude_plan_route, included as models_included, main_model, openclaw_model
 import pacing
 from timeutil import now
 
@@ -125,7 +127,7 @@ class ModelPacingApp:
     def fallback_models(self):
         """OpenClaw's fallbacks billed apart from the main model (model_fallback.separate)."""
         primary, fallbacks = model_fallback.configured(self.config)
-        return model_fallback.separate(primary or openclaw_model(self.config), fallbacks)
+        return model_fallback.separate(primary or openclaw_model(self.config), fallbacks, self.config)
 
     def fallback_covers(self):
         """The fallback that carries work past the main model's usage limits, when one is known to work
@@ -213,6 +215,8 @@ class ModelPacingApp:
             return max(full, key=lambda f: f['until'] or 0)
         if owner:
             return None
+        if not covered and model_family.astra(model) and not background_swap(self.config, model):
+            return {'window': 'model', 'until': None, 'limited': False}
         hold = getattr(self, 'memory_rebuild_hold', None)  # a quiet night for OpenClaw's memory rebuild (memory_rebuild.py)
         held = hold() if hold else None
         if held:
@@ -306,7 +310,7 @@ class ModelPacingApp:
         which window, until when, the sign-in's name. None when they don't wait, or a usage limit holds them (model_pause
         says that)."""
         found = getattr(self, 'review_paused', None)
-        if not found or found.get('limited') or found.get('window') in ('memory', 'signin') or not (self.config.get('review_worker') or {}).get('enabled') \
+        if not found or found.get('limited') or found.get('window') in ('memory', 'signin', 'model') or not (self.config.get('review_worker') or {}).get('enabled') \
                 or self.fallback_covers():
             return None
         if found.get('until') and found['until'] <= time.time():
@@ -383,6 +387,13 @@ class ModelPacingApp:
         keeps the last one. The resets come from the Codex CLI's own sign-in when it is the same account."""
         self.model_usage_wake = getattr(self, 'model_usage_wake', None) or threading.Event()
         while not self.stop.is_set():
+            try:
+                if model_discovery.step(self.config, self.store.path.parent):
+                    catalog = getattr(self, 'chat_catalog', None)
+                    if catalog:
+                        catalog.read_at = 0.0
+            except Exception as error:  # noqa: BLE001 - upkeep never stops the worker
+                LOG.warning('model discovery error=%s', type(error).__name__)
             self.refresh_model_usage()
             try:  # a fallback billed apart: checked while the main model's limits would hold work back (model_fallback.py)
                 self.check_fallback()

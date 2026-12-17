@@ -12,11 +12,12 @@ import time
 
 from machine import openclaw_gateway
 from machine import openclaw_cli
+import model_family
 
 # Background work never runs on these models (several times the cost for the same result): a cheaper one instead, the
 # first the owner's model allowlist names. With an allowlist that allows any, the last: one every OpenClaw we support
 # knows (OpenClaw 2026.11.2 runs GPT-6.2 Sol only with its own entry in openclaw.json, docs/models.md).
-BACKGROUND_SWAP = {'gpt-6-astra': ('gpt-6.2-sol', 'gpt-6.1-sol')}
+BACKGROUND_SWAP = ('gpt-6.2-sol', 'gpt-6.1-sol')
 # For now (since 2026-11-22), background work on the ChatGPT sign-in (CHATGPT_PROVIDERS) runs on GPT-6.1 Sol, not
 # GPT-6.2 Sol: on that route (OpenClaw's native Codex responses) GPT-6.2 Sol never takes the system prompt
 # (`instructions`) from the prompt cache, so every call after a session's first pays about 27k fresh input tokens
@@ -169,15 +170,14 @@ def _read_model_ready(model, config, run):
     return ready
 
 
-def background_model(config):
+def background_swap(config, ref):
     """(provider, model) for The Machine's background turns when the main model is one background work never uses
     (BACKGROUND_SWAP, and GPT-6.2 Sol on the ChatGPT sign-in while gpt_62_uncached): the first cheaper one the owner's
     model allowlist (`agents.defaults.models`) names, else the last when it allows any (empty, or `provider/*`).
     None: the main model."""
-    main = openclaw_model(config) or ''
-    provider, _, name = main.partition('/')
-    cheaper = BACKGROUND_SWAP.get(name)
-    if provider in CHATGPT_PROVIDERS and gpt_62_uncached(config):
+    provider, _, name = (ref or '').partition('/')
+    cheaper = BACKGROUND_SWAP if model_family.astra(ref) else ()
+    if provider in CHATGPT_PROVIDERS and gpt_62_uncached(config) and not key_configured(config, ref):
         cheaper = ('gpt-6.1-sol',) if name == 'gpt-6.2-sol' else tuple(m for m in cheaper or () if m != 'gpt-6.2-sol')
     if not cheaper:
         return None
@@ -190,7 +190,19 @@ def background_model(config):
     named = next((m for m in cheaper if f'{provider}/{m}' in allowed), None)
     if named:
         return provider, named
-    return (provider, cheaper[-1]) if not allowed or f'{provider}/*' in allowed else None
+    return (provider, cheaper[-1]) if provider in CHATGPT_PROVIDERS and (not allowed or f'{provider}/*' in allowed) else None
+
+
+class BackgroundModelUnavailable(RuntimeError):
+    """The owner only allows Astra for this route; wait for a model that can run background work."""
+
+
+def background_model(config):
+    main = openclaw_model(config)
+    swap = background_swap(config, main)
+    if not swap and model_family.astra(main):
+        raise BackgroundModelUnavailable()
+    return swap
 
 
 # Included AI (a hosted account's AI, no sign-in of the owner's: docs/models.md): the control plane gives the Machine
@@ -213,7 +225,7 @@ def job_model(config, job):
     (and the allowlist has it: the control plane adds both of its models)."""
     import chat_model  # chat_model is a leaf; imported here so models.py stays importable on its own
     own = (config.get('job_models') or {}).get(job) if isinstance(config.get('job_models'), dict) else None
-    if isinstance(own, str) and '/' in own and chat_model.allowed(config, own.strip()):
+    if isinstance(own, str) and '/' in own and not model_family.astra(own.strip()) and chat_model.allowed(config, own.strip()):
         return tuple(own.strip().split('/', 1))
     name = INCLUDED_JOBS.get(job)
     if name and included(config) and chat_model.allowed(config, f'{INCLUDED}/{name}'):

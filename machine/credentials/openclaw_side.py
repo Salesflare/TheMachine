@@ -92,6 +92,32 @@ def databases(config):
     return [path for path in found if path.exists()]
 
 
+def profile_routes(config):
+    """Provider and sign-in type counts, without reading credentials or account identities into Python.
+
+    A newly added profile changes this stamp; a token refresh or another turn using it doesn't.
+    """
+    routes = []
+    for path in databases(config)[:16]:
+        try:
+            with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=0.25)) as db:
+                for sql, key in (
+                    ("""SELECT json_extract(p.value, '$.provider'), json_extract(p.value, '$.type'), COUNT(*)
+                        FROM config_machine_state, json_each(value_json, '$.profiles') p
+                        WHERE state_key=? GROUP BY 1, 2""", CELLS[0][-1]),
+                    ("""SELECT json_extract(p.value, '$.provider'), json_extract(p.value, '$.type'), COUNT(*)
+                        FROM auth_profile_store, json_each(store_json, '$.profiles') p
+                        WHERE store_key=? GROUP BY 1, 2""", ROW),
+                ):
+                    try:
+                        routes.extend([str(provider), str(mode), count] for provider, mode, count in db.execute(sql, (key,)))
+                    except sqlite3.OperationalError:  # one of the two stores needn't exist
+                        continue
+        except sqlite3.Error:
+            continue
+    return sorted(routes)
+
+
 def _stores(db):
     """[(cell, store)]: every auth profile store in this database (CELLS)."""
     found = []
@@ -381,7 +407,10 @@ class Side:
 
 def chatgpt_model_name(config):
     """The model the app runs on the ChatGPT sign-in, from models.py (never a name of this module's own)."""
-    picked = models.background_model(config)
+    try:
+        picked = models.background_model(config)
+    except models.BackgroundModelUnavailable:
+        picked = None  # the tiny sign-in check can still check the owner's main model
     if picked and picked[0] in models.CHATGPT_PROVIDERS:
         return picked[1]
     provider, _, name = (models.openclaw_model(config) or '').partition('/')

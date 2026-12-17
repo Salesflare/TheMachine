@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {notePrompt, noteToolResult, outboundCheck, blockedAddress, webSearchSetUp, commandText, commandStages} from './outbound-urls.ts';
+import {backgroundFallbacks} from './background-model.ts';
 
 const HOME = homedir();
 const CONFIG_PATH = process.env.ASSISTANT_CONFIG || `${HOME}/.local/share/personal-assistant/config.json`;
@@ -541,6 +542,8 @@ export function runSaid(event: any) {
 export const REVIEW_CONTEXT_MS = 3000;
 
 export function registerReviewRecovery(api: any, call: (action: string, args?: any) => Promise<any>) {
+  api.on('before_model_resolve', (_event: any, ctx: any) =>
+    backgroundFallbacks(api.runtime?.config?.current?.() ?? api.config, ctx));
   // The agent folder as OpenClaw resolves it (a configured agentDir included); the default when the runtime can't say.
   const fallbackAgentDir = agentDirOf;
   if (typeof api.runtime?.agent?.resolveAgentDir === 'function') agentDirOf = () => {

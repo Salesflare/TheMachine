@@ -23,6 +23,7 @@ import fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
+import model_family
 from machine import action_basis, names as display_names
 from machine.browser import preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -62,7 +63,7 @@ from machine.store.cards import WROTE_AGAIN_PREFIX, use_line
 from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
-from models import background_model, claude_plan_route, job_model
+from models import background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later
 from outlook_snooze import snooze_send_status
 import recurring
@@ -180,8 +181,9 @@ class CardChatApp:
         """Settings, Model and the chat pill: the models the sign-in offers, with their thinking levels, and the default
         for chats (chat_model.view). The list is the last reading; none yet reads `known: False`."""
         found = chat_model.view(self.config, self.chat_models(read=False))
-        swap = background_model(self.config)
-        found['background'] = '/'.join(swap) if swap else found['main']['model']  # what the top of Settings, Model names
+        swap = background_swap(self.config, found['main']['model'])
+        main = found['main']['model']
+        found['background'] = '/'.join(swap) if swap else None if model_family.astra(main) else main or ''
         drafts = job_model(self.config, 'drafts')  # drafts on a model of their own: a second row there
         found['drafts'] = '/'.join(drafts) if drafts else None
         if swap and not chat_model.chosen(self.config):  # Help runs on the lighter model unless a model was picked
