@@ -183,7 +183,11 @@ def admit(db, name, event_ids, owner):
     ids = [int(e) for e in event_ids]
     if not ids:
         return [], []
-    row = db.execute('SELECT id FROM projects WHERE name=? COLLATE NOCASE', (' '.join(str(name or '').split()),)).fetchone()
+    ref = ' '.join(str(name or '').split())
+    row = graph.project_row(db, ref) if ref.startswith('project:') else db.execute(
+        'SELECT id,merged_into FROM projects WHERE name=? COLLATE NOCASE', (ref,)).fetchone()
+    while row and row['merged_into']:
+        row = graph.project_row(db, f"project:{row['merged_into']}")
     who = Who(db, owner)
     if row:
         found, _ = shape(db, row['id'], owner, who)

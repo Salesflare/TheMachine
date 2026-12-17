@@ -18,6 +18,7 @@ import fleet
 import fleet_reviews
 import graph
 import graph_board_reviews
+import project_next
 import project_org_checks
 import i18n
 import meeting_prep
@@ -590,7 +591,7 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
-                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now())
+                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or bool(project_next.pending(db, now(), 1))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
                 backfill_due = not sort_due and self.model_room() and not self.history_paced() and graph_board_reviews.backfill_due(db, now())
                 asked = getattr(self, 'review_asked', 0) > time.time() - REVIEW_ASKED_SECONDS  # the owner's Review now
@@ -705,6 +706,9 @@ class ReviewApp:
                          fitting=self.store.fit_text(run['run_id']), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
                          batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))),  # both differ per batch
                          orgs=self.store.org_check_text(run['run_id']))
+            with self.store.connect() as db:
+                steps = project_next.claim(db, run['run_id'], now())
+            parts['next_steps'] = encoded(steps) if steps else ''
             build = lambda parts: review_prompt(run['run_id'], [a['id'] for a in self.config['accounts']], **parts)
             # Every block within one budget (smaller after a run refused for its size): what can go goes first, then a
             # board's look through the history and the once-a-day board check take the room left, as they record what
@@ -1207,7 +1211,7 @@ class ReviewApp:
                 project_org_checks.org_check_answer(db, args['_review_run'], args.get('orgs'))  # "Project organizations to check"
         return self.store.finish_analysis(args['analysis_id'], args.get('summary', ''), args.get('_review_session'), args.get('_review_run'), args.get('reviewed_ids'), args.get('projects'),
                                          args.get('stages'), args.get('team'), args.get('replies'), args.get('read'), args.get('no_todo'),
-                                         args.get('_released_ids'))
+                                         args.get('_released_ids'), args.get('next_steps'))
 
     def enrich_action(self, name, args, owner_dashboard=False):
         # the CLI: status, or one domain now
@@ -1341,6 +1345,10 @@ class ReviewApp:
             if isinstance(result, dict) and result.get('analysis_id'):
                 with self.store.connect() as db:
                     result['projects'] = graph.active_projects(db)  # reuse these names in finish_analysis and suggest
+                    if args.get('_review_run'):
+                        steps = project_next.claimed(db, args['_review_run'], now())
+                        if steps:
+                            result['next_steps'] = steps
                     mine = claim_reply.claimed_projects(db, claim_reply.claim_ids(db, result['analysis_id']), self.config)
                     result['boards'] = claim_reply.boards(db, result['analysis_id'], self.config, mine)  # the boards, and where this claim's projects stand
                     off_board = claim_reply.done_when(db, mine)  # this claim's projects on no board with a done when

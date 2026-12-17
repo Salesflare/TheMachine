@@ -1,46 +1,47 @@
 ---
 title: Passa a Claude Code o Codex
 area: cards
-summary: Invia un’attività di programmazione a Claude Code o Codex. Il risultato torna nell’attività.
+summary: Passa un’attività di programmazione a Claude Code o Codex. Il risultato torna sull’attività.
 covers: hand-to-agent
 code: agent_jobs.py, agent_remote.py, dashboard.html
 site: Connect Codex, Add more any time, On your Machine, Other ways, On my computer
 order: 5
-translated: 5f67204b01ea6dce
+translated: 578238fcc780c161
 ---
 ## Passa un’attività
 
 1. Nell’attività, apri **…**, poi **Passa…** e scegli **Codex** o **Claude Code**. Vengono mostrati solo gli strumenti che hai configurato.
 2. Controlla il riepilogo e cosa riceverà, aggiungi una nota se vuoi e premi **Passa**. **Vedi il lavoro completo** mostra tutte le istruzioni.
 
-L’attività indica che è in corso, poi mostra il risultato con **Cosa ha fatto** e **Mostra modifiche**. **Chiedi modifiche** gli indica cosa cambiare. **Passa…** in **…** ricomincia da capo. **Nascondi** nasconde il risultato. Se passi un’attività bloccata, mostra **In corso…** invece di **Bloccata** mentre il lavoro è in esecuzione.
+L’attività mostra che è in corso, poi il risultato con **Cosa ha fatto** e **Mostra modifiche**. **Chiedi modifiche** indica cosa cambiare. **Passa…** in **…** avvia tutto da capo. **Nascondi** toglie il risultato dalla schermata. Se passi un’attività bloccata, durante il lavoro viene mostrato **In corso…** al posto di **Bloccata**.
 
-Un lavoro non invia mai nulla al posto tuo. Se ti lascia un passaggio di pubblicazione o distribuzione da fare, **Fallo** nell’attività esegue quel passaggio. Una risposta scritta resta una bozza che invii tu.
+Un lavoro non invia mai nulla al posto tuo. Se lascia a te un passaggio di pubblicazione o distribuzione, **Fallo** nell’attività esegue quel passaggio. Le risposte che scrive restano bozze da inviare personalmente.
 
 ## Nell’app Codex
 
 - **Apri in Codex** apre la conversazione del lavoro nell’app Codex, una volta terminato.
 - **Chiedi modifiche** continua nella stessa conversazione di Codex e l’attività la segue.
-- Un lavoro si interrompe dopo 30 minuti senza progressi o dopo 6 ore in totale. Un riavvio non lo interrompe.
+- Se l’agente riscrive una bozza, può anche aggiornare una descrizione che non corrisponde più. La bozza resta da leggere e inviare personalmente.
+- Un lavoro si interrompe dopo 30 minuti senza progressi o dopo 6 ore in totale. Riavviarlo non lo interrompe.
 
-## Configurazione
+## Configuralo
 
 In **Impostazioni**, **Modello**, sotto **Codex e Claude Code**:
 
-- **Codex**: dove viene eseguito. Sulla tua Machine o sul tuo computer non serve altro qui. **Cambia** apre la pagina di configurazione.
-- **Codex cloud**: il suo ID ambiente, fornito da Codex, e facoltativamente un **Branch** da cui partire.
+- **Codex**: dove viene eseguito. Sulla tua Machine o sul tuo computer non serve fare altro qui; **Cambia** apre la pagina di configurazione.
+- **Codex cloud**: il suo ID ambiente, da Codex, e, se vuoi, un **Branch** da cui partire.
 - **Claude Code**: il link a una sessione di Claude Code.
 
-Claude invia il risultato tramite il connettore The Machine. Aggiungilo una volta su claude.ai, in Impostazioni, Connettori, Aggiungi connettore personalizzato, usando l’indirizzo mostrato sotto la sessione.
+Claude invia il risultato tramite il connettore di The Machine. Aggiungilo una volta in claude.ai, in Settings, Connectors, Add custom connector, usando l’indirizzo mostrato sotto la sessione.
 
 ## Dove viene eseguito Codex
 
-Su una Machine ospitata, selezionala nella pagina di configurazione, sotto **Aggiungi altro in qualsiasi momento**, **Codex**:
+Su una Machine ospitata, seleziona l’opzione nella pagina di configurazione, sotto **Aggiungi altro in qualsiasi momento**, **Codex**:
 
-- **Sulla tua Machine** (l’opzione predefinita): premi **Connetti Codex** e inserisci il codice che mostra OpenAI. Usa lo stesso piano ChatGPT del tuo modello e i lavori vengono eseguiti sulla tua Machine. Non serve un terminale. Se hai effettuato l’accesso allo stesso account ChatGPT, consente anche alla tua Machine di vedere e usare i ripristini del limite di utilizzo.
-- **Altri metodi**, **Sul mio computer**: il lavoro viene eseguito sul tuo computer, dove hai effettuato l’accesso a Codex. La connessione è crittografata ed è riservata a quel computer. Installa The Machine lì, abbinala dalla pagina Account, esegui `codex login` e lascia The Machine in esecuzione. Il risultato torna nell’attività. Quando il computer è spento, i lavori restano in attesa.
-- **Altri metodi**, **Codex cloud**: il lavoro viene eseguito nel cloud di OpenAI. Premi **Connetti Codex**. Usa lo stesso piano ChatGPT del tuo modello e OpenAI ti chiederà un altro codice, per Codex. Poi inserisci l’ambiente Codex cloud in Impostazioni.
+- **Sulla tua Machine** (l’opzione predefinita): premi **Connetti Codex** e inserisci il codice mostrato da OpenAI. Usa lo stesso piano ChatGPT del tuo modello e i lavori vengono eseguiti sulla tua Machine. Non serve il terminale. Se hai effettuato l’accesso allo stesso account ChatGPT, consente anche alla tua Machine di vedere e usare i ripristini del limite di utilizzo.
+- **Altri modi**, **Sul mio computer**: il lavoro viene eseguito sul tuo computer, con Codex già connesso. La connessione è crittografata ed è limitata a quel computer. Installa The Machine lì, associala dalla pagina Account, esegui `codex login` e lascia The Machine in esecuzione. Il risultato torna sull’attività. Se il computer è spento, i lavori restano in attesa.
+- **Altri modi**, **Codex cloud**: il lavoro viene eseguito nel cloud di OpenAI. Premi **Connetti Codex**. Usa lo stesso piano ChatGPT del tuo modello e OpenAI chiede un altro codice per Codex. Poi inserisci l’ambiente Codex cloud nelle Impostazioni.
 
 Puoi anche accedere dalla dashboard: **Connessioni**, **Codice**, **Codex**, **Ricevi un codice**. Una Machine self-hosted esegue direttamente la stessa procedura di accesso.
 
-Su una Machine ospitata, **Codex e Claude Code** compare in Impostazioni una volta collegato GitHub o Codex. Per gli sviluppatori: la [guida per gli agenti](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md).
+Su una Machine ospitata, **Codex e Claude Code** appare nelle Impostazioni quando GitHub o Codex è connesso. Per gli sviluppatori: [guida agli agenti](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md).

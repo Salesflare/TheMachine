@@ -37,14 +37,17 @@ from machine import feature_flags
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
-    {'id': 'linkedin-files', 'date': '2026-12-17', 'weight': 1, 'service': 'linkedin',
-     'title': 'Attachments in LinkedIn messages',
-     'text': 'See the files, photos, videos, and voice messages that came with a LinkedIn message. Select an attachment to open the conversation in LinkedIn.',
-     'art': 'files'},
+    {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
+     'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
+     'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'liseq'},
+    {'id': 'linkedin-files', 'date': '2026-12-17', 'weight': 1, 'service': 'linkedin',
+     'title': 'Attachments in LinkedIn messages',
+     'text': 'See the files, photos, videos, and voice messages that came with a LinkedIn message. Select an attachment to open the conversation in LinkedIn.',
+     'art': 'files'},
     {'id': 'goals', 'date': '2026-12-16', 'weight': 3, 'flag': 'goals', 'title': 'Goals in What I’ve learned',
      'text': 'Add a goal or confirm one The Machine finds in your messages. To-dos that help a confirmed goal can show up sooner.',
      'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'goals'},

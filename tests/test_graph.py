@@ -1320,7 +1320,8 @@ class Boards(unittest.TestCase):
                 with self.store.connect() as db:
                     asked = db.execute('SELECT max(id) FROM events').fetchone()[0]
                     graph.set_stage(db, 'Deal %d' % i, 'Contacted', 'review', NOW.isoformat(), board='Listings', stages=self.STAGES,
-                                    reason='asked', event_id=asked, org='partner.example')
+                                    reason='asked', event_id=asked, org='partner.example',
+                                    separate=True, separate_reason='Each order is for a different contract')
                 self.store.suggest('deal-%d-%d' % (count, i), 'Follow up %d' % i, 'Made up.', [mine], project='Deal %d' % i)
             self.build()
             seen = []
