@@ -202,6 +202,8 @@ A reply in a Slack thread also shows what was said before the thread started. **
 
 **Details** shows its name, project and area (tap one to change it), your last note and a coding agent's result. Its title opens the chat. A done to-do stays short; the message it came from is under **Details**.
 
+Values shown in their own code boxes have a **Copy** button. If the to-do is folded, tap **Show more** first. Copy puts just the value on your clipboard, including its line breaks.
+
 A "Waiting on" to-do links your last message to them, the one you're waiting on: "Email to Pat · Tue".
 
 ## Make one yourself

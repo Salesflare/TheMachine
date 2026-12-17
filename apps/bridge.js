@@ -17,7 +17,8 @@ const kit=(()=>{
  // the host's origin is the parent frame's, unknown to a sandboxed page: every message goes to the parent only,
  // and only the parent's are read (event.source), as the standard does
  const post=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
- const ask=(method,params)=>new Promise((ok,no)=>{const id=++next;waits.set(id,{ok,no});post({id,method,params})});
+ const ask=(method,params)=>new Promise((ok,no)=>{const id=++next,timer=setTimeout(()=>{waits.delete(id);no(Error('timeout'))},60000);
+  waits.set(id,{ok,no,timer});post({id,method,params})});
  const tell=(method,params)=>post({method,params});
  // Its theme and its look: the host's own variables (--color-*, --font-*, --border-radius-*) where it sends them
  const apply=ctx=>{if(!ctx||typeof ctx!=='object')return;
@@ -33,7 +34,7 @@ const kit=(()=>{
  const draw=()=>{const r=document.documentElement;r.dataset.theme=host.theme;r.dataset.mode=host.displayMode;r.dataset.platform=host.platform;
   const i=host.insets;if(i)for(const s of ['top','right','bottom','left'])r.style.setProperty('--inset-'+s,(+i[s]||0)+'px');emit('host',host)};
  addEventListener('message',e=>{if(e.source!==parent||via==='openai')return;const m=e.data;if(!m||m.jsonrpc!=='2.0')return;
-  if(m.id!=null&&!m.method&&waits.has(m.id)){const w=waits.get(m.id);waits.delete(m.id);m.error?w.no(new Error(m.error.message||'Refused')):w.ok(m.result);return}
+  if(m.id!=null&&!m.method&&waits.has(m.id)){const w=waits.get(m.id);waits.delete(m.id);clearTimeout(w.timer);m.error?w.no(new Error(m.error.message||'Refused')):w.ok(m.result);return}
   if(m.method==='ui/notifications/tool-result')emit('data',m.params||{});
   else if(m.method==='ui/notifications/host-context-changed')apply(m.params);
   else if(m.method==='ui/resource-teardown'||m.method==='ping'){if(m.id!=null)post({id:m.id,result:{}})}});
@@ -55,9 +56,13 @@ const kit=(()=>{
  const ready=()=>via?Promise.resolve():new Promise(ok=>{const t=setInterval(()=>{if(via){clearInterval(t);ok()}},50)});
  return {host,
   on:(what,fn)=>{subs[what].push(fn);if(what==='host')fn(host)},
-  call:async(name,args)=>{await ready();if(via==='openai'){const r=await openai().callTool(name,args||{});return {structuredContent:r?.structuredContent??r,_meta:r?._meta||r?.meta||{},content:r?.content,isError:r?.isError}}
+  last:()=>openai()?.widgetState?.todo,
+  remember:id=>{if(via==='openai')openai()?.setWidgetState?.({...(openai().widgetState||{}),todo:id})},
+  call:async(name,args)=>{await ready();if(via==='openai'){const r=await new Promise((ok,no)=>{
+    const timer=setTimeout(()=>no(Error('timeout')),60000);openai().callTool(name,args||{}).then(ok,no).finally(()=>clearTimeout(timer))});
+   return {structuredContent:r?.structuredContent??r,_meta:r?._meta||r?.meta||{},content:r?.content,isError:r?.isError}}
    return ask('tools/call',{name,arguments:args||{}})},
-  context:async text=>{await ready();if(via==='openai'){openai()?.setWidgetState?.({...(openai().widgetState||{}),said:String(text).slice(0,200)});return}
+  context:async(text,id)=>{await ready();if(via==='openai'){openai()?.setWidgetState?.({...(openai().widgetState||{}),...id&&{todo:id},said:String(text).slice(0,200)});return}
    return ask('ui/update-model-context',{content:[{type:'text',text:String(text)}]}).catch(()=>{})},
   open:async url=>{await ready();if(!/^https:\/\//.test(url))return;if(via==='openai')return openai()?.openExternal?.({href:url});return ask('ui/open-link',{url}).catch(()=>{})},
   mode:async mode=>{await ready();if(via==='openai')return openai()?.requestDisplayMode?.({mode});return ask('ui/request-display-mode',{mode}).then(r=>{if(r?.mode){host.displayMode=r.mode;draw()}},()=>{})}};

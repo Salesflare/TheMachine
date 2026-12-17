@@ -683,6 +683,31 @@ class AgentJobs(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0])['body'], 'Owner revised it')
 
+    def test_dashboard_agent_rewrite_can_save_a_matching_description(self):
+        app = object.__new__(machine_main.App)
+        app.store, app.config = self.store, self.config
+        action = {'kind': 'email', 'to': ['sam@client.example'], 'body': 'Thursday works.', 'subject': 'Time', 'revision': 'r1'}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=?,body=? WHERE id=?",
+                       (json.dumps(action), 'The reply offers Thursday.', self.sid))
+        jobs = self.jobs()
+        jobs.revise = app.agent_revise
+        with patch.object(jobs, 'launch', lambda *a, **k: None):
+            job = jobs.start(self.sid, 'claude', 'Review the draft')
+            self.assertTrue(jobs.result(job['id'], 'test-session', 'The draft is ready.', files=[]))
+            with patch.object(jobs, 'launch') as launch:
+                jobs.follow_up(job['id'], 'Decline Thursday.')
+            self.assertIn('The reply offers Thursday.', launch.call_args.args[1])
+            draft = jobs.work(job['id']) / 'draft.md'
+            draft.write_text('Thursday will not work.\n', encoding='utf-8')
+            self.assertTrue(jobs.result(job['id'], 'test-session', 'To-do description: The draft declines Thursday.\n\nUpdated it.',
+                                        files=[{'path': 'draft.md', 'size': 24}]))
+        with self.store.connect() as db:
+            row = db.execute('SELECT next_action,body FROM suggestions WHERE id=?', (self.sid,)).fetchone()
+        self.assertEqual(row['body'], 'The draft declines Thursday.')
+        self.assertEqual(json.loads(row['next_action'])['body'], 'Thursday will not work.')
+        self.assertEqual(jobs.get(job['id'])['summary'], 'Updated it.')
+
     def test_a_replacement_during_ack_wait_updates_the_result_once(self):
         import agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'session_01AbCdEfGh1234'})

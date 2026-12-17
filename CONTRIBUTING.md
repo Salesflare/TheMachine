@@ -145,10 +145,16 @@ What every pull request needs:
   from [docs/help](docs/help/) without `.md`. Unknown pointers are ignored.
 - The daily workflow groups finished days into Monday-to-Sunday weeks in Europe/Brussels. It writes the
   [GitHub changelog](docs/changelog.md), with two recent weeks and links to older ones, and the site's
-  [JSON feed](docs/changelog.json). Weekly summaries, highlights and suggested pointers come from the cached day
-  lines. `python3 scripts/changelog.py update --dry-run` prints the pending weekly requests from the existing cache
-  without calling services. `python3 scripts/changelog.py render --check` checks all generated files against the caches.
-  The changelog lists what changed; What's new picks a few things to tell people in the app.
+  [JSON feed](docs/changelog.json). Each week names the top one or two features in its summary and gives three to
+  five highlights when there is enough to tell. Each highlight names one thing, with a two- to six-word `title`
+  and a one-sentence `text` of at most 22 words. The feed keeps `text` for readers that do not show `title` yet.
+- Weekly highlights prefer the hand-written What's new entries from finished days, starting with weight 3.
+  When one is picked, its wording is kept unless it needs shortening. Cite up to three day lines about the same
+  feature, with a shared app or help pointer for multiple lines. New connections, store launches and website pages
+  can be picked from the day lines even without an entry. Leave out features that are off by default or still
+  waiting for release.
+- `python3 scripts/changelog.py update --dry-run` prints the pending weekly requests without calling services.
+  `python3 scripts/changelog.py render --check` checks the generated feed and Markdown against the caches.
 
 ### Where code goes
 

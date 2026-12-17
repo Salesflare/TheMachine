@@ -17,7 +17,7 @@ Ouvrez **Paramètres** avec la roue dentée en haut. Les onglets :
 - **Rédaction** : signatures et style rédactionnel. Voir [Rédaction](writing.md).
 - **Compétences** : les guides que votre Machine suit. Voir [Compétences](skills.md).
 - **Applis** : les applis de The Machine pour votre téléphone et votre ordinateur, puis Claude, ChatGPT et les autres IA que vous avez connectées, et les actions autorisées pour chacune. Sur un ordinateur, la liste comprend l’appli de bureau pour Windows, Mac et Linux, avec **Télécharger** pour Windows et Linux et **Mac App Store** pour Mac. L’appli utilisée sur **Cet ordinateur** est indiquée. Voir [L’application mobile](mobile-app.md), [L’application de bureau](desktop-app.md) et [Connecter d’autres IA](ai-connections.md).
-- **Modèle** : l’IA qui lit et rédige pour vous, ainsi que ses limites. Voir [Modèle](model.md). Vous trouverez aussi **Codex et Claude Code** : voir [Transférer une tâche à Claude Code ou Codex](hand-to-agent.md). Et **Recherche par le sens**, ci-dessous.
+- **Modèle** : l’IA qui lit et rédige pour vous, ainsi que ses limites. Voir [Modèle](model.md). Vous trouverez aussi **Codex et Claude Code** : voir [Transférer à Claude Code ou Codex](hand-to-agent.md). Et **Recherche par le sens**, ci-dessous.
 
 Un onglet sans contenu est masqué.
 

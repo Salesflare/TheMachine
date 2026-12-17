@@ -498,6 +498,22 @@ class OwnerBoundary(unittest.TestCase):
             self.assertEqual(get('/' + file, {'Host': 'machine.example:8443'})[0].status, 403)
         self.assertEqual(get('/lazy-nothing-' + '0' * 16 + '.js', owner)[0].status, 404)
 
+    def test_the_robots_list_gets_plain_titles_without_changing_the_dashboard_source(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET title=? WHERE id=?', ('Check ```DEMO_REF```', self.sid))
+        port = self.serve()
+        owner = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'}
+        def title(path):
+            conn = http.client.HTTPConnection('127.0.0.1', port)
+            conn.request('GET', path, headers=owner)
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            data = json.loads(response.read())
+            conn.close()
+            return next(row['title'] for row in data['suggestions'] if row['id'] == self.sid)
+        self.assertEqual(title('/api/status?desk=' + 'a' * 32), 'Check DEMO_REF')
+        self.assertEqual(title('/api/status'), 'Check ```DEMO_REF```')
+
     def test_a_fresh_page_assembles_and_compresses_its_files_once(self):
         # Speed (a fresh load asks for the page, its main script and 14 parts at once): the dashboard is assembled once
         # per release, not again for each file asked for, and each file is compressed once and kept, all of them, so

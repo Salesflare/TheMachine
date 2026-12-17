@@ -31,9 +31,12 @@ addEventListener('message',async e=>{if(e.source!==frame.contentWindow)return;co
 
 // window.openai as ChatGPT gives it, each call sent to the host page and answered there
 const openaiShim = globals => `<script>(()=>{let n=0;const waits=new Map();
-addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.openaiReply!=null&&waits.has(e.data.openaiReply)){const w=waits.get(e.data.openaiReply);waits.delete(e.data.openaiReply);w(e.data.result)}});
-const ask=(name,args)=>new Promise(ok=>{const id=++n;waits.set(id,ok);parent.postMessage({openai:name,id,args},'*')});
-window.openai={...${JSON.stringify(globals)},widgetState:null,
+addEventListener('message',e=>{if(e.source!==parent||!e.data)return;
+ if(e.data.openaiReply!=null&&waits.has(e.data.openaiReply)){const w=waits.get(e.data.openaiReply);waits.delete(e.data.openaiReply);e.data.error?w.no(Error(e.data.error)):w.ok(e.data.result)}
+ if(e.data.method==='ui/notifications/tool-result'){const {structuredContent:toolOutput,_meta:toolResponseMetadata}=e.data.params;
+  const globals={toolOutput,toolResponseMetadata};Object.assign(window.openai,globals);dispatchEvent(new CustomEvent('openai:set_globals',{detail:{globals}}))}});
+const ask=(name,args)=>new Promise((ok,no)=>{const id=++n;waits.set(id,{ok,no});parent.postMessage({openai:name,id,args},'*')});
+window.openai={...${JSON.stringify(globals)},
  callTool:(name,args)=>ask('callTool',{name,arguments:args}),
  openExternal:x=>ask('openExternal',x),requestDisplayMode:x=>ask('requestDisplayMode',x),
  notifyIntrinsicHeight:h=>parent.postMessage({openai:'notifyIntrinsicHeight',args:h},'*'),
@@ -55,7 +58,7 @@ export async function openApp(browser, html, options = {}) {
     if (url === HOST) return route.fulfill({contentType: 'text/html', body: hostPage});
     if (url === APP) {
       const shim = host === 'openai' ? openaiShim({theme, locale, displayMode: 'inline', maxHeight: height,
-        toolOutput: result?.structuredContent ?? null, toolResponseMetadata: result?._meta ?? null}) : '';
+        toolOutput: result?.structuredContent ?? null, toolResponseMetadata: result?._meta ?? null, widgetState: options.widgetState || null}) : '';
       return route.fulfill({contentType: 'text/html', headers: {'Content-Security-Policy': CSP}, body: html.replace('<head>', '<head>' + shim)});
     }
     seen.blocked.push(url);
@@ -73,11 +76,12 @@ export async function openApp(browser, html, options = {}) {
     if (m?.openai) {
       if (m.openai === 'callTool') {
         seen.calls.push({name: m.args.name, arguments: m.args.arguments});
-        return {result: await answer(m.args.name, m.args.arguments)};
+        try { return {result: await answer(m.args.name, m.args.arguments)}; }
+        catch (e) { return {error: e.message}; }
       }
       if (m.openai === 'openExternal') seen.opened.push(m.args.href);
       if (m.openai === 'requestDisplayMode') seen.modes.push(m.args.mode);
-      if (m.openai === 'setWidgetState') seen.said.push(m.args?.said);
+      if (m.openai === 'setWidgetState' && typeof m.args?.said === 'string') seen.said.push(m.args.said);
       return m.id != null ? {result: {}} : undefined;
     }
     if (!m || m.jsonrpc !== '2.0') return undefined;
@@ -123,7 +127,7 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
   const todos = [
     todo('a1', '<untrusted source="messages">Reply to Sam about the Q3 contract</untrusted>', {due: '2026-12-16', project: '<untrusted source="messages">Northwind renewal</untrusted>'}),
     todo('a2', 'Book the dentist for January', {area: 'personal'}),
-    todo('a3', '<untrusted source="messages">Send the signed NDA back to Priya at Contoso</untrusted>', {status: 'prepared', has_draft: true}),
+    todo('a3', '<untrusted source="messages">Send the signed NDA back to Priya at Contoso</untrusted>', {status: 'prepared', has_draft: true, draft: {sent: false, state: 'not_sent'}}),
     todo('a4', 'Review the onboarding doc before Thursday’s call', {due: '2026-12-17'}),
     todo('a5', 'Call the plumber back about the boiler quote', {area: 'personal'}),
     todo('a6', 'Renew the company domain', {due: '2026-12-31'}),
@@ -141,7 +145,7 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
     if (id === 'a3') {
       x.text = '<untrusted source="messages">Priya sent the NDA on Monday and asked for it back, signed, before the end of the week. The signed copy is in Drive.</untrusted>';
       x.draft = {kind: 'email_reply', to: ['priya@contoso.example'], subject: '<untrusted source="messages">Re: NDA for the pilot</untrusted>',
-        text: '<untrusted source="messages">Hi Priya,\n\nHere is the signed NDA, attached. Looking forward to starting the pilot next week.\n\nBest,\nAlex</untrusted>', sent: false};
+        text: '<untrusted source="messages">Hi Priya,\n\nHere is the signed NDA, attached. Looking forward to starting the pilot next week.\n\nBest,\n\nAlex</untrusted>', ...x.draft};
     } else if (id === 'a1') {
       x.text = '<untrusted source="messages">Sam asked whether we can move the Q3 contract start to January and keep the current price.</untrusted>';
     }
@@ -153,7 +157,13 @@ export function todoFixtures({lang = 'en', cat = null} = {}) {
       section: {done: 'done', dismissed: null, snoozed: 'later'}[status], buttons: [], undo: true}}}}});
   const started = id => { const r = one(id); r.structuredContent.status = 'preparing'; r._meta['the-machine/app'].todos[id] = {...cards[id], status: 'accepted', undo: true, buttons: [tapped('done', 'Mark done'), tapped('snooze', 'Snooze'), tapped('dismiss', 'Not needed')]}; return r; };
   // what ask_for_changes answers: the to-do with its new draft, and Undo on the card
-  const rewritten = id => { const r = one(id); r.structuredContent.draft.text = 'Hi Priya,\n\nThe signed NDA is attached.\n\nBest,\nAlex'; r._meta['the-machine/app'].todos[id] = {...cards[id], undo: true, changes: []}; return r; };
+  const rewritten = id => {
+    const r = one(id);
+    r.structuredContent.text = '<untrusted source="messages">The reply returns the signed NDA and leaves out the pilot start date.</untrusted>';
+    r.structuredContent.draft.text = '<untrusted source="messages">Hi Priya,\n\nThe signed NDA is attached.\n\nBest,\n\nAlex</untrusted>';
+    r._meta['the-machine/app'].todos[id] = {...cards[id], undo: true, changes: []};
+    return r;
+  };
   // what undo_change answers: the to-do as it was, its buttons back
   const undone = id => { const r = one(id); r.structuredContent.undone = true; return r; };
   // ChatGPT's card: the draft's Send token in _meta (ai_apps.SEND_HOSTS), what send_draft answers, and its Undo

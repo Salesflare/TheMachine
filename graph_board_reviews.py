@@ -217,7 +217,7 @@ def board_maybes(db, board_id):
         'ORDER BY a.created_at DESC LIMIT 100', (board_id,))]
 
 
-UNDO_COLUMNS = ('board_id', 'org', 'org_by', 'stage', 'stage_event_id', 'stage_by', 'stage_at', 'sort_run', 'sort_tries', 'closed_at')  # no message text: steps are stored unsealed
+UNDO_COLUMNS = ('board_id', 'org', 'org_by', 'stage', 'stage_event_id', 'stage_by', 'stage_at', 'sort_run', 'sort_tries', 'closed_at')  # no next-step fields
 
 
 def counterpart_keys(db, event_ids):
@@ -446,8 +446,8 @@ def undo_fit(db, token):
         elif kind == 'unlabels':
             db.executemany('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', [tuple(r) for r in step[1]])
         elif kind == 'project':
-            cols = [c for c in UNDO_COLUMNS if c in step[2]]
-            db.execute(f"UPDATE projects SET {','.join(c + '=?' for c in cols)} WHERE id=?", (*[step[2][c] for c in cols], step[1]))
+            from project_next import update
+            update(db, step[1], {c: step[2][c] for c in UNDO_COLUMNS if c in step[2]})
         elif kind == 'fit':
             db.execute('UPDATE board_fits SET state=?,decided_at=? WHERE board_id=? AND project_id=?', (step[3], step[4], step[1], step[2]))
         elif kind == 'ask':
@@ -636,4 +636,3 @@ def backfill_view(db, board_id, now, maybes):
     added += db.execute("SELECT count(*) FROM board_backfill_asks a JOIN projects p ON p.id=a.project_id WHERE a.board_id=? AND a.fit='maybe' "
                         "AND a.state='added' AND p.board_id=? AND p.stage_by IS NULL", (board_id, board_id)).fetchone()[0]
     return {'state': 'done', 'added': added, 'review': len(maybes)}
-

@@ -196,6 +196,27 @@ def send_retry_ok(job, kind):
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
 
+def delivery_rows(db, drafts):
+    """The outbox and follow-on snooze for `{todo_id: revision}`; None selects that to-do's every step."""
+    return db.execute(
+        'SELECT j.id,j.suggestion_id,j.revision,j.status,j.error,j.message_id,j.approval_id,j.source,j.updated_at,j.payload,j.retry_at,'
+        't.status snooze_status,t.account_id snooze_account,t.until snooze_until,t.error snooze_error '
+        'FROM json_each(?) d JOIN action_jobs j ON j.suggestion_id=d.key AND (d.value IS NULL OR j.revision=d.value) '
+        'LEFT JOIN thread_snoozes t ON t.job_id=j.id', (json.dumps(drafts),))
+
+
+def delivery_state(job, kind, accounts):
+    """Shared delivery facts for the dashboard and connected AIs, before deciding which details to show."""
+    stopped = job['status'] in ('blocked', 'cancelled') and job['error'] == follow_ups.STOPPED
+    return {
+        'status': 'cancelled' if stopped else job['status'],
+        **({'snooze_status': next_actions.snooze_send_status(job['snooze_status'], job['snooze_account'], accounts)}
+           if job['snooze_status'] else {}),
+        **({'retry_ok': True} if send_retry_ok(job, kind) else {}),
+        **({'sent_at': job['updated_at']} if job['status'] == 'sent' else {}),
+    }
+
+
 def send_lock(db, suggestion_id, revision, kind):
     """Why this draft can't be edited now, in plain words, or None. Only this draft's own attempts
     count: a reply already sent from the same card before it reopened with a new draft never blocks
@@ -1900,7 +1921,8 @@ class DecisionsStore:
             raise OwnerError('This to-do is closed')
         return {'status': 'revised'}
 
-    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None,by=None,check=None,then=None):
+    def revise_draft(self,suggestion_id,revision,source,subject=None,body=None,agent_job=None,*,alternative=None,by=None,check=None,then=None,
+                     description=None,exact_body=False):
         # The owner edits a ready draft themselves: the edit replaces that draft under a new
         # revision, so Send always sends exactly what they last saw; the before/after teaches later drafts.
         # by: who made it when not the owner (a connected AI's Ask for changes, source 'agent': nothing learns from it).
@@ -1930,7 +1952,9 @@ class DecisionsStore:
                 if not other or other['revision'] != alternative:
                     raise OwnerError('This draft changed or is no longer ready. Use its current buttons.')
                 subject, body, source = other.get('subject'), other['body'], 'alternative'
-            revised=next_actions.revise(action,subject,body)
+            if description and row['body'] != description[0]:
+                raise OwnerError(i18n.t('This to-do changed. Use its current buttons.'), field='todo_changed')
+            revised=next_actions.revise(action,subject,body,exact_body=exact_body)
             if revised['revision']==revision:
                 return {'status':'unchanged','revision':revision}
             current=json.loads(row['next_action'])
@@ -1940,7 +1964,8 @@ class DecisionsStore:
                 current=revised
             stamp=now()
             proposals.keep(db, suggestion_id)  # the draft as it was offered, before their edit
-            db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
+            db.execute('UPDATE suggestions SET next_action=?,body=? WHERE id=?',
+                       (encoded(current),description[1] if description else row['body'],suggestion_id))
             by = by or ('selected_alternative' if alternative is not None else 'agent_edit' if agent_job is not None else 'owner_edit')
             proposals.note(db, suggestion_id, by, said_by='owner' if by == 'owner_edit' else 'machine')
             if by != 'agent_edit' and needs_first(row):  # they filled in what was missing themselves: it can go now
@@ -1959,12 +1984,12 @@ class DecisionsStore:
         # The text as saved (an email gets a blank line before the name): the dashboard shows it before it sends
         return {'status':'revised','revision':revised['revision'],'body':next_actions.draft_text(revised),'subject':revised.get('subject')}
 
-    def unrevise_draft(self,db,suggestion_id,before,revision,edit):
+    def unrevise_draft(self,db,suggestion_id,before,revision,edit,description=None):
         """A connected AI's rewrite (revise_draft) undone, in the caller's transaction: the draft as it was (before) takes
         its place again. False, with nothing changed, once the draft changed since, left its ready state or is on its way."""
-        row=db.execute('SELECT status,next_action FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
+        row=db.execute('SELECT status,next_action,body FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
         action=next_actions.selected(row['next_action'],revision) if row else None
-        if (not action or row['status']!='prepared' or send_lock(db,suggestion_id,revision,action['kind'])
+        if (not action or row['status']!='prepared' or (description and description[1]!=row['body']) or send_lock(db,suggestion_id,revision,action['kind'])
                 or db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending')",(suggestion_id,)).fetchone()):
             return False
         current=json.loads(row['next_action'])
@@ -1972,7 +1997,8 @@ class DecisionsStore:
             current['actions']=[before if a.get('revision')==revision else a for a in current['actions']]
         else:
             current=before
-        db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
+        db.execute('UPDATE suggestions SET next_action=?,body=? WHERE id=?',
+                   (encoded(current),description[0] if description else row['body'],suggestion_id))
         db.execute('DELETE FROM draft_edits WHERE id=?',(edit,))
         proposals.note(db,suggestion_id,'agent_edit',said_by='machine')
         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
@@ -2005,7 +2031,7 @@ class DecisionsStore:
             # Several messages at once, for the same moment: the first put the to-do under Later until then
             ready=row and (row['status']=='prepared' or later and row['status']=='snoozed' and row['snoozed_until']==later and send_later.waiting(db,suggestion_id))
             if not ready or not action or action['kind'] not in (*SEND,'merge','prepare','finish','calendar','doc_write','linear'):
-                raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+                raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
             action = {k: v for k, v in action.items() if k != 'response_options'}  # private draft advice never goes in a send
             off=abilities.refuse(self.config,action.get('account_id'))  # its Can do things was turned off since the draft
             if off:raise ValueError(off)

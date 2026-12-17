@@ -1,8 +1,13 @@
 // A lazy part (dashboard_parts.LAZY 'sentwhere'), loaded once something was sent from here.
 // A to-do's step is sent or done: the toast that says where the to-do went (sentWhere, todos-list.js)
+/* todo-sent-words:start */
+const todoSent=(place,sent=true,day='')=>place==='done'?t(sent?'Sent. Moved to Done.':'Finished. Moved to Done.'):
+ place==='later'&&day?t('Sent. Moved to Later until {}.',day):place==='waiting'?t('Sent. Moved to Waiting on others.'):
+ sent?t(place==='pending'?'Sent. Kept open.':'Sent.'):'';
+/* todo-sent-words:end */
 const sentDay=v=>{const d=new Date(v),days=(d-Date.now())/864e5;return days<6?localeDate(d,DL,{weekday:'short'}):localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})};
 function sentToast(s,sent){
- const text=closed(s)||looksDone(s)?t(sent?'Sent. Moved to Done.':'Finished. Moved to Done.'):s.status==='snoozed'&&s.snoozed_until?t('Sent. Moved to Later until {}.',sentDay(s.snoozed_until)):waitsOnOthers(s)?t('Sent. Moved to Waiting on others.'):sent&&s.status==='pending'?t('Sent. Kept open.'):sent?t('Sent.'):'';
+ const text=todoSent(closed(s)||looksDone(s)?'done':s.status==='snoozed'?'later':waitsOnOthers(s)?'waiting':s.status,sent,s.snoozed_until&&sentDay(s.snoozed_until));
  if(text){toastOpen(text,s.status==='prepared'&&!waitsOnOthers(s)?'':s.id);$('#toast').dataset.about=s.id}}
 // A reply sent from a to-do's draft: where its to-do went, one question at a time (sentWhere, todos-list.js)
 function replyPoll(id,w){if(w.poll)return;w.poll=true;

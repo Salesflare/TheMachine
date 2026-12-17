@@ -4,15 +4,15 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 14, 2026
 
-Connected AIs can do more with meeting notes, people, and writing, with fewer setup steps. To-dos offer useful drafts and clearer choices, while meeting notes appear in Calendar. Setting up and pairing a Machine on your own computer is smoother.
+Work through your to-dos right in Claude or ChatGPT. iMessage chats from your Mac can now come in too.
 
 **Highlights**
 
-- Connected AIs can read meeting notes, add people, and match your writing ([#3135](https://github.com/Salesflare/TheMachine/pull/3135), [Help](help/ai-connections.md))
-- To-do cards can draft, revise, and send email, with Undo after sending ([#3133](https://github.com/Salesflare/TheMachine/pull/3133), [#3139](https://github.com/Salesflare/TheMachine/pull/3139), [Help](help/card-chat.md))
-- Meeting notes get checked names and facts, and Fireflies notes appear in Calendar ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [#3052](https://github.com/Salesflare/TheMachine/pull/3052), [Help](help/calendar.md))
-- Set up and pair a Machine on your own computer with fewer steps ([#3138](https://github.com/Salesflare/TheMachine/pull/3138), [#3097](https://github.com/Salesflare/TheMachine/pull/3097), [#3081](https://github.com/Salesflare/TheMachine/pull/3081), [#3143](https://github.com/Salesflare/TheMachine/pull/3143), [Help](help/self-hosted-setup.md))
-- To-dos explain choices, offer alternate drafts, and show completion counts ([#2970](https://github.com/Salesflare/TheMachine/pull/2970), [#2972](https://github.com/Salesflare/TheMachine/pull/2972), [#2977](https://github.com/Salesflare/TheMachine/pull/2977), [Help](help/cards.md))
+- **To-do cards in Claude and ChatGPT.** Ask Claude or ChatGPT for your to-dos and work through them right in the chat, with Undo. ([#3206](https://github.com/Salesflare/TheMachine/pull/3206), [#3173](https://github.com/Salesflare/TheMachine/pull/3173), [#3133](https://github.com/Salesflare/TheMachine/pull/3133), [Help](help/card-chat.md))
+- **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/imessage.md))
+- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s notes, with names fixed and numbers checked against the deck. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
+- **Goals that steer your to-dos.** Say what you’re working toward, and to-dos that help with it can show up sooner. ([#3208](https://github.com/Salesflare/TheMachine/pull/3208), [Help](help/dashboard.md))
+- **Files on Intercom replies.** A reply in Intercom can now carry files, like a PDF a customer asked for. ([#3121](https://github.com/Salesflare/TheMachine/pull/3121), [Help](help/intercom.md))
 
 ### December 16, 2026
 
@@ -141,14 +141,15 @@ Released in [release-20261214-2350](https://github.com/Salesflare/TheMachine/rel
 
 ## Week of December 7, 2026
 
-Inbox now brings email and chats together, making it easier to reply, track, and handle conversations. Routines can react to events, while weekly Discoveries surface web changes that may affect your work. Documents and attachments are easier to search, and meeting tools reach Android and Wear OS.
+Email and chats now share one Inbox. Routines can run when something happens, like a customer reporting a bug.
 
 **Highlights**
 
-- Bring email and chats together, then reply, react, track status, and snooze in Inbox ([#2579](https://github.com/Salesflare/TheMachine/pull/2579), [#2576](https://github.com/Salesflare/TheMachine/pull/2576), [#2825](https://github.com/Salesflare/TheMachine/pull/2825), [#2840](https://github.com/Salesflare/TheMachine/pull/2840), [#2908](https://github.com/Salesflare/TheMachine/pull/2908), [#2807](https://github.com/Salesflare/TheMachine/pull/2807), [Help](help/inbox.md))
-- Run routines when events happen, or find weekly web updates and related to-dos ([#2947](https://github.com/Salesflare/TheMachine/pull/2947), [#2897](https://github.com/Salesflare/TheMachine/pull/2897), [#2894](https://github.com/Salesflare/TheMachine/pull/2894), [Help](help/routines.md))
-- Search more documents and email attachments, and find relevant passages with AI ([#2920](https://github.com/Salesflare/TheMachine/pull/2920), [#2915](https://github.com/Salesflare/TheMachine/pull/2915), [#2962](https://github.com/Salesflare/TheMachine/pull/2962), [#2940](https://github.com/Salesflare/TheMachine/pull/2940), [#2955](https://github.com/Salesflare/TheMachine/pull/2955), [#2542](https://github.com/Salesflare/TheMachine/pull/2542), [#2675](https://github.com/Salesflare/TheMachine/pull/2675))
-- Record meetings and manage to-dos from Android and Wear OS ([#2625](https://github.com/Salesflare/TheMachine/pull/2625), [#2630](https://github.com/Salesflare/TheMachine/pull/2630), [#2634](https://github.com/Salesflare/TheMachine/pull/2634), [#2629](https://github.com/Salesflare/TheMachine/pull/2629), [#2627](https://github.com/Salesflare/TheMachine/pull/2627), [#2545](https://github.com/Salesflare/TheMachine/pull/2545), [#2549](https://github.com/Salesflare/TheMachine/pull/2549), [#2551](https://github.com/Salesflare/TheMachine/pull/2551), [#2552](https://github.com/Salesflare/TheMachine/pull/2552), [#2539](https://github.com/Salesflare/TheMachine/pull/2539), [Help](help/wear-os.md))
+- **One Inbox for email and chat.** Read and answer your email and chats in one list that shows who is waiting on whom. ([#2807](https://github.com/Salesflare/TheMachine/pull/2807), [Help](help/inbox.md))
+- **Routines that run when something happens.** Tell it what to watch for, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. ([#2947](https://github.com/Salesflare/TheMachine/pull/2947), [Help](help/routines.md))
+- **Record meetings without a bot.** Record meeting notes from Android or Wear OS, or record calls on Linux without a bot joining. ([#2625](https://github.com/Salesflare/TheMachine/pull/2625), [#2630](https://github.com/Salesflare/TheMachine/pull/2630), [#2634](https://github.com/Salesflare/TheMachine/pull/2634), [#2629](https://github.com/Salesflare/TheMachine/pull/2629), [#2552](https://github.com/Salesflare/TheMachine/pull/2552), [Help](help/desktop-app.md))
+- **Discoveries from the web.** Once a week it looks for what could change what you do, and makes a to-do only when it finds something. ([#2897](https://github.com/Salesflare/TheMachine/pull/2897), [Help](help/routines.md))
+- **Add a to-do from your watch.** Press Add a to-do on your Wear OS watch and say it. ([#2545](https://github.com/Salesflare/TheMachine/pull/2545), [#2549](https://github.com/Salesflare/TheMachine/pull/2549), [#2551](https://github.com/Salesflare/TheMachine/pull/2551), [Help](help/wear-os.md))
 
 ### December 13, 2026
 
@@ -268,7 +269,7 @@ Released in [release-20261211-0232](https://github.com/Salesflare/TheMachine/rel
 **Added**
 
 - WhatsApp group pictures appear in the Inbox and conversations ([#2793](https://github.com/Salesflare/TheMachine/pull/2793))
-- The Machine is available as an agent in Microsoft 365 Copilot ([#2782](https://github.com/Salesflare/TheMachine/pull/2782))
+- An agent for Microsoft 365 Copilot is built, and not available until Microsoft approves it ([#2782](https://github.com/Salesflare/TheMachine/pull/2782))
 - Email replies appear inline on computers, with a Gmail-style thread layout ([#2772](https://github.com/Salesflare/TheMachine/pull/2772), [#2713](https://github.com/Salesflare/TheMachine/pull/2713), [#2766](https://github.com/Salesflare/TheMachine/pull/2766), [#2739](https://github.com/Salesflare/TheMachine/pull/2739))
 - Pages opened from the Inbox, to-dos, or Calendar link back to their original tab ([#2779](https://github.com/Salesflare/TheMachine/pull/2779))
 - Intercom can be shared with a separate read-only sign-in ([#2778](https://github.com/Salesflare/TheMachine/pull/2778))
