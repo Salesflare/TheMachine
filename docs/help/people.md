@@ -172,6 +172,10 @@ When an email to someone bounces, their address shows **Bounced** with the date,
 
 A bounce counts when the mail server says the address doesn't exist, or after 3 temporary failures over a week. It clears when they write from that address again, or when an email to it goes through.
 
+If a filter hides a delivery report, the bounce still counts. The report stays out of the Inbox and doesn't make a to-do or send a notification.
+
+When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
+
 ## Job title and photo
 
 People with a company address get a job title, photo, LinkedIn and city, looked up like [organization details](organization-data.md). On a hosted Machine the look-up gets only their name and company domain. For a photo, Gravatar gets a hash of their work address, never the address itself. Turn it off in **Settings**, under Security: **Look up work contacts**.

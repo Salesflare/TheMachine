@@ -29,11 +29,14 @@ import datetime as dt
 import email.parser
 import email.policy
 import email.utils
+import hashlib
 import json
 import re
 
-from machine import stamps
+import own_addresses
+from machine import mail_quotes, stamps
 from machine.store import event_pages
+from timeutil import now
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS email_bounce_events(event_id INTEGER NOT NULL,address TEXT NOT NULL,kind TEXT NOT NULL,status TEXT,
@@ -44,6 +47,7 @@ CREATE TABLE IF NOT EXISTS email_bounces(address TEXT PRIMARY KEY,kind TEXT NOT 
 CREATE TABLE IF NOT EXISTS email_bounce_scan(id INTEGER PRIMARY KEY CHECK(id=1),last_event INTEGER NOT NULL,backfilled_at TEXT);
 CREATE TABLE IF NOT EXISTS email_bounce_cc(address TEXT NOT NULL,event_id INTEGER NOT NULL,PRIMARY KEY(address,event_id));
 CREATE TABLE IF NOT EXISTS email_bounce_cc_scan(id INTEGER PRIMARY KEY CHECK(id=1),last_event INTEGER NOT NULL,flagged TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS email_bounce_backfill(account_id TEXT PRIMARY KEY,state TEXT NOT NULL);
 '''
 SOFT_TIMES = 3           # soft bounces of one address that make it count
 SOFT_DAYS = 7            # ...spread over at least this many days
@@ -62,6 +66,16 @@ def ensure(db):
     for statement in SCHEMA.split(';'):
         if statement.strip():
             db.execute(statement)
+
+
+def backfill_state(db, account):
+    row = db.execute('SELECT state FROM email_bounce_backfill WHERE account_id=?', (account,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def save_backfill(db, account, state):
+    db.execute('INSERT INTO email_bounce_backfill(account_id,state) VALUES(?,?) '
+               'ON CONFLICT(account_id) DO UPDATE SET state=excluded.state', (account, json.dumps(state)))
 
 
 def _table(db):
@@ -95,6 +109,12 @@ def addresses_in(value):
 def system_sender(value):
     """A mail system's own sender (mailer-daemon, postmaster, Exchange's): who sends delivery reports."""
     return bool(SYSTEM.match(address_of(value)))
+
+
+def system_rule_senders(rule):
+    """The mail-system addresses (or local-part prefixes) named in a sender filter."""
+    return [s for v in rule.get('senders') or () if (s := str(v).strip().lower())
+            and re.fullmatch(r'[a-z0-9._+@-]+', s) and SYSTEM.match(s if '@' in s else s + '@')]
 
 
 def kind_of(status, action=''):
@@ -239,6 +259,34 @@ def from_event(event):
     return {'recipients': recipients, 'original_id': (m.get('in-reply-to') or '').strip() or None, 'via': 'text'}
 
 
+def structured(event):
+    """Only collector-proven reports may survive a filter. Never use the legacy text fallback here."""
+    m = event['metadata']
+    return (event['kind'] in MAIL_KINDS and not event.get('deleted') and 'SENT' not in (m.get('labels') or ())
+            and isinstance(m.get('bounce'), dict))
+
+
+def filtered(db, config, events, *, historical=False):
+    """Keep only the delivery evidence, with a stable ID outside the event ID space."""
+    if not events:
+        return
+    import graph
+    own = own_addresses.yours(db, config or {}) | own_addresses.mail_primaries((config or {}).get('accounts', []))
+    gone = graph.forgotten(db)
+    for e in sorted(events, key=lambda e: e['occurred_at']):
+        if not structured(e) or graph.from_forgotten(e['kind'], e['metadata'], graph.Owner({}), gone):
+            continue
+        found = e['metadata']['bounce']
+        recipients = [r for r in found['recipients'] if not gone('email:' + r['address'])]
+        key = json.dumps([e['account_id'], e['source_id']])
+        eid = -1 - (int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], 'big') >> 1)
+        for address, _ in record(db, {**e, 'id': eid}, {**found, 'recipients': recipients}, own):
+            if not historical:
+                import follow_ups
+                requeue_lookup(db, address)
+                follow_ups.bounced(db, eid, address, now=now())
+
+
 # ------------------------------------------------------------------ recording
 
 def record(db, event, found, own=()):
@@ -251,27 +299,28 @@ def record(db, event, found, own=()):
         address = str(r.get('address') or '').lower()
         if not address or address in own or r.get('kind') not in ('hard', 'soft'):
             continue
-        if db.execute('INSERT OR IGNORE INTO email_bounce_events(event_id,address,kind,status,original_id,thread_id,account_id,at,via) VALUES(?,?,?,?,?,?,?,?,?)',
-                      (event['id'], address, r['kind'], r.get('status'), found.get('original_id'), m.get('thread_id'), event['account_id'],
-                       event['occurred_at'], found.get('via') or 'report')).rowcount:
-            from machine.store import action_outcomes  # the sent email it is about gets its delivery outcome, linked to this report
-            action_outcomes.bounced(db, event, address, r['kind'], found.get('original_id'), m.get('thread_id'), event['account_id'])
-        kind = r['kind']
-        if kind == 'soft':
-            kind = 'soft' if repeated_soft(db, address) else None
-        if not kind:
+        if not db.execute('INSERT OR IGNORE INTO email_bounce_events(event_id,address,kind,status,original_id,thread_id,account_id,at,via) VALUES(?,?,?,?,?,?,?,?,?)',
+                          (event['id'], address, r['kind'], r.get('status'), found.get('original_id'), m.get('thread_id'), event['account_id'],
+                           event['occurred_at'], found.get('via') or 'report')).rowcount:
             continue
+        from machine.store import action_outcomes  # the sent email it is about gets its delivery outcome
+        action_outcomes.bounced(db, event, address, r['kind'], found.get('original_id'), m.get('thread_id'), event['account_id'])
+        kind = r['kind']
+        if kind == 'soft' and not repeated_soft(db, address):
+            continue
+        latest = db.execute('SELECT * FROM email_bounce_events WHERE address=? AND kind=? ORDER BY at DESC,event_id DESC LIMIT 1',
+                            (address, kind)).fetchone()
         row = db.execute('SELECT bounced_at,cleared_at FROM email_bounces WHERE address=?', (address,)).fetchone()
-        if row and row['cleared_at'] is None and row['bounced_at'] >= event['occurred_at']:
+        if row and row['cleared_at'] is None and row['bounced_at'] >= latest['at']:
             continue  # flagged already by this or a newer report
-        if row and row['cleared_at'] and row['cleared_at'] > event['occurred_at']:
+        if row and row['cleared_at'] and row['cleared_at'] > latest['at']:
             continue  # cleared after this report: it's older news
         db.execute('INSERT INTO email_bounces(address,kind,status,bounced_at,event_id,original_id,thread_id,account_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?) '
                    'ON CONFLICT(address) DO UPDATE SET kind=excluded.kind,status=excluded.status,bounced_at=excluded.bounced_at,event_id=excluded.event_id,'
                    'original_id=excluded.original_id,thread_id=excluded.thread_id,account_id=excluded.account_id,cleared_at=NULL,cleared_by=NULL,'
                    'cleared_event=NULL,updated_at=excluded.updated_at',
-                   (address, kind, r.get('status'), event['occurred_at'], event['id'], found.get('original_id'), m.get('thread_id'), event['account_id'],
-                    event['occurred_at']))
+                   (address, kind, latest['status'], latest['at'], latest['event_id'], latest['original_id'], latest['thread_id'],
+                    latest['account_id'], latest['at']))
         flagged.append((address, kind, not row or row['cleared_at'] is not None))
     return [(a, k) for a, k, new in sorted(flagged, key=lambda x: not x[2])]
 
@@ -280,8 +329,9 @@ def repeated_soft(db, address):
     """Three soft bounces or more of one address since it last worked, spread over seven days or more."""
     row = db.execute('SELECT cleared_at FROM email_bounces WHERE address=?', (address,)).fetchone()
     since = row['cleared_at'] if row and row['cleared_at'] else ''
-    times = [r[0] for r in db.execute("SELECT at FROM email_bounce_events WHERE address=? AND kind='soft' AND at>? ORDER BY at", (address, since))]
-    return len(times) >= SOFT_TIMES and (parse_time(times[-1]) - parse_time(times[0])) >= dt.timedelta(days=SOFT_DAYS)
+    count, first, last = db.execute("SELECT count(*),min(at),max(at) FROM email_bounce_events WHERE address=? AND kind='soft' AND at>?",
+                                   (address, since)).fetchone()
+    return count >= SOFT_TIMES and (parse_time(last) - parse_time(first)) >= dt.timedelta(days=SOFT_DAYS)
 
 
 _SCAN_STATE = 'SELECT last_event,backfilled_at FROM email_bounce_scan WHERE id=1'
@@ -499,7 +549,35 @@ def working(db, address):
     return next((a for a in others if a not in bad), None)
 
 
-def steer(db, raw, options):
+def follow_up_route(db, suggestion_id):
+    """The single reachable recipient of a follow-up with evidence of a send to both addresses in this mailbox."""
+    rows = db.execute("SELECT e.account_id,e.title,e.metadata,e.source_id,e.occurred_at FROM follow_up_cards f JOIN suggestions s ON s.id=f.suggestion_id "
+                      "JOIN json_each(s.event_ids) ids JOIN events e ON e.id=ids.value "
+                      "WHERE f.suggestion_id=? AND f.channel='email' AND f.state='open' AND e.kind='gmail.message' AND e.deleted=0 "
+                      "ORDER BY e.occurred_at DESC,e.id DESC LIMIT 20", (suggestion_id,))
+    sent = {}
+    for row in rows:
+        m = json.loads(row['metadata'])
+        if 'SENT' not in (m.get('labels') or ()):
+            continue
+        to = addresses_in(m.get('to'))
+        if len(to) != 1 or m.get('cc') or m.get('bcc') or not m.get('thread_id') or not m.get('message-id'):
+            return None
+        sent.setdefault(to[0], (row, m))
+    bad = flags(db, sent)
+    reachable = sent.keys() - bad.keys()
+    if not bad or len(reachable) != 1:
+        return None
+    to = next(iter(reachable))
+    row, m = sent[to]
+    if any(to not in person_emails(db, a) or other['account_id'] != row['account_id'] or meta['thread_id'] == m['thread_id']
+           for a, (other, meta) in sent.items() if a in bad):
+        return None
+    return {'to': to, 'bad': set(bad), 'account_id': row['account_id'], 'thread_id': m['thread_id'],
+            'in_reply_to': m['message-id'].strip(), 'subject': row['title'], 'source_id': row['source_id'], 'at': row['occurred_at']}
+
+
+def steer(db, raw, options, *, route=None):
     """A draft's recipients before it is checked (next_actions.validate): a bounced To becomes the same person's working
     address when they have one; the thread's addresses to pick from list working ones first. Returns (raw, options)."""
     if not _table(db):
@@ -513,7 +591,23 @@ def steer(db, raw, options):
         options = sorted(dict.fromkeys(swapped), key=lambda o: o in bad)
 
     def one(action):
-        if not isinstance(action, dict) or action.get('kind') != 'email' or not isinstance(action.get('to'), list):
+        if not isinstance(action, dict) or action.get('kind') != 'email':
+            return action
+        to_list = action.get('to', [])
+        if not isinstance(to_list, list):
+            return action
+        if (route and action.get('account_id') == route['account_id'] and len(to_list) <= 2
+                and not action.get('cc') and not action.get('bcc') and all(isinstance(a, str) for a in to_list)):
+            from next_actions import REPLY_PREFIX
+            if (not to_list and options == [route['to']] or to_list and {a.lower() for a in to_list} <= route['bad'] | {route['to']}) \
+                    and not mail_quotes.forwarding(action):
+                routed = {k: v for k, v in action.items() if k != 'quote'}
+                subject = ' '.join(route['subject'].split())
+                if not REPLY_PREFIX.match(subject):
+                    subject = 'Re: ' + subject
+                return {**routed, 'to': [route['to']], 'thread_id': route['thread_id'], 'in_reply_to': route['in_reply_to'],
+                        'references': route['in_reply_to'], 'subject': subject[:250]}
+        if 'to' not in action:
             return action
         to = [str(a) for a in action['to']]
         bad_to = flags(db, to)
@@ -536,6 +630,8 @@ def steer(db, raw, options):
         raw = [one(a) for a in raw]
     elif isinstance(raw, dict) and isinstance(raw.get('choices'), list):
         raw = {**raw, 'choices': [one(a) for a in raw['choices']]}
+    elif isinstance(raw, dict) and isinstance(raw.get('actions'), list):
+        raw = {**raw, 'actions': [one(a) for a in raw['actions']]}
     else:
         raw = one(raw)
     return raw, options
@@ -592,17 +688,18 @@ def mark_draft(db, action):
     return action
 
 
-def retarget(db, action):
+def retarget(db, action, *, route=None):
     """A ready email draft whose To bounced, sent to the same person's working address instead: the draft under a new
     revision (so it waits for the owner's Send again), or None when there is no working address to move to."""
     if not isinstance(action, dict) or action.get('kind') != 'email':
         return None
-    new = steer(db, action, [])[0]
+    new = steer(db, action, [], route=route)[0]
     if [str(a).lower() for a in new.get('to') or ()] == [str(a).lower() for a in action.get('to') or ()]:
         return None
-    import hashlib
     import next_actions
     new = {k: v for k, v in new.items() if k != 'revision'}
+    if route and action.get('reply_to_id') and new.get('thread_id') == route['thread_id']:
+        new['reply_to_id'] = route['source_id']
     new['revision'] = hashlib.sha256(next_actions.canonical(new).encode()).hexdigest()[:12]
     return new
 
