@@ -214,15 +214,17 @@ def late(clock=notify.wall):
     return out
 
 
-def record_windows(config, path=None):
-    """Only an explicit JSON true permits Windows recording. Read the file on the Windows look so removing the
-    setting takes effect too, without restarting the Machine or making the desktop app ask separately."""
+def recording(on, config, path=None):
+    """Pilot permission on each look, separate from the status delta. Reread the file so removal takes effect too."""
+    key = {'windows': 'desktop_record_windows', 'mac': 'desktop_record_mac'}.get(on)
+    if not key:
+        return {}
     if path:
         try:
             config = json.loads(path.read_text())
         except (OSError, ValueError):
-            return False
-    return isinstance(config, dict) and config.get('desktop_record_windows') is True
+            config = None
+    return {key: isinstance(config, dict) and config.get(key) is True}
 
 
 def call(db, current, accounts=()):

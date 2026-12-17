@@ -6,6 +6,7 @@ mac-store). Signed ad hoc, with the sandbox's entitlements.
                                                                         folders where the sandbox puts them, and what
                                                                         the store's build does otherwise (STORE)
   python3 smoke/store.py denials <log show output>                      what the sandbox denied, counted
+  python3 smoke/store.py tap <build>                                   Core Audio setup in the bundled app
 
 In the sandbox the app's Library is in ~/Library/Containers/<id>/Data, and it reads and writes nowhere else: the test's
 mail file and the made-up certificate go there too.
@@ -121,6 +122,39 @@ def unasked():
                        capture_output=True, timeout=20, check=False)
 
 
+def tap(build):
+    """Check tap creation, aggregate creation and start, using the app's own signature and Info.plist."""
+    program = pathlib.Path(build, 'Contents/MacOS', NAME)
+    with subprocess.Popen([program, '--smoke-core-audio'], stderr=subprocess.PIPE, text=True) as child:
+        try:
+            try:
+                _, calls = child.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                unasked()  # CI's own privacy dialog: refuse, never grant
+                _, calls = child.communicate(timeout=12)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            _, calls = child.communicate()
+        print(calls, end='', flush=True)
+    # Core Audio does not have a separate OSStatus for an App Sandbox refusal. Look for an audio denial from
+    # this exact process, even when the API reports success or the same status as a privacy refusal.
+    denials = subprocess.check_output(['/usr/bin/log', 'show', '--last', '2m', '--style', 'compact', '--info', '--debug',
+                                       '--predicate', f'eventMessage CONTAINS "Sandbox: " AND eventMessage CONTAINS "({child.pid}) deny("'],
+                                      text=True, timeout=15)
+    audio_denials = [line for line in denials.splitlines() if 'Sandbox: ' in line and 'audio' in line.lower()]
+    if audio_denials:
+        print('\n'.join(audio_denials))
+        sys.exit('Core Audio: refused by the sandbox')
+    if ('AudioHardwareCreateProcessTap: created' not in calls or
+            'AudioHardwareCreateAggregateDevice (private): created' not in calls):
+        sys.exit('Core Audio: tap or private aggregate was not created')
+    if child.returncode == 0 and 'AudioDeviceStart: started' in calls:
+        return
+    if child.returncode == 1 and re.search(r'^AudioDevice(?:CreateIOProcIDWithBlock|Start): denied by privacy', calls, re.M):
+        return
+    sys.exit('Core Audio: unexpected failure')
+
+
 def run(script, *args):
     sys.argv = [script, *args]
     if not DATA.is_dir():
@@ -151,4 +185,4 @@ def denials(file):
 
 
 if __name__ == '__main__':
-    {'probe': probe, 'run': run, 'denials': denials}[sys.argv[1]](*sys.argv[2:])
+    {'probe': probe, 'run': run, 'denials': denials, 'tap': tap}[sys.argv[1]](*sys.argv[2:])

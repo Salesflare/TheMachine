@@ -31,7 +31,7 @@
     recordPause: on => invoke('record_pause', {on}),
     recordStop: () => invoke('record_stop'),
     recordDiscard: () => invoke('record_discard'),
-    recordMicSettings: () => invoke('record_mic_settings'),
+    recordAudioSettings: () => invoke('record_audio_settings'),
     onRecording: run => listen('recording', e => run(e.payload)),
     onOpened: run => listen('opened', run),
     onListed: run => listen('listed', run),

@@ -316,13 +316,12 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
         Ok(status) => status,
         Err(error) => {
             if error == "notowner" {
-                record::permission(app, machine, &Value::Null);
+                record::permission(app, machine, &mut Value::Null);
             }
             return Err(error);
         }
     };
-    let recording = status.as_object_mut().and_then(|s| s.remove("desktop_record_windows")).unwrap_or_default();
-    if !record::permission(app, machine, &recording) {
+    if !record::permission(app, machine, &mut status) {
         return Ok((Value::Null, Value::Null)); // the sign-in changed while it asked
     }
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
@@ -610,7 +609,7 @@ fn chosen(app: &AppHandle, id: &str) {
         "signout" => {
             let shared = app.state::<Shared>();
             shared.saved.lock().unwrap().set_machine(None);
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             record::permission_changed(app, true);
             shared.save();
             exit::again();
@@ -803,7 +802,7 @@ fn signed_in_when(app: &AppHandle, machine: Machine, when: impl Fn(&Saved) -> bo
         }
         saved.set_machine(Some(machine));
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     record::permission_changed(app, true);
     shared.save();
     exit::again();
@@ -1136,9 +1135,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     let (settings, quit) = (item("settings", "Settings…")?, item("quit", "Quit")?);
     #[cfg(windows)]
     let menu = Menu::with_items(app, &[&hide, &dashboard])?;
-    #[cfg(windows)]
     let record = item("record", "Record a meeting")?;
-    #[cfg(windows)]
     let stop_recording = item("stop-recording", "Stop recording")?;
     #[cfg(target_os = "macos")]
     let menu = Menu::with_items(app, &[&item("open", "Open")?, &dashboard, &hide])?;
@@ -1155,9 +1152,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
             later(app, move |app| match id.as_str() {
                 "hide" if app.state::<Shared>().hidden.load(Ordering::Relaxed) => chosen(app, "show"),
                 "open" => open(app),
-                #[cfg(windows)]
                 "stop-recording" => record::stop(app),
-                #[cfg(windows)]
                 "record" if record::can(&app.state::<Shared>().saved.lock().unwrap()) => {
                     if let Err(error) = record::manual(app) {
                         record::failed(app, error);
@@ -1182,11 +1177,8 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
         hide,
         dashboard,
         settings,
-        #[cfg(windows)]
         record,
-        #[cfg(windows)]
         stop_recording,
-        #[cfg(windows)]
         menu,
     });
     follow_tray(app);
@@ -1198,11 +1190,8 @@ struct TrayItems {
     hide: tauri::menu::MenuItem<tauri::Wry>,
     dashboard: tauri::menu::MenuItem<tauri::Wry>,
     settings: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     record: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     stop_recording: tauri::menu::MenuItem<tauri::Wry>,
-    #[cfg(windows)]
     menu: tauri::menu::Menu<tauri::Wry>,
 }
 
@@ -1214,26 +1203,29 @@ fn follow_tray(app: &AppHandle) {
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
         let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
-        #[cfg(windows)]
-        {
-            let want = record::tray_action(&shared.saved.lock().unwrap());
-            for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
-                match (want == Some(id), items.menu.get(id).is_some()) {
-                    (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
-                    (false, true) => { let _ = items.menu.remove(item); }
-                    _ => {}
-                }
+        let (want, _paused) = record::tray_action(&shared.saved.lock().unwrap());
+        for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
+            match (want == Some(id), items.menu.get(id).is_some()) {
+                (true, false) => { let _ = items.menu.insert(item, usize::from(items.menu.get("hide").is_some()) + 1); }
+                (false, true) => { let _ = items.menu.remove(item); }
+                _ => {}
             }
         }
         let robot = !shared.saved.lock().unwrap().no_robot;
+        let color = shared.dot.load(Ordering::Relaxed).then_some([0xe2, 0x70, 0x3a, 0xff]);
         #[cfg(target_os = "macos")]
-        let _ = icon.set_visible(robot); // then the Dock icon is the way in
+        let color = {
+            let recording = want == Some("stop-recording");
+            let _ = icon.set_visible(robot || recording); // keep Stop even if the robot is off
+            let _ = icon.set_title(recording.then_some(if _paused { "Recording paused" } else { "Recording" }));
+            if recording && !_paused { Some([0xe5, 0x37, 0x2f, 0xff]) } else { color }
+        };
         #[cfg(windows)]
         if items.menu.get("hide").is_some() != robot {
             let _ = if robot { items.menu.insert(&items.hide, 0) } else { items.menu.remove(&items.hide) };
         }
         let count = shared.count();
-        let _ = icon.set_icon(Some(if shared.dot.load(Ordering::Relaxed) { dotted(image) } else { image.clone() }));
+        let _ = icon.set_icon(Some(color.map_or_else(|| image.clone(), |color| dotted(image, color))));
         let mut tip = if count > 0 { format!("The Machine. {count} for you.") } else { "The Machine".into() };
         if let Some(version) = updates::updated() {
             tip = format!("{}. Updated to {version}.", tip.trim_end_matches('.'));
@@ -1248,13 +1240,13 @@ fn follow_tray(app: &AppHandle) {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-fn dotted(image: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+fn dotted(image: &tauri::image::Image<'_>, color: [u8; 4]) -> tauri::image::Image<'static> {
     let (w, h) = (image.width(), image.height());
     let (mut px, r) = (image.rgba().to_vec(), w as f64 * 0.22);
     for (i, p) in px.chunks_exact_mut(4).enumerate() {
         let (x, y) = ((i as u32 % w) as f64 + 0.5, (i as u32 / w) as f64 + 0.5);
         if (x - (w as f64 - r)).hypot(y - r) <= r {
-            p.copy_from_slice(&[0xe2, 0x70, 0x3a, 0xff]);
+            p.copy_from_slice(&color);
         }
     }
     tauri::image::Image::new_owned(px, w, h)
@@ -1409,6 +1401,10 @@ fn tls_prefers_hybrid_key_exchange() {
 }
 
 fn main() {
+    #[cfg(all(target_os = "macos", feature = "sandbox"))]
+    if std::env::args().nth(1).as_deref() == Some("--smoke-core-audio") {
+        std::process::exit(record::probe_playback());
+    }
     install_tls_provider();
     // GNOME's Wayland has no layer-shell, and a plain Wayland window can't stay on top or keep its place: XWayland can.
     // So too where the gtk-layer-shell doesn't know this GTK: there a popup of any window could crash the app (windows.rs).
@@ -1449,7 +1445,7 @@ fn main() {
             robot_state, robot_grab, robot_drag, robot_drop, robot_click, robot_menu, robot_take, robot_list, robot_given, box_given, box_state, box_look, box_fit, box_draft, box_close,
             connect, sign_in, add_todo, add_file, remove_file, take_screenshot, todo_quick, todo_decide, todo_undo, ask, open_dashboard, menu_item,
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
-            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard, record::record_mic_settings,
+            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard, record::record_audio_settings,
             robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
             vault::vault_state, vault::vault_set, imessage::imessage_state, imessage::imessage_set, imessage::imessage_access
         ])
