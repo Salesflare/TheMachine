@@ -656,7 +656,7 @@ class Dashboard(Base):
             got = self.act('linkedin_sequences_view')
             self.assertEqual((got['sequences'], got['limits']), ([], seq.LIMITS))
             self.assertEqual(self.refused('linkedin_sequence_get', id=1)[0], 'That sequence is gone.')
-            self.assertEqual(self.app.ai_tool_list_linkedin_sequences({'id': self.cid}, {})[0], {'sequences': []})
+            self.assertEqual(self.app.ai_tool_list_linkedin_sequences({'id': self.cid, 'area': 'both'}, {})[0], {'sequences': []})
             self.app.config.update(linkedin_sequences=False, linkedin_welcome=True)
             welcome = self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=True)
             self.assertEqual((welcome['state'], welcome['approved'], welcome['people']), ('off', False, []))
@@ -693,6 +693,21 @@ class Dashboard(Base):
         self.assertEqual(self.tool('list_linkedin_sequences')[1]['sequences'], [
             {'name': name, 'on': False, 'people': {'waiting': 1, 'done': 0, 'stopped': 0}, 'you_may_add': True}
             for name in ('LinkedIn welcome', 'Follow-ups')])
+
+    def test_a_work_only_ai_never_hears_of_a_personal_sequence(self):
+        self.act('linkedin_sequence_create', name='Clients')
+        mine = self.act('linkedin_sequence_create', name='Old friends', area='personal')
+        self.act('linkedin_sequence_save', id=mine['id'], area='personal')
+        with self.db() as db:
+            self.assertEqual(seq.get(db, mine['id'])['area'], 'personal')
+            db.execute("UPDATE ai_connections SET area='work' WHERE id=?", (self.cid,))
+        names = lambda: [s['name'] for s in self.tool('list_linkedin_sequences')[1]['sequences']]  # noqa: E731
+        self.assertEqual(names(), ['Clients'])
+        error, said = self.tool('add_to_linkedin_sequence', sequence='Old friends', linkedin_url='https://www.linkedin.com/in/fixture-person/')
+        self.assertTrue(error, said)
+        self.assertIn('No LinkedIn sequence by that name', said)  # the same words as for one that doesn't exist
+        self.act('linkedin_sequence_save', id=mine['id'], sources=[self.cid])  # the owner lets this AI add people to it
+        self.assertEqual(names(), ['Clients', 'Old friends'])
 
     def test_an_explicit_welcome_opt_out_keeps_an_approved_welcome_from_resuming(self):
         s = self.act('linkedin_sequence_create', name='Welcome', preset='welcome')
