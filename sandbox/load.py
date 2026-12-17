@@ -20,6 +20,10 @@ into its own database, run on it as its owner with the installed app on the path
 
 It adds none of the fixture's mail, chat and calendar accounts and leaves the config as it is: nothing syncs, no
 account exists to send from, no saved logins, no Fleet, no friends. It refuses a database that already has signals.
+
+With --accounts it also adds the fixture's made-up mailboxes and calendars (.example addresses) to that config, with
+Brings in signals off and no sign-in, so a connected AI can read the made-up mail, see a next meeting and leave a
+draft. Nothing syncs, and a send fails: there is no mailbox behind them. Restart the app after it.
 """
 import argparse
 import datetime as dt
@@ -38,6 +42,8 @@ ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.append(str(HERE))
 import guard  # noqa: E402
+
+DEMO_MEETING_DAYS = 365
 
 STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
@@ -282,9 +288,44 @@ def load_photo(db, e, meta, base):
     return made['body'], made['metadata']
 
 
-def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None):
+def demo_accounts(fixture):
+    """The fixture's mailboxes and calendars for a demo Machine: never read (abilities.SIGNALS off), with no sign-in."""
+    return [{**a, 'signals': False} for a in fixture['accounts'] if a['service'] in ('gmail', 'calendar')]
+
+
+def load_next_meetings(db, base, days=DEMO_MEETING_DAYS):
+    """A made-up meeting every weekday from the day after base, so a demo Machine has a next meeting for as long as a
+    directory's review takes. Each is with someone the to-dos and the Graph know."""
+    people = (('Pricing call with Northwind Analytics', 'mila@northwindanalytics.example'),
+              ('Renewal call with Brightpath Logistics', 'hanne@brightpathlogistics.example'),
+              ('Pilot check-in with Vantage Rail', 'anouk@vantagerail.example'),
+              ('API follow-up with Glasswing Apps', 'jonah@glasswingapps.example'),
+              ('Weekly sync with Harborline Health', 'bram@harborlinehealth.example'))
+    for n in range(1, days + 1):
+        start = (base + dt.timedelta(days=n)).replace(hour=14, minute=0, second=0)
+        if start.weekday() > 4:
+            continue
+        title, email = people[start.weekday()]
+        end = (start + dt.timedelta(minutes=45)).isoformat()
+        meta = {'start': {'dateTime': start.isoformat()}, 'end': {'dateTime': end}, 'end_at': end, 'all_day': False, 'timezone': 'UTC',
+                'status': 'confirmed', 'location': 'https://meet.example/abc-defg-hij', 'organizer': {'email': 'alex@lumenlabs.example'},
+                'attendees': [{'email': 'alex@lumenlabs.example', 'self': True}, {'email': email, 'responseStatus': 'accepted'}]}
+        db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
+                   "VALUES('work-calendar',?,'calendar.event',?,?,'',?,0,?,1,1,?)",
+                   (f'sandbox:next-meeting:{n}', start.isoformat(), title, json.dumps(meta), hashlib.sha256(title.encode()).hexdigest(), stamp(0, base)))
+
+
+def source_skills(db, ids):
+    """The demo's own and learned skill rest on made-up messages, as real ones do: a skill with no known sources stays
+    on the Machine (ai_skills._area)."""
+    for skill_id, key in (('sk_sandbox_mine', 'story:pricing:0'), ('sk_sandbox_learned', 'story:invoice:0')):
+        db.execute('UPDATE skills SET input_event_ids=? WHERE id=?', (json.dumps([ids[key]]), skill_id))
+
+
+def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None, accounts=False):
     """The busy day into a real Machine's own database (config['database']), through its Store, with none of the
-    fixture's accounts added. Returns how many signals, to-dos and promises it holds."""
+    fixture's accounts added. accounts: also what its demo_accounts need (the caller adds them to the config): meetings
+    ahead and skills with their sources. Returns how many signals, to-dos and promises it holds."""
     import assistant
     import graph
 
@@ -302,6 +343,8 @@ def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None):
         load_reviews(db, ids, base, assistant, fixture)
         load_boards(db, fixture, ids, base)
         load_companies(db, fixture, base)
+        if accounts:
+            load_next_meetings(db, base)
     with store.connect() as db:
         load_job(db, fixture, base)
         db.commit()  # graph.build opens its own transaction
@@ -310,8 +353,25 @@ def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None):
         load_roles(db, base)
         load_fields(db, base)
         load_skills(db, {'busy'}, fixture, base)
+        if accounts:
+            source_skills(db, ids)
         counts = [db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in ('events', 'suggestions', 'promises')]
     return dict(zip(('signals', 'todos', 'promises'), counts))
+
+
+def fill_demo(path, accounts=False):
+    """load.py --machine: the day into the Machine this config.json is of, then, with accounts, its made-up accounts
+    into the config (in one step, its permissions kept)."""
+    config = json.loads(path.read_text())
+    counts = fill_machine(config, accounts=accounts)
+    if accounts:
+        config['accounts'] = [*config.get('accounts', []), *demo_accounts(json.loads((HERE / 'fixture.json').read_text()))]
+        fresh = path.with_name(path.name + '.demo')
+        fresh.touch(mode=0o600)
+        fresh.write_text(json.dumps(config, indent=2))
+        fresh.chmod(path.stat().st_mode & 0o777)
+        fresh.replace(path)
+    return counts
 
 
 def load_history(db, base):
@@ -1064,11 +1124,12 @@ def main():
     parser.add_argument('--port', type=int, default=8870)
     parser.add_argument('--workspace', help="the OpenClaw workspace (default: <dir>/workspace); never a real install's")
     parser.add_argument('--machine', metavar='CONFIG', help="a demo Machine: its config.json (see above)")
+    parser.add_argument('--accounts', action='store_true', help='with --machine: also its made-up mailboxes and calendars, which never sync')
     parser.add_argument('--app', default=str(ROOT), help='with --machine: the installed app (default: this checkout)')
     args = parser.parse_args()
     if args.machine:
         sys.path.insert(0, args.app)
-        print(json.dumps(fill_machine(json.loads(Path(args.machine).expanduser().read_text()))))
+        print(json.dumps(fill_demo(Path(args.machine).expanduser(), args.accounts)))
         return
     config, path = load(args.dir, parse_states(args.state), args.port, args.port + 1, workspace=args.workspace)
     print(path)
