@@ -16,7 +16,7 @@ It keeps the text of PDF, Word, Excel and PowerPoint files attached to your emai
 
 ## What it can do
 
-It sends email only after you press Send, through your provider's mail server (SMTP) with the same password. A copy goes in your Sent folder. Replies keep their thread, and your signature is the one from Settings, else the one your sent mail ends with.
+It sends email only with your approval, through your provider's mail server (SMTP) with the same password. A copy goes in your Sent folder. Replies keep their thread, and your signature is the one from Settings, else the one your sent mail ends with.
 
 A Gmail emoji reaction can show on its email. IMAP can’t send email reactions.
 

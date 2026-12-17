@@ -17,6 +17,7 @@ Machine, call `get_started` first and follow its `next`.
 
 Call `get_learnings` first (a `query` narrows it). Follow their rules and write in their voice for that channel; their
 request wins. Use `get_graph_record` for the recipient and `search_messages` and `read_thread` for their past exchanges.
+Filter by account, channel, participant or date.
 
 ## Before you answer about someone
 

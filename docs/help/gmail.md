@@ -47,7 +47,7 @@ On a hosted Machine:
 2. Under **Mail and Calendar**, press **Connect Google** and sign in. Google's screen names Salesflare, who makes The Machine.
 3. Gmail and Google Calendar connect together.
 
-Signed up with Google and allowed Gmail and Calendar on that screen? They connect by themselves. It sends only when you press Send.
+Signed up with Google and allowed Gmail and Calendar on that screen? They connect by themselves. It sends only with your approval.
 
 Or in the dashboard: **Connections**, **Email**, pick Gmail and press **Sign in with Google**. When you're done, you're back in the dashboard.
 
