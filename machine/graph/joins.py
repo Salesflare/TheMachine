@@ -12,7 +12,7 @@ from machine.graph import chat_proof
 
 
 def join_identities(db, per_event, gone, names, keys, senders, booking_links=()):
-    merges = db.execute('SELECT a,b,same,source FROM graph_merges ORDER BY created_at').fetchall()
+    merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at").fetchall()
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
     # owner's own merge (lookalike.py): the imitation would read as the real contact
     union = Union((frozenset((r['a'], r['b'])) for r in merges if not r['same']), refuse=lookalike.apart_people)

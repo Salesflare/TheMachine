@@ -105,7 +105,7 @@ def unnamed_work(per_event, event_people, owner_events, labelled, vectors, curre
 
 def place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events):
     # Projects: labels, spread to the rest of their threads.
-    projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects')}
+    projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects WHERE merged_into IS NULL')}
     labelled = collections.defaultdict(set)
     for r in db.execute('SELECT event_id,project_id FROM event_projects'):
         if r['project_id'] in projects:
