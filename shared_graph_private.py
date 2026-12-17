@@ -34,23 +34,6 @@ def thread_of(kind, metadata, event_id):
     return key or f'ev:{event_id}'
 
 
-def audience_accounts(fleet, ref):
-    """The Fleet's own Work connections. A connection labeled Personal stays out even on a work boundary. None with the
-    Slack bot off: the mark these give a shared thread is part of its hash, so it sends that mail to the Fleet once more."""
-    if fleet.config.get('slack_bot') is not True:
-        return set()
-    allowed = set(fleet.fleet_accounts(ref))
-    return {a['id'] for a in fleet.config.get('accounts', ()) if a.get('id') in allowed
-            and not a.get('retired') and graph.account_side(a) != 'personal'}
-
-
-def audience_message(scope, event, view):
-    """Team by hand can override a sensitive verdict in the Graph. Channel answers require a client classification."""
-    thread = thread_of(event['kind'], event['metadata'], event['id'])
-    return (view == 'team' and event['kind'] in graph.MESSAGE_KINDS
-            and scope.calls.get(thread, (None, None))[0] == 'client')
-
-
 def conversation_of(kind, metadata):
     """The ongoing conversation a message is part of, where that is more than its thread: a Slack direct message (each
     of its messages is its own thread) and a Teams one-on-one chat or channel thread (a Teams message has no thread

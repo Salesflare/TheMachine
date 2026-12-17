@@ -1,21 +1,20 @@
 """What the bot was asked and what it says back, kept so a restart loses nothing and repeats nothing.
 
 Tables (this module owns them): bot_jobs (one message or button press, and how far its work is), bot_conversations
-(which to-do a conversation is about now) and bot_outbox (replies, each once per job and seq). The words are sealed
+(which to-do a conversation is about now) and bot_outbox (replies until they are sent, each once per job and seq). The words are sealed
 (message_seal.DERIVED). Rows go after KEPT_DAYS, and at once when this Machine leaves the Fleet they came through."""
 import datetime as dt
 import json
 
 import timeutil
 
-KEPT_DAYS = 7           # a private answer can be posted in its thread for this long
+KEPT_DAYS = 7           # a conversation goes on from its earlier questions, a Stop finds its work
 CONVERSATION_DAYS = 30  # since its last message
 BEFORE = 3              # earlier questions a new one may go on from
 TEXT_MAX = 3500         # the wire's
 
 NEW, RUNNING, WATCHING = 'new', 'running', 'watching'  # watching: its to-do runs, and its progress is passed on
 DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
-WAITING, SENT = 'waiting', 'sent'
 
 
 def ensure(db):
@@ -25,7 +24,7 @@ def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS bot_conversations(fleet TEXT NOT NULL,conversation TEXT NOT NULL,suggestion_id TEXT NOT NULL,'
                'updated_at TEXT NOT NULL,PRIMARY KEY(fleet,conversation))')
     db.execute('CREATE TABLE IF NOT EXISTS bot_outbox(job_id TEXT NOT NULL,seq INTEGER NOT NULL,fleet TEXT NOT NULL,suggestion_id TEXT,'
-               'kind TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,shared_by TEXT,tries INTEGER NOT NULL DEFAULT 0,'
+               'kind TEXT NOT NULL,body TEXT NOT NULL,tries INTEGER NOT NULL DEFAULT 0,'
                'next_at TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(job_id,seq))')
 
 
@@ -103,11 +102,11 @@ def current(db, entry):
 
 
 def questions(db, entry):
-    """The questions asked just before in this conversation, oldest first."""
+    """What this person asked just before in this conversation, oldest first."""
     rows = db.execute("SELECT body FROM bot_jobs WHERE fleet=? AND conversation=? AND verdict='question' AND id<>? ORDER BY rowid DESC LIMIT ?",
                       (entry['fleet'], entry['conversation'], entry['id'], BEFORE)).fetchall()
-    said = [json.loads(r['body']) for r in reversed(rows)]
-    return [b.get('asked') or b['text'] for b in said]
+    bodies = [json.loads(r['body']) for r in reversed(rows)]
+    return [b.get('asked') or b['text'] for b in bodies]
 
 
 def about(db, suggestion_id):
@@ -116,50 +115,41 @@ def about(db, suggestion_id):
 
 
 # ---------------------------------------------------------------- replies
-def reply(db, entry, kind, text, basis='private', final=False, share=False, stop=False, share_ref=None, state=DONE):
+def reply(db, entry, kind, text, final=False, stop=False, state=DONE):
     """Puts a reply in the outbox, and with final ends the job in the same transaction. False once the job is over, so
-    nothing is ever said twice. share: the person may post this text in the thread."""
+    nothing is ever said twice. It goes where the message was written, or to the person alone when they asked for that."""
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
     if not row or row['state'] not in (NEW, RUNNING, WATCHING):
         return False
     seq, text = row['seq'] + 1, str(text or '').strip()
     text = text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1].rstrip() + '…'
-    body = {'job': entry['id'], 'seq': seq, 'kind': kind, 'basis': basis, 'digest': (entry['body'].get('audience') or {}).get('digest') or '',
-            'text': text, 'final': bool(final)}
-    if share:
-        body['share_ref'] = f"{entry['id']}:{seq}"
-    if share_ref:
-        body['share_ref'] = share_ref
+    body = {'job': entry['id'], 'seq': seq, 'kind': kind, 'text': text, 'final': bool(final), **({'to': 'dm'} if entry['body'].get('alone') else {})}
     if stop:
         body['stop_ref'] = entry['id']
-    db.execute("DELETE FROM bot_outbox WHERE job_id=? AND kind='status' AND state='waiting'", (entry['id'],))  # only the latest progress counts
-    db.execute('INSERT INTO bot_outbox(job_id,seq,fleet,suggestion_id,kind,body,state,next_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
-               (entry['id'], seq, entry['fleet'], row['suggestion_id'], kind, json.dumps(body), WAITING, stamp(), stamp()))
+    db.execute("DELETE FROM bot_outbox WHERE job_id=? AND kind='status'", (entry['id'],))  # only the latest progress counts
+    db.execute('INSERT INTO bot_outbox(job_id,seq,fleet,suggestion_id,kind,body,next_at,created_at) VALUES(?,?,?,?,?,?,?,?)',
+               (entry['id'], seq, entry['fleet'], row['suggestion_id'], kind, json.dumps(body), stamp(), stamp()))
     db.execute('UPDATE bot_jobs SET seq=?,said=?,said_at=?,state=? WHERE id=?', (seq, text, stamp(), state if final else row['state'], entry['id']))
     return True
 
 
 def due(db):
     """The first waiting reply of each job, when its time has come."""
-    return db.execute("SELECT * FROM bot_outbox o WHERE state='waiting' AND next_at<=? AND NOT EXISTS (SELECT 1 FROM bot_outbox e WHERE "
-                      "e.job_id=o.job_id AND e.state='waiting' AND e.seq<o.seq) ORDER BY rowid", (stamp(),)).fetchall()
+    return db.execute("SELECT * FROM bot_outbox o WHERE next_at<=? AND NOT EXISTS (SELECT 1 FROM bot_outbox e WHERE "
+                      "e.job_id=o.job_id AND e.seq<o.seq) ORDER BY rowid", (stamp(),)).fetchall()
 
 
 def waiting(db):
-    return db.execute("SELECT count(*) FROM bot_outbox WHERE state='waiting'").fetchone()[0]
+    return db.execute("SELECT count(*) FROM bot_outbox").fetchone()[0]
 
 
 def sent(db, row):
-    db.execute("UPDATE bot_outbox SET state='sent' WHERE job_id=? AND seq=?", (row['job_id'], row['seq']))
+    """It went out, or the cloud won't take it: never sent again, and its words go."""
+    db.execute('DELETE FROM bot_outbox WHERE job_id=? AND seq=?', (row['job_id'], row['seq']))
 
 
 def reply_body(row):
     return json.loads(row['body'])
-
-
-def dropped(db, row):
-    """The cloud won't take this one: never tried again."""
-    db.execute('DELETE FROM bot_outbox WHERE job_id=? AND seq=?', (row['job_id'], row['seq']))
 
 
 def later(db, row, seconds):
@@ -167,27 +157,9 @@ def later(db, row, seconds):
 
 
 def ended(db, ident, state):
-    """The job is over and says nothing more. Its answers that went out stay, for Post in thread."""
+    """The job is over and says nothing more."""
     db.execute('UPDATE bot_jobs SET state=? WHERE id=?', (state, ident))
-    db.execute("DELETE FROM bot_outbox WHERE job_id=? AND state='waiting'", (ident,))
-
-
-def shareable(db, ref):
-    """(the reply's row, its job) of a private answer that may be posted in its thread, or (None, None)."""
-    ident, _, seq = str(ref or '').rpartition(':')
-    row = db.execute('SELECT * FROM bot_outbox WHERE job_id=? AND seq=?', (ident, int(seq) if seq.isdecimal() and len(seq) < 10 else 0)).fetchone()
-    return (row, job(db, ident)) if row and json.loads(row['body']).get('share_ref') == ref else (None, None)
-
-
-def shared(db, row, by):
-    """Marks an answer as posted by that press. False when another press did already."""
-    return db.execute('UPDATE bot_outbox SET shared_by=? WHERE job_id=? AND seq=? AND (shared_by IS NULL OR shared_by=?)',
-                      (by, row['job_id'], row['seq'], by)).rowcount == 1
-
-
-def unshared(db, by):
-    """It surely wasn't posted: the person may press again."""
-    db.execute('UPDATE bot_outbox SET shared_by=NULL WHERE shared_by=?', (by,))
+    db.execute('DELETE FROM bot_outbox WHERE job_id=?', (ident,))
 
 
 # ---------------------------------------------------------------- what goes
@@ -195,7 +167,7 @@ def expire(db):
     """Jobs past their time end without a word: the cloud took them back."""
     for row in db.execute("SELECT id FROM bot_jobs WHERE state IN ('new','watching') AND expires_at<=?", (stamp(),)).fetchall():
         ended(db, row['id'], EXPIRED)
-    db.execute("DELETE FROM bot_outbox WHERE state='waiting' AND job_id IN (SELECT id FROM bot_jobs WHERE expires_at<=?)", (stamp(),))
+    db.execute("DELETE FROM bot_outbox WHERE job_id IN (SELECT id FROM bot_jobs WHERE expires_at<=?)", (stamp(),))
 
 
 def prune(db):

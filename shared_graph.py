@@ -40,7 +40,7 @@ from i18n import t
 from machine import stamps
 from machine.kinds import of
 import shared_graph_private
-from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, audience_accounts, audience_message, automated_message, conversation_of,  # noqa: F401
+from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
                                   item_people, thread_of, unit_of, _kept_conversations)
 from machine.timing import _REQUEST_TIMING
 import network_crypto as nc
@@ -891,8 +891,6 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         messages = [_message(e, same_event.get(e['id']) if e['kind'] in graph.MESSAGE_KINDS else None) for e in items[-MAX_MESSAGES:]]
         out_threads[tag] = {'tag': tag, 'subject': shown_title(items[0], names)[:200], 'at': last['occurred_at'], 'messages': messages,
                             **({} if last['kind'] in MAIL_KINDS and last['kind'] != 'intercom.conversation' else {'kind': _source(last['kind'])})}
-        if all(scope.identities.get(e['account_id'], {}).get('audience') and audience_message(scope, e, 'team') for e in items):
-            out_threads[tag]['audience'] = True  # moved to the signed blob header when published
         # attachments come with mail only (read from the mailbox)
         files[tag] = [(e['id'], e['account_id'], e['kind']) for e in items[-MAX_MESSAGES:]] if all(e['kind'] in MAIL_KINDS for e in items) else []
 
@@ -2158,10 +2156,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         secret = self.graph_secret()
         with self.connect() as db:
             ensure(db)
-            channel_accounts = audience_accounts(self, fleet)
             scope_args = (self.graph_accounts(fleet), self.internal(fleet), self.my_emails(), self._personal_people(db),
-                          {a['id']: {**{k: a[k] for k in ('team_id', 'workspace_id') if a.get(k)},
-                                     'audience': a['id'] in channel_accounts} for a in self.config.get('accounts', ())})
+                          {a['id']: {k: a[k] for k in ('team_id', 'workspace_id') if a.get(k)} for a in self.config.get('accounts', ())})
             others = [k['key'] for kv_, k in sorted(self.graph_keys(fleet).items(), key=lambda x: x[1]['at'], reverse=True) if kv_ != kv][:3]
             before = {(r['kind'], r['key']): r['hash'] for r in db.execute('SELECT kind,key,hash FROM share_out WHERE fleet=?', (fleet,))}
             went = {k for (kind, k) in before if kind == 'thread'}
@@ -2203,11 +2199,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         only = lambda tag: tag not in threads
         mark = lambda tag: tag if not only(tag) else tag + ':' + hashlib.sha256(canon(recipients[tag])).hexdigest()[:16]
         # Rotating the Fleet key changes Timeline refs, but that alone must not resend the thread.
-        # Include the audience marker in the hash for the whole team only: refresh old mail or a changed verdict
-        # even when the text hasn't changed. A named grant never gets this marker.
-        without_refs = lambda t, tag: {**{k: v for k, v in t.items() if k != 'audience' or not only(tag)},
-                                      'messages': [{k: v for k, v in m.items() if k != 'ref'} for m in t['messages']]}
-        thread_hashes = {tag: hashlib.sha256(canon(without_refs(t, tag))).hexdigest() + mark(tag)[len(tag):]
+        without_refs = lambda t: {**t, 'messages': [{k: v for k, v in m.items() if k != 'ref'} for m in t['messages']]}
+        thread_hashes = {tag: hashlib.sha256(canon(without_refs(t))).hexdigest() + mark(tag)[len(tag):]
                          for tag, t in bodies.items()}
         # Taken back first, on their own budget: a withdrawal never waits behind new shares, also when those spent theirs
         gone = self._budget(gone=True)
@@ -2280,15 +2273,12 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 if budget <= 0:
                     complete = False
                     break
-                payload = {k: v for k, v in bodies[tag].items() if k != 'audience'}
                 extra = {'only': True} if only(tag) else {}
-                body, used = self._with_files(group, me, recipients[tag], tag, payload, thread_files.get(tag) or [], before, budget - 1,
+                body, used = self._with_files(group, me, recipients[tag], tag, bodies[tag], thread_files.get(tag) or [], before, budget - 1,
                                               mark(tag), extra)
                 if body is None:
                     complete = False
                     break  # the budget is spent halfway through its files: the rest next round
-                if not only(tag) and bodies[tag].get('audience') is True:
-                    extra = {'audience': True}
                 self._put(group, me, 'mail', body, recipients[tag], tag=tag, **extra)
                 budget -= used + 1
                 with self.connect() as db:
@@ -2826,12 +2816,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """The Work Fleets from the directory this Machine keeps: no call, and no write while a caller holds the database."""
         return [g for g in ((self.meta('directory') or {}).get('fleets') or []) if g.get('kind') == 'work' and g.get('id')]
 
-    def scopes(self, db, *, fleet=None):
-        """{fleet: Scope} for each Work Fleet this Machine is in, or just the requested Fleet."""
+    def scopes(self, db):
+        """{fleet: Scope} for each Work Fleet this Machine is in."""
         found, personal, at = {}, None, None
         for group in self._kept_groups():
-            if fleet is not None and group['id'] != fleet:
-                continue
             if group.get('kind') == 'work' and group.get('id') and self._me_in(group):
                 if personal is None:
                     personal, at = self._personal_people(db), stamps.stamp(db, shared_graph_kept.SCOPE_TABLES)

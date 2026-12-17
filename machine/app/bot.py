@@ -220,9 +220,9 @@ class BotApp:
             rows = jobs.due(db)
         for row in rows:
             body = jobs.reply_body(row)
-            state, wait, went = 'sent', 0, {}
+            gone, wait = False, 0
             try:
-                went = self.fleet.relay.call('POST', '/bot-reply', body, timeout=30) or {}
+                self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
             except network.Limited as error:
                 wait = max(5, min(RETRY_MAX, int(error.retry_after or 0)))
             except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError) as error:
@@ -230,20 +230,12 @@ class BotApp:
                 wait = min(RETRY_MAX, 2 ** min(row['tries'] + 1, 10))
             except ValueError as error:
                 code = getattr(error, 'code', None)
-                state = 'gone' if code == 410 else 'refused'
+                gone = code == 410
                 LOG.info('bot reply not taken job=%s code=%s', row['job_id'], code)
             with self.store.connect() as db:
                 if wait:
                     jobs.later(db, row, wait)
-                    continue
-                if state == 'sent':
-                    jobs.sent(db, row)
-                    if body['basis'] == 'shared' and went.get('delivered') == 'none' and went.get('why') != 'uncertain':
-                        jobs.unshared(db, row['job_id'])  # it never reached the thread
-                    continue
-                if body['basis'] == 'shared':
-                    jobs.unshared(db, row['job_id'])
-                if state == 'gone':
+                elif gone:
                     jobs.ended(db, row['job_id'], jobs.GONE)
                 else:
-                    jobs.dropped(db, row)
+                    jobs.sent(db, row)

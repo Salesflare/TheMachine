@@ -91,7 +91,7 @@
 | `keep_versions` | `true` | Keep what a signal said before its source changed it ([Earlier readings](intelligence.md#earlier-readings)); `false` stops keeping new ones |
 | `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)). Connectors built on a Machine wait at least a minute between ordinary reads ([Adding a source](adding-a-source.md)). |
 | `http_timeout` | `15` | Dashboard request timeout |
-| `slack_bot` | `false` | [The Machine's bot in Slack](slack-bot.md). Off while it is tried: the Machine fetches, works and answers nothing written to the bot, and shares no mark for [answers in channels](fleet.md#answers-in-slack-channels). Only `true` turns it on |
+| `slack_bot` | `false` | [The Machine's bot in Slack](slack-bot.md). Off while it is tried: the Machine fetches, works and answers nothing written to the bot. Only `true` turns it on |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
 | `slack_active_minutes` / `slack_recent_hours` / `slack_quiet_hours` | `60` / `6` / `24` | How long a Slack conversation rests after a read: someone wrote in it today / this week / longer ago |

@@ -1308,7 +1308,6 @@ MODEL_RUN_SITES = {
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
     'machine/app/shop_todos.py': 1,
-    'machine/bot/audience_answer.py': 1,
 }
 # The only places that may still start `openclaw infer model run` themselves, and why
 MODEL_RUN_CLI = {
