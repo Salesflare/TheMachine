@@ -8,7 +8,7 @@ site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New co
 ---
 ## What it is for
 
-Sign in with ChatGPT and your Machine reads and drafts with it, on your own ChatGPT plan. The Machine has no AI of its own: requests go straight to OpenAI, under your account and their terms.
+Sign in with ChatGPT and your Machine reads and drafts with it, on your own ChatGPT plan. We don't train AI models: requests go straight to OpenAI, under your account and their terms.
 
 ## Sign in
 
@@ -20,7 +20,7 @@ On a hosted Machine, press **Sign in with ChatGPT** on your setup page. Signed o
 
 Still waiting after about a minute? Check the switch again in [ChatGPT security settings](https://chatgpt.com/settings/security). If the code runs out, press **New code**.
 
-If the page offers **Use Included AI**, press it to get started without a sign-in. The code stays open under **Connect ChatGPT too**: approve it and ChatGPT takes over. If it runs out, Included AI keeps running and you can get a new code.
+If the page offers **Use Included AI**, press it to get started without a sign-in. Included AI runs on Microsoft Azure OpenAI in the EU. The code stays open under **Connect ChatGPT too**: approve it and ChatGPT takes over. If it runs out, Included AI keeps running and you can get a new code.
 
 On your own computer, run `openclaw models auth login` in a terminal.
 
