@@ -219,7 +219,7 @@ SAME_SESSION = '\nThis continues the SAME session, with earlier work in context.
 PREPARATION_DEADLINE_SECONDS = 2100
 
 
-def note_failed(db, job, receipt, error, version=None):
+def note_failed(db, job, receipt, error, version=None, after=None):
     """One failed preparation, for the service log and the error reports (error_feed.py), as a failed review is: the
     runner's failure class, from fixed lists (its error code, phase and reason), and whether it is tried again by itself
     or stopped. Never the text, the to-do or its ids. `error`: the code when the runner named none. A run somebody ended is
@@ -231,7 +231,7 @@ def note_failed(db, job, receipt, error, version=None):
     run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (run_stamp.py)
     phase = receipt.get('error_phase') if receipt.get('error_phase') in preparation_state.REVIEW_FAILURE_PHASES else 'runtime'
     reason = receipt.get('reason') if receipt.get('reason') in preparation_state.REVIEW_REASONS else None
-    after = 'retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped'
+    after = after or ('retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped')
     LOG.warning('preparation failed error=%s phase=%s after=%s' + (' reason=%s' if reason else ''), code, phase, after, *([reason] if reason else []))
     if reason in preparation_state.SIGNIN_REASONS:  # the owner's sign-in to the AI, not a bug: as a review's
         return
@@ -241,19 +241,30 @@ def note_failed(db, job, receipt, error, version=None):
         LOG.error('preparation failure record error=%s', type(failed).__name__)
 
 
+def preparation_blocked(db, job, error, reason, details):
+    db.execute("UPDATE preparations SET status='blocked',reason=?,details=?,error=?,updated_at=? WHERE job_id=?",
+               (reason,details,error,now(),job['job_id']))
+    pause_idle_steps(db,job['suggestion_id'])
+    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+
+
+def provider_wait_ended(db, job):
+    db.execute('UPDATE preparations SET provider_wait=NULL,retry_at=NULL WHERE job_id=?', (job['job_id'],))
+    preparation_blocked(db, job, 'ai_run_failed', 'This didn’t finish. Tap Try again, or change the request.',
+                        i18n.t('The AI service didn’t recover within six hours.'))
+
+
 def preparation_overdue(db, job, version=None):
     """A preparation past PREPARATION_DEADLINE_SECONDS without a confirmed completion: blocked, its old run stopped and
     confirmed ended (stop_stale_runs) before its automatic retry, when it has one left (preparation_state.retry_left).
     A start still waiting for the Gateway to come back is reported in the connection phase: the Gateway was down, not the run slow."""
     waited = job.get('status') == 'starting' and job.get('error') == 'openclaw_unavailable'
     note_failed(db, job, {'error_phase': 'connection'} if waited else {}, 'completion_unconfirmed', version)
-    db.execute("UPDATE preparations SET status='blocked',reason=?,details=?,error='completion_unconfirmed',updated_at=? WHERE job_id=?",
-               ('This is taking too long. I’ll stop that run and try once more.' if preparation_state.retry_left(job) else
+    preparation_blocked(db, job, 'completion_unconfirmed',
+               'This is taking too long. I’ll stop that run and try once more.' if preparation_state.retry_left(job) else
                 'This didn’t finish, also on the second try. Tap Try again, or change the request.' if job['auto_retries'] else
                 'This didn’t finish. Tap Try again, or change the request.',
-                'No confirmed completion after 25 minutes plus 10 minutes for connection outages. The old run is stopped and confirmed ended before anything restarts.',now(),job['job_id']))
-    pause_idle_steps(db,job['suggestion_id'])
-    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+               'No confirmed completion after 25 minutes plus 10 minutes for connection outages. The old run is stopped and confirmed ended before anything restarts.')
 
 
 # A run that failed by itself, also on its automatic retry: the AI run failing, timing out, ending without a result,
@@ -484,8 +495,9 @@ class PreparationApp:
                 return self.owner_preparation_waiting(own)
         return bool(db.execute(f"""SELECT 1 FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
             WHERE s.early=0 AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-            AND p.status IN ('queued','starting','running') AND coalesce(p.decision_id,'') NOT LIKE ? LIMIT 1""",
-            (corrections.REDO_PREFIX + '%',)).fetchone())
+            AND p.status IN ('queued','starting','running') AND coalesce(p.decision_id,'') NOT LIKE ?
+            AND (p.status!='queued' OR p.provider_wait IS NULL OR p.retry_at<=?) LIMIT 1""",
+            (corrections.REDO_PREFIX + '%',now())).fetchone())
 
     def yield_ahead(self, db, job_id=None):
         """Keep the original decision and session. The stale-run worker stops the exact old turn;
@@ -536,6 +548,11 @@ class PreparationApp:
             cutoff=(dt.datetime.fromisoformat(now())-dt.timedelta(seconds=PREPARATION_DEADLINE_SECONDS)).isoformat()
             for row in db.execute("SELECT * FROM preparations WHERE status='starting' AND coalesce(started_at,created_at)<?",(cutoff,)).fetchall():
                 preparation_overdue(db,dict(row),self.store.code_version)
+            stamp = now()
+            for row in db.execute(f"""SELECT p.* FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
+                WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
+                  AND json_extract(p.provider_wait,'$.deadline')<=?""", (stamp,)).fetchall():
+                provider_wait_ended(db, row)
             # A confirmed step no preparation works on any more is paused, also one left from before paused existed.
             pause_idle_steps(db)
             for row in db.execute(f"SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.PREPARING)} AND NOT EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=suggestions.id)").fetchall():
@@ -557,15 +574,20 @@ class PreparationApp:
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
             # BACKGROUND_GAP_SECONDS behind a review or another background turn.
             limited=self.background_pause(owner=True)
+            fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
+                "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
             # Work the owner asked for first (Do it on one waiting to be prepared ahead jumps the drafts nobody asked for
             # yet), then pressing work (urgent, or due within PRESSING_DAYS by its own fields), then the oldest
             queued=[dict(r) for r in db.execute(f"""SELECT p.*,s.status suggestion_status,s.early,
+                (? IS NOT NULL AND p.provider_wait IS NOT NULL AND json_extract(p.provider_wait,'$.fallback') IS NULL
+                 AND coalesce(json_extract(p.provider_wait,'$.failed_provider'),'')!=?) fallback_ready,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-                WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)} AND (p.retry_at IS NULL OR p.retry_at<=?)
+                WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (pressing_cutoff(),now(),ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+                (fallback,model_budget.provider_of(fallback),pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
             # Automated follow-ups go last (follow_ups.py): after every other queued preparation, and only while usage has room for them
             following={r[0] for r in db.execute("SELECT suggestion_id FROM follow_up_cards WHERE state='open'")} if queued else set()
@@ -590,6 +612,8 @@ class PreparationApp:
             asked=lambda j:j['suggestion_id'] in following and str(j.get('decision_id') or '').startswith('chat-')
             for job in queued:
                 if len(admitted)>=room:break
+                if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
+                    continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
                 if job['early'] and owner_waiting:
                     held[job['suggestion_id']]={'why':'others'}
                     continue
@@ -656,11 +680,18 @@ class PreparationApp:
             queued=admitted
             jobs=[]
             for job in active+queued:
-                if job.get('retry_at') and job['retry_at']>now():continue
+                if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
                 if job['suggestion_status'] not in todo_states.PREPARING:
                     db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
                 if job['status']=='queued':
-                    db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),attempts=attempts+1 WHERE job_id=?",(now(),now(),job['job_id']))
+                    if job['provider_wait']:
+                        wait = json.loads(job['provider_wait'])
+                        wait['fallback'] = fallback if job['fallback_ready'] else None
+                        if not wait['fallback']:
+                            wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
+                        job['provider_wait'] = json.dumps(wait)
+                    db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
+                               "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
                     # Why it starts, kept from its first moment (also for a run that never makes a tool call)
                     preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
                                                 now(), preparation_state.run_basis(db,job))
@@ -713,6 +744,9 @@ class PreparationApp:
                 job['redo']=parked_fixes.redo_prompt(redo,next_actions.app_dir(self.config),next_actions.fix_dir(self.config),job['job_id'])
             if job['ahead']:request['background']=True  # nobody asked yet: background work (background_model)
             else:request.update(self.chat_turn_args(job['suggestion_id']))  # the model and thinking picked for this chat (chat_model.py)
+            fallback = json.loads(job.get('provider_wait') or '{}').get('fallback')
+            if fallback:
+                request['provider'],request['model']=fallback.split('/',1)
             # A chat message (dashboard chat, decision chat-…) in a session that already has the card's context: a short
             # follow-up turn instead of the full card context again, so long chats stay cheap.
             # A Change from the follow-up review is a new draft, never a bare text edit: it takes the full context again
@@ -786,12 +820,16 @@ class PreparationApp:
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
                 # session then, without using up its retry. The dashboard says which limit and when it resets.
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
-                db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL WHERE job_id=?",
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
+            elif status=='error' and result.get('reason') in preparation_state.PROVIDER_REASONS:
+                self.wait_for_provider(db,current,result)
             elif status in ('ok','error','aborted','timed_out','lost'):  # lost: the Gateway refused this run id for good
+                if current['provider_wait']:
+                    db.execute('UPDATE preparations SET provider_wait=NULL WHERE job_id=?',(job['job_id'],))
                 error={'ok':'run_ended_without_preparation','timed_out':'ai_run_timed_out'}.get(status,'ai_run_failed')
                 refused=result.get('error') if status=='error' and result.get('error') in start_message.REFUSED else None
                 note_failed(db,current,result,error if status=='ok' else {'timed_out':'runtime_timeout','lost':'runtime_lost'}.get(status,'runtime_error'),self.store.code_version)
@@ -813,9 +851,7 @@ class PreparationApp:
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
                     error,reason,details=refused,start_message.REFUSED_REASON.get(refused,start_message.REFUSED_ELSE),start_message.REFUSED_DETAILS[refused]
-                db.execute("UPDATE preparations SET status='blocked',reason=?,details=?,error=?,updated_at=? WHERE job_id=?",(reason,details,error,now(),job['job_id']))
-                pause_idle_steps(db,job['suggestion_id'])
-                db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+                preparation_blocked(db,job,error,reason,details)
             elif not held and (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(current['started_at'] or current['created_at'])).total_seconds()>PREPARATION_DEADLINE_SECONDS:
                 preparation_overdue(db,dict(current),self.store.code_version)
             elif status=='unavailable' and action=='start' and result.get('reason')=='offline':
@@ -830,6 +866,30 @@ class PreparationApp:
                 db.execute('UPDATE preparations SET error=?,retry_at=? WHERE job_id=?',('openclaw_unavailable',(dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),job['job_id']))
             elif status=='pending':
                 db.execute('UPDATE preparations SET error=NULL,retry_at=NULL WHERE job_id=?',(job['job_id'],))
+
+    def wait_for_provider(self, db, job, receipt):
+        """Requeue a confirmed terminal run with the same session and tool history, outside the to-do's retry budget."""
+        stamp = now()
+        current = dt.datetime.fromisoformat(stamp)
+        wait = json.loads(job['provider_wait'] or '{}')
+        deadline = wait.setdefault('deadline', (current + preparation_state.PROVIDER_DEADLINE).isoformat())
+        ended = stamp >= deadline
+        note_failed(db,job,receipt,'runtime_error',self.store.code_version,after='stopped' if ended else 'retry')
+        if ended:
+            provider_wait_ended(db, job)
+            return
+        backoff = preparation_state.PROVIDER_BACKOFF
+        step = wait.get('step', 0)
+        retry_at = min(deadline, (current + dt.timedelta(seconds=backoff[step])).isoformat())
+        # An explicitly tried fallback that also failed gets a real pause before returning to the original model.
+        served = receipt.get('served_model') or wait.get('fallback') or ''
+        wait.update(failed_provider=model_budget.provider_of(served),
+                    name=preparation_state.PROVIDER_NAMES.get(served.split('/',1)[0]))
+        db.execute("UPDATE preparations SET job_id=?,status='queued',error=?,retry_at=?,updated_at=?,started_at=NULL,provider_wait=? WHERE job_id=?",
+                   (uuid.uuid4().hex,receipt['reason'],retry_at,stamp,json.dumps(wait),job['job_id']))
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+        wake = getattr(self,'model_usage_wake',None)
+        if wake:wake.set()
 
     def start_tail(self, job, request):
         """What always ends a start's message, so its room is set aside first: that the session carries on, and the files
@@ -1064,6 +1124,7 @@ class PreparationApp:
         # In the running service (App.serve), a status check goes to one long-running helper with the same handler
         # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
+        self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)
         if receipt.get('error')=='bridge_missing':  # the review's turn would have no assistant_signals (preparation-run.mjs)
             LOG.error('start refused kind=%s error=bridge_missing: the OpenClaw Gateway runs without the personal-assistant-bridge plugin; see its plugin errors at start, then restart it',

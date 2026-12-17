@@ -13,6 +13,7 @@ from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID
 from machine.text import code_text
 import next_actions
+from preparation_state import PREPARATION_WAITING, provider_wait_note
 from timeutil import WORK_HOURS, hour_minute, in_hours, is_work_day, local_tz, next_work_day, now
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -443,8 +444,9 @@ def card(row):
             status = t('Done: {}.', hint['reason'].rstrip('.')) if hint.get('fleet') else t('Looks handled: {}. Mark it done if so.', hint['reason'].rstrip('.'))
         except (ValueError, KeyError, TypeError):
             pass
-    if row.get('preparation_status')=='starting' and row.get('preparation_error')=='openclaw_unavailable':
-        status=t(PREPARATION_WAITING)  # its start waits for the Gateway to come back (preparation_run_step)
+    wait = provider_wait_note(row.get('preparation_status'), row.get('preparation_error'), row.get('preparation_provider_wait'))
+    if wait:
+        status=wait
     elif row.get('preparation_status') in ('starting','running'):
         status=t('Preparing… I’ve been in the browser a while; it may need you there (a sign-in or a check).') if row.get('preparation_browser') else t('Preparing…')
     elif row.get('preparation_status') == 'queued': status=t('Next up. I’ll start shortly.')
@@ -518,10 +520,6 @@ ACTION_WORKING = ('queued', 'sending', 'undoing', 'local_preparation')
 
 
 PREPARATION_WORKING = ('starting', 'running')
-
-
-# A to-do whose start waits for the Gateway to come back (dashboard/todos-cards.js holdNote 'ai' says the same)
-PREPARATION_WAITING = 'Waiting for the AI to come back. Then I’ll carry on.'
 
 
 def action_busy(state):

@@ -7308,7 +7308,9 @@
  "The AI connection dropped.": "The AI connection dropped.",
  "The AI request failed.": "The AI request failed.",
  "The AI request timed out.": "The AI request timed out.",
+ "The AI service": "The AI service",
  "The AI service asked us to wait.": "The AI service asked us to wait.",
+ "The AI service didn’t recover within six hours.": "The AI service didn’t recover within six hours.",
  "The AI stopped responding.": "The AI stopped responding.",
  "The AI that reads and drafts for you, and how much of your plan’s limits it has used.": "The AI that reads and drafts for you, and how much of your plan’s limits it has used.",
  "The AI usage limit was reached.": "The AI usage limit was reached.",
@@ -9933,6 +9935,7 @@
  "{} is on the Network": "{} is on the Network",
  "{} is one of its websites already": "{} is one of its websites already",
  "{} is outside “{}” ({} rows, {} columns)": "{} is outside “{}” ({} rows, {} columns)",
+ "{} is overloaded right now. I’ll carry on as soon as it answers.": "{} is overloaded right now. I’ll carry on as soon as it answers.",
  "{} is paired but not connected. Open the OpenClaw app on it.": "{} is paired but not connected. Open the OpenClaw app on it.",
  "{} is personal email, not an organization": "{} is personal email, not an organization",
  "{} is picked for two columns": "{} is picked for two columns",
@@ -9951,6 +9954,7 @@
  "{} is {} already": "{} is {} already",
  "{} is {} by {} cells, but values has {} rows of up to {}: make them the same size": "{} is {} by {} cells, but values has {} rows of up to {}: make them the same size",
  "{} is {} {}": "{} is {} {}",
+ "{} isn’t responding right now. I’ll carry on as soon as it answers.": "{} isn’t responding right now. I’ll carry on as soon as it answers.",
  "{} items": {
   "one": "{} item",
   "other": "{} items"

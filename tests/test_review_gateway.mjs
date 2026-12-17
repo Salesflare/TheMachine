@@ -110,6 +110,25 @@ for(const [response,reason] of [
   r=await run({kind:'review',job_id:id,action:'status'},[response]);
   assert.equal(r.result.error,'runtime_error');assert.equal(r.result.reason,reason,JSON.stringify(response));assert.ok(!JSON.stringify(r.result).includes('private'));
 }
+// OpenClaw 2026.11.10's agent.wait projection: the lifecycle observation and raw code are gone.
+for(const kind of ['review','preparation']){
+  const receipt={runId:id,status:'error',startedAt:1,endedAt:2,error:'failed',stopReason:'error',livenessState:'blocked',
+    terminalReceipt:{runId:id,effective:{provider:'openai',model:'example-model'},terminalDisposition:'error'},
+    terminalReply:{disposition:'visible',text:'⚠️ The model is temporarily overloaded. Please try again later.'}};
+  for(const [reply,reason] of [[receipt.terminalReply.text,'provider_overloaded'],
+    ['OpenAI is having issues right now. Please wait a moment before trying again.','provider_error'],
+    ['A different failure.','unclassified']]){
+    receipt.terminalReply.text=reply;
+    r=await run({kind,job_id:id,action:'status'},[receipt]);
+    assert.equal(r.result.reason,reason);
+    assert.equal(r.result.served_model,reason==='unclassified'?undefined:'openai/example-model');
+    assert.ok(!JSON.stringify(r.result).includes(reply));
+  }
+  r=await run({kind,job_id:id,action:'status'},[{...receipt,status:'ok',terminalReply:{disposition:'visible',
+    text:'The model is overloaded. Please try again later.'}}]);
+  assert.equal(r.result.reason,undefined);
+  assert.equal(r.result.served_model,'openai/example-model');
+}
 // A finished review, profile or skills run releases its one-off session's MCP connections; a pending one and a
 // preparation (a to-do's chat, used again) keep theirs, and a failed release changes nothing.
 for(const [kind,prefix] of [['review','signals'],['profile','profile'],['skills','skills']]){

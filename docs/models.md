@@ -170,6 +170,15 @@ A choice goes with each turn (`provider`, `model` and `thinking` on the Gateway'
 
 A change in OpenClaw applies to new OpenClaw turns; it does not change an already-running turn. The Machine's service needs no restart to choose a model.
 
+### When a provider is briefly unavailable
+
+A preparation whose provider was overloaded or failed temporarily returns to the existing preparation queue in its
+same session. A working fallback from `agents.defaults.model.fallbacks` on a separate provider can take the next turn,
+even after the original turn used tools. New work still starts on its usual model. Without a working fallback, waits
+grow from about one to two to five minutes and then to fifteen minutes, up to six hours from the first failure. These
+waits have their own deadline and do not spend the to-do's automatic retries. A continued turn reads the recorded tool
+history before it can make further changes; an uncertain send still needs reconciliation.
+
 ## Included AI (hosted accounts)
 
 A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI in the EU Data Zone.
