@@ -693,6 +693,18 @@ class Refused(ValueError):
 class Tried(ValueError):
     """A call that failed after its model turn started: its line is in already (start_try) and counts toward the day."""
 
+    def __init__(self, message, *, changed=False):
+        super().__init__(message)
+        self.changed = changed
+
+
+class TodoChanged(ValueError):
+    """The to-do or draft is no longer in the state the card acted on."""
+
+
+class TodoUnavailable(TodoChanged):
+    """A previously opened to-do no longer passes the read gate."""
+
 
 class OAuthError(ValueError):
     """An OAuth error answer: error code, description, HTTP status."""
@@ -2131,23 +2143,44 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
     refused = why or ('level' if level == 'draft' and connection['level'] != 'draft' else None)
     if not refused and name in MESSAGE_TOOLS and not connection.get('messages'):
         refused = 'messages'
+    given, press = params.get('arguments'), None
+    quiet = name == 'get_todo' and 'undo_change' in flags and isinstance(given, dict) and 'refresh' in given
+    if quiet:
+        given = dict(given)
+        token = given.pop('refresh')
+        args, wrong = check_args(name, given)
+        cid = connection['id']
+        if refused:
+            return _refuse(db_open, ident, cid, name, refused, record=False)
+        if wrong or set(given) != {'id'} or not pressed(cid, str(given.get('id') or ''), token):
+            return _tool_error(ident, 'Open the to-do again to see its current state.', 'refresh_expired')
+        if not limiter.allow((cid, 'todo_refresh')):
+            return _refuse(db_open, ident, cid, name, 'rate', record=False)
+        return _call(db_open, ident, connection, name, {**args, '_refresh': True}, answer, resources, quiet=True)
     blocked = _admit(db_open, ident, connection['id'], name, refused, limiter)
     if blocked:
         return blocked
-    given, press = params.get('arguments'), None
+    seen, send_undo = None, None
     if name in PRESSABLE and 'undo_change' in flags and isinstance(given, dict) and 'press' in given:  # never in the tool's schema
-        given = {k: v for k, v in given.items() if k != 'press'}
+        given = dict(given)
+        given.pop('press')
         press = pressed(connection['id'], str(given.get('id') or ''), params['arguments']['press'])
+        if press:
+            seen, send_undo = given.pop('seen', None), given.pop('send_undo', None)
     if name == 'send_draft':  # the owner's press on this very draft, from the card: never the model's call, whatever host
         given = dict(given) if isinstance(given, dict) else {}
         token = given.pop('press', None)
         if not send_pressed(connection['id'], str(given.get('id') or ''), str(given.get('revision') or ''), token):
             _activity(db_open, connection['id'], name, 'refused', i18n.t('Refused: no press on the card'), touch=False)
-            return _tool_error(ident, 'Only the owner\'s press on Send in The Machine\'s card sends a draft. Open it in The Machine to send it.')
+            return _tool_error(ident, 'Only the owner\'s press on Send in The Machine\'s card sends a draft. Open it in The Machine to send it.', 'send_press')
     args, wrong = check_args(name, given)
     if wrong:
         _activity(db_open, connection['id'], name, 'error', wrong)
         return _tool_error(ident, wrong)
+    if press and isinstance(seen, str):
+        args['_seen'] = seen[:40]
+    if press and name == 'undo_change' and send_undo is True:
+        args['_send_undo'] = True
     with ADDING if name in ADDS else contextlib.nullcontext():  # a retry waits for the first try, then finds what it made
         return _call(db_open, ident, connection, name, args, answer, resources, card=bool(press))
 
@@ -2159,8 +2192,9 @@ def _activity(db_open, cid, name, outcome, detail='', *, touch=True, **extra):
             used(db, cid)
 
 
-def _tool_error(ident, message):
-    return _ok(ident, {'content': [{'type': 'text', 'text': message}], 'isError': True})
+def _tool_error(ident, message, reason=None):
+    return _ok(ident, {'content': [{'type': 'text', 'text': message}], 'isError': True,
+                       **({'_meta': {'the-machine/app': {'reason': reason}}} if reason else {})})
 
 
 def _refuse(db_open, ident, cid, name, why, *, prompt=False, record=True, again=None):
@@ -2236,7 +2270,7 @@ ADDING = threading.Lock()
 ERROR_CHARS = 1000  # of a call's error, to the AI; its line in Activity keeps 200
 
 
-def _call(db_open, ident, connection, name, args, answer, resources=(), card=False):
+def _call(db_open, ident, connection, name, args, answer, resources=(), card=False, quiet=False):
     """One admitted tools/call whose arguments fit, its reply out. card: a press in The Machine's card (pressed)."""
     again, refused, free, key = None, None, None, args_key(args) if name in ADDS else None
     if TOOLS[name][0] == 'draft':
@@ -2257,7 +2291,7 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
                 refused = 'creates'
     if refused:
         return _refuse(db_open, ident, connection['id'], name, refused, again=free)
-    write_id, said, logged = None, None, False
+    write_id, said, logged, reason = None, None, False, None
     try:
         result, summary, *more = answer(connection, name, args, again['todo_id']) if again else answer(connection, name, args)
         write_id = more[0] if more else None
@@ -2267,12 +2301,18 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
             outcome = 'again'
     except Refused as error:  # outside its area: refused, in the owner's words in the log, the AI told only what it may know
         result, summary, said, outcome = None, str(error)[:200], error.said, 'refused'
+        if quiet:
+            reason = 'todo_unavailable'
     except Tried as error:  # its line is in (start_try)
         result, summary, outcome, logged = None, str(error)[:ERROR_CHARS], 'tried', True
+        if error.changed:
+            reason = 'todo_changed'
     except ValueError as error:
         result, summary, outcome = None, str(error)[:ERROR_CHARS], 'error'
+        if isinstance(error, TodoChanged):
+            reason = 'todo_unavailable' if quiet and isinstance(error, TodoUnavailable) else 'todo_changed'
     todo = result.get('id') if name in TODO_TOOLS and isinstance(result, dict) else None
-    if not logged:
+    if not logged and not quiet:
         _activity(db_open, connection['id'], name, outcome, said or summary, write=write_id, size=READ_DETAIL if name in (*MESSAGE_TOOLS, 'get_graph_record') else 200,
                   todo=todo, args=key if outcome == 'ok' else None)
     if card and outcome in ('ok', 'tried'):  # its line says it was a press in the card, so it leaves the AI's own count alone
@@ -2280,7 +2320,7 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
             db.execute('UPDATE ai_activity SET card=1 WHERE id=(SELECT max(id) FROM ai_activity WHERE connection_id=? AND tool=?)',
                        (connection['id'], name))
     if result is None:
-        return _tool_error(ident, summary)
+        return _tool_error(ident, summary, reason if quiet or resources else None)
     reply = {'content': [{'type': 'text', 'text': json.dumps(result, ensure_ascii=False)}], 'isError': False}
     if isinstance(result, dict):
         reply['structuredContent'] = result

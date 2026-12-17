@@ -27,7 +27,7 @@ const looksDone=s=>!closed(s)&&s.status!=='snoozed'&&!snoozeNeedsAttention(s)&&(
 // reply). Nothing is ready for you there, so it sits in its own folded group above Coming back later and never counts.
 // A new message on it (assistant.py update_card) makes it an open to-do again. Same rule as waits_on_others().
 const waitsOnOthers=s=>!closed(s)&&s.status==='prepared'&&!looksDone(s)&&!snoozeNeedsAttention(s)&&outState(s)==='waiting';
-const taskActions=s=>{const choices=s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);const ready=choices.some(a=>[...SENDS,'email_demo','merge','finish','handoff','calendar','doc_write','linear'].includes(a.kind));return choices.filter(a=>a.kind!=='prepare'||(!ready&&!/^Draft (shorter|longer|another|alternative|follow-up)\b/i.test(a.label||'')))};
+const taskActions=s=>s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);
 // Under way or done, so no Send. An unconfirmed send checked long enough (retry_ok) may be sent again by the owner.
 const sendBusy=a=>['queued','sending','sent','uncertain','local_preparation','paused','undoing','undone'].includes(a?.status)&&!a?.retry_ok;
 const snoozeConfirming=a=>a?.snooze_status==='confirming',snoozeUnconfirmed=a=>a?.snooze_status==='send_unconfirmed';

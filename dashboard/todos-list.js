@@ -70,7 +70,7 @@ function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=
  if(!s||Date.now()-w.at>6e5){sentWatch.delete(id);continue}
  if(snoozeConfirming(a))continue;
  if(snoozeUnconfirmed(a)){sentWatch.delete(id);continue}
- if(!['sent','done'].includes(st)&&(st||s.status==='prepared')){if(['failed','blocked','uncertain','undone'].includes(st))sentWatch.delete(id);continue}
+ if(todoSendPhase(a)!=='sent'&&(st||s.status==='prepared')){if(['failed','blocked','uncertain','undone'].includes(st))sentWatch.delete(id);continue}
  if(chatId&&chatId!==id||$('dialog[open]'))continue;
  sentWatch.delete(id);lazyRun('sentwhere',()=>sentToast(s,w.kind!=='finish'))}}
 function toastOpen(text,id){toast(text);if(!id)return;const b=make('button',{type:'button','data-toast-open':id},t('Open'));$('#toast').append(' ',b);toastFor(8000)}
@@ -83,7 +83,7 @@ const QUICK_RUN={snooze2h:['snooze','2h'],snooze:['snooze','tomorrow'],done:['co
 // plus this browser's own subscription. With neither it waits here, and this device is offered notifications when it
 // can have them (iPhone outside the app: Add to Home Screen first, as the device nudge says).
 function remindBack(until){const r=state.reminders||{},tg=!!r.telegram,push=(r.push||0)>0||pushOn(),at=new Date(until||NaN),day=v=>new Date(v-108e5).setHours(0,0,0,0),days=Math.round((day(at)-day(Date.now()))/864e5);
- const hm=isNaN(at)?'':fmtHM(at),when=!hm?t('Snoozed.'):days===1?t('Snoozed until tomorrow {}.',hm):t('Snoozed until {}.',(days?localeDate(at,DL,days<7?{weekday:'long'}:{day:'numeric',month:'short'})+' ':'')+hm);
+ const hm=isNaN(at)?'':fmtHM(at),when=todoSnoozed(!hm||days===1?hm:(days?localeDate(at,DL,days<7?{weekday:'long'}:{day:'numeric',month:'short'})+' ':'')+hm,days===1);
  return {line:when+' '+t(tg?push?'I’ll remind you on Telegram and as a notification.':'I’ll remind you on Telegram.':push?'I’ll send you a notification.':'It’ll be back here then.'),
   act:tg||push?null:pushOK&&devicePush.perm!=='denied'?{label:'Turn on notifications',id:'push-on'}:DEV.ios&&!inApp()?{label:'Add to Home Screen',id:'install-app'}:null}}
 function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash);if(!m||!state?.suggestions||quickBusy)return;history.replaceState(null,'',location.pathname+location.search);if(!navigator.serviceWorker)return;quickBusy=true;

@@ -93,8 +93,8 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
 // The card's own pieces for the chat, taken from the card as the dashboard draws it, so they stay the same.
 // The card's own sends (their state refreshes every 2 s while one goes out): what the chat's draft says under it
 const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
-const chatGoing=st=>['queued','sending'].includes(st?.status)||snoozeConfirming(st)||st?.status==='uncertain'&&!st.retry_ok;
-const chatFailed=st=>['failed','blocked'].includes(st?.status)||!!st?.retry_ok;
+const chatGoing=st=>['sending','checking'].includes(todoSendPhase(st));
+const chatFailed=st=>todoSendPhase(st)==='failed';
 const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);
 const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):'';
 // A running to-do's live browser in the chat, as on its card: a slot while it runs (empty, so not shown, without a
