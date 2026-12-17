@@ -107,7 +107,7 @@ const WN_ART={
   return wnR('c',50,y,340,44,10)+wnC(i===1?'f':'m',74,y+22,11)+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
    +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
- chats:wnChat,
+ chats:()=>wnChat(),
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>wnR('c',30,38,160,104,12)+wnC('m',58,66,14)+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +wnR('t',44,96,132,28,8)+wnIcon('gmail','l',52,101,.75)+wnBar(76,107,88,'m')
