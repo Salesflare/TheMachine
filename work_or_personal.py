@@ -14,6 +14,7 @@ WEBMAIL = {'gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 
 # + Add asks neither. A Google Workspace or Microsoft work address is on the company's own domain; a consumer one is not.
 ADDRESS_SCOPE = ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'imap', 'icloud_calendar', 'caldav', 'exchange')
 CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'  # Microsoft's tenant for Outlook.com accounts (ms_graph.py)
+NAMED = 5  # letters a company's name has at least before it is looked for in a mail provider's address (named_company)
 TENANT_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 
 
@@ -31,7 +32,8 @@ def guess_boundary(config, email, account=None, team_domains=(), tid=None):
     guess: then the owner is asked. Sharing follows Work, so a wrong Work guess would share personal mail with a team;
     a doubt is asked, never guessed Work. In order: another account on the same address (the owner's marking travels);
     a mail provider's address, or a Microsoft account in the consumer tenant (tid), is Personal; an address on the
-    domain of a Work Fleet teammate is Work. A company's own domain alone is not enough, not even a Google Workspace or
+    domain of a Work Fleet teammate is Work; an address that carries the name of a company the owner's accounts are
+    already in is that company's (named_company). A company's own domain alone is not enough, not even a Google Workspace or
     Microsoft work tenant on it: people use their own domain for personal mail too."""
     email = str(email or '').strip().lower()
     same = [a for a in config.get('accounts', []) if a is not account and str(a.get('email') or '').strip().lower() == email
@@ -39,12 +41,38 @@ def guess_boundary(config, email, account=None, team_domains=(), tid=None):
     owned = [a for a in same if a.get('boundary_by') == 'owner']
     if owned or same:
         return (owned or same)[0]['boundary'], (owned or same)[0].get('boundary_by') or 'guess'
+    named = named_company(config, email, account)
+    if named:
+        return named, 'guess'
     company = company_of(email)
     if not company or str(tid or '').lower() == CONSUMER_TENANT:
         return 'personal:me', 'guess'
     if email.rpartition('@')[2] in {str(d).lower() for d in team_domains}:
         return 'work:' + company, 'guess'
     return None, None
+
+
+def named_company(config, email, account=None):
+    """The Work boundary of the one company this address names, or None: its domain is that company's under another
+    ending (acme.io beside acme.com), or, at a mail provider, the part before the @ has the company's whole name in it
+    (acme.signups@outlook.com). Only companies the owner's own accounts are in, never one only guessed, never when
+    another account on that company's name is Personal, or at a mail provider when the name is in the owner's own name
+    or that name isn't known."""
+    local, _, domain = str(email or '').strip().lower().rpartition('@')
+    plain = lambda text: ''.join(c for c in str(text or '').casefold() if c.isalnum())  # noqa: E731
+    company, mine = plain(company_of(email)), plain(config.get('owner_name'))
+    works, personal = {}, set()
+    for a in config.get('accounts') or []:
+        if not isinstance(a, dict) or a is account or a.get('shared'):
+            continue
+        boundary, own = str(a.get('boundary') or ''), plain(company_of(a.get('email')))
+        if boundary == 'personal:me' or a.get('scope') == 'personal':
+            personal.add(own)
+        elif boundary.startswith('work:') and a.get('boundary_by') != 'guess':
+            works.setdefault(boundary, set()).update({plain(boundary.partition(':')[2]), own} - {'', 'main'})
+    found = [b for b, names in works.items() if not names & personal and (
+        company in names if company else mine and any(len(n) >= NAMED and n in plain(local) and n not in mine for n in names))]
+    return found[0] if domain and len(found) == 1 else None
 
 
 def ask_scope(config, account, ui, organization=False):

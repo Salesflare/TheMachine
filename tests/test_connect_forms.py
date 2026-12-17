@@ -181,6 +181,23 @@ class FormTest(unittest.TestCase):
         for email in ('jo@jo-family.net', 'me@my-name.org'):
             self.assertEqual(onboarding.guess_boundary({'accounts': []}, email), (None, None))
 
+    def test_an_address_naming_a_company_the_owner_is_in_is_that_companys(self):
+        acct = lambda email, b, **k: {'id': email, 'email': email, 'boundary': b, 'boundary_by': 'owner', **k}  # noqa: E731
+        config = {'owner_name': 'Jules Moreau', 'accounts': [acct('jules@initech.com', 'work:Initech'), acct('me@gmail.com', 'personal:me'),
+                                                             acct('jules@moreau.com', 'work:Moreau'), acct('j@hooli.com', 'work:Hooli', scope='personal'),
+                                                             acct('j@globex.com', 'work:Globex', boundary_by='guess')]}
+        guess = lambda email, **k: onboarding.guess_boundary(config, email, **k)  # noqa: E731
+        self.assertEqual(guess('jules@initech.io', tid='0a0b0c0d-1111-2222-3333-444455556666'), ('work:Initech', 'guess'))
+        self.assertEqual(guess('initech.signups@outlook.com', tid=onboarding.CONSUMER_TENANT), ('work:Initech', 'guess'))
+        # The owner's own name in a private address is no company, and a name only guessed or marked Personal is no proof
+        self.assertEqual(guess('jules.moreau@outlook.com'), ('personal:me', 'guess'))
+        self.assertEqual(guess('someone@outlook.com'), ('personal:me', 'guess'))
+        for email in ('j@hooli.dev', 'j@globex.dev', 'j@initechs.io'):
+            self.assertEqual(guess(email), (None, None), email)
+        self.assertEqual(onboarding.guess_boundary({**config, 'owner_name': ''}, 'initech.signups@outlook.com'), ('personal:me', 'guess'))
+        config['accounts'].append(acct('family@initech.org', 'personal:me'))
+        self.assertEqual(guess('jules@initech.io'), (None, None))  # both Work and Personal on that name: in doubt
+
     def test_a_workspace_or_work_tenant_on_an_own_domain_is_still_asked_a_consumer_tenant_is_personal(self):
         # Google's hd and a Microsoft work tenant say the domain is an organization's, not that this mail is work: still
         # asked, Work first. Microsoft's consumer tenant is Outlook.com: Personal, whatever the domain.

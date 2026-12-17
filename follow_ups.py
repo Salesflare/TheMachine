@@ -1292,7 +1292,7 @@ def hold_bounced(db, job, next_action, addresses, now):
     import next_actions
     line = hold(db, job['id'], job['suggestion_id'], 'bounced', addresses, now, BOUNCED_HELD.format(addresses[0]))
     action = next_actions.selected(next_action, job['revision'])
-    new = bounces.retarget(db, action)
+    new = bounces.retarget(db, action, route=bounces.follow_up_route(db, job['suggestion_id']))
     if new:
         current = json.loads(next_action) if isinstance(next_action, str) else next_action
         if current.get('kind') == 'menu':
@@ -1610,6 +1610,31 @@ def _outcome(text):
     return found if isinstance(found, dict) else {}
 
 
+def _address_questions(db, room):
+    """Existing drafts or questions that need an address choice a delivery report has now resolved."""
+    import next_actions
+    if room <= 0:
+        return []
+    found = []
+    for r in db.execute("SELECT f.suggestion_id,f.project_id,f.after_event,f.after_at,f.state,s.next_action,s.outcome "
+                        "FROM follow_up_cards f JOIN suggestions s ON s.id=f.suggestion_id "
+                        "WHERE f.state='open' AND f.channel='email' AND s.status='prepared' "
+                        "AND (s.next_action IS NOT NULL OR (json_valid(s.outcome) AND json_extract(s.outcome,'$.state')='needs_you')) "
+                        "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id) "
+                        "AND NOT EXISTS(SELECT 1 FROM todo_moves m WHERE m.suggestion_id=s.id AND m.reason='follow_up_address') "
+                        "AND NOT EXISTS(SELECT 1 FROM scheduled_sends ss WHERE ss.suggestion_id=s.id AND ss.state='waiting')"):
+        drafts = next_actions.actions(r['next_action'])
+        options = drafts[0].get('to_options') if len(drafts) == 1 else None
+        if not (options or not drafts and _outcome(r['outcome']).get('state') == 'needs_you'):
+            continue
+        route = bounces.follow_up_route(db, r['suggestion_id'])
+        if route and (not options or {str(a).lower() for a in options} <= route['bad'] | {route['to']}):
+            found.append(r)
+            if len(found) >= room:
+                break
+    return found
+
+
 def rewrite_judged(db, now, mine=mine_default):
     """Follow-ups an earlier version closed on its own judgment (follow_up_ends.judged, the to-do stopped 'judged'), or
     whose preparation still said follow_up:'stop' without a draft, or saved no draft and no reason: open again, to be drafted on this pass, unless the
@@ -1633,6 +1658,10 @@ def rewrite_judged(db, now, mine=mine_default):
         f"WHERE f.state='stopped' AND f.why='handled' AND s.status='{todo_states.REJECTED}' AND NOT EXISTS(SELECT 1 FROM follow_up_cards g "
         "WHERE g.project_id=f.project_id AND g.suggestion_id<>f.suggestion_id AND (g.state='open' OR g.created_at>f.created_at))").fetchall()
         if not thread_news(db, r['suggestion_id'], mine)]
+    room = DRAFTING - db.execute("SELECT count(*) FROM preparations p JOIN follow_up_cards f ON f.suggestion_id=p.suggestion_id "
+                                 "WHERE p.status IN ('queued','starting','running')").fetchone()[0]
+    address_questions = _address_questions(db, room - len(rows))
+    rows += address_questions
     for r in rows:
         sid = r['suggestion_id']
         project = db.execute('SELECT * FROM projects WHERE id=?', (r['project_id'],)).fetchone()
@@ -1646,8 +1675,11 @@ def rewrite_judged(db, now, mine=mine_default):
         if r['state'] == 'unhandled':
             db.execute("UPDATE follow_up_cards SET state='open',why=NULL,closed_at=NULL WHERE suggestion_id=?", (sid,))
             db.execute('UPDATE suggestions SET undo_until=NULL,closed_decision_id=NULL,feedback_until=NULL WHERE id=?', (sid,))
+        if r in address_questions:
+            db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (sid,))
         db.execute('UPDATE suggestions SET early=1,outcome=NULL WHERE id=?', (sid,))
-        todo_moves.transition(db, sid, todo_states.ACCEPTED, 'follow_up_redraft', at=now)
+        todo_moves.transition(db, sid, todo_states.ACCEPTED,
+                              'follow_up_address' if r in address_questions else 'follow_up_redraft', at=now)
         db.execute("UPDATE deliveries SET status='grouped' WHERE suggestion_id=? AND status='cancelled' AND message_id IS NULL "
                    "AND EXISTS(SELECT 1 FROM follow_up_cards WHERE suggestion_id=? AND grouped=1)", (sid, sid))
         db.execute("UPDATE deliveries SET status='queued' WHERE suggestion_id=? AND status='cancelled' AND message_id IS NULL", (sid,))

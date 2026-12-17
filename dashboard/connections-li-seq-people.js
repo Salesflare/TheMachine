@@ -6,18 +6,20 @@
 // LSQ_OPEN with their messages open, the rest behind Show messages) and, folded when long, who is done or stopped.
 const LSQ_OPEN=10;
 let lsqLine=null;  // whose line is being written
-const LSQ_WAIT={hour:'Waits for the hourly limit',day:'Waits for tomorrow’s limit'};
 async function lsqPeople(id){try{lsqCur=await lsqPost('linkedin_sequence_get',{id});lsqLine=null;lsqPeopleDraw()}catch(e){errCaught(e);toast(e.message,true)}}
 const lsqPersonLine=p=>[...(p.skipped||[]).map(x=>t(x.why==='connected'?'Step {} skipped: connected':'Step {} skipped: not connected',x.step_no)),lsqNow(p)].join(' · ');
+// Later than the next person: a rounded time today or tomorrow, then only the weekday (linkedin_sequences._scheduled)
+function lsqEstimate(at,now=new Date()){
+ const d=new Date(at),day=localDay(d),tomorrow=new Date(now),time=new Date(Math.round(+d/3e5)*3e5);
+ tomorrow.setDate(tomorrow.getDate()+1);
+ return day===localDay(now)?t('Around {}',fmtHM(time)):day===localDay(tomorrow)?t('Tomorrow, around {}',fmtHM(time)):localeDate(d,DL,{weekday:'long'})}
 function lsqNow(p){
  if(p.needs_line)return t('No personal line: add one to send');
  if(p.state==='done')return t('Done');
  if(p.state!=='waiting')return [t(p.state==='expired'?'Expired':'Stopped'),p.why].filter(Boolean).join(': ');
  if(p.step==='accept')return [p.step_no&&t('Step {}: connection request',p.step_no),t('Invited, waits for an accept')].filter(Boolean).join(' · ');
  const what=t(p.step_type==='invite'?'Step {}: connection request':p.step_type==='either'?'Step {}: message or invite':'Step {}: message',p.step_no);
- if(p.wait==='hours'||p.wait==='pace')return [what,t('Sends at {}',lsqWhen(p.wait_at))].join(' · ');
- if(p.wait)return [what,t(LSQ_WAIT[p.wait]||'Next in line')].join(' · ');
- return [what,new Date(p.due_at)>new Date()?t('Sends at {}',lsqWhen(p.due_at)):t('Next in line')].join(' · ')}
+ return p.send_at?[what,p.sends_next?t('Sends at {}',lsqWhen(p.send_at)):lsqEstimate(p.send_at)].join(' · '):what}
 // The message with their line marked: where it isn't written yet, its placeholder
 function lsqSays(p,m){const line=p.personal_line||'{personal_line}',[a,...rest]=m.text.split(line);
  return html`<p class="lsq-says"><small class="muted">${t(m.type==='invite'?'Connection request':'Message')}${m.when==='always'?'':' · '+t(LSQ_WHEN.find(x=>x[0]===m.when)[1])}</small><span translate="no">${a}${rest.map(x=>html`<mark>${line}</mark>${x}`)}</span></p>`}

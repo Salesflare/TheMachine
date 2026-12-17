@@ -260,6 +260,7 @@ class FollowUpsApp:
             p = db.execute('SELECT * FROM projects WHERE id=?', (f['project_id'],)).fetchone()
             settings = (follow_ups.effective(db, p)[0] if p else None) or follow_ups.defaults()
             earlier = follow_ups.earlier_texts(db, f['project_id'])
+            route = bounces.follow_up_route(db, suggestion_id)
         channel = {'email': 'email', 'linkedin': 'LinkedIn', 'whatsapp': 'WhatsApp', 'slack': 'Slack', 'telegram': 'Telegram', 'signal': 'Signal', 'intercom': 'Intercom'}[f['channel']]
         lines = [f"\n\nAutomated follow-up {f['n']} (at most {f['of_max']}) on the project {p['name'] if p else ''}: the owner wrote last and nobody answered. "
                  f"Draft one short follow-up as a {channel} draft (kind {f['channel']}), in the same conversation as the last messages listed, "
@@ -271,6 +272,9 @@ class FollowUpsApp:
                  "Otherwise always save the draft, also when rules or a wait seem to say otherwise. Only when it can't be written (no "
                  "address or chat for them, unclear who it goes to), save no draft, with outcome:'needs_you' and needs:<what the owner "
                  "has to give first>."]
+        if route:
+            lines.append(f"Delivery reports resolved the recipient. Write to {route['to']} in the thread of "
+                         f"{route['in_reply_to']} and use that message's subject. Do not ask which address to use.")
         if f['n'] > int(settings.get('min') or 0):
             lines.append(f"The minimum of {settings.get('min')} follow-ups went out. Judge from the thread and the project whether another one is still "
                          "worth it (by what was said, not by keywords). Either way, write the draft: you never end follow-ups yourself. When you would "
@@ -387,12 +391,19 @@ class FollowUpsApp:
             if bad:
                 return 'bounced', sorted(bad)
             news = follow_ups.collected_since(db, card['project_id'], found, self.follow_up_mine())
+            route = bounces.follow_up_route(db, job['suggestion_id']) if action.get('kind') == 'email' else None
         channels = found.get('channels') or {}
         here = channels.get(action.get('kind')) or {'at': found.get('at')}
         try:
             if action.get('kind') == 'email':
                 account_id, thread_id = (action.get('account_id'), action['thread_id']) if action.get('thread_id') else (here.get('account_id'), here.get('thread_id'))
                 account = next((x for x in self.config.get('accounts') or () if isinstance(x, dict) and x.get('id') == account_id), None)
+                if thread_id and (account_id, thread_id) != (here.get('account_id'), here.get('thread_id')):
+                    # A different thread needs its own waiting point, not the latest send in the bounced thread.
+                    if route and (account_id, thread_id) == (route['account_id'], route['thread_id']) and route['at'] <= (here.get('at') or ''):
+                        here = route
+                    elif route:
+                        here = {}  # a changed route has no checked basis: every message must be accounted for
                 if account and thread_id and account.get('service', 'gmail') in ('gmail', *MICROSOFT_SERVICES):
                     news = news + follow_ups.thread_since(self.follow_up_thread(account, thread_id), here,
                                                           own_addresses.mail_primaries(self.config.get('accounts', [])))

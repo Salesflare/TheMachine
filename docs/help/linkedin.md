@@ -102,7 +102,9 @@ A line is one line of plain text, up to 300 characters, without placeholders or 
 
 Each sequence also has its own daily and hourly limit for new people, never above the account's.
 
-A sequence sends in its send hours, your work hours unless you pick others, spread evenly over them so it never sends in bursts. A step set to go right away waits for them too: outside them a person shows "Sends at 09:00". Over a limit, a person shows "Waits for the hourly limit" or "Waits for tomorrow's limit". Nothing is dropped. Each sequence shows its next planned send.
+A sequence spreads sends over its send hours, your work hours unless you pick others. Even a step set to go right away waits for its hours and limits. Each sequence shows its next planned send.
+
+In **People**, only the person scheduled to go next shows "Sends at". Later people show an estimate, rounded to five minutes for today or tomorrow, and just the weekday farther out. Estimates can change as people reply or accept, or as other sends use the account's limits. A person who needs a line, is waiting for an accept, or is too far out has no estimate.
 
 ### Add people with your API key
 
