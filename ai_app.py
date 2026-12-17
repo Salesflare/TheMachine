@@ -1202,11 +1202,6 @@ class AiApp:
         return {'started': True, 'note': 'Started. The connection request goes out within the daily limit, in work hours.'}, \
             i18n.t('Started for {}', name[:80])
 
-    def ai_sequences(self, db, connection):
-        """The sequences a connection may know of: in its area, or the owner picked it to add people to them."""
-        import linkedin_sequences as seq  # noqa: PLC0415
-        return [s for s in seq.sequences(db) if connection['area'] in ('both', s['area']) or connection['id'] in s['sources']]
-
     def ai_tool_list_linkedin_sequences(self, connection, args):
         """The owner's LinkedIn sequences (linkedin_sequences.py) in this connection's area, or that it may add people to;
         counts only: no names of the people in them."""
@@ -1215,7 +1210,7 @@ class AiApp:
             out = [{'name': s['name'], 'on': seq.flag_on(s, self.config) and s['state'] == 'on' and s['approved'] == s['revision'],
                     'people': seq.counts(db, s['id']),
                     'you_may_add': connection['id'] in s['sources'],
-                    **({'needs_personal_line': True} if seq.uses_line(s['steps']) else {})} for s in self.ai_sequences(db, connection)]
+                    **({'needs_personal_line': True} if seq.uses_line(s['steps']) else {})} for s in seq.known(db, connection)]
         return {'sequences': out}, i18n.t('{} sequences', len(out))
 
     def ai_tool_add_to_linkedin_sequence(self, connection, args):
@@ -1231,7 +1226,7 @@ class AiApp:
         if not want or not slug:
             raise ValueError('Give the sequence name and their LinkedIn profile link (linkedin.com/in/...)')
         with self.store.connect() as db:
-            s = next((s for s in self.ai_sequences(db, connection) if s['name'].casefold() == want), None)
+            s = next((s for s in seq.known(db, connection) if s['name'].casefold() == want), None)
             if not s:
                 raise ValueError('No LinkedIn sequence by that name. list_linkedin_sequences gives their names.')
             if connection['id'] not in s['sources']:

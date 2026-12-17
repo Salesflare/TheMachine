@@ -198,6 +198,11 @@ def sequences(db):
     return [_row(r) for r in db.execute('SELECT * FROM linkedin_sequences ORDER BY id')]
 
 
+def known(db, connection):
+    """The sequences a connected AI may know of: in its area, or the owner picked it to add people to them."""
+    return [s for s in sequences(db) if connection['area'] in ('both', s['area']) or connection['id'] in s['sources']]
+
+
 def get(db, sid):
     if not _has(db, 'linkedin_sequences'):
         return None
