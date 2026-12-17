@@ -28,7 +28,8 @@ worked.
 - **Help**, or an empty mention, is answered without a model.
 - **A message between people** in a thread where the person used the bot gets no reply.
 
-One small model turn decides which it is, and whether the person wants the answer privately. When the to-do waits for an
+One small model turn decides which it is, and whether the person wants the answer privately. For a message written to the
+bot that is Search's own first turn, so a question is read once. When the to-do waits for an
 answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
 meant for it.
 
@@ -36,25 +37,33 @@ Only the writer of a message can ask for anything, and their own words stay the 
 answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
 when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turn gets that
-beside the question, marked as other people's. That second turn runs on the main model, the first on the lighter one. A to-do's work gets the thread in a marked block too.
+beside the question, marked as other people's. When it was filled in, Search reads the question again with it. That second
+turn runs on the main model, the first on the lighter one. A to-do's work gets the same few words, never the thread.
 
-Sending, booking and other approvals stay on the to-do, which the answer links to.
+**Nothing written in Slack approves a send or a change elsewhere.** It can ask for work, change a draft or answer a
+question. Sending, booking and other approvals stay on the to-do, which the answer links to: The Machine refuses to send or
+carry out a step on words from Slack (`send_now`, `do_now`), also when the work only goes on after them.
 
 ## Where the answer goes
 
 Where the person asked: the direct message, the channel or the thread. Who else is there makes no difference, guests and
 Slack Connect included: the person who asks decides. When they ask for it privately, it goes to their direct message.
 A later question
-in the thread is answered there again, but work asked for privately stays private, its questions and result too, until the
-person says it may be answered there. When the
-Machine can't read what they want, it picks the direct message. **Stop** is the to-do chat's own Stop.
+in the thread is answered there again, but work asked for privately stays private, its questions and result too, as long as
+the conversation is about it, until the person says it may be answered there. When the
+Machine can't read what they want, it picks the direct message.
+
+Only the work asked for in Slack is told there. When the person goes on with the to-do on the dashboard, the Slack message
+ends without a word. **Stop** is the to-do chat's own Stop, and only for that work. An answer that is a question says so to
+the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do.
 
 ## What is kept
 
 Messages, conversations and replies are in `bot_jobs`, `bot_conversations` and `bot_outbox`, their text sealed as other
 messages are. A message is stored before it is acknowledged, and a reply before it is sent. A restart goes on where it
-was, and the cloud takes each reply once. A reply goes once it is sent, messages after 7 days, conversations after 30
-days without a message, and all of it at once when the Machine leaves that Fleet or its
-work is removed. Logs have ids and error names, never text.
+was, and the cloud takes each reply once. A message that fails is answered with one line and not worked again. A reply goes
+once it is sent, messages after 7 days (where they were in Slack after 60), conversations after 30 days without a message,
+and all of it at once when the Machine leaves that Fleet or its work is removed. Logs have ids and error names, never text.
 
-The Slack connection leaves the bot out of what it collects ([Slack](sources.md#slack)).
+The Slack connection leaves out the bot's own messages, the direct message with it, and what its person asked the bot
+([Slack](sources.md#slack)).

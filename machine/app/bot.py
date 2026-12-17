@@ -24,10 +24,11 @@ INFO = b'themachine-bot-job-v1'
 JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,80}')
 KINDS = ('dm', 'mention', 'followup', 'action')
 FETCHED = 10        # jobs per look, the wire's
-TRIES = 3           # times a job is started, restarts included
+TRIES = 3           # times a job is started, each after a restart
 AT_ONCE = 2         # jobs worked at the same time
 BUSY, IDLE = 2, 60  # seconds between two looks while something is under way, and otherwise
 RETRY_MAX = 300     # seconds between two tries of a reply, at most
+LIMITED_MAX = 3600  # and when the cloud says how long to wait (its day's limit)
 TURN_SECONDS = 60
 HOUSEKEEPING = 3600
 
@@ -186,15 +187,17 @@ class BotApp:
                 with self.store.connect() as db:
                     return jobs.ended(db, entry['id'], jobs.EXPIRED if why == 'expired' else jobs.REFUSED)
             if entry['tries'] >= TRIES:
-                return run.say(self, entry, i18n.t('Something went wrong on your Machine. Try again.'), kind='error')
+                return self.bot_failed(entry)
             run.work(self, entry)
-        except Exception as error:  # noqa: BLE001 - tried again, then said
+        except Exception as error:  # noqa: BLE001 - said once, never worked again: part of it may be done
             LOG.error('bot job=%s error=%s', entry['id'], type(error).__name__)
             try:
-                with self.store.connect() as db:
-                    jobs.again(db, entry['id'])
+                self.bot_failed(entry)
             except sqlite3.Error as busy:
-                LOG.error('bot job=%s not put back error=%s', entry['id'], type(busy).__name__)
+                LOG.error('bot job=%s not told error=%s', entry['id'], type(busy).__name__)
+
+    def bot_failed(self, entry):
+        run.say(self, entry, i18n.t('Something went wrong on your Machine. Try again.'), kind='error')
 
     def bot_turn(self, text, main=False):
         """One short model turn's reply, or {'message'} with why there is none. main: on the owner's main model, not the
@@ -229,7 +232,7 @@ class BotApp:
             try:
                 self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
             except network.Limited as error:
-                wait = max(5, min(RETRY_MAX, int(error.retry_after or 0)))
+                wait = max(5, min(LIMITED_MAX, int(error.retry_after or 0)))
             except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError) as error:
                 LOG.info('bot reply waits job=%s error=%s', row['job_id'], type(error).__name__)
                 wait = min(RETRY_MAX, 2 ** min(row['tries'] + 1, 10))

@@ -5,13 +5,17 @@ Tables (this module owns them): bot_jobs (one message or button press, and how f
 (message_seal.DERIVED). Rows go after KEPT_DAYS, and at once when this Machine leaves the Fleet they came through."""
 import datetime as dt
 import json
+import re
 
 import timeutil
 
 KEPT_DAYS = 7           # a conversation goes on from its earlier questions, a Stop finds its work
+ASKED_DAYS = 60         # only where a message was, as the Slack collector reads a thread's first message again for 30 days
 CONVERSATION_DAYS = 30  # since its last message
 BEFORE = 3              # earlier questions a new one may go on from
 TEXT_MAX = 3500         # the wire's
+
+MESSAGE = re.compile(r'[A-Z0-9]{1,40}:\d{1,20}\.\d{1,10}')
 
 NEW, RUNNING, WATCHING = 'new', 'running', 'watching'  # watching: its to-do runs, and its progress is passed on
 DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
@@ -19,10 +23,10 @@ DONE, REFUSED, EXPIRED, GONE = 'done', 'refused', 'expired', 'gone'
 
 def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS bot_jobs(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,conversation TEXT NOT NULL,kind TEXT NOT NULL,'
-               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,before_job TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
+               'state TEXT NOT NULL,verdict TEXT,suggestion_id TEXT,message TEXT,body TEXT NOT NULL,said TEXT,said_at TEXT,'
                'seq INTEGER NOT NULL DEFAULT 0,tries INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,expires_at TEXT NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS bot_conversations(fleet TEXT NOT NULL,conversation TEXT NOT NULL,suggestion_id TEXT NOT NULL,'
-               'updated_at TEXT NOT NULL,PRIMARY KEY(fleet,conversation))')
+               'alone INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,PRIMARY KEY(fleet,conversation))')
     db.execute('CREATE TABLE IF NOT EXISTS bot_outbox(job_id TEXT NOT NULL,seq INTEGER NOT NULL,fleet TEXT NOT NULL,suggestion_id TEXT,'
                'kind TEXT NOT NULL,body TEXT NOT NULL,tries INTEGER NOT NULL DEFAULT 0,'
                'next_at TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(job_id,seq))')
@@ -39,8 +43,26 @@ def in_seconds(seconds):
 # ---------------------------------------------------------------- jobs
 def add(db, ident, fleet, conversation, kind, body, expires_at, state=NEW):
     """Keeps a job. False for one it has already."""
-    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
-                      (ident, fleet, conversation, kind, state, json.dumps(body), stamp(), expires_at)).rowcount == 1
+    return db.execute('INSERT OR IGNORE INTO bot_jobs(id,fleet,conversation,kind,state,message,body,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',
+                      (ident, fleet, conversation, kind, state, place(body.get('message')), json.dumps(body), stamp(), expires_at)).rowcount == 1
+
+
+def place(message):
+    """Where the message itself is in the chat app ({'channel', 'ts'}), as the collector names it (events.source_id); None
+    when the cloud doesn't say."""
+    found = message if isinstance(message, dict) else {}
+    named = f"{found.get('channel')}:{found.get('ts')}"
+    return named if MESSAGE.fullmatch(named) else None
+
+
+def asked_at(db, messages):
+    """Which of these messages this Machine's person wrote to the bot."""
+    return {r[0] for r in db.execute('SELECT message FROM bot_jobs WHERE message IN (SELECT value FROM json_each(?))', (json.dumps(messages),))}
+
+
+def collected(db, account):
+    """Those the collector had kept before their job came."""
+    return [r[0] for r in db.execute('SELECT DISTINCT j.message FROM bot_jobs j JOIN events e ON e.account_id=? AND e.source_id=j.message AND e.deleted=0', (account,))]
 
 
 def read(row):
@@ -73,22 +95,18 @@ def interrupted(db):
     db.execute("UPDATE bot_jobs SET state='new' WHERE state='running'")
 
 
-def again(db, ident):
-    db.execute("UPDATE bot_jobs SET state='new' WHERE id=? AND state='running'", (ident,))
-
-
 def decided(db, ident, verdict, body):
     """Kept before anything is done about it, so a restart never reads the message twice (body: with what was read from it)."""
     db.execute('UPDATE bot_jobs SET verdict=?,body=? WHERE id=?', (verdict, json.dumps(body), ident))
 
 
-def tied(db, entry, suggestion_id, before_job):
-    """This message works on that to-do, and so does what is written next in its conversation. before_job: the to-do's
-    run from before this message, whose end says nothing about it."""
-    db.execute('UPDATE bot_jobs SET suggestion_id=?,before_job=? WHERE id=?', (suggestion_id, before_job, entry['id']))
-    db.execute('INSERT INTO bot_conversations(fleet,conversation,suggestion_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(fleet,conversation) '
-               'DO UPDATE SET suggestion_id=excluded.suggestion_id,updated_at=excluded.updated_at',
-               (entry['fleet'], entry['conversation'], suggestion_id, stamp()))
+def tied(db, entry, suggestion_id):
+    """This message works on that to-do, and so does what is written next in its conversation, privately or not as this
+    message is (run.work)."""
+    db.execute('UPDATE bot_jobs SET suggestion_id=? WHERE id=?', (suggestion_id, entry['id']))
+    db.execute('INSERT INTO bot_conversations(fleet,conversation,suggestion_id,alone,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(fleet,conversation) '
+               'DO UPDATE SET suggestion_id=excluded.suggestion_id,alone=excluded.alone,updated_at=excluded.updated_at',
+               (entry['fleet'], entry['conversation'], suggestion_id, int(bool(entry['body'].get('alone'))), stamp()))
 
 
 def watch(db, ident):
@@ -96,9 +114,9 @@ def watch(db, ident):
 
 
 def current(db, entry):
-    """The to-do this conversation is about, or None."""
-    row = db.execute('SELECT suggestion_id FROM bot_conversations WHERE fleet=? AND conversation=?', (entry['fleet'], entry['conversation'])).fetchone()
-    return row['suggestion_id'] if row else None
+    """The to-do this conversation is about, and whether it was asked for privately: {'suggestion_id', 'alone'} or None."""
+    row = db.execute('SELECT suggestion_id,alone FROM bot_conversations WHERE fleet=? AND conversation=?', (entry['fleet'], entry['conversation'])).fetchone()
+    return dict(row) if row else None
 
 
 def questions(db, entry):
@@ -114,9 +132,10 @@ def about(db, suggestion_id):
 
 
 # ---------------------------------------------------------------- replies
-def reply(db, entry, kind, text, final=False, stop=False, state=DONE):
+def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False):
     """Puts a reply in the outbox, and with final ends the job in the same transaction. False once the job is over, so
-    nothing is ever said twice. It goes where the message was written, or to the person alone when they asked for that."""
+    nothing is ever said twice. It goes where the message was written, or to the person alone when they asked for that.
+    asks: the work waits for what they write back."""
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
     if not row or row['state'] not in (NEW, RUNNING, WATCHING):
         return False
@@ -125,6 +144,8 @@ def reply(db, entry, kind, text, final=False, stop=False, state=DONE):
     body = {'job': entry['id'], 'seq': seq, 'kind': kind, 'text': text, 'final': bool(final), **({'to': 'dm'} if entry['body'].get('alone') else {})}
     if stop:
         body['stop_ref'] = entry['id']
+    if asks:
+        body['asks'] = True
     db.execute("DELETE FROM bot_outbox WHERE job_id=? AND kind='status'", (entry['id'],))  # only the latest progress counts
     db.execute('INSERT INTO bot_outbox(job_id,seq,fleet,suggestion_id,kind,body,next_at,created_at) VALUES(?,?,?,?,?,?,?,?)',
                (entry['id'], seq, entry['fleet'], row['suggestion_id'], kind, json.dumps(body), stamp(), stamp()))
@@ -164,14 +185,15 @@ def ended(db, ident, state):
 # ---------------------------------------------------------------- what goes
 def expire(db):
     """Jobs past their time end without a word: the cloud took them back."""
-    for row in db.execute("SELECT id FROM bot_jobs WHERE state IN ('new','watching') AND expires_at<=?", (stamp(),)).fetchall():
+    for row in db.execute("SELECT id FROM bot_jobs WHERE state IN ('new','running','watching') AND expires_at<=?", (stamp(),)).fetchall():
         ended(db, row['id'], EXPIRED)
     db.execute("DELETE FROM bot_outbox WHERE job_id IN (SELECT id FROM bot_jobs WHERE expires_at<=?)", (stamp(),))
 
 
 def prune(db):
     old = in_seconds(-KEPT_DAYS * 86400)
-    db.execute('DELETE FROM bot_jobs WHERE created_at<?', (old,))
+    db.execute('DELETE FROM bot_jobs WHERE created_at<? AND (message IS NULL OR created_at<?)', (old, in_seconds(-ASKED_DAYS * 86400)))
+    db.execute("UPDATE bot_jobs SET body='{}',said=NULL,verdict=NULL,suggestion_id=NULL WHERE created_at<? AND body<>'{}'", (old,))
     db.execute('DELETE FROM bot_outbox WHERE created_at<?', (old,))
     db.execute('DELETE FROM bot_conversations WHERE updated_at<?', (in_seconds(-CONVERSATION_DAYS * 86400),))
 

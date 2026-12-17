@@ -856,9 +856,10 @@ class PreparationApp:
             return ''
 
     def bot_lines(self, job, start):
-        """The Slack thread the owner wrote this to-do's newest words in, when they said them to the bot (machine/bot/run.py)."""
+        """When the owner's newest words on this to-do were written to the bot: what they don't approve (machine/bot/run.py)."""
+        if job.get('finish'):return  # a step they confirmed themselves
         try:
-            with self.store.connect() as db:start.add('bot',bot_run.start_lines(db,job['decision_id']),start_message.BRIEF)
+            with self.store.connect() as db:start.add('bot',bot_run.start_lines(db,job['suggestion_id']),start_message.OWNER)
         except Exception as error:LOG.error('bot lines error=%s',type(error).__name__)
 
     def chat_start(self, job, request, start, changing):
