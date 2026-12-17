@@ -46,7 +46,7 @@ try{
   await page.locator('#feedback-lease').fill('Start a new paragraph after Then');
   await page.waitForFunction(()=>lazyIn('redo'));
   await page.locator('#task-lease').evaluate(c=>c.scrollIntoView({block:'center'}));await settle(page);
-  const before=await box(),shown=await draftText(),row=await page.locator('#task-lease .change-editor .actions').evaluate(r=>r.getBoundingClientRect().height);
+  const before=await box(),shown=await draftText(),editor=await page.locator('#task-lease .change-editor').evaluate(r=>r.getBoundingClientRect().height);
   if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/before-press-${width}-${scheme}.png`});
   await page.locator('#task-lease [data-choice="other"]').click();
   const sent=await waitForAction(posts,'decide');
@@ -55,16 +55,18 @@ try{
   await page.waitForFunction(()=>document.querySelector('#task-lease')?.dataset.status==='instructions');await settle(page);
   // Right after the press, and once the page has the new status: the same place and size, the same draft, no Send
   const after=await box();
-  console.log(`${width} ${scheme}: before top ${before.top.toFixed(1)} height ${before.height.toFixed(1)} (change box buttons row ${row.toFixed(1)}); after Save top ${after.top.toFixed(1)} height ${after.height.toFixed(1)}; next card ${before.next.toFixed(1)} → ${after.next.toFixed(1)}`);
+  console.log(`${width} ${scheme}: before top ${before.top.toFixed(1)} height ${before.height.toFixed(1)} (change box ${editor.toFixed(1)}); after Save top ${after.top.toFixed(1)} height ${after.height.toFixed(1)}; next card ${before.next.toFixed(1)} → ${after.next.toFixed(1)}`);
   if(shots)await page.locator('#task-lease').screenshot({path:`${shots}/after-save-${width}-${scheme}.png`});
   assert.equal(after.scroll,before.scroll,'the page keeps its scroll');
   assert.ok(Math.abs(after.top-before.top)<1,`the card keeps its top (${before.top} → ${after.top})`);
-  assert.ok(Math.abs(after.height-before.height)<=row,`the card's height changes by at most the change box's buttons row (${before.height} → ${after.height}, row ${row})`);
-  assert.ok(Math.abs(after.next-before.next)<=row,`the next to-do moves by at most that (${before.next} → ${after.next})`);
+  // The box closed: the card is shorter by part of it, never longer, and only what is below it moves up
+  assert.ok(after.height<before.height&&before.height-after.height<editor,`the card gives up only room of the closed change box (${before.height} → ${after.height}, box ${editor})`);
+  assert.ok(Math.abs((before.next-after.next)-(before.height-after.height))<1,`the next to-do moves up by just that (${before.next} → ${after.next})`);
   assert.equal(await draftText(),shown,'the draft being changed stays in sight');
   assert.ok(await draftOpen(),'an open draft stays open');
   assert.match(await page.locator('#task-lease .redo-box').innerText(),/Making your change/);
-  assert.equal(await page.locator('#task-lease .redo-box textarea').inputValue(),'Start a new paragraph after Then','what was asked shows, read-only');
+  assert.equal(await page.locator('#task-lease textarea').count(),0,'no box is left open after Save changes');
+  assert.equal(await page.locator('#task-lease .redo-asked').innerText(),'You asked: “Start a new paragraph after Then”','what was asked shows as text');
   assert.equal(await page.locator('#task-lease [data-smart]').count(),0,'no Send while it changes');
   // The new draft takes the old one's place, with its Send back
   cards[0]={...card,next_actions:draft(NEW,'v2'),latest_feedback:cards[0].latest_feedback};
