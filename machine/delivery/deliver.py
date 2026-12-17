@@ -14,7 +14,7 @@ from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
 from machine.delivery.telegram import DeliveryNotSent, telegram
-from machine.text import encoded
+from machine.text import code_text, encoded
 from machine.store import ahead_hold
 from machine.telegram_cache import read_cache
 import notify
@@ -203,7 +203,8 @@ def deliver_mail(store, config, row, status, telegram_id, silenced):
     work = any(a['id'] in json.loads(row.get('account_ids') or '[]') and str(a.get('boundary') or '').startswith('work:') for a in config.get('accounts', []))
     ready = (row['_result_notice'] or first_result(row)) and row['status'] == 'prepared'
     lead = row.get('_lead', 'Ready')
-    title = (i18n.t(lead + ': {}', row['title']) if lead else row['title']) if ready else i18n.t('Reminder: {}', row['title']) if shown_as_reminder(row) and not row['_result_notice'] else row['title']
+    title = code_text(row['title'])
+    title = (i18n.t(lead + ': {}', title) if lead else title) if ready else i18n.t('Reminder: {}', title) if shown_as_reminder(row) and not row['_result_notice'] else title
     hold_mail(store, config, notify.kind_of(row), title, 'suggestion:' + row['id'], work, why=row['_why'], once=status != 'sent' or bool(row['_pushed']))
 
 

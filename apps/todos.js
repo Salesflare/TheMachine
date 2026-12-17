@@ -11,6 +11,7 @@ const INLINE=5,SECTIONS={foryou:'For you',waiting:'Waiting on others',later:'Lat
 const S={view:'list',list:[],sections:{},todos:{},one:null,fromList:false,all:false,waiting:false,more:{},line:{},busy:{},tight:{}};
 const unwrap=s=>String(s??'').replace(/<\/?untrusted(?:\s[^>]*)?>/g,'');
 const bold=s=>html`${s.split(/\*\*([^*]+)\*\*/g).map((x,i)=>i%2?html`<strong>${x}</strong>`:x)}`;
+const shownTitle=x=>codeText(unwrap(x.title));
 // The state get_todo and list_todos say, as the dashboard's chip says it (todos-kit.js label and tone)
 const STATE={'needs you':'pending','prepared':'prepared','preparing':'accepted','waiting on others':'accepted','snoozed':'snoozed','looks done':'completed','done':'completed','dismissed':'rejected'};
 const STATE_WORDS={'preparing':'Preparing','waiting on others':'Waiting on others','looks done':'Looks done'};
@@ -47,7 +48,7 @@ const metaLine=(x,waiting)=>{const bits=[x.area==='work'?t('Work'):x.area==='per
 function rowHTML(x){const id=x.id,all=btnsOf(id),lead=all.find(b=>b.kind==='do'||b.kind==='review');
  const bs=[lead,...all.filter(b=>b.kind==='done'||b.kind==='snooze')].filter(Boolean),tight=S.tight[id]&&lead&&bs.length>1;
  const shown=tight?[lead]:bs,rest=tight?bs.slice(1):[];
- return html`<li class="row" data-row="${id}"><button type="button" class="title" data-act="get" data-id="${id}" aria-label="${unwrap(x.title)}"><span>${unwrap(x.title)}</span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>${metaLine(x,x.section==='waiting')}
+ return html`<li class="row" data-row="${id}"><button type="button" class="title" data-act="get" data-id="${id}" aria-label="${shownTitle(x)}"><span>${shownTitle(x)}</span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>${metaLine(x,x.section==='waiting')}
  ${bs.length?html`<div class="acts">${shown.map(b=>btn(b,id,b===lead?' lead':''))}${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}</div>`:''}
  ${tight&&S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>`:''}${S.more[id]==='snooze'?snoozeChips(id):''}${lineOf(id)}</li>`}
 
@@ -67,11 +68,11 @@ function listHTML(){const full=S.all||kit.host.displayMode==='fullscreen',total=
  <div class="foot">${hidden?html`<button type="button" class="btn quiet" data-act="all">${t('All {}',total)}</button>`:''}
  <button type="button" class="btn quiet" data-act="open-app">${t('Open in The Machine')}</button></div>`}
 
-function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(id),title=unwrap(x.title),body=unwrap(x.text);
+function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft,send=d&&sendOf(id),title=shownTitle(x),body=unwrap(x.text);
  const lead=send?[]:bs.filter(b=>b.kind==='do'||b.kind==='review').slice(0,2),fallback=lead.length||send?null:bs.find(b=>b.kind==='done');
  const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link').sort((a,b)=>(b.kind==='change')-(a.kind==='change'));  // Ask for changes first in More
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
- ${metaLine(x)}<h1>${title}</h1>${body&&body!==title?html`<p class="text">${bold(body)}</p>`:''}
+ ${metaLine(x)}<h1>${title}</h1>${body&&codeText(body)!==title?html`<p class="text">${codeBlocks(body).map(p=>typeof p==='string'?inlineCode(p,bold,x=>x):p.code)}</p>`:''}
  ${d?html`<section class="draft${send?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
   ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
  <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
@@ -120,7 +121,7 @@ kit.on('host',()=>{if(kit.host.displayMode==='fullscreen')S.all=false;if(S.list.
 
 const SAID={done:'Marked it done',dismiss:'Marked it not needed',snooze:'Snoozed it'};
 const failed=r=>unwrap(r?.content?.[0]?.text)||t('Try again');
-const titleOf=id=>unwrap((S.one?.id===id?S.one:S.list.find(x=>x.id===id))?.title);
+const titleOf=id=>shownTitle((S.one?.id===id?S.one:S.list.find(x=>x.id===id))||{});
 async function call(tool,args){try{return await kit.call(tool,args)}catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}}
 async function change(id,act,args){S.busy[id]=true;S.line[id]=null;draw();
  const r=await call(act==='do'?'do_todo':act==='done'?'mark_done':act==='dismiss'?'dismiss_todo':'snooze_todo',{id,...args,...pressOf(id)});

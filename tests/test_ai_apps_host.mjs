@@ -37,6 +37,22 @@ const tap = async (frame, sel) => {
 };
 const browser = await launch();
 try {
+  // The same result in either host stays plain and escaped; the structured tool text is unchanged.
+  for (const host of ['mcp', 'openai']) {
+    const result = F.one('a2');
+    const literal = '<img src=x onerror="window.codeRan=1">';
+    result.structuredContent.title = 'Check `DEMO_LABEL`';
+    result.structuredContent.text = `Reference\n\`\`\`DEMO_REF\`\`\`\n\nLabel\n\`\`\`text\n${literal}`;
+    const fixture = await openApp(browser, page, {host, result});
+    await fixture.frame.waitForSelector('.one');
+    assert.deepEqual(await texts(fixture.frame, '.one h1'), ['Check DEMO_LABEL']);
+    const [body] = await texts(fixture.frame, '.one .text');
+    assert.match(body, /DEMO_REF/);
+    assert.ok(body.includes(literal));
+    assert.doesNotMatch(body, /```|\btext\n/);
+    assert.equal(await fixture.frame.locator('img').count(), 0);
+    await fixture.close();
+  }
   // 1. MCP Apps' bridge: the list
   // wide enough that every row's three buttons fit whatever fonts the machine has; narrowed below to see them fold
   const app = await openApp(browser, page, {host: 'mcp', width: 800, result: F.list, answer});

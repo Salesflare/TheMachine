@@ -116,24 +116,27 @@ const humanDay=d=>{const t=new Date(),k=localDay(d),off=n=>{const x=new Date(t);
 const humanHM=d=>fmtHM(d);
 const humanTime=v=>{const d=new Date(v);return !v||isNaN(d)?'':humanDay(d)+' '+humanHM(d)};
 const when=e=>{if(e.kind!=='calendar.event')return humanTime(e.occurred_at);if(e.metadata.all_day)return humanDay(new Date(e.metadata.start.date+'T12:00:00'))+' · '+t('All day');const a=new Date(e.occurred_at),b=new Date(e.metadata.end_at);return isNaN(b)?humanTime(e.occurred_at):rangeText(humanTime(e.occurred_at),localDay(a)===localDay(b)?humanHM(b):humanTime(e.metadata.end_at))};
+const codeElement=v=>html`<code>${v}</code>`,codeBlock=v=>html`<pre class="md-code">${codeElement(v)}</pre>`;
 // Card text: [words](https://...) and bare web addresses become links (a long one shows its domain), only http(s) and
-// mailto; everything else stays escaped text. format also highlights **values** and drops `code` marks, as phones do (machine.cards.plain); linkText is for technical text.
+// mailto; everything else stays escaped text. format highlights **values** and leaves code as plain text.
 const TEXT_LINK=/\[([^\[\]\n]{1,200})\]\(((?:https?:\/\/|mailto:)[^\s()<>]{1,2000})\)|\bhttps?:\/\/[^\s<>()\[\]"'`]{1,2000}/gi;
+const TEXT_CODE_LINK=new RegExp(TEXT_LINK.source+'|'+INLINE_CODE.source,'gi');
 const linkable=u=>{try{return ['https:','http:','mailto:'].includes(new URL(u).protocol)}catch{return false}};
 const shortURL=u=>{if(u.length<=40)return u;try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
 // The markup goes in as pieces marked \u0000N\u0001 in the text, and everything around them is escaped text.
 // em: *words* in italics (the chat); br: line breaks.
 const RT_NB=html`<strong class="nb">`,RT_B=html`<strong>`,RT_B_END=html`</strong>`,RT_EM=html`<em>`,RT_EM_END=html`</em>`,RT_BR=html`<br>`;
-const richText=(v,bold,{br=false,em=false,pieces=null}={})=>{const found=[],mark=h=>'\u0000'+(found.push(h)-1)+'\u0001';
- let s=String(v??'').replace(/[\u0000\u0001]/g,'').replace(TEXT_LINK,(m,t,u)=>{let url=u||m,tail='';
+const richText=(v,bold,{br=false,em=false,code=false,pieces=null}={})=>{const found=[],mark=h=>'\u0000'+(found.push(h)-1)+'\u0001';
+ let s=String(v??'').replace(/[\u0000\u0001]/g,'');if(code)s=withoutStrayFences(s);
+ s=s.replace(code?TEXT_CODE_LINK:TEXT_LINK,(m,t,u,c)=>{if(code&&c!=null)return mark(codeElement(c));let url=u||m,tail='';
   if(!u){tail=(/[.,;:!?'"]+$/.exec(url)||[''])[0];url=url.slice(0,url.length-tail.length)}if(!linkable(url))return m;
-  return mark(html`<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${t??shortURL(url)}</a>`)+tail});
+  return mark(html`<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${t==null?shortURL(url):code?codeText(t):t}</a>`)+tail});
  if(bold)s=s.replace(/\*\*([^*]+)\*\*/g,(m,t)=>mark(esc(t).replace(/\u0000\d+\u0001/g,'x').length<=24?RT_NB:RT_B)+t+mark(RT_B_END));
  if(em)s=s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,(m,a,t)=>a+mark(RT_EM)+t+mark(RT_EM_END));
  if(br)s=s.replace(/\n/g,()=>mark(RT_BR));
  if(pieces)s=pieces(s,mark);  // more markup over the marked text: card links, result links (todos-cards.js)
  return html`${s.split(/\u0000(\d+)\u0001/).map((x,i)=>i%2?found[x]:x)}`};
-const format=(v,br)=>richText(String(v??'').replace(/`([^`\n]+)`/g,'$1'),true,{br}),linkText=v=>richText(v,false);
+const format=(v,br)=>richText(codeText(v),true,{br}),linkText=v=>richText(v,false);
 // Card bodies: a fully bold first line is a small subtitle under the title, blank lines make paragraphs, long bodies fold behind Show more.
 const expandedBodies=new Set(),expandedDetails=new Set();
 // Rows drawn from a list's kept HTML (the Done pages) open again the Details that were open
@@ -158,21 +161,6 @@ const skillRelated=r=>r?html`<p class="skill-related">Related to <strong>${r.nam
 function skillProposal(s){const p=s.skill_proposal;if(!p)return '';
  if(p.update)return html`${skillStale(p.update)}<details class="skill-notes"><summary>Read the change and ${p.notes.length} notes</summary><div class="skill-ba">${skillBeforeAfter(p.update)}</div>${skillNotesList(p)}</details>`;
  return html`${skillRelated(p.related)}<details class="skill-notes"><summary>Read skill instructions and ${p.notes.length} notes</summary><p><strong>${p.name}</strong></p><div>${format(p.body,true)}</div>${skillNotesList(p)}</details>`}
-// Update <skill>: its before and after first; only Update skill there changes it (reviewed names what was shown).
-let skillUpdating=null;
-function skillUpdateOpen(u,from,send){if(!u){toast('That skill is gone.',true);return}if(u.stale){toast(`${u.skill} changed after this was suggested.`,true);return}
- skillUpdating={review:u.review,skill:u.skill,send};$('#skill-update-title').textContent=t('Update {}?',u.skill);$('#skill-update-from').textContent=from;
- setHTML($('#skill-update-ba'),skillBeforeAfter(u));$('#skill-update-error').textContent='';$('#skill-update-ok').disabled=false;
- if(!$('#skill-update').open)$('#skill-update').showModal();
- for(const b of $('#skill-update-ba').querySelectorAll('.skill-body')){const c=b.querySelector('ins,del');b.scrollTop=c?Math.max(0,c.offsetTop-b.offsetTop-24):0}}  // each side opens at its first change
-document.addEventListener('click',e=>{const b=e.target.closest('[data-skill-update]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.skillUpdate;
- if(b.dataset.settings!==undefined){const s=state.skills?.skills.find(x=>x.id===id);skillUpdateOpen(s?.update,'Your Machine rewrote it with what it learned. Nothing else changes.',review=>skillAct('skill_decide',{id,choice:'approve',reviewed:review}));return}
- const s=state.suggestions.find(x=>x.id===id);
- skillUpdateOpen(s?.skill_proposal?.update,`Merges what ${s?.skill_proposal?.notes.length} notes taught. Nothing else changes.`,
-  async review=>{await sharePost('decide',{suggestion_id:id,choice:'accept',feedback:'',decision_id:crypto.randomUUID(),reviewed:review});await refresh()})},true);
-{$('#skill-update-cancel').onclick=()=>$('#skill-update').close();
- $('#skill-update-ok').onclick=async()=>{const u=skillUpdating;if(!u)return;const ok=$('#skill-update-ok');ok.disabled=true;
-  try{await u.send(u.review);$('#skill-update').close();skillUpdating=null;toast('Updated '+u.skill+'.')}
-  catch(err){errCaught(err);ok.disabled=false;$('#skill-update-error').textContent=err.message}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-skill-update]');if(!b)return;e.preventDefault();e.stopPropagation();lazyRun('skillupdate',()=>skillUpdate(b))},true);
 // "09:45 to 10:30" in English; in another language a dash, as its calendars write it (09:45–10:30, ma 26 – wo 28)
 const rangeText=(a,b)=>I18N.lang==='en'?a+' to '+b:a+(/\s/.test(a+b)?' – ':'–')+b;

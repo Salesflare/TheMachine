@@ -10,6 +10,9 @@ article h3{font-weight:650}
 .card-badges .chip::before{flex:none}
 .body{margin:8px 0 0}.body p{margin:0 0 .6em}.body p:last-child{margin-bottom:0}
 .body .lead-line{margin-bottom:.35em}
+.md-value{display:flex;align-items:center;gap:8px;margin:0 0 .6em;padding:0 8px 0 0;border:1px solid var(--border);border-radius:var(--r-md)}
+.md-value:last-child{margin-bottom:0}.md-value pre{flex:1;min-width:0;margin:0;border:0}.md-value button{flex:none;min-height:30px;padding:0 8px;font-size:var(--head-meta)}.clamp .md-value button{visibility:hidden}
+.body p code{font:.86em var(--mono);padding:1px 5px;border-radius:5px;background:var(--surface-2)}
 .body.clamp{max-height:calc(var(--lines)*1.55em);overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 [data-clamp].clamp,.chat-clamp[data-unclamp-by]:not(.open){cursor:pointer}
 .body.handoff-asked{max-height:none;-webkit-mask-image:none;mask-image:none}.body.handoff-asked p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}

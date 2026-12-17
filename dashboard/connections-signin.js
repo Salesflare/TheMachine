@@ -21,8 +21,7 @@ const SIGNIN_SITES={linkedin:{name:'LinkedIn',hosts:['linkedin.com']},x:{name:'X
 // The sign-in dialog is the lazy 'signin' part (connections-signin-dialog.js): this opens it once it's in.
 function openSignin(...args){lazyRun('signin',()=>signinOpen(...args))}
 const onSite=(page,s)=>s.hosts.some(h=>page?.site===h||page?.site?.endsWith('.'+h));
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy-link]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copyLink);toast('Copied.')}catch{toast('Couldn’t copy automatically. Select the text to copy it.',true)}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy-command]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copyCommand);toast('Copied.')}catch{toast('Couldn’t copy automatically. Select the command to copy it.',true)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy-link],[data-copy-command]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copyCommand??b.dataset.copyLink);toast('Copied.')}catch{toast('Couldn’t copy automatically. Select the text to copy it.',true)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-signin]');if(b)openSignin(b.dataset.signin||null,!!b.dataset.task,b.dataset.task||null,b.dataset.page||null)});
 // Saved sign-ins: one row per site with its username and whether a password is kept. The password itself never
 // reaches the page (the list has none), so a row only ever says "Password saved".

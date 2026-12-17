@@ -8,7 +8,7 @@ const shRow=s=>i=>{const href=safeURL(i.url),open=html` href="${state.browser_li
  return html`<li class="sh-row"><a class="sh-pic"${open} tabindex="-1" aria-hidden="true">${i.photo?html`<img src="${i.photo}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</a>
  <div class="sh-text"><a class="sh-title"${open} translate="no">${i.title||t('Listing')}</a>${i.price_text?html`<b class="sh-price" translate="no">${i.price_text}</b>`:''}<p class="sh-verdict">${i.verdict}</p></div></li>`};
 function secondhandBox(s){const x=s.secondhand,search=safeURL(x.url);
- if(x.blocked)return html`<p class="sh-lead">${String(s.body||'').split('\n\n')[0]}</p>`;
+ if(x.blocked)return html`<p class="sh-lead">${codeText(s.body).split('\n\n')[0]}</p>`;
  return html`<ul class="sh-list">${x.items.map(shRow(s))}</ul>${search?html`<p class="sh-more"><a href="${search}" target="_blank" rel="noreferrer">${t('The whole search on {}',x.site||x.search)} ↗</a></p>`:''}`}
 document.addEventListener('error',e=>{const i=e.target;if(i?.tagName==='IMG'&&i.parentElement?.classList.contains('sh-pic')){i.parentElement.classList.add('sh-nopic');i.remove()}},true);
 // Open, or a listing: in front in The Machine's browser; on a computer its Browser pane, elsewhere the browser's own

@@ -137,6 +137,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'skillwhen': ('settings-skill-when.css', 'settings-skill-when.js'),  # a skill's Run when; not in 'settings', which is at its budget
+    'skillupdate': ('settings-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
     'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py)
     'memimport': ('learning-import.css', 'learning-import.js'),

@@ -20,7 +20,7 @@ from machine.delivery import desk
 from machine.model_usage import node_bin, node_env, telegram_on
 from machine.sources.connectors import HOSTED_SIGNINS
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, sender_domain_in  # noqa: F401  (setup hints; assistant.py, tests)
-from machine.text import encoded, first_sentence
+from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
 import notify
 import qr
@@ -48,6 +48,13 @@ def strip_result_links(text):
 
     A named link keeps its words ("Your [plan](memory/assistant/x.md) is ready" reads "Your plan is ready"); a line
     of nothing but result links (and separators or a short label) goes, since plain text can't open them."""
+    if '```' in text:
+        return '\n\n'.join(filter(None, (value if fenced else _strip_result_prose(value)
+                                        for fenced, value in fenced_parts(text, raw=True))))
+    return _strip_result_prose(text)
+
+
+def _strip_result_prose(text):
     root = '(?:' + re.escape(str(WORKSPACE)) + r'/)?memory/assistant/'
     named = re.compile(r'\[([^\]\n]*)\]\(' + root + r'[^\s\)]+\)')
     bare = re.compile(root + r'[^\s<>"\)]+')
@@ -179,6 +186,7 @@ def push_notify(store, config, row, sender=None):
     work = any(a['id'] in ids and str(a.get('boundary') or '').startswith('work:') for a in config.get('accounts', []))
     with store.connect() as db:
         text = security_levels.notify_text(db, work)  # Careful: no card text on a lock screen
+    row = {**row, 'title': code_text(row['title'])} if text else row
     if row.get('_result_notice') or first_result(row):
         ready = row['status'] == 'prepared'
         signin = not ready and (row.get('preparation_browser') or {}).get('signin_url')
@@ -248,9 +256,10 @@ def report_done(store, config, suggestion_id, sender=None):
     if not subscriptions and not phones and not desk.up():
         return []
     root = dashboard_link(config)
-    payload = {'title': i18n.t('Done: {}', row['title']) if text else i18n.t('Done'),
+    title = code_text(row['title']) if text else ''
+    payload = {'title': i18n.t('Done: {}', title) if text else i18n.t('Done'),
                'body': plain(row['body'] or '') if text else '', 'url': notify.todo_link(root, row['id']), 'tag': row['id'],
-               '_line': notify.app_line_text('Done: {}', row['title']) if text else i18n.t('Done'), '_state': 'ready',
+               '_line': notify.app_line_text('Done: {}', title) if text else i18n.t('Done'), '_state': 'ready',
                'actions': quick_web('done')}
     return push_send(store, config, subscriptions, payload, 'done=' + row['id'], sender, kind='result')
 
@@ -465,6 +474,8 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
             ids = []
         work = any(a['id'] in ids and str(a.get('boundary') or '').startswith('work:') for a in config.get('accounts', []))
         text = security_levels.notify_text(db, work)
+        if text:
+            row['title'] = code_text(row['title'])
         if reported(row):  # its confirmed step closed it: what happened, nothing left to tap but Open
             title = notify.app_line_text('Done: {}', row['title']) if text else i18n.t('Done')
             body = notify.clip(first_sentence(row.get('body') or ''), APP_BODY) if text else ''
@@ -553,7 +564,7 @@ def app_next_step(row, blocked=False):
                 draft = first_sentence(app_draft_lead(next_actions.draft_text(step))) if step.get('kind') in next_actions.APPROVE_KINDS else ''
             except (TypeError, ValueError, KeyError, AttributeError):
                 draft = ''
-            return f'{label}: {draft}' if draft else label
+            return code_text(f'{label}: {draft}') if draft else code_text(label)
         return first_sentence(strip_result_links(row.get('body') or ''))
     return plain(still_line(row)) if back_to_chase(row) else first_sentence(row.get('body') or '')
 

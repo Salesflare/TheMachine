@@ -50,7 +50,7 @@ from machine.store import message_delivery
 from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
-from machine.text import ATTACHMENT_INLINE, encoded, shown_body
+from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
 from machine.web import comments
 from machine.web import status_delta
@@ -640,6 +640,9 @@ def make_handler(app):
             cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
             card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
             shown = dashboard_status({**full, 'suggestions': cards})  # its own copies of the cards
+            if 'desk' in args:
+                for card in shown.get('suggestions') or []:
+                    card['title'] = code_text(card['title'])  # the robot only displays the title, as plain text
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
                 priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)

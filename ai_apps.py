@@ -46,7 +46,7 @@ APPS = {
         'title': 'To-dos',
         'description': "Shows the owner's to-dos as The Machine shows them, with its buttons.",
         'parts': (TOKENS, 'apps/app.css', 'apps/todos.css', 'dashboard/shell-kit-html.js', 'dashboard/shell-kit-i18n.js',
-                  'dashboard/todos-kit.js', 'apps/bridge.js', 'apps/todos.js'),
+                  'dashboard/todos-kit.js', 'dashboard/todos-code.js', 'apps/bridge.js', 'apps/todos.js'),
         'tools': ('list_todos', 'get_todo', 'do_todo', 'ask_for_changes'),
     },
 }

@@ -251,6 +251,11 @@ class Page(unittest.TestCase):
     def apps_listed(self):
         return list(BUDGETS['apps'])
 
+    def test_todos_app_uses_the_dashboard_code_parser(self):
+        _, page = ai_apps.built()['todos']
+        shared = (ai_apps.ROOT / 'dashboard/todos-code.js').read_text(encoding='utf-8')
+        self.assertIn(ai_apps.comments.clean('app.js', shared).strip(), page)
+
     def test_its_uri_follows_its_content(self):
         uri, page = ai_apps.built()['todos']
         self.assertEqual(uri, f'ui://the-machine/todos.{hashlib.sha256(page.encode()).hexdigest()[:8]}.html')
