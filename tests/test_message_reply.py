@@ -217,8 +217,10 @@ class MessageReply(unittest.TestCase):
             self.ids.update({r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE account_id='sl'")})
         views = {v['event_id']: v.get('reply') for v in self.store.event_views([self.ids[s] for s in ('s1', 's2', 's3')])}
         self.assertEqual([views[self.ids[s]] for s in ('s1', 's2', 's3')], ['follow_up', 'reply', None])
-        self.assertEqual(self.window('s1'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': True})
-        self.assertEqual(self.window('s2'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': False})
+        thread = self.window('s1')['reply_thread']
+        self.assertRegex(thread, r'^[a-f0-9]{12}$')
+        self.assertEqual(self.window('s1'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': True, 'reply_thread': thread})
+        self.assertEqual(self.window('s2'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': False, 'reply_thread': thread})
         with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
             self.window('s3')
         self.send('s1', body='Any news?')
@@ -301,13 +303,18 @@ class MessageReply(unittest.TestCase):
         check('Information Desk', f'Information Desk <{address}>')
 
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
+        mail, chat = self.window('m1')['reply_thread'], self.window('wa1')['reply_thread']
+        self.assertRegex(mail, r'^[a-f0-9]{12}$')
+        self.assertRegex(chat, r'^[a-f0-9]{12}$')
+        self.assertNotEqual(mail, chat)
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
                                              'subject': 'Re: Acme contract', 'from': 'owner@acme.example',
                                              'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False},
-                                             'senders': [{'account_id': 'w', 'from': 'owner@acme.example'}], 'signatures': {}})
+                                             'senders': [{'account_id': 'w', 'from': 'owner@acme.example'}], 'signatures': {},
+                                             'reply_thread': mail})
         self.assertEqual(self.window('m2')['subject'], 'Re: Acme contract')  # one Re:
         self.assertTrue(self.window('m2')['follow_up'])
-        self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
+        self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False, 'reply_thread': chat})
         self.assertEqual((self.prompts, self.todos()), ([], []))  # opening it drafts nothing and makes no to-do
 
     def test_the_window_shows_the_photo_of_the_one_person_it_is_with(self):

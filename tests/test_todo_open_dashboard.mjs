@@ -41,7 +41,7 @@ const menuShots=process.env.INBOX_JUMP_SHOTS;
 if(menuShots)mkdirSync(menuShots,{recursive:true});
 const replyShots=process.env.TODO_REPLY_SHOTS;
 if(replyShots)mkdirSync(replyShots,{recursive:true});
-let actions=[],sentTodo=null;
+let actions=[],sentTodo=null,replyPlace='waiting';
 const en=await readCatalog('en');
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -63,7 +63,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
    sentTodo=b.args.reply_todo;res.end('{"suggestion_id":"reply-record","revision":"v1"}');return}
   if(b.action==='confirm_action'){res.end('{"status":"queued"}');return}
   if(b.action==='message_reply_status'){
-   res.end(JSON.stringify({state:'sent',todo_id:sentTodo,todo_state:sentTodo?'waiting':undefined,synced:true}));return}
+   res.end(JSON.stringify({state:'sent',todo_id:sentTodo,todo_state:sentTodo?replyPlace:undefined,
+    todo_reason:replyPlace==='open'?'The pricing sheet still needs to be sent.':undefined,synced:true}));return}
   res.statusCode=400;res.end('{"error":"Held in this test"}');return}  // nothing else is done here, nothing sent
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -78,7 +79,7 @@ const SAID={slack:['Could you send me the booth pricing sheet by Friday?','Finan
 const HEAD={slack:['Rae Fenn','Slack'],whatsapp:['Booth crew','WhatsApp group'],email:['Avery Stone','Email · avery@fair.example']};  // the subject is the thread's title under it (gmThread)
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots||menuShots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1280,650,'light'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark'],[1440,900,'light'],...(replyShots?[[1440,700,'light']]:[]),[1280,650,'light']];
+ const sizes=shots||menuShots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1280,650,'light'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark'],[1440,900,'light'],...(replyShots?[[1440,900,'dark'],[1440,700,'light'],[390,844,'light']]:[]),[1280,650,'light']];
  for(const [width,height,scheme] of sizes){
   state.inbox=false;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',
@@ -142,9 +143,31 @@ try{
    const toast=page.locator('#toast.show');
    await toast.getByText(catalogText(en,'Sent. Moved to Waiting on others.'),{exact:false}).waitFor();
    assert.equal(await toast.locator('[data-toast-open]').getAttribute('data-toast-open'),data.todos.slack);
-   if(replyShots)await page.screenshot({path:`${replyShots}/reply-waiting-${width}x${height}.png`});
+   if(replyShots)await page.screenshot({path:`${replyShots}/reply-waiting-${width}x${height}-${scheme}.png`});
    await toast.locator('[data-toast-open]').click();
    await win.waitFor({state:'hidden'});await page.locator('#task-'+data.todos.slack+'.flash').waitFor();
+   const card=cards.find(c=>c.id===data.todos.slack),elt=page.locator('#task-'+card.id),reason='The pricing sheet still needs to be sent.';
+   const capture=async name=>{if(!replyShots)return;await page.evaluate(async()=>{await document.fonts.ready;
+    await Promise.all([...document.images].filter(i=>i.getBoundingClientRect().width).map(i=>i.decode()))});
+    await page.screenshot({path:`${replyShots}/${name}-${width}x${height}-${scheme}.png`,animations:'disabled'})};
+   try{
+    Object.assign(card,{status:'prepared',outcome:JSON.stringify({state:'needs_you',needs:'Can you send the pricing sheet?'})});
+    await page.evaluate(()=>refresh());
+    await elt.getByRole('button',{name:'Answer',exact:true}).waitFor();
+    await open('slack');replyPlace='checking';
+    card.conversation_reply={todo_state:'checking',text:'Sent. Checking if this is done…'};
+    await win.locator('#send-body').fill('Thanks, I found the front page.');
+    await win.locator('.reply-go').click();
+    await toast.getByText('Sent. Checking if this is done…',{exact:false}).waitFor();
+    await shut();await elt.getByText('Sent. Checking if this is done…',{exact:true}).waitFor();
+    assert.equal(await elt.getByRole('button',{name:'Answer',exact:true}).count(),0);
+    await capture('checking');
+    replyPlace='open';card.conversation_reply={todo_state:'open',text:'Sent. Kept open. '+reason};
+    await page.evaluate(()=>refresh());
+    await toast.getByText(reason,{exact:false}).waitFor();
+    await elt.getByText('Sent. Kept open. '+reason,{exact:true}).waitFor();
+    await capture('kept-open');
+   }finally{replyPlace='waiting';delete card.outcome;delete card.conversation_reply;card.status='pending'}
   }
   state.inbox=true;
   await page.evaluate(()=>refresh());
@@ -216,7 +239,9 @@ try{
    assert.ok(!(await win.locator('.reply-menu').innerText()).includes('Back to the to-do'),`${how}: no to-do to go back to`);
    await shut()};
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/p%3Arae`);await page.locator('.graph-events .graph-event').first().waitFor();
+  let reads=0;page.on('request',r=>{if(new URL(r.url()).search===`?event=${data.main.slack}`&&new URL(r.url()).pathname==='/api/originals')reads++});
   await page.locator(`.graph-events .graph-event[data-event="${data.main.slack}"]`).click();await same('Graph');await shot('graph-slack');
+  assert.equal(reads,1,'the reply window uses the message read while routing the click');
   await page.evaluate(()=>msgSearch('pricing sheet'));await page.locator(`#results article[data-event="${data.main.slack}"]`).click();await same('Search');
   await context.close();
  }
