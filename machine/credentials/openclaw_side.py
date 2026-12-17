@@ -55,6 +55,13 @@ CELL_SQL = {
     CELLS[1]: ('SELECT store_json FROM auth_profile_store WHERE store_key=?',
                'UPDATE auth_profile_store SET store_json=?, updated_at=? WHERE store_key=?'),
 }
+# A whole store into a copy of OpenClaw's database, also one without the row (carry_signins), as fixed statements too
+CELL_UPSERT = {
+    CELLS[0]: 'INSERT INTO config_machine_state(state_key, value_json, updated_at_ms) VALUES(?,?,?) '
+              'ON CONFLICT(state_key) DO UPDATE SET value_json=excluded.value_json, updated_at_ms=excluded.updated_at_ms',
+    CELLS[1]: 'INSERT INTO auth_profile_store(store_key, store_json, updated_at) VALUES(?,?,?) '
+              'ON CONFLICT(store_key) DO UPDATE SET store_json=excluded.store_json, updated_at=excluded.updated_at',
+}
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
 
 
@@ -393,19 +400,17 @@ def chatgpt_model_name(config):
 def carry_signins(current, target):
     """The sign-ins in OpenClaw database `current` into `target`, a copy of it from before an OpenClaw update that goes
     back in its place (machine/openclaw_update.py): a refresh token works once, so the copy's are used up after a
-    refresh, and the owner would have to sign in again. Every auth store `current` has, written whole; a store the
-    copy lacks stays lacking. How many stores it carried."""
+    refresh, and the owner would have to sign in again. Every auth store `current` has, written whole, also where the
+    copy has no row yet. Raises OpenClawError when the copy cannot take one (no such table there): the caller then
+    keeps the current database. How many stores it carried."""
     with _open(current) as db:
         stores = _stores(db)
-    if not stores:
-        return 0
-    carried = 0
     with _open(target, write=True) as db:
         for cell, store in stores:
-            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (cell[0],)).fetchone():
-                carried += db.execute(CELL_SQL[cell][1], (json.dumps(store, separators=(',', ':')), _ms(), cell[4])).rowcount
-    return carried
-
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (cell[0],)).fetchone():
+                raise OpenClawError(f'the copy from before the update has no {cell[0]} to keep the sign-ins in')
+            db.execute(CELL_UPSERT[cell], (cell[4], json.dumps(store, separators=(',', ':')), _ms()))
+    return len(stores)
 
 def _ms():
     return int(time.time() * 1000)
