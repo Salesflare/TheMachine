@@ -275,6 +275,9 @@ def page(name, script, wait=10):
     host, path = address.removeprefix('ws://').split('/', 1)
     host, port = host.split(':')
     with socket.create_connection((host, int(port)), wait) as s:
+        # Closed at once: until() asks many times a second, and each closed one would else hold a port for minutes, until
+        # none is left (WinError 10048)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('hh', 1, 0))
         s.sendall(f'GET /{path} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                   f'Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n'.encode())
         f = s.makefile('rb')
