@@ -63,6 +63,7 @@ AREAS = {'getting-started': 'Getting started', 'cards': 'To-dos and chat', 'cale
 # Features that are not a connector, tab or Settings tab, each with a piece of code that shows it still exists.
 # Add one when you add such a feature; when its code is gone, the check asks you to update or delete its article.
 FEATURES = {
+    'learning:skills': ('dashboard.html', "['skills','Skills']"),  # Learning's Skills tab (Settings, Skills until 2026-12)
     'do-it': ('dashboard.html', 'Do it'),
     'history': ('machine/app/history.py', 'def history_step'),
     'snooze': ('dashboard.html', 'id="snooze-dialog"'),

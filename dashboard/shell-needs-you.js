@@ -33,7 +33,7 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  const connect=connectLabel(c),docs=c.error==='docs_not_connected';
  items.push({home:'health',conn:1,key,text:connect?name:/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?connect||(docs?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
 const free=aiFreeItem();if(free)items.unshift(free);
-if(state.skills?.waiting)items.push({home:'settings:skills',text:state.skills.waiting===1?'A skill waits for you to read it.':`${state.skills.waiting} skills wait for you to read them.`,tab:'skills',action:'Show'});
+if(state.skills?.waiting)items.push({home:'feedback:skills',text:state.skills.waiting===1?'A skill waits for you to read it.':`${state.skills.waiting} skills wait for you to read them.`,tab:'skills',action:'Show'});
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
 if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
@@ -51,7 +51,7 @@ const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?
  :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?needsYouCopy(i.action.replace(/^Run: /,'')):'';
 const needsYouCopy=c=>make('div',{class:'copy-line'},make('code',{},c),make('button',{type:'button',class:'quiet','data-copy-command':c},t('Copy')));
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
-// Settings › Skills); never on every tab, and never stacked over another tab's own notice
-function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab;let n=0;
+// Learning › Skills); never on every tab, and never stacked over another tab's own notice
+function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab==='feedback'?'feedback:'+learnPane:tab;let n=0;
  for(const li of box.querySelectorAll('li')){const on=tab==='inbox'||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
-$('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(['skills','model'].includes(b.dataset.show)){showSettings(b.dataset.show);return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};
+$('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(b.dataset.show==='skills'){showTab('feedback','skills');return}if(b.dataset.show==='model'){showSettings('model');return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};

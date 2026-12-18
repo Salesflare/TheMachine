@@ -85,7 +85,7 @@ VOICE_SERVICES = {'gmail': 'Email', 'outlook': 'Email', 'microsoft': 'Email', 'i
 WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'runtime_timeout': 'It took too long.',
               'no_result': 'It finished without a result.', 'not_started': 'It couldn’t start today.',
               'get_data': 'Get data didn’t work.', 'check': 'The check said it didn’t work.',
-              'skill_off': 'Its skill is off or gone. Turn it on in Settings, Skills.',
+              'skill_off': 'Its skill is off or gone. Turn it on in Learning, Skills.',
               # Second-hand finds (secondhand_app.py): its search page, read in The Machine's browser
               'secondhand_setup': 'It has no search page. Stop it and add the template again.',
               'secondhand_browser': 'The Machine’s browser isn’t available right now.',

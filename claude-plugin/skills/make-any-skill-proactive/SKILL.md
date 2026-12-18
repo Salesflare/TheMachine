@@ -43,9 +43,9 @@ can also paste one message to try it on now.
 When a tool here can propose a routine, use it with the words below: it waits for their OK. Otherwise they turn it on in
 The Machine, in under a minute. Give the exact words in a code block, with the path:
 
-- **A skill in The Machine:** Settings > Skills, **Run when…** on that skill, and only what starts it:
+- **A skill in The Machine:** Learning > Skills, **Run when…** on that skill, and only what starts it:
   `a customer reports a bug`
-- **A skill from somewhere else:** first Settings > Skills > **Import**. When they only have a prompt or a habit, write it
+- **A skill from somewhere else:** first Learning > Skills > **Import**. When they only have a prompt or a habit, write it
   as a short skill to paste there: a name, when to use it, the steps.
 - **One simple chore:** on Routines, one line: `whenever an invoice comes in, only if it is over 1,000, list the amount and due date`
 

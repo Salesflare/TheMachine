@@ -45,62 +45,6 @@
 ><button id="agents-save" class="primary">Save</button></div></form
 ><div id="settings-meaning" hidden><div class="section-head"><h3>Search by meaning</h3><p>Finds emails, messages and notes by what they’re about. <span id="meaning-private">A small AI on your own Machine does it. Nothing is sent anywhere.</span> <a class="learn" href="https://themachine.computer/help/settings#search-by-meaning" target="_blank" rel="noopener">Learn more</a></p></div
 ><div class="list settings-list" id="meaning-list" aria-live="polite"></div></div
-><div id="settings-skills" hidden><div class="section-head"><h2>Skills</h2><p>How-tos your Machine follows. Write your own or get them from others. <a class="learn" href="https://themachine.computer/help/skills" target="_blank" rel="noopener">Learn more</a></p></div
-><div class="skills-find" id="skills-find" hidden
-><input id="skills-filter" type="search" placeholder="Find a skill" aria-label="Find a skill"></div
-><div id="skills-hints" class="skills-group" hidden></div
-><h3 class="skills-head" id="skills-yours-head" hidden>Yours</h3
-><div id="skills-list" class="list settings-list skills-list"></div><div class="actions skills-new"
-><button type="button" class="ghost" id="skill-new">New skill</button
-><button type="button" class="ghost" id="skill-example">Start from an example</button
-><button type="button" class="ghost" id="skill-import-open">Import</button></div
-><div id="skill-import" class="skill-form skill-import" hidden
-><div class="import-body" id="import-body"><h3>Import skills</h3><fieldset class="import-from" aria-label="Where it comes from"><label><input type="radio" name="import-from" value="claude" checked> From Claude</label><label><input type="radio" name="import-from" value="chatgpt"> From ChatGPT</label></fieldset><div class="actions"
-><button type="button" class="primary" id="import-find">Find my skills</button></div
-><p class="fine" id="import-find-note">Looks on this computer and in your Claude account.</p
-><details class="import-own" id="import-own" open><summary>Or bring one in yourself</summary
-><p class="fine" id="import-how"></p><div class="actions"
-><button type="button" class="ghost" id="import-zip-pick">Upload .skill or .zip</button
-><button type="button" class="ghost" id="import-folder-pick">Upload a folder</button
-><button type="button" class="ghost" id="import-paste-open">Paste a SKILL.md</button></div
-><input type="file" id="import-zip" accept=".skill,.zip" hidden
-><input type="file" id="import-folder" webkitdirectory multiple hidden
-><div id="import-paste" hidden><label>SKILL.md<textarea id="import-paste-text" rows="8" placeholder="---&#10;name: …&#10;description: …&#10;---&#10;Instructions"></textarea></label><div class="actions"
-><button type="button" class="ghost" id="import-paste-go">Read it</button></div></div><p class="fine">Only instructions come in; scripts never do.</p></details
-><div id="import-progress" class="import-progress" aria-live="polite" hidden></div
-><p id="import-status" role="status"></p
-><div id="import-signin" class="import-signin" hidden></div
-><input id="import-search" type="search" placeholder="Search skills" aria-label="Search skills" hidden
-><div id="import-list"></div></div
-><div class="actions import-bar" id="import-actions"
-><button type="button" class="primary" id="import-go" disabled hidden>Import selected</button
-><button type="button" class="ghost" id="import-close">Close</button></div></div
-><form id="skill-editor" class="skill-form" hidden novalidate
-><h3 id="skill-editor-title">New skill</h3><label>Name<input id="skill-name" maxlength="60" placeholder="Answer pricing questions" required></label><label>When to use it<input id="skill-description" maxlength="300" placeholder="When a customer asks what something costs" required></label><label>Instructions<textarea id="skill-body" rows="12" maxlength="16000" placeholder="Steps, sources to check, what never to do. Markdown or a pasted SKILL.md." required></textarea></label><p class="fine">Instructions only: a skill never changes what your Machine may do.</p
-><p id="skill-error" role="status"></p><div class="actions"
-><button class="primary" id="skill-save">Save</button
-><button type="button" class="ghost" id="skill-cancel">Cancel</button
-><button type="button" class="ghost danger" id="skill-delete" hidden>Delete</button></div></form
-><form id="skill-share" class="skill-form" hidden novalidate
-><h3 id="skill-share-title">Share</h3><label>With<select id="skill-share-to"></select></label><label>Note <small>(optional)</small
-><input id="skill-share-note" maxlength="300" placeholder="Why it helps"></label><p class="fine">They read it and choose to install it. Later edits go out only if you share again.</p
-><p id="skill-share-error" role="status"></p><div class="actions"
-><button class="primary" id="skill-share-send">Send</button
-><button type="button" class="ghost" id="skill-share-cancel">Cancel</button></div></form
-><div id="skills-installed"></div
-><div id="skills-hub" class="skills-hub" hidden><h3 class="skills-head">Search ClawHub</h3><p class="fine">Skills other people publish. Third-party: read one before you install it.</p
-><form id="hub-search" class="search hub-search" novalidate
-><input id="hub-query" type="search" maxlength="80" placeholder="What should it help with?" aria-label="Search ClawHub"
-><button class="primary" id="hub-go">Search</button></form
-><p id="hub-status" class="fine" role="status"></p
-><div id="hub-results" class="list settings-list skills-list"></div></div
-><dialog id="skill-read" aria-labelledby="skill-read-title"><form method="dialog"><div class="snooze-heading"
-><h2 id="skill-read-title"></h2><button aria-label="Close">×</button></div></form
-><p id="skill-read-from" class="fine"></p
-><p id="skill-read-description"></p
-><pre id="skill-read-body" class="skill-body"></pre
-><p id="skill-read-error" role="status"></p
-><div class="actions" id="skill-read-actions"></div></dialog></div
 ><div id="settings-security" hidden><div class="section-head"><h2>Security</h2><p>One switch sets the ones below. Change any of them after. <a class="learn" href="https://themachine.computer/help/security-levels" target="_blank" rel="noopener">Learn more</a></p></div><div class="sec-pick"><div class="seg" role="radiogroup" aria-label="Security level"><label><input type="radio" name="sec-level" value="standard"><span>Standard</span></label><label><input type="radio" name="sec-level" value="careful"><span>Careful</span></label></div></div
 ><p class="fine" id="sec-note" role="status"></p
 ><div class="list settings-list" id="sec-list"></div

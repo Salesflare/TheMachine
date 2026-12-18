@@ -31,7 +31,7 @@ Upkeep, with nothing asked, from what happened (opened, failed_in_a_row): a run 
 the skill's SKILL.md, which its recorded calls show, never because the to-do names the site. It counts against one only
 when the run says the skill's own steps no longer work (skill_failed on its save; the SKILL.md asks for it): a sign-in, an
 outage, another app or a question to the owner is no reason, and needs no list of reasons here. RETIRE to-dos in a row
-turn it off, shown in Settings > Skills, where the owner can turn it on again; a to-do that worked out with it starts the
+turn it off, shown in Learning > Skills, where the owner can turn it on again; a to-do that worked out with it starts the
 count over. The next run that gets it done hands in what works now, which replaces it as a new version and turns it on
 again. The record is in the log of what prompts read (memory_use.py, purpose run, how opened or failed): ids, no text."""
 from __future__ import annotations

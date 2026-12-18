@@ -847,7 +847,7 @@ fit its tools. Nothing else in that folder goes out, nor a listed name that is a
   (`-32602` for one it doesn't have), and `resources/read` a file at `skill://<skill>/<file>`.
 - They are the same public text for every owner, never anything of theirs, so reading one is no line in Activity. A
   connection that is off or expired, or over its rate, is refused as for anything else.
-- The owner's own skills (Settings, Skills) aren't in it: those go through `list_skills` and `get_skill`
+- The owner's own skills (Learning, Skills) aren't in it: those go through `list_skills` and `get_skill`
   ([Skills](skills.md)).
 - A changed file has a new digest, so a host may ask the owner to allow it again. They change with a release only.
 
