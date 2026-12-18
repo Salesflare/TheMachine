@@ -1,0 +1,23 @@
+/*@lazy*/
+/* What a Fleet costs, starting one and leaving one (fleet-costs.js): one window, rows like Settings, amounts on the right */
+#fc-dialog{width:min(520px,calc(100vw - 24px))}
+#fc-dialog .snooze-heading{margin-bottom:var(--sp-3)}#fc-dialog .snooze-heading h2{margin:0;min-width:0}
+#fc-dialog .snooze-heading button{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0}
+.fc-body{display:grid;gap:var(--sp-3)}.fc-body p{margin:0}.fc-body .muted{font-size:var(--fs-sm)}
+.fc-body .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}.fc-body form.inline{display:inline}
+.fc-lines{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.fc-lines li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--border)}.fc-lines li:first-child{border-top:0}
+.fc-lines .grow{flex:1 1 auto;min-width:0}.fc-lines strong{overflow-wrap:anywhere}.fc-lines small{display:block;color:var(--muted);font-size:var(--fs-sm)}
+.fc-lines .fp-tag{margin-left:6px}
+.fc-amount{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.fc-total{background:var(--sunken)}.fc-total .fc-amount{font-weight:600}
+.fc-sec{display:grid;gap:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--border)}.fc-sec h3{margin:0;font-size:var(--fs-sm);font-weight:600}
+.fc-note{padding:10px 14px;border-radius:var(--r-md);background:var(--sunken);color:var(--orange)}
+.fc-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px}
+.fc-field{display:grid;gap:4px;min-width:0}.fc-field>span{font-size:var(--fs-sm);font-weight:var(--fw-medium)}#fc-dialog .fc-field input{margin:0;min-width:0}
+.fc-details,.fc-start{display:grid;gap:var(--sp-3);margin:0}
+.fc-kinds{display:flex;flex-wrap:wrap;gap:8px 18px}#fc-dialog .fc-kinds input{display:inline-block;width:auto;margin:0}.fc-kinds .fleet-option{align-items:center}
+.fc-fold summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm)}.fc-fold[open] summary{margin-bottom:var(--sp-2)}
+.fc-error{color:var(--orange);font-size:var(--fs-sm)}
+#fc-dialog button.danger{color:var(--orange)}
+#fc-dialog button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}#fc-dialog button.link:hover{text-decoration-color:currentColor}
+/*@eager*/

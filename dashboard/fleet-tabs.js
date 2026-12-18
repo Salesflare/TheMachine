@@ -24,15 +24,16 @@ const fleetIntro=o=>html`<details class="fleet-intro"><summary>Ask for an intro<
 function fleetIntroOffers(f,work,inFleet,shown=new Set()){const offers=(f.intro_offers||[]).filter(o=>inFleet(o,work)&&!shown.has(o.ask_id));
  return offers.length?html`<div class="list">${offers.map(o=>html`<article><p>${htmlT('{} knows someone at {}.',html`<strong>${o.name}</strong>`,o.label||o.about)}</p>${fleetIntro(o)}</article>`)}</div>`:''}
 // Fleet, Family and Friends members in the Graph, from what the Network directory already shows every member (graph.with_fleet).
-const inGraph=p=>p?.graph_node?html` <a href="#people" class="fp-graph" data-graph-open="${p.graph_node}" title="Open ${p.label||p.name||'them'} in your Graph" aria-label="Open ${p.label||p.name||'them'} in your Graph">Profile</a>`:'';  // their page in the owner's own Graph; the Team Graph is the box below
-// What a Fleet costs, leaving it and starting one stay on the account (quotes, confirmations, Stripe), each its own
-// focused step there: hosted, a one-time hop (/_machine/account-hop) carrying which Fleet; paired, a link that opens the
-// account in a new tab, signing in there (this Machine's token opens nothing). Hidden in the phone app ([data-buy]).
-const FLEET_PARTS={fleet_costs:'costs',fleet_leave:'leave',fleet_start:'start',fleet_settings:'settings'};
+// their page in the owner's own Graph; the Team Graph is the box below
+const inGraph=p=>p?.graph_node?html` <a href="#people" class="fp-graph" data-graph-open="${p.graph_node}" title="Open ${p.label||p.name||'them'} in your Graph" aria-label="Open ${p.label||p.name||'them'} in your Graph">Profile</a>`:'';
+// What a Fleet costs, starting one and leaving it: hosted, the app's own window (fleet-costs.js, loaded on the first
+// press), which opens the account's step only for what changes a price; Fleet settings, a one-time hop
+// (/_machine/account-hop) carrying which Fleet. Paired, a link per step that opens the account in a new tab, signing in
+// there (this Machine's token opens nothing). Hidden in the phone app ([data-buy]).
 function fleetAcctGo(to,label,fleet=''){
- if(state.manage_url)return html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="${to}">${fleet?html`<input type="hidden" name="fleet" value="${fleet}">`:''}<button class="fleet-acct-link">${label}</button></form>`;
+ if(state.manage_url)return to!=='fleet_settings'?html`<button type="button" class="fleet-acct-link" data-facct="${to}" data-fleet="${fleet}">${label}</button>`:html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="${to}"><input type="hidden" name="fleet" value="${fleet}"><button class="fleet-acct-link">${label}</button></form>`;
  if(!/^https:\/\//.test(state.account_url||''))return'';
- return html`<a class="fleet-acct-link" href="${state.account_url}?tab=fleet&part=${FLEET_PARTS[to]}${fleet?'&fleet='+fleet:''}" target="_blank" rel="noopener">${label} ↗</a>`}
+ return html`<a class="fleet-acct-link" href="${state.account_url}?tab=fleet&part=${to.slice(6)}${fleet?'&fleet='+fleet:''}" target="_blank" rel="noopener">${label} ↗</a>`}
 // Fleet settings: on a hosted Machine they're in Manage (nothing for a member: theirs are in the Fleet's pane); the account otherwise
 const fleetSetGo=x=>{const m=state.manage_url&&manageData&&lazyIn('fleetedit')&&(manageData.fleets||[]).find(f=>f.id===x.id);
  return !m?fleetAcctGo('fleet_settings','Fleet settings',x.id):m.settings?html`<button type="button" class="fleet-acct-link" data-fleet-set="${x.id}">${t('Fleet settings')}</button>`:''};
@@ -41,6 +42,7 @@ fleetOn('click',e=>{const go=e.target.closest('[data-fleet-set]');if(!go)return;
 // Under each Fleet's name, in its pane and in Manage (or Friends, while there is no Fleet): its costs, its settings, starting another, leaving it
 function fleetAcct(x,start){const go=fleetAcctGo('fleet_start',start);if(!go)return'';
  return html`<div class="fleet-acct" data-buy>${/^fl_[0-9a-f]{16}$/.test(x?.id||'')?html`${fleetAcctGo('fleet_costs','What it costs',x.id)}${fleetSetGo(x)}${go}<span class="fleet-leave">${fleetAcctGo('fleet_leave','Leave this Fleet',x.id)}</span>`:go}</div>`}
+fleetOn('click',e=>{const b=e.target.closest('[data-facct]');if(b)lazyRun('fleetcosts',()=>fleetCostsGo(b.dataset))});
 const familyWhen=v=>{const d=new Date(String(v).length<=10?v+'T12:00':v);if(isNaN(d))return v;return (String(v).length<=10?localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'}):fmtDHM(d,{weekday:'short',day:'numeric',month:'short'}))};
 // A datetime-local value with this browser's offset, so every Machine reads the same moment.
 const familyMoment=v=>{if(!v)return '';const off=-new Date(v).getTimezoneOffset(),a=Math.abs(off);return `${v.slice(0,16)}${off<0?'-':'+'}${String(Math.floor(a/60)).padStart(2,'0')}:${String(a%60).padStart(2,'0')}`};
@@ -165,7 +167,8 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  const works=f.fleets.filter(x=>x.kind==='work'),family=f.fleets.find(x=>x.kind==='family'),several=works.length>1;
  const inFleet=(row,x)=>row.fleet===x.id||(!several&&row.fleet===x.kind),fleetName=row=>several?(works.find(x=>inFleet(row,x))?.name||''):'';
  // Who is who: each member with the Machine they answer with and their account email, so two people with one name stay apart.
- const who=x=>{const groups=[];for(const p of x.people||[]){const k=p.name+'|'+(p.email||''),g=groups.find(g=>g.k===k);g?g.list.push(p):groups.push({k,list:[p]})}  // one person with several Machines: the name once
+ // one person with several Machines: the name once
+ const who=x=>{const groups=[];for(const p of x.people||[]){const k=p.name+'|'+(p.email||''),g=groups.find(g=>g.k===k);g?g.list.push(p):groups.push({k,list:[p]})}
   return groups.length?html`<ul class="fleet-people">${groups.map(({list})=>{const p=list[0],tag=t=>html`<span class="fp-tag">${t}</span>`,many=list.length>1;
    return html`<li id="fleet-m-${p.member_id||''}"><div class="fp-name"><strong>${p.name}</strong>${list.some(m=>m.me)?tag('you'):''}${list.some(m=>m.role==='owner')?tag('Owner'):''}${list.some(m=>m.role==='admin')?tag('Admin'):''}${inGraph(list.find(m=>m.graph_node))}</div>${many?html`<small class="fp-meta">${p.email||''}</small>${list.map(m=>html`<small class="fp-meta fp-machine">${m.answers_with||''}${m.me?tag('this Machine'):''}</small>`)}`
      :html`<small class="fp-meta">${[p.email,p.answers_with].filter(Boolean).join(' · ')}</small>`}</li>`})}</ul>`:''};
@@ -177,7 +180,8 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  const notices=f.notices||[],asking=notices.filter(n=>n.buttons.length),told=notices.filter(n=>!n.buttons.length&&!/^friend_/.test(n.kind));
  const noticeCard=n=>html`<article id="fleet-${n.id}"><p>${n.text}</p>${n.detail?html`<p class="muted">${n.detail}</p>`:''}${n.outcome?html`<p class="muted">→ ${n.outcome}</p>`:''}${n.reason?html`<p class="note">${n.reason}</p>`:''}${n.buttons.length?html`<div class="actions">${n.buttons.map(b=>html`<button${b.choice==='confirm'?html` class="primary"`:''} data-fleet-notice="${n.id}" data-choice-n="${b.choice}" data-key="${n.key}">${b.label}</button>`)}</div>`:''}<p><small class="mono">${fmtDHM(n.at,{day:'numeric',month:'short'})}</small></p></article>`;
  const offerOf=new Map((f.intro_offers||[]).map(o=>[o.ask_id,o]));
- for(const work of works){const asked=f.asked.filter(a=>inFleet(a,work)&&a.kind!=='handoff');  // handoffs have their own box
+  // handoffs have their own box
+ for(const work of works){const asked=f.asked.filter(a=>inFleet(a,work)&&a.kind!=='handoff');
   let h=html`<div id="fleet-${work.id}">${head(work,(work.people||[]).length)}${fleetAcct(work,'Start another Fleet')}${people(work)}${manageMore(work)}${fleetShared(f,work)}`;
   if(work.members.length){
    h=html`${h}${box('Who knows someone?','Their Machines say how well they know someone there and when they last talked. Names only if they allow it.',
@@ -191,7 +195,8 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  // Every Fleet together, Work and Family, by when you joined or made it (the directory's order when it doesn't say); then Friends, Network, Sharing.
  const listed=p=>f.fleets.findIndex(x=>p.id.replace(/^shared-/,'fleet-')===(x.kind==='family'?'family':'fleet-'+x.id))+(/^shared-/.test(p.id)?.5:0);
  panes.sort((a,b)=>a.at&&b.at&&a.at!==b.at?(a.at<b.at?-1:1):listed(a)-listed(b));
- {const manage=managePane(f);if(manage)panes.push({id:'manage',label:'Manage',badge:manageWaiting(f),html:manage})}  // fleet-manage.js
+ // fleet-manage.js
+ {const manage=managePane(f);if(manage)panes.push({id:'manage',label:'Manage',badge:manageWaiting(f),html:manage})}
  const fr=f.friends,friendsHtml=friendsSection(f,notices);
  if(friendsHtml)panes.push({id:'friends',label:'Friends',badge:(fr?.in||[]).length,html:works.length||family?friendsHtml:html`${friendsHtml}${fleetAcct(null,'Start a Fleet')}`});
  {const net=networkSection(f);if(net)panes.push({id:'network',label:'Network',html:net})}
