@@ -48,7 +48,7 @@ const open=async(width,height,colorScheme,dir)=>{cards=base0();renamed=[];const 
  if(dir)await page.evaluate(dir=>{document.documentElement.dir=dir},dir);
  return {context,page}};
 // A tap counts once the page has stopped scrolling
-const tap=async(page,sel)=>{await page.waitForFunction(()=>Date.now()-chatScrolledAt>300);const l=page.locator(sel);await (page.viewportSize().width<600?l.tap():l.click());await page.locator(FIELD).waitFor()};
+const tap=async(page,sel)=>{const l=page.locator(sel);await (page.viewportSize().width<600?l.tap():l.click());await page.locator(FIELD).waitFor()};
 const TITLE='#task-'+id(1)+' h3 .title-link';
 try{
  for(const [width,height,theme,dir] of [[390,844,'light'],[390,844,'dark'],[390,844,'light','rtl'],[1440,900,'light'],[1440,900,'dark'],[1440,900,'light','rtl']]){

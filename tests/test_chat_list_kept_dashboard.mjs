@@ -35,7 +35,7 @@ try{
  // A scroll's event comes with the next frame: two frames on, the page has heard of it.
  const open=async id=>{const link=page.locator(`#task-${id} .card-foot a.card-chat-link`);await link.scrollIntoViewIfNeeded();
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  await page.waitForFunction(()=>Date.now()-chatScrolledAt>300);await link.click();await page.locator(`.chat-layout[data-chat="${id}"]`).waitFor()};
+  await link.click();await page.locator(`.chat-layout[data-chat="${id}"]`).waitFor()};
  const back=async()=>{await page.locator('nav [data-tab="inbox"]').click();await page.locator('#suggestions article.card').first().waitFor()};
  await mark();
  // 1. Open and close: the same cards are back

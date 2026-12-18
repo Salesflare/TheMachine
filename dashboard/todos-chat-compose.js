@@ -115,11 +115,12 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
  if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',chatUrl('#chat='+chatId));return}
  if(id===chatId)return;if(id)toastNotAbout(id);const was=chatId;chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
  if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;c.scrollIntoView({block:'center'});const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
-// A chat opens only on a real tap: not on the tap that stops a fling, nor on one that ends a scroll or a drag.
-let chatScrolledAt=0,chatDown=null;
-addEventListener('scroll',()=>{chatScrolledAt=Date.now()},{passive:true});
-document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY,scrolled:Date.now()-chatScrolledAt<250}},{passive:true,capture:true});
-const chatRealTap=e=>!(chatDown&&(chatDown.scrolled||Math.hypot(e.clientX-chatDown.x,e.clientY-chatDown.y)>8));
+// A chat opens on a tap, not at the end of a drag. The tap that stops a fling gets no click from the browser at all,
+// so a tap is never judged by how recently the page scrolled: a phone's glide sends scroll events well after it looks
+// still, and the Chat tap that came then did nothing (tests/test_first_tap_dashboard.mjs).
+let chatDown=null;
+document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY}},{passive:true,capture:true});
+const chatRealTap=e=>!(chatDown&&Math.hypot(e.clientX-chatDown.x,e.clientY-chatDown.y)>8);
 function chatGo(id){const drawer=history.state?.drawer;if(drawer||!chatId)chatPushed=true;history[drawer||chatId?'replaceState':'pushState'](null,'',chatUrl('#chat='+id));openChatLink()}
 // In-page links, also when the page's base is another path; the "You asked" note opens the chat too.
 $('#suggestions').addEventListener('click',e=>{const a=e.target.closest('a[href^="#chat="],a[href^="#card="]'),note=!a&&e.target.closest('[data-chat-open]');
