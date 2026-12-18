@@ -192,6 +192,7 @@ LAZY = {
     'setupfirst': ('setup-first.css', 'setup-first.js'),  # the setup card's first step, for a Machine without mail or a calendar
     'setupqr': ('setup-qrcode.css', 'setup-qrcode.js'),  # the setup card's phone row opened on a computer: its QR code and store links
     'looks': ('base-looks.css', 'base-looks.js'),  # the earlier looks (?look=current, glass-soft, glass, glass-earth): shell-core.js asks for them at the start
+    'holiday': ('base-holiday.css', 'base-holiday.js'),  # the holidays (HOLIDAYS in shell-core.js, ?look=holiday): shell-core.js asks for it at the start in the season
 }
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
 # to-dos, so coming in after the first to-dos they pushed them down. A first drawing that needs one still on its way
