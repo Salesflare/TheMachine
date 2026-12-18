@@ -73,8 +73,6 @@ const files=draft.attachments||[];$('#send-files').hidden=!files.length;
 setHTML($('#send-files'),draftFileLinks(id,files));
 $('#send-error').textContent=demo?'Demo only. Nothing will be sent.':'';$('#send-confirm').disabled=options.length&&!sendRecipients().length;sendShow();
 }
-// A recipient whose address bounced: the sheet says so above the email; Send stays, the owner decides.
-const sendBounced=(to,draft)=>{const el=$('#send-bounce'),hit=(to||[]).map(a=>draft?.bounced?.[String(a).toLowerCase()]).find(Boolean),moved=!hit&&movedLine(draft,to);el.hidden=!hit&&!moved;el.textContent=hit?t(to.length>1?'An address here bounced on {}':'This address bounced on {}',bounceDay(hit)):moved||''};
 const linkedinRecipient=d=>html`${d.to_name} (${linkedinLink('https://www.linkedin.com/in/'+d.profile)})`;
 const sendRows=rows=>{setHTML($('#send-head'),html`${rows.map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}`)};
 const sendBody=(body,signature)=>{const mail=['email','email_demo'].includes(sendDraft?.kind);$('#send-preview').classList.toggle('mail',mail);setHTML($('#send-preview'),html`${draftBody(sendDraft||{},body)}${signature?mail?html`<span class="sig">+ your signature</span>`:html`<span class="sig">\n\n+ your signature</span>`:''}`)};
