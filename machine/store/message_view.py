@@ -539,7 +539,7 @@ def whatsapp_mention_view(body, mentions, nodes):
 
     def slot(m):
         x = named[m[0]]
-        people.append({'label': m[0], 'mention': True, **({'node': nodes[x['id']]} if x.get('id') in nodes else {})})
+        people.append({'label': m[0], **({'node': nodes[x['id']]} if x.get('id') in nodes else {})})
         return f'{len(people) - 1}'
 
     clipped = body[:20000].replace('', '').replace('', '')

@@ -117,7 +117,7 @@ function convSaid(o,text){
  const walk=document.createTreeWalker(el.content,NodeFilter.SHOW_TEXT),nodes=[];
  for(let n;(n=walk.nextNode());)if(n.data.includes('\ue000'))nodes.push(n);
  for(const n of nodes){const plain=n.parentElement?.closest('a,code'),parts=n.data.split(/\ue000(\d+)\ue001/);
-  n.replaceWith(htmlNodes(html`${parts.map((x,i)=>{const p=i%2&&o.mentions[x];return p?plain?p.label:p.mention&&!p.node?html`<span class="cp-mention">${p.label}</span>`:convPerson(p.label,p,p.label,p.mention?'cp-mention':''):x})}`))}
+  n.replaceWith(htmlNodes(html`${parts.map((x,i)=>{const p=i%2&&o.mentions[x];return p?plain?p.label:html`<b>${p.node?convPerson(p.label,p):p.label}</b>`:x})}`))}
  return nodeHTML(...el.content.childNodes)
 }
 const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);

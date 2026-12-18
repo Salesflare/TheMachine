@@ -84,8 +84,7 @@ class Mentions(unittest.TestCase):
         mentions = [{'name': 'Sam Rivera', 'id': 'wa:' + PHONE_SAM}, {'name': '+' + PHONE_NONAME, 'id': 'wa:' + PHONE_NONAME}]
         view = message_view.whatsapp_mention_view(f'@Sam Rivera @+{PHONE_NONAME} ?', mentions, nodes)
         self.assertEqual(view['mention_body'], '0 1 ?')
-        self.assertEqual(view['mentions'], [{'label': '@Sam Rivera', 'mention': True, 'node': 'person:sam'},
-                                            {'label': '@+' + PHONE_NONAME, 'mention': True}])
+        self.assertEqual(view['mentions'], [{'label': '@Sam Rivera', 'node': 'person:sam'}, {'label': '@+' + PHONE_NONAME}])
         self.assertEqual(message_view.whatsapp_mention_view('Hi all', mentions, nodes), {})
 
 
@@ -110,7 +109,7 @@ class Stored(unittest.TestCase):
         self.assertEqual(shown['body'], f'@Sam Rivera @+{PHONE_NONAME} ?', 'what to-dos, search and the AI read')
         self.assertNotIn(LID_SAM, json.dumps(shown))
         self.assertNotIn(LID_NONAME, json.dumps(shown))
-        self.assertEqual(shown['mentions'][0], {'label': '@Sam Rivera', 'mention': True, 'node': 'person:sam'})
+        self.assertEqual(shown['mentions'][0], {'label': '@Sam Rivera', 'node': 'person:sam'})
         self.assertEqual(shown['mentions'][1]['label'], '@+' + PHONE_NONAME)
 
 
