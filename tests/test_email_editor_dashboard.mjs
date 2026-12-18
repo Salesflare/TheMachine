@@ -29,6 +29,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 const sent=()=>posts.filter(p=>p.action==='confirm_action');
 const revised=()=>posts.filter(p=>p.action==='revise_draft');
+const writes=()=>posts.filter(p=>['revise_draft','confirm_action'].includes(p.action));
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({viewport:{width:1280,height:900},locale:'en-US'});
@@ -80,7 +81,9 @@ try{
  }finally{release();saveGate=null}
  await page.locator('#send-dialog').waitFor({state:'hidden'});
  assert.equal(revised().at(-1).body,expected);
- {const i=posts.findLastIndex(p=>p.action==='revise_draft'),j=posts.findLastIndex(p=>p.action==='confirm_action');assert.equal(j,i+1,'saved, then sent');assert.equal(posts[j].revision,'v'+(i+2))}
+ // in order among the saves and sends: a background read (draft_seen, on its own timer) may land anywhere between them
+ {const w=writes(),i=w.findLastIndex(p=>p.action==='revise_draft'),j=w.findLastIndex(p=>p.action==='confirm_action');assert.equal(j,i+1,'saved, then sent');
+  assert.equal(w[j].revision,'v'+(posts.indexOf(w[i])+2),'sent as saved')}
  // What the editor showed is what the send draws: the saved text, drawn as the mail, reads the same as the page did
  assert.ok(await page.evaluate(b=>{const d=document.createElement('div');d.innerHTML=mailHtml(b,false);return d.querySelectorAll('ol li').length===2&&d.querySelector('i').textContent==='today'},expected));
  // A paste is plain text: no images, scripts, styles or foreign links come in
@@ -92,7 +95,7 @@ try{
  assert.match(await body(),/\n\nPasted link\nsecond lineAlex$/);
  // Formatting an email can't carry (a heading, underline, a color, an image) is taken out first; Send waits, then sends that
  await rich.evaluate(n=>n.insertAdjacentHTML('beforeend','<h1>Big</h1><div><u>under</u> <span style="color:red">red</span><img src="https://example.com/x.png"></div>'));
- const sends=()=>posts.filter(p=>['revise_draft','confirm_action'].includes(p.action)).length,before=sends();  // not a background read
+ const sends=()=>writes().length,before=sends();  // not a background read
  await page.locator('#send-confirm').click();await page.waitForFunction(()=>/can’t go in an email/.test(document.querySelector('#send-error').textContent));
  assert.equal(sends(),before,'nothing saved or sent');assert.ok(await page.locator('#send-dialog').evaluate(d=>d.open));
  assert.equal(await rich.locator('h1,u,img,[style*="color"]').count(),0,'the page now shows what goes out');
