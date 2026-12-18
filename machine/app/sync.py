@@ -16,6 +16,7 @@ from connectors import ticktick
 import enrichment
 import graph
 import imap_mail
+from machine.bot import collector as bot_collector
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
@@ -159,6 +160,9 @@ def sync_slack(store, config, account, source=None):
             state['listed'] += [c['id'] for c in page.get('channels', [])]
         for c in page.get('channels', []):
             if c.get('is_archived'):
+                continue
+            if bot_collector.the_bot(config, state, c.get('user')):  # the DM with The Machine's own bot
+                channels.pop(c['id'], None)
                 continue
             # users.conversations is scoped to actual membership. Never join or open DMs.
             kind = 'dm' if c.get('is_im') else 'group' if c.get('is_mpim') else 'channel'
@@ -310,6 +314,7 @@ def sync_slack(store, config, account, source=None):
             raise
     scan.pop('failed', None)
     names = slack_page_names(store, channel, page.get('messages', []))
+    left_out = bot_collector.skipped(store, config, source, account, state, channel, page.get('messages', []))
     skipped = Skips('slack_invalid_message')  # a message it can't take is counted, never failing the channel's page
     def one(raw):
         if raw.get('subtype') == 'message_deleted':
@@ -327,8 +332,9 @@ def sync_slack(store, config, account, source=None):
                 scan['threads'].append(ts)
         if replied and 'known_threads' in scan and ts not in scan['known_threads']:
             scan['known_threads'].append(ts)
-        return e
+        return None if ts in left_out else e  # its thread is still followed
     events = [e for e, _ in skipped.every(page.get('messages', []), one) if e]
+    events += bot_collector.came_first(store, config, account)
     cursor = page.get('response_metadata', {}).get('next_cursor')
     if cursor:
         scan['cursor'] = cursor

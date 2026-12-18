@@ -47,6 +47,7 @@ from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacin
 from machine.store import todo_context
 from machine.store.views import CARD_TABLES
 from machine import stamps
+from machine.bot import jobs as bot_jobs
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, aside
 import mail_cleanup
@@ -557,6 +558,7 @@ class StoreCore:
             activity.ensure(db)  # daily activity counts for the hosted health report (activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
+            bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)

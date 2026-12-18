@@ -23,6 +23,7 @@ import locale_prefs
 import mail_wake
 import next_actions
 from machine.actions import CONTACT_ACTIONS
+from machine.bot import jobs as bot_jobs
 from machine.cards import card_task, plain
 from machine.config import LOG
 from machine.delivery.deliver import fleet_notice_push, fleet_push
@@ -112,6 +113,7 @@ class FleetApp:
         self.fleet = fleet.Fleet(self.store.connect, config, lambda: credential(config, 'fleet')) if fleet.settings(config) and config.get('credentials', {}).get('fleet') else None
         if self.fleet:
             self.fleet.notify = self.fleet_notify
+            self.bot_attach()  # messages to the bot (machine/app/bot.py)
             self.fleet.can_ping = self.fleet_can_ping
             self.fleet.served = fleet_served  # the phone app's address: the tailnet one that answers (fleet.app_address)
             self.fleet.soon = lambda fn: threading.Thread(target=fn, name='graph-after-ok', daemon=True).start()  # Share: the heavy round after the tap
@@ -576,6 +578,8 @@ class FleetApp:
             raise OwnerError('This service cannot save its settings')
         result = work_removal.remove(self.config_path, item.get('domains') or [], item.get('companies') or [], store=self.store,
                                      fleet_id=item.get('fleet_id'))  # the Fleet left: another Work Fleet's history stays
+        with self.store.connect() as db:  # also when no account was the Fleet's: what was said to the bot through it
+            bot_jobs.forget(db, work_removal.fleet_ids(item.get('fleet_id')))
         LOG.info('work removal accounts=%s events=%s cards=%s', len(result['accounts']), result['events'], result['cards'])
         if result['accounts']:
             result['restarting'] = restart_self(5)

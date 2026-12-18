@@ -52,6 +52,7 @@ import sources
 import task_sync
 import timeutil
 from machine import stamps
+from machine.bot import jobs as bot_jobs
 from machine.store import entities, review_whys
 
 LOG = logging.getLogger('personal-assistant')
@@ -337,6 +338,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                     _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
         grant_history.forget_work(db, fleets)  # what the Fleet left allowed: the accounts' rows went by their column just above
         fleet_log.forget_work(db, fleets)  # and the owner's kept decisions on its requests
+        bot_jobs.forget(db, fleets)  # and what was said to the bot through it
         if 'decisions' in tables and cards:
             _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
         if cards:

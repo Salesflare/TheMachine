@@ -16,7 +16,7 @@ translated: 67bbd4f54042fb32
 - **Benachrichtigungen**: Was dich wo erreicht und deine Arbeitszeiten. Siehe [Benachrichtigungen](notifications.md) und [Arbeitszeiten](work-hours.md).
 - **Schreiben**: Signaturen und wie du schreibst. Siehe [Schreiben](writing.md).
 - **Skills**: Anleitungen, an die sich deine Machine hält. Siehe [Skills](skills.md).
-- **Apps**: Die Apps von The Machine für dein Handy und deinen Computer sowie Claude, ChatGPT und andere KIs, die du verbunden hast, und was sie jeweils tun dürfen. Auf einem Computer werden auch die Desktop-App für Windows, Mac und Linux angezeigt, mit **Herunterladen** für Windows und Linux und dem **Mac App Store** für Mac. Die App für **Dieser Computer** ist gekennzeichnet. Siehe [Die mobile App](mobile-app.md), [Die Desktop-App](desktop-app.md) und [Andere KIs verbinden](ai-connections.md).
+- **Apps**: Die Apps von The Machine für dein Handy und deinen Computer sowie Claude, ChatGPT und andere KIs, die du verbunden hast, und was sie jeweils tun dürfen. Auf einem Computer werden auch die Desktop-App für Windows, Mac und Linux angezeigt, mit **Herunterladen** für Windows und Linux und dem **Mac App Store** für Mac. Die App für **Dieser Computer** ist gekennzeichnet. Siehe [Die mobile App](mobile-app.md), [Die Desktop-App](desktop-app.md) und [Andere KI-Assistentinnen verbinden](ai-connections.md).
 - **Modell**: Die KI, die deine Inhalte liest und Entwürfe schreibt, und ihre Grenzen. Siehe [Modell](model.md). Außerdem **Codex und Claude Code**: siehe [An Claude Code oder Codex übergeben](hand-to-agent.md). Und weiter unten **Suche nach Bedeutung**.
 
 Ein Tab ohne Inhalt wird ausgeblendet.
