@@ -56,7 +56,7 @@ import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, todo_state
+from machine.cards import looks_done, outcome_state, todo_state
 from preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -1253,6 +1253,14 @@ class AiApp:
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
+    @staticmethod
+    def ai_startable(row):
+        """Where the card has Do it (dashboard/todos-cards.js): a to-do that waits for the owner, or a prepared one whose
+        run only answered with nothing done yet (it reads Needs you, Do it leads). One that looks done has none."""
+        if row['status'] == todo_states.PENDING:
+            return True
+        return row['status'] == todo_states.PREPARED and outcome_state(row) == 'answered' and not row['handled_hint']
+
     def ai_changeable(self, row):
         """The email draft Ask for changes may rewrite (row: the to-do's status and next_action), or None: the very one
         get_todo and the card show (ai_draft), on a prepared to-do."""
@@ -1432,8 +1440,10 @@ class AiApp:
                 raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
-            if args['choice'] == 'accept' and r['status'] != todo_states.PENDING:  # Do it starts a to-do that waits; never Unsnooze or a second run
-                raise ai_access.TodoChanged('Only a to-do that waits for the owner can be started. Open it in The Machine.')
+            if args['choice'] == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
+                raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
+                                            if r['status'] == todo_states.PREPARED else
+                                            'Only a to-do that waits for the owner can be started. Open it in The Machine.')
             found['todo'] = r
 
         def then(db, result):
