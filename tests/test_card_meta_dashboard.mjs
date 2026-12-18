@@ -49,6 +49,10 @@ try{
   assert.equal(await c.locator('.meta .chip.busy').innerText(),'Preparing…');
   assert.equal(await anim(c.locator('.meta .chip.busy')),motion==='reduce'?'none':'busy');
   assert.equal(await d.locator('.busy,.busy-dot').count(),0);
+  // Text the dashboard cuts itself ends in one "…", never after the punctuation or space the cut landed on
+  assert.deepEqual(await page.evaluate(()=>['before the rollout.','Hi Robin, ','Ready?!','so…','plain words'].map(ellipsis)),
+   ['before the rollout…','Hi Robin…','Ready…','so…','plain words…']);
+  assert.equal(await page.evaluate(()=>ncWords('Thanks for the call. And more words after it',21)),'Thanks for the call…');
   const w=page.locator('.fu-group .fu-progress');assert.equal(await w.innerText(),'Writing 2 follow-ups…');
   assert.equal(await w.locator('.busy-dot[aria-hidden="true"]').evaluate(e=>getComputedStyle(e).animationName),motion==='reduce'?'none':'busy');
   // Folded text: full contrast, an ellipsis, no fade, and one Show more that opens it

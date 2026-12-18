@@ -168,6 +168,8 @@ const linkedinPath=u=>/^https:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/([^?#]*)/i.exe
 const linkedinHandle=u=>{try{const slug=decodeURIComponent(/^in\/([^/]+)\/?$/i.exec(linkedinPath(u)||'')?.[1]||'');return /^[\p{L}\p{N}_-]+$/u.test(slug)&&!/^ac[ow]aa/i.test(slug)?slug:''}catch{return''}};
 const linkedinLabel=u=>linkedinHandle(u)||t('LinkedIn profile');
 const linkedinLink=(u,label=linkedinLabel(u),suffix='')=>html`<a href="${safeHref(u)}" target="_blank" rel="noreferrer">${label}${suffix}</a>`;
+// Cut text with "…" after it, without the space or punctuation the cut ended on ("the rollout…", never "rollout.…")
+const ellipsis=cut=>cut.replace(/[\s.,;:!?…]+$/,'')+'…';
 const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not yet');
 // Parts that load when first needed (dashboard_parts.py LAZY), named in LAZY_FILES. The page is drawn without them;
 // once drawn whole and idle after the load event, lazySoon() fetches them one at a time, each once the browser is idle

@@ -100,7 +100,7 @@ function ncChips(){ncRepeatFollow();const due=nc.due?html`<button type="button" 
 const NC_PICK={due:['When is it due?','Friday, 15:00, in 2 hours, tomorrow 9'],about:['Link a person','A name or a company'],attach:['Attach a message','Search by text or sender']};
 // A message hit in the Message picker: where it came from, its subject (a chat message's first words), sender and day.
 const NC_SOURCE={'gmail.message':'Email','ms_graph.message':'Email','outlook.message':'Email','salesflare.email':'Email','fleet.email':'Email','slack.message':'Slack','teams.message':'Teams','whatsapp.message':'WhatsApp','telegram.message':'Telegram','signal.message':'Signal chats','imessage.message':'iMessage','linkedin.message':'LinkedIn','x.dm':'X','x.mention':'X','intercom.conversation':'Intercom','fleet.message':'Message'};
-const ncWords=(v,n=60)=>{const w=String(v||'').replace(/<(https?:\/\/[^|>]+)(?:\|([^>]+))?>/g,(_,u,l)=>l||u).replace(/<[^>]*>/g,'').split(/\s+/).filter(Boolean).join(' ');return w.length>n?w.slice(0,n).replace(/\s+\S*$/,'')+'…':w};
+const ncWords=(v,n=60)=>{const w=String(v||'').replace(/<(https?:\/\/[^|>]+)(?:\|([^>]+))?>/g,(_,u,l)=>l||u).replace(/<[^>]*>/g,'').split(/\s+/).filter(Boolean).join(' ');return w.length>n?ellipsis(w.slice(0,n).replace(/\s+\S*$/,'')):w};
 function ncHit(e){const m=e.metadata||{},mail=NC_SOURCE[e.kind]==='Email',d=new Date(e.occurred_at);
  return {id:e.id,title:(mail?ncWords(e.title,90):ncWords(e.body)||ncWords(e.title))||(mail?'(no subject)':'Message'),source:NC_SOURCE[e.kind]||'Message',
   who:m.from_me?'You':sender(m.sender_display||m.from_name||m.from||m.chat_name||''),when:isNaN(d)?'':localeDate(d,DL,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}}

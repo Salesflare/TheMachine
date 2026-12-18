@@ -122,6 +122,7 @@ import mail_senders
 from machine import kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
+from machine.text import ellipsis
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS follow_up_rules(scope TEXT NOT NULL,ref INTEGER NOT NULL,settings TEXT NOT NULL,updated_at TEXT NOT NULL,
@@ -1180,7 +1181,7 @@ def held_message(db, job_id):
     body = event['body'] if event is not None and isinstance(event['body'], str) else ''
     snippet = ' '.join(body.split())
     if len(snippet) > SNIPPET:
-        snippet = snippet[:SNIPPET].rsplit(' ', 1)[0] + '…'
+        snippet = ellipsis(snippet[:SNIPPET].rsplit(' ', 1)[0])
     return {'event_id': event['id'] if event is not None else None, 'from': _sender(who), 'mine': bool(pick.get('mine')),
             'at': (event['occurred_at'] if event is not None else None) or pick.get('at'), 'snippet': snippet}
 

@@ -122,7 +122,7 @@ function agentPick(paths,text){const said=String(text||''),named=paths.filter(f=
 const agentMoreFiles=n=>n?html`<button type="button" class="agent-file agent-morefiles" data-agent-files>+${n} more</button>`:'';
 const agentAllFiles=(j,paths,label=true)=>html`<div class="agent-allfiles">${label?html`<p class="muted">All files</p>`:''}<div class="agent-files">${paths.map(f=>agentFile(j,{path:f}))}</div></div>`;
 // The result in one line: its first paragraph, cut at a sentence when long. The rest folds behind What it did.
-function agentLine(text){const first=String(text||'').trim().split(/\n\s*\n/)[0]||'';if(first.length<=240)return first;const cut=first.slice(0,240),end=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '));return end>80?cut.slice(0,end+1):cut.replace(/\s+\S*$/,'')+'…'}
+function agentLine(text){const first=String(text||'').trim().split(/\n\s*\n/)[0]||'';if(first.length<=240)return first;const cut=first.slice(0,240),end=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '));return end>80?cut.slice(0,end+1):ellipsis(cut.replace(/\s+\S*$/,''))}
 // A result hides with Hide; handing it off again is the … menu's Hand off. A failed job keeps Try again and Hand off again beside it.
 const agentTools2=(s,j,retry)=>html`<div class="agent-tools">${retry?html`<button data-agent-retry="${j.id}">Try again</button><button data-agent-again="${s.id}">Hand off again</button>`:''}<button data-agent-aside="${j.id}">Hide</button></div>`;
 function agentBlock(s){const j=s.agent_job;if(!j||['set_aside','again'].includes(j.outcome)||(closed(s)&&j.status!=='result'))return'';

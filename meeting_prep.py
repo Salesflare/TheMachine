@@ -85,6 +85,7 @@ import timeutil
 from machine import kinds, model_reply, todo_states
 from machine.sources.calendar import event_files
 from machine.store import graph_history, graph_promises, message_view, row_sides
+from machine.text import ellipsis
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import conversation_of
 
@@ -780,7 +781,7 @@ def _plain(text, n):
     import html as _html
     text = re.sub(r'<[^>]{0,200}>', '', WRAPPER.sub('', str(text or '')))
     text = ' '.join(_html.unescape(text).split())
-    return text if len(text) <= n else text[:n - 1].rstrip() + '…'
+    return text if len(text) <= n else ellipsis(text[:n - 1])
 
 
 def _words(text):

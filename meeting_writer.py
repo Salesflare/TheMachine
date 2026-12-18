@@ -36,6 +36,7 @@ import meeting_mail
 import meeting_notes
 import passages
 from machine.owner_error import OwnerError
+from machine.text import ellipsis
 
 # One model turn's share of a transcript, in UTF-8 bytes: the prompt goes to the model as one program argument, which
 # Linux caps at 128 KiB, and this leaves room for the instructions and the context. A 2-hour meeting is two or three parts.
@@ -316,7 +317,7 @@ def summary(notes):
         lines = [ln for ln in block.splitlines() if ln.strip() and not ln.lstrip().startswith('#')]
         if lines:
             text = ' '.join(re.sub(r'[*_`]+', '', ' '.join(lines)).split())
-            return text if len(text) <= SUMMARY_CHARS else text[:SUMMARY_CHARS - 1].rsplit(' ', 1)[0] + '…'
+            return text if len(text) <= SUMMARY_CHARS else ellipsis(text[:SUMMARY_CHARS - 1].rsplit(' ', 1)[0])
     return '…'
 
 
