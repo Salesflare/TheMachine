@@ -60,4 +60,4 @@ translated: ade9ed372580c5a7
 
 默认情况下会共享有空和忙碌时间；待办、计划和问题会先征求你的同意。可以在分享面板中更改规则，详见[分享规则](sharing-rules.md)。
 
-家庭Fleet免费。Fleet中的托管Machine，前两人合计每月{price.family_pair}，之后每人每月{price.family_seat}，不含增值税。详见[套餐和账单](plans-and-billing.md)。
+家庭Fleet免费。Fleet中的托管Machine，前两人合计每月{price.family_pair}，之后每人每月{price.family_seat}，不含增值税。详见[套餐与账单](plans-and-billing.md)。
