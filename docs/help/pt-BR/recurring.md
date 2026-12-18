@@ -1,43 +1,43 @@
 ---
 title: Tarefas recorrentes
 area: cards
-summary: Tarefas que voltam em uma frequência, como pagar a folha de pagamento na primeira segunda-feira. Só uma fica aberta por vez.
+summary: Tarefas que voltam com certa frequência, como a folha de pagamento na primeira segunda-feira. Só uma fica aberta por vez.
 covers: recurring
-code: recurring.py, recurring_app.py, dashboard/todos-repeat.js
+code: recurring.py, recurring_app.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: e85f6a4499f49b50
+translated: 2178e984bc83e703
 ---
-## Criar uma tarefa
+## Criar uma
 
-Em **Nova tarefa**, escolha **Repete** e uma frequência: **Diário**, **Dias úteis**, semanalmente, mensalmente em uma data ou em um dia da semana, como na primeira segunda-feira, ou anualmente. **Personalizado…** aceita instruções com suas próprias palavras, no seu idioma, como a cada 2 semanas ou toda última sexta-feira.
+Em **Nova tarefa**, escolha **Repete** e uma frequência: **Diário**, **Dias úteis**, toda semana, todo mês em uma data ou em um dia da semana, como na primeira segunda-feira, ou todo ano. **Personalizado…** permite escrever do seu jeito, no seu idioma, como a cada 2 semanas ou toda última sexta-feira.
 
-Ou é só dizer: “pagar a folha de pagamento toda primeira segunda-feira do mês” em Nova tarefa ou no Talk para criar uma tarefa recorrente.
+Ou é só dizer: "faça a folha de pagamento toda primeira segunda-feira do mês" em **Nova tarefa** ou no chat para criar uma tarefa recorrente.
 
-Dias úteis também contam: “enviar faturas todo segundo dia útil do mês” ou “fechar os livros no último dia útil do mês”. Um dia útil vai de segunda a sexta, sem contar os feriados nacionais do seu país.
+Também vale para dias úteis: "envie as faturas no segundo dia útil de cada mês" ou "feche os livros contábeis no último dia útil do mês". Dia útil é de segunda a sexta, sem contar os feriados do seu país.
 
-Quando a instrução não fica clara, como “todo segundo dia útil” (o dia 2 do mês ou dia sim, dia não?), a tarefa mantém todas as suas palavras e não se repete. Escolha **Repete** para configurar.
+Quando não fica claro o que você quis dizer, como em "a cada 2º dia útil" (o dia 2 do mês ou dia sim, dia não?), a tarefa mantém todas as suas palavras e não se repete. Escolha **Repete** para configurá-la.
 
-Para uma tarefa que você já tem, escolha **Repetir…** em **…** ou diga “repita esta toda semana” no chat dela.
+Para uma tarefa que já existe, escolha **Repetir…** em **…** ou diga "repita esta tarefa toda semana" no chat dela.
 
 ## Como funciona
 
-A tarefa mostra uma linha curta, como “Repete semanalmente às segundas-feiras”. Só uma fica aberta por vez: a próxima aparece na data prevista quando esta for concluída ou marcada como não necessária.
+A tarefa mostra uma linha curta, como "Repete toda semana na segunda-feira", ou apenas "Semanalmente" ao lado do prazo. Em **Detalhes**, você vê a frequência completa. Só uma fica aberta por vez: a próxima aparece na data prevista quando esta for concluída ou marcada como não necessária.
 
-Uma ocorrência perdida não fica acumulada. Ela continua aberta e mostra quantas datas passaram. Quando você a conclui, a próxima aparece na próxima data a partir de hoje.
+Uma tarefa atrasada não se acumula. Ela continua aberta e mostra quantas datas perdeu. Quando você a conclui, a próxima aparece na próxima data prevista a partir de hoje.
 
-Adiar muda apenas esta ocorrência. A frequência continua igual.
+Adiar muda apenas esta tarefa. A frequência continua a mesma.
 
-Concluiu antes da data? A tarefa conta para o que vence agora, e a data prevista continua valendo para o período seguinte.
+Concluiu antes da data? Ela conta para o que vence agora, e a data seguinte continua valendo para o período posterior.
 
-Cada ocorrência é preparada como qualquer tarefa, levando em conta como foi a anterior.
+Cada tarefa é preparada como qualquer outra, levando em conta como a anterior foi concluída.
 
-Ela também guarda como fazer: as etapas que descobriu e o que você corrigiu, para que a próxima não precise refazê-las. O chat mostra **Salvo como fazer isso da próxima vez**, com as opções **Editar** e **Desfazer**. A tarefa nunca envia nada por conta própria.
+Ela também mantém o jeito de fazer: as etapas que descobriu e o que você corrigiu, para que a próxima não precise descobrir tudo de novo. No chat dela, aparece **Salvo como fazer isso da próxima vez**, com as opções **Editar** e **Desfazer**. Ela nunca envia nada por conta própria.
 
-## Alterar ou interromper
+## Alterar ou parar
 
-Toque na linha **Repete** da tarefa para escolher outra frequência, **Pular esta** (isso encerra esta ocorrência e traz a próxima na data prevista) ou **Parar de repetir**. Dizer “parar de repetir” no chat também funciona. Ao parar, a tarefa que está aberta continua; só as próximas deixam de aparecer.
+Toque na linha **Repete** da tarefa para escolher outra frequência, **Pular esta** (a tarefa atual é encerrada e a próxima aparece na data prevista) ou **Parar de repetir**. Você também pode dizer "pare de repetir" no chat da tarefa. Ao parar, a tarefa que está aberta continua. Só as próximas deixam de aparecer.
 
 ## Sugestões
 
-Quando sua Machine aprende sobre algo que você faz com frequência ou percebe que a mesma tarefa é concluída regularmente, ela pergunta uma vez: **Transformar em tarefa recorrente?** Escolha **Tornar recorrente** ou **Não, obrigado**. Ela nunca cria uma tarefa por conta própria, e nada é enviado automaticamente.
+Quando sua Machine aprende que você faz algo com certa frequência ou vê a mesma tarefa ser concluída regularmente, ela pergunta uma vez: **Transformar em tarefa recorrente?** Escolha **Tornar recorrente** ou **Não, obrigado**. Ela nunca cria uma tarefa por conta própria, e nada é enviado automaticamente.
