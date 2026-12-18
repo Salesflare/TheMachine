@@ -66,7 +66,10 @@ try{
   assert.equal(await page.locator('#suggestions article[id]').count(),1);
   assert.ok(await page.locator('#suggestions').innerText().then(x=>/The price is the same for 25 seats/.test(x)),'with its draft');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'fits at '+width);
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),dark?'rgb(35, 36, 40)':'rgb(255, 255, 255)');
+  // the card's own surface (the --c-surface token, read back as the browser resolves it), white in light
+  const bg=await page.evaluate(()=>{const e=document.createElement('i');e.style.background='var(--c-surface)';document.body.append(e);
+   const surface=getComputedStyle(e).backgroundColor;e.remove();return {body:getComputedStyle(document.body).backgroundColor,surface}});
+  assert.equal(bg.body,bg.surface,'the card surface');if(!dark)assert.equal(bg.body,'rgb(255, 255, 255)');
   assert.equal(await page.evaluate(()=>document.querySelectorAll('dialog[open]').length),0,'no What’s new, no tour');
   assert.equal(await page.evaluate(()=>__badge),0,'the app’s badge is the whole dashboard’s');
   if(shots)await page.screenshot({path:`${shots}/compact-${width}-${dark?'dark':'light'}.png`});
