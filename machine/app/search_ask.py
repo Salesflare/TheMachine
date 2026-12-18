@@ -579,12 +579,19 @@ class SearchAskApp:
         model = '/'.join(swap) if swap else None
         return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
-    def search_ask(self, question, area=None, plan=None, before=None):
+    def search_ask_first(self, text, before, keys, lines):
+        """The first turn's prompt for words that may not be a question, with what else to read from them (machine/bot/run.py).
+        The reply is what search_ask takes as `looked`."""
+        return search_ask.plan_prompt(text, self.search_ask_today(), locale_prefs.language_of(self.config), ask_connections.listed(self, None),
+                                      search_ask.earlier(before), bool(browsers(self.config, self.search_ask_accounts(None))), also=(keys, lines))
+
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', looked=None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
-        it may go on from (search_ask.earlier). Never sends, drafts or makes a to-do."""
+        it may go on from (search_ask.earlier). refers: what "this" in it stands for (search_ask.prompt). looked: the first
+        turn's reply, made already (search_ask_first). Never sends, drafts or makes a to-do."""
         import help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -606,9 +613,12 @@ class SearchAskApp:
         read = search_ask.given_plan(plan, today)
         counted = False
         listed = ask_connections.listed(self, area) if read is None else []
+        browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
+        if looked and (read := search_ask.parse_plan(looked, today)):
+            read.update(question=True, **({} if browsing else {'web': None}))
         try:
             if read is None:
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, bool(browsers(self.config, self.search_ask_accounts(area))))
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers)
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -634,7 +644,7 @@ class SearchAskApp:
                                            [r['id'] for r in rows or ()])
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
-                                memory=kept, kept=tags, before=before)
+                                memory=kept, kept=tags, before=before, refers=refers)
             failed = []
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
             if short and read and not (scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))):  # nothing kept here answers it, or not all of it
@@ -648,7 +658,7 @@ class SearchAskApp:
                         scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                     rows = more + list(rows or [])
                     found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
-                                        memory=kept, kept=tags, before=before)
+                                        memory=kept, kept=tags, before=before, refers=refers)
                     if found:
                         found.pop('short', None)
             memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only

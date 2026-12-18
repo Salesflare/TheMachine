@@ -465,7 +465,9 @@ def _stream(key, nonce, data):
 
 def context_bytes(context):
     """The routing a sealed message is bound to: purpose (ask/answer), kind, from and to member, and ref (the sender's
-    request id for a question, the question's id for an answer)."""
+    request id for a question, the question's id for an answer). Bytes are the binding as it stands."""
+    if isinstance(context, bytes):
+        return context
     keep = {k: str(context.get(k) or '') for k in ('p', 'k', 'f', 't', 'r')}
     return json.dumps(keep, sort_keys=True, separators=(',', ':')).encode()
 

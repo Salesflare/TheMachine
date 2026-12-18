@@ -889,6 +889,7 @@ class WorkersApp:
         if wake is not None:
             wake.set()
         self.wake_replies()
+        self.bot_wake().set()
         for wake in list(getattr(self, 'collector_wakes', {}).values()):
             wake.set()  # a collector resting till its next read stops now too
         if self.__dict__.get('fleet_stop') is not None:
