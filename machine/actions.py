@@ -302,6 +302,7 @@ OWNER_ACTIONS |= TALK_ACTIONS
 # through the connected AIs' tools; a send only after Siri's own confirmation, as Talk sends.
 SIRI_ACTIONS = {
     'siri_add',
+    'siri_ask',
     'siri_draft',
     'siri_person',
     'siri_promises',

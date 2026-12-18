@@ -880,6 +880,26 @@ resource methods (Skills over MCP above).
 - Text that came from someone else (an email's subject, a to-do the review wrote from a message) is returned as data,
   and the server's instructions say so.
 
+## On the owner's own surfaces
+
+The Machine in Slack ([slack-bot.md](slack-bot.md)) and Siri and the Android assistant's Ask (`siri_ask`, machine/app/siri.py)
+run these same tools in the Machine's own process, without MCP: one registry, `machine/owner_tools.py`. Their tools,
+descriptions and schemas are `tool_list`'s, and their guidance is the Microsoft 365 agent's instructions, each paragraph
+that names only tools they run. Each call goes through `App.ai_tool`, as an MCP call does, with the owner's own grant:
+every area, Messages on, held in the process (`owner_surface`: `ai_access.held` takes it without a credential; no
+request can make one). There are no per-call limits or Activity lines of a connection.
+
+A question is a loop on the owner's lighter model over plain one-shot turns (`model_service` has no tool calling): each
+round the model replies with one JSON object, up to four tool calls, which run at the same time, or its answer. Each
+result comes back cut to fit (3,000 characters a call, 8,000 a round: the longest list halved, and said so). At most
+four rounds; the last one must answer. A message that needs no tool is answered in one turn. Each answer logs its rounds,
+calls, model and tool milliseconds, never words.
+
+What they don't run is in `owner_tools.EXCLUDED`, each with why: `send_draft` (a send needs the owner's look and
+confirmation: the to-do in Slack, Siri's own Send on the phone), `undo_change` (the AI app card's), the LinkedIn adds
+(sends that go by themselves) and the Graph writes (they wait for an OK in a connection's Activity, which these surfaces
+don't have). `tests/test_owner_tools.py` fails on a new connector tool that is neither run there nor excluded.
+
 ## Where it runs
 
 Every Machine has one private address, `https://<name>.mcp.themachine.computer/mcp`, the same on a hosted and a
