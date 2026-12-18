@@ -276,17 +276,35 @@ def _scan_page(scan, key, cursor, mtime, sid):
     return dict(sorted({**scan, key: saved}.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
 
 
+def claude_config_dirs(config, home=None):
+    """Claude Code config folders: the defaults, `.claude*` siblings in the home folder and `claude_dirs`."""
+    home = Path(home) if home else Path.home()
+    claude = (agent_jobs.settings(config) or {}).get('claude')
+    configured = claude.get('config_dir') if isinstance(claude, dict) else None
+    found = [home / '.claude', agent_jobs.claude_dir(),
+             *([agent_jobs.claude_dir(configured)] if isinstance(configured, str) and configured else [])]
+    # A shell's CLAUDE_CONFIG_DIR (such as ~/.claude-work) is invisible to the service.
+    try:
+        with os.scandir(home) as entries:
+            found += sorted(Path(e.path) for e in entries if e.name.startswith('.claude') and e.is_dir(follow_symlinks=False)
+                            and (Path(e.path) / 'projects').is_dir() and not (Path(e.path) / 'projects').is_symlink())
+    except OSError:
+        pass
+    extra = settings(config).get('claude_dirs')
+    found += [Path(os.path.expanduser(x)) for x in extra[:16] if isinstance(x, str) and 0 < len(x) <= 4096] if isinstance(extra, list) else []
+    unique = {}
+    for path in found:
+        unique.setdefault(os.path.realpath(path), path)
+    return list(unique.values())
+
+
 def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=None):
     """No live connector waits for this. Summaries report counts only, even on parse failures."""
     if not enabled(config, tool):
         return {}
     current = current.astimezone(dt.timezone.utc)
-    agents = agent_jobs.settings(config) or {}
-    claude = agents.get('claude')
-    configured = claude.get('config_dir') if isinstance(claude, dict) else None
     if claude_dirs is None:
-        claude_dirs = [Path.home() / '.claude', agent_jobs.claude_dir(),
-                       *([agent_jobs.claude_dir(configured)] if isinstance(configured, str) and configured else [])]
+        claude_dirs = claude_config_dirs(config)
     if codex_home is None:
         codex_home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
     excluded = settings(config).get('leave_out')
