@@ -64,7 +64,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_swap, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later
+from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later, todo_context
 from outlook_snooze import snooze_send_status
 import recurring
 import run_record
@@ -393,6 +393,10 @@ class CardChatApp:
         sent_files = chat_files.listed(db, [r['id'] for r in db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice='other' AND source='dashboard'", (suggestion_id,))])
         # A note that answered the to-do's question (decision_asks): the question shows as its own line, the note alone
         answered = {r['decision_id']: json.loads(r['questions']) for r in db.execute('SELECT decision_id,questions FROM decision_asks WHERE suggestion_id=?', (suggestion_id,))}
+        for note in todo_context.active(db, suggestion_id):
+            name = ai_access.connection_name(db, note['connection_id'])
+            owner.append({'kind': 'you', 'text': note['text'], 'via': 'context', 'at': chat_ms(note['created_at']),
+                          'private_context': i18n.t('Private note via {}', name) if name else i18n.t('Private note via a connected AI')})
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
         for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
                             'ORDER BY rowid', (suggestion_id,)):
@@ -560,8 +564,14 @@ class CardChatApp:
                 payload = json.loads(r['payload'])
             except ValueError:
                 continue
-            if r['source'] in ('voice', 'ai_card'):  # a yes to Talk live's, Siri's or the Android assistant's confirm question, or Send on the card in an AI's chat: Undo while the send still waits (talk_live.py)
-                wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
+            basis = action_basis.read(r['basis']) or {}
+            if basis.get('kind') == 'ai_approval':
+                wait = action_basis.can_undo_send(r, now())
+                owner.append({'kind': 'event', 'text': i18n.t('Email queued by {}', basis['name']), 'mine': False,
+                              'at': chat_ms(r['created_at']) - 1,
+                              **({'undo_voice': r['approval_id']} if wait else {})})
+            if r['source'] in ('voice', 'ai_card'):
+                wait = action_basis.can_undo_send(r, now())
                 via = (action_basis.read(r['basis']) or {}).get('via')
                 said = 'Sent from the card in ChatGPT' if r['source'] == 'ai_card' else \
                     {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant'}.get(via, 'Approved by voice')

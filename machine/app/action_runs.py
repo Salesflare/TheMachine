@@ -11,13 +11,14 @@ import time
 import uuid
 
 import activity_log
+import ai_access
 import agent_jobs
 import calendar_writes
 import doc_writes
 import follow_ups
 import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
-from machine.app import ai_signin
+from machine.app import ai_send, ai_signin
 from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
@@ -25,7 +26,7 @@ from machine.faults import loop_failed, restart_with_mirrors
 from machine.kinds import SEND
 from machine.sources import whatsapp_delivery
 from machine.sources.connectors import docs_transport, docs_write_transport, intercom_transport, linear_transport, teams_transport
-from machine.store.decisions import note_first, NOTHING_SENT, settle_sent
+from machine.store.decisions import cancel_ai_sends, cancel_queued_send, note_first, NOTHING_SENT, settle_sent
 from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.store import action_effects, decision_rows, send_later, sent_echo, todo_moves
@@ -38,7 +39,7 @@ import intercom_send
 import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
-from machine import todo_states
+from machine import action_basis, todo_states
 from whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT
 
 
@@ -170,6 +171,7 @@ class ActionRunsApp:
         with self.store.connect() as db:
             if not replies:
                 db.execute('BEGIN IMMEDIATE')
+                cancel_ai_sends(db, ai_access.stamp())
                 for candidate in db.execute("SELECT j.id,j.revision,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
                     if candidate['status']!='prepared' or not next_actions.selected(candidate['next_action'],candidate['revision']):
                         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
@@ -264,8 +266,16 @@ class ActionRunsApp:
         fast=transport.reply_sender(action) if (replies is True and job['source']=='dashboard' and hasattr(transport,'reply_sender')
                                                 and action.get('conversation_id')) else None
         preflight = time.monotonic()
+        approved = action_basis.ai_send(job['source'], job['approval_id'])
+        pin = None
         try:
-            if not fast:transport.preflight(action)
+            if approved:
+                mail = transport.pick(action) if isinstance(transport, next_actions.ActionTransport) else transport
+                mail.preflight(action, strict_signature=True)
+                signature = mail.signature(action, mail.account(action), strict=True) if action.get('signature') else ''
+                pin = ai_send.draft_pin(action) + ':' + ai_access.digest(signature)
+            elif not fast:
+                transport.preflight(action)
         except next_actions.LinkedInBusy:
             timing['preflight_ms'] = elapsed_ms(preflight)
             # The shared browser is in use: wait, nothing was sent and the approval stands.
@@ -285,6 +295,8 @@ class ActionRunsApp:
                 with self.store.connect() as db:send_later.wait_unread(db,scheduled,now())
                 return 'waiting'
             reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
+            if approved:
+                reason += ' ' + ai_send.REVIEW
             with self.store.connect() as db:
                 stamp=now()
                 if db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",(reason,stamp,job['id'],job['approval_id'])).rowcount:
@@ -302,10 +314,21 @@ class ActionRunsApp:
             lock_wait = time.monotonic()
             db.execute('BEGIN IMMEDIATE')
             timing['lock_wait_ms'] = elapsed_ms(lock_wait)
-            current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=? AND j.approval_id=?",(job['id'],job['approval_id'])).fetchone()
+            current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action,s.account_ids,s.area FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=? AND j.approval_id=?",(job['id'],job['approval_id'])).fetchone()
             if not current or current['status']!='queued':return 'skipped'
-            if current['suggestion_status']!='prepared' or not next_actions.selected(current['next_action'],job['revision']):
+            latest = next_actions.selected(current['next_action'], job['revision'])
+            if current['suggestion_status']!='prepared' or not latest:
                 db.execute("UPDATE action_jobs SET status='cancelled' WHERE id=?",(job['id'],));return 'skipped'
+            if approved:
+                connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (job['source'][3:],)).fetchone()
+                if not ai_access.send_granted(dict(connection) if connection else None) or connection['area'] not in ai_send.allowed_areas(self, current, action):
+                    cancel_queued_send(db, job, now())
+                    return 'skipped'
+                if pin != (action_basis.read(job['basis']) or {}).get('pin') or ai_send.draft_pin(latest) != ai_send.draft_pin(action):
+                    db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=? WHERE id=?",
+                               (ai_send.CHANGED + ' ' + ai_send.REVIEW, now(), job['id']))
+                    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (job['suggestion_id'],))
+                    return 'blocked'
             if scheduled and not self.send_later_admit(db,job):return 'held'
             if recheck and recheck[0]=='bounced':
                 follow_ups.hold_bounced(db,job,current['next_action'],recheck[1],now())
@@ -362,6 +385,14 @@ class ActionRunsApp:
                 result = transport.send(action, job)
         except Exception:result={}
         finally:timing['send_ms'] = elapsed_ms(dispatched) - timing['mirror_wait_ms']
+        if approved and result.get('not_sent'):
+            with self.store.connect() as db:
+                reason = 'Nothing was sent. ' + ai_send.REVIEW
+                db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=?,retry_at=NULL WHERE id=?",
+                           (reason, now(), job['id']))
+                activity_log.note_block(db, job['id'], reason, now())
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (job['suggestion_id'],))
+            return 'blocked'
         if result.get('not_sent'):
             delay = WHATSAPP_RETRY_SECONDS if action['kind'] == 'whatsapp' else REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS
             with self.store.connect() as db:

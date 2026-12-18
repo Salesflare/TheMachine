@@ -44,6 +44,7 @@ from machine.store import coverage_spans, event_versions, history as history_sto
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
+from machine.store import todo_context
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.bot import jobs as bot_jobs
@@ -304,6 +305,7 @@ class StoreCore:
                 INSERT INTO event_search(event_search,rowid,title,body) VALUES('delete',old.id,old.title,old.body);
                 INSERT INTO event_search(rowid,title,body) VALUES(new.id,new.title,new.body); END;
             ''')
+            todo_context.ensure(db)  # private notes attached to a to-do
             # a phone whose owner never said yes to its notifications (calls only): off on its card, never in Needs you
             if 'notes_declined' not in {r['name'] for r in db.execute('PRAGMA table_info(phone_devices)')}:
                 db.execute('ALTER TABLE phone_devices ADD COLUMN notes_declined INTEGER NOT NULL DEFAULT 0')

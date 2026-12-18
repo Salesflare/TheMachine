@@ -9133,6 +9133,7 @@
  "agent_job": {
   "story": "api",
   "tool": "claude",
+  "private_context": "The target is the batch import. The limit for single requests is just background.\nhttps://docs.example/batch-import",
   "files": [
    "rate-limits.md"
   ],

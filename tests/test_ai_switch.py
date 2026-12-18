@@ -77,6 +77,7 @@ class Switch(Base):
     def test_removing_one_leaves_the_other_and_the_machine_as_they_were(self):
         claude, chatgpt = self.sign_in(CLAUDE), self.sign_in(CHATGPT)
         self.read(claude, 'save_learning', kind='fact', text='Prefers calls before 10:00')
+        self.app.ai_dashboard_action('ai_connections', {}, True)  # the first look creates the empty notification tables
         before, config, kept = self.machine(), copy.deepcopy(self.app.config), self.connection('ChatGPT')
         self.assertTrue(before['facts'] and before['routines'] and before['suggestions'])
         self.app.ai_dashboard_action('ai_remove', {'id': self.connection('Claude')['id']}, True)

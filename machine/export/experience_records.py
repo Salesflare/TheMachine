@@ -26,6 +26,7 @@ import json
 import sqlite3
 
 import next_actions
+from machine.action_basis import ai_send
 from machine.store import action_outcomes
 from machine.store import proposals
 
@@ -254,7 +255,7 @@ def rows(raw, todos, ref, held, leave, options, careful, targets, gone=frozenset
         if d['suggestion_id'] not in todos:
             continue
         actor, said = _decision_by(d)
-        words = d['feedback'] or None
+        words = None if ai_send(d['source'], d['id']) else d['feedback'] or None
         if words and said == 'teammate' and not with_words:
             leave('careful_decision_words')
             words = None

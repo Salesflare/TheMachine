@@ -67,7 +67,7 @@ from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
-from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
+from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides, todo_context
 from machine.text import name_match, said_in
 
 SCHEMA = '''
@@ -4115,12 +4115,14 @@ def delete_person(db, node_id, config, now):
             if mentions(pr['who'], needles) or mentions(pr['what'], needles) or mentions(pr['note'], needles):
                 db.execute('UPDATE promises SET who=?,what=?,note=? WHERE id=?', (_scrub(pr['who'], needles), _scrub(pr['what'], needles), _scrub(pr['note'], needles), pr['id']))
     # Run detail kept for good (experience.py), which no clock clears: what is tied to their messages, notes or names.
+    matches = functools.partial(mentions, needles=needles)
+    todo_context.forget_mentions(db, matches, about_them)
     experience.forget_messages(db, found)
     experience.forget_facts(db, facts)
-    experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
-    change_log.forget_mentions(db, functools.partial(mentions, needles=needles), change_log.nodes('facts', facts),  # their notes' and to-dos' old words
+    experience.forget_mentions(db, matches, about_them)
+    change_log.forget_mentions(db, matches, change_log.nodes('facts', facts),  # their notes' and to-dos' old words
                                dict(zip(change_log.nodes('suggestions', about_them), about_them.values())))
-    openclaw_records.forget_person(db, functools.partial(mentions, needles=needles), functools.partial(_scrub, needles=needles))  # an OpenClaw job's words
+    openclaw_records.forget_person(db, matches, functools.partial(_scrub, needles=needles))  # an OpenClaw job's words
     # Every other row tied to them, their messages or their notes (inventory.LINKS)
     for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
         deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)

@@ -13,7 +13,8 @@ opens in the to-do's chat, in the message box's place:
 - An optional note for the agent.
 - **See the full job** shows the whole brief to read or edit: the task, the to-do's next step (its Needs you line), your
   note word for word, who it's about, what happened so far, the to-do's drafts and files, what done looks like, and the
-  limits.
+  limits. The default brief shortens background first to leave room for your instructions, the task, the expected
+  result, and the limits.
 
 Nothing goes without your **Hand off**.
 

@@ -16,6 +16,8 @@ A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
   app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()).
 - card: the owner pressed Send on The Machine's card in their AI's chat (ChatGPT: ai_app.ai_tool_send_draft), on
   the draft it showed. 'approval' is that press's approval id.
+- ai_approval: a connected AI requested a send and reported the owner's words. 'connection' and 'name' identify the
+  AI, 'approval' links its send decision, and 'quote' is what the AI reported, not an authenticated owner message.
 - chat: the owner asked for it in words (a to-do's chat, a Change note, or their own main chat). 'decision' is their
   message (decisions.id, or the main chat's note id) and 'quote' the start of their words. A quote is only shown when
   it is still found in that owner message (quoted), so words never get put in the owner's mouth.
@@ -36,9 +38,11 @@ import error_feed
 
 LAYER = 0  # what allowed each outward step, recorded for Activity (never a check)
 
-KINDS = ('todo', 'telegram', 'voice', 'card', 'chat', 'doit', 'follow_up', 'self_doc', 'self_fix', 'ahead', 'none')
+KINDS = ('todo', 'telegram', 'voice', 'card', 'ai_approval', 'chat', 'doit', 'follow_up', 'self_doc', 'self_fix', 'ahead', 'none')
 BEFORE = json.dumps({'kind': 'before'})  # a row from before bases were recorded
 QUOTE_MAX = 80
+AI_SEND_HOLD = 30
+AI_SEND_TAG = 'ai-send-'
 OWNER_SOURCES = ('dashboard', 'telegram')  # where an owner's own message or tap comes from (decisions.source)
 TAPS = {'dashboard': 'todo', 'telegram': 'telegram', 'voice': 'voice', 'ai_card': 'card'}  # ai_card: Send on The Machine's card in an AI's chat
 
@@ -54,6 +58,22 @@ def chat(decision_id, words=None):
     if str(words or '').strip():
         basis['quote'] = clip(words)
     return basis
+
+
+def ai_approval(connection, approval_id, words):
+    """Words reported by the connected AI, with its identity and the approval it queued."""
+    return {'kind': 'ai_approval', 'approval': approval_id, 'connection': connection['id'],
+            'name': connection['name'], 'quote': words}
+
+
+def ai_send(source, approval):
+    return source.startswith('ai:') and str(approval or '').startswith(f'ai_send:{source[3:]}:')
+
+
+def can_undo_send(job, at):
+    """Chat approvals can be canceled up to the worker's claim. Card and voice presses keep their timed hold."""
+    return job['status'] == 'queued' and (ai_send(job['source'], job['approval_id']) or
+           job['source'] in ('voice', 'ai_card') and bool(job['retry_at'] and job['retry_at'] > at))
 
 
 SIRI, ANDROID = 'siri', 'android'

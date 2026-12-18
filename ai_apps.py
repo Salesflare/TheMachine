@@ -70,7 +70,7 @@ def invoking(tool):
 META_TOOLS = ('list_todos', 'get_todo', 'do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo', 'undo_change', 'send_draft')
 SEND_TOOLS = ('send_draft',)  # Send in the card (Host.app_tools)
 SEND_HOSTS = ('chatgpt',)     # hosts whose docs say _meta never reaches the model (ai_access.CARD_PROVEN)
-UNDOABLE = ('do_todo', 'ask_for_changes', 'mark_done', 'snooze_todo', 'dismiss_todo')  # a change the card offers Undo on, right after it
+UNDOABLE = ('do_todo', 'ask_for_changes', 'add_todo_context', 'mark_done', 'snooze_todo', 'dismiss_todo')
 # controls()' choices (machine/cards.py) the card has a tool for: Ask for changes only on a prepared result (other is
 # Answer on a to-do that asks, and How should I do it instead on one that waits). The rest (Try again, Answer, Undo,
 # Unsnooze) are on the to-do in The Machine, which Open in The Machine opens.

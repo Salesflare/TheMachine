@@ -28,7 +28,7 @@ import security_levels
 from sources import credential
 import still_needed
 from timeutil import local_tz, now
-from machine import todo_states
+from machine import action_basis, todo_states
 from machine.kinds import TO_PERSON
 from machine.dashboard_link import dashboard_link
 import timeutil
@@ -275,6 +275,25 @@ def reminder_channels(store, config, kind='reminder'):
     return {'telegram': telegram_on(config) and telegram_pref, 'push': push}
 
 
+def ai_send_channels(config, db):
+    subscriptions, phones = _push_reach(db, config, 'result')
+    return {'telegram': telegram_on(config) and notify.allowed(db, 'result', 'telegram'),
+            'push': bool(subscriptions or phones or 'desktop' in notify.push_to(db, 'result') and desk.here(db)),
+            'email': mail_ready(config) and notify.allowed(db, 'result', 'email')}
+
+
+def ai_send_notice(db, tag, approval=None):
+    sending = db.execute("SELECT status,source,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? "
+                         "AND status='queued' AND approval_id GLOB 'ai_send:*' AND (? IS NULL OR approval_id=?) "
+                         'ORDER BY updated_at DESC LIMIT 1', (tag.removeprefix(action_basis.AI_SEND_TAG), approval, approval)).fetchone()
+    if not sending or not action_basis.can_undo_send(sending, now()):
+        return None
+    basis = action_basis.read(sending['basis']) or {}
+    title = (i18n.t('Email queued by {}', basis['name']) if basis.get('name') and security_levels.notify_text(db, True)
+             else i18n.t('Email queued by a connected AI'))
+    return {'title': title, 'body': i18n.t('Open the to-do to undo this send before it starts.'), 'tag': tag}
+
+
 def mail_ready(config):
     """Email can go: a hosted or paired Machine hands it to the control plane's mailer (App.notify_mail_target)."""
     return bool(fleet.settings(config) and (config.get('credentials') or {}).get('fleet'))
@@ -461,6 +480,11 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
     A tag that is no to-do (the morning, a Fleet question): the line and body kept for it (notify.app_line)."""
     tag = str(tag or '')
     with store.connect() as db:
+        if tag.startswith(action_basis.AI_SEND_TAG):
+            if notice := ai_send_notice(db, tag):
+                return {'line': notice['title'], 'title': notice['title'], 'body': notice['body'],
+                        'actions': ['open'] if version >= 2 else [], 'labels': {'open': i18n.t('Open to undo')}}
+            return {'gone': True}
         line, detail = notify.app_line(db, tag), notify.app_line_body(db, tag)
         row = db.execute(f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error '
                          'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id '
@@ -627,9 +651,13 @@ def push_reach(store, config, kind=None):
     links; the app's need the control plane. kind (notify.KINDS): only the kinds of device it is on for
     (Settings, Notifications: Phone and Desktop)."""
     with store.connect() as db:
-        to = notify.push_to(db, kind) if kind else notify.DEVICES
-        subscriptions = web_devices(db, to) if config.get('dashboard_host') else []
-        phones = len(notify.app_devices(db)) if 'phone' in to else 0
+        return _push_reach(db, config, kind)
+
+
+def _push_reach(db, config, kind):
+    to = notify.push_to(db, kind) if kind else notify.DEVICES
+    subscriptions = web_devices(db, to) if config.get('dashboard_host') else []
+    phones = len(notify.app_devices(db)) if 'phone' in to else 0
     return subscriptions, phones if phones and cloud_target(config) else 0
 
 

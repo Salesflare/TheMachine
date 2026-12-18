@@ -170,16 +170,11 @@ const CHAT_VIA={gmail:'Email',signal:'Signal chats',android:'Phone'};
 const CHAT_TAPS={'Do it':'Chose Do it','Plan it':'Chose Plan it','Reopened':'Reopened it','Snoozed':'Snoozed it','Unsnoozed':'Unsnoozed it','Back for a check-in':'Brought it back for a check-in','Check-in moved':'Moved the check-in','Marked done':'Marked it done','Not done yet':'Marked it not done'};
 // A send approved by voice waits a few seconds with Undo; the chat paints again when that ends
 let chatUndoTimer=null;
-const chatUndoVoice=(s,i)=>{clearTimeout(chatUndoTimer);chatUndoTimer=setTimeout(()=>paintChat(),i.undo_until-Date.now()+50);return html` · <button type="button" class="link" data-voice-undo="${i.undo_voice}" data-sid="${s.id}">Undo</button>`};
+const chatUndoVoice=(s,i)=>{if(i.undo_until){clearTimeout(chatUndoTimer);chatUndoTimer=setTimeout(()=>paintChat(),i.undo_until-Date.now()+50)}return html` · <button type="button" class="link" data-voice-undo="${i.undo_voice}" data-sid="${s.id}">Undo</button>`};
 const chatEventText=i=>String(i.mine&&CHAT_TAPS[i.text]||i.text||'').replace(/^You\s+(\S)/,(m,c)=>c.toUpperCase());
 const chatVia=v=>CHAT_VIA[v]||SOURCE_KINDS.sends[v]?.name||SERVICE_NAMES[v]||(v&&v!=='signal'?v[0].toUpperCase()+v.slice(1):'');
 // Whose side an item is on: the owner's messages and taps on the right, the Machine and the people it is about on the left.
 const chatSide=i=>i.kind==='you'||i.kind==='event'&&i.mine||i.kind==='source'&&i.mine?'you':i.kind==='event'||i.kind==='learned'||i.kind==='fixed'||i.kind==='recipe'||i.kind==='rc'?'mid':'them';
-// A wrong thing fixed where it came from (corrections.py): what is right now and where the wrong one came from, in the
-// owner's words, with Undo while it holds; an undone one stays, marked.
-function chatFixed(i){const sep=html`<span class="learned-sep" aria-hidden="true">·</span>`,what=Array.isArray(i.line)?window.t(...i.line):String(i.text||''),
- line=i.from?window.t('Fixed: {}, from {}',what,i.from):window.t('Fixed: {}',what);
- return html`<div class="chat-event chat-learned chat-fixed${i.undone?html` gone`:''}"><span class="learned-acts"><span>${line}</span><span class="fixed-act">${sep}${i.undone?html`<span>${window.t('Undone')}</span>`:html`<button type="button" class="link" data-fixed-undo="${i.id}" aria-label="${window.t('Undo: {}',line)}">${window.t('Undo')}</button>`}</span></span></div>`}
 // What a note on this card taught (from what was stored, never from what a reply says): a quiet line that opens it on
 // What I've learned, with Edit and Undo while it is there (a channel's voice has its own 'Saved to How you write' line).
 // A fact about a person, organization or project says so and opens that page, where it lives.
@@ -261,18 +256,17 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
    push(i,html`<div class="chat-msg machine chat-agent-msg"><div class="chat-agent-name">${i.name}</div><div class="bubble" translate="no">${text}</div>${files||nothing?html`<div class="chat-files">${files}${nothing}</div>`:''}${allFiles}${tm(i.at)}</div>`)}
   else if(i.kind==='steps'){const steps=chatSteps(i.steps),n=i.count||(i.steps||[]).reduce((a,s)=>a+(s?.n>0?s.n:1),0);
    push(i,html`<div class="chat-work">${chatFold(k,'chat-steps',t(['Checked {} thing','Checked {} things'],n),html`<ul>${steps.map(s=>html`<li><span>${s.label}</span>${s.n>1?html`<span class="chat-step-n"> · ${s.n}</span>`:''}</li>`)}</ul>`)}</div>`)}
-  else if(i.kind==='event'){const c=i.taps.length,mixed=i.taps.some(j=>j.text!==i.text),t=mixed?window.t('Snoozed'):chatEventText(i),line=html`${c>1?html`${t} ${c} times<span class="chev" aria-hidden="true">›</span>`:t}${i.voice&&c===1?html` · <a class="learn-link" href="#settings/writing" data-voice-edit="${i.voice}">Edit</a>`:''}${i.undo_voice&&s&&i.undo_until>Date.now()?chatUndoVoice(s,i):''}`;
+  else if(i.kind==='event'){const c=i.taps.length,mixed=i.taps.some(j=>j.text!==i.text),t=mixed?window.t('Snoozed'):chatEventText(i),line=html`${c>1?html`${t} ${c} times<span class="chev" aria-hidden="true">›</span>`:t}${i.voice&&c===1?html` · <a class="learn-link" href="#settings/writing" data-voice-edit="${i.voice}">Edit</a>`:''}${i.undo_voice&&s&&(!i.undo_until||i.undo_until>Date.now())?chatUndoVoice(s,i):''}`;
    // A handoff that didn't go out: Try again opens the handoff form again, as it was sent
    const retry=i.retry_handoff&&s&&!closed(s)&&!s.fleet_handoff?html` · <button type="button" class="link" data-fleet-handoff="${s.id}">Try again</button>`:'';
    push(i,html`<div class="chat-event${i.mine?html` mine`:''}${i.retry_handoff?html` failed`:''}">${c>1?chatFold(k+':'+i.taps[0].at,'',html`${line}${tm(i.at)}`,html`<ol>${i.taps.map(j=>html`<li>${chatDayOf(j.at)} ${fmtHM(j.at)}${mixed?html` · ${chatEventText(j)}`:''}</li>`)}</ol>`):html`${line}${i.handoff||i.sent?html`<span class="chat-when"> · ${fmtHM(i.at)}</span>`:tm(i.at)}${retry}`}</div>`);
    if(i.handoff&&n===lastMachine&&s&&withTeammate(s))push(i,html`<div class="chat-event chat-handoff-wait">${window.t('No answer from {} yet',String(s.fleet_handoff.name||window.t('your teammate')).split(' ')[0])}</div>`)}
   else if(i.kind==='learned')push(i,chatLearned(i));
-  else if(i.kind==='fixed')push(i,chatFixed(i));  // no time of its own: it sits under its reply, and beside a wide centered line it would stick out sideways
+  else if(i.kind==='fixed')lazyIn('ask')?push(i,chatFixed(i)):lazyRun('ask',paintChat);
   else if(i.kind==='recipe')push(i,lazyIn('recipe')?chatRecipe(i):(lazyRun('recipe',paintChat),''));
   else if(i.kind==='rc')push(i,i.html);
-  else if(i.kind==='you'){const to=i.to||'',show=to&&to!==lastTo;lastTo=to;
-   const att=chatAttHTML(i.files);
-   push(i,html`<div class="chat-msg you">${show?html`<div class="chat-to">to ${to}</div>`:''}${att}${i.text?html`<div class="bubble" translate="no">${chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}
+  else if(i.kind==='you'){const to=i.to||'',via=i.private_context,label=via||(to&&to!==lastTo?'to '+to:'');lastTo=to;
+   push(i,html`<div class="chat-msg you">${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}
   else if(i.kind==='reply'){const ds=i.drafts||[],h=headline(i.text);
    const tab=n===tabAt?html`<a class="agent-file via-browser" href="${safeHref(state.browser_link||'#')}" target="_blank" rel="noopener" data-browser-show="${s.id}">View in Machine browser</a>`:'';
    // Stopped, and what the run learned, right under the reply's text: at its foot a bare note read as a label on

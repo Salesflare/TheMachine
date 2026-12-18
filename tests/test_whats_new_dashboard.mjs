@@ -34,6 +34,9 @@ const GOALS={id:'goals',title:catalogText(en,'Goals in What I’ve learned'),
 const SETUP={id:'connected-ai-setup',title:catalogText(en,'Set up from your connected AI'),
  text:catalogText(en,'Ask your connected AI what’s connected or for a link to add a source. It can suggest routines and settings for you to approve.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'connect'};
+const AI_SEND={id:'connected-ai-send',title:catalogText(en,'Send a draft from your AI chat'),
+ text:catalogText(en,'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'draftoptions'};
 const MESSAGE_SEARCH={id:'connected-ai-message-search',title:catalogText(en,'Find messages in connected AIs'),
  text:catalogText(en,'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'mail'};
@@ -50,6 +53,9 @@ const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message b
  text:catalogText(en,'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.'),art:'stop'};
 const BROWSING={id:'browser-prepare',title:catalogText(en,'Browser history can help prepare to-dos'),
  text:catalogText(en,'Matching browser history can help prepare to-dos after you accept the new notice. Turn it off in Connections under Use it to prepare to-dos.'),art:'watch'};
+const AIWORK={id:'connected-ai-todo-work',title:catalogText(en,'More ways to work on to-dos with your AI'),
+ text:catalogText(en,'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.'),
+ action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'aiwork'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -83,7 +89,7 @@ const swipe=(page,dx)=>page.evaluate(dx=>{const d=document.querySelector('#whats
 const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')].find(s=>!s.hidden)?.id);
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,MODEL_PICKER],[MESSAGE_SEARCH]]){  // the dialog shows five at most
+ for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,MODEL_PICKER],[MESSAGE_SEARCH,AI_SEND,AIWORK]]){  // the dialog shows five at most
   news={entries};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){
@@ -94,6 +100,7 @@ try{
    if(process.env.WHATS_NEW_SHOTS)await page.screenshot({animations:'disabled',path:`${process.env.WHATS_NEW_SHOTS}/${entry.id}-${width}x${height}-${colorScheme}.png`});
    if(entry!==news.entries.at(-1))await page.locator('#whats-new .wn-acts .primary').click();
   }
+  await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new .wn-view.on [data-wn-run]').click());
   await context.close();
  }
  for(const width of [1440,390])for(const colorScheme of ['light','dark']){

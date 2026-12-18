@@ -26,6 +26,7 @@ Adding a store is one function here with `@reads(<tables>)`; adding a case is on
 import datetime as dt
 import hashlib
 import json
+from machine.action_basis import ai_send
 import sqlite3
 
 import experience as kept
@@ -729,7 +730,7 @@ def decisions(r):
     for d in rows:
         note = notes.get(d['id'])
         r.add('decided', 'decision', d['created_at'], voice_of(d['source']), 'decisions', 'recorded', 'decision:' + d['id'],
-              choice=d['choice'], words=d['feedback'], source=d['source'], marked=note['status'] if note else None,
+              choice=d['choice'], words=None if ai_send(d['source'], d['id']) else d['feedback'], source=d['source'], marked=note['status'] if note else None,
               actor=typed(d, 'actor'), surface=typed(d, 'surface'), until=typed(d, 'until'),
               on_revision=f"{sid}#{typed(d, 'on_revision')}" if typed(d, 'on_revision') else None)
     owners = [d for d in rows if voice_of(d['source']) == 'owner']

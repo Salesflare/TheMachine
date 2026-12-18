@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connected-ai-todo-work', 'date': '2026-12-17', 'weight': 2, 'title': 'More ways to work on to-dos with your AI',
+     'text': 'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'aiwork'},
     {'id': 'connected-ai-message-search', 'date': '2026-12-17', 'weight': 2, 'title': 'Find messages in connected AIs',
      'text': 'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
@@ -48,6 +51,9 @@ ENTRIES = [
     {'id': 'project-board-next', 'date': '2026-12-17', 'weight': 2, 'title': 'See what’s next on your boards',
      'text': 'Booked calls appear on their projects. When two projects look like the same work, you can merge them or keep both.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
+    {'id': 'connected-ai-send', 'date': '2026-12-17', 'weight': 2, 'flag': 'ai_apps', 'title': 'Send a draft from your AI chat',
+     'text': 'Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'draftoptions'},
     {'id': 'linkedin-sequences', 'date': '2026-12-17', 'weight': 2, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'Set up LinkedIn follow-ups',
      'text': 'Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.',

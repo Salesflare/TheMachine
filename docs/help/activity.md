@@ -24,6 +24,7 @@ Every message, doc or calendar change, step on the web and merged fix says what 
 
 - **Approved in the to-do** or **Approved in Telegram**: your tap on its Send, Confirm or Merge
 - **Approved by voice**: your yes in Talk
+- For a [connected AI](ai-connections.md#send-when-i-say-so), Activity names the AI that requested the send and quotes the words it reported. You can undo the send here until it starts. The reported words aren't included in the knowledge export.
 - **Approved with Siri**: your yes to Siri's own confirmation, in the iPhone app
 - **Do it tapped**: your Do it on the to-do
 - **Asked in chat**: you asked for it in words, with the start of your message in quotes. A quote only shows while those words are still in your own message.

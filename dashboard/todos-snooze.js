@@ -59,3 +59,7 @@ $('#snooze-save').onclick=()=>saveSnooze();
 // Undo on the Snooze toast: back where it was before, as Unsnooze does (accept on a snoozed to-do), only while it's still snoozed
 async function unsnooze(id){const s=state.suggestions.find(x=>x.id===id);if(s?.status!=='snoozed'){toast(t('It isn’t snoozed anymore.'));return}
  await decidePost(id,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Back on the list.'))}
+// The toast after snoozing from a notification uses the same Undo as the dialog.
+function quickSnoozed(id,done){toast(remindBack(done?.snoozed_until).line);toastEl.append(' ',make('button',{type:'button','data-quick-undo':id},t('Undo')));toastFor(15000)}
+$('#toast').addEventListener('click',async e=>{const b=e.target.closest('[data-quick-undo]');if(!b)return;b.disabled=true;
+ try{await decidePost(b.dataset.quickUndo,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Unsnoozed it'))}catch(err){errCaught(err);toast(err.message,true)}});

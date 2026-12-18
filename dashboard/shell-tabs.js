@@ -9,7 +9,7 @@ function showTab(tab,pane){if(tab==='people'&&pane){graphPane=pane;localStorage.
   else if(was&&!graphKept){view.dataset.mode='loading';lateShow(()=>{if(view.dataset.mode!=='loading')return;view.innerHTML='<p class="pager-loading" role="status">Loading…</p>';$('#people').classList.remove('graph-on-node')})}}  /* the page stays up for a fast answer */
  if(tab==='health'&&pane){healthPane=pane==='phone'?'other':pane;healthPicked=true}if(tab==='feedback'&&pane==='team')pane='shared';if(tab==='feedback'&&LEARN_PANES.some(([id])=>id===pane)){learnPane=pane;try{localStorage.setItem('learn-pane',pane)}catch{}}
  document.querySelector(`nav [data-tab="${tab}"]`)?.click();if(tab==='health')lazyRun('connections',()=>{if(pane&&pane!=='add')connLeave();renderHealthTabs()});if(tab==='feedback')lazyRun('learning',()=>learnTabs())}
-function openTabLink(){if(openRoutineLink())return;const st=/^#settings(?:[/=]([a-z]+))?$/.exec(location.hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(location.hash);if(!m||!TAB_LINKS[m[1]])return;
+function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
  const tab=TAB_LINKS[m[1]];if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
  // a tab's own link stays in the address, so a reload lands there again; a refresh with the tab on screen leaves it be.
  // A link that does something there (#connections=add) goes once handled, so the same link works again.
@@ -19,7 +19,7 @@ $('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.datase
  if(t&&was&&was!==t)history.replaceState(null,'',location.pathname+location.search)});
 // A tapped phone notification opens #chat=<its tag> (mobile/www/inject.js, and every app out there): a to-do's id is
 // its chat; the other tags (assistant.py push_send, app_wake) and a bare kind (several at once) open their own view.
-function pushRoute(tag){let m;if(/^[a-f0-9]{16}$/.test(tag))return '#chat='+tag;
+function pushRoute(tag){let m;if((m=/^(?:ai-send-)?([a-f0-9]{16})$/.exec(tag)))return '#chat='+m[1];
  if(tag==='digest'||tag==='evening')return '#digest='+(tag==='digest'?'morning':'evening');  // that digest, to read (openDigestLink)
  if(/^fleet-brief(-fl_[0-9a-f]{16})?$/.test(tag))return '#todos';
  if((m=/^fleet-((?:q|fn)_[a-f0-9]{16})$/.exec(tag)))return '#fleet='+m[1];
