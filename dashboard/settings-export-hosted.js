@@ -18,8 +18,9 @@ exportOption({...hostOwn,
   return t('Ready, {}. Kept until {}.',e.size,exportWhen(e.until))}),
  body:hostOr('body',()=>{const e=hostEx.v;
   if(exportForm&&e?.state!=='running')return html`<form class="export-form" id="hexport-form"><label><span>${t('Passphrase')}</span><input type="password" id="export-pass" autocomplete="new-password" minlength="10" placeholder="${t('Optional, at least 10 characters')}"></label><small>${t('Without one, you get an export code.')}</small><label class="export-check"><input type="checkbox" id="export-keys"><span>${t('Include keys and tokens')}<small>${t('Saves connecting your sources again. Needs a passphrase.')}</small></span></label><div class="actions"><button type="submit" class="primary">${t('Start export')}</button><button type="button" class="ghost" data-export-go="everything:cancel">${t('Cancel')}</button></div></form>`;
-  if(e?.state!=='ready')return'';
-  const code=hostEx.code&&e.with_code?html`<div class="export-code"><strong>${t('Export code')}</strong><code translate="no">${hostEx.code}</code><small>${t('Write it down now. It isn’t shown again.')}</small></div>`:e.with_code?html`<small class="export-fine">${t('It opens with the export code shown when it was made.')}</small>`:'';
+  const box=hostEx.code?html`<div class="export-code"><strong>${t('Export code')}</strong><code translate="no">${hostEx.code}</code><small>${t('Write it down now. It isn’t shown again.')}</small></div>`:'';
+  if(e?.state!=='ready')return box;
+  const code=box||(e.with_code?html`<small class="export-fine">${t('It opens with the export code shown when it was made.')}</small>`:'');
   return html`${code}${e.includes_keys?html`<small class="export-fine">${t('Keys and tokens are in it. Keep the file safe.')}</small>`:''}${exportContents(e)}`}),
  go:(what,el,v)=>v?.hosted?hostGo(what):hostOwn.go(what,el,v)});
 async function hostGo(what){if(what==='form'||what==='cancel'){exportForm=what==='form';renderExport();if(exportForm)$('#export-pass')?.focus();return}

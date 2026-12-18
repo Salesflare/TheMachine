@@ -36,7 +36,7 @@ const views={
  'hosted-staged':{hosted:true,export:null,import:{...stagedImport,replaces:false}},
  'hosted-confirmed':{hosted:true,export:null,import:{...stagedImport,state:'confirmed',replaces:false}},
 };
-let mode='idle';const calls=[];let uploaded=0,polls=0,hostEx=null;
+let mode='idle';const calls=[];let uploaded=0,polls=0,hostEx=null,hostHold=false;
 const hostReady={...ready,id:'cmd-example',code:undefined,download:'/_export/'+'k'.repeat(32)+'/the-machine-export-2026-11-06.tar.gz.enc',reconnect:true};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';
@@ -49,7 +49,7 @@ const server=createServer(async(req,res)=>{
  // The control plane's Export everything for a hosted Machine: packing, then ready on the next read
  if(url.pathname==='/_machine/export'){for await(const c of req)body+=c;const b=body?JSON.parse(body):null;calls.push(['hosted-export',b,req.headers.origin||null]);
   if(b?.action==='start'){hostEx={state:'running'};res.end(JSON.stringify({export:hostEx,...(b.passphrase?{}:{code:'WXYZ-2345-ABCD-EFGH-JKMN'})}));return}
-  if(b?.action==='delete')hostEx=null;else if(hostEx)hostEx=hostReady;
+  if(b?.action==='delete')hostEx=null;else if(hostEx&&!hostHold)hostEx=hostReady;
   res.end(JSON.stringify({export:hostEx}));return}
  if(url.pathname==='/api/knowledge-export'){calls.push(['knowledge-download',url.searchParams.get('token')]);res.setHeader('Content-Type','application/zip');res.end('PK made-up');return}
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
@@ -175,8 +175,11 @@ try{
   await page.locator('#export-keys').check();await page.locator('#hexport-form [type=submit]').click();
   await page.locator('#notice',{hasText:'Keys and tokens need a passphrase you pick.'}).waitFor();
   assert.equal(calls.filter(c=>c[0]==='hosted-export'&&c[1]?.action==='start').length,hostStarts);
-  await page.locator('#export-keys').uncheck();await page.locator('#hexport-form [type=submit]').click();
-  await page.locator('[data-export-option="everything"] a.btn-link').waitFor();
+  // The code shows as soon as the export starts, while it packs: closing the app then still leaves it written down
+  hostHold=true;await page.locator('#export-keys').uncheck();await page.locator('#hexport-form [type=submit]').click();
+  await page.locator('#export-list .export-code code',{hasText:'WXYZ-2345-ABCD-EFGH-JKMN'}).waitFor();
+  assert.ok((await page.locator('#export-list').innerText()).includes('Exporting…'));
+  hostHold=false;await page.locator('[data-export-option="everything"] a.btn-link').waitFor();
   assert.deepEqual(calls.filter(c=>c[0]==='hosted-export'&&c[1]).at(-1),['hosted-export',{action:'start',passphrase:'',keys:false},base]);
   assert.equal(calls.filter(c=>c[0]==='export_start').length,ownStarts);  // never the Machine's own export
   assert.equal(await page.locator('[data-export-option="everything"] a.btn-link').getAttribute('href'),hostReady.download);
