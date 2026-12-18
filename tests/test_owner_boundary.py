@@ -16,6 +16,7 @@ import dashboard_parts
 import login_import
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
+from control_plane_calls import without_control_plane  # noqa: E402
 from machine.web import serving  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('owner_boundary_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -35,22 +36,6 @@ def action_sets(source):
             if isinstance(node, ast.AugAssign) or isinstance(value, (ast.Set, ast.Tuple, ast.List, ast.SetComp, ast.BinOp)):
                 found.append((node.lineno, target.id))
     return found
-
-
-def without_control_plane(page):
-    """The page without the action:'x' bodies the dashboard posts to the control plane on its own host (/_machine/*, cloud/web), not to
-    this Machine: those of a call to a function that fetches a /_machine/ URL, or that passes its body on to one. Only
-    a body written right in such a call counts; anything else stays an app action."""
-    defs = {m[1]: m[2] for m in re.finditer(r"^(?:async )?function (\w+)\(([^\n]*(?:\n[ \t][^\n]*)*)", page, re.M)}
-    calls = {name for name, text in defs.items() if "fetch('/_machine/" in text}
-    while True:
-        more = {name for name, text in defs.items() if name not in calls and any(re.search(rf"\b{c}\(", text) for c in calls)}
-        if not more:
-            break
-        calls |= more
-    if not calls:
-        return page
-    return re.sub(rf"\b((?:{'|'.join(sorted(calls))})\((?:'[a-z_]+',)?\{{)action:'[a-z_]+'", r"\1", page)
 
 
 class OwnerBoundary(unittest.TestCase):

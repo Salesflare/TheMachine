@@ -22,6 +22,7 @@ spec.loader.exec_module(a)
 
 
 sys.path.insert(0, str(ROOT))
+from control_plane_calls import without_control_plane  # noqa: E402
 import dashboard_parts  # noqa: E402
 from goals_app import GoalsApp  # noqa: E402
 from memory_import_app import MemoryImportApp  # noqa: E402
@@ -44,7 +45,7 @@ def action_branches():
 def dashboard_actions():
     # every action name the dashboard posts to api/action: written out ({action:'name'}) or through a helper that
     # takes the action first (const skillAct=async(action,args)=>..., skillAct('skill_save', ...))
-    page = dashboard_parts.assemble()
+    page = without_control_plane(dashboard_parts.assemble())
     names = set(re.findall(r"\baction:'([a-z0-9_]+)'", page))
     for helper in set(re.findall(r'(?:const|function)\s+(\w+)\s*=?\s*(?:async\s*)?\(\s*action\b', page)):
         names |= set(re.findall(r'\b' + helper + r"\(\s*'([a-z0-9_]+)'", page))
