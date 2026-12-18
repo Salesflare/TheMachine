@@ -13,6 +13,7 @@ from machine import feature_flags, names
 from machine.app import ai_connections, ai_gaps, offers
 from machine.app import connection_state as cs
 from machine.sources.suggest import DAYS
+from machine.store import ai_asks
 from machine.store.events import message_check
 
 ANSWER = dt.timedelta(minutes=5)
@@ -123,9 +124,19 @@ def missing_source(app, connection, channel, area=None):
 
 
 def decline(app, connection, key, later=False):
-    """The owner said no (for good, everywhere) or not now to one this AI was given."""
+    """The owner said no (for good, everywhere) or not now to one this AI was given, or no to what it proposed with
+    propose_routine or propose_setting (the answer's id): that link ends, and a routine The Machine suggested is a no as
+    above."""
     with app.store.connect() as db:
         offers.ensure(db)
+        if str(key or '').startswith(ai_asks.PROPOSAL):
+            ai_asks.ensure(db)
+            what = ai_asks.decline(db, connection, key, timeutil.clock())
+            if what is None:
+                raise ValueError('No such proposal open. It was answered or ended already.')
+            if what.get('suggestion'):
+                offers.answer(db, what['suggestion'], 'later' if later else 'no', connection['id'], timeutil.clock())
+            return {'declined': True, 'note': 'The link no longer works.'}
         if not db.execute('SELECT 1 FROM offers_shown WHERE key=? AND via=? LIMIT 1', (str(key or ''), connection['id'])).fetchone():
             raise ValueError('No such suggestion. Give the id of the one the answer carried.')
         offers.answer(db, key, 'later' if later else 'no', connection['id'], timeutil.clock())
