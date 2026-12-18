@@ -4,7 +4,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A to-do's line keeps what you act on: its state, due, how it repeats (only the rhythm beside a due day: "Due Tuesday",
-// "Weekly"), who, the organization, the project and Personal under All. When it came in, that you added it, Work (the
+// "Weekly"), who, the organization, the project, Personal under All and when it came in. That you added it, Work (the
 // default area) and the whole repeat rule are under Details. A state still at work has a gently pulsing olive dot
 // (static with reduced motion) that goes once it stops. Folded text keeps every line it shows at full contrast and ends
 // in an ellipsis, never a fade, with one Show more.
@@ -34,8 +34,9 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-a1').waitFor();
   const a=page.locator('#task-a1'),b=page.locator('#task-b1'),c=page.locator('#task-c1'),d=page.locator('#task-d1');
-  // The line: no time, no "Added by you", no Work; Personal stays under All
-  for(const x of [a,b])assert.equal(await x.locator('.meta').evaluate(m=>m.querySelectorAll('time,.added-by,span.chip.scope').length),0);
+  // The line: no "Added by you", no Work; Personal stays under All. When it came in stays, at the end
+  for(const x of [a,b])assert.equal(await x.locator('.meta').evaluate(m=>m.querySelectorAll('.added-by,span.chip.scope').length),0);
+  assert.match(await a.locator('.meta .meta-side>time').innerText(),/^2[67] minutes ago$/);assert.equal(await a.locator('.meta').evaluate(m=>m.querySelector('.card-badges').lastElementChild.className),'meta-side');
   assert.equal(await c.locator('.meta span.chip.scope').innerText(),'Personal');
   // ...all under Details, reachable by its button (aria-controls)
   const fields=async x=>{await x.locator('.details-toggle').click();const panel=await x.locator('.details-toggle').getAttribute('aria-controls');

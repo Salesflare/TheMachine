@@ -43,7 +43,7 @@ ENTRIES = [
      'text': 'A still wash of color now sits behind the app, with your to-dos on top. Everything is where it was.',
      'art': 'todosections'},
     {'id': 'calmer-todo-cards', 'date': '2026-12-18', 'weight': 1, 'title': 'Calmer to-dos',
-     'text': 'Each to-do’s line shows what you act on. When it came in and its area are under Details, and longer text ends in “…” with Show more.',
+     'text': 'Each to-do’s line shows what you act on and when it came in. Its area is under Details, and longer text ends in “…” with Show more.',
      'art': 'lessnoise'},
     {'id': 'fleet-costs-in-app', 'date': '2026-12-18', 'weight': 1, 'title': 'Fleet costs in the app',
      'text': 'On a hosted Machine, see what a Fleet costs, start one or leave one right in the Fleet tab.',
