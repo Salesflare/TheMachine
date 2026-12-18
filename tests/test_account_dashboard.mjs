@@ -178,6 +178,17 @@ try{
   assert.equal(await page.locator('#acct-list form:has([data-acct-go="pay"])').getAttribute('data-buy'),'');  // not in a store's app
   assert.equal(await page.locator('#acct-list [data-acct-resume]').getAttribute('data-buy'),'');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#acct-list :is(button,a)')].every(b=>{const x=b.getBoundingClientRect();return x.right<=innerWidth&&x.left>=0})),`${width}: fits`);
+  // The plan row: its badge on the title's line, never wrapped; on a phone its two buttons drop under the text, which
+  // keeps the full width, all lined up with the rows below
+  const plan=await page.evaluate(()=>{const row=document.querySelector('#acct-list>div'),r=e=>e.getBoundingClientRect(),
+   title=r(row.querySelector('strong')),badge=r(row.querySelector('.acct-status')),grow=r(row.querySelector('.grow')),forms=[...row.querySelectorAll(':scope>form')].map(r),
+   below=[...document.querySelectorAll('#acct-list>div:not(:first-child)>.grow')].map(r);
+   return{badgeLines:Math.round(badge.height/parseFloat(getComputedStyle(row.querySelector('.acct-status')).lineHeight)),sameLine:Math.abs((badge.top+badge.bottom)/2-(title.top+title.bottom)/2)<4,
+    growLeft:grow.left,belowLeft:[...new Set(below.map(b=>b.left))],formsUnder:forms.every(f=>f.top>=grow.bottom),formLeft:forms[0]?.left,growWidth:grow.width,rowWidth:r(row).width}});
+  assert.equal(plan.badgeLines,1,JSON.stringify(plan));assert.ok(plan.sameLine,JSON.stringify(plan));
+  assert.deepEqual(plan.belowLeft,[plan.growLeft],JSON.stringify(plan));
+  if(width===390){assert.ok(plan.formsUnder,JSON.stringify(plan));assert.equal(plan.formLeft,plan.growLeft,JSON.stringify(plan));assert.ok(plan.growWidth>plan.rowWidth-40,JSON.stringify(plan))}
+  else assert.ok(!plan.formsUnder,JSON.stringify(plan));
   if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/account-billing-${width}-${scheme}.png`,fullPage:true});
   if(width===390&&scheme==='light'){
    // Keep plan: a JSON POST here, then the plan simply runs on

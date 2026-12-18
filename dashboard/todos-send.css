@@ -259,7 +259,7 @@ strong.nb{white-space:nowrap}
 /* Settings tabs: the same pill row. Account: the account in short, each button a page of it in a new tab */
 .stab-off{display:none!important}
 .acct-list form{margin:0;display:flex;flex:0 0 auto;align-self:center}.acct-list .head-link,.acct-foot .head-link,#acct-out .head-link,.addr-list .head-link{margin:0;min-height:34px;padding:0 14px;box-sizing:border-box;font:inherit;font-size:.85rem;background:none;cursor:pointer}
-.acct-list>div{gap:10px}.acct-list .grow{min-width:0;overflow-wrap:anywhere}.acct-list strong{font-weight:600}
+.acct-list>div{gap:10px}.acct-status{white-space:nowrap}@media(max-width:600px){.acct-list>div:has(>form+form){flex-wrap:wrap}.acct-list>div:has(>form+form)>.grow{flex:1 0 100%}}.acct-list .grow{min-width:0;overflow-wrap:anywhere}.acct-list strong{font-weight:600}
 .acct-status{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;vertical-align:1px;background:color-mix(in srgb,var(--mint) 18%,transparent);color:var(--text)}
 .no-buy [data-buy]{display:none!important}
 .apps-signin{margin-top:10px}.phone-url{overflow-wrap:anywhere}.phone-own{margin-top:6px}.phone-own>summary{font-size:.85rem}.phone-own>small{display:block;margin-top:6px}
