@@ -311,6 +311,33 @@ class CodingChats(unittest.TestCase):
                 self.assertEqual(self.run_pass(tool), {why: 1})
                 self.assertEqual(self.rows(tool), [])
 
+    def test_sibling_config_folders_and_extra_dirs_without_symlinks_or_subagents(self):
+        home = self.root / 'home'
+        work = home / '.claude-work'
+        (home / '.claude-empty').mkdir(parents=True)  # no projects folder: not Claude Code's
+        (home / '.claude-gone' / 'projects').mkdir(parents=True)
+        (home / '.claude-link').symlink_to(work, target_is_directory=True)
+        (home / '.claude-links').mkdir()
+        (home / '.claude-links' / 'projects').symlink_to(work / 'projects', target_is_directory=True)
+        extra = self.root / 'elsewhere'
+        self.config['coding_chats']['claude_dirs'] = [str(extra), str(work), 5, '']
+        session = work / 'projects' / 'fixture' / (SID + '.jsonl')
+        session.parent.mkdir(parents=True)
+        session.write_text(json.dumps(claude('Keep the sibling config folder.')) + '\n')
+        nested = work / 'projects' / 'fixture' / SID / 'subagents' / (SID2 + '.jsonl')
+        nested.parent.mkdir(parents=True)
+        nested.write_text(json.dumps(claude('A delegated helper run.', sid=SID2)) + '\n')
+        for path in (session, nested):
+            os.utime(path, (WHEN.timestamp(), WHEN.timestamp()))
+        with patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(home / '.claude')}):
+            dirs = coding_chats.claude_config_dirs(self.config, home)
+        self.assertEqual(dirs, [home / '.claude', home / '.claude-gone', work, extra])
+        self.assertEqual(coding_chats.local_pass(self.store, self.config, 'claude', NOW, claude_dirs=dirs, codex_home=self.codex),
+                         {'stored': 1})
+        row, = self.rows('claude')
+        self.assertIn('sibling config folder', row['body'])
+        self.assertNotIn('delegated helper', row['body'])
+
     def test_left_out_old_and_active(self):
         self.config['coding_chats']['leave_out'] = ['folder-example']
         self.write('claude', [claude('omit', cwd='/workspace/folder-example/child')])
