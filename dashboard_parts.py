@@ -122,6 +122,7 @@ LAZY = {
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetedit': ('fleet-manage-edit.css', 'fleet-manage-edit.js'),  # Manage's changes and each Fleet's settings, hosted: with the control plane's answer
+    'fleetcosts': ('fleet-costs.css', 'fleet-costs.js'),  # a hosted Machine's What it costs, Start another Fleet, Leave: a window
     'fleetshare': ('fleet-intercom.js',),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),

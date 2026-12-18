@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'fleet-costs-in-app', 'date': '2026-12-18', 'weight': 1, 'title': 'Fleet costs in the app',
+     'text': 'On a hosted Machine, see what a Fleet costs, start one or leave one right in the Fleet tab.',
+     'action': {'label': 'Open Fleet', 'run': 'go-fleet'}, 'art': 'profile'},
     {'id': 'fleet-settings-in-app', 'date': '2026-12-18', 'weight': 2, 'who': 'team', 'title': 'Fleet settings in the Fleet tab',
      'text': 'Owners and admins switch security, company sign-in and more under Manage, and see who left and the Fleet’s activity.',
      'action': {'label': 'Open Fleet', 'run': 'go-fleet'}, 'art': 'profile'},

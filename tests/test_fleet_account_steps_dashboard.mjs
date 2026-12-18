@@ -4,8 +4,10 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // What a Fleet costs, leaving it and starting one are focused steps on the account (quotes, confirmations, Stripe).
-// The Fleet tab links to them in a quiet row under each Fleet's name: on a hosted Machine a one-time hop (/_machine/account-hop) that
-// carries which Fleet, on a paired one a link to the account in a new tab, without an account none at all. A hosted
+// The Fleet tab links to them in a quiet row under each Fleet's name: on a hosted Machine the app's own window
+// (fleet-costs.js, tests/test_fleet_costs_dashboard.mjs), or, while the control plane has no view for it, a one-time hop
+// (/_machine/account-hop) that carries which Fleet; Fleet settings always hops. On a paired one a link to the account in a
+// new tab, without an account none at all. A hosted
 // Machine's Family invite suggestion hops too, with who, after marking it used. Hidden in the phone app ([data-buy]).
 // SHOTS=<folder> saves the hosted to-do's invite line.
 const dashboard=await dashboardPage();
@@ -43,19 +45,22 @@ try{
  for(const width of [1280,390]){
   const context=await browser.newContext({viewport:{width,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  // Hosted: forms that hop, each carrying its own Fleet
+  // Hosted: buttons for the app's window and a form that hops, each carrying its own Fleet
   mode='hosted';let page=await open(context,width);
   const work=pane(page,'fleet-'+FL);
   assert.deepEqual(await work.locator('.fleet-acct button').allInnerTexts(),['What it costs','Fleet settings','Start another Fleet','Leave this Fleet']);
+  assert.deepEqual(await work.locator('.fleet-acct [data-facct]').evaluateAll(bs=>bs.map(b=>[b.dataset.facct,b.dataset.fleet])),
+   [['fleet_costs',FL],['fleet_start',''],['fleet_leave',FL]]);
   assert.deepEqual(await work.locator('.fleet-acct form').evaluateAll(fs=>fs.map(f=>[f.getAttribute('action'),f.elements.to.value,f.elements.fleet?.value||''])),
-   [['/_machine/account-hop','fleet_costs',FL],['/_machine/account-hop','fleet_settings',FL],['/_machine/account-hop','fleet_start',''],['/_machine/account-hop','fleet_leave',FL]]);
-  assert.equal(await pane(page,'family').locator('.fleet-acct input[name="fleet"]').first().getAttribute('value'),FA);
+   [['/_machine/account-hop','fleet_settings',FL]]);
+  assert.equal(await pane(page,'family').locator('.fleet-acct [data-facct]').first().getAttribute('data-fleet'),FA);
   assert.equal(await work.locator('.fleet-acct').getAttribute('data-buy'),'');  // the phone app hides it
   assert.ok(await work.locator('.fleet-pane-head + .fleet-acct').count());  // right under the Fleet's name
   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.fleet-acct')].every(r=>r.scrollWidth<=r.clientWidth)));
   assert.equal(await pane(page,'friends').locator('.fleet-acct').count(),0);  // in a Fleet already: not under Friends
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.evaluate(id=>document.querySelector(`[data-fleet-pane="fleet-${id}"]`).click(),FL);
+  // A control plane without the app's view yet (this stand-in answers {}): the account's step, as before
   hops.length=0;await work.locator('.fleet-acct button',{hasText:'What it costs'}).click();await page.waitForURL(/account-hop/);
   assert.deepEqual(hops,[{to:'fleet_costs',fleet:FL}]);
   // The Family invite suggestion: marked used, then the hop with who
