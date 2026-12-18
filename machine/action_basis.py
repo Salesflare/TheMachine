@@ -143,7 +143,7 @@ def from_decision(db, decision_id, action_id=None, suggestion_id=None):
     if not row:
         return {'kind': 'none', 'source': 'run'}
     choice, feedback, source = row[0], row[1], row[2]
-    if choice == 'prepare_ahead':
+    if choice == 'prepare_ahead' or (choice == 'other' and source.startswith('ai:')):
         return {'kind': 'ahead'}
     if choice == 'other' and source in OWNER_SOURCES:
         return chat(decision_id, feedback)

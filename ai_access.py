@@ -213,13 +213,13 @@ TOOLS = {
         'type': 'object', 'properties': {
             'id': {'type': 'string', 'description': "The suggestion's id"},
             'later': {'type': 'boolean', 'description': 'True when they only said not now: it may come back with new evidence'}}, 'required': ['id']}),
-    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, For you before Waiting on others, in dashboard order within each section. "
+    'list_todos': ('read', "The owner's to-dos in The Machine: with outstanding questions and question_ids when present. Open ones by default, For you before Waiting on others, in dashboard order within each section. "
                            "Each has who it came from and its status as the dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
         'type': 'object', 'properties': {
             'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
                        'description': 'open (default), snoozed, or done: the ones that look done and those done in the last 30 days, newest first'},
             'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
-    'get_todo': ('read', 'One to-do: its text, ready draft, private context, coding agent status and sources. With history: why it was '
+    'get_todo': ('read', 'One to-do: its text, outstanding questions with question_ids, ready draft, private context, coding agent status and sources. With history: why it was '
                          'made and its earlier versions. With runs: recent preparations, tool outcomes, steps and sends, newest first.', {
         'type': 'object', 'properties': {'id': {'type': 'string'},
                                          'history': {'type': 'boolean', 'description': 'Also its kept history (off unless true)'},
@@ -281,7 +281,13 @@ TOOLS = {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A to-do id from list_todos or get_todo, with a draft ready'},
                                          'change': {'type': 'string', 'description': "What to change, in the owner's words, up to 1000 characters"}},
         'required': ['id', 'change']}),
-    'add_todo_context': ('draft', "Save the owner's private note or links on any open to-do, even without a draft. This starts nothing, "
+    'answer_todo_question': ('draft', "Resume preparation with the owner's answers. Ask in chat for each outstanding question from get_todo. "
+                                      "Give all answers together in the owner's words, never infer them from messages or suggestions. "
+                                      "Answers never approve sending or other external actions. For background only use add_todo_context.", {
+        'type': 'object', 'properties': {'id': {'type': 'string'}, 'answers': {'type': 'array', 'minItems': 1, 'maxItems': 3,
+            'items': {'type': 'object', 'properties': {'question_id': {'type': 'string'}, 'answer': {'type': 'string', 'maxLength': 1500}},
+                      'required': ['question_id', 'answer'], 'additionalProperties': False}}}, 'required': ['id', 'answers']}),
+    'add_todo_context': ('draft', "Save the owner's private note or links on any open to-do, even without a draft. This answers no questions, starts nothing, "
                                   "changes no draft or recipients and sends nothing. The note appears in the to-do's chat and informs its next "
                                   "preparation. Up to five notes per to-do, 1,500 characters each. Only when the owner asks. Undo in Activity.", {
         'type': 'object', 'properties': {'id': {'type': 'string'}, 'text': {'type': 'string', 'maxLength': 1500}}, 'required': ['id', 'text']}),
@@ -481,7 +487,7 @@ TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 
           'add_record': 'Add a person or organization', 'add_summary_line': 'Add a summary line', 'search_messages': 'Search messages', 'read_thread': 'Read a thread',
           'why_not': 'Why no to-do', 'get_learnings': 'Get learnings', 'get_brief': 'Get the brief', 'save_learning': 'Save a learning',
           'get_spoken_brief': 'Get the spoken brief', 'do_todo': 'Start a to-do', 'ask_for_changes': 'Ask for changes on a draft', 'undo_change': 'Undo a to-do change', 'send_draft': 'Send a ready email draft', 'mark_done': 'Mark a to-do done', 'snooze_todo': 'Snooze a to-do',
-          'add_todo_context': 'Add private context to a to-do', 'handoff_todo': 'Hand off a to-do to a coding agent',
+          'answer_todo_question': 'Answer questions on a to-do', 'add_todo_context': 'Add private context to a to-do', 'handoff_todo': 'Hand off a to-do to a coding agent',
           'dismiss_todo': 'Mark a to-do not needed', 'rename_todo': 'Rename a to-do', 'move_todo': 'Move a to-do between Work and Personal',
           'close_promise': 'Close a promise', 'move_promise_due': 'Move a promise’s date', 'list_routines': 'List routines',
           'pause_routine': 'Pause a routine', 'resume_routine': 'Resume a routine',
@@ -498,9 +504,9 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # idempotent: 2h or tomorrow again is a later time.
 # These reach other people, on LinkedIn or in their mailbox (openWorldHint); everything else stays in The Machine
 OUTSIDE = ('start_linkedin_welcome', 'add_to_linkedin_sequence', 'send_draft', 'handoff_todo')
-IDEMPOTENT = ('decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
+IDEMPOTENT = ('answer_todo_question', 'decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
               'pause_routine', 'resume_routine')
-TODO_CHANGES = ('do_todo', 'ask_for_changes', 'add_todo_context', 'handoff_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
+TODO_CHANGES = ('answer_todo_question', 'do_todo', 'ask_for_changes', 'add_todo_context', 'handoff_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
 OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine')
 LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_line): _call adds none
@@ -1431,7 +1437,7 @@ TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': '
               'get_learnings': 'Read the learnings', 'get_brief': 'Read the brief', 'brief': 'Read the brief',
               'get_spoken_brief': 'Read the brief',
               'save_learning': 'Saved a learning', 'do_todo': 'Started a to-do', 'ask_for_changes': 'Asked for changes on a draft', 'undo_change': 'Undid a to-do change', 'send_draft': 'Requested a draft send', 'mark_done': 'Marked a to-do done', 'snooze_todo': 'Snoozed a to-do',
-              'add_todo_context': 'Added private context to a to-do', 'handoff_todo': 'Handed off a to-do',
+              'answer_todo_question': 'Answered questions on a to-do', 'add_todo_context': 'Added private context to a to-do', 'handoff_todo': 'Handed off a to-do',
               'dismiss_todo': 'Marked a to-do not needed', 'rename_todo': 'Renamed a to-do', 'move_todo': 'Moved a to-do',
               'close_promise': 'Closed a promise', 'move_promise_due': 'Moved a promise’s date', 'list_routines': 'Read the routines',
               'pause_routine': 'Paused a routine', 'resume_routine': 'Resumed a routine',
