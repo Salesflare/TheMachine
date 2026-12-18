@@ -87,7 +87,8 @@ def call(app, surface, name, args, names):
 
 
 def fit(result, limit=CALL_CHARS):
-    """A result as compact JSON in at most limit characters: the longest list halved (and said so) until it fits."""
+    """A result as compact JSON in at most limit characters: the longest list halved (and said so) until it fits, else
+    only that it was too long."""
     text = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
     while len(text) > limit and isinstance(result, dict):
         lists = [(len(json.dumps(v, ensure_ascii=False)), k) for k, v in result.items() if isinstance(v, list) and len(v) > 1]
@@ -96,7 +97,8 @@ def fit(result, limit=CALL_CHARS):
         key = max(lists)[1]
         result = {**result, key: result[key][:len(result[key]) // 2], 'cut': f'{key} cut to fit; ask for fewer or the next ones'}
         text = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
-    return text if len(text) <= limit else text[:limit - 1] + '…'
+    # never cut mid-text: that could split the marks on other people's words
+    return text if len(text) <= limit else json.dumps({'error': 'Too long to show here: ask for less (a narrower query or a lower limit)'})
 
 
 def read(reply):
@@ -172,6 +174,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', first=None):
                 outcome = 'answer'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(answer)}
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
+            if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
+                break
             if not wanted:
                 rounds.append(([], ['Your reply was not one of the JSON objects asked for.']))
                 continue

@@ -101,7 +101,10 @@ class Loop(unittest.TestCase):
         data = json.loads(text)
         self.assertEqual((data['total'], data['todos'][0]['id']), (60, '0'))
         self.assertIn('cut', data)
-        self.assertLessEqual(len(owner_tools.fit('y' * 10000)), owner_tools.CALL_CHARS)
+        marked = owner_tools.fit({'text': ai_access.untrusted('y' * 10000, 'email')})
+        self.assertLessEqual(len(marked), owner_tools.CALL_CHARS)
+        self.assertNotIn('yyy', marked)  # never cut mid-text, with its mark open
+        self.assertIn('ask for less', json.loads(marked)['error'])
 
     def test_it_stops_after_its_rounds_and_the_last_one_must_answer(self):
         calls = '{"calls": [{"tool": "list_todos", "args": {}}]}'
@@ -110,6 +113,7 @@ class Loop(unittest.TestCase):
             self.assertEqual(owner_tools.ask(app, 'slack', 'loop forever', app.turn), {'error': True, 'message': None})
         self.assertEqual(len(app.prompts), owner_tools.ROUNDS)
         self.assertIn('No more tool calls', app.prompts[-1])
+        self.assertEqual(len(app.calls), owner_tools.ROUNDS - 1)  # what the last round still asks for is never run
         self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d model_ms=\d+ tool_ms=\d+ total_ms=\d+')
         self.assertNotIn('loop forever', ' '.join(logged.output))  # ids and numbers only, never words
 

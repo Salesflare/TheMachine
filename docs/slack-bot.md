@@ -45,7 +45,8 @@ for this person.
   last answer, it takes a mention again.
 
 For a new message with no work under way, the tool loop's first reply also says which it is and whether the person wants
-the answer privately, so a question that needs no tool, or work, costs one model turn. With work under way, a turn of its
+the answer privately (unsaid, a question in a channel is answered to them alone), so a question that needs no tool, or
+work, costs one model turn. With work under way, a turn of its
 own decides first. When the to-do waits for an answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
 meant for it.
 

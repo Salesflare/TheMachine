@@ -104,7 +104,7 @@ class Case(unittest.TestCase):
         self.config = {'slack_bot': True, 'accounts': [dict(SLACK), dict(MAIL)], 'database': str(self.path), 'dashboard_host': 'machine.example',
                        'dashboard_path': '/assistant/'}
         self.app = self.start()
-        self.asked, self.verdict, self.answer = [], {'is': 'question'}, 'They said yes on Monday.'
+        self.asked, self.verdict, self.answer = [], {'is': 'question', 'private': False}, 'They said yes on Monday.'
 
     def start(self):
         """The service, as it starts: again for a restart."""
@@ -242,6 +242,9 @@ class Channels(Case):
         self.app.ask_model = lambda *_: 'I am not sure'  # unread: they may have asked for it
         self.send('j3', 'mention', 'And who signed?')
         self.assertEqual(self.cloud.last('j3')['to'], 'dm')
+        self.app.ask_model = lambda *_: '{"is": "question", "answer": "Kim did."}'  # unsaid: they may have asked for it
+        self.send('j4', 'mention', 'Who signed? Tell me privately')
+        self.assertEqual((self.cloud.last('j4')['to'], self.cloud.last('j4')['text']), ('dm', 'Kim did.'))
 
     def test_private_work_comes_back_to_them_alone(self):
         self.verdict = {'is': 'work', 'private': True}

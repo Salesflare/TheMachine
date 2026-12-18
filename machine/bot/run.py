@@ -252,6 +252,8 @@ def asked_plainly(app, entry):
     if found.get('error'):
         return say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
     said = found.get('first') or found
+    if 'private' not in said and said.get('is') == 'question' and (body.get('place') or {}).get('type') != 'dm':
+        said = {**said, 'private': True}  # unsaid: an answer goes to them alone, as everyone in a channel would read it
     if said.get('is') not in VERDICTS:  # unread: a question, answered to them alone, as they may have asked for that
         said = {**said, 'is': 'question', 'private': said.get('private', True)}
     verdict = read_first(app, entry, said)

@@ -891,8 +891,8 @@ request can make one). There are no per-call limits or Activity lines of a conne
 
 A question is a loop on the owner's lighter model over plain one-shot turns (`model_service` has no tool calling): each
 round the model replies with one JSON object, up to four tool calls, which run at the same time, or its answer. Each
-result comes back cut to fit (3,000 characters a call, 8,000 a round: the longest list halved, and said so). At most
-four rounds; the last one must answer. A message that needs no tool is answered in one turn. Each answer logs its rounds,
+result comes back cut to fit (3,000 characters a call, 8,000 a round: the longest list halved, and said so; never cut
+mid-text). At most four rounds; the last one must answer, and calls it still asks for are not run. A message that needs no tool is answered in one turn. Each answer logs its rounds,
 calls, model and tool milliseconds, never words.
 
 What they don't run is in `owner_tools.EXCLUDED`, each with why: `send_draft` (a send needs the owner's look and
