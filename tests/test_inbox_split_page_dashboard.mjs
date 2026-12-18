@@ -150,10 +150,10 @@ try{
    if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await shot('page-person')}
    await page.goBack();await page.waitForFunction(h=>location.hash===h&&!history.state?.reopen,back);await again();
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};
-  // a phone's back arrow (events-pushed.css) in its window: its box from the window's left, its arrow's (the box less
-  // its padding and border), its size, and how far the window scrolls sideways
-  const backAt=sel=>page.evaluate(s=>{const d=document.querySelector(s),b=d.querySelector('.snooze-heading>button:last-child'),D=d.getBoundingClientRect(),B=b.getBoundingClientRect(),c=getComputedStyle(b);
-   return {box:B.left-D.left,arrow:B.left+parseFloat(c.paddingLeft)+parseFloat(c.borderLeftWidth)-D.left,width:B.width,height:B.height,sideways:d.scrollWidth-d.clientWidth}},sel);
+  // a phone's back arrow (events-pushed.css) in its window: its box from the window's left, its arrow's (centered in
+  // the box), its size, and how far the window scrolls sideways
+  const backAt=sel=>page.evaluate(s=>{const d=document.querySelector(s),b=d.querySelector('.snooze-heading>button:last-child'),D=d.getBoundingClientRect(),B=b.getBoundingClientRect();
+   return {box:B.left-D.left,arrow:B.left+(B.width-parseFloat(getComputedStyle(b,'::before').width))/2-D.left,width:B.width,height:B.height,sideways:d.scrollWidth-d.clientWidth}},sel);
   // the info's Back, from a page one of its links opened: the info again over the window, loaded, scrolled where it was
   const infoAgain=async(top,why)=>{await page.waitForFunction(()=>document.querySelector('#conv-info[open] .ci-body[aria-busy=false]')&&document.querySelector('#send-dialog').open,null,{timeout:8000})
     .catch(async e=>{throw new Error(`${why}: no info again ${JSON.stringify(await page.evaluate(()=>({hash:location.hash,state:history.state,info:document.querySelector('#conv-info')?.open})))}`,{cause:e})});

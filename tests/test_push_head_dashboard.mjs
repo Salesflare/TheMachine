@@ -27,11 +27,12 @@ const GAP=4;
 const head=(page,sel)=>page.evaluate(sel=>{const d=document.querySelector(sel),h=d.querySelector('.snooze-heading'),h2=h.querySelector('h2'),
   back=h.querySelector(':scope>button:last-child'),more=h.querySelector('.reply-kebab:not([hidden])'),r=e=>e.getBoundingClientRect().toJSON(),
   range=document.createRange();range.selectNodeContents(h2);const lines=[...range.getClientRects()].filter(x=>x.width>0);
- return {pushed:d.classList.contains('push-screen'),label:back.ariaLabel,back:r(back),more:more&&r(more),title:r(h2),
+ const b=r(back),x=b.left+b.width/2,tap=[b.top-6,b.bottom+3].every(y=>document.elementFromPoint(x,y)===back);
+ return {pushed:d.classList.contains('push-screen'),label:back.ariaLabel,back:b,tap,more:more&&r(more),title:r(h2),
   lines:[...new Set(lines.map(x=>Math.round(x.top)))].length,left:Math.min(...lines.map(x=>x.left)),right:Math.max(...lines.map(x=>x.right))}},sel);
 function check(m,name){
  assert.ok(m.pushed,name+': a pushed screen');assert.equal(m.label,'Back');
- assert.ok(m.back.width>=44&&m.back.height>=44,name+': Back is a 44px tap target '+JSON.stringify(m.back));
+ assert.ok(m.back.width>=44&&m.tap,name+': Back is a 44px tap target, its ::after making it taller '+JSON.stringify(m.back));
  assert.ok(m.lines>=2,name+': the long title wraps '+m.lines);
  assert.ok(m.left>=m.back.right+GAP,`${name}: every line of the title starts after Back and a gap: ${m.left} ${m.back.right}`);
  assert.ok(Math.abs(m.left-m.title.left)<1,name+': the lines start at the title\'s own left edge');
