@@ -1692,6 +1692,7 @@
    "title": "Kofi Larkspur",
    "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Ironbark Outdoor, any advice on tooling?",
    "metadata": {
+    "chat_name": "Kofi Larkspur",
     "from": "Kofi Larkspur",
     "headline": "Head of Sales at Ironbark Outdoor",
     "conversation_id": "li-kofilarkspur",
@@ -2115,6 +2116,7 @@
    "title": "Thibault Calder",
    "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Meridian Robotics, any advice on tooling?",
    "metadata": {
+    "chat_name": "Thibault Calder",
     "from": "Thibault Calder",
     "headline": "Head of Sales at Meridian Robotics",
     "conversation_id": "li-thibaultcalder",
@@ -2141,6 +2143,7 @@
    "title": "Thibault Calder",
    "body": "We are 12 in sales now, mostly on Outlook. Does that change anything?",
    "metadata": {
+    "chat_name": "Thibault Calder",
     "from": "Thibault Calder",
     "headline": "Head of Sales at Meridian Robotics",
     "conversation_id": "li-thibaultcalder",
@@ -3063,6 +3066,7 @@
    "title": "Liesel Merrow",
    "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Fernhill Schools, any advice on tooling?",
    "metadata": {
+    "chat_name": "Liesel Merrow",
     "from": "Liesel Merrow",
     "headline": "Head of Sales at Fernhill Schools",
     "conversation_id": "li-lieselmerrow",
@@ -3179,6 +3183,7 @@
    "title": "Teodor Larkspur",
    "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Ironbark Outdoor, any advice on tooling?",
    "metadata": {
+    "chat_name": "Teodor Larkspur",
     "from": "Teodor Larkspur",
     "headline": "Head of Sales at Ironbark Outdoor",
     "conversation_id": "li-teodorlarkspur",
@@ -4569,6 +4574,7 @@
    "title": "Teodor Dunleavy",
    "body": "Hi Alex, saw your post about shared inboxes. We are hiring at Northwind Analytics, any advice on tooling?",
    "metadata": {
+    "chat_name": "Teodor Dunleavy",
     "from": "Teodor Dunleavy",
     "headline": "Head of Sales at Northwind Analytics",
     "conversation_id": "li-teodordunleavy",
@@ -5125,6 +5131,7 @@
    "title": "Ayla Penrose",
    "body": "I attached the pilot outline. Could you check the scope?",
    "metadata": {
+    "chat_name": "Ayla Penrose",
     "from": "Ayla Penrose",
     "headline": "Head of Sales at Orchard Street Bakery",
     "conversation_id": "li-aylapenrose",

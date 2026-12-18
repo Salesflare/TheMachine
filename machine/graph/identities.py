@@ -10,7 +10,7 @@ import graph_joins
 import mail_senders
 import verified_sender
 from graph import (
-    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, forgotten, hidden, not_resources, org_from_name,
+    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, SOURCE_NAMES, account_side, forgotten, hidden, not_resources, org_from_name,
     owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
@@ -20,6 +20,7 @@ from machine.graph.units import faded_days, units
 # machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)
 LATER = ('thread_id', 'channel_id', 'thread_ts', 'message_ts', 'chat_id', 'conversation_id', 'repo', 'number',
          'recurring_event_id', 'issue_id', 'task_id', 'file_id', 'comment_id', 'headline', 'created', 'updated')
+SOURCES = frozenset(n.casefold() for n in SOURCE_NAMES)
 
 def owner_wrote(kind, m, owner):
     """Who wrote a message used as evidence on a person or project."""
@@ -133,7 +134,8 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
             owner_events.add(event_id)
         for identifier, name, _, _ in found:
             if name and str(name).strip() and '@' not in str(name) and str(name).strip().casefold() not in GENERIC_NAMES:
-                names[identifier][person_name(name)] += 1
+                if person_name(name).casefold() not in SOURCES:  # "LinkedIn", "Slack": a channel's name, never a person's
+                    names[identifier][person_name(name)] += 1
                 if identifier.startswith('email:') and (org := org_from_name(name, identifier.rsplit('@', 1)[1])):
                     said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
