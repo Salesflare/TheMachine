@@ -26,7 +26,7 @@ setTimeout(()=>{const root=document.documentElement,
  let seen=new WeakMap();
  const paints=el=>{let v=seen.get(el);if(v!==undefined)return v;const c=getComputedStyle(el);
   v=c.visibility!=='hidden'&&c.opacity!=='0'&&(el.matches(SOLID)||c.backgroundImage!=='none'||!/^rgba\(.*, 0\)$|^transparent$/.test(c.backgroundColor)||c.boxShadow!=='none'||c.backdropFilter!=='none'&&c.backdropFilter!==undefined
-   ||['Top','Right','Bottom','Left'].some(s=>parseFloat(c[`border${s}Width`])>0&&c[`border${s}Style`]!=='none')||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
+   ||[[c.borderTopWidth,c.borderTopStyle],[c.borderRightWidth,c.borderRightStyle],[c.borderBottomWidth,c.borderBottomStyle],[c.borderLeftWidth,c.borderLeftStyle]].some(([w,k])=>parseFloat(w)>0&&k!=='none')||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
   seen.set(el,v);return v};
  // where the page draws something: the boxes of the elements that paint, gathered again after the page changes, is
  // resized or stops scrolling (asking the page what is at each point costs far more on a phone)
