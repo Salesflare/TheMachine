@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[],shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
-const settle=page=>page.evaluate(async()=>{for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));await Promise.all(document.getAnimations().map(x=>x.finished))});
+const settle=page=>page.evaluate(async()=>{for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));await Promise.all(document.getAnimations().filter(x=>x.effect?.getComputedTiming().iterations!==Infinity).map(x=>x.finished))});  // not the dot of a state at work: it pulses until that state ends
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});

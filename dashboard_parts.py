@@ -186,6 +186,7 @@ LAZY = {
     'aisource': ('settings-ai-source.js',),
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
+    'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)
     'promiseclose': ('todos-promise-close.js',),  # a promise's Done, Not needed (with Undo), Do it and Nudge  # a to-do's link opened in a browser: perhaps an offer of the desktop app
     'aioffer': ('shell-ai-offer.css', 'shell-ai-offer.js'),  # Needs you's Use Included AI on a hosted Machine with no working AI; not in 'aisource', which is at its budget
     'setupfirst': ('setup-first.css', 'setup-first.js'),  # the setup card's first step, for a Machine without mail or a calendar

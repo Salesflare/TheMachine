@@ -27,8 +27,11 @@ function repeatOptions(base){const d=rpDate(base),wd=rpWeekday(d),nth=rpNth(d);
  return [[{unit:'day',n:1},t('Daily')],[{unit:'weekday',n:1},t('Weekdays')],[{unit:'week',n:1},t('Weekly on {}',wd)],
   [{unit:'month',n:1},t('Monthly on day {}',d.getDate())],[{unit:'month',n:1,nth},rpNthLine('Monthly',nth,d)],[{unit:'year',n:1},t('Yearly on {}',rpMonthDay(d))]]}
 const rpSame=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(a.n||1)===(b.n||1)&&(a.nth??null)===(b.nth??null)&&(a.workday??null)===(b.workday??null);
-// The to-do's one line: a quiet chip that opens Repeat
-const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=repeatText(r.rule,r.anchor)+(r.missed?' · '+t('missed {}',r.missed):'');
+// The rhythm alone ("Weekly"), for the to-do's line when its due chip already says the day
+function repeatShort({unit:u,n=1}){return u==='weekday'?t('Weekdays'):n>1&&u!=='year'?t(u==='day'?'Every {} days':u==='week'?'Every {} weeks':'Every {} months',n):t(u==='day'?'Daily':u==='week'?'Weekly':u==='year'?'Yearly':'Monthly')}
+// The to-do's one line: a quiet chip that opens Repeat. Beside a due chip only the rhythm ("Due Monday · ↻ Weekly"); the
+// whole rule is under Details (cardFields).
+const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=(dueChip(s)?repeatShort:repeatText)(r.rule,r.anchor)+(r.missed?' · '+t('missed {}',r.missed):'');
  return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}">${raw(REPEAT_ICON)}<span>${text}</span></button>`};
 async function repeatPost(action,args){return sharePost(action,args)}
 // Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine; Enter or the line sets it
@@ -42,26 +45,8 @@ function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=
  input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.anchor)});
  read.addEventListener('click',e=>{if(e.target.closest('[data-rp-set]')&&got)set(got.rule,got.anchor)})}
 const rpListHTML=(base,cur)=>html`<div class="rp-list" role="group" aria-label="${t('How often')}">${repeatOptions(base).map(([r,label],i)=>html`<button type="button" data-rp="${i}" aria-pressed="${rpSame(r,cur)}">${label}</button>`)}<button type="button" data-rp="custom">${t('Custom…')}</button></div><div class="rp-custom" hidden><input type="text" autocomplete="off" aria-label="${t('How often?')}" placeholder="${t('Every 2 weeks, every last Friday')}"><p class="nc-read" aria-live="polite"></p></div>`;
-// Repeat… in a to-do's … menu, or a tap on its repeat chip: a small box in the to-do, like its project's picker. While it
-// repeats, Skip this one and Stop repeating are in the box too.
-function repeatPick(id,anchor){const s=(state.suggestions||[]).find(x=>x.id===id);if(!s||closed(s))return;document.querySelector('.repeat-picker')?.remove();
- const r=s.repeats,base=r?.due||s.due||localDay(new Date());
- const box=document.createElement('div');box.className='project-picker repeat-picker';box.setAttribute('role','dialog');box.setAttribute('aria-label',t('Repeat'));
- setHTML(box,html`<p class="rp-head">${REPEAT_ICON}<span>${r?repeatText(r.rule,r.anchor):t('Repeat this to-do')}</span></p>${rpListHTML(base,r?.rule)}<div class="actions">${r?html`<button type="button" class="ghost" data-repeat-skip="${s.id}">${t('Skip this one')}</button><button type="button" class="ghost" data-rp-act="stop">${t('Stop repeating')}</button>`:''}<button type="button" class="quiet" data-rp-act="cancel">${t('Cancel')}</button></div>`);
- anchor.closest('details.more-actions,details.chat-menu')?.removeAttribute('open');(anchor.closest('.card')||anchor.closest('.chat-main')||document.body).appendChild(box);box.querySelector('button[aria-pressed="true"],button')?.focus();
- const set=async(rule,repeat=rule)=>{box.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{const got=await repeatPost('card_repeat',{suggestion_id:id,repeat});const x=(state.suggestions||[]).find(y=>y.id===id);if(x)x.repeats=got.repeats||undefined;box.remove();
-   toast(got.repeats?repeatText(got.repeats.rule,got.repeats.anchor)+'.':t('Stopped repeating.'));if(typeof render==='function')render();refresh()}
-  catch(err){errCaught(err);box.querySelectorAll('button').forEach(b=>b.disabled=false);toast(err.message,true)}};
- box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();box.remove()}});
- box.onclick=e=>{const b=e.target.closest('[data-rp],[data-rp-act]');if(!b)return;
-  if(b.dataset.rpAct==='cancel'){box.remove();return}if(b.dataset.rpAct==='stop'){set(null,'none');return}
-  if(b.dataset.rp==='custom'){repeatCustom(box,rule=>set(rule));return}set(repeatOptions(base)[+b.dataset.rp][0])}}
-async function repeatSkip(id,b){if(b)b.disabled=true;b?.closest('details')?.removeAttribute('open');b?.closest('.repeat-picker')?.remove();
- try{const got=await repeatPost('card_repeat_skip',{suggestion_id:id});toast(got.next?t('Skipped. The next one comes {}.',localeDate(rpDate(got.next),DL,{weekday:'short',day:'numeric',month:'short'})):t('Skipped.'));await refresh()}
- catch(err){errCaught(err);if(b)b.disabled=false;toast(err.message,true)}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();repeatPick(b.dataset.repeat,b);return}
- const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();repeatSkip(k.dataset.repeatSkip,k)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyRun('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
+ const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();lazyRun('repeatpick',()=>repeatSkip(k.dataset.repeatSkip,k))}});  // todos-repeat-pick.js
 // The to-do's chat: "repeat this every first Monday", "make it repeat monthly", "stop repeating" set it at once
 const REPEAT_SAID=/^\s*(?:please\s+)?(?:(?:make|let|have)\s+(?:this|it)\s+)?(?:repeat|recur)(?:s|ing)?\b|^\s*(?:please\s+)?(?:stop|don'?t|do not)\s+(?:repeat|recurr?)/i;
 async function repeatFromChat(s,text){if(!REPEAT_SAID.test(text)||closed(s))return false;

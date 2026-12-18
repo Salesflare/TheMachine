@@ -34,6 +34,12 @@ def in_order(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
 
+def ellipsis(cut):
+    """A cut piece of text with "…" after it, without the space or punctuation the cut ended on: "the rollout…", never
+    "the rollout.…" or "Robin ,…"."""
+    return cut.rstrip(' \t\n.,;:!?…') + '…'
+
+
 def clamp(value, chars=300, items=10):
     if isinstance(value, str):
         return value if len(value) <= chars else value[:chars] + '…'

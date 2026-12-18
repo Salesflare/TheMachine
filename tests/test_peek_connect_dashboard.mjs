@@ -68,7 +68,7 @@ try{
   assert.equal((await stop.textContent()).trim(),'Stop');assert.equal(await stop.getAttribute('aria-label'),'Stop “Download the invoice”');assert.equal(await stop.isDisabled(),false);
   const close=width>600?'Close':'Back';  // a phone's pushed screen: × is Back, at the top left (events-pushed.js)
   assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),close);
-  await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // (a phone's slides in)
+  await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().iterations!==Infinity));  // (a phone's slides in; not the to-do's pulsing "Preparing…" dot, which runs until it's done)
   {const s=await stop.boundingBox(),h=await page.locator('#peek-dialog .snooze-heading').boundingBox(),i=await page.locator('#peek-image').boundingBox(),x=await page.locator(`#peek-dialog [aria-label="${close}"]`).boundingBox();
    assert.ok(s.height>=30&&s.y>=h.y-1&&s.y+s.height<=i.y&&(width>600?s.x+s.width<=x.x:x.x+x.width<=s.x)&&s.x+s.width<=width&&x.x+x.width<=width,'in the heading, beside the close (Back on its left on a phone), above the picture '+JSON.stringify([s,h,x]))}
   if(shots)await page.screenshot({path:`${shots}/peek-open-${width}.png`});

@@ -5,6 +5,7 @@
     "areadigest": 3200,
     "ask": 1200,
     "promiseclose": 900,
+    "repeatpick": 1250,
     "backup": 2500,
     "brief": 2900,
     "browser": 750,

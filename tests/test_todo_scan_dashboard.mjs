@@ -46,14 +46,18 @@ try{
   await page.evaluate(()=>{const d=document.getElementById('finished-list');if(d)d.open=true});
   const open=page.locator('#task-a1a1a1a1a1a1a1a1'),pending=page.locator('#task-b1b1b1b1b1b1b1b1'),done=page.locator('#task-d1d1d1d1d1d1d1d1');
   await done.waitFor();
-  // Title first, then the meta line: who, organization and project as quiet links, Work under All, when
+  // Title first, then the meta line: who, organization and project as quiet links, when it came in. Work (the default
+  // area) sits under Details (Area), with when it came in again (Added), for everyone, screen readers too
   assert.equal(await open.evaluate(a=>a.firstElementChild.tagName),'H3');
   assert.equal(await open.evaluate(a=>a.querySelector(':scope>h3+.meta')!==null),true);
   assert.equal(await open.locator('.meta a.chip.who:not(.org)').getAttribute('href'),'#graph/'+encodeURIComponent('p:robin'));
   assert.equal(await open.locator('.meta a.chip.who.org').getAttribute('href'),'#graph/'+encodeURIComponent('o:acme'));
   assert.equal(await open.locator('.meta a.chip.project-link').getAttribute('href'),'#graph/'+encodeURIComponent('proj:listing'));
-  assert.equal(await open.locator('.meta span.chip.scope').innerText(),'Work');
+  assert.equal(await open.locator('.meta span.chip.scope').count(),0);
   assert.equal(await open.locator('.meta time').count(),1);
+  {const rows=await open.locator('.card-details .card-fields>div').evaluateAll(d=>d.map(x=>x.querySelector('dt').textContent+': '+x.querySelector('dd').textContent));
+   assert.ok(rows.includes('Area: Work'),rows.join('; '));assert.ok(rows.some(r=>/^Added: .*ago$|^Added: just now$/.test(r)),rows.join('; '))}
+  assert.equal(await open.locator('.card-details .card-fields time').count(),1);
   // No pills: the meta items have no background, and the line is at most two rows even with a long organization on a phone
   assert.equal(await open.locator('.meta a.chip.who.org').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
   {const [h,lh]=await open.locator('.card-badges').evaluate(e=>[e.getBoundingClientRect().height,parseFloat(getComputedStyle(e).lineHeight)]);assert.ok(h<=lh*2+4,`meta ${h}px for line ${lh}px`)}

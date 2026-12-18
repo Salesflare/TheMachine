@@ -11,7 +11,7 @@ import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID
-from machine.text import code_text
+from machine.text import code_text, ellipsis
 import next_actions
 from preparation_state import PREPARATION_WAITING, provider_wait_note
 from timeutil import WORK_HOURS, hour_minute, in_hours, is_work_day, local_tz, next_work_day, now
@@ -246,7 +246,7 @@ def plain(text, limit=240):
         value = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', value)
         return re.sub(r'[*_`]|\\(?=.)', '', value)
     text = ' '.join(code_text(text, prose).split())
-    return text if len(text) <= limit else text[:limit - 1].rstrip() + '…'
+    return text if len(text) <= limit else ellipsis(text[:limit - 1])
 
 
 def snooze_choices(work=False):
@@ -578,7 +578,7 @@ def card_draft(row):
                 break
             kept.append(char)
             used += weight
-        body = ''.join(kept).rstrip() + '…'
+        body = ellipsis(''.join(kept))
         tail.append('Full draft in the dashboard.')
     text = '**Draft**\n' + '\n'.join(escape(line) for line in head) + '\n\n' + escape(body) + ('\n\n' + '\n'.join(escape(line) for line in tail) if tail else '')
     return {'action': a, 'text': text, 'full': full}

@@ -4,9 +4,9 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A to-do's text shows Show more and the fade over its last line only when more than one line of it would be cut off
+// A to-do's text shows Show more and ends its last line in "…" only when more than one line of it would be cut off
 // (Show more takes about a line itself). A summary that fills one line more than its 2, or a ready draft one more than its
-// 3, shows whole: no Show more, no fade. One word more and both come back. Checked at 1440 and 390 wide, at 1x and 1.5x display scaling (fractional pixels), light and dark, and again
+// 3, shows whole: no Show more, no "…". Never a fade: every line it shows is readable. One word more and both come back. Checked at 1440 and 390 wide, at 1x and 1.5x display scaling (fractional pixels), light and dark, and again
 // after the page gets narrower, and after a phone-width sheet over it closes. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
@@ -29,11 +29,12 @@ const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 // The most words that still fit `lines` lines in this text box (its own wrapping, read from the line boxes the text makes)
 const most=(el,{words,lines})=>{const lh=parseFloat(getComputedStyle(el).lineHeight),n=k=>{el.textContent=words.slice(0,k).join(' ');return Math.round(el.getBoundingClientRect().height/lh)};
  let lo=1,hi=words.length;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(n(m)<=lines)lo=m;else hi=m-1}return lo};
-const look=(page,id)=>page.locator('#task-'+id).evaluate(c=>{const masked=el=>!!el&&getComputedStyle(el).maskImage!=='none'&&getComputedStyle(el).webkitMaskImage!=='none';
+const look=(page,id)=>page.locator('#task-'+id).evaluate(c=>{const masked=el=>!!el&&(getComputedStyle(el).maskImage!=='none'||getComputedStyle(el).webkitMaskImage!=='none');
+ const ends=el=>!!el&&el.checkVisibility()&&getComputedStyle(el).webkitLineClamp!=='none';
  const db=c.querySelector('.draft .db'),body=c.querySelector('.body');
  // hidden: some of its text is out of its box (scrollHeight past clientHeight): never without a Show more to open it
  const cut=el=>!!el&&el.scrollHeight>el.clientHeight+1;
- return {more:[...c.querySelectorAll('button.more')].filter(b=>b.checkVisibility()).map(b=>b.textContent),fade:masked(body)||masked(db),hidden:cut(body)||cut(db)}});
+ return {more:[...c.querySelectorAll('button.more')].filter(b=>b.checkVisibility()).map(b=>b.textContent),ellipsis:ends(body)||ends(db),faded:masked(body)||masked(db),hidden:cut(body)||cut(db)}});
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -50,18 +51,18 @@ try{
   fit={body,draft};extra=mobile?20:1;await open();
   const fb=await look(page,'fitbody'),cb=await look(page,'cutbody'),fd=await look(page,'fitdraft'),cd=await look(page,'cutdraft');
   if(shots)await page.screenshot({path:`${shots}/clamp-${width}-${scale}x-${scheme}.png`,fullPage:true});
-  assert.deepEqual(fb,{more:[],fade:false,hidden:false},why+': a summary one line over its 2 shows whole');
-  assert.deepEqual(cb,{more:['Show more'],fade:true,hidden:true},why+': one word more is cut');
-  assert.deepEqual(fd,{more:[],fade:false,hidden:false},why+': a draft one line over its 3 shows whole');
-  assert.deepEqual(cd,{more:['Show more'],fade:true,hidden:true},why+': one word more is cut');
+  assert.deepEqual(fb,{more:[],ellipsis:false,faded:false,hidden:false},why+': a summary one line over its 2 shows whole');
+  assert.deepEqual(cb,{more:['Show more'],ellipsis:true,faded:false,hidden:true},why+': one word more is cut');
+  assert.deepEqual(fd,{more:[],ellipsis:false,faded:false,hidden:false},why+': a draft one line over its 3 shows whole');
+  assert.deepEqual(cd,{more:['Show more'],ellipsis:true,faded:false,hidden:true},why+': one word more is cut');
   // Show more still opens it whole, and Show less folds it again
-  await page.locator('#task-cutbody button.more').click();assert.deepEqual(await look(page,'cutbody'),{more:['Show less'],fade:false,hidden:false},why+': opened');
-  await page.locator('#task-cutbody button.more').click();assert.deepEqual(await look(page,'cutbody'),{more:['Show more'],fade:true,hidden:true},why+': folded');
+  await page.locator('#task-cutbody button.more').click();assert.deepEqual(await look(page,'cutbody'),{more:['Show less'],ellipsis:false,faded:false,hidden:false},why+': opened');
+  await page.locator('#task-cutbody button.more').click();assert.deepEqual(await look(page,'cutbody'),{more:['Show more'],ellipsis:true,faded:false,hidden:true},why+': folded');
   // Narrower: what fit at this width no longer does, and is measured again
   if(!mobile){await page.setViewportSize({width:640,height});await page.waitForTimeout(200);
-   assert.deepEqual(await look(page,'fitbody'),{more:['Show more'],fade:true,hidden:true},why+': narrower, cut');
+   assert.deepEqual(await look(page,'fitbody'),{more:['Show more'],ellipsis:true,faded:false,hidden:true},why+': narrower, cut');
    await page.setViewportSize({width,height});await page.waitForTimeout(200);
-   assert.deepEqual(await look(page,'fitbody'),{more:[],fade:false,hidden:false},why+': wide again, whole');
+   assert.deepEqual(await look(page,'fitbody'),{more:[],ellipsis:false,faded:false,hidden:false},why+': wide again, whole');
    // A phone-width sheet (Snooze) takes the page's scrollbar gutter away, so the to-dos behind it widen: they aren't
    // measured again while it covers them (each costs the page's style and layout, in the frame that opens the sheet)...
    await page.setViewportSize({width:500,height});await page.waitForTimeout(200);
@@ -72,7 +73,7 @@ try{
    // ...and a width that really changed meanwhile is measured once it closes
    await page.setViewportSize({width,height});await page.waitForTimeout(200);
    await page.evaluate(()=>$('#snooze-dialog').close());await page.waitForTimeout(300);
-   assert.deepEqual(await look(page,'fitbody'),{more:[],fade:false,hidden:false},why+': wide again after the sheet, whole')}
+   assert.deepEqual(await look(page,'fitbody'),{more:[],ellipsis:false,faded:false,hidden:false},why+': wide again after the sheet, whole')}
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

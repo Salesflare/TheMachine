@@ -86,7 +86,9 @@ assert.equal(await page.locator('#task-'+ids[0]).count(),0);await page.locator('
 await scopeClick(page,'Work');assert.equal(await page.locator('#task-'+ids[2]).count(),0);
 await page.locator('#task-'+ids[0]).waitFor();assert.equal(await page.locator('#task-'+ids[0]+' .chip.scope').count(),0);
 assert.deepEqual(posts.filter(p=>p&&'todo_scope' in p).at(-1),{todo_scope:'work'});  // kept on the Machine, for every device
-await scopeClick(page,'All');await page.locator('#task-'+ids[2]+' .chip.scope').getByText('Personal',{exact:true}).waitFor();await page.locator('#task-'+ids[0]+' .chip.scope').getByText('Work',{exact:true}).waitFor();await page.screenshot({path:'/tmp/261012-scope-filter.png'});}
+await scopeClick(page,'All');await page.locator('#task-'+ids[2]+' .chip.scope').getByText('Personal',{exact:true}).waitFor();
+// Work is the default: under All only Personal is said on the line; Area under Details says Work
+assert.equal(await page.locator('#task-'+ids[0]+' .meta span.chip.scope').count(),0);assert.equal(await page.locator('#task-'+ids[0]+' .card-fields dd').filter({hasText:/^Work/}).count(),1);await page.screenshot({path:'/tmp/261012-scope-filter.png'});}
 {// Notification links reveal the destination without changing saved device preferences.
 const filter=()=>page.locator('.scope-filter');
 await scopeClick(page,'Personal');

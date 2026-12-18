@@ -132,8 +132,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 .card.todo .card-badges a.chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.todo .card-badges a.chip.who{max-width:14em}.card.todo .card-badges a.chip.who.org{max-width:16em}.card.todo .card-badges a.chip.project-link{display:inline-flex;align-items:center;max-width:18em}
 .card.todo .card-badges .meta-side{display:contents}.card.todo .card-badges .meta-side>*{white-space:nowrap}
-.card.todo .card-badges time,.card.todo .card-badges .meta-side:has(.added-by)>time{display:inline;margin:0;font:inherit;color:var(--faint)}
-.card.todo .card-badges .added-by{margin:0;font-size:inherit;color:var(--faint)}
+.card.todo .card-badges time{display:inline;margin:0;font:inherit;color:var(--faint)}
 .card.todo>.card-foot .card-chat-link{flex:none;margin-left:auto;font-size:inherit}
 @media (max-width:600px){.card.todo .card-badges a.chip.who{max-width:9em}.card.todo .card-badges a.chip.who.org{max-width:calc(min(13em,60vw) - 6px)}.card.todo .card-badges a.chip.project-link{max-width:100%;align-items:flex-start}.card.todo .card-badges a.chip.project-link svg.ci{margin-top:3px}.card.todo .card-badges a.chip.project-link>span{white-space:normal;overflow-wrap:anywhere}}
 .card.todo>.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px;font-size:var(--fs-xs);color:var(--faint)}
