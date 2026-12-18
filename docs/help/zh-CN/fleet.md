@@ -97,7 +97,7 @@ Fleet所有者和管理员可以在Fleet标签页的**共享连接**下设置和
 
 从Fleet中移除某人后，他们会在所有地方退出登录。
 
-要加入Fleet、创建Fleet，或在自己的电脑上配对Machine，请参阅[套餐和账单](plans-and-billing.md)以及[好友和Network](friends.md)。
+要加入Fleet、创建Fleet，或在自己的电脑上配对Machine，请参阅[套餐与账单](plans-and-billing.md)以及[好友和Network](friends.md)。
 
 ## 所有者和管理员
 

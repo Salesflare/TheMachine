@@ -33,4 +33,4 @@ translated: 0957bacaa97cb63d
 
 如果“设置”无法在你的电脑上重启The Machine，会显示需要运行的命令。
 
-在新电脑上，先[安装The Machine](self-hosted-setup.md)。如果不再需要托管版套餐，再取消套餐：请参阅[取消或删除](cancel-and-delete.md)。
+在新电脑上，先[安装The Machine](self-hosted-setup.md)。如果不再需要托管版套餐，再取消套餐：请参阅[取消套餐或删除账号](cancel-and-delete.md)。
