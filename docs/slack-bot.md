@@ -18,6 +18,17 @@ hasn't expired (24 hours), and that the writer is the person of its own Slack co
 such a connection, the link made on the account page decides. A message that fails is answered with one line and never
 worked.
 
+## Adding it
+
+The owner or an admin of a Work Fleet adds the bot to a workspace, in the Fleet's settings on the account pages or from
+**Connections**, **Chat**: the row **The Machine in Slack** sits right after the Slack cards. Its **Add to Slack** opens
+the cloud's page for it (`/slack/bot` on the Account page's host) in the browser; Slack's consent and the bot's token
+stay there. Once it is in a workspace, the row says where, for everyone in that Fleet.
+
+The row comes from the Fleet's directory (`slack_bot`: whether this person may add it, and the workspaces where it
+answers; `machine/bot/__init__.py` `connection`), and shows only while `slack_bot` is on here and the cloud says it is on
+for this person.
+
 ## What a message becomes
 
 - **A question** is Search's question over everything the person can access: Work and Personal, and all their Fleets. It

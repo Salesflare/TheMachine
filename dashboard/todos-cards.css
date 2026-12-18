@@ -107,7 +107,7 @@ blockquote{margin:10px 0 0;white-space:pre-wrap}
 .saved-feedback{margin-top:14px}.saved-feedback .row{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}.saved-feedback strong{color:var(--lavender);font-size:.85rem}
 
 /* Connections */
-.conn-list>article+article{border-top:1px solid var(--border)}.conn-list .conn-row:is(*,:hover){cursor:auto;background:none}
+.conn-list>article+article{border-top:1px solid var(--border)}:is(.conn-list,.conn-bot) .conn-row:is(*,:hover){cursor:auto;background:none}.conn-bot a{align-self:start}
 .health{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .health article{margin:0;min-width:0;display:flex;flex-direction:column}
 .state-dot{border-radius:50%;flex:none;background:var(--c)}

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Connections, Chat: The Machine in Slack (machine/bot connection, docs/slack-bot.md#adding-it). Only while the status
+// has slack_bot: right after the Slack cards, where it answers, or Add to Slack (the cloud's page, in the browser) for
+// someone who may add it. Without a Slack card it still shows under Chat. Its logo and name line up with the cards'.
+// SHOTS=<folder> saves screenshots.
+const dashboard=await dashboardPage();
+const ADD='https://app.example.org/slack/bot?fleet=fl_0123456789abcdef';
+const SLACK={id:'work-slack',service:'slack',group:'chat',display_name:'Acme Slack',last_success:new Date().toISOString(),signals_24h:4};
+const TELEGRAM={id:'tg',service:'telegram',group:'chat',display_name:'Telegram',last_success:new Date().toISOString(),signals_24h:2};
+let bot=null,connectors=[SLACK,TELEGRAM];
+const server=createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
+  review_health:{},review_runs:[],slack_bot:bot}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
+  if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,sources:[{name:'slack',service:'slack',group:'chat',label:'Slack',connected:1,broker:false}]}));return}
+  res.end('{}');return}
+ res.end('{}');
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port;
+const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
+const errors=[];let browser;
+const left=(loc)=>loc.evaluate(e=>Math.round(e.getBoundingClientRect().left));
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [scheme,width,height] of [['light',1440,900],['dark',1440,900],['light',390,844],['dark',390,844]]){
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  const tag=`${width}-${scheme}`,open=async()=>{await page.goto('about:blank');await page.goto(base+'/#connections=chat');await page.locator('#connectors>article[data-conn="tg"]').waitFor({state:'attached'})};
+  // off for them: no row
+  bot=null;connectors=[SLACK,TELEGRAM];await open();
+  assert.equal(await page.locator('#connectors .conn-bot').count(),0);
+  // added: where, right after the Slack card, no button
+  bot={in:['Acme'],add:null};await open();
+  const row=page.locator('#connectors .conn-bot');await row.waitFor();
+  assert.deepEqual(await page.locator('#connectors>article:not([hidden])').evaluateAll(a=>a.map(x=>x.dataset.conn||x.className)),['work-slack','conn-bot','tg']);
+  assert.equal(await row.locator('.conn-name').innerText(),'The Machine in Slack');
+  assert.equal(await row.locator('small').innerText(),'In Acme: mention it or write to it, and your own Machine answers.');
+  assert.equal(await row.locator('a,button').count(),0);
+  const card=page.locator('#connectors>article[data-conn="work-slack"] .conn-row');
+  assert.equal(await left(row.locator('.icon')),await left(card.locator('.icon')),'logos line up');
+  assert.equal(await left(row.locator('.conn-name')),await left(card.locator('.conn-name')),'names line up');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tag}: no sideways scroll`);
+  if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-added-${tag}.png`});
+  // not yet in a workspace, and theirs to add: one text link to the cloud's page, in the browser
+  bot={in:[],add:ADD};connectors=[TELEGRAM];await open();
+  await row.waitFor();
+  const add=row.getByRole('link',{name:'Add to Slack ↗'});
+  assert.equal(await add.getAttribute('href'),ADD);
+  assert.equal(await add.getAttribute('target'),'_blank');
+  assert.equal(await row.locator('small').innerText(),'Your team mentions it or writes to it, and each person’s own Machine answers.');
+  assert.deepEqual(await page.locator('#connectors>article:not([hidden])').evaluateAll(a=>a.map(x=>x.dataset.conn||x.className)),['tg','conn-bot']);
+  const box=await row.boundingBox(),link=await add.boundingBox(),text=await row.locator('small').boundingBox();
+  assert.ok(link.y>=text.y+text.height-1,`${tag}: the link sits under its line`);
+  assert.ok(link.x+link.width<=box.x+box.width,`${tag}: the link stays in its row`);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tag}: no sideways scroll`);
+  if(shots)await page.locator('#connectors').screenshot({path:`${shots}/slack-bot-add-${tag}.png`});
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('ok: The Machine in Slack in Connections');
+}finally{await browser?.close();server.close()}

@@ -24,6 +24,10 @@ A to-do can still draft a direct message to one person. A reply to the Slack mes
 
 Slack reactions show on the message. With Sign in with Slack, you can add or take back your own reaction from the dashboard; it goes out only when you press it. A sign-in from before reactions were added has no react button. Its Slack card says **Reconnect to add reactions**; reconnect when you want them. Slack read through a Maton API key can’t send reactions.
 
+## The Machine in Slack
+
+Where your team has it, mention The Machine or write to it in Slack, and your own Machine answers. **Connections**, **Chat**, **The Machine in Slack** shows the workspaces it is in. The owner or an admin of a Work Fleet can press **Add to Slack** there: your account page opens in the browser, then allow it in Slack. It is open to some teams while it's tried.
+
 ## What it keeps
 
 What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so nothing goes out without your approval.

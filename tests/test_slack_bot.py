@@ -937,3 +937,26 @@ class Collector(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ConnectionsRow(unittest.TestCase):
+    """The Machine in Slack's row in Connections (bot.connection), from the Fleet's directory."""
+    ACCOUNT = 'https://app.themachine.computer/account'
+    WORK, OTHER = 'fl_0123456789abcdef', 'fl_fedcba9876543210'
+
+    def row(self, fleets, on=True, account=ACCOUNT):
+        return bot.connection({'slack_bot': on}, fleets, account)
+
+    def test_only_while_the_switch_is_on_and_the_cloud_says_so(self):
+        self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': ['Acme']}}}, on=False))
+        self.assertIsNone(self.row({self.WORK: {'kind': 'work'}}))
+        self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': False, 'in': []}}}))
+        self.assertIsNone(self.row({'fr_0123456789abcdef': {'kind': 'friends', 'slack_bot': {'add': True, 'in': ['Acme']}}}))
+
+    def test_where_it_answers_or_the_clouds_page_to_add_it(self):
+        self.assertEqual(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}),
+                         {'in': [], 'add': f'https://app.themachine.computer/slack/bot?fleet={self.WORK}'})
+        both = {self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': ['Acme', ' Acme ']}},
+                self.OTHER: {'kind': 'work', 'slack_bot': {'add': False, 'in': ['Bocorp', 3]}}}
+        self.assertEqual(self.row(both), {'in': ['Acme', 'Bocorp'], 'add': None})
+        self.assertIsNone(self.row({self.WORK: {'kind': 'work', 'slack_bot': {'add': True, 'in': []}}}, account=None))  # not linked to an account
