@@ -75,7 +75,7 @@ try{
  await page.locator('#skill-update-ok').click();
  await page.waitForFunction(()=>!document.querySelector('#skill-update').open);
  assert.deepEqual(actions.filter(a=>a.action==='skill_decide').map(a=>a.args)[1],{id:'sk_2',choice:'approve',reviewed:'rev-1'});
- // Dismissed in Settings, Skills: the to-do says so, Mark done leads, never Copy draft; it stays open
+ // Dismissed in Learning, Skills: the to-do says so, Mark done leads, never Copy draft; it stays open
  const s4=page.locator('#task-s4');
  assert.equal((await s4.locator('.skill-dismissed').textContent()).trim(),'Skill dismissed');
  assert.equal(await s4.locator('.actions button.primary').first().getAttribute('data-choice'),'complete');
@@ -86,7 +86,7 @@ try{
  assert.match(await page.evaluate(()=>String(suggestionCard({...state.suggestions.find(c=>c.id==='s1')??{},status:'prepared',outcome:'{"state":"needs_you","needs":"approve it"}',proposed_skill:{id:'sk_1',name:'P',description:'d',body:'1. Step one here.'}},'Ready'))),/status-line"?>[^<]*approve it/i);
  assert.equal(await s4.locator('.status-line').count(),0);
  assert.doesNotMatch(await s4.textContent(),/Needs you/);
- // Created (in Settings, Skills, or before the to-do closed): says so, Mark done leads, nothing to create or copy
+ // Created (in Learning, Skills, or before the to-do closed): says so, Mark done leads, nothing to create or copy
  const s5=page.locator('#task-s5');
  assert.equal((await s5.locator('.skill-created').textContent()).trim(),'Skill created. Your Machine uses it from now on.');
  assert.equal(await s5.locator('.status-line').count(),0);

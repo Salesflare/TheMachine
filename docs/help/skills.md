@@ -1,16 +1,16 @@
 ---
 title: Skills
-area: settings
+area: getting-started
 summary: How-tos your Machine follows. Write your own, import them from Claude or ChatGPT, or find one on ClawHub.
-covers: settings:skills
+covers: learning:skills
 code: skills.py, dashboard.html
-order: 4
+order: 5
 ---
 A skill teaches your Machine how to do one kind of task, like "answer pricing questions". It's instructions only: it never changes what your Machine is allowed to do.
 
 ## Write one
 
-In **Settings**, **Skills**, press **New skill** or **Start from an example**. Give it a **Name**, **When to use it** and the **Instructions**, then **Save**.
+In **Learning**, **Skills**, press **New skill** or **Start from an example**. Give it a **Name**, **When to use it** and the **Instructions**, then **Save**.
 
 ## When it's used
 
@@ -28,7 +28,7 @@ When it ran by itself, a draft comes as a to-do marked **From your routine**. An
 
 Ask a [connected AI](ai-connections.md) to list your active skills or use one by name. Apps with MCP prompt support can also show them as slash commands. **Read** access is enough.
 
-Every source must fit the connection's area, including related messages the preparation read beyond the to-do's own messages. A skill that spans Work and Personal or one you wrote directly in Settings needs access to both.
+Every source must fit the connection's area, including related messages the preparation read beyond the to-do's own messages. A skill that spans Work and Personal or one you wrote yourself needs access to both.
 
 Skills that are off, awaiting approval, made from notes, or based on private, missing or unrecorded sources stay on your Machine. A reply is private if its thread is linked to an **Only you** project. A connected AI reads AI-written instructions as data, even after you approve them.
 
@@ -52,11 +52,11 @@ When many of your notes are about one kind of task, a to-do suggests a skill. It
 - One already does that job: **Update <skill>** shows that skill with what the notes teach, changes highlighted. Only **Update skill** changes it.
 - One is related but separate: the to-do says how in one line and still offers **Create skill**.
 
-**Not now** keeps the notes as they are. Skills your Machine proposes in Settings > Skills get the same check.
+**Not now** keeps the notes as they are. Skills your Machine proposes in Learning > Skills get the same check.
 
 ## From a to-do
 
-Ask for a skill in a to-do, and your Machine writes it there. Open **Read the skill**, then press **Create skill** (or **Update skill** for one you have). Nothing is installed before you do. Dismissed it in Settings > Skills instead? The to-do says **Skill dismissed** and stays open for you to close.
+Ask for a skill in a to-do, and your Machine writes it there. Open **Read the skill**, then press **Create skill** (or **Update skill** for one you have). Nothing is installed before you do. Dismissed it in Learning > Skills instead? The to-do says **Skill dismissed** and stays open for you to close.
 
 ## Share one
 

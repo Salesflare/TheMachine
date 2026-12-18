@@ -31,7 +31,7 @@ KIND_WORDS = {'todo': lambda: i18n.t('New to-dos'), 'result': lambda: i18n.t('Re
 CHANNEL_WORDS = {'phone': lambda: i18n.t('Phone'), 'desktop': lambda: i18n.t('Desktop'), 'telegram': lambda: 'Telegram', 'email': lambda: i18n.t('Email')}
 NOTIFY = {f'notify_{kind}_{channel}': (kind, channel) for kind, channels in notify.DEFAULTS.items() for channel in channels}
 SETTINGS = (*HOURS, 'language', *NOTIFY)
-STEP = 'The page shows exactly what would change, with one button.'
+STEP = 'The page shows exactly what would change, with one button. If they say no, call decline_suggestion with this id.'
 
 
 # --- settings ------------------------------------------------------------------------------------------------------------

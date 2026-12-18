@@ -1359,15 +1359,17 @@ nothing, and a log write that fails never fails the prompt.
 The prompt as sent, the model's replies and The Machine's side of a to-do's chat used to exist only in OpenClaw's
 session store. With `own_transcript` on (the default), The Machine writes them into its own database at the moment a
 run starts and a reply comes in (`run_record.py`), so they outlive a change of runtime. Private browsing context is
-built separately at dispatch and is not part of the stored start. Chat still reads the session
-as before. With `own_transcript_reads` on (off for now), a to-do's chat reads its ended runs from these rows
-(`run_record.chat_messages`) and loads with the Gateway gone. It shows the replies, saved results and the owner's
-own turns, but not a run's steps. A running run still reads the session for its live reply. The flag goes on once
-the one import of older runs (below) has run on the internal Machines.
+built separately at dispatch and is not part of the stored start. With `own_transcript_reads` on (the default), a
+to-do's chat reads its ended runs from these rows (`run_record.chat_messages`) and loads with the Gateway gone. It
+shows the replies, saved results, the owner's own turns and each run's steps: as a to-do's run ends, its step lines
+and counts ("Used the browser on example.com · 3") are kept on its `runs` row (`steps`), worked out from the journal
+of its tool calls the way the chat words them, never a call's arguments. A run from before has no steps kept: while
+the Gateway answers, that to-do's chat reads the session as before, and with the Gateway gone it shows the rows
+without those steps. A running run still reads the session for its live reply.
 
 | Table | One row per | Holds |
 | --- | --- | --- |
-| `runs` | piece of AI work (the Gateway job id) | kind, session, to-do, the turn that started it, code version, times, how it ended |
+| `runs` | piece of AI work (the Gateway job id) | kind, session, to-do, the turn that started it, code version, times, how it ended, a to-do run's step lines and counts (`steps`, sealed at rest) |
 | `run_attempts` | model try | what was asked (`asked_provider`, `asked_model`, `asked_effort`; `default` when the start named none) and what ran (`provider`, `model`, `effort`), `basis` (`reported` or `unknown`), `fallback`, status, a failure code, token counts |
 | `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version, the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id; `run_record.inputs` reads the two as one list (kind `memory.<kind>` for memory) |
 | `run_turns` | turn of the conversation | `role` (`start`, `owner`, `reply`, `asked`, `stopped`), the text (sealed at rest), when, where it came from, and `gap` when the text is not there |

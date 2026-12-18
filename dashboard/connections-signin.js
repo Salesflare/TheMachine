@@ -15,7 +15,7 @@ async function signinClosed(){if(!(state?.suggestions||[]).some(signinWaiting))r
 const signinPost=sharePost;
 const CONNECT_SITES=['linkedin','x','facebook'];
 // From a hosted setup page (#signin-site=linkedin): that site's sign-in only, and once in, setup connects it by itself.
-// Also ChatGPT and Claude, for Find my skills (Settings > Skills > Import): once in, the list looks there by itself (`signinAfter`).
+// Also ChatGPT and Claude, for Find my skills (Learning > Skills > Import): once in, the list looks there by itself (`signinAfter`).
 // And Facebook, for the Import birthdays from Facebook to-do: once in, it reads again by itself.
 const SIGNIN_SITES={linkedin:{name:'LinkedIn',hosts:['linkedin.com']},x:{name:'X',hosts:['x.com']},chatgpt:{name:'ChatGPT',hosts:['chatgpt.com','openai.com']},claude:{name:'Claude',hosts:['claude.ai']},facebook:{name:'Facebook',hosts:['facebook.com']}};
 // The sign-in dialog is the lazy 'signin' part (connections-signin-dialog.js): this opens it once it's in.

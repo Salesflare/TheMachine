@@ -4,14 +4,14 @@ A skill is a how-to your Machine's agent follows for one kind of work, for examp
 inquiries". It has three parts: a **name**, **when to use it** (one line), and **instructions** (steps, sources to
 check, what never to do; Markdown works).
 
-Skills are kept in **Settings > Skills** on the dashboard. You can write your own, start from the example, approve one
+Skills are kept in **Learning > Skills** on the dashboard. You can write your own, start from the example, approve one
 your Machine proposes, install one a teammate or friend shares with you, or let your Machine learn one from a task
 ([Learned from a task](#learned-from-a-task)).
 
 ## Use skills in a connected AI
 
 Ask a [connected AI](ai-connections.md) to list your skills or use one by name. An app that supports MCP prompts can
-also offer them as slash commands. **Read** access is enough. This reads skills from **Settings > Skills**; the
+also offer them as slash commands. **Read** access is enough. This reads skills from **Learning > Skills**; the
 separate list of OpenClaw's installed skills stays on your Machine.
 
 Only skills that are on are available. A connection must cover the area of every source, including related messages
@@ -44,7 +44,7 @@ when to use it, its `SKILL.md`), so the agent reads and follows the one for this
 kind of thread, judged by what it is for rather than shared words. Without room in the prompt for the full text, it
 names the `SKILL.md` to read first. This lives in the prompt code, not in `PREPARATION.md`.
 
-The `the-machine` folder belongs to The Machine: it is rewritten from Settings > Skills, so edit skills there. Your
+The `the-machine` folder belongs to The Machine: it is rewritten from Learning > Skills, so edit skills there. Your
 other skills in the workspace are left alone. If a name is already taken by one of them, The Machine's copy gets a
 different folder name (`-2`), so it never replaces yours. A whole `SKILL.md` can be pasted into the instructions box:
 the name and description are taken from its header.
@@ -58,7 +58,7 @@ Do it still asks you, nothing is sent without your Send, and a Fleet's rules sta
 
 ## Import from Claude or ChatGPT
 
-Both use the same `SKILL.md` form. **Import** under Settings > Skills lists skills to bring in; you tick which ones.
+Both use the same `SKILL.md` form. **Import** under Learning > Skills lists skills to bring in; you tick which ones.
 
 - **From Claude** or **From ChatGPT**, picked above **Find my skills**, is where it looks: that account only.
 - **Find my skills** looks on this computer (Claude Code's `~/.claude/skills`, including skills and your own plugins
@@ -98,12 +98,12 @@ policy.
 ## Proposed by your Machine
 
 When your agent notices the same kind of work coming back, it can propose a skill for it
-(`assistant skills-propose --name ... --description ... --file -`). A proposal stays off and waits in Settings > Skills
+(`assistant skills-propose --name ... --description ... --file -`). A proposal stays off and waits in Learning > Skills
 with **Approve** and **Dismiss**; at most three wait at a time. Only your tap on the dashboard turns it on.
 
 When you ask for a skill in a to-do, its run proposes it with `--job <job id>`. The to-do then shows the skill under
 **Read the skill** (or **Read the change** for an update) and leads with **Create skill** (or **Update skill**, which opens
-the before and after first). That tap is the same Approve as in Settings > Skills, and it marks the to-do done. A corrected
+the before and after first). That tap is the same Approve as in Learning > Skills, and it marks the to-do done. A corrected
 proposal from the same to-do replaces its earlier one, so a renamed draft doesn't leave the old name waiting.
 
 A to-do that repeats keeps its own way of doing it instead (see [Recurring to-dos](help/recurring.md)): its run saves the
@@ -114,7 +114,7 @@ still proposes it (`--asked`), and an update to one of your skills still can.
 
 When a Do it task you started gets done on a website or through a multi-step workflow, and it took real work, your
 Machine keeps how it was done as a skill, so later tasks on the same site or in the same workflow, also unrelated ones,
-follow it. It shows in Settings > Skills with **Learned from a task**.
+follow it. It shows in Learning > Skills with **Learned from a task**.
 
 - **Its shape.** The name says what it covers; when to use it names the site ("Use when working on portal.example.com:
   ...") or the workflow ("Use for expense report tasks: ..."), so OpenClaw matches it like any skill. The instructions
@@ -216,7 +216,7 @@ The Share button appears once the Network carries skills for that Fleet or frien
 instructions, a version number, a content hash and an optional note travel. Later edits don't go out by themselves:
 the skill shows "Changed since you shared it", and **Share again** sends the new version.
 
-The person you share with sees the skill under Settings > Skills, with who sent it and their note, and a **Needs you**
+The person you share with sees the skill under Learning > Skills, with who sent it and their note, and a **Needs you**
 item. **Read** shows the instructions as text, quoted as the sender's words. Nothing is installed until they tap
 **Install**; **Decline** removes it. Your Machine hears "installed" or "declined", and the skill shows who installed
 it. A new version from the same person arrives as an update to read and install again; the skill they have stays as it
@@ -232,7 +232,7 @@ it and the receiver knows whose Machine sent it.
 
 ## Everything OpenClaw has
 
-Below your own skills, Settings > Skills lists every other skill OpenClaw has, grouped as Workspace, Bundled with
+Below your own skills, Learning > Skills lists every other skill OpenClaw has, grouped as Workspace, Bundled with
 OpenClaw and Other. Each shows whether it is ready or what it still needs (a command, a key, another OS). The list comes
 from `openclaw skills list`, refreshes every 30 minutes and on **Check again**, and the search box filters it.
 
@@ -255,7 +255,7 @@ shown as "no scripts". Installing uses OpenClaw's normal version-pinned command;
 
 When your agent reviews or prepares a to-do and an installed skill that isn't ready yet, or one on ClawHub, fits what
 the to-do is about, it can add a quiet "There's a skill for this" line to the to-do (`skill_hint` on `suggest` or
-`prepare`). It also shows under Settings > Skills. **Look** opens it; **Not now** dismisses it for good. At most three
+`prepare`). It also shows under Learning > Skills. **Look** opens it; **Not now** dismisses it for good. At most three
 a week, nothing is ever installed or turned on by itself.
 
 ## From the command line

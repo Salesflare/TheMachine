@@ -123,7 +123,9 @@ Codex and Claude Code**.
 
 `coding_chats` is an opt-in local reader for the owner's interactive Claude Code and Codex conversations in the
 terminal, desktop apps, and recognized editor extensions. It reads Claude Code's default and configured project
-folders and the `sessions` folder under `CODEX_HOME` (default `~/.codex`). It skips program runs, sidechains,
+folders, other Claude Code config folders in the home folder (such as `~/.claude-work`, for a `CLAUDE_CONFIG_DIR` set
+only in your shell; symlinks are not followed), folders listed in `claude_dirs`, and the `sessions` folder under
+`CODEX_HOME` (default `~/.codex`). It skips program runs, sidechains, subagent transcripts,
 Machine jobs, sessions it cannot identify as interactive, and folders in `leave_out`.
 
 Only interactive owner prompts count as owner turns. System messages, injected context, attachments, and text

@@ -368,7 +368,7 @@ class OpenClawSkills(unittest.TestCase):
         self.fail('the background read never finished')
 
     def test_after_a_restart_the_list_kept_on_disk_shows_at_once_and_is_read_again_in_the_background(self):
-        # Settings > Skills right after a restart ran OpenClaw inside the request (8-16 s, 2026-11-10). The last good
+        # Learning > Skills right after a restart ran OpenClaw inside the request (8-16 s, 2026-11-10). The last good
         # list is kept next to the database: the next start answers from it with no CLI call in the request, reads
         # OpenClaw once in the background, and the page's next ask has the fresh list.
         first = self.catalog()

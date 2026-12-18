@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings > Skills with everything OpenClaw has: grouped (yours, workspace, bundled, other) with what each still needs,
+// Learning > Skills with everything OpenClaw has: grouped (yours, workspace, bundled, other) with what each still needs,
 // one search over names and descriptions, OpenClaw's own on/off, ClawHub search shown as third-party, read before
 // installing, and "There's a skill for this" as a quiet line on its card. 390px and 1280px wide.
 const dashboard=await dashboardPage();
@@ -73,8 +73,8 @@ try{
    assert.equal(await page.locator('#skill-look [data-look-toggle="trello"]').textContent(),'Turn on');
    await page.locator('#skill-look [data-look-close]').click();
   }
-  // Settings > Skills: yours, then OpenClaw's grouped, each with what it still needs.
-  await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="skills"]').click();
+  // Learning > Skills: yours, then OpenClaw's grouped, each with what it still needs.
+  await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
   await page.locator('#skills-installed details').first().waitFor();
   assert.equal(await page.locator('#skills-yours-head').isHidden(),false);
   assert.deepEqual(await page.locator('#skills-installed details summary').allTextContents(),['Workspace 1 of 1 ready','Bundled with The Machine 0 of 2 ready','Other 1 of 1 ready']);
@@ -137,7 +137,7 @@ try{
   await page.waitForFunction(()=>(installedView?.installed||[]).some(i=>i.name==='client-meeting-prep'));
   assert.ok(!(await read()).includes('trello'));
   await page.waitForFunction(()=>(installedView?.installed||[]).some(i=>i.name==='trello'),null,{timeout:8000});
-  await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="skills"]').click();
+  await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
   await page.locator('details[data-group="bundled"] summary').click();
   await page.locator('#skills-installed [data-installed="trello"]').waitFor();
   assert.equal(calls.filter(c=>c.action==='skill_installed').length,2);

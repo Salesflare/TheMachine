@@ -95,14 +95,16 @@ function learnChange(c){const what=(LEARN_WHAT[c.kind]||(()=>'Changed'))(c),text
  return html`<div class="change-row${c.undone?html` undone`:''}"><span class="grow"><strong>${what}</strong><span class="change-text">${text}</span>${c.why?html`<small>${c.why}</small>`:''}<small class="change-when">${learnDay(new Date(c.at))}${c.undone?' · Undone':''}</small></span>${c.undone?'':html`<span class="learn-acts"><button type="button" class="quiet" data-learn-undo="${c.id}" aria-label="Undo: ${what}">Undo</button></span>`}</div>`}
 const learnTeamWaiting=()=>{const tl=state?.team_learnings;return (tl?.ask?1:0)+(tl?.vote_mode==='ask'?(tl.votes_waiting||[]).length:0)};
 function learnHas(id){const s=state||{};
- return id==='going'||id==='learned'||id==='changes'&&!!(s.learning_changes||[]).length
+ return id==='going'||id==='learned'||id==='skills'&&!!s.skills||id==='changes'&&!!(s.learning_changes||[]).length
   ||id==='decisions'&&!!(s.decisions||[]).length||id==='shared'&&learnTeamWaiting()>0}
 const learnShown=()=>{const ids=LEARN_PANES.map(([id])=>id).filter(learnHas);return ids.includes(learnPane)?learnPane:ids[0]};
 // one pane only shows no pill row (What I've learned is always there: its Import from another AI)
 function learnTabs(){const box=$('#learn-tabs');if(!box)return;const cur=learnShown(),n=learnTeamWaiting();
  const tabs=html`${LEARN_PANES.filter(([id])=>learnHas(id)).map(([id,label])=>html`<button type="button" role="tab" id="learn-tab-${id}" aria-controls="learn-pane-${id}" data-learn-tab="${id}" aria-selected="${id===cur}"><span class="ell">${t(label)}</span>${id==='shared'&&n?html` <span class="badge">${n}</span>`:''}</button>`)}`;
- if(box.innerHTML!==String(tabs))setHTML(box,tabs);box.hidden=box.childElementCount<2;for(const p of document.querySelectorAll('#feedback [data-learn-pane]'))p.hidden=p.dataset.learnPane!==cur}
-function showLearnPane(id){learnPane=id;try{localStorage.setItem('learn-pane',id)}catch{}learnTabs();tabsShow($('#learn-tabs'))}
+ if(box.innerHTML!==String(tabs))setHTML(box,tabs);box.hidden=box.childElementCount<2;for(const p of document.querySelectorAll('#feedback [data-learn-pane]'))p.hidden=p.dataset.learnPane!==cur;
+ // Skills is its own part, loaded as its tab first shows: it draws itself once in, render() from then on (learning-skills.js)
+ if(cur==='skills')lazyRun('skills',Boolean)}
+function showLearnPane(id){learnPane=id;try{localStorage.setItem('learn-pane',id)}catch{}learnTabs();tabsShow($('#learn-tabs'));needsYouPlace();helpLink('feedback')}
 $('#learn-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-learn-tab]');if(b)showLearnPane(b.dataset.learnTab)});
 // Changes: the learning loop's recent changes, newest first, each with Undo; the first few, then Show more
 const learnChanges=()=>clipHTML('learn-changes',(state.learning_changes||[]).map(learnChange),'',8);

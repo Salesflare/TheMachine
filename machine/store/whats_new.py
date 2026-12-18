@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'skills-in-learning', 'date': '2026-12-18', 'weight': 1, 'title': 'Skills moved to Learning',
+     'text': 'Skills now sit next to what your Machine learned, under Learning. Everything works as before.',
+     'action': {'label': 'Open Skills', 'run': 'go-skills'}, 'art': 'learn'},
     {'id': 'chat-mentions-by-name', 'date': '2026-12-18', 'weight': 1, 'service': 'whatsapp', 'title': 'Tags show names',
      'text': 'When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.',
      'art': 'chats'},
@@ -123,7 +126,7 @@ ENTRIES = [
      'action': {'label': 'Go through', 'run': 'go-through'}, 'art': 'brief'},
     {'id': 'skill-run-when', 'date': '2026-12-15', 'weight': 2, 'title': 'Run a skill when something happens',
      'text': 'Press Run when… on a skill and say what starts it, like a customer reporting a bug. Try it on a past message first; nothing is sent.',
-     'action': {'label': 'Open Skills', 'run': 'go-settings-skills'}, 'art': 'learn'},
+     'action': {'label': 'Open Skills', 'run': 'go-skills'}, 'art': 'learn'},
     {'id': 'linkedin-personal-line', 'date': '2026-12-15', 'weight': 1, 'flag': 'linkedin_sequences', 'service': 'linkedin',
      'title': 'A personal line in LinkedIn sequences',
      'text': 'Give each person a line of their own in the invite note or a message. People shows each message as it will go out.',

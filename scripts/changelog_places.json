@@ -5,13 +5,13 @@
  "routines": "Routines",
  "graph": "Graph",
  "learning": "Learning",
+ "learning=skills": "Learning: Skills",
  "connections": "Connections",
  "settings/general": "Settings: General",
  "settings/security": "Settings: Security",
  "settings/activity": "Settings: Activity",
  "settings/notify": "Settings: Notifications",
  "settings/writing": "Settings: Writing",
- "settings/skills": "Settings: Skills",
  "settings/apps": "Settings: Apps",
  "settings/model": "Settings: Model"
 }

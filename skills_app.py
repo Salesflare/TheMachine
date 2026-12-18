@@ -1,6 +1,6 @@
 """Skills, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
-The skill actions (Settings, Skills: install, import, share, decide; and from the agent, skill_propose and
+The skill actions (Learning, Skills: install, import, share, decide; and from the agent, skill_propose and
 skill_import_report), the skills kept here, and the end of a Find my skills turn. SKILL_ACTIONS in assistant.py stays
 the reviewed list of the owner's skill actions. The Find my skills browser turn, skills_read and the notes prompt
 are here too."""

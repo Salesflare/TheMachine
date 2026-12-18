@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A skill suggested from notes (a card) or by the agent (Settings > Skills) is checked against the skills you have: a new
+// A skill suggested from notes (a card) or by the agent (Learning > Skills) is checked against the skills you have: a new
 // one, a new one with a line on the related skill it sits next to, or Update <skill>: the whole skill rewritten as one,
 // shown before and after with what changed marked, applied only on Update skill there (with what was shown as
 // `reviewed`). All mocked; SKILL_UPDATE_SHOTS=dir saves the cards, the Settings rows and the dialog.
@@ -30,7 +30,7 @@ const cards=[
   body:before?'When a partner agrees to swap listings.\n\nI can keep these 6 notes together in a skill. Read the full instructions and notes before deciding. Add to Listing swaps adds them to that skill. Not now keeps them as they are.'
    :'When a partner agrees to swap listings.\n\nThese 6 notes fit Listing swaps. Update shows the before and after first; only that skill changes. Not now keeps the notes as they are.',
   skill_proposal:{name:'Listing swaps',body,notes:notes(6),...(before?{}:{update:updateView('tok1')})}}];
-// Settings > Skills: the agent's own proposals, checked the same way
+// Learning > Skills: the agent's own proposals, checked the same way
 let skills={skills:[
  {id:'sk_on',name:'Listing swaps',description:'When a partner agrees to swap listings.',status:'on',origin:'mine',version:1,author:'',note:'',update:false,chars:120,shares:[],changed:false},
  {id:'sk_up',name:'Listing swaps',description:'When a partner agrees to swap listings.',status:'proposed',origin:'proposed',version:1,author:'',note:'did it 4 times',chars:200,
@@ -59,7 +59,7 @@ try{
   const tag=`${before?'before':'after'}-${width}-${scheme}`;
   if(shots){for(const id of ['n1','r1','u1']){const card=page.locator('#task-'+id);await card.locator('details.skill-notes').evaluate(d=>d.open=true);
    await card.screenshot({path:`${shots}/${tag}-${{n1:'new',r1:'related',u1:'update'}[id]}.png`});await card.locator('details.skill-notes').evaluate(d=>d.open=false)}}
-  if(before){if(shots){await page.goto('http://127.0.0.1:'+server.address().port+'/#settings/skills');const list=page.locator('#settings-skills');
+  if(before){if(shots){await page.goto('http://127.0.0.1:'+server.address().port+'/#learning=skills');const list=page.locator('#learn-skills');
    await list.locator('[data-skill="sk_up"]').waitFor();await list.screenshot({path:`${shots}/${tag}-settings.png`})}await context.close();continue}
   // New: Create skill, nothing about other skills
   assert.equal(await page.locator('#task-n1 .skill-related').count(),0);
@@ -98,8 +98,8 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#skill-update').open);
   const sent=posts.filter(p=>p.action==='decide').at(-1);
   assert.deepEqual([sent.suggestion_id,sent.choice,sent.reviewed],['u1','accept','tok1']);
-  // Settings > Skills: a proposed update opens the same before and after; a related one says how in one line
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#settings/skills');const list=page.locator('#settings-skills');await list.locator('[data-skill="sk_up"]').waitFor();
+  // Learning > Skills: a proposed update opens the same before and after; a related one says how in one line
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#learning=skills');const list=page.locator('#learn-skills');await list.locator('[data-skill="sk_up"]').waitFor();
   await page.evaluate(()=>document.querySelector('#toast')?.classList.remove('show'));
   assert.equal((await list.locator('[data-skill="sk_rel"] .skill-related').textContent()).trim(),'Related to Inclusion writer: that one is the other direction, our product in their articles.');
   assert.match(await list.locator('[data-skill="sk_up"] .skill-meta').textContent(),/^Update proposed by your Machine/);

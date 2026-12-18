@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings > Skills > Import: the source picked above Find my skills is the only account it looks in, and the note
+// Learning > Skills > Import: the source picked above Find my skills is the only account it looks in, and the note
 // says so. An account that gave nothing says exactly where it looked and why, and opens the way to bring one in by
 // hand with a one-line how-to for that site.
 const dashboard=await dashboardPage();
@@ -33,7 +33,7 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
- await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="skills"]').click();
+ await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
  await page.locator('#skill-import-open').click();
  assert.equal(await page.locator('#import-find-note').textContent(),'Looks on this computer and in your Claude account.');
  await page.locator('input[name="import-from"][value="chatgpt"]').check();

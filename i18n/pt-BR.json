@@ -6740,6 +6740,8 @@
  "Skills": "Habilidades",
  "Skills are not set up here": "As habilidades não estão configuradas aqui",
  "Skills aren't available on this Machine": "As habilidades não estão disponíveis nesta Machine",
+ "Skills moved to Learning": "As habilidades foram para Aprendizado",
+ "Skills now sit next to what your Machine learned, under Learning. Everything works as before.": "As habilidades agora ficam ao lado do que sua Machine aprendeu, em Aprendizado. Tudo continua funcionando como antes.",
  "Skills other people publish. Third-party: read one before you install it.": "Habilidades que outras pessoas publicam. São de terceiros: leia antes de instalar.",
  "Skip": "Pular",
  "Skip all": "Pular todos",

@@ -96,6 +96,7 @@ class ChatRename(unittest.TestCase):
 
     def test_the_chat_read_carries_the_title(self):
         self.save(self.turn(f'Rename it to "{NEW}"', 'chat-1'), title=NEW, rename=True)
+        self.app.config['own_transcript_reads'] = False  # the session's reads, whose cursor can say nothing moved
         with patch.object(machine_main.App, 'card_chat_gateway', return_value={'kind': 'delta', 'messages': [], 'deltaCursor': 'c1'}):
             read = self.app.card_chat(self.sid)
             again = self.app.card_chat(self.sid, read['cursor'])

@@ -8,7 +8,7 @@ const {chromium}=await import('./browser.mjs');
 // Settings in tabs: Account, General, Notifications (with Work hours), Writing, Skills, Apps (the phone apps and connected AIs), Model, each part of Settings in one. A Machine linked
 // to a control plane account (hosted, or self-hosted and paired) gets Account first (test_account_dashboard.mjs); one
 // with no account has none. A tab with nothing to show is
-// left out. Links open a tab (#settings/skills, #settings=model), the URL follows the tab, and the last tab is kept.
+// left out. Links open a tab (#settings/apps, #settings=model), the URL follows the tab, and the last tab is kept.
 // On a desktop (1440x900, 1440x700) every tab shows in full, none cut off at an edge, a second row if they don't fit. On a
 // phone (390) it scrolls sideways with a fade at its edge, the open tab scrolled into view. The page stays inside the screen.
 const dashboard=await dashboardPage();
@@ -44,19 +44,19 @@ try{
   await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="account"]:not([hidden])').waitFor();
   // hosted: Security holds Support access while it's on; it shows once opening Settings has asked for its state, so wait for it
   await page.locator('#settings-tabs [data-settings-tab="security"]:not([hidden])').waitFor();
-  assert.deepEqual(await tabs(page),['Account','General','Security','Activity','Notifications','Writing','Skills','Apps','Model']);
+  assert.deepEqual(await tabs(page),['Account','General','Security','Activity','Notifications','Writing','Apps','Model']);
   // Account first, a tab like the others; General has this device, and no account card (it's in Account now).
   assert.equal(await selected(page),'Account');assert.equal(await page.evaluate(()=>location.hash),'#settings/account');
   assert.equal(await visible(page,'#settings-acct'),true);assert.equal(await visible(page,'#theme-toggle'),false);
   await page.locator('#settings-tabs [data-settings-tab="general"]').click();
   assert.equal(await visible(page,'#theme-toggle'),true);assert.equal(await visible(page,'#settings-account'),false);assert.equal(await visible(page,'#settings-acct'),false);
-  for(const sel of ['#hours','#signatures','#settings-skills','#model-panel'])assert.equal(await visible(page,sel),false,sel);
+  for(const sel of ['#hours','#signatures','#learn-skills','#model-panel'])assert.equal(await visible(page,sel),false,sel);
   // Language and region: its dropdowns share one width and the same left and right edge
   const loc=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.locale-list select')].filter(s=>s.checkVisibility()).map(s=>{const r=s.getBoundingClientRect();return Math.round(r.left)+'-'+Math.round(r.right)}))]);
   assert.ok(loc.length<=1,`Language and region's dropdowns line up at ${width}px: ${loc}`);
   assert.equal(await help(page),HELP+'settings');
   // Each tab shows its own part.
-  for(const [tab,sel] of [['notify','#hours'],['writing','#signatures'],['writing','#settings-voices'],['skills','#settings-skills'],['model','#model-panel']]){
+  for(const [tab,sel] of [['notify','#hours'],['writing','#signatures'],['writing','#settings-voices'],['model','#model-panel']]){
    await page.locator(`#settings-tabs [data-settings-tab="${tab}"]`).click();
    assert.equal(await visible(page,sel),true,sel);assert.equal(await visible(page,'#theme-toggle'),false);
    assert.equal(await page.evaluate(()=>location.hash),'#settings/'+tab);
@@ -77,7 +77,9 @@ try{
   assert.equal(await selected(page),'Model');
   await navClick(page.locator('nav [data-tab="feedback"]'));assert.equal(await page.evaluate(()=>location.hash),'');assert.equal(await help(page),HELP+'dashboard');
   await navClick(page.locator('#open-settings'));assert.equal(await selected(page),'Model');
-  await page.goto(base+'/#settings/skills');await page.locator('#settings-skills:visible').waitFor();assert.equal(await selected(page),'Skills');
+  // Skills moved to Learning: an old Settings link opens Learning's Skills tab, and its Help is the Skills article
+  await page.goto(base+'/#settings/skills');await page.locator('#learn-skills:visible').waitFor();assert.equal(await page.locator('#settings').isVisible(),false);
+  assert.equal(await page.locator('#learn-tabs [aria-selected="true"]').textContent(),'Skills');assert.equal(await help(page),HELP+'skills');
   await page.goto(base+'/#settings=hours');await page.locator('#hours:visible').waitFor();assert.equal(await selected(page),'Notifications');  // an old Work hours link
   await page.goto(base+'/#settings/ai');await page.locator('#settings-ai:visible').waitFor();assert.equal(await selected(page),'Apps');  // an old AIs link
   assert.equal(await page.evaluate(()=>location.hash),'#settings/apps');assert.equal(await help(page),HELP+'ai-connections');
@@ -85,7 +87,7 @@ try{
   assert.equal(await page.locator('#settings').isVisible(),true);
   // On your own computer: no Account tab, and a tab with nothing in it (no model reported) is left out.
   hosted=false;model=false;await page.goto('about:blank');await page.goto(base+'/#settings/model');await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});await page.locator('#settings:not([hidden])').waitFor();
-  assert.deepEqual(await tabs(page),['General','Activity','Notifications','Writing','Skills','Apps']);
+  assert.deepEqual(await tabs(page),['General','Activity','Notifications','Writing','Apps']);
   assert.equal(await selected(page),'General');assert.equal(await visible(page,'#settings-cloud'),true);
   // Self-hosted but paired with the Network: the Account tab too.
   paired=true;await page.goto('about:blank');await page.goto(base+'/#settings');await page.locator('#settings-tabs [data-settings-tab="account"]:not([hidden])').waitFor();

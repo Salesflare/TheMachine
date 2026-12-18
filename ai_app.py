@@ -56,7 +56,7 @@ import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, todo_state
+from machine.cards import looks_done, outcome_state, todo_state
 from preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -1261,6 +1261,14 @@ class AiApp:
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
+    @staticmethod
+    def ai_startable(row):
+        """Where the card has Do it (dashboard/todos-cards.js): a to-do that waits for the owner, or a prepared one whose
+        run only answered with nothing done yet (it reads Needs you, Do it leads). One that looks done has none."""
+        if row['status'] == todo_states.PENDING:
+            return True
+        return row['status'] == todo_states.PREPARED and outcome_state(row) == 'answered' and not row['handled_hint']
+
     def ai_changeable(self, row):
         """The email draft Ask for changes may rewrite (row: the to-do's status and next_action), or None: the very one
         get_todo and the card show (ai_draft), on a prepared to-do."""
@@ -1345,6 +1353,8 @@ class AiApp:
         Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
         checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
         as get_todo does, as it is now."""
+        if args.get('promise') is not None and not args.get('id'):
+            return self.ai_undo_promise(connection, args['promise'])
         tid = str(args.get('id') or '')
         def check(db):
             ids, want = self.ai_accounts(ai_access.held(db, connection), None)
@@ -1393,6 +1403,26 @@ class AiApp:
         item['undone'] = True
         return item, i18n.t('“{}”', now['title'][:80])
 
+    def ai_undo_promise(self, connection, promise):
+        """undo_change with promise: this connection's own last close_promise or move_promise_due on it goes back, as
+        Undo in Activity does (ai_undo: refused once anything changed it since)."""
+        try:
+            pid = int(promise)
+        except (TypeError, ValueError):
+            raise ValueError('promise is a promise id from list_promises') from None
+        with self.store.connect() as db:
+            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('close_promise','move_promise_due') "
+                              'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], str(pid))).fetchone()
+        if not last:
+            raise ValueError('This connection made no change to that promise that Undo could take back.')
+        try:
+            self.ai_undo({'id': last['id']})
+        except OwnerError as error:
+            raise ValueError(str(error)) from None
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,due,what FROM promises WHERE id=?', (pid,)).fetchone()
+        return {'promise': pid, 'undone': True, 'status': row['status'], 'due': row['due']}, i18n.t('“{}”', (row['what'] or '')[:80])
+
     def ai_decide(self, connection, tool, args, pressed=None):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
         through a connected AI: the to-do moves as from the dashboard, its row the AI's (source ai:<connection>), its chat
@@ -1418,8 +1448,10 @@ class AiApp:
                 raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
-            if args['choice'] == 'accept' and r['status'] != todo_states.PENDING:  # Do it starts a to-do that waits; never Unsnooze or a second run
-                raise ai_access.TodoChanged('Only a to-do that waits for the owner can be started. Open it in The Machine.')
+            if args['choice'] == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
+                raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
+                                            if r['status'] == todo_states.PREPARED else
+                                            'Only a to-do that waits for the owner can be started. Open it in The Machine.')
             found['todo'] = r
 
         def then(db, result):

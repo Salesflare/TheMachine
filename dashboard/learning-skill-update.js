@@ -6,7 +6,7 @@ function skillUpdateOpen(u,from,send){if(!u){toast('That skill is gone.',true);r
  if(!$('#skill-update').open)$('#skill-update').showModal();
  for(const b of $('#skill-update-ba').querySelectorAll('.skill-body')){const c=b.querySelector('ins,del');b.scrollTop=c?Math.max(0,c.offsetTop-b.offsetTop-24):0}}  // each side opens at its first change
 function skillUpdate(b){const id=b.dataset.skillUpdate;
- if(b.dataset.settings!==undefined){const s=state.skills?.skills.find(x=>x.id===id);skillUpdateOpen(s?.update,'Your Machine rewrote it with what it learned. Nothing else changes.',async review=>{await lazyPart('settings');await skillAct('skill_decide',{id,choice:'approve',reviewed:review})});return}
+ if(b.dataset.settings!==undefined){const s=state.skills?.skills.find(x=>x.id===id);skillUpdateOpen(s?.update,'Your Machine rewrote it with what it learned. Nothing else changes.',async review=>{await lazyPart('skills');await skillAct('skill_decide',{id,choice:'approve',reviewed:review})});return}
  const s=state.suggestions.find(x=>x.id===id);
  skillUpdateOpen(s?.skill_proposal?.update,`Merges what ${s?.skill_proposal?.notes.length} notes taught. Nothing else changes.`,
   async review=>{await sharePost('decide',{suggestion_id:id,choice:'accept',feedback:'',decision_id:crypto.randomUUID(),reviewed:review});await refresh()})}

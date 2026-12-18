@@ -6655,6 +6655,8 @@
  "Skills": "스킬",
  "Skills are not set up here": "여기서는 스킬을 설정할 수 없어요",
  "Skills aren't available on this Machine": "이 Machine에서는 스킬을 사용할 수 없어요",
+ "Skills moved to Learning": "스킬이 배운 점으로 이동했어요",
+ "Skills now sit next to what your Machine learned, under Learning. Everything works as before.": "이제 배운 점에서 스킬과 내 Machine이 배운 내용을 함께 볼 수 있어요. 모든 기능은 이전처럼 작동해요.",
  "Skills other people publish. Third-party: read one before you install it.": "다른 사람이 게시한 스킬이에요. 타사 스킬이니 설치 전에 먼저 확인해 보세요.",
  "Skip": "건너뛰기",
  "Skip all": "모두 건너뛰기",

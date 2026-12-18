@@ -128,6 +128,36 @@ class Graph(unittest.TestCase):
         self.assertEqual(people, {'email:ann@client.com'})
         self.assertEqual(self.node('org:client.com')['name'], 'Client')  # a readable name from the domain until a lookup
 
+    def test_a_channel_name_is_never_a_person_name(self):
+        # Registry-wide: no connector's or kind's name ("LinkedIn", "Slack", "Stripe") names a person, whether a sender
+        # gives it or no name came through at all. A LinkedIn thread with no name takes the sender's.
+        def message(kind, account, **meta):
+            n = next(counter)
+            return {'account_id': account, 'source_id': f'c{n}', 'kind': kind, 'occurred_at': at(1), 'title': 'Hi', 'body': 'Hi', 'deleted': False, 'metadata': meta}
+        for i, name in enumerate(sorted(graph.SOURCE_NAMES)):
+            self.add(mail(2, f'{name} <p{i}@vendor{i}.example>', 'sam@acme.com'), mail(1, 'Sam <sam@acme.com>', f'p{i}@vendor{i}.example', ('SENT',)),
+                     linkedin(1, f'li-source-{i}', name, 'Hi'))
+        self.add(message('linkedin.message', 'li', conversation_id='li-nameless', from_me=False, group=False),  # the demo's rows
+                 message('linkedin.message', 'li', conversation_id='li-unknown', chat_name='LinkedIn conversation', from_me=False, group=False, **{'from': 'Unknown sender'}),
+                 message('linkedin.message', 'li', conversation_id='li-sender', chat_name='LinkedIn conversation', from_me=False, group=False, **{'from': 'Kim Lee'}),
+                 message('telegram.message', 'chat', chat_id='12345', from_me=False),
+                 message('slack.message', 'slack', channel_name='DM U0NONAME1', conversation_type='dm', user_id='U0NONAME1'),
+                 message('x.dm', 'chat', conversation_id='77-88', sender_id='77', from_me=False))
+        with self.store.connect() as db:  # one a build before this fix made: gone at the next build, back once a name comes
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('li:li-nameless','person','LinkedIn',1,1,'{}')")
+        self.build()
+        sources = {n.casefold() for n in graph.SOURCE_NAMES}
+        with self.store.connect() as db:
+            people = {r['id']: r['name'] for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'")}
+        self.assertEqual({i: n for i, n in people.items() if n.casefold() in sources}, {})
+        for gone in ('li:li-nameless', 'li:li-unknown', 'tg:12345', 'slack:U0NONAME1', 'x:77'):
+            self.assertNotIn(gone, people)
+        self.assertEqual(people['li:li-sender'], 'Kim Lee')
+        self.assertEqual(people['email:p0@vendor0.example'], 'p0@vendor0.example')
+        self.add(linkedin(0, 'li-nameless', 'Ann Bell', 'Hi again'))
+        self.build()
+        self.assertEqual(self.node('li:li-nameless')['name'], 'Ann Bell')
+
     def test_an_out_of_office_reply_to_a_bounce_address_makes_nobody_a_person(self):
         # The owner's auto-reply answers the address a mail came back from: a bounce (VERP) sender, never a person.
         self.add(mail(5, 'Shop <hello@shop.example>', 'sam@acme.com', ('CATEGORY_UPDATES',)),
@@ -595,6 +625,8 @@ class Graph(unittest.TestCase):
                   'metadata': {'contacts': [{'email': 'lee@globex.com', 'name': 'Lee'}], 'crm_account': {'domain': 'globex.com', 'name': 'Globex'}}},
                  {'account_id': 'slack', 'source_id': 's1', 'kind': 'slack.message', 'occurred_at': at(1), 'title': 'DM', 'body': 'hey', 'deleted': False,
                   'metadata': {'channel_id': 'D1', 'channel_name': 'DM U0TEAM1', 'conversation_type': 'dm', 'user_id': 'U0TEAM1'}})
+        with self.store.connect() as db:  # the name Slack's users.info gave (machine/app/sync.py): without one, no person yet
+            db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES('slack:U0TEAM1','Robin Team',NULL,'2026-10-15')")
         self.build()
         role = lambda node: self.node(node)['role']
         for node in ('slack:U0TEAM1', 'email:pat@client.com', 'email:ann@home.example', 'email:lee@globex.com'):

@@ -131,7 +131,9 @@ try{
   for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-settings-'));){assert.ok(Date.now()<until,'the settings part is asked for');await new Promise(r=>setTimeout(r,50))}
   await p.evaluate(()=>showSettings('writing'));assert.equal(await p.locator('#settings').isHidden(),true);assert.equal(await p.locator('#voices').innerHTML(),'');
   release();hold=null;holdOnly=null;await p.waitForFunction(()=>!document.querySelector('#settings').hidden&&settingsNow==='writing'&&document.querySelector('#voices').innerHTML!=='');
-  assert.equal(await p.evaluate(()=>!document.querySelector('#settings-skills').hidden&&document.querySelector('#skills-list').textContent.includes('No skills yet.')),true);
+  // Skills (Learning, Skills since 2026-12) is a part of its own: it loads and draws as its tab first shows
+  await p.evaluate(()=>showTab('feedback','skills'));
+  await p.waitForFunction(()=>!document.querySelector('#learn-skills').hidden&&document.querySelector('#skills-list').textContent.includes('No skills yet.'));
   // Connected AIs is in too, with its rules (this fixture has no session, so its list is filled in here)
   await p.evaluate(()=>showSettings('apps'));await p.waitForFunction(()=>settingsNow==='apps');
   assert.equal(await p.evaluate(()=>{aiView={reach:{},connections:[{id:'c1',name:'Claude',level:'read',area:'both',expires_at:'2030-01-01T00:00:00Z'}]};renderAi();return getComputedStyle(document.querySelector('#ai-list .ai-end')).display}),'flex');
