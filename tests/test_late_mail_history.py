@@ -9,6 +9,7 @@ from pathlib import Path
 from seams import patch_everywhere  # noqa: E402,F401
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
+from machine.store import action_outcomes
 
 
 def mail(source_id, when):
@@ -67,6 +68,41 @@ class LateMail(unittest.TestCase):
         self.assertEqual(self.row('archived'), {'history': 1, 'analyzed_version': 1, 'version': 1})
         # mail that came in on time and only waits behind a long backlog, and recent mail, stay for the review
         self.assertEqual(self.waiting(), {'backlog', 'recent'})
+
+    def test_to_dos_made_from_late_mail_close_once_at_the_next_start_and_on_time_or_touched_ones_stay(self):
+        ids = {}
+        with self.store.connect() as db:  # mail as a release before late_mail kept it, then reviewed into to-dos
+            for source_id, occurred, seen in (('archived', self.now - dt.timedelta(days=930), self.now - dt.timedelta(hours=7)),
+                                              ('touched', self.now - dt.timedelta(days=200), self.now - dt.timedelta(hours=7)),
+                                              ('on-time', self.now - dt.timedelta(days=50), self.now - dt.timedelta(days=50)),
+                                              ('today', self.now - dt.timedelta(hours=8), self.now - dt.timedelta(hours=7))):
+                ids[source_id] = db.execute(
+                    'INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,'
+                    "source_id,history,analyzed_version,first_seen_at) VALUES('gmail.message',?,'t','b','{}',0,?,?,'work',?,0,1,?)",
+                    (occurred.isoformat(), source_id, seen.isoformat(), source_id, seen.isoformat())).lastrowid
+            db.execute("DELETE FROM store_fixes WHERE name='late-mail-todos'")  # a database from before this release
+        todo = {name: self.store.suggest(name, 'Reply about ' + name, 'b', event_ids)['id'] for name, event_ids in (
+            ('archived', [ids['archived']]), ('touched', [ids['touched']]), ('on-time', [ids['on-time']]),
+            ('today', [ids['today']]), ('mixed', [ids['archived'], ids['today']]))}
+        self.store.decide(todo['touched'], 'other', 'Ask them first', 'd-touched', 'dashboard')  # the owner's word on it
+        self.store = machine_main.Store(self.path)
+
+        def states():
+            with self.store.connect() as db:
+                return {name: tuple(db.execute('SELECT status,expired_at IS NOT NULL FROM suggestions WHERE id=?', (sid,)).fetchone())
+                        for name, sid in todo.items()}
+        settled = states()
+        self.assertEqual(settled['archived'], ('completed', 1))  # closed as Not needed, by itself
+        # mail that was new when it came in, a to-do that also rests on such mail, and one the owner touched stay as they were
+        self.assertEqual({name: s[0] for name, s in settled.items() if name != 'archived'},
+                         {'touched': 'instructions', 'on-time': 'pending', 'today': 'pending', 'mixed': 'pending'})
+        with self.store.connect() as db:
+            self.assertEqual([(o['kind'], o['judged_by']) for o in action_outcomes.of(db, 'todo', todo['archived'])], [('not_needed', 'rule:late_mail')])
+            self.assertEqual(db.execute("SELECT count(*) FROM deliveries WHERE suggestion_id=? AND status='queued'", (todo['archived'],)).fetchone()[0], 0)
+        # once: after the owner brings it back, the next start leaves it
+        self.store.decide(todo['archived'], 'undo', '', 'u1', 'dashboard')
+        self.store = machine_main.Store(self.path)
+        self.assertEqual(states()['archived'], ('pending', 0))
 
 
 if __name__ == '__main__':

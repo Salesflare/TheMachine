@@ -796,6 +796,9 @@ class StoreCore:
         restored = self.restore_ahead_blockers()
         if restored:
             LOG.info('Showed the blocker again on %d prepared-ahead to-do(s)', restored)
+        late_todos = self.close_late_mail_todos()  # once: to-dos made from old mail that came in late (decisions.py)
+        if late_todos:
+            LOG.info('Closed %d to-do(s) made from old mail that came in late', late_todos)
         self.bring_back_set_aside()  # once: nothing is set aside for disuse any more (facts.py bring_back_aside)
         if self.index_facts():
             LOG.info('Indexed the facts for retained-fact recall')
