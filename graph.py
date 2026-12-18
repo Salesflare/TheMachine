@@ -454,8 +454,9 @@ def _plain_name(name):
 
 def their_name(m, mine):
     """A one-to-one chat's person by name: the chat's, else the sender's on a message of theirs. None when neither is
-    a name ("LinkedIn conversation", "Unknown sender")."""
-    return next((n for n in (m.get('chat_name'), None if mine else m.get('from')) if n and str(n).strip().casefold() not in GENERIC_NAMES), None)
+    a name ("LinkedIn conversation", "Unknown sender", a Telegram user ID)."""
+    sender = None if mine or not re.search(r'[^\W\d_]{2}', str(m.get('from') or '')) else m['from']
+    return next((n for n in (m.get('chat_name'), sender) if n and str(n).strip().casefold() not in GENERIC_NAMES), None)
 
 
 def touches(kind, m, owner, wrote_to):
