@@ -151,7 +151,7 @@ The to-dos on screen read their email ahead, so it opens at once. The service ke
 - **Writing:** email signatures and **How you write**: a few lines per channel that drafts follow, read from your own messages and kept up to date by your notes and edits. Edit or remove any.
 - **Skills**, **Apps** (the phone and computer apps, and other AIs connected over MCP: [help](help/ai-connections.md)) and **Model**.
 
-Links open a tab: `#settings`, `#settings/skills` or `#settings=skills` (also `account`, `general`, `security`, `activity`, `notify`, `writing`, `ai`, `model`; `hours` opens Notifications).
+Links open a tab: `#settings`, `#settings/apps` or `#settings=apps` (also `account`, `general`, `security`, `activity`, `notify`, `writing`, `model`; `ai` opens Apps, `hours` opens Notifications, `skills` opens Learning, Skills).
 
 ### Graph and Connections
 
@@ -562,7 +562,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant pair` | Pair this Machine with your account, as **Set up** under **Get your address** does: opens the page there, shows the code to compare and waits until you confirm ([Pairing](ai-connections.md#pairing)). Already paired, it says so and changes nothing. `--label` names it there; `--json` prints one line per state |
 | `assistant unpair` | Unpair this Machine from your account, as **Unpair this Machine** in Settings, Account does. It asks first (`--yes` skips the question; `--json` prints the result) |
 | `assistant fleet-pair <code>` | Pair this Machine with your account for a [Fleet](fleet.md), with a code from that account; `--label` names it there |
-| `assistant skills` | Skills your agent follows: yours, proposed and shared ones (edit them in Settings, Skills) |
+| `assistant skills` | Skills your agent follows: yours, proposed and shared ones (edit them in Learning, Skills) |
 | `assistant task-import '<link>'` | Add a task someone sent you by email, from its link (opens your dashboard to confirm) |
 | `assistant raw <action> '<json>'` | Any other non-owner service action |
 | `assistant office-check <files>` | Check that Excel, Word, PowerPoint and PDF files open before they are uploaded or attached: the package, its XML and the namespace prefixes Excel needs. LibreOffice opening a file is not enough; it forgives what Excel refuses |

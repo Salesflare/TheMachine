@@ -23,7 +23,7 @@ Its test run is a **Test against history**: it lists which messages of the past 
 
 **Try it on the latest one** then runs it for real on the newest message it found, and shows the result with what it read and what it left out. It sends and saves nothing. **Try it on the next one** takes another message.
 
-To run a skill this way, choose **Run when…** on it in Settings > Skills. Its card names the skill.
+To run a skill this way, choose **Run when…** on it in Learning > Skills. Its card names the skill.
 
 It looks at mail and chats unless your words name a service ("on Slack", "by email") or meetings ("a meeting invite"). Name an address or domain ("anyone at acme.com") to watch only those. Name a company, Work or Personal to stay in that area.
 

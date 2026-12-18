@@ -72,7 +72,7 @@ const toolRunner = (event: any, ctx: any) => codeModeRunner(event, ctx) || codeM
 const preparationSession = (key: string) => /^agent:main:assistant-review-preparation-/.test(key || '');
 // assistant profile: one read-only turn that drafts USER.md lines from the owner's own messages.
 const profileSession = (key: string) => /^agent:main:assistant-review-profile-/.test(key || '');
-// Find my skills (Settings > Skills > Import): reads the owner's claude.ai and chatgpt.com skills in the Machine's
+// Find my skills (Learning > Skills > Import): reads the owner's claude.ai and chatgpt.com skills in the Machine's
 // browser and reports them with assistant_signals skills_found. The browser and read-only tools; no shell, no writes.
 const skillsSession = (key: string) => /^agent:main:assistant-review-skills-/.test(key || '');
 export const SKILLS_TOOLS = new Set([...REVIEW_TOOLS, 'browser']);

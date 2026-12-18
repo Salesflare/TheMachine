@@ -91,7 +91,7 @@ class SkillFromTodo(unittest.TestCase):
             self.propose('Payroll', job='not-a-run')
         with self.assertRaisesRegex(ValueError, 'job_id'):
             self.propose('Payroll', job='bad job!')
-        # Without a job it is the plain proposal it always was: Settings, Skills, no to-do
+        # Without a job it is the plain proposal it always was: Learning, Skills, no to-do
         out = self.app.action('skill_propose', {'name': 'Payroll', 'description': 'Monthly payroll', 'body': BODY})
         self.finish_run('Done.')
         self.assertTrue(out['id'])

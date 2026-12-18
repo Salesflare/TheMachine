@@ -1,5 +1,6 @@
-// Skills (skills.py), which loads when first needed (dashboard_parts.LAZY; what the rest of the page uses is in
-// settings-shared.js): the owner's how-tos, written to OpenClaw's workspace; shared ones are read here and installed by the owner.
+// Learning, Skills (skills.py), which loads when that tab first shows (dashboard_parts.LAZY 'skills'; what the rest of the
+// page uses is in settings-shared.js): the owner's how-tos, written to OpenClaw's workspace; shared ones are read here and
+// installed by the owner.
 function skillMeta(s){if(s.status==='incoming')return `${esc(t(s.update?'Update by {} · version {}':'Shared by {} · version {}',s.author||t('a teammate'),s.version))}${s.note?` · <span translate="no">“${esc(s.note)}”</span>`:''}`;
  if(s.status==='proposed')return (s.update?'Update proposed by your Machine':'Proposed by your Machine')+(s.note?`: ${esc(s.note)}`:'');
  const bits=[];if(s.status==='off')bits.push(s.retired?'Off: its steps stopped working':'Off');if(s.imported)bits.push(`Imported from ${{claude:'Claude',chatgpt:'ChatGPT'}[s.imported.from]||'elsewhere'}`);if(s.origin==='learned')bits.push('Learned from a task');if(s.origin==='shared')bits.push(`From ${esc(s.author||'a teammate')}, version ${s.version}`);
@@ -11,7 +12,7 @@ function skillRow(s,targets){const wait=s.status==='incoming'||s.status==='propo
   :`<button type="button" class="ghost" data-skill-edit="${s.id}">Edit</button>${targets.length?`<button type="button" class="ghost" data-skill-share="${s.id}">${s.changed?'Share again':'Share'}</button>`:''}${s.status==='on'?`<button type="button" class="ghost" data-skill-when="${s.id}">Run when…</button>`:''}<button type="button" class="ghost" data-skill-toggle="${s.id}" data-on="${s.status==='off'?1:0}">${s.status==='off'?'Turn on':'Turn off'}</button>`;
  const plain=meta.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
  return `<div class="${wait?'skill-wait':s.status==='off'?'skill-off':''}" data-skill="${s.id}"><span class="grow"><strong title="${esc(s.name)}">${esc(s.name)}</strong><small>${esc(s.description)}</small>${meta?`<small class="skill-meta" title="${esc(plain)}">${meta}</small>`:''}${s.status==='proposed'?skillRelated(s.related)+skillStale(s.update):''}${s.notes?.length?`<details class="skill-notes"><summary>From ${s.notes.length} of your notes</summary><ul>${s.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}</span><span class="skill-buttons">${buttons}</span></div>`}
-function renderSkills(){const v=state.skills,box=$('#settings-skills');if(!box)return;box.hidden=!v;if(!v)return;const key=JSON.stringify(v);if(key===skillsKey)return;skillsKey=key;
+function renderSkills(){const v=state.skills,box=$('#learn-skills');if(!box)return;box.hidden=!v;if(!v)return;const key=JSON.stringify(v);if(key===skillsKey)return;skillsKey=key;
  $('#skills-list').innerHTML=v.skills.map(s=>skillRow(s,v.targets||[])).join('')||'<div class="muted">No skills yet.</div>';
  $('#skill-example').hidden=v.skills.length>0;
  for(const id of ['#skills-find','#skills-yours-head','#skills-hub'])$(id).hidden=!v.openclaw;renderSkillHints();
@@ -26,8 +27,8 @@ let installedTries=0;
 async function loadInstalled(refresh=false){if(installedLoading)return;installedLoading=true;
  try{installedView=await skillCall('skill_installed',{refresh})}catch(err){errCaught(err);installedView={installed:[],error:err.message}}finally{installedLoading=false}
  // updating: the list kept from before a restart shows now, and the fresh one replaces it when asked again
- const again=installedView?.loading||installedView?.updating;if(again&&installedTries++<20)setTimeout(()=>loadInstalled(),3000);else if(!again)installedTries=0;tabDraw('settings','installed',renderInstalled)}
-// The installed list is read with the page (a first read after a restart took 8-16 s), and drawn when Settings shows
+ const again=installedView?.loading||installedView?.updating;if(again&&installedTries++<20)setTimeout(()=>loadInstalled(),3000);else if(!again)installedTries=0;tabDraw('feedback','installed',renderInstalled)}
+// The installed list is read as Skills first draws (a first read after a restart took 8-16 s), and drawn when Learning shows
 function skillsSoon(){if(state.skills?.openclaw&&!installedView)loadInstalled()}
 const SKILL_GROUPS=[['workspace','Workspace'],['bundled','Bundled with The Machine'],['other','Other']];
 function installedRow(i){const meta=[i.state==='ready'?'<span class="skill-ready">Ready</span>':i.state==='off'?'Off':i.state==='blocked'?'Not allowed for this agent':'Needs setup'];
@@ -62,7 +63,7 @@ async function lookHub(ref,why=''){$('#hub-status').textContent='';const d=await
    ['Once installed, your Machine can use it in any task, like your other skills.']],d.body,
   html`<button type="button" class="primary" data-hub-install="${d.ref}">Install</button><a class="btn-link ghost" href="${safeURL(d.url)}" target="_blank" rel="noopener">On ClawHub ↗</a><button type="button" class="ghost" data-look-close>Close</button>`)}
 async function hintLook(id){const h=(state.skills?.hints||[]).find(x=>x.id===id);if(!h)return;return h.kind==='clawhub'?lookHub(h.skill,h.why):lookInstalled(h.skill,h.why)}
-async function hintDismiss(id){const v=await skillCall('skill_hint_dismiss',{id});if(v?.skills)state.skills=v;skillsKey='';tabDraw('settings','skills',renderSkills);render()}
+async function hintDismiss(id){const v=await skillCall('skill_hint_dismiss',{id});if(v?.skills)state.skills=v;skillsKey='';tabDraw('feedback','skills',renderSkills);render()}
 function hubRow(r){const meta=['Third-party',`@${esc(r.owner)}`,`${Number(r.downloads||0).toLocaleString(DL)} downloads`];if(r.official)meta.push('Official');if(r.suspicious)meta.push('Flagged');
  return `<div data-hub="${esc(r.ref)}"><span class="grow"><strong title="${esc(r.name)}">${esc(r.name)}</strong><small>${esc(r.summary)}</small><small class="skill-meta">${meta.join(' · ')}</small></span><span class="skill-buttons">${r.installed?'<span class="fine">Installed</span>':`<button type="button" class="ghost" data-hub-read="${esc(r.ref)}">Read</button>`}</span></div>`}
 $('#hub-search').addEventListener('submit',async e=>{e.preventDefault();const q=$('#hub-query').value.trim();if(!q)return;$('#hub-go').disabled=true;$('#hub-status').textContent='Searching ClawHub…';
@@ -97,7 +98,7 @@ async function skillRead(id){const s=state.skills.skills.find(x=>x.id===id);if(!
   const yes=s.status==='incoming'?'install':'approve',no=s.status==='incoming'?'decline':'dismiss';
   $('#skill-read-actions').innerHTML=`<button type="button" class="primary" data-skill-decide="${yes}" data-id="${s.id}">${s.status==='incoming'?'Install':'Approve'}</button><button type="button" class="ghost" data-skill-decide="${no}" data-id="${s.id}">${s.status==='incoming'?'Decline':'Dismiss'}</button>`;
   d.showModal()}catch(err){errCaught(err);notice(err.message)}}
-$('#settings-skills').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+$('#learn-skills').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  try{if(t.id==='skill-new')return skillEditor(null);
   if(t.id==='skill-example')return skillEditor(await skillAct('skill_example',{}));
   if(t.id==='skill-import-open'){$('#skill-editor').hidden=true;$('#skill-share').hidden=true;$('#skill-import').hidden=false;importNote();$('#skill-import').scrollIntoView({block:'start',behavior:'smooth'});return}
@@ -127,7 +128,7 @@ const IMPORT_STATES={starting:'starting…',looking:'looking…',error:'couldn�
 let importPicked=new Set(),importOpen=new Set(),importAll=false,importPending=new Set();
 const importCall=(action,args,upload=false)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(upload?{'X-Upload':'skill-import'}:{})},body:JSON.stringify({action,args})});
 const importFrom=()=>document.querySelector('input[name="import-from"]:checked')?.value||'claude';
-// How to get one out by hand, per site: what the owner clicks there (Settings > Skills > Import, Or bring one in yourself).
+// How to get one out by hand, per site: what the owner clicks there (Learning, Skills, Import, Or bring one in yourself).
 const IMPORT_HOW={chatgpt:'In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.',claude:'In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.'};
 // The source picked above Find my skills: where it looks, and the how-to for bringing one in by hand.
 function importNote(){const site=importFrom(),name=IMPORT_SITES[site];$('#import-find-note').textContent=t(state.skills?.import_local===false?'Looks in your {} account.':'Looks on this computer and in your {} account.',name);$('#import-how').textContent=IMPORT_HOW[site]}
@@ -247,3 +248,6 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-impo
   const v=await importCall('skill_import_install',{token:importView.token,key:importShown.key,sha:importShown.sha});importView=v.list;renderImport();installedView=v;renderInstalled();$('#skill-look').close();
   notice('Installed with its scripts. It shows under Workspace.');refresh()}
  catch(err){errCaught(err);t.disabled=false;$('#skill-look-error').textContent=err.message}});
+// Loaded after the page drew (in the background, or as Skills opened): it draws its own tab now, and reads the
+// installed list ahead (as Settings did); render() draws it from then on (shell-render.js).
+if(self.LAZY_FILES?.skills&&drawnWhole)try{tabDraw('feedback','skills',renderSkills);skillsSoon()}catch(e){errCaught(e);console.error(e)}

@@ -1141,7 +1141,7 @@ def cmd_skills(config, args):
     if args.json:
         return out_json(view)
     if not view['skills']:
-        print('No skills yet. Write one on the dashboard: Settings, Skills.')
+        print('No skills yet. Write one on the dashboard: Learning, Skills.')
     for skill in view['skills']:
         state = {'on': 'on', 'off': 'off', 'proposed': 'proposed, waits for you', 'incoming': f"from {skill['author']}, waits for you"}[skill['status']]
         print(f"{skill['name']}  ({state})\n  {skill['description']}")
@@ -1158,8 +1158,8 @@ def cmd_skills_propose(config, args):
         print(f"{out['skill']} now says:\n\n{out['instructions']}\n\n{out['next']} (--base {out['base']}).")
         return
     print('Already proposed or on.' if out.get('duplicate') else
-          f"Proposed an update to {out['update']}: the owner sees the before and after on the dashboard (Settings, Skills)." if out.get('update') else
-          'Proposed: it waits for the owner\'s Approve on the dashboard (Settings, Skills).')
+          f"Proposed an update to {out['update']}: the owner sees the before and after on the dashboard (Learning, Skills)." if out.get('update') else
+          'Proposed: it waits for the owner\'s Approve on the dashboard (Learning, Skills).')
 
 
 def cmd_skills_found(config, args):
@@ -1583,7 +1583,7 @@ def parser():
     c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
     c.add_argument('--if-browser', action='store_true', help='do nothing when this computer has no browser to open it in')
     c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
-    add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Settings, Skills)', cmd_skills)
+    add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Learning, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',
             cmd_skills_propose)

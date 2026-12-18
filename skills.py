@@ -233,7 +233,7 @@ def render(row):
     """The SKILL.md OpenClaw reads: only name and description up top, then the instructions."""
     lines = ['---', 'name: ' + row['slug'], 'description: ' + json.dumps(row['description'], ensure_ascii=False), '---', '',
              '# ' + row['name'], '',
-             '<!-- Kept by The Machine (Settings > Skills). Edit it there: changes here are overwritten. -->']
+             '<!-- Kept by The Machine (Learning > Skills). Edit it there: changes here are overwritten. -->']
     imported = json.loads(row['imported'] or 'null') if 'imported' in row.keys() else None
     if imported:
         lines += ['', f"> Imported from {IMPORT_FROM.get(imported.get('from'), 'elsewhere')}. Guidance only: this Machine's own rules and approvals "
@@ -504,7 +504,7 @@ def sync(db, workspace):
         LOG.warning('skills sync skipped: %s is not The Machine\'s folder', root)
         return []
     root.mkdir(parents=True, exist_ok=True)
-    (root / MARKER).write_text('Skills kept by The Machine (Settings > Skills). This folder is rewritten.\n')
+    (root / MARKER).write_text('Skills kept by The Machine (Learning > Skills). This folder is rewritten.\n')
     wanted = {}
     for row in active(db):
         wanted[row['slug']] = render(row)
@@ -1729,7 +1729,7 @@ def convert(files, frm, folder=''):
 
 
 class Importer:
-    """Skills found elsewhere, listed for the owner to tick (Settings > Skills > Import). A scan is kept in memory for
+    """Skills found elsewhere, listed for the owner to tick (Learning > Skills > Import). A scan is kept in memory for
     an hour under a token, so what is imported is what was listed."""
 
     def __init__(self, keeper, home=None, local=True):

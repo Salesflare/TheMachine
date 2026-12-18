@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // "Needs you" shows everything on Suggestions, and elsewhere only what belongs to that tab: a signed-out source on
-// Connections, waiting skills on Settings › Skills, nothing on other tabs. Settings › General says in plain words that
+// Connections, waiting skills on Learning › Skills, nothing on other tabs. Settings › General says in plain words that
 // more settings live on the Machine; the terminal commands on Connections sit behind a closed disclosure. Seven Fleet
 // tabs fit a desktop column.
 const dashboard=await dashboardPage();
@@ -32,13 +32,18 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.locator('#needs-you li',{hasText:'Signed out of LinkedIn'}).waitFor();
- assert.deepEqual(await shown(page),['health','settings:skills']);
+ assert.deepEqual(await shown(page),['health','feedback:skills']);
  await page.evaluate(()=>document.querySelector('[data-tab="health"]').click());await page.waitForTimeout(200);
  assert.deepEqual(await shown(page),['health']);
  await page.evaluate(()=>document.querySelector('[data-tab="events"]').click());await page.waitForTimeout(200);
  assert.deepEqual(await shown(page),[]);
- await page.evaluate(()=>showSettings('skills'));await page.locator('#settings-skills').waitFor();await page.waitForTimeout(200);
- assert.deepEqual(await shown(page),['settings:skills']);
+ await page.evaluate(()=>showTab('feedback','skills'));await page.locator('#learn-skills').waitFor();await page.waitForTimeout(200);
+ assert.deepEqual(await shown(page),['feedback:skills']);
+ // Learning's other tabs don't show it
+ await page.evaluate(()=>document.querySelector('#learn-tabs [data-learn-tab="learned"]').click());  // placed as the tab changes
+ assert.deepEqual(await shown(page),[]);
+ await page.evaluate(()=>document.querySelector('#learn-tabs [data-learn-tab="skills"]').click());  // placed as the tab changes
+ assert.deepEqual(await shown(page),['feedback:skills']);
  await page.evaluate(()=>showSettings('general'));await page.waitForTimeout(300);
  assert.deepEqual(await shown(page),[]);
  // General: plain words and a help link, no file names or commands.

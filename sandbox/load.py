@@ -875,7 +875,7 @@ def load_notes(store, config, workspace):
 
 
 def load_skills(db, states, fixture, base):
-    """Settings > Skills: the example as the owner's own, one the Machine proposes, one it learned from a Do it task
+    """Learning > Skills: the example as the owner's own, one the Machine proposes, one it learned from a Do it task
 (learned_skills.py), and in a Fleet one a teammate shared."""
     import skills
     skills.ensure(db)

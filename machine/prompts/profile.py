@@ -64,7 +64,7 @@ SKILLS_LEASE = 'skills-import'  # the Find my skills turn's browser lease owner
 SKILLS_SITES = {'claude': 'claude.ai', 'chatgpt': 'chatgpt.com'}
 
 
-# Where each site's sign-in starts in the Machine's browser (Settings > Skills > Import, "Sign in to ChatGPT").
+# Where each site's sign-in starts in the Machine's browser (Learning > Skills > Import, "Sign in to ChatGPT").
 SKILLS_SIGNIN = {'claude': 'https://claude.ai/login', 'chatgpt': 'https://chatgpt.com/auth/login'}
 
 
@@ -134,7 +134,7 @@ def skills_find_prompt(run_id, evidence, config=None, accounts=None):
         listed += ('\n' if listed else '') + line
     listed = listed or '- (none)'
     cards = '\n'.join('- ' + c[:120] for c in evidence.get('cards') or []) or '- (none yet)'
-    return f'''This is a skills pass started by the personal-assistant service (skills run {run_id}) because the owner tapped Find my skills in Settings > Skills. It is not a chat with the owner and not a review.
+    return f'''This is a skills pass started by the personal-assistant service (skills run {run_id}) because the owner tapped Find my skills in Learning > Skills. It is not a chat with the owner and not a review.
 Goal: mark which of the skills below are worth importing into this Machine. The service has already read them (from this computer and from the owner's own claude.ai or ChatGPT skills): do not open a browser or look anywhere else. Import nothing yourself: the owner ticks what comes in.
 1. Recommend, by meaning: which skills below would clearly help this Machine with the work it actually does for the owner, judged from its sources, its recent cards and the skills it has. At most 8, each with one line why. Not one whose license does not allow import, not one already here, and not one that only makes sense in a coding tool or another app.{' None at all is a fine answer.' if more else ''}
 2. Report once, with assistant_signals action skills_found and args {{"recommended": [{{"key": "<a key from the list below>", "why": "…"}}]}}.

@@ -44,6 +44,8 @@ actionAdd(
  {id:'go-projects',group:'Go to',label:'Projects',keywords:'graph',keys:'g j',run:kbNav('.side-sub a[data-graph-sub="projects"]')},
  {id:'go-fleet',group:'Go to',label:'Fleet',keywords:'team teammates',keys:'g f',when:()=>kbHas($('#tab-fleet')),run:kbNav('#tab-fleet')},
  {id:'go-learning',group:'Go to',label:'Learning',keywords:'feedback quality learned decided changes how it is going',keys:'g l',run:kbNav('nav [data-tab="feedback"]')},
+ // Learning's Skills (Settings: Skills until 2026-12; go-settings-skills was its id)
+ {id:'go-skills',group:'Go to',label:'Skills',keywords:'learning skills how-tos import clawhub',when:()=>!!state?.skills,run:()=>showTab('feedback','skills')},
  // the old key, still working, not listed
  {id:'go-feedback',group:'Go to',alias:true,keys:'g b',run:kbNav('nav [data-tab="feedback"]')},
  {id:'go-connections',group:'Go to',label:'Connections',keywords:'sources health accounts',keys:'g n',run:kbNav('nav [data-tab="health"]')},

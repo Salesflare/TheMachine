@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings > Skills: start from the example, save, share with one teammate, read a shared skill quoted with who sent
+// Learning > Skills: start from the example, save, share with one teammate, read a shared skill quoted with who sent
 // it and install it. On a 390px phone, long names and emails end in an ellipsis (full text on hover) and never
 // widen the page.
 const dashboard=await dashboardPage();
@@ -47,10 +47,10 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
- // A shared skill waiting is something that needs the owner; it leads to Settings > Skills.
+ // A shared skill waiting is something that needs the owner; it leads to Learning > Skills.
  await page.locator('#needs-you [data-show="skills"]').click();
- await page.locator('#settings-skills').waitFor();
- assert.equal(await page.locator('#settings').isHidden(),false);
+ await page.locator('#learn-skills').waitFor();
+ assert.equal(await page.locator('#feedback').isHidden(),false);assert.equal(await page.locator('#settings').isHidden(),true);
  // 390px, a long sender email and a long name: cut with an ellipsis, the whole text on hover, the page not wider.
  const row=page.locator('[data-skill="sk_in"]');
  assert.deepEqual(await cut(page,'[data-skill="sk_in"] strong'),{ellipsis:true,nowrap:true,cut:true,inside:true});
