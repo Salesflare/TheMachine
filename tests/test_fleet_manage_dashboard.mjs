@@ -63,6 +63,11 @@ try{
  hosted=true;page=await (await browser.newContext({viewport:{width:1000,height:900}})).newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await navClick(page.locator('nav [data-tab="fleet"]'));await page.locator('.fleet-tabs').waitFor();
  await page.locator('[data-fleet-pane="manage"]').click();await page.locator('[data-manage-role="fm_2"]').waitFor();
+ await page.locator('[data-fleet-pane]').first().click();  // its pane: Fleet settings opens Manage's Settings, not the account
+ await page.locator('[data-pane]:not([hidden]) [data-fleet-set="'+FL+'"]').click();
+ assert.equal(await page.locator('[data-fleet-pane="manage"]').getAttribute('aria-selected'),'true');
+ await page.locator('#manage-'+FL+' .manage-settings').waitFor();
+ assert.equal(await page.locator('#fleet-view form[action="/_machine/account-hop"] input[value="fleet_settings"]').count(),0);
  assert.match(await page.locator('[data-fleet-pane="manage"]').innerText(),/Manage\s*1/);  // the join request waits
  await page.locator('[data-manage-do="join-approve"]').click();
  assert.deepEqual(await posted(page,'join-approve'),{do:'join-approve',fleet:FL,member:'',plan:'',invite:'',request:'jr_1',origin:url});
@@ -83,10 +88,10 @@ try{
  assert.match(await page.locator('.manage-confirm').innerText(),/Remove Pat Lee\?/);
  assert.equal(await page.locator('.manage-person:has([data-member="fm_2"]) .manage-confirm').count(),1);  // under the row it is about
  await page.locator('[data-manage-cancel]').click();assert.equal(await page.locator('.manage-confirm').count(),0);
- const settings=page.locator('#manage-'+FL+' .manage-head + .fleet-acct form',{hasText:'Fleet settings'});
- assert.equal(await settings.getAttribute('action'),'/_machine/account-hop');
- assert.deepEqual(await settings.locator('input[type=hidden]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value]))),{to:'fleet_settings',fleet:FL});
- assert.equal((await settings.innerText()).trim(),'Fleet settings');
+ const costs=page.locator('#manage-'+FL+' .manage-head + .fleet-acct form',{hasText:'What it costs'});  // costs stay on the account
+ assert.equal(await costs.getAttribute('action'),'/_machine/account-hop');
+ assert.deepEqual(await costs.locator('input[type=hidden]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value]))),{to:'fleet_costs',fleet:FL});
+ assert.equal((await page.locator('#manage-'+FL+' .manage-head + .fleet-acct [data-fleet-set="'+FL+'"]').innerText()).trim(),'Fleet settings');
  // The Fleet's settings: a switch changes it at once; Careful asks first
  const box=page.locator('#manage-'+FL+' .manage-settings');
  assert.deepEqual(await box.locator('strong').allInnerTexts(),['Careful security','Ask me before starting a member’s Machine','Company sign-in']);

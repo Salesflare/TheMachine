@@ -33,9 +33,14 @@ function fleetAcctGo(to,label,fleet=''){
  if(state.manage_url)return html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="${to}">${fleet?html`<input type="hidden" name="fleet" value="${fleet}">`:''}<button class="fleet-acct-link">${label}</button></form>`;
  if(!/^https:\/\//.test(state.account_url||''))return'';
  return html`<a class="fleet-acct-link" href="${state.account_url}?tab=fleet&part=${FLEET_PARTS[to]}${fleet?'&fleet='+fleet:''}" target="_blank" rel="noopener">${label} ↗</a>`}
+// Fleet settings: on a hosted Machine they're in Manage (nothing for a member: theirs are in the Fleet's pane); the account otherwise
+const fleetSetGo=x=>{const m=state.manage_url&&manageData&&lazyIn('fleetedit')&&(manageData.fleets||[]).find(f=>f.id===x.id);
+ return !m?fleetAcctGo('fleet_settings','Fleet settings',x.id):m.settings?html`<button type="button" class="fleet-acct-link" data-fleet-set="${x.id}">${t('Fleet settings')}</button>`:''};
+fleetOn('click',e=>{const go=e.target.closest('[data-fleet-set]');if(!go)return;showFleetPane('manage');
+ requestAnimationFrame(()=>document.querySelector(`#manage-${CSS.escape(go.dataset.fleetSet)} .manage-settings`)?.scrollIntoView({block:'start',behavior:'smooth'}))});
 // Under each Fleet's name, in its pane and in Manage (or Friends, while there is no Fleet): its costs, its settings, starting another, leaving it
 function fleetAcct(x,start){const go=fleetAcctGo('fleet_start',start);if(!go)return'';
- return html`<div class="fleet-acct" data-buy>${/^fl_[0-9a-f]{16}$/.test(x?.id||'')?html`${fleetAcctGo('fleet_costs','What it costs',x.id)}${fleetAcctGo('fleet_settings','Fleet settings',x.id)}${go}<span class="fleet-leave">${fleetAcctGo('fleet_leave','Leave this Fleet',x.id)}</span>`:go}</div>`}
+ return html`<div class="fleet-acct" data-buy>${/^fl_[0-9a-f]{16}$/.test(x?.id||'')?html`${fleetAcctGo('fleet_costs','What it costs',x.id)}${fleetSetGo(x)}${go}<span class="fleet-leave">${fleetAcctGo('fleet_leave','Leave this Fleet',x.id)}</span>`:go}</div>`}
 const familyWhen=v=>{const d=new Date(String(v).length<=10?v+'T12:00':v);if(isNaN(d))return v;return (String(v).length<=10?localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'}):fmtDHM(d,{weekday:'short',day:'numeric',month:'short'}))};
 // A datetime-local value with this browser's offset, so every Machine reads the same moment.
 const familyMoment=v=>{if(!v)return '';const off=-new Date(v).getTimezoneOffset(),a=Math.abs(off);return `${v.slice(0,16)}${off<0?'-':'+'}${String(Math.floor(a/60)).padStart(2,'0')}:${String(a%60).padStart(2,'0')}`};
