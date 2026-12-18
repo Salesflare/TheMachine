@@ -1,7 +1,8 @@
 """Siri on the iPhone app (mobile/ios, App Shortcuts): what each shortcut asks the owner's Machine, under the owner's
 own sign-in (the app's keychain copy, the same as the notification buttons), and the words Siri says back.
 
-Nothing here has its own logic for what it reads or does. A new to-do is the dashboard's New to-do (new_card), with
+Nothing here has its own logic for what it reads or does. Ask (siri_ask) is the connector's tools in a loop, as The
+Machine in Slack has them (machine/owner_tools.py). A new to-do is the dashboard's New to-do (new_card), with
 its words kept as the owner's own and marked as said to Siri. Reads are the connected AIs' tools (ai_app.py:
 list_todos, search_graph then get_graph_record, list_promises) with a connection that sees every area, and the
 words they mark as other people's are unmarked for speaking only (ai_access.unmarked). Snooze and Mark done are the
@@ -30,7 +31,7 @@ import uuid
 
 import ai_access
 import i18n
-from machine import action_basis
+from machine import action_basis, owner_tools
 from machine.actions import SIRI_ACTIONS
 from machine.kinds import SENDS
 from machine.store import decision_rows, proposals
@@ -102,7 +103,21 @@ class SiriApp:
         return getattr(self, name)(args)
 
     def siri_tool(self, tool, args):
-        return getattr(self, 'ai_tool_' + tool)(OWNER, args)[0]
+        return self.ai_tool(OWNER, tool, args)[0]
+
+    def siri_ask(self, args):
+        """Ask The Machine anything, as a connected AI is asked: the connector's tools in a loop on the owner's lighter
+        model (machine/owner_tools.py, as The Machine in Slack), answered in a few spoken sentences. A send is never
+        made here: Siri's own Send (siri_draft, siri_send) asks its confirmation."""
+        text = ' '.join(str(args.get('text') or '').split())[:4000]
+        if not text:
+            raise OwnerError(i18n.t('Say what you want to know'))
+        surface = 'android' if assistant(args) == action_basis.ANDROID else 'siri'
+        found = owner_tools.ask(self, surface, text, self.bot_turn, before=[str(b) for b in args.get('before') or [] if isinstance(b, str)][-3:]
+                                if isinstance(args.get('before'), list) else ())
+        if found.get('answer'):
+            return {'say': found['answer']}
+        return {'say': found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), 'error': True}
 
     def siri_add(self, args):
         """Add a to-do: the owner's own words, as New to-do takes them."""

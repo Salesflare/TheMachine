@@ -73,6 +73,26 @@ class Siri(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.act('siri_add', {'text': '  '})
 
+    def test_ask_runs_the_connectors_tools_and_never_sends(self):
+        prompts = []
+
+        def model(_config, text):
+            prompts.append(text)
+            if 'Round 1' not in text:
+                return '{"calls": [{"tool": "list_todos", "args": {}}, {"tool": "send_draft", "args": {"id": "' + SID + '"}}]}'
+            return '{"answer": "Two: reply to Dana, and book the venue."}'
+
+        self.app.ask_model = model
+        self.ready()
+        out = self.act('siri_ask', {'text': "What's on my to-do list?", 'via': 'android'})
+        self.assertEqual(out, {'say': 'Two: reply to Dana, and book the venue.'})
+        self.assertIn('asking you on the Android assistant', prompts[0])
+        self.assertIn('Reply to Dana about the offsite', prompts[1])
+        self.assertIn('send_draft: {"error":"No tool send_draft here"}', prompts[1])
+        self.assertEqual(self.jobs(), [])  # nothing sent, nothing queued
+        with self.assertRaises(ValueError):
+            self.act('siri_ask', {'text': ' '})
+
     def test_promises_are_the_owners_soonest_first_unmarked_for_speaking(self):
         rows = [{'id': n, 'direction': d, 'together': False, 'who': 'Dana', 'what': what, 'due': due, 'made_at': '2026-11-20',
                  'state': state, 'account_id': 'mail', 'suggestion_id': None}
