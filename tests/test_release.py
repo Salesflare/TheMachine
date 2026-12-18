@@ -756,5 +756,28 @@ class Skill(unittest.TestCase):
             self.assertNotIn('Load unpacked', text)
 
 
+
+class LinuxSigned(unittest.TestCase):
+    """The Linux downloads people install by hand carry a signature by the key the app's updater trusts: the AppImage (which
+    the updater also checks) and the .deb, which the Arch PKGBUILD installs by its checksum. Nothing else signs them."""
+
+    def test_the_appimage_and_the_deb_are_signed_and_checked_before_publishing(self):
+        workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
+        sign = workflow[workflow.index('  updates-sign:'):workflow.index('\n  linux:\n')]
+        self.assertIn('environment: mac-signing', sign)  # the update key's one place; pull requests don't get it
+        self.assertIn('TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_UPDATER_KEY }}', sign)
+        for file in ('the-machine-desktop-x86_64.AppImage', 'the-machine-desktop-amd64.deb'):
+            self.assertRegex(sign, rf'for file in [^\n]*out/{file}[^\n]*; do desktop/tools/node_modules/.bin/tauri signer sign')
+            self.assertRegex(sign, rf'node desktop/tools/verify.mjs [^\n]*out/{file}')
+        # the very bytes the Linux job built: its checksums, passed on as outputs
+        self.assertIn('echo "$DEB  out/the-machine-desktop-amd64.deb" | sha256sum -c -', sign)
+        self.assertIn('echo "deb=$(sha256sum out/the-machine-desktop-amd64.deb', workflow)
+        publish = workflow[workflow.index('  publish:'):]
+        self.assertIn('for file in the-machine-desktop-x86_64.AppImage the-machine-desktop-amd64.deb; do [ -s "out/$file.sig" ]; done', publish)
+        # pacman reads a .sig beside a package as its own (GPG) signature: the Arch package never gets one of ours
+        self.assertNotIn('.pkg.tar.zst.sig', workflow)
+        self.assertNotRegex(sign, r'pkg\.tar\.zst')
+
+
 if __name__ == '__main__':
     unittest.main()

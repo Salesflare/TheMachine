@@ -192,7 +192,7 @@ fn menu(app: &AppHandle, label: &str, page: &WebView) {
     let (app, label) = (app.clone(), label.to_string());
     page.connect_context_menu(move |_, menu, _, _| {
         let mine: &[(&str, Does)] = if label == dash::LABEL {
-            &[("Find…", Does::Find(0)), ("Settings…", Does::Settings), ("Quit The Machine", Does::Quit)]
+            &[("Find…", Does::Find(0)), (crate::updates::settings_item(), Does::Settings), ("Quit The Machine", Does::Quit)]
         } else {
             &[("Save a Copy", Does::Save), ("Print…", Does::Print)]
         };

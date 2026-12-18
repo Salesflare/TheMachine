@@ -42,6 +42,17 @@ pub fn out() -> Option<Out> {
     None
 }
 
+/// A newer version waits to be put in place, or is out for the package manager: where Settings is in a menu (the tray, the
+/// robot's box, the dashboard window's right-click on Linux), it says so.
+pub fn waits() -> bool {
+    ready().is_some() || out().is_some()
+}
+
+/// The menu item that opens Settings.
+pub fn settings_item() -> &'static str {
+    if waits() { "Update ready…" } else { "Settings…" }
+}
+
 /// The person quits: a newer version that waits is put in place first, and the app doesn't start again.
 pub fn as_it_quits(_app: &AppHandle) {
     #[cfg(feature = "updates")]
@@ -322,6 +333,16 @@ mod there {
             assert_eq!(linux_how(built, Some(folder.join("gone.AppImage").as_path())), None);
             assert_eq!(linux_how(built, None), None, "unpacked or built here: left as it is");
             std::fs::remove_dir_all(&folder).unwrap();
+        }
+
+        #[test]
+        fn its_menu_says_when_one_waits() {
+            assert_eq!(super::super::settings_item(), "Settings…");
+            *OUT.lock().unwrap() = Some(Out { version: "2026.1218.444".into(), how: "deb" });
+            assert!(super::super::waits());
+            assert_eq!(super::super::settings_item(), "Update ready…", "a .deb's or Arch package's newer one too");
+            *OUT.lock().unwrap() = None;
+            assert!(!super::super::waits());
         }
 
         #[test]

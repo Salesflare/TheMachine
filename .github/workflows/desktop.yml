@@ -756,19 +756,22 @@ jobs:
           MAC: ${{ needs.mac-sign.outputs.update }}
           WINDOWS: ${{ needs.windows-sign.outputs.sha }}
           LINUX: ${{ needs.linux.outputs.sha }}
+          DEB: ${{ needs.linux.outputs.deb }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_UPDATER_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         run: |
           set -euo pipefail
-          cp linux/the-machine-desktop-x86_64.AppImage out/ # the AppImage alone: the .deb and the Arch package don't replace themselves
+          # The AppImage for the updater; the .deb, which doesn't replace itself, for people and the PKGBUILD's checksum to check
+          cp linux/the-machine-desktop-x86_64.AppImage linux/the-machine-desktop-amd64.deb out/
           echo "$MAC  out/the-machine-desktop-mac.app.tar.gz" | sha256sum -c -
           echo "$WINDOWS  out/the-machine-desktop-setup.exe" | sha256sum -c -
           echo "$LINUX  out/the-machine-desktop-x86_64.AppImage" | sha256sum -c -
-          for file in out/the-machine-desktop-mac.app.tar.gz out/the-machine-desktop-setup.exe out/the-machine-desktop-x86_64.AppImage; do desktop/tools/node_modules/.bin/tauri signer sign "$file" > /dev/null; done
+          echo "$DEB  out/the-machine-desktop-amd64.deb" | sha256sum -c -
+          for file in out/the-machine-desktop-mac.app.tar.gz out/the-machine-desktop-setup.exe out/the-machine-desktop-x86_64.AppImage out/the-machine-desktop-amd64.deb; do desktop/tools/node_modules/.bin/tauri signer sign "$file" > /dev/null; done
       - name: By the key the app trusts
         run: |
           set -euo pipefail
-          node desktop/tools/verify.mjs out/the-machine-desktop-mac.app.tar.gz out/the-machine-desktop-setup.exe out/the-machine-desktop-x86_64.AppImage
+          node desktop/tools/verify.mjs out/the-machine-desktop-mac.app.tar.gz out/the-machine-desktop-setup.exe out/the-machine-desktop-x86_64.AppImage out/the-machine-desktop-amd64.deb
           if [ -n "$RELEASE" ]; then python3 desktop/tools/version.py "$RELEASE"; fi
           node desktop/tools/latest.mjs out $RELEASE > out/latest.json
           cat out/latest.json
@@ -780,8 +783,8 @@ jobs:
           retention-days: 14
 
   # Linux for people: an AppImage (x86_64, with what it needs, gtk-layer-shell too) and a .deb, on the oldest Ubuntu runner so
-  # they run where its glibc is older. The AppImage updates itself: updates-sign signs it for the updater; the .deb and the
-  # Arch package are their package manager's. Also two sandbox AppImages, an older and a newer one signed with a key made
+  # they run where its glibc is older. The AppImage updates itself: updates-sign signs it for the updater, and the .deb with
+  # the same key (a .sig beside it); the .deb and the Arch package are their package manager's. Also two sandbox AppImages, an older and a newer one signed with a key made
   # here, for smoke/updates.py. The jobs after it start them where nothing of the build is: Ubuntu with X11, and Arch with
   # Wayland (linux/PKGBUILD).
   linux:
@@ -791,6 +794,7 @@ jobs:
     timeout-minutes: 75
     outputs:
       sha: ${{ steps.build.outputs.sha }}
+      deb: ${{ steps.build.outputs.deb }}
     env: # the AppImage's runtime, in place of the one tauri fetched: static, mounts with fuse3's fusermount3 (linux/runtime.py)
       RUNTIME: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
       RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
@@ -852,6 +856,7 @@ jobs:
           mv target/release/bundle/deb/*.deb out/the-machine-desktop-amd64.deb
           cp README.md ../LICENSE linux/PKGBUILD out/
           echo "sha=$(sha256sum out/the-machine-desktop-x86_64.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "deb=$(sha256sum out/the-machine-desktop-amd64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: What is in them
         run: |
           set -euo pipefail
@@ -1118,6 +1123,7 @@ jobs:
           cp linux/the-machine-desktop-x86_64.AppImage linux/the-machine-desktop-amd64.deb arch/PKGBUILD arch/the-machine-desktop-bin-*.pkg.tar.zst out/
           [ "$(jq -r .version out/latest.json)" = "$VERSION" ]
           grep -q "^_tag=$RELEASE$" out/PKGBUILD
+          for file in the-machine-desktop-x86_64.AppImage the-machine-desktop-amd64.deb; do [ -s "out/$file.sig" ]; done
           (cd out && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
       # Every file, SHA256SUMS too, with GitHub's word that this run of this workflow made it: gh attestation verify <file> -R Salesflare/TheMachine
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -1130,4 +1136,4 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$RELEASE" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "The Machine desktop app $VERSION" \
-            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage, the .deb, and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extensions install from the Chrome Web Store (docs/help/browser.md, docs/help/tasks-extension.md); their zips here are for checking: the-machine-browser-extension-<version>.zip and the-machine-tasks-extension-<version>.zip."
+            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage and the .deb, each with its .sig by the app's update key (desktop/README.md, Releases), and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extensions install from the Chrome Web Store (docs/help/browser.md, docs/help/tasks-extension.md); their zips here are for checking: the-machine-browser-extension-<version>.zip and the-machine-tasks-extension-<version>.zip."
