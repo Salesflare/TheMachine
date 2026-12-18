@@ -11,7 +11,10 @@ const {chromium}=await import('./browser.mjs');
 // back here (a hosted Machine has no account dashboard besides this tab). Self-hosted and paired, this
 // Machine asks (api/account) and the buttons are links. Sign out stays (hosted). Not linked: no Account tab, and General
 // keeps "Join the Network". Self-hosted and paired, Unpair this Machine is the first quiet way out (ai_unpair; it was a
-// section of its own in Settings, Apps). Made-up data only. Set SHOTS=<dir> for screenshots.
+// section of its own in Settings, Apps). Hosted, the address, sign-in and export change right here
+// (settings-account-security.js, the control plane's /_machine/username and /_machine/security on this host): Manage
+// lists the passkeys, the app's sign-ins and the phones; adding a passkey and new recovery codes stay a hop. Made-up
+// data only. Set SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage();
 // The page's clock is pinned: dates read as "Today"/"Tomorrow" when near, and with the year when not this one, so the
 // invoice on Fri, Nov 20 read "Tomorrow" when the suite ran on Nov 19 from the real clock
@@ -39,7 +42,11 @@ const pairedSummary={on:true,email:'sam@example.org',hop:false,plan:null,next_in
  network:{on:true,status:'active',until:null,price:'€4/month, excl. VAT'},
  links:{account:APP+'/account',fleet:APP+'/account?tab=fleet&focus=1',security:APP+'/account?tab=security&focus=1',
   friends:APP+'/account?tab=friends&focus=1',delete:APP+'/account?tab=data&focus=1#wipe',network:APP+'/account?tab=billing&focus=1#network-sub'}};
-let mode='hosted',fail=false,kept=false;const hops=[],posts=[],asked=[],actions=[],billing=[];
+let mode='hosted',fail=false,kept=false;const hops=[],posts=[],asked=[],actions=[],changes=[],billing=[];
+const keysStart=()=>({passkeys:[{id:'cred-a',name:'MacBook',device:null,added:'2026-10-01',used:'2026-11-09'},{id:'cred-b',name:'iCloud Keychain',device:'iPhone',added:'2026-10-20',used:null}],
+ sessions:[{id:'0123456789abcdef',kind:'phone',name:'iPhone',since:'2026-11-02'},{id:'fedcba9876543210',kind:'computer',name:'macOS',since:'2026-11-05'}],
+ phones:[{id:'ap_0123456789abcdef',name:'Work iPhone',added:'2026-11-02'}],authenticator:false,session_days:30});
+let sec=keysStart(),user={name:'alex',address:'alex.themachine.example',moving_to:null,domain:'themachine.example',wait:null};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');
  if(url.pathname==='/_machine/logout'){posts.push(req.method);res.writeHead(303,{Location:'/bye'});res.end();return}
@@ -48,6 +55,17 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/bye'){res.setHeader('Content-Type','text/html');res.end('<p>Signed out</p>');return}
  res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ // Sign-in and the address, as the control plane answers them on this host (cloud/web/machine_security.py)
+ if(url.pathname==='/_machine/security'||url.pathname==='/_machine/username'){let body='';for await(const c of req)body+=c;const b=body?JSON.parse(body):null;
+  if(b)changes.push([url.pathname.slice(10),b,req.headers.origin||null]);
+  if(url.pathname==='/_machine/username'){if(b?.name==='taken'){res.writeHead(400);res.end(JSON.stringify({error:'That name is taken.',...user}));return}
+   if(b)user={...user,name:b.name,moving_to:b.name+'.themachine.example'};res.end(JSON.stringify(user));return}
+  if(b?.action==='remove'&&sec.passkeys.length===1){res.writeHead(409);res.end(JSON.stringify({error:'Add another passkey first, then remove this one.'}));return}
+  if(b?.action==='rename')sec.passkeys=sec.passkeys.map(k=>k.id===b.id?{...k,name:b.name}:k);
+  if(b?.action==='remove')sec.passkeys=sec.passkeys.filter(k=>k.id!==b.id);
+  if(b?.action==='signout')sec.sessions=sec.sessions.filter(x=>x.id!==b.id);
+  if(b?.action==='phone_remove')sec.phones=sec.phones.filter(x=>x.id!==b.id);
+  res.end(JSON.stringify(sec));return}
  if(url.pathname==='/_machine/account'){asked.push('cp');if(fail){res.writeHead(401);res.end('{"error":"signed out"}');return}res.end(JSON.stringify(mode==='billing'?(kept?{...billingSummary,plan:{...billingSummary.plan,cancel_at:null,resumable:false}}:billingSummary):hostedSummary));return}
  if(url.pathname==='/_machine/billing'){let body='';for await(const c of req)body+=c;billing.push([req.method,req.headers['content-type'],body]);kept=true;
   res.end(JSON.stringify({...billingSummary,plan:{...billingSummary.plan,cancel_at:null,resumable:false}}));return}
@@ -86,7 +104,9 @@ try{
   // Every part of the account is here, each change a POST to the hop in this same tab (a focused step that comes back);
   // no Open account: there is no account dashboard to open. Sign out stays
   const forms=await page.locator(':is(#settings-acct,#settings-acct-end) form[action="/_machine/account-hop"]').evaluateAll(fs=>fs.map(f=>[f.method,f.target,f.querySelector('[name=to]').value]));
-  assert.deepEqual(forms.map(f=>f[2]).sort(),['cancel','connections','data','delete','fleet','friends','overview','plan','portal','security','username']);
+  assert.deepEqual(forms.map(f=>f[2]).sort(),['cancel','connections','delete','fleet','friends','overview','plan','portal']);
+  // The address, sign-in and export change here: buttons that open their part, no hop
+  assert.deepEqual(await page.locator('#acct-list [data-acct-in]').evaluateAll(bs=>bs.map(b=>[b.dataset.acctIn,b.innerText])),[['username','Change'],['security','Manage'],['data','Export']]);
   assert.ok(forms.every(f=>f[0]==='post'&&f[1]===''));
   assert.equal(await page.locator('#settings-acct [data-acct-go="account"]').count(),0);
   assert.equal(await page.locator('#settings-acct form[action="/_machine/logout"]').count(),1);
@@ -106,6 +126,45 @@ try{
    return document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(':is(#settings-acct,#settings-acct-end) :is(button,a)')].every(b=>{const x=b.getBoundingClientRect();return x.right<=innerWidth&&x.left>=0})});
   assert.equal(fits,true);
   if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/account-hosted-${width}-${scheme}.png`,fullPage:true});
+  // Manage: the passkeys, the app's sign-ins and the phones, each with its own change; adding a passkey and new
+  // recovery codes stay on the account's page (a hop, as text links)
+  sec=keysStart();await page.locator('#acct-list [data-acct-in="security"]').click();await page.locator('#acct-list .acct-body .acct-item').first().waitFor();
+  const body=await text(page,'#acct-list .acct-body');
+  for(const bit of ['Passkeys','MacBook','Added Thu, Oct 1 · Last used Yesterday','iCloud Keychain','Added Tue, Oct 20 · iPhone','Signed in to the app','Computer (macOS)','Phones with notifications','Work iPhone','Add a passkey','New recovery codes'])
+   assert.ok(body.includes(bit),bit+' in '+body);
+  assert.equal(await page.locator('#acct-list [data-acct-in="security"]').innerText(),'Done');
+  assert.deepEqual(await page.locator('#acct-list .acct-body form[action="/_machine/account-hop"] [name=to]').evaluateAll(xs=>xs.map(x=>x.value)),['security','security']);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#acct-list .acct-body :is(button,a,input)')].every(b=>{const x=b.getBoundingClientRect();return x.right<=innerWidth&&x.left>=0})),`${width}: Manage fits`);
+  if(process.env.SHOTS)await page.locator('#settings-acct').screenshot({path:`${process.env.SHOTS}/account-signin-${width}-${scheme}.png`});
+  await page.locator('[data-sec="rename:cred-a"]').click();await page.locator('[data-sec-rename] input').fill('Desk MacBook');await page.locator('[data-sec-rename] button.head-link').click();
+  await page.locator('#acct-list .acct-body',{hasText:'Desk MacBook'}).waitFor();
+  page.once('dialog',d=>{assert.equal(d.message(),'Remove this passkey? It stops working here.');d.accept()});await page.locator('[data-sec="remove:cred-b"]').click();
+  await page.locator('#acct-list .acct-body:not(:has-text("iCloud Keychain"))').waitFor();
+  page.once('dialog',d=>d.accept());await page.locator('[data-sec="remove:cred-a"]').click();
+  await page.locator('#acct-list .acct-error',{hasText:'Add another passkey first, then remove this one.'}).waitFor();
+  page.once('dialog',d=>{assert.equal(d.message(),'Sign out of the app on this device?');d.accept()});await page.locator('[data-sec="signout:fedcba9876543210"]').click();
+  await page.locator('#acct-list .acct-body:not(:has-text("Computer (macOS)"))').waitFor();
+  page.once('dialog',d=>d.dismiss());await page.locator('[data-sec="phone_remove:ap_0123456789abcdef"]').click();
+  assert.ok((await text(page,'#acct-list .acct-body')).includes('Work iPhone'),'nothing without OK');
+  assert.deepEqual(changes.filter(c=>c[0]==='security').slice(-4).map(c=>c[1].action),['rename','remove','remove','signout']);
+  assert.ok(changes.every(c=>c[2]===base));
+  if(process.env.SHOTS&&width===390)await page.locator('#settings-acct').screenshot({path:`${process.env.SHOTS}/account-signin-changed-${width}-${scheme}.png`});
+  await page.locator('#acct-list [data-acct-in="security"]').click();assert.equal(await page.locator('#acct-list .acct-body').count(),0);
+  // Change: the name before the Machines' domain; why not, from the control plane; then where it moves
+  user={name:'alex',address:'alex.themachine.example',moving_to:null,domain:'themachine.example',wait:null};
+  await page.locator('#acct-list [data-acct-in="username"]').click();await page.locator('[data-acct-name] input').waitFor();
+  assert.equal(await page.locator('[data-acct-name] input').inputValue(),'alex');
+  assert.ok((await text(page,'#acct-list .acct-body')).includes('Your old address forwards for 30 days.'));
+  if(process.env.SHOTS)await page.locator('#settings-acct').screenshot({path:`${process.env.SHOTS}/account-address-${width}-${scheme}.png`});
+  await page.locator('[data-acct-name] input').fill('taken');await page.locator('[data-acct-name] button').click();
+  await page.locator('#acct-list .acct-error',{hasText:'That name is taken.'}).waitFor();
+  await page.locator('[data-acct-name] input').fill('Robin');await page.locator('[data-acct-name] button').click();
+  await page.locator('#acct-list .acct-body',{hasText:'Moving to robin.themachine.example in a minute or so.'}).waitFor();
+  assert.deepEqual(changes.filter(c=>c[0]==='username').at(-1)[1],{name:'robin'});
+  await page.locator('#acct-list [data-acct-in="username"]').click();
+  // Export: General's Export, where Everything packs on the owner's server
+  await page.locator('#acct-list [data-acct-in="data"]').click();await page.locator('#settings-tabs [aria-selected="true"]',{hasText:'General'}).waitFor();
+  await page.locator('#settings-tabs [data-settings-tab="account"]').click();
   if(width===390&&scheme==='light'){
    await Promise.all([page.waitForURL(base+'/_machine/account-hop'),page.locator('#acct-list [data-acct-go="portal"]').click()]);
    assert.equal(hops.at(-1)[0],'POST');assert.equal(hops.at(-1)[1],'to=portal');

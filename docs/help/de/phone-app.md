@@ -5,7 +5,7 @@ summary: Installiere The Machine auf deinem Handy oder Computer und lass dich be
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Installiere The Machine als App auf deinem Handy oder Computer, damit du während deiner [Arbeitszeiten](work-hours.md) bei jeder Aufgabe, jedem Ergebnis und jeder Erinnerung benachrichtigt wirst. Wähle unter [Benachrichtigungen](notifications.md) aus, was gesendet wird.
 
@@ -68,6 +68,6 @@ Im Flugzeug oder Zug funktioniert das Dashboard weiter. Oben wird eine Leiste mi
 
 ## Weitere Geräte
 
-Melde dich auf jedem Gerät auf dieselbe Weise an. Bei einer gehosteten Machine kannst du dich schneller anmelden, wenn du für jedes Gerät einen Passkey einrichtest: Gehe zu **Einstellungen** › **Konto** und klicke neben „Anmeldung“ auf **Verwalten**.
+Melde dich auf jedem Gerät auf dieselbe Weise an. Bei einer gehosteten Machine kannst du dich schneller anmelden, wenn du für jedes Gerät einen Passkey einrichtest: Gehe zu **Einstellungen** › **Konto** und klicke neben „Anmeldung“ auf **Verwalten**. Dort kannst du auch einen Passkey umbenennen oder entfernen, dich auf einem Gerät von der App abmelden und ein Handy entfernen, das Benachrichtigungen bekommt.
 
 Informationen dazu, wie du die Benachrichtigungen deines Android-Handys als Quelle verwendest, findest du unter [Android-Benachrichtigungen](android.md).

@@ -4,9 +4,9 @@ area: getting-started
 summary: 将你的Machine了解的一切导出为一个加密文件，然后导入另一台托管版或自托管版Machine。
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 你的Machine学到的一切都属于你：消息、待办、草稿、Graph、记忆和技能。把这些内容全部迁移到另一台Machine，或留一份副本。
 
@@ -19,7 +19,7 @@ translated: a9df0f9bde9829fa
 3. 你可以开启**包括密钥和令牌**（需要设置密码），这样就不必在另一台Machine上重新连接数据源。
 4. 点击**开始导出**，然后点击**下载**。文件会在24小时后删除，也可以点击**删除**立即删除。
 
-在托管版Machine上，点击“全部”旁边的**导出**会打开你的账号页面。点击**导出全部内容**，然后点击**下载**。你的Machine会在24小时后删除文件，也可以点击**立即删除**马上删除。
+在托管版Machine上，步骤相同。如果它已暂停或已结束，请在你的账号页面点击**导出全部内容**，然后点击**下载**。
 
 文件始终经过加密。“设置”随后会列出文件包含和不包含的内容。通过我们的托管登录方式连接的Google和Microsoft账号，需要在另一台Machine上重新登录。
 

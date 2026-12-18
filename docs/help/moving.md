@@ -4,7 +4,7 @@ area: getting-started
 summary: Export everything your Machine knows in one encrypted file, and import it on another Machine, hosted or your own.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
 ---
 Everything your Machine learns belongs to you: messages, to-dos, drafts, the Graph, memories and skills. Take it all to another Machine, or keep a copy.
@@ -18,7 +18,7 @@ On your own computer:
 3. Optionally turn on **Include keys and tokens** (needs a passphrase), so you don't have to connect your sources again.
 4. Press **Start export**, then **Download**. The file is deleted after 24 hours, or at once with **Delete**.
 
-On a hosted Machine, **Export** next to Everything opens your account page. Press **Export everything**, then **Download**. Your Machine deletes the file after 24 hours, or at once with **Delete it now**.
+On a hosted Machine, the steps are the same. While it is paused or ended, use **Export everything** on your account page instead, then **Download**.
 
 The file is always encrypted. Settings then lists what is in it and what isn't. Google and Microsoft accounts connected through our hosted sign-in need signing in again on the other side.
 

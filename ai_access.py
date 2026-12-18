@@ -1387,7 +1387,11 @@ def bearer(db, header):
 def held(db, connection, level='draft'):
     """The connection as it stands now, read in the caller's own write transaction (ai_app.ai_tool_mark_done), so a
     sign-out, a revoked token or key, Off, a move to Read or a narrower area that committed after the call began
-    holds for the write: its row as it is now, or Refused, said and logged as the call's own refusal would be."""
+    holds for the write: its row as it is now, or Refused, said and logged as the call's own refusal would be. The
+    owner's own surfaces (machine/owner_tools.py: Slack, Siri, Android) hold no credential: theirs is the owner's grant,
+    made in this process, never from a request."""
+    if connection.get('owner_surface'):
+        return {**connection, 'level': 'draft'}
     kind, hashed = connection.get('grant') or (None, None)
     at = stamp()
     row = _credential(db, kind, hashed, at)

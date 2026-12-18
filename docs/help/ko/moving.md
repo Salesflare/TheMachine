@@ -4,9 +4,9 @@ area: getting-started
 summary: 내 Machine이 알고 있는 모든 내용을 암호화된 파일 하나로 내보내 다른 Machine으로 가져오세요. 호스팅된 Machine이나 직접 운영하는 Machine에서 사용할 수 있어요.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 내 Machine이 배운 내용은 모두 내 것이에요. 메시지, 할 일, 초안, Graph, 메모리, 스킬까지 모두 다른 Machine으로 옮기거나 복사본으로 보관할 수 있어요.
 
@@ -19,7 +19,7 @@ translated: a9df0f9bde9829fa
 3. 원하면 **키와 토큰 포함**을 켜세요. 이 옵션을 사용하려면 암호 문구가 필요해요. 그러면 소스를 다시 연결하지 않아도 돼요.
 4. **내보내기 시작**을 누른 다음 **다운로드**를 누르세요. 파일은 24시간 후 자동으로 삭제되며, **삭제**를 눌러 바로 삭제할 수도 있어요.
 
-호스팅된 Machine에서는 전체 옆의 **내보내기**를 누르면 계정 페이지가 열려요. **모두 내보내기**를 누른 다음 **다운로드**를 누르세요. Machine에서 24시간 후 파일을 자동으로 삭제하며, **지금 삭제**를 눌러 바로 삭제할 수도 있어요.
+호스팅된 Machine에서도 단계는 같아요. 일시 중지되었거나 종료된 경우에는 계정 페이지에서 **모두 내보내기**를 누른 다음 **다운로드**를 누르세요.
 
 파일은 항상 암호화돼요. 내보낸 파일에 포함된 항목과 포함되지 않은 항목은 설정에 표시돼요. 저희 호스팅 로그인으로 연결한 Google 및 Microsoft 계정은 가져온 곳에서 다시 로그인해야 해요.
 
