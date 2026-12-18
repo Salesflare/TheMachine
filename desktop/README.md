@@ -337,8 +337,10 @@ may write in it), it looks for a newer version a minute after it starts and ever
 slept still looks), and fetches it. It puts it in place on its own when that interrupts nothing: right after it starts,
 once no window of it but the robot has been open (a minimized one counts as put away) for half an hour while the
 Machine's browser doesn't go out through it, or as the person quits it (then it doesn't start again). `--quit` (the
-installer, a script) never does. **Settings** has **Restart to update**, and the tray's **Update ready…** (and the robot's
-menu, and on Linux the window's right-click menu, where Settings… is) to do it at once. The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
+installer, a script) never does. **Settings** has **Restart to update**, to do it at once. **Update ready…**, in
+place of **Settings…** in the tray, the robot's menu (also when it is open as one is found) and on Linux the window's
+right-click menu, opens Settings, where **Restart to update** (for a package, **Download**) is the next step.
+The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
 that ran last (`ran` in app.json). A look that failed says so in Settings. A sandbox build only does it on its own with
 `MACHINE_SANDBOX_UPDATES_QUIET` (seconds of quiet), so that no other smoke puts a release in its place. The AppImage is renamed away and the newer one written in its place, never over the one that
 runs; it then starts from there.

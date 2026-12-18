@@ -1091,10 +1091,6 @@ jobs:
           path: out
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: the-machine-desktop-linux
-          path: linux
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
           name: the-machine-desktop-arch
           path: arch
       # The skill that ships with the MCP connection, from the tag: the claude.ai zip and the ClawHub one (scripts/skill_package.py).
@@ -1109,6 +1105,8 @@ jobs:
             scripts/skill_package.py
             extension
             machine/web/comments.py
+            desktop/tools/verify.mjs
+            desktop/tauri.conf.json
           sparse-checkout-cone-mode: false
       - name: The files
         env:
@@ -1120,10 +1118,11 @@ jobs:
           cp extension/the-machine-browser-history-chrome-*.zip "out/the-machine-browser-extension-$(jq -r .version src/extension/manifest.json).zip"
           python3 src/extension/tasks/package.py tasks
           cp tasks/the-machine-tasks-chrome-*.zip "out/the-machine-tasks-extension-$(jq -r .version src/extension/tasks/manifest.json).zip"
-          cp linux/the-machine-desktop-x86_64.AppImage linux/the-machine-desktop-amd64.deb arch/PKGBUILD arch/the-machine-desktop-bin-*.pkg.tar.zst out/
+          # The AppImage and the .deb are those updates-sign checked and signed (its artifact): never fetched again here
+          cp arch/PKGBUILD arch/the-machine-desktop-bin-*.pkg.tar.zst out/
           [ "$(jq -r .version out/latest.json)" = "$VERSION" ]
           grep -q "^_tag=$RELEASE$" out/PKGBUILD
-          for file in the-machine-desktop-x86_64.AppImage the-machine-desktop-amd64.deb; do [ -s "out/$file.sig" ]; done
+          node src/desktop/tools/verify.mjs out/the-machine-desktop-x86_64.AppImage out/the-machine-desktop-amd64.deb # what goes on the release, as people get it
           (cd out && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
       # Every file, SHA256SUMS too, with GitHub's word that this run of this workflow made it: gh attestation verify <file> -R Salesflare/TheMachine
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

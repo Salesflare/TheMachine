@@ -36,7 +36,7 @@
     hidden = s.hidden;
     snip = s.snip;
     settings = s.settings;
-    update = s.update;
+    if (update !== s.update) { update = s.update; if (!$('menu').hidden) menu(true, false); } // an open menu says it at once
     speaks = s.speaks;
     notice = s.notice; // until the box is closed
     $('notice').hidden = !notice;
@@ -640,6 +640,7 @@
   native.onFailed(fail);
   native.onGiven(take);
   native.onListed(() => show().then(buttons));
+  native.onUpdate(show); // a newer version was found: Settings… becomes Update ready…
   native.onOpened(() => { say(fresh ? t.welcome : ''); fresh = false; menu(false); adds(false); cardBack(); snooze = null; if (!shooting) { went.clear(); seenWorking.clear(); mine = []; } load(); });
   signinBy(false);
   load();

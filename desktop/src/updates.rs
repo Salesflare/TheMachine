@@ -187,7 +187,10 @@ mod there {
                 let looked = tauri::async_runtime::block_on(look(app, how));
                 STUCK.store(looked.is_err(), Ordering::Relaxed);
                 match looked {
-                    Ok(true) => crate::later(app, crate::follow_tray),
+                    Ok(true) => {
+                        crate::later(app, crate::follow_tray);
+                        let _ = app.emit_to("box", "update", ()); // its menu, open or not, says Update ready…
+                    }
                     Ok(false) => {}
                     Err(_error) => {
                         #[cfg(feature = "sandbox")]
