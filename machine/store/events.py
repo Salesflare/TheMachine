@@ -726,6 +726,11 @@ class EventsStore:
                 promote = bool(event.get('signal')) and not history
                 if 'signal' in event:
                     event = {k: v for k, v in event.items() if k != 'signal'}
+                # a mail sync's word that this message happened long before it came in (machine/sources/gmail.py late: an
+                # archived or moved old message): kept as history, reviewed, never a to-do
+                late = event.get('late') is True and not history
+                if 'late' in event:
+                    event = {k: v for k, v in event.items() if k != 'late'}
                 # a document's whole text in parts with where each is (doc_pages.page): its passages, never stored as such
                 given = event.get('passages')
                 if 'passages' in event:
@@ -735,7 +740,7 @@ class EventsStore:
                 if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
                     # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
                     event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
-                settled = history_store.from_before(event.get('occurred_at'), line)
+                settled = history_store.from_before(event.get('occurred_at'), line) or late
                 if event['account_id'] != account:
                     raise OwnerError('Event account does not match the checkpoint boundary')
                 if os.environ.get('MESSAGE_SEAL_AUDIT') and (leaks := message_seal.plain_leaks(event, state)):

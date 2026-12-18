@@ -31,30 +31,38 @@ for this person.
 
 ## What a message becomes
 
-- **A question** is Search's question over everything the person can access: Work and Personal, and all their Fleets. It
-  goes with their last few questions in the conversation. It makes no to-do.
+- **A question** is answered as a connected AI would answer it, with the connector's own tools (list_todos, list_events,
+  search_messages and the rest) over everything the person can access: Work and Personal, and all their Fleets
+  ([owner tools](ai-connections.md#on-the-owners-own-surfaces)). It goes with their last few questions in the
+  conversation. A change those tools make (Mark done, Snooze, a new to-do) is made as the owner asked; a send never is.
 - **Work** becomes a to-do on the person's Machine and starts right away, as New to-do and Do it would. Its steps come
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
-- **Help**, or an empty mention, is answered without a model. A message with only files says files aren't read yet.
+- **Help**, a greeting or a thanks, or an empty mention, is answered without a model: only the whole message, in any of
+  the app's languages (each catalog's own list). A message with only files says files aren't read yet.
 - **A message between people** in a thread where the person used the bot gets no reply. A reply without a mention is
   for the bot only while just its writer and the bot write in the thread: once someone else wrote there since the bot's
   last answer, it takes a mention again.
 
-One small model turn decides which it is, and whether the person wants the answer privately. For a message written to the
-bot that is Search's own first turn, so a question is read once. When the to-do waits for an
-answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
+For a new message with no work under way, the tool loop's first reply also says which it is and whether the person wants
+the answer privately (unsaid, a question in a channel is answered to them alone), so a question that needs no tool, or
+work, costs one model turn. With work under way, a turn of its
+own decides first. When the to-do waits for an answer, the message is that answer. A message in a thread that doesn't mention the bot gets no reply unless it is clearly
 meant for it.
 
 Only the writer of a message can ask for anything, and their own words stay the request: they are what is looked up and
 answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
 when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
-can add is what those words stand for: at most 80 characters, each word from the thread. The answering turn gets that
-beside the question, marked as other people's. When it was filled in, Search reads the question again with it. That second
-turn runs on the main model, the first on the lighter one. A to-do's work gets nothing of the thread.
+can add is what those words stand for: at most 80 characters, each word from the thread. The answering turns get that
+beside the question, marked as other people's; the first reply then only says what the message is, and the tool loop
+starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread.
 
 What the person writes to the bot counts as what they write in the to-do's chat in The Machine, with the same rules for
-sends and other steps: a draft goes out only when it was there before they said so.
+sends and other steps: a draft goes out only when it was there before they said so. In Slack the to-do isn't in front
+of them, so it also has to be the text Slack showed them: the to-do's result shows each draft whole, as it would go out
+(who it goes to, Cc, subject, text, attachments), and once that reply is in Slack the showing is kept (`draft_seen`,
+`draft_on_slack`). A draft Slack hasn't shown, or one that changed since, is saved for them to check
+and never sent from what they write there.
 
 ## Where the answer goes
 
@@ -70,6 +78,9 @@ ends without a word. **Stop** is the to-do chat's own Stop, and only for that wo
 the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do.
 
 ## What is kept
+
+Each answer logs `owner ask surface=slack outcome=… rounds=… calls=… model_ms=… tool_ms=… total_ms=…`: numbers,
+never words.
 
 Messages, conversations and replies are in `bot_jobs`, `bot_conversations` and `bot_outbox`, their text sealed as other
 messages are. A message is stored before it is acknowledged, and a reply before it is sent. A restart goes on where it

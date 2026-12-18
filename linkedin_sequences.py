@@ -1019,10 +1019,17 @@ def account(config, pinned=None):
                  and (pinned is None or a.get('id') == pinned)), None)
 
 
+# The Machine's own browser or the OpenClaw Gateway behind it was down for a moment (a restart, an update): LinkedIn was
+# never asked, so the next pass tries again instead of pausing for the owner.
+BROWSER_DOWN = ("couldn't connect to openclaw", 'couldn’t connect to openclaw', 'gateway closed', 'gateway not reachable',
+                'unavailable during gateway startup', 'admission closed', 'econnrefused', 'browser is not running',
+                'browser not running', 'browser has been closed', 'browser has disconnected')
+
+
 def trouble(code, out, err):
-    """What a reader run's failure means for the whole sequence: 'busy' (the browser is in use: next time), a pause
-    reason (PAUSES), or None (only about this person)."""
-    if code == 124 or code == 2 and any(w in err for w in ('busy', 'could not claim the browser lease', 'did not answer in time')):
+    """What a reader run's failure means for the whole sequence: 'busy' (the browser is in use or restarting: next
+    time), a pause reason (PAUSES), or None (only about this person)."""
+    if code == 124 or code == 2 and any(w in err for w in ('busy', 'could not claim the browser lease', 'did not answer in time', *BROWSER_DOWN)):
         return 'busy'
     said = (out or {}).get('error')
     if 'signed out' in err or said == 'signed-out':

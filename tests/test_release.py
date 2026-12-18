@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -754,6 +755,40 @@ class Skill(unittest.TestCase):
             text = HERE.joinpath('docs/help', help_page).read_text(encoding='utf-8')
             self.assertIn('https://chromewebstore.google.com/detail/', text)
             self.assertNotIn('Load unpacked', text)
+
+
+
+class LinuxSigned(unittest.TestCase):
+    """The Linux downloads people install by hand carry a signature by the key the app's updater trusts: the AppImage (which
+    the updater also checks) and the .deb, which the Arch PKGBUILD installs by its checksum. Nothing else signs them."""
+
+    def test_the_appimage_and_the_deb_are_signed_and_checked_before_publishing(self):
+        workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
+        sign = workflow[workflow.index('  updates-sign:'):workflow.index('\n  linux:\n')]
+        self.assertIn('environment: mac-signing', sign)  # the update key's one place; pull requests don't get it
+        self.assertIn('TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_UPDATER_KEY }}', sign)
+        for file in ('the-machine-desktop-x86_64.AppImage', 'the-machine-desktop-amd64.deb'):
+            self.assertRegex(sign, rf'for file in [^\n]*out/{file}[^\n]*; do desktop/tools/node_modules/.bin/tauri signer sign')
+            self.assertRegex(sign, rf'node desktop/tools/verify.mjs [^\n]*out/{file}')
+        # the very bytes the Linux job built: its checksums, passed on as outputs
+        self.assertIn('echo "$DEB  out/the-machine-desktop-amd64.deb" | sha256sum -c -', sign)
+        self.assertIn('echo "deb=$(sha256sum out/the-machine-desktop-amd64.deb', workflow)
+        # What reaches the release is what was signed: publish takes the AppImage and the .deb only from updates-sign's
+        # artifact, never the build's again (which could put other bytes beside a .sig), and checks them as they go out
+        publish = workflow[workflow.index('  publish:'):]
+        fetched = re.findall(r'name: (the-machine-desktop-[\w-]+)\n\s+path: (\w+)', publish)
+        self.assertIn(('the-machine-desktop-updates', 'out'), fetched)
+        self.assertNotIn('the-machine-desktop-linux', [name for name, _ in fetched])
+        copied = ' '.join(re.findall(r'^\s*cp ([^\n]*) out/$', publish, re.M))
+        for file in ('the-machine-desktop-x86_64.AppImage', 'the-machine-desktop-amd64.deb'):
+            self.assertNotIn(file, copied)
+            self.assertRegex(publish, rf'node src/desktop/tools/verify.mjs [^\n]*out/{file}')
+        files = publish[publish.index('- name: The files'):]
+        self.assertLess(files.index('verify.mjs'), files.index('sha256sum -- *'))
+        self.assertIn('desktop/tools/verify.mjs\n            desktop/tauri.conf.json', publish)  # in its sparse checkout
+        # pacman reads a .sig beside a package as its own (GPG) signature: the Arch package never gets one of ours
+        self.assertNotIn('.pkg.tar.zst.sig', workflow)
+        self.assertNotRegex(sign, r'pkg\.tar\.zst')
 
 
 if __name__ == '__main__':

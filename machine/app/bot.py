@@ -15,8 +15,10 @@ import i18n
 from machine import bot
 from machine.bot import jobs, run
 from machine.sources import slack_bot
+from machine.store import proposals
 from models import has_model
 import network
+import talk_live
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -228,9 +230,11 @@ class BotApp:
             rows = jobs.due(db)
         for row in rows:
             body = jobs.reply_body(row)
-            gone, wait = False, 0
+            shown = body.pop('shown', None) or []
+            gone, wait, posted = False, 0, False
             try:
                 self.fleet.relay.call('POST', '/bot-reply', body, timeout=30)
+                posted = True
             except network.Limited as error:
                 wait = max(5, min(LIMITED_MAX, int(error.retry_after or 0)))
             except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError) as error:
@@ -247,3 +251,7 @@ class BotApp:
                     jobs.ended(db, row['job_id'], jobs.GONE)
                 else:
                     jobs.sent(db, row)
+                if posted and shown and row['suggestion_id']:  # in Slack now: what the owner's yes there may send
+                    at = int(timeutil.clock().timestamp() * 1000)
+                    for revision, digest in shown:
+                        talk_live.saw(db, row['suggestion_id'], revision, digest, at, proposals.presented(db, row['suggestion_id'], revision), 'draft_on_slack')

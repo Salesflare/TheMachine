@@ -10,7 +10,7 @@ order: 1
 ## Your Machine
 
 - On your own computer: free. Everything The Machine does, with your own model.
-- Hosted: {price.standard} a month for a Standard Machine, or {price.big} for a Bigger one, excl. VAT. The first {trial_days} days are free, once per person, and nothing is charged before they end. If yours started without a card, add one on your account page before then.
+- Hosted: {price.standard} a month for a Standard Machine, or {price.big} for a Bigger one, excl. VAT. The first {trial_days} days are free, once per person, and nothing is charged before they end. If yours started without a card, press **Add a card** in **Settings** › **Account** before then.
 
 Your AI plan is billed by your provider, like OpenAI. We add nothing to it.
 
@@ -28,3 +28,5 @@ Started Network for Friends before the Network became free? It shows in **Settin
 In **Settings** › **Account**, press **Billing**, then **Manage subscription**. It opens Stripe, where you change your card and download invoices. Your card details never reach us.
 
 Change your Machine's size any time: in **Settings** › **Account**, press **Change plan**.
+
+A payment that failed shows there too, with the day your Machine pauses. **Pay now** tries your card again, or change the card first.
