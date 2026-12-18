@@ -4,9 +4,9 @@ area: getting-started
 summary: Esporta tutto ciò che la tua Machine sa in un unico file cifrato e importalo su un’altra Machine, ospitata o installata sul tuo computer.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 Tutto ciò che la tua Machine impara ti appartiene: messaggi, attività, bozze, Graph, ricordi e skill. Trasferisci tutto su un’altra Machine o conservane una copia.
 
@@ -19,7 +19,7 @@ Sul tuo computer:
 3. Se vuoi, attiva **Includi chiavi e token** (serve una frase segreta), così non dovrai collegare di nuovo le tue fonti.
 4. Premi **Avvia esportazione**, poi **Scarica**. Il file viene eliminato dopo 24 ore o subito se premi **Elimina**.
 
-Su una Machine ospitata, premendo **Esporta** accanto a Tutto si apre la pagina del tuo account. Premi **Esporta tutto**, poi **Scarica**. La tua Machine elimina il file dopo 24 ore o subito se premi **Elimina ora**.
+Su una Machine ospitata i passaggi sono gli stessi. Se è in pausa o terminata, premi invece **Esporta tutto** nella pagina del tuo account, poi **Scarica**.
 
 Il file è sempre cifrato. In Impostazioni trovi l’elenco di ciò che contiene e di ciò che non contiene. Dovrai accedere di nuovo sull’altra Machine agli account Google e Microsoft collegati tramite il nostro accesso ospitato.
 

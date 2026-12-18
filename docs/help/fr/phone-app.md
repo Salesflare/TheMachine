@@ -5,7 +5,7 @@ summary: Installez The Machine sur votre téléphone ou votre ordinateur pour re
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Installez The Machine comme une app sur votre téléphone ou votre ordinateur pour recevoir une notification pour chaque tâche, résultat et rappel, pendant vos [heures de travail](work-hours.md). Choisissez ce qu’elle vous envoie dans [Notifications](notifications.md).
 
@@ -68,6 +68,6 @@ Dans un avion ou un train, le tableau de bord continue de fonctionner. Une barre
 
 ## Autres appareils
 
-Connectez-vous de la même façon sur chaque appareil. Sur une Machine hébergée, une clé d’accès par appareil accélère la connexion : dans **Paramètres** › **Compte**, appuyez sur **Gérer** à côté de Connexion.
+Connectez-vous de la même façon sur chaque appareil. Sur une Machine hébergée, une clé d’accès par appareil accélère la connexion : dans **Paramètres** › **Compte**, appuyez sur **Gérer** à côté de Connexion. Vous pouvez aussi y renommer ou supprimer une clé d’accès, vous déconnecter de l’app sur un appareil et supprimer un téléphone qui reçoit des notifications.
 
 Pour utiliser les notifications de votre téléphone Android comme source, consultez [Notifications Android](android.md).

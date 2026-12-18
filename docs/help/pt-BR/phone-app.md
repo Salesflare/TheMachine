@@ -5,7 +5,7 @@ summary: Instale a The Machine no celular ou computador e receba uma notificaç�
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Instale a The Machine como um app no celular ou computador para receber uma notificação para cada tarefa, resultado e lembrete, dentro do seu [horário de trabalho](work-hours.md). Escolha o que ela envia em [Notificações](notifications.md).
 
@@ -68,6 +68,6 @@ O painel continua funcionando no avião ou no trem. Uma barra na parte superior 
 
 ## Mais dispositivos
 
-Entre na sua conta em cada dispositivo da mesma forma. Em uma Machine hospedada, uma chave de acesso por dispositivo agiliza o login: em **Configurações** › **Conta**, toque em **Gerenciar**, ao lado de Login.
+Entre na sua conta em cada dispositivo da mesma forma. Em uma Machine hospedada, uma chave de acesso por dispositivo agiliza o login: em **Configurações** › **Conta**, toque em **Gerenciar**, ao lado de Login. Ali você também renomeia ou remove uma chave de acesso, sai do app em um dispositivo e remove um celular que recebe notificações.
 
 Para ler as notificações do seu celular Android como fonte, veja [Notificações do Android](android.md).

@@ -5,7 +5,7 @@ summary: 휴대폰이나 컴퓨터에 The Machine을 설치하고 할 일마다 
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 휴대폰이나 컴퓨터에 The Machine을 앱으로 설치하면 [근무 시간](work-hours.md)에 할 일, 결과, 리마인더가 있을 때마다 알림을 받을 수 있어요. 알림은 [알림](notifications.md)에서 설정할 수 있어요.
 
@@ -68,6 +68,6 @@ Firefox에서는 앱으로 설치할 수 없어요. 탭에서 알림을 사용�
 
 ## 다른 기기에서 사용하기
 
-각 기기에서 같은 방법으로 로그인하세요. 호스팅된 Machine에서는 기기마다 패스키를 사용하면 더 빠르게 로그인할 수 있어요. **설정** › **계정**에서 로그인 옆의 **관리**를 누르세요.
+각 기기에서 같은 방법으로 로그인하세요. 호스팅된 Machine에서는 기기마다 패스키를 사용하면 더 빠르게 로그인할 수 있어요. **설정** › **계정**에서 로그인 옆의 **관리**를 누르세요. 여기서 패스키 이름을 바꾸거나 삭제하고, 기기에서 앱 로그아웃을 하고, 알림을 받는 휴대폰을 삭제할 수도 있어요.
 
 Android 휴대폰의 알림을 소스로 읽는 방법은 [Android 알림](android.md)을 참고하세요.

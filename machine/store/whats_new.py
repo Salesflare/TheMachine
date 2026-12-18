@@ -17,8 +17,8 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - weight: how much a person would care, 1 to 3 (3: a new thing most people will use; 2: a clear improvement to
   something they use; 1: a small change worth a line). It decides the order, so set it honestly.
 - title: a few words. text: one or two short sentences: what changed and what the person can do now.
-- who (optional): 'team' for something only someone in a Work Fleet can use, or 'own-ai' when it doesn't apply to
-  Included AI.
+- who (optional): 'team' for something only someone in a Work Fleet can use, 'own-ai' when it doesn't apply to
+  Included AI, or 'hosted' for something only a Machine we host has.
 - model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), for something only Machines whose
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
@@ -42,6 +42,9 @@ ENTRIES = [
     {'id': 'fleet-costs-in-app', 'date': '2026-12-18', 'weight': 1, 'title': 'Fleet costs in the app',
      'text': 'On a hosted Machine, see what a Fleet costs, start one or leave one right in the Fleet tab.',
      'action': {'label': 'Open Fleet', 'run': 'go-fleet'}, 'art': 'profile'},
+    {'id': 'hosted-account-in-app', 'date': '2026-12-18', 'weight': 2, 'who': 'hosted', 'title': 'Export and sign-in in Settings',
+     'text': 'Export everything from Settings, General. Rename or remove passkeys, phones and app sign-ins, and change your address, in Settings, Account.',
+     'action': {'label': 'Open Account', 'run': 'go-settings-account'}, 'art': 'logins'},
     {'id': 'fleet-settings-in-app', 'date': '2026-12-18', 'weight': 2, 'who': 'team', 'title': 'Fleet settings in the Fleet tab',
      'text': 'Owners and admins switch security, company sign-in and more under Manage, and see who left and the Fleet’s activity.',
      'action': {'label': 'Open Fleet', 'run': 'go-fleet'}, 'art': 'profile'},
@@ -548,8 +551,8 @@ def problems(entry):
         found.append('date: YYYY-MM-DD')
     if entry.get('weight') is not None and (type(entry['weight']) is not int or not 1 <= entry['weight'] <= 3):
         found.append('weight: 1, 2 or 3')
-    if entry.get('who') not in (None, 'team', 'own-ai'):
-        found.append("who: 'team', 'own-ai', or left out")
+    if entry.get('who') not in (None, 'team', 'own-ai', 'hosted'):
+        found.append("who: 'team', 'own-ai', 'hosted', or left out")
     if 'model' in entry and not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(entry['model'])):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
@@ -603,10 +606,15 @@ def _for_ai(entry, model):
     return entry.get('who') != 'own-ai' or (model or '').partition('/')[0] != INCLUDED
 
 
+def _hosted(config):
+    """A Machine we host: its config has the control plane's https manage address (as machine/sources/gateway.py)."""
+    return str((config or {}).get('manage_url') or '').startswith('https://')
+
+
 def candidates(db, current, entries=None, team=False, model=None, config=None):
     """The candidates this person could be told about today, best first (weight, then the newest): dated after the day
     they finished getting started and at most KEEP_DAYS old, not seen yet, for the team only on a Machine in a Work
-    Fleet, for own AI only without Included AI, for one model only where the main `model` is it, and behind a flag
+    Fleet, for own AI only without Included AI, for hosted only on a Machine we host, for one model only where the main `model` is it, and behind a flag
     only where `config` has it on. None while they are getting started (and SETTLE_HOURS after)."""
     start = onboarded(db)
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
@@ -617,7 +625,7 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     first, oldest = local_day(start).isoformat(), (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
     pool = [e for e in (ENTRIES if entries is None else entries)
             if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known
-            and (team or e.get('who') != 'team') and e.get('model') in (None, model_id(model))
+            and (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and e.get('model') in (None, model_id(model))
             and _for_ai(e, model) and e.get('service') in {None, *services}
             and (not e.get('flag') or feature_flags.on(config, e['flag']))]
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)

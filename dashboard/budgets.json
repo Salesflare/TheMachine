@@ -128,6 +128,8 @@
     "redo": 1250,
     "sentwhere": 900,
     "settings": 44000,
+    "acctsec": 3200,
+    "hostexport": 1760,
     "setupfirst": 1200,
     "setupqr": 900,
     "skillwhen": 1500,

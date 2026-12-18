@@ -4,9 +4,9 @@ area: getting-started
 summary: Exportiere alles, was deine Machine weiß, in eine verschlüsselte Datei und importiere sie auf einer anderen Machine, gehostet oder auf deinem eigenen Computer.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 Alles, was deine Machine lernt, gehört dir: Nachrichten, Aufgaben, Entwürfe, der Graph, Erinnerungen und Skills. Übertrage alles auf eine andere Machine oder bewahre eine Kopie auf.
 
@@ -19,7 +19,7 @@ Auf deinem eigenen Computer:
 3. Aktiviere optional **Schlüssel und Tokens einschließen** (dafür ist eine Passphrase erforderlich), damit du deine Quellen nicht noch einmal verbinden musst.
 4. Drücke auf **Export starten** und dann auf **Herunterladen**. Die Datei wird nach 24 Stunden gelöscht oder sofort, wenn du auf **Löschen** drückst.
 
-Auf einer gehosteten Machine öffnet **Exportieren** neben **Alles** deine Kontoseite. Drücke auf **Alles exportieren** und dann auf **Herunterladen**. Deine Machine löscht die Datei nach 24 Stunden oder sofort, wenn du auf **Jetzt löschen** drückst.
+Auf einer gehosteten Machine sind die Schritte gleich. Ist sie pausiert oder beendet, drücke stattdessen auf deiner Kontoseite auf **Alles exportieren** und dann auf **Herunterladen**.
 
 Die Datei ist immer verschlüsselt. Unter „Einstellungen“ siehst du anschließend, was darin enthalten ist und was nicht. Bei Google- und Microsoft-Konten, die über unsere gehostete Anmeldung verbunden sind, musst du dich auf der anderen Seite erneut anmelden.
 

@@ -4,9 +4,9 @@ area: getting-started
 summary: Exporta todo lo que sabe tu Machine en un archivo cifrado e impórtalo en otra Machine, alojada o propia.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 Todo lo que aprende tu Machine te pertenece: mensajes, tareas, borradores, Graph, recuerdos y habilidades. Llévatelo todo a otra Machine o guarda una copia.
 
@@ -19,7 +19,7 @@ En tu propio ordenador:
 3. Si quieres, activa **Incluir claves y tokens** (necesitas una frase de contraseña) para no tener que volver a conectar tus fuentes.
 4. Pulsa **Empezar exportación** y luego **Descargar**. El archivo se elimina al cabo de 24 horas o inmediatamente si pulsas **Eliminar**.
 
-En una Machine alojada, **Exportar** junto a Todo abre la página de tu cuenta. Pulsa **Exportar todo** y luego **Descargar**. Tu Machine elimina el archivo al cabo de 24 horas o inmediatamente si pulsas **Eliminar ahora**.
+En una Machine alojada, los pasos son los mismos. Si está en pausa o terminada, pulsa **Exportar todo** en la página de tu cuenta y luego **Descargar**.
 
 El archivo siempre está cifrado. Después, Ajustes muestra qué contiene y qué no. Tendrás que volver a iniciar sesión en las cuentas de Google y Microsoft conectadas mediante nuestro inicio de sesión alojado.
 
