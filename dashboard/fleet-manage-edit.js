@@ -26,7 +26,7 @@ function manageInvites(x,ask){const inviting=manageInviting.has(x.id)||ask?.at==
 async function manageDo(body,el,name){const fleet=body.fleet;if(el)el.disabled=true;
  try{const r=await fetch('/_machine/fleet',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',redirect:'manual',body:JSON.stringify(body)});
   let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||t('That did not work. Try again.'));
-  if(d.confirm){manageAsk.set(fleet,{...d.confirm,name:name||'',at:['invite','use'].includes(body.do)?body.do:body.member});manageSet(d);fleetView(false,true);document.querySelector(`:is(#manage-${CSS.escape(fleet)},#use-${CSS.escape(fleet)}) .manage-confirm`)?.scrollIntoView({block:'nearest',behavior:'smooth'});return d}
+  if(d.confirm){manageAsk.set(fleet,{...d.confirm,name:name||'',at:['invite','use'].includes(body.do)?body.do:body.member});manageSet(d);fleetView(false,true);document.querySelector(`#${body.do==='use'?'use':'manage'}-${CSS.escape(fleet)} .manage-confirm`)?.scrollIntoView({block:'nearest',behavior:'smooth'});return d}
   manageAsk.delete(fleet);manageSet(d);return d}
  catch(err){errCaught(err);toast(err.message,true);if(el)el.disabled=false;return null}}
 const MANAGE_DONE={'invite-revoke':'Withdrawn.','invite-mail':'Emailed.',role:'Saved.',decline:'Declined. Nothing was charged.','join-approve':'Approved. They are in the Fleet now.','join-decline':'Declined.'};
@@ -57,7 +57,7 @@ function manageSettings(x){const s=x.settings;if(!s)return'';const rows=[],c=s.c
  if(c){const label=t('Company sign-in');
   rows.push(c.on||c.domain?manageRow(label,c.on?t('On for {}. People who sign in with a Google or Microsoft account there can ask to join.',c.domain):t('Off. Turn it on and people with a {} Google or Microsoft account can ask to join.',c.domain),manageSwitch(x,'company',c.on,label))
    :manageRow(label,t('Off. Turn it on with your company Google or Microsoft account.'),c.signin?html`<a class="btn-link" href="${safeHref(c.signin)}" target="_blank" rel="noopener">${t('Sign in')} ↗</a>`:''))}
- return rows.length?html`<div class="fleet-box manage-settings"><h3>${t('Settings')}</h3><div class="list settings-list">${rows}</div></div>`:''}
+ return rows.length?html`<div class="fleet-box manage-settings" id="settings-${x.id}"><h3>${t('Settings')}</h3><div class="list settings-list">${rows}</div></div>`:''}
 const manageDay=v=>fmtDHM(v,{day:'numeric',month:'short'});
 function manageRemoved(x){const gone=x.removed||[];if(!gone.length)return'';
  return html`<div class="fleet-box"><h3>${t('Removed lately')}</h3><p class="sub">${t('Confirmed once their Machine removed the work data and they are signed out everywhere.')}</p><ul class="fleet-people">${gone.map(p=>html`<li class="fp-row"><span class="fp-who"><strong>${p.name}</strong><small class="fp-meta">${t(p.left?'Left on {}':'Removed on {}',manageDay(p.at))} · ${p.state==='removed'?t('Confirmed'):t('Pending: {}',p.why)}</small></span></li>`)}</ul></div>`}

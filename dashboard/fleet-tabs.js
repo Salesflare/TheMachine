@@ -37,7 +37,7 @@ function fleetAcctGo(to,label,fleet=''){
 const fleetSetGo=x=>{const m=state.manage_url&&manageData&&lazyIn('fleetedit')&&(manageData.fleets||[]).find(f=>f.id===x.id);
  return !m?fleetAcctGo('fleet_settings','Fleet settings',x.id):m.settings?html`<button type="button" class="fleet-acct-link" data-fleet-set="${x.id}">${t('Fleet settings')}</button>`:''};
 fleetOn('click',e=>{const go=e.target.closest('[data-fleet-set]');if(!go)return;showFleetPane('manage');
- requestAnimationFrame(()=>document.querySelector(`#manage-${CSS.escape(go.dataset.fleetSet)} .manage-settings`)?.scrollIntoView({block:'start',behavior:'smooth'}))});
+ requestAnimationFrame(()=>document.getElementById('settings-'+go.dataset.fleetSet)?.scrollIntoView({block:'start',behavior:'smooth'}))});
 // Under each Fleet's name, in its pane and in Manage (or Friends, while there is no Fleet): its costs, its settings, starting another, leaving it
 function fleetAcct(x,start){const go=fleetAcctGo('fleet_start',start);if(!go)return'';
  return html`<div class="fleet-acct" data-buy>${/^fl_[0-9a-f]{16}$/.test(x?.id||'')?html`${fleetAcctGo('fleet_costs','What it costs',x.id)}${fleetSetGo(x)}${go}<span class="fleet-leave">${fleetAcctGo('fleet_leave','Leave this Fleet',x.id)}</span>`:go}</div>`}
