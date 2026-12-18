@@ -6,11 +6,11 @@ code: desktop/src/exit.rs, desktop/src/settings.rs
 keywords: desktop app, exit node, home internet, office, ip address, linkedin, sign in, proxy
 order: 5
 ---
-Some sites, like LinkedIn, refuse sign-ins from a browser in the cloud. With the [desktop app](desktop-app.md) signed in, your hosted Machine's browser can go out through that computer instead. Sites then see your home or office internet, not a data center.
+Some sites, like LinkedIn, refuse sign-ins from a browser in the cloud. With the [desktop app](desktop-app.md) signed in, your hosted Machine's browser will be able to go out through that computer instead. Sites then see your home or office internet, not a data center.
 
 ## Turn it on
 
-It's on by default once your Machine has it. In the desktop app's Settings, the switch is Let my Machine browse through this computer. Turn it off and your Machine's browser goes out directly again, right away.
+This is coming to hosted Machines and isn't on for them yet. Once your Machine has it, it's on by default. In the desktop app's Settings, the switch is Let my Machine browse through this computer. Turn it off and your Machine's browser goes out directly again, right away.
 
 While your Machine's browser is using it, the robot's box and the app's icon in the menu bar or taskbar say Your Machine is browsing through this computer.
 

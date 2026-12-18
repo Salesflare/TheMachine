@@ -452,6 +452,13 @@ def _plain_name(name):
     return ' '.join(words) if len(words) >= 2 and all(len(w) > 1 for w in words[:2]) else None
 
 
+def their_name(m, mine):
+    """A one-to-one chat's person by name: the chat's, else the sender's on a message of theirs. None when neither is
+    a name ("LinkedIn conversation", "Unknown sender", a Telegram user ID)."""
+    sender = None if mine or not re.search(r'[^\W\d_]{2}', str(m.get('from') or '')) else m['from']
+    return next((n for n in (m.get('chat_name'), sender) if n and str(n).strip().casefold() not in GENERIC_NAMES), None)
+
+
 def touches(kind, m, owner, wrote_to):
     """[(identifier, name, weight, role)] for one signal. Roles: 'owner' (the owner wrote to them),
     'them' (they wrote to the owner directly), 'met' (a meeting with the owner), 'seen' (present).
@@ -530,7 +537,7 @@ def _touches(kind, m, owner, wrote_to):
             return [] if mine or not sender.isdigit() else [('tg:' + sender, m.get('from'), 0.1, 'seen')]
         if not chat.isdigit():
             return []
-        return [('tg:' + chat, m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+        return [('tg:' + chat, their_name(m, mine), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
     if kind == 'teams.message':
         # Teams people are work addresses (connectors/teams.py): a 1:1 chat is the other person, a group or
         # meeting chat its sender, seen; a channel thread counts least
@@ -562,7 +569,7 @@ def _touches(kind, m, owner, wrote_to):
         if m.get('group') or not m.get('conversation_id'):
             return []
         mine = m.get('from_me') is True
-        return [('li:' + str(m['conversation_id']), m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+        return [('li:' + str(m['conversation_id']), their_name(m, mine), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
     if kind == 'x.dm':
         if m.get('group'):
             return []
@@ -571,7 +578,7 @@ def _touches(kind, m, owner, wrote_to):
         other = [p for p in str(m.get('conversation_id') or '').split('-') if p and p != sender] if mine else [sender]
         if len(other) != 1 or not other[0]:
             return []
-        return [('x:' + other[0], m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+        return [('x:' + other[0], their_name(m, mine), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
     if kind == 'x.mention':
         if not m.get('author_id') or str(m.get('screen_name') or '').lower() in owner.handles:
             return []

@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings > Skills > Import: Find my skills shows a short list first (Recommended with the reason, then Yours), the
+// Learning > Skills > Import: Find my skills shows a short list first (Recommended with the reason, then Yours), the
 // rest in closed groups with counts, and what can't come in (a license that says no, already here) last; a search box
 // finds any of them. Import selected and Close stay on screen at the bottom of a panel that scrolls inside. The
 // accounts turn runs on; a signed-out ChatGPT gets a Sign in step with the sign-in dialog, and once in, the list looks
@@ -75,7 +75,7 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
-  await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="skills"]').click();
+  await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
   await page.locator('#skill-import-open').click();
   await page.locator('#skill-import:not([hidden])').waitFor();
   await page.locator('#import-find').click();

@@ -25,7 +25,7 @@ const rtStepLine=r=>['get','check'].map(k=>r.steps?.[k]?html`<p class="rt-step">
 const rtRows=s=>String(s||'').split('\n').reduce((n,l)=>n+(l.trim()?Math.ceil(l.length/56):1),0);
 function rtBody(r,inner,rows,always){const key='rt-'+r.id,fold=always||rows>3,open=expandedBodies.has(key);
  return html`<div class="rt-body${fold&&!open?html` clamp`:''}"${always?'':html` data-clamp="${key}"`}>${inner}</div>${fold?html`<button type="button" class="more" data-more="${key}" aria-expanded="${open}">${t(open?'Show less':'Show more')}</button>`:''}`}
-// The skill it follows (Run when on a skill, settings-skill-when.js), and Try it on a past message its test found (routines-more.js)
+// The skill it follows (Run when on a skill, learning-skill-when.js), and Try it on a past message its test found (routines-more.js)
 const rtSkillOff=r=>r.skill?.name&&!r.skill.on&&r.state==='trying';
 const rtSkill=r=>rtSkillOff(r)?html`<p class="rt-used">${t('This skill is off.')}</p>`:r.skill&&!(r.skill.on&&(r.instructions||'').includes(r.skill.name))?html`<p class="rt-used">${r.skill.on?t('Skill: {}',r.skill.name):t('Its skill is off or gone')}</p>`:'';
 const rtMore=r=>r.trigger&&r.test?.next?lazyIn('rtmore')?rtTryOn(r):(lazyRun('rtmore',routinesRender),''):'';

@@ -6910,6 +6910,8 @@
  "Skills": "Навыки",
  "Skills are not set up here": "Здесь навыки не настраиваются",
  "Skills aren't available on this Machine": "На этой Machine навыки недоступны",
+ "Skills moved to Learning": "Навыки перемещены в раздел «Обучение»",
+ "Skills now sit next to what your Machine learned, under Learning. Everything works as before.": "Теперь навыки находятся рядом с тем, чему научилась ваша Machine, в разделе «Обучение». Всё работает как прежде.",
  "Skills other people publish. Third-party: read one before you install it.": "Навыки, опубликованные другими. Сторонний навык: прочитайте его перед установкой.",
  "Skip": "Пропустить",
  "Skip all": "Пропустить всё",

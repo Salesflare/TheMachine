@@ -1,13 +1,14 @@
 // Settings' tabs, links and what the rest of the page uses from Settings (Learning's Share and Votes boxes, the voice
-// editor's links). Settings' own panels (settings-general, -skills, -ai, -export and -upkeep) load when first needed
+// editor's links). Settings' own panels (settings-general, -ai, -export and -upkeep) load when first needed
 // (dashboard_parts.LAZY); showSettings() opens Settings once they're in.
 // Settings in tabs, a pill row like Graph and Connections. A Machine linked to a control plane account (hosted, or
 // paired with the Network: status account_url) gets Account first, the account in short with buttons to its pages.
 // Each part of Settings goes to a tab by its id; a part without one goes with the part before it (a heading with what
-// follows it). A tab with nothing to show is left out. Links: #settings, #settings/skills (or #settings=skills); the last tab is kept.
-const SETTINGS_TABS=[['account','Account'],['general','General'],['security','Security'],['activity','Activity'],['notify','Notifications'],['writing','Writing'],['skills','Skills'],['apps','Apps'],['model','Model']];
-const SETTINGS_OF={'settings-notify':'notify','settings-acct':'account','settings-addresses':'account','settings-domains':'account','settings-acct-end':'account',hours:'notify','settings-signatures':'writing','settings-voices':'writing','settings-skills':'skills','settings-model':'model','agents-settings':'model','settings-browser':'general','settings-setup':'general','settings-fleet':'general','settings-account-block':'general','settings-locale':'general','settings-dictation':'general','settings-security':'security','settings-lookups':'security','settings-share':'security','settings-apps':'apps','settings-ai':'apps','ai-key-form':'apps','settings-export':'general'};
+// follows it). A tab with nothing to show is left out. Links: #settings, #settings/apps (or #settings=apps); the last tab is kept.
+const SETTINGS_TABS=[['account','Account'],['general','General'],['security','Security'],['activity','Activity'],['notify','Notifications'],['writing','Writing'],['apps','Apps'],['model','Model']];
+const SETTINGS_OF={'settings-notify':'notify','settings-acct':'account','settings-addresses':'account','settings-domains':'account','settings-acct-end':'account',hours:'notify','settings-signatures':'writing','settings-voices':'writing','settings-model':'model','agents-settings':'model','settings-browser':'general','settings-setup':'general','settings-fleet':'general','settings-account-block':'general','settings-locale':'general','settings-dictation':'general','settings-security':'security','settings-lookups':'security','settings-share':'security','settings-apps':'apps','settings-ai':'apps','ai-key-form':'apps','settings-export':'general'};
 // Apps was AIs (#settings/ai) until 2026-11: an old link or a kept tab opens Apps
+// Skills moved to Learning (2026-12): an old link (#settings/skills) opens Learning, Skills (showSettings)
 const SETTINGS_OLD={hours:'notify',ai:'apps',ais:'apps'};
 let settingsTab=SETTINGS_OLD[localStorage.getItem('settings-tab')]||localStorage.getItem('settings-tab')||'account',settingsNow='';
 {const bar=document.createElement('div');bar.className='sub-tabs';bar.id='settings-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Settings');
@@ -24,7 +25,7 @@ function settingsOpen(tab){tab=SETTINGS_OLD[tab]||tab;if(SETTINGS_TABS.some(t=>t
  for(const b of document.querySelectorAll('nav button[data-tab]')){b.classList.remove('active');b.setAttribute('aria-current','false')}for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings';tabsDue();$('#open-settings').setAttribute('aria-current','page');
  settingsSync();if(settingsNow==='apps'&&aiView)aiLoad();settingsHash();if(!was)scrollTo(0,0);requestAnimationFrame(()=>{tabsShow($('#settings-tabs'));if(!was)kbLand()})}
 // Settings' panels load when first needed: Settings opens once they're in (and a Writing link's voice gets the focus)
-function showSettings(tab){if(lazyIn('settings'))return settingsOpen(tab);lazyRun('settings',()=>{settingsOpen(tab);voiceEditShow()})}
+function showSettings(tab){if(tab==='skills')return showTab('feedback','skills');if(lazyIn('settings'))return settingsOpen(tab);lazyRun('settings',()=>{settingsOpen(tab);voiceEditShow()})}
 $('#open-settings').onclick=()=>showSettings();
 // A link to one setting (toastSettings): settingsAt, in Settings' own part
 document.addEventListener('click',e=>{const a=e.target.closest('[data-settings-at]');if(!a)return;e.preventDefault();$('#toast').classList.remove('show');lazyRun('settings',()=>settingsAt(a.dataset.settingsAt))});
@@ -62,9 +63,9 @@ function voiceEditShow(){const ch=voiceEditing;if(ch==null||$('#settings').hidde
 document.addEventListener('click',e=>{const a=e.target.closest('[data-voice-edit]');if(!a)return;e.preventDefault();voiceEditing=a.dataset.voiceEdit;
  if(location.hash==='#settings/writing'&&!$('#settings').hidden){voiceEditShow();return}if(location.hash==='#settings/writing'){showSettings('writing');voiceEditShow();return}location.hash='#settings/writing'});
 addEventListener('hashchange',()=>requestAnimationFrame(voiceEditShow));
-// Skills' own panel loads when first needed (settings-skills.js); a to-do card's skill hint and Create skill use these.
+// Learning, Skills loads when first needed (learning-skills.js); a to-do card's skill hint and Create skill use these.
 let skillsKey='',skillEditing=null,skillSharing=null;
-const skillAct=async(action,args)=>{const v=await sharePost(action,args);if(v&&v.skills)state.skills=v;skillsKey='';if(lazyIn('settings'))renderSkills();renderNeedsYou();return v};
+const skillAct=async(action,args)=>{const v=await sharePost(action,args);if(v&&v.skills)state.skills=v;skillsKey='';if(lazyIn('skills'))renderSkills();renderNeedsYou();return v};
 // "There's a skill for this": the agent judged that a skill would clearly help with a card. Quiet, dismissable.
 const hintFor=id=>(state.skills?.hints||[]).find(h=>String(h.suggestion_id)===String(id));
 const skillHintNote=s=>{const h=!closed(s)&&hintFor(s.id);return h?html`<p class="note skill-hint">There’s a skill for this: <button type="button" class="link" data-hint-look="${h.id}">${h.name}</button>${h.kind==='clawhub'?' on ClawHub':''}. <button type="button" class="link" data-hint-dismiss="${h.id}">Not now</button></p>`:''};

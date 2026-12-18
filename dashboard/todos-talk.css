@@ -126,7 +126,7 @@ main{padding-top:calc(28px + env(safe-area-inset-top));padding-left:max(24px,env
 #events .search button:hover{background:var(--c-hover)}
 @media(max-width:560px){#events .search{padding-right:4px}#events .search button{display:none}#events .search select{max-width:46%}}
 /* Settings: one column; every field a label above a full-width input, the session and environment on their own row, the short ones side by side */
-#settings .settings-list{max-width:none}
+#settings .settings-list,#learn-skills :is(.settings-list,.hub-search){max-width:none}#learn-skills .list:empty{display:none}
 .agents-list input{flex:0 1 260px;min-width:0;box-sizing:border-box}.agents-list label.grow{cursor:default}.agents-list small{display:block}
 @media(max-width:520px){.agents-list>div{flex-wrap:wrap}.agents-list label.grow{flex-basis:100%}.agents-list input{flex:1 1 100%}}
 #agents-connector-note{margin-top:8px}#agents-connector{overflow-wrap:anywhere}

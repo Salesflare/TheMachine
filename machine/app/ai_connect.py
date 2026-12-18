@@ -70,7 +70,9 @@ def made(app, connection, kind, what, db, current, steps, state=WAITING, back=BA
     ident = ai_asks.make(app, db, connection, kind, what, current)
     until = (current + dt.timedelta(minutes=ai_asks.MINUTES)).astimezone(timeutil.local_tz()).isoformat(timespec='minutes')
     near = '' if app.config.get('manage_url') else ' It opens where their dashboard does: on that computer or their own network.'
-    return {'state': state, **more, 'url': link(app.config, ident), 'expires_at': until, 'steps': f'Give the owner this link.{near} {steps} {back}'.strip()}
+    proposal = {} if kind in ai_asks.STARTS else {'id': ai_asks.proposal_id(ident)}  # propose_*: decline_suggestion takes it
+    return {'state': state, **more, **proposal, 'url': link(app.config, ident), 'expires_at': until,
+            'steps': f'Give the owner this link.{near} {steps} {back}'.strip()}
 
 
 def as_is(entry, **more):

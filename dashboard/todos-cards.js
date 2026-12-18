@@ -369,7 +369,7 @@ const chatLink=s=>html`<a class="card-chat-link${chatHad(s)?html` had`:''}" href
 // and after first) leads. It goes through the owner's own Approve (skill_decide); nothing is installed before that tap.
 const skillDecided=s=>!!(s.proposed_skill?.dismissed||s.proposed_skill?.created);
 const skillLead=s=>s.status==='prepared'&&!!s.proposed_skill&&!skillDecided(s);
-// Created or dismissed (here or in Settings, Skills): the to-do says so and Mark done leads; closing it stays the owner's call.
+// Created or dismissed (here or in Learning, Skills): the to-do says so and Mark done leads; closing it stays the owner's call.
 // The run's saved "Needs you: approve …" no longer holds then, so the status line leaves it out (the stored text stays).
 const proposedSkillBox=s=>{const p=s.proposed_skill;if(!p||closed(s))return '';if(p.dismissed)return html`<p class="note skill-dismissed">${t('Skill dismissed')}</p>`;if(p.created)return html`<p class="note skill-created">${t('Skill created. Your Machine uses it from now on.')}</p>`;
  if(p.update)return html`<details class="skill-notes"><summary>${t('Read the change')}</summary><div class="skill-ba">${skillBeforeAfter(p.update)}</div></details>`;

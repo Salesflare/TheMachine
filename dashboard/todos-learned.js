@@ -13,10 +13,11 @@ $('#suggestions').addEventListener('click',e=>{const h=e.target.closest('.sectio
 // What I've learned: one block per kind (how they write per channel, facts, how to do things, moved into skills); newest first.
 // Each block has a count and folds after 5 with Show all; a channel shows 2 lines with More. A condensed one says what it stands for, with Undo.
 const learnAll=new Set(),voiceOpen=new Set();let learnEdit=null,learnEditText=null;  // the fact being edited, and what was typed so far
-// Learning's sub-tabs, like the Graph's and the Fleet's: How it's going first, then what I learned, the learning loop's
-// changes, the decisions, and Team (sharing with The Machine team, votes waiting) only while something waits there. A
-// tab with nothing to show is left out; the last one opened is kept on this device. Links: #learning=<tab>, #feedback.
-const LEARN_PANES=[['learned','What I’ve learned'],['changes','Changes'],['decisions','Decisions'],['shared','Shared'],['going','How it’s going']];  // Shared: with The Machine team (share asks, votes); #learning=team is its old link
+// Learning's sub-tabs, like the Graph's and the Fleet's: what I learned, the skills (learning-skills.js, until 2026-12 in
+// Settings), the learning loop's changes, the decisions, Team (sharing with The Machine team, votes waiting) only while
+// something waits there, and How it's going. A tab with nothing to show is left out; the last one opened is kept on this
+// device. Links: #learning=<tab> (#learning=skills), #feedback.
+const LEARN_PANES=[['learned','What I’ve learned'],['skills','Skills'],['changes','Changes'],['decisions','Decisions'],['shared','Shared'],['going','How it’s going']];  // Shared: with The Machine team (share asks, votes); #learning=team is its old link
 let learnPane=(()=>{try{const v=localStorage.getItem('learn-pane');return v==='team'?'shared':v||'learned'}catch{return 'learned'}})();
 // Long lists load a page at a time (Done, the Graph's tabs, its search): 30 rows, the next page by itself as the end
 // scrolls near, and a quiet Show more for keyboards, screen readers and when the scroll doesn't tell. A pager keeps what

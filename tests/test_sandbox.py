@@ -280,6 +280,29 @@ class DemoMachineTest(unittest.TestCase):
             self.assertEqual({s['id'] for s in skills}, {'sk_sandbox_mine', 'sk_sandbox_learned'})
             self.assertTrue(app.store.events(['work-gmail']))
 
+    def test_one_loaded_without_accounts_gets_them_later_with_its_day_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            gateway = {'id': 'openclaw-gateway', 'service': 'gateway'}
+            path = Path(folder) / 'config.json'
+            path.write_text(json.dumps({'database': str(Path(folder) / 'events.sqlite'), 'owner_name': 'App review', 'accounts': [gateway]}))
+            run = lambda *more: subprocess.run([sys.executable, 'sandbox/load.py', '--machine', str(path), *more], cwd=ROOT,
+                                               capture_output=True, text=True, timeout=120, env={'HOME': folder, 'PATH': '/usr/bin:/bin'})
+            self.assertEqual(run().returncode, 0)
+            db = sqlite3.connect(Path(folder) / 'events.sqlite')
+            before = db.execute("SELECT count(*) FROM events WHERE source_id NOT LIKE 'sandbox:next-meeting:%'").fetchone()[0]
+            todos = db.execute('SELECT count(*) FROM suggestions').fetchone()[0]
+            done = run('--accounts')
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            config = json.loads(path.read_text())
+            self.assertEqual({a['service'] for a in config['accounts'][1:]}, {'gmail', 'calendar'})
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE source_id NOT LIKE 'sandbox:next-meeting:%'").fetchone()[0], before)
+            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], todos)  # the day as it was
+            self.assertGreater(db.execute("SELECT count(*) FROM events WHERE source_id LIKE 'sandbox:next-meeting:%'").fetchone()[0], 200)
+            self.assertEqual(db.execute("SELECT count(*) FROM skills WHERE input_event_ids IS NOT NULL").fetchone()[0], 2)
+            again = run('--accounts')
+            self.assertNotEqual(again.returncode, 0)
+            self.assertIn('accounts connected', again.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

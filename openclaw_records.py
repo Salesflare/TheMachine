@@ -19,7 +19,7 @@ most FILE_BYTES is opened.
 
 A record is only a record. Status 'record' is none of the statuses Skills acts on (on, off, proposed, incoming):
 skills.sync writes only 'on' ones to skills/the-machine/, runs, reviews and routines read only 'on' (or 'on' and 'off')
-ones, Settings > Skills does not list it or act on it, the knowledge export keeps to 'on' and 'off' and the learnings
+ones, Learning > Skills does not list it or act on it, the knowledge export keeps to 'on' and 'off' and the learnings
 export leaves it out. OpenClaw goes on offering its own skills to its runs exactly as before, from its own files.
 
 Jobs: each scheduled job that routine_imports.py does not take (and that no routine or recurring to-do was sorted from),

@@ -77,6 +77,27 @@ class Propose(Base):
         self.page(out, 'ai_ask_press')
         self.assertEqual([r['id'] for r in self.routines('on')], [rid])
 
+    def test_the_owners_no_in_the_chat_ends_the_link(self):
+        out = self.ask('propose_setting', setting='timezone', value='America/New_York')
+        self.assertTrue(out['id'].startswith('proposal:'))
+        self.assertNotIn(out['url'][-32:], out['id'])  # the kept hash, never the link's own id
+        _, other = self.signed_in('draft')
+        self.assertIn('No such proposal', self.refused('decline_suggestion', other, id=out['id']))  # another AI's
+        self.assertEqual(self.ask('decline_suggestion', id=out['id'])['declined'], True)
+        self.assertEqual((self.page(out), self.page(out, 'ai_ask_press')), ({'gone': True}, {'gone': True}))
+        self.assertEqual(self.app.config['timezone'], 'Europe/Brussels')
+        self.assertIn('No such proposal', self.refused('decline_suggestion', id=out['id']))
+
+    def test_a_no_to_a_suggested_routine_is_kept(self):
+        with self.db() as db:
+            routine_offers.look(db, {'newsletters': (40, 8)}, self.app.routines_stamp())
+        out = self.ask('propose_routine', suggestion='routine:newsletters')
+        self.ask('decline_suggestion', id=out['id'])
+        self.assertEqual(self.page(out), {'gone': True})
+        with self.db() as db:
+            self.assertEqual(db.execute("SELECT state FROM offers WHERE key='routine:newsletters'").fetchone()[0], 'no')
+        self.assertIn('No such suggestion', self.refused('propose_routine', suggestion='routine:newsletters'))
+
     def test_a_suggestion_that_went_meanwhile(self):
         self.assertIn('No such suggestion', self.refused('propose_routine', suggestion='routine:nothing'))
 

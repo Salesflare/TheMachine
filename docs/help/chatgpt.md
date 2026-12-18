@@ -42,7 +42,7 @@ A ChatGPT plan has a 5-hour and a weekly limit. **Settings**, **Model** shows ho
 
 ## Import your ChatGPT skills
 
-In **Settings**, **Skills**, press **Import**, pick **From ChatGPT** and press **Find my skills**. Only their instructions come in. See [Skills](skills.md).
+In **Learning**, **Skills**, press **Import**, pick **From ChatGPT** and press **Find my skills**. Only their instructions come in. See [Skills](skills.md).
 
 ## Remove it
 

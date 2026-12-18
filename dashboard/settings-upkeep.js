@@ -41,5 +41,5 @@ $('#settings-meaning').addEventListener('click',e=>{const b=e.target.closest('#m
 // Served as a part that loads when first needed (dashboard_parts.LAZY), with Settings' other panels: a page
 // drawn before they came draws Settings' panels (render skipped them) when Settings shows (tabDraw). Inline (the
 // tests, the demo) these parts run before shell-render.js, which draws them itself.
-function settingsDraw(){renderHours();renderLocale();renderAgents();renderSignatures();renderLookups();renderAddresses();renderSecurity();renderVoices();renderSkills();appsRender();renderNotify();renderModelPanel()}
-if(self.LAZY_FILES?.settings&&drawnWhole)try{tabDraw('settings','settings',settingsDraw);skillsSoon()}catch(e){errCaught(e);console.error(e)}
+function settingsDraw(){renderHours();renderLocale();renderAgents();renderSignatures();renderLookups();renderAddresses();renderSecurity();renderVoices();appsRender();renderNotify();renderModelPanel()}
+if(self.LAZY_FILES?.settings&&drawnWhole)try{tabDraw('settings','settings',settingsDraw)}catch(e){errCaught(e);console.error(e)}

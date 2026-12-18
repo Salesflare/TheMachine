@@ -130,10 +130,13 @@ class CardChatApp:
             result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
         if not job or fix_only:  # fix_only: Do it ran a computer-log fix (Store.machine_fix), no AI session to read
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
+        own_record = None
         if not active and run_record.reads(self.config):  # own_transcript_reads: ended runs from The Machine's own record
             with self.store.connect() as db:
-                messages = run_record.chat_messages(db, suggestion_id)
-            return {**result, 'items': chat_items(messages, owner, results), 'cursor': None, 'own_record': True}
+                own_record = {**result, 'items': chat_items(run_record.chat_messages(db, suggestion_id), owner, results), 'cursor': None, 'own_record': True}
+                if run_record.covered(db, suggestion_id):
+                    return own_record
+            # a run from before has no steps kept: the session shows them while the Gateway answers, else this record
         # The run's latest journaled step, for a run whose own steps don't reach the chat (Claude Code). Read before the
         # conversation: a run whose steps do reach it has written the step there by then, so it never shows as well.
         step = None
@@ -143,6 +146,8 @@ class CardChatApp:
         found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):
+            if own_record:
+                return own_record
             # Logged (once a minute at most: the dashboard asks every second during a run) with the helper's fixed word
             # for why, so a chat that shows "couldn't load" can be traced to a slow or signed-out Gateway.
             reason = found.get('reason') if isinstance(found, dict) and found.get('reason') in ('timeout', 'auth', 'offline', 'setup', 'other') else 'other'

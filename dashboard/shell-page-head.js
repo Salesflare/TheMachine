@@ -25,7 +25,7 @@ addEventListener('hashchange',()=>{if(lazyIn('calendar')&&calReturn&&!/^#chat=/.
 // The footer's Help: the help article for what's on screen (themachine.computer/help, the articles in docs/help/)
 const HELP='https://themachine.computer/help/',HELP_FOR={account:'plans-and-billing',inbox:'cards',conversations:'inbox',calendar:'calendar',routines:'routines',events:'dashboard',people:'graph',fleet:'fleet',feedback:'dashboard',health:'connections',general:'settings',notify:'notifications',security:'security-levels',writing:'writing',skills:'skills',apps:'ai-connections',model:'model'};
 const GRAPH_HELP={people:'people',orgs:'organizations',projects:'projects'};  // the Graph's Help link: the page of the list it shows
-function helpLink(tab){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab]||'';if(a&&a.href!==HELP+slug)a.href=HELP+slug}
+function helpLink(tab){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab==='feedback'&&learnPane==='skills'?'skills':tab]||'';if(a&&a.href!==HELP+slug)a.href=HELP+slug}
 const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations

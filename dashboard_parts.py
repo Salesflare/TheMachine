@@ -128,7 +128,7 @@ LAZY = {
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
     'brief': ('fleet-brief-todo.css', 'fleet-brief-todo.js'),
     'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
-    'game': ('todos-game.js',),
+    'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-notes.js'),
@@ -136,14 +136,15 @@ LAZY = {
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),
     'crop': ('graph-crop.js',),  # the Picture dialog's crop step, loaded as a picture is picked (picCrop)
-    'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-skills.js', 'settings-ai.js',
+    'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'acctsec': ('settings-account-security.css', 'settings-account-security.js'),  # Settings, Account's address, friends, sign-in and data rows; not in 'settings', which is at its budget
     'hostexport': ('settings-export-hosted.js',),  # Export everything on a hosted Machine, through its owner's server (loadExport)
-    'skillwhen': ('settings-skill-when.css', 'settings-skill-when.js'),  # a skill's Run when; not in 'settings', which is at its budget
-    'skillupdate': ('settings-skill-update.js',),
+    'skills': ('learning-skills.js',),  # Learning, Skills: drawn when that tab shows (learnTabs)
+    'skillwhen': ('learning-skill-when.css', 'learning-skill-when.js'),  # a skill's Run when, loaded on its press
+    'skillupdate': ('learning-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
     'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py)
     'memimport': ('learning-import.css', 'learning-import.js'),

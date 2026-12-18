@@ -80,6 +80,9 @@ try{
   await pointers.waitForFunction(name=>{
    const settings=document.querySelector('#settings');
    if(name.startsWith('Settings: '))return !settings.hidden&&settings.querySelector('[data-settings-tab][aria-selected="true"]')?.textContent===name.slice(10);
+   // a Learning tab (Learning: Skills): Learning shows with that tab picked and its pane open
+   if(name.startsWith('Learning: ')){const b=document.querySelector('#learn-tabs [aria-selected="true"]');
+    return settings.hidden&&!document.querySelector('#feedback').hidden&&b?.textContent===name.slice(10)&&!document.getElementById(b.getAttribute('aria-controls'))?.hidden}
    return settings.hidden&&[...document.querySelectorAll('nav button[data-tab]')].some(b=>
      b.querySelector('.nl')?.textContent===name&&!document.getElementById(b.dataset.tab)?.hidden&&document.getElementById(b.dataset.tab));
   },name,{timeout:5000}).catch(err=>{throw new Error('#'+address+' did not open '+name,{cause:err})});
