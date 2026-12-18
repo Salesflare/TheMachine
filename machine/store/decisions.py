@@ -42,6 +42,7 @@ from machine.cards import (
     waits_on_others,
 )
 from machine.config import LOG
+from machine.sources.gmail import LATE_DAYS as mail_late_days
 from machine.store import browsing_refs, card_explanations
 from machine.store.cards import rename_in, return_waiting, source_line, wait_until, waiting_due
 from machine.text import encoded, first_sentence, no_you
@@ -789,8 +790,9 @@ class DecisionsStore:
         return {'closed': True}
 
     def clash_untouched(self, db, suggestion_id):
-        """Whether the owner did nothing on an open calendar clash to-do yet: no decision of theirs (a tap, a chat message,
-        Later), no edited draft, no step approved, not with a coding agent or a teammate. Only then may it close by itself."""
+        """Whether the owner did nothing on an open to-do yet (a calendar clash, one from late mail): no decision of theirs
+        (a tap, a chat message, Later), no edited draft, no step approved, not with a coding agent or a teammate. Only
+        then may it close by itself."""
         row = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         if not row or row['status'] not in todo_states.OPEN_NOT_SNOOZED:
             return False
@@ -812,6 +814,41 @@ class DecisionsStore:
         action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', 'rule:clash_' + str(why), 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
         return True
+
+    # Open to-dos of The Machine's own made only from mail that came in more than a month after it was sent (an archived
+    # or moved old message a mailbox listed as changed, before machine/sources/gmail.py late kept such mail as history),
+    # made after that mail came in. One that rests on any message that was new when it came in is never one of them.
+    LATE_MAIL_TODOS = ('SELECT s.id FROM suggestions s WHERE s.status IN ' + todo_states.sql(todo_states.OPEN_NOT_SNOOZED) +
+                       " AND s.origin IS NULL AND s.title_source='auto' AND json_valid(s.event_ids) AND json_array_length(s.event_ids)>0 "
+                       'AND NOT EXISTS(SELECT 1 FROM json_each(s.event_ids) j LEFT JOIN events e ON e.id=j.value WHERE e.id IS NULL '
+                       "OR e.kind!='gmail.message' OR e.first_seen_at IS NULL OR julianday(e.first_seen_at)-julianday(e.occurred_at)<=? "
+                       'OR julianday(e.first_seen_at)>julianday(s.created_at))')
+
+    def close_late_mail_todos(self, undo_hours=24):
+        """Once (store_fixes 'late-mail-todos'): LATE_MAIL_TODOS the owner did nothing on (clash_untouched) close by
+        themselves as Not needed, with Undo for a day; nothing is sent. A copy of the database comes first. Returns how many."""
+        name, days = 'late-mail-todos', max(mail_late_days, int((self.config or {}).get('bootstrap_days') or 0))
+        if self.fix_done(name):
+            return 0
+        with self.connect() as db:
+            found = db.execute(self.LATE_MAIL_TODOS, (days,)).fetchall()
+        if found:
+            self.copy_before(name)
+        closed, reason, stamp = 0, i18n.t('From old mail, not a new message'), now()
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
+                return 0
+            for (sid,) in db.execute(self.LATE_MAIL_TODOS, (days,)).fetchall():
+                row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+                if not self.clash_untouched(db, sid):
+                    continue
+                decision_id = 'late-mail:' + str(sid)
+                close_by_itself(db, row, decision_id, reason, 'plan', stamp, undo_hours, lapsed=True)
+                action_outcomes.closed(db, sid, decision_id, 'not_needed', 'rule:late_mail', 'proven', note=reason, at=stamp)
+                closed += 1
+            db.execute('INSERT INTO store_fixes(name,at) VALUES(?,?)', (name, stamp))
+        return closed
 
     def queue_preparation(self, db, suggestion_id, decision_id, action_id=None, resume_action=False, keep_retries=False):
         return queue_preparation(db, suggestion_id, decision_id, action_id, resume_action, keep_retries)
