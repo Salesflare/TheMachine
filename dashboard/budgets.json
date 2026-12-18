@@ -1,6 +1,7 @@
 {
   "first_load": 297700,
   "lazy": {
+    "looks": 2300,
     "areadigest": 3200,
     "ask": 1200,
     "promiseclose": 900,

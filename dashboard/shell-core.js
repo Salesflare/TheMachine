@@ -198,6 +198,8 @@ const lazyAll=()=>lazyAllRun??=(async()=>{for(const group of Object.keys(self.LA
 function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;
  const go=()=>lazyAllRun||(lazyTouched=performance.now(),lazyAll());
  if(document.readyState==='complete')go();else{addEventListener('load',go,{once:true});setTimeout(go,5000)}}
+// An earlier look picked with ?look=… (base-looks.js): at once, not after the page is quiet
+try{(/look=/.test(location.search)||localStorage.look)&&lazyPart('looks')}catch{}
 addEventListener('popstate',e=>backPop(e));  // shell-back.js
 const lazyIn=group=>(!self.LAZY_FILES?.[group]||!!lazyDone[group])&&(!lazyPeer[group]||lazyIn(lazyPeer[group]));
 // The browser pane's and the sign-in's frames wait in the markup as <template data-frame="<id>">, in their place, until
