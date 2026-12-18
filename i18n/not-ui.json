@@ -552,6 +552,7 @@
  "the calendar",
  "the certificate is not the pinned one",
  "the config from before has no room for {}",
+ "the copy from before the update has no auth store to keep the sign-ins in",
  "the copy from before the update has no {} to keep the sign-ins in",
  "the copy of OpenClaw {} does not run",
  "the keyring did not keep the vault key",
