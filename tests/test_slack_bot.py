@@ -520,14 +520,42 @@ class Work(Case):
         with self.store.connect() as db:
             return db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
 
+    def yes(self, sid, text='Great, send it now', minutes=1):
+        with mock.patch.object(timeutil, 'PINNED', timeutil.clock() + dt.timedelta(minutes=minutes)):
+            self.verdict = {'is': 'more'}
+            self.send('j2', text=text)
+            return self.saved(sid, self.DRAFT, send_now=True)
+
     def test_words_in_slack_count_as_in_the_todos_chat(self):
+        """Slack showed the draft whole as the to-do's result: their yes there sends that text, as in the chat."""
         sid = self.ask()
         self.saved(sid, self.DRAFT)
+        self.ran(sid, 'done', 'The draft is ready.', [self.DRAFT])
+        self.tick()
+        self.assertIn('> Hi Kim,\n> Thursday works.', self.cloud.last('j1')['text'])
+        self.yes(sid)
+        self.assertEqual(self.sends(), 1)
+
+    def test_a_draft_slack_never_showed_is_never_sent_from_there(self):
+        """On the to-do, but not yet shown in Slack: nothing written there sends it, whatever it says."""
+        sid = self.ask()
+        self.saved(sid, self.DRAFT)
+        with self.assertRaisesRegex(ValueError, 'Not sent: Slack has not shown'):
+            self.yes(sid, 'How did you choose the wording?')
+        self.assertEqual(self.sends(), 0)
+
+    def test_a_draft_changed_after_slack_showed_it_is_never_sent_from_there(self):
+        sid = self.ask()
+        self.saved(sid, self.DRAFT)
+        self.ran(sid, 'done', 'The draft is ready.', [self.DRAFT])
+        self.tick()
+        self.saved(sid, {**self.DRAFT, 'body': 'Hi Kim,\nFriday works.'})  # changed since, on the to-do: Slack showed the old text
         with mock.patch.object(timeutil, 'PINNED', timeutil.clock() + dt.timedelta(minutes=1)):
             self.verdict = {'is': 'more'}
-            self.send('j2', text='Great, send it now')
-            self.saved(sid, self.DRAFT, send_now=True)  # the draft was there before they said so, as in the chat
-        self.assertEqual(self.sends(), 1)
+            self.send('j2', text='Yes, send it')
+            with self.assertRaisesRegex(ValueError, 'Not sent'):
+                self.saved(sid, {**self.DRAFT, 'body': 'Hi Kim,\nFriday works.'}, send_now=True)
+        self.assertEqual(self.sends(), 0)
 
     def test_only_the_run_they_asked_for_there_is_told_there(self):
         sid = self.ask(kind='mention')

@@ -10,6 +10,7 @@ import i18n
 from machine.cards import CHAT_HANDLE, chat_plain_name
 from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
+import talk_live
 from timeutil import local_tz, now
 
 LAYER = 1
@@ -573,15 +574,31 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
         return 'this draft is new or changed in this turn'
     saved = db.execute('SELECT saved_at FROM draft_saves WHERE suggestion_id=? AND revision=?', (suggestion_id, revision)).fetchone()
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
-    turn = (db.execute("SELECT created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
+    turn = (db.execute("SELECT id,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
                        (job['decision_id'], suggestion_id)).fetchone() if job else None) if job_id else db.execute(
-        "SELECT created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
+        "SELECT id,created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
         'ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
     if not turn:
         return 'no message from the owner approves it'
     if not saved or saved['saved_at'] >= turn['created_at']:
         return 'the owner has not seen this draft before their latest message'
+    if str(turn['id']).startswith(SLACK_TURN) and not shown_in_slack(db, suggestion_id, revision, row['next_action'], turn['created_at']):
+        return 'Slack has not shown the owner this draft as it is now'
     return None
+
+
+SLACK_TURN = 'slack-'  # a turn written in The Machine in Slack (machine/bot/run.py, decision_of)
+
+
+def shown_in_slack(db, suggestion_id, revision, next_action, before):
+    """Whether Slack showed this exact draft, whole, before the owner wrote there (machine/bot/run.py, result_text).
+    In Slack the to-do isn't in front of them: what they wrote there approves only the text Slack showed them."""
+    action = next_actions.selected(next_action, revision)
+    if not action:
+        return False
+    at = int(dt.datetime.fromisoformat(before).timestamp() * 1000)
+    return bool(db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind='draft_on_slack' AND seen_at<?",
+                           (suggestion_id, revision, talk_live.digest(action), at)).fetchone())
 
 
 AGENT_WORK_NOTE = ('Work handed to Claude Code or Codex on this card, oldest first. It is part of the card\'s state, like a sent '
