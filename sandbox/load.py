@@ -23,7 +23,9 @@ account exists to send from, no saved logins, no Fleet, no friends. It refuses a
 
 With --accounts it also adds the fixture's made-up mailboxes and calendars (.example addresses) to that config, with
 Brings in signals off and no sign-in, so a connected AI can read the made-up mail, see a next meeting and leave a
-draft. Nothing syncs, and a send fails: there is no mailbox behind them. Restart the app after it.
+draft. Nothing syncs, and a send fails: there is no mailbox behind them. Restart the app after it. A demo Machine
+loaded without --accounts gets them the same way: its day stays as it is, and the meetings ahead and the skills' sources
+are added.
 """
 import argparse
 import datetime as dt
@@ -330,9 +332,7 @@ def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None, accounts
     import assistant
     import graph
 
-    # Every Machine has its own OpenClaw gateway as an account (its chat channel, with no bot of its own here)
-    if any(a.get('service') != 'gateway' for a in config.get('accounts', [])):
-        raise SystemExit('This Machine has accounts connected: a demo Machine starts with none.')
+    no_accounts(config)
     fixture = json.loads(Path(fixture_path).read_text())
     store = assistant.Store(config['database'])
     base = base or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -360,11 +360,40 @@ def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None, accounts
     return dict(zip(('signals', 'todos', 'promises'), counts))
 
 
+def no_accounts(config):
+    # Every Machine has its own OpenClaw gateway as an account (its chat channel, with no bot of its own here)
+    if any(a.get('service') != 'gateway' for a in config.get('accounts', [])):
+        raise SystemExit('This Machine has accounts connected: a demo Machine starts with none.')
+
+
+def demo_day(config):
+    """Whether this Machine's database holds the made-up day already, from an earlier --machine."""
+    import assistant
+    with assistant.Store(config['database']).connect() as db:
+        return db.execute("SELECT 1 FROM events WHERE source_id LIKE 'sandbox:%' LIMIT 1").fetchone() is not None
+
+
+def add_to_day(config, fixture_path=HERE / 'fixture.json', base=None):
+    """--accounts on a demo Machine loaded without them: what its demo_accounts need (meetings ahead, the skills with
+    their sources), its day left as it is. Returns the same counts as fill_machine."""
+    import assistant
+    no_accounts(config)
+    fixture = json.loads(Path(fixture_path).read_text())
+    base = base or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    with assistant.Store(config['database']).connect() as db:
+        ids = {row[0].removeprefix('sandbox:'): row[1] for row in db.execute("SELECT source_id,id FROM events WHERE source_id LIKE 'sandbox:%'")}
+        load_next_meetings(db, base)
+        load_skills(db, {'busy'}, fixture, base)
+        source_skills(db, ids)
+        counts = [db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in ('events', 'suggestions', 'promises')]
+    return dict(zip(('signals', 'todos', 'promises'), counts))
+
+
 def fill_demo(path, accounts=False):
     """load.py --machine: the day into the Machine this config.json is of, then, with accounts, its made-up accounts
     into the config (in one step, its permissions kept)."""
     config = json.loads(path.read_text())
-    counts = fill_machine(config, accounts=accounts)
+    counts = add_to_day(config) if accounts and demo_day(config) else fill_machine(config, accounts=accounts)
     if accounts:
         config['accounts'] = [*config.get('accounts', []), *demo_accounts(json.loads((HERE / 'fixture.json').read_text()))]
         fresh = path.with_name(path.name + '.demo')

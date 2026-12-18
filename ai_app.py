@@ -1337,6 +1337,8 @@ class AiApp:
         Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
         checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
         as get_todo does, as it is now."""
+        if args.get('promise') is not None and not args.get('id'):
+            return self.ai_undo_promise(connection, args['promise'])
         tid = str(args.get('id') or '')
         def check(db):
             ids, want = self.ai_accounts(ai_access.held(db, connection), None)
@@ -1384,6 +1386,26 @@ class AiApp:
             item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         item['undone'] = True
         return item, i18n.t('“{}”', now['title'][:80])
+
+    def ai_undo_promise(self, connection, promise):
+        """undo_change with promise: this connection's own last close_promise or move_promise_due on it goes back, as
+        Undo in Activity does (ai_undo: refused once anything changed it since)."""
+        try:
+            pid = int(promise)
+        except (TypeError, ValueError):
+            raise ValueError('promise is a promise id from list_promises') from None
+        with self.store.connect() as db:
+            last = db.execute("SELECT id FROM ai_writes WHERE connection_id=? AND node_id=? AND tool IN ('close_promise','move_promise_due') "
+                              'AND undone_at IS NULL AND waiting=0 ORDER BY id DESC LIMIT 1', (connection['id'], str(pid))).fetchone()
+        if not last:
+            raise ValueError('This connection made no change to that promise that Undo could take back.')
+        try:
+            self.ai_undo({'id': last['id']})
+        except OwnerError as error:
+            raise ValueError(str(error)) from None
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,due,what FROM promises WHERE id=?', (pid,)).fetchone()
+        return {'promise': pid, 'undone': True, 'status': row['status'], 'due': row['due']}, i18n.t('“{}”', (row['what'] or '')[:80])
 
     def ai_decide(self, connection, tool, args, pressed=None):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked

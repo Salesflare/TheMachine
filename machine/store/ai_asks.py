@@ -3,7 +3,8 @@ gives them in the chat (docs/ai-connections.md, Ask links). On unless ai_setup i
 them (machine/app/ai_connect.py).
 
 An ask is a random id in the link (only its hash is kept), which AI asked, what kind it is and exactly what, for
-MINUTES. Opening the link changes nothing: the dashboard (dashboard/connections-ask.js) says who asked for what and
+MINUTES. A propose_* answer also gives an id for it (proposal_id): when the owner says no in the chat,
+decline_suggestion with that id ends the link (decline). Opening the link changes nothing: the dashboard (dashboard/connections-ask.js) says who asked for what and
 shows the one button that does it. That press is a dashboard action like any other of the owner's: their sign-in, this
 Machine's own origin and the CSRF token (machine/web/handler.py do_POST). It works once, and it does what is kept here,
 never anything from the link.
@@ -43,6 +44,7 @@ DAY = 20  # new ones a day per connection, as the other daily limits
 KEPT_DAYS = 7  # how long a used or expired one is kept, so its AI can hear how it went
 ID = re.compile(r'[A-Za-z0-9_-]{32}')  # as token_urlsafe(24) makes it; the hosted opener checks the same (to=ask)
 SOURCE = re.compile(r'[a-z][a-z0-9_]{1,31}')
+PROPOSAL = 'proposal:'  # before a propose_* answer's id (proposal_id)
 
 
 def ensure(db):
@@ -122,6 +124,24 @@ def settle(db, ask, state, current):
                                                (ask['connection']['id'], ask['kind'])).fetchall() if json.loads(row['asked_for']) == ask['what']]
     db.executemany('UPDATE ai_asks SET state=?,decided_at=? WHERE hash=?', [(state, stamp(current), h) for h in twins])  # asked_for is sealed: compared here, not in SQL
     return [ask['hash'], *twins]
+
+
+def proposal_id(ident):
+    """The id a propose_* answer gives for its link, which decline_suggestion takes: the kept hash, never the link's own id."""
+    return PROPOSAL + ai_access.digest(ident)
+
+
+def decline(db, connection, key, current):
+    """The owner said no in the chat to what this AI proposed: its link, and its links to the very same thing, end now.
+    Returns what was proposed, or None when there is no such open one of this AI's."""
+    key = str(key or '')
+    row = key.startswith(PROPOSAL) and db.execute("SELECT * FROM ai_asks WHERE hash=? AND connection_id=? AND state='open' AND expires_at>?",
+                                                  (key.removeprefix(PROPOSAL), connection['id'], stamp(current))).fetchone()
+    if not row or row['kind'] in STARTS:
+        return None
+    what = json.loads(row['asked_for'])
+    settle(db, {'hash': row['hash'], 'kind': row['kind'], 'what': what, 'connection': connection}, 'declined', current)
+    return what
 
 
 def left(db, ask, current):
