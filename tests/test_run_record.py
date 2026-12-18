@@ -370,8 +370,8 @@ class PluginReport(Rig):
 
 
 class ChatReads(Rig):
-    """own_transcript_reads: the chat reads its ended runs from these rows, with the Gateway gone; off (the default),
-    it reads OpenClaw's session as before."""
+    """own_transcript_reads (on by default): the chat reads its ended runs from these rows, steps too, with the Gateway
+    gone; a run from before without its steps kept reads the session while it answers; off, the session as before."""
     def shown(self, chat):
         return [(i['kind'], i['text']) for i in chat['items'] if i['kind'] in ('you', 'reply')]
 
@@ -379,16 +379,68 @@ class ChatReads(Rig):
         self.talk()
         with self.store.connect() as db:  # nothing running or waiting to run
             db.execute("UPDATE preparations SET status='ready' WHERE suggestion_id=?", (self.sid,))
-        before = self.shown(self.chat())  # read once from the session, as today: the replies are kept
+        self.app.config['own_transcript_reads'] = False
+        before = self.shown(self.chat())  # read once from the session: the replies are kept
         self.session = None
         self.assertTrue(self.chat()['unavailable'])  # off: the Gateway gone, the chat can't load
-        self.app.config['own_transcript_reads'] = True
+        del self.app.config['own_transcript_reads']  # on by default
         chat = self.chat()
         self.assertNotIn('unavailable', chat)
         self.assertTrue(chat['own_record'])
         self.assertEqual(self.shown(chat), before)
         self.app.config['own_transcript'] = False  # the record off: reads off with it
         self.assertTrue(self.chat()['unavailable'])
+
+    CALLS = [{'_tool': 'browser', 'action': 'open', 'url': 'https://www.example.com/quote?id=7'}, {'_tool': 'browser', 'action': 'snapshot'},
+             {'action': 'events', 'args': {'query': 'quote'}}, {'_tool': 'exec', 'command': 'cat /tmp/notes.txt'}]
+
+    def stepped(self):
+        """Do it: four steps, then a saved reply; the session holds the same tool calls."""
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        job = self.step()
+        for n, call in enumerate(self.CALLS):
+            self.tool(job, f's{n}', dict(call))
+        self.saves(job, 'Here is the draft for the quote.')
+        self.ends()
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='ready' WHERE suggestion_id=?", (self.sid,))
+        calls = [{'type': 'toolCall', 'name': c.get('_tool', 'assistant_signals'), 'arguments': {k: v for k, v in c.items() if k != '_tool'}}
+                 for c in self.CALLS + [{'action': 'prepare', 'args': {}}]]
+        self.session = {'messages': [{'role': 'assistant', 'timestamp': 1_800_000_000_000, 'content': calls, '__openclaw': {'runId': job}}], 'deltaCursor': 'c1'}
+        return job
+
+    def steps(self, chat):
+        return [(i['count'], i['steps']) for i in chat['items'] if i['kind'] == 'steps']
+
+    def test_ended_runs_show_their_steps_from_the_own_record_with_the_gateway_gone(self):
+        job = self.stepped()
+        self.app.config['own_transcript_reads'] = False
+        from_session = self.steps(self.chat())
+        self.assertEqual(from_session, [(5, [{'line': ['Used the browser on {}', 'example.com'], 'n': 2}, {'line': ['Searched messages'], 'n': 1},
+                                             {'line': ['Ran a command'], 'n': 1}, {'line': ['Saved its work on this to-do'], 'n': 1}])])
+        del self.app.config['own_transcript_reads']  # on by default
+        self.session = None  # the Gateway gone
+        chat = self.chat()
+        self.assertTrue(chat['own_record'])
+        self.assertNotIn('unavailable', chat)
+        self.assertEqual(self.steps(chat), from_session)  # the same lines and counts as the session's
+        kept = self.one('SELECT steps FROM runs WHERE id=?', job)
+        self.assertNotIn('quote?id', kept)  # the host only, never an address, a command or its arguments
+        self.assertNotIn('notes.txt', kept)
+
+    def test_a_run_from_before_reads_its_steps_from_the_session_while_the_gateway_answers(self):
+        job = self.stepped()
+        with self.store.connect() as db:  # as a run that ended before steps were kept
+            db.execute('UPDATE runs SET steps=NULL WHERE id=?', (job,))
+        chat = self.chat()
+        self.assertNotIn('own_record', chat)
+        self.assertEqual(self.steps(chat)[0][0], 5)
+        self.session = None  # the Gateway gone: the own record, without those steps
+        chat = self.chat()
+        self.assertTrue(chat['own_record'])
+        self.assertNotIn('unavailable', chat)
+        self.assertEqual(self.steps(chat), [])
+        self.assertIn(('reply', 'Here is the draft for the quote.'), self.shown(chat))
 
     def test_a_running_run_still_reads_the_session(self):
         self.talk()
