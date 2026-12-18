@@ -41,7 +41,7 @@ try{
   // ...all under Details, reachable by its button (aria-controls)
   const fields=async x=>{await x.locator('.details-toggle').click();const panel=await x.locator('.details-toggle').getAttribute('aria-controls');
    assert.equal(await page.locator('#'+panel).isVisible(),true);return x.locator('.card-fields>div').evaluateAll(d=>Object.fromEntries(d.map(r=>[r.querySelector('dt').textContent,r.querySelector('dd').textContent])))};
-  const fa=await fields(a);assert.equal(fa.Area,'Work');assert.match(fa.Added,/^2[67] minutes ago · by you$/)  // 27 on a slow run;
+  const fa=await fields(a);assert.equal(fa.Area,'Work');assert.match(fa.Added,/^2[67] minutes ago · by you$/)  // or 27 minutes, on a slow run
   // Due Tuesday · Weekly: the rhythm on the line, the rule in full under Details
   const rep=b.locator('.meta .chip.repeat');assert.match(await b.locator('.meta').innerText(),/Due \w+/);
   assert.equal((await rep.innerText()).trim(),'Weekly');assert.match((await fields(b)).Repeats,/^Repeats weekly on \w+day$/);
