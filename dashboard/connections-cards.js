@@ -98,7 +98,7 @@ async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&
 async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAddSeq;await connectAddLast}}
 // + Add shows one view at a time in its box: the grid of sources, or one source's sign-in, form, run or GBrain panel.
 // Another view than before starts at its top, under the top bar, with focus on it (its first field, else its heading):
-// from far down the grid the page would otherwise stay down there, the short view above it and only the footer showing.
+// from far down the grid the page would otherwise stay down there, the short view above it out of sight.
 // Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap). A setup that
 // replaces another of the same view (a second Reconnect) still moves to its own source's category.
 let connectGrid=null;

@@ -38,7 +38,7 @@ try{
   assert.equal(await page.locator('.side-sub a[data-graph-sub="projects"][aria-current="page"]').count(),1,`the Projects row is the current one ${tag}`);
   const find=()=>page.locator('#people-query').getAttribute('placeholder');  // the search says what the list holds
   assert.equal(await find(),'Find a project',tag);
-  const help=()=>page.locator('#help-link').getAttribute('href');  // the footer's Help opens the page of the list on screen
+  const help=()=>page.locator('#help-link').getAttribute('href');  // Help's link opens the page of the list on screen
   assert.equal(await help(),'https://themachine.computer/help/projects',tag);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`no sideways scroll ${tag}`);
   if(shotDir){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${shotDir}/projects-empty-${tag}.png`})}

@@ -245,7 +245,7 @@ function calRender(){const box=$('#calendar-view');if(!box||!state)return;const 
 // The time grid opens a little before the range's first timed meeting, or 08:00 when that is earlier; later in
 // the day the now line stays in view. Also on ‹ › and Today
 let calGridShown='';
-// On a desktop the time grid fills the window down to its bottom edge, with the footer still in view, so more hours
+// On a desktop the time grid fills the window down to its bottom edge, so more hours
 // show at once and only the grid scrolls (a very short window scrolls the page too); the phone keeps its own height
 function calFill(p){if(!p)return;if(!DESK.matches){p.style.maxHeight='';return}const top=p.getBoundingClientRect().top+scrollY;
  if(!p.clientHeight&&!top)return;const h=Math.max(320,Math.round(innerHeight-top-16));p.style.maxHeight=h+'px';

@@ -361,9 +361,9 @@ try{
   // no "Checked …" status or Check now beside the channels: messages come in by themselves
   assert.ok(!/Checked|Check now/.test(await page.locator('#conversations').innerText())&&!await page.locator('#conversations [data-check-now]').count(),'no check row');
   assert.equal(await page.locator(`[data-ib-event="${slackRow.id}"] .person-pic`).getAttribute('data-i'),'#','a channel shows #');
-  if(width<900){  // a phone: the page as before, the footer under the list, a tap opens the pushed screen
+  if(width<900){  // a phone: the page as before, a tap opens the pushed screen
    assert.ok(await page.evaluate(()=>!document.querySelector('#conversations.ib-split')&&!document.documentElement.classList.contains('ib-wide')));
-   assert.ok(await page.locator('.site-footer').isVisible(),'the footer stays on a phone');await shot('page-phone-list');
+   await shot('page-phone-list');
    // the rows as on a computer, a chat app's: photo and mark, name and time, the preview under; a line under one only
    // for the to-do that came of it (a link)
    await audit('phone list');
@@ -464,13 +464,12 @@ try{
    await gmail('a phone email');
    await context.close();continue}
   await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
-  // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
+  // the page is the window: nothing to scroll, the title in view, each pane scrolling by itself
   const still=async why=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-   const m=await page.evaluate(()=>{const s=document.scrollingElement,f=document.querySelector('.site-footer'),h=document.querySelector('#ib-head');
-    return {top:s.scrollTop,y:scrollY,tall:s.scrollHeight,inner:innerHeight,footer:!!f&&!!f.offsetParent,title:h.getBoundingClientRect().top,pane:document.querySelector('#ib-pane').getBoundingClientRect().bottom}});
+   const m=await page.evaluate(()=>{const s=document.scrollingElement,h=document.querySelector('#ib-head');
+    return {top:s.scrollTop,y:scrollY,tall:s.scrollHeight,inner:innerHeight,title:h.getBoundingClientRect().top,pane:document.querySelector('#ib-pane').getBoundingClientRect().bottom}});
    assert.ok(m.top===0&&m.y===0,`${why}: the page scrolled ${JSON.stringify(m)}`);
    assert.ok(m.tall<=m.inner,`${why}: the page is taller than the window ${JSON.stringify(m)}`);
-   assert.ok(!m.footer,`${why}: no footer under the Inbox`);
    assert.ok(m.title>=0,`${why}: the title in view ${JSON.stringify(m)}`);
    assert.ok(m.pane<=m.inner&&m.pane>m.inner-60,`${why}: the pane down to the window's edge ${JSON.stringify(m)}`)};
   await still('empty');await shot('page-empty');

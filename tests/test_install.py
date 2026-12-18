@@ -85,15 +85,10 @@ class HomeScreenApp(unittest.TestCase):
     def test_dashboard_links_the_manifest(self):
         self.assertIn('<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">', dashboard_parts.assemble(machine_config.ROOT))
 
-    def test_something_wrong_goes_to_github_issues_or_the_hosted_support_form(self):
+    def test_settings_version_offers_the_source_of_the_running_version(self):
+        # AGPL-3.0 section 13: people using the dashboard can get its source (Settings, General, Version).
         page = dashboard_parts.assemble(machine_config.ROOT)
-        self.assertIn('id="report-problem" class="footer-link" href="https://github.com/Salesflare/TheMachine/issues/new"', page)
-        self.assertIn("$('#report-problem').href=new URL('/support',state.manage_url).href", page)
-
-    def test_footer_offers_the_source_of_the_running_version(self):
-        # AGPL-3.0 section 13: people using the dashboard can get its source.
-        page = dashboard_parts.assemble(machine_config.ROOT)
-        self.assertIn('id="source-code" class="footer-link" href="https://github.com/Salesflare/TheMachine"', page)
+        self.assertIn('<a class="learn" id="source-code" href="https://github.com/Salesflare/TheMachine" target="_blank" rel="noopener">Source code</a>', page)
         self.assertIn("$('#source-code').href=state.source_url", page)
 
     def test_source_url_names_a_release_github_has_never_a_local_commit(self):

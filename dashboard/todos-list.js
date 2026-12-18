@@ -46,8 +46,6 @@ function openSendLink(){const match=/^#send=([a-f0-9]{16})&revision=([a-f0-9]{12
 const plainDraft=t=>String(t||'').replace(MD_LINK,'$1 ($2)').replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/__([^_\n]+)__/g,'$1');
 const unplainDraft=(edited,original)=>{let out=edited;for(const m of String(original||'').matchAll(MD_LINK))out=out.split(m[1]+' ('+m[2]+')').join(m[0]);return out};
 const showTheme=window.showTheme=()=>$('#theme-toggle').setAttribute('aria-checked',String(document.documentElement.dataset.theme==='light'));
-{const lines=['Reads everything. Sends nothing you didn’t approve.','All rights reserved. All decisions yours.','Powered by coffee (yours) and electricity (mine).','No inboxes were harmed.'];
-const day=Math.floor(Date.now()/864e5);$('#copyright').textContent=`© ${new Date().getFullYear()} The Machine. ${lines[day%lines.length]}`}
 $('#theme-toggle').onclick=()=>{chooseTheme(document.documentElement.dataset.theme==='light'?'dark':'light');showTheme()};showTheme();
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',showTheme);
 // An email address the dashboard shows as a link (a person's page, a link in a to-do or a chat) opens the composer
