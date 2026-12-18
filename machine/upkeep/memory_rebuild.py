@@ -2,6 +2,7 @@
 
 OpenClaw rebuilds its memory index in full when the saved one no longer fits. One case: from 2026.11.2 the local
 embeddinggemma model wants its task prefixes ("embedding input format" 1), and an index saved before has format 0.
+Another: 2026.11.33 cuts notes into chunks in a new way (chunking version 7, 6 before), for every model.
 On local embeddings a full rebuild of a big index runs for hours, into a copy next to the agent database
 (<db>.memory-reindex-<uuid>). It gives up as soon as the agent runs a turn (MemoryBackgroundRebuildInterruptedError in
 OpenClaw's log), and the next try starts from the beginning. The embedding cache it could reuse holds 50,000 entries,
@@ -87,6 +88,14 @@ def wanted_format(model):
     return 1 if 'embeddinggemma' in str(model or '').lower() else 0
 
 
+def wanted_chunking(settings):
+    """The chunking version OpenClaw wants: 7 from 2026.11.33 on, 0 (whatever the index has) before. Which OpenClaw
+    runs here is what openclaw.json says it was last written by: an update writes it, and no `openclaw` has to start."""
+    meta = settings.get('meta') if isinstance(settings, dict) else None
+    found = re.match(r'(\d+)\.(\d+)\.(\d+)', str(meta.get('lastTouchedVersion') or '') if isinstance(meta, dict) else '')
+    return 7 if found and tuple(map(int, found.groups())) >= (2026, 11, 33) else 0
+
+
 def index_meta(folder):
     """The saved settings of the memory index in an agent folder ({} when there is none), read-only."""
     try:
@@ -108,15 +117,18 @@ def index_meta(folder):
     return {}
 
 
-def format_behind(meta):
-    """A saved local index whose embedding input format is older than its model wants: OpenClaw rebuilds it in full."""
+def format_behind(meta, settings):
+    """A saved local index whose embedding input format is older than its model wants, or whose chunks are older than
+    this OpenClaw cuts them (wanted_chunking): OpenClaw rebuilds it in full."""
     if not meta or meta.get('provider') != 'local':
         return False
-    try:
-        saved = int(meta.get('embeddingInputFormatVersion') or 0)
-    except (TypeError, ValueError):
-        saved = 0
-    return wanted_format(meta.get('model')) > saved
+
+    def saved(key):
+        try:
+            return int(meta.get(key) or 0)
+        except (TypeError, ValueError):
+            return 0
+    return wanted_format(meta.get('model')) > saved('embeddingInputFormatVersion') or wanted_chunking(settings) > saved('chunkingVersion')
 
 
 def rebuild_running(folders, now):
@@ -178,13 +190,13 @@ def interruptions(paths, since, folders=None):
 
 def stuck(settings, folders, now=None, today=None):
     """None, or why OpenClaw's memory rebuild does not end by itself: on local embeddings, a saved index in an older
-    input format than its model wants, or at least STUCK_INTERRUPTS tries cut off in the last day.
+    format than OpenClaw wants (format_behind), or at least STUCK_INTERRUPTS tries cut off in the last day.
     {'format_behind': bool, 'interrupted': n}."""
     if not local_search(settings):
         return None
     now = time.time() if now is None else now
     today = today or dt.date.fromtimestamp(now)
-    behind = any(format_behind(index_meta(folder)) for folder in folders)
+    behind = any(format_behind(index_meta(folder), settings) for folder in folders)
     cut = interruptions(log_files(settings, today), now - 86400, folders)
     if behind or cut >= STUCK_INTERRUPTS:
         return {'format_behind': behind, 'interrupted': cut}
@@ -259,13 +271,13 @@ def switch_jobs(openclaw, ids, on, run=openclaw_cli.run):
 
 
 def behind_agents(settings, state_dir):
-    """The agents whose saved index is in an older input format than its model wants, by id."""
+    """The agents whose saved index is in an older format than OpenClaw wants (format_behind), by id."""
     found = [(path.parent.name, path) for path in agent_dirs({}, state_dir)]
     agents = settings.get('agents')
     for entry in (agents.get('list') if isinstance(agents, dict) else None) or []:
         if isinstance(entry, dict) and isinstance(entry.get('id'), str) and isinstance(entry.get('agentDir'), str):
             found.append((entry['id'], Path(entry['agentDir'].strip()).expanduser()))
-    return list(dict.fromkeys(agent for agent, path in found if format_behind(index_meta(path))))
+    return list(dict.fromkeys(agent for agent, path in found if format_behind(index_meta(path), settings)))
 
 
 BUSY = 'busy'
@@ -305,13 +317,13 @@ def window_bounds(local_now, hours=WINDOW):
     return opens, closes
 
 
-def finished(state, folders, now):
-    """The rebuild the window was opened for is done: no rebuild runs, the saved index is in the format its model
+def finished(state, folders, now, settings):
+    """The rebuild the window was opened for is done: no rebuild runs, the saved index is in the format OpenClaw
     wants, and it was saved again since the window opened."""
     if rebuild_running(folders, now):
         return False
     metas = [index_meta(folder) for folder in folders]
-    return not any(format_behind(meta) for meta in metas) and json.dumps(metas, sort_keys=True) != state.get('meta')
+    return not any(format_behind(meta, settings) for meta in metas) and json.dumps(metas, sort_keys=True) != state.get('meta')
 
 
 def close(folder, openclaw, state, why, now, run=openclaw_cli.run):
@@ -348,7 +360,7 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
         if hours is None or now >= float(state.get('until') or 0):
             close(folder, openclaw, state, 'ended', now, run)
             return 'ended'
-        if finished(state, folders, now):
+        if finished(state, folders, now, settings):
             close(folder, openclaw, state, 'done', now, run)
             return 'done'
         if rebuild_running(folders, now):

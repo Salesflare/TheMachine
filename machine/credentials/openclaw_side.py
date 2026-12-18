@@ -55,6 +55,13 @@ CELL_SQL = {
     CELLS[1]: ('SELECT store_json FROM auth_profile_store WHERE store_key=?',
                'UPDATE auth_profile_store SET store_json=?, updated_at=? WHERE store_key=?'),
 }
+# A whole store into a copy of OpenClaw's database, also one without the row yet (carry_signins), as fixed statements too
+CELL_UPSERT = {
+    CELLS[0]: 'INSERT INTO config_machine_state(state_key, value_json, updated_at_ms) VALUES(?,?,?) '
+              'ON CONFLICT(state_key) DO UPDATE SET value_json=excluded.value_json, updated_at_ms=excluded.updated_at_ms',
+    CELLS[1]: 'INSERT INTO auth_profile_store(store_key, store_json, updated_at) VALUES(?,?,?) '
+              'ON CONFLICT(store_key) DO UPDATE SET store_json=excluded.store_json, updated_at=excluded.updated_at',
+}
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
 
 
@@ -415,6 +422,51 @@ def chatgpt_model_name(config):
         return name
     return models.SMALL_MODELS['openai']
 
+
+# OpenClaw's shared store: the state database's row from 2026.11.33 (2026.11.10 on some Machines), before that the main
+# agent's own `primary` row; OpenClaw's doctor moves the second to the first, and refuses to when both are there
+SHARED = (('state/openclaw.sqlite', CELLS[0]), ('agents/main/agent/openclaw-agent.sqlite', CELLS[1]))
+
+
+def _shared(databases):
+    """(relative path, cell, store) of the shared auth store among {relative path: database}, or None."""
+    for rel, cell in SHARED:
+        if rel in databases:
+            with _open(databases[rel]) as db:
+                found = next((store for each, store in _stores(db) if each == cell), None)
+            if found is not None:
+                return rel, cell, found
+    return None
+
+
+def carry_signins(live, copies):
+    """Today's sign-ins (live: {relative path: OpenClaw database}) into copies of those databases from before an
+    OpenClaw update that go back in their place (machine/openclaw_update.py): a refresh token works once, so the
+    copies' are used up after a refresh, and the owner would have to sign in again. The shared store goes whole into
+    the row the copy keeps it in, wherever today's version keeps it (never a second row: OpenClaw's next update refuses
+    to migrate then); a copy with none gets it in the place from before the move. Each other agent's own store goes
+    where the copy has it. Raises OpenClawError when the copy has no place for it: the caller then keeps the current
+    databases. How many stores it carried."""
+    shared = _shared(live)
+    carried = 0
+    if shared:
+        found = _shared(copies)
+        rel, cell = found[:2] if found else SHARED[1]
+        if rel not in copies:
+            raise OpenClawError('the copy from before the update has no auth store to keep the sign-ins in')
+        with _open(copies[rel], write=True) as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (cell[0],)).fetchone():
+                raise OpenClawError(f'the copy from before the update has no {cell[0]} to keep the sign-ins in')
+            db.execute(CELL_UPSERT[cell], (cell[4], json.dumps(shared[2], separators=(',', ':')), _ms()))
+        carried = 1
+    for rel in sorted(set(live) & set(copies) - {each for each, cell in SHARED}):
+        with _open(live[rel]) as db:
+            stores = _stores(db)
+        with _open(copies[rel], write=True) as db:
+            for cell, store in stores:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (cell[0],)).fetchone():
+                    carried += db.execute(CELL_SQL[cell][1], (json.dumps(store, separators=(',', ':')), _ms(), cell[4])).rowcount
+    return carried
 
 def _ms():
     return int(time.time() * 1000)

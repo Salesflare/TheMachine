@@ -1513,6 +1513,11 @@ class OpenClawCellSqlTest(unittest.TestCase):
                 self.assertEqual(openclaw_side._stores(db), [(cell, {'profiles': {}})])
                 db.execute(write, ('{"profiles":{"a":{}}}', 2, row))
                 self.assertEqual(db.execute(read, (row,)).fetchone()[0], '{"profiles":{"a":{}}}')
+                db.execute(f'DELETE FROM {table}')  # the upsert writes a missing row, and over one that is there
+                for text in ('{"profiles":{"b":{}}}', '{"profiles":{"c":{}}}'):
+                    db.execute(openclaw_side.CELL_UPSERT[cell], (row, text, 3))
+                    self.assertEqual(db.execute(read, (row,)).fetchone()[0], text)
+        self.assertEqual(set(openclaw_side.CELL_UPSERT), set(openclaw_side.CELLS))
 
 
 class OpenClawLayoutTest(unittest.TestCase):

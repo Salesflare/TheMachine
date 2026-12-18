@@ -44,7 +44,7 @@ class OpenClawUpdateNote(unittest.TestCase):
                     mock.patch.object(installer.service, 'available', return_value=False):
                 installer.check_prerequisites()
             text = '\n'.join(said)
-            self.assertEqual(f'openclaw update --tag {installer.required_openclaw()}' in text, noted, text)
+            self.assertEqual(f'openclaw update --channel stable --tag {installer.required_openclaw()}' in text, noted, text)
             self.assertEqual('openclaw doctor --fix' in text, noted)
 
 
@@ -1392,7 +1392,7 @@ class InstallerTest(unittest.TestCase):
         result = self.install('--no-start')
         self.assertEqual(result.returncode, 1)
         self.assertIn('FAIL  openclaw CLI not found', result.stdout)
-        self.assertIn('npm install -g openclaw@2026.11.10', result.stdout)
+        self.assertIn('npm install -g openclaw@2026.11.33', result.stdout)
         self.assertFalse(self.config.exists())
 
     def test_without_openclaw_it_offers_to_install_it_and_walks_through_its_setup(self):
@@ -1437,18 +1437,18 @@ class InstallerTest(unittest.TestCase):
             self.assertIn('was not installed: the registry checksum does not match', '\n'.join(said))
             pinned.side_effect = None
             installer.offer_openclaw(UI([True, True]))
-            pinned.assert_called_with('2026.11.10')
+            pinned.assert_called_with('2026.11.33')
             self.assertIn(str(self.home / '.local/bin'), os.environ['PATH'])  # the rest of this run finds it
         local = self.home / '.local'
-        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.10', '--prefix', str(local)], ran)
+        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.33', '--prefix', str(local)], ran)
         # npm 11 held back the install scripts: the install runs again with exactly those allowed, as npm says (no rebuild)
-        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.10', '--prefix', str(local), '--allow-scripts=esbuild,koffi,openclaw'], ran)
+        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.33', '--prefix', str(local), '--allow-scripts=esbuild,koffi,openclaw'], ran)
         self.assertFalse(any('rebuild' in a for a in ran))
         self.assertIn([str(local / 'bin/openclaw'), 'onboard', '--install-daemon'], ran)
         self.assertIn([str(local / 'bin/openclaw'), 'health'], ran)
         self.assertFalse(any('channels' in a for a in ran))  # the wizard already added the bot
         text = '\n'.join(said)
-        self.assertIn('Install OpenClaw 2026.11.10 now? (runs: npm install -g openclaw@2026.11.10 --prefix', text)
+        self.assertIn('Install OpenClaw 2026.11.33 now? (runs: npm install -g openclaw@2026.11.33 --prefix', text)
         self.assertIn('@BotFather', text)
         self.assertIn('Gateway: say yes to running it as a service', text)
 
