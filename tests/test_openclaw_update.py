@@ -29,10 +29,14 @@ class Fake:
     """OpenClaw, npm and systemd over the test's home. `health`: the Gateway's answers in turn (then OK). `lands`: the
     version `openclaw update` leaves (default the one asked). `status`: `update status` answers in turn (then {})."""
 
-    def __init__(self, test, health=None, update_exit=0, lands=None, status=(), repair_exit=0, npm_ok=True, stopped='inactive', broken=False):
+    def __init__(self, test, health=None, update_exit=0, lands=None, status=(), repair_exit=0, npm_ok=True, stopped='inactive', broken=False,
+                 units=None, sessions=()):
         self.test, self.health, self.update_exit, self.lands = test, list(health or []), update_exit, lands
         self.status, self.repair_exit, self.npm_ok, self.stopped, self.ran = list(status), repair_exit, npm_ok, stopped, []
         self.broken = broken  # the kept package does not start
+        self.units = dict(units or {})  # the app's and the node host's states (systemd), each stop/start changing it
+        self.sessions = [list(s) for s in sessions]  # `sessions.list` activeOnly answers in turn (the last one stays)
+        self.timeouts = {}
 
     def __call__(self, args, timeout=300, stdin=None, **kw):
         tool = Path(args[0]).name
@@ -41,6 +45,7 @@ class Fake:
             tool = Path(args[0]).name
         rest = tuple(args[1:])
         self.ran.append((tool, *rest))
+        self.timeouts[(tool, *rest)] = timeout
         out, code = '', 0
         if tool == 'openclaw' and rest == ('--version',):
             out = f'OpenClaw {up.package_version(up.PACKAGE)} (abc)'
@@ -67,8 +72,15 @@ class Fake:
             self.test.package(wanted, prefix / 'lib/node_modules/openclaw')
         elif tool == 'npm':
             code, out = 1, 'npm ERR! network'
+        elif tool == 'openclaw' and rest[:3] == ('gateway', 'call', 'sessions.list'):
+            found = (self.sessions[0] if len(self.sessions) == 1 else self.sessions.pop(0)) if self.sessions else []
+            out = json.dumps({'sessions': [{'key': k, 'hasActiveRun': True} for k in found]})
+        elif tool == 'systemctl' and rest[1] == 'is-active' and rest[2] in self.units:
+            out = self.units[rest[2]]
+        elif tool == 'systemctl' and rest[1] in ('stop', 'start') and rest[2] in self.units:
+            self.units[rest[2]] = 'inactive' if rest[1] == 'stop' else 'active'
         elif tool == 'systemctl' and rest[1] == 'is-active':
-            out = self.stopped
+            out = self.stopped if rest[2] == up.GATEWAY else 'inactive'
         return subprocess.CompletedProcess(args, code, out, '')
 
 
@@ -77,10 +89,11 @@ class Update(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
+        beside = self.home / '.local/lib/node_modules/.openclaw-before-update'
         for name, value in (('HOME', self.home), ('KEPT', self.home / 'kept'), ('OPENCLAW', self.home / '.local/bin/openclaw'),
                             ('PACKAGE', self.home / '.local/lib/node_modules/openclaw'), ('DOING', self.home / 'kept/doing.json'),
-                            ('STAGE', self.home / 'kept/stage'), ('LIVE_PACKAGE', self.home / 'kept/live-package'),
-                            ('KEPT_PACKAGE', self.home / 'kept/package')):
+                            ('BESIDE', beside), ('STAGE', beside / 'stage'), ('LIVE_PACKAGE', beside / 'live-package'),
+                            ('KEPT_PACKAGE', beside / 'package'), ('PAUSED', self.home / 'paused.json'), ('LOCK', self.home / 'update.lock')):
             self.enterContext(patch.object(up, name, value))
         self.enterContext(patch.object(up.openclaw_gateway, 'wait', return_value=0))
         self.enterContext(patch.object(up.openclaw_gateway, 'port', return_value=18789))
@@ -299,6 +312,143 @@ class Update(unittest.TestCase):
             self.go('update', Fake(self))
         self.assertIn('back on 2026.11.10', str(self.go('settle_left', Fake(self, health=[{}] * 62))))
         self.assertEqual(up.package_version(up.PACKAGE), '2026.11.10')
+
+    def main(self, action, fake, **payload):
+        """The command as the agent or the owner runs it: its result line, with what it paused started at its end."""
+        with patch.object(up, 'run', fake), patch.object(installer, 'run', fake), patch('sys.stdin') as stdin, \
+                patch('builtins.print') as said:
+            stdin.read.return_value = json.dumps({'have': '2026.11.10', 'want': '2026.11.33', 'bridge': True, **payload})
+            up.main([action])
+        return json.loads(said.call_args[0][0])
+
+    def test_on_a_self_hosted_machine_the_app_and_node_host_stay_stopped_until_the_end(self):
+        units = {up.APP_UNIT: 'active', up.NODE_UNIT: 'active'}
+        fake = Fake(self, units=units)
+        self.assertEqual(self.main('update', fake), {'openclaw': '2026.11.33', 'updated': True})
+        update = next(i for i, r in enumerate(fake.ran) if '--tag' in r)
+        stops = [fake.ran.index(('systemctl', '--user', 'stop', u)) for u in units]
+        starts = [i for i, r in enumerate(fake.ran) if r[:3] == ('systemctl', '--user', 'start') and r[3] in units]
+        self.assertLess(max(stops), update)  # the node host no longer holds the state database
+        self.assertEqual(len(starts), 2)  # each once, at the end: never midway
+        self.assertGreater(min(starts), max(i for i, r in enumerate(fake.ran) if r[1:3] == ('gateway', 'health')))
+        self.assertEqual(fake.units, units)
+        self.assertFalse(up.PAUSED.exists())
+        self.setUp()  # going back pauses them too, and a failed one starts them again
+        self.updated()
+        fake = Fake(self, units=units, health=[{}] * 31)
+        self.assertIn('runs as before', self.main('back', fake)['error'])
+        self.assertIn(('systemctl', '--user', 'stop', up.NODE_UNIT), fake.ran)
+        self.assertEqual(fake.units, units)
+
+    def test_a_hosted_machine_whose_agent_stopped_the_app_has_it_left_to_the_agent(self):
+        fake = Fake(self)  # neither runs (the agent stopped the app; no node host)
+        self.assertEqual(self.main('update', fake)['updated'], True)
+        self.assertFalse([r for r in fake.ran if r[:2] == ('systemctl', '--user') and r[2] in ('stop', 'start') and r[3] != up.GATEWAY])
+
+    def test_a_run_cut_off_starts_what_it_paused_at_its_settle(self):
+        units = {up.APP_UNIT: 'active', up.NODE_UNIT: 'active'}
+        fake = Fake(self, units=units)
+        with patch.object(up, 'settle', side_effect=Reset()), patch.object(up, 'resume'), self.assertRaises(Reset):
+            self.main('update', fake)  # the process ends there: nothing after it runs
+        self.assertEqual(fake.units, {u: 'inactive' for u in units})  # still stopped: the switch is not settled
+        self.assertTrue(up.PAUSED.exists())
+        self.assertEqual(self.main('settle', fake)['openclaw'], '2026.11.33')
+        self.assertEqual(fake.units, units)
+        self.assertFalse(up.PAUSED.exists())
+
+    def test_running_sessions_get_their_time_then_are_ended_the_way_openclaws_stop_ends_them(self):
+        fake = Fake(self, sessions=[['agent:main:main', 'agent:main:cron:1'], ['agent:main:cron:1']])
+        self.assertEqual(self.go('update', fake, drain=0)['updated'], True)
+        aborts = [json.loads(r[r.index('--params') + 1]) for r in fake.ran if r[1:4] == ('gateway', 'call', 'sessions.abort')]
+        self.assertEqual(aborts, [{'key': 'agent:main:cron:1', 'clearQueued': True}])
+        self.assertLess(max(i for i, r in enumerate(fake.ran) if r[1:4] == ('gateway', 'call', 'sessions.abort')),
+                        next(i for i, r in enumerate(fake.ran) if '--tag' in r))
+        self.setUp()  # work that finishes within its time is not ended
+        fake = Fake(self, sessions=[['agent:main:main'], []])
+        self.go('update', fake, drain=600)
+        self.assertFalse([r for r in fake.ran if 'sessions.abort' in r])
+        self.setUp()  # a Gateway that does not say: OpenClaw's own drain, bounded by its stop budget
+        fake = Fake(self)
+        with patch.object(up, 'active_sessions', return_value=None):
+            self.assertEqual(self.go('update', fake)['updated'], True)
+
+    def test_its_time_grows_with_the_data_and_leaves_room_for_the_gateways_drain(self):
+        for data, seconds in ((10 ** 6, 2700), (13.5e9, 6750), (40e9, up.BUDGET_MAX)):
+            with self.subTest(data=data):
+                self.setUp()
+                fake = Fake(self)
+                with patch.object(up, 'data_size', return_value=data), patch.object(up, 'stop_budget', return_value=330), \
+                        patch.object(up, 'room', return_value=True):
+                    self.go('update', fake)
+                call = next(r for r in fake.ran if '--tag' in r)
+                self.assertEqual(call[call.index('--timeout') + 1], str(seconds))
+                self.assertEqual(fake.timeouts[call], seconds + 330 + 600)
+        with patch.object(up, 'run', return_value=subprocess.CompletedProcess([], 0, 'TimeoutStopUSec=5min 30s\n', '')):
+            self.assertEqual(up.stop_budget(), 330)
+        with patch.object(up, 'run', return_value=subprocess.CompletedProcess([], 0, 'TimeoutStopUSec=infinity\n', '')):
+            self.assertEqual(up.stop_budget(), 330)
+
+    def test_the_package_copies_live_beside_the_package_so_going_back_renames_on_its_own_mount(self):
+        self.updated()
+        self.assertEqual(up.KEPT_PACKAGE.parent.parent, up.PACKAGE.parent)
+        self.assertFalse(list(up.BESIDE.glob('rename-check')) or list(up.PACKAGE.parent.glob('.openclaw-rename-check')))
+        self.assertEqual(self.go('back', Fake(self))['back'], True)
+        self.setUp()  # where a rename into the package's folder fails (another mount): no update, nothing changed
+        replace = up.os.replace
+
+        def across(a, b):
+            if Path(b).name == '.openclaw-rename-check':
+                raise OSError(18, 'Invalid cross-device link')
+            return replace(a, b)
+        fake = Fake(self)
+        with patch.object(up.os, 'replace', side_effect=across):
+            self.assertIn('could not be switched by rename', str(self.go('update', fake)))
+        self.assertFalse(any('--tag' in r for r in fake.ran) or up.BESIDE.exists() or up.KEPT.exists())
+        self.assertEqual(up.package_version(up.PACKAGE), '2026.11.10')
+
+    def test_room_is_counted_on_each_disk_its_copies_go_to(self):
+        (self.home / 'a').mkdir()
+        asked, disk = [], shutil.disk_usage('/')
+
+        def usage(folder, free=25):
+            asked.append(folder)
+            return disk._replace(free=free)
+        with patch.object(up.shutil, 'disk_usage', side_effect=usage):
+            self.assertTrue(up.room({self.home / 'a': 10, self.home / 'b/c': 10}))  # one disk: asked once, for both
+            self.assertEqual(len(asked), 1)
+        with patch.object(up.shutil, 'disk_usage', side_effect=lambda f: usage(f, free=15)):
+            self.assertFalse(up.room({self.home / 'a': 10, self.home / 'b/c': 10}))
+
+    def test_tidy_removes_its_copies_once_an_ended_update_or_back_is_keep_days_old(self):
+        self.updated()
+        self.assertEqual(json.loads((up.KEPT / 'kept.json').read_text())['ended']['how'], 'updated')
+        self.assertEqual(up.tidy(7), {'tidied': False})  # going back stays possible meanwhile
+        self.assertEqual(self.go('back', Fake(self))['back'], True)
+        aside = list(self.home.rglob('*' + up.ASIDE))
+        self.assertTrue(aside)
+        later = up.time.time() + 8 * 86400
+        up.journal(action='back', have='2026.11.10', step='staging')  # one under way: never
+        self.assertFalse(up.tidy(7, now=later)['tidied'])
+        up.journal()
+        with up.locked():  # another run holds the lock (the nightly pass during an update): never
+            self.assertFalse(up.tidy(7, now=later)['tidied'])
+        self.assertTrue(up.tidy(7, now=later)['tidied'])
+        self.assertFalse(up.KEPT.exists() or up.BESIDE.exists() or list(self.home.rglob('*' + up.ASIDE)))
+        self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))  # the live set stays
+        self.setUp()  # keep_days 0: gone right at the end of a verified update
+        self.assertEqual(self.main('update', Fake(self), keep_days=0)['updated'], True)
+        self.assertFalse(up.KEPT.exists() or up.BESIDE.exists())
+        self.setUp()  # an update that ends nowhere verified keeps its copy for the next start's settle
+        with patch.object(up, 'settle', side_effect=Reset()), patch.object(up, 'resume'), self.assertRaises(Reset):
+            self.main('update', Fake(self), keep_days=0)
+        self.assertTrue(up.KEPT_PACKAGE.exists() and up.DOING.exists())
+
+    def test_its_own_copy_stays_beside_openclaws(self):
+        """OpenClaw's capture is best effort and retired after a success; going back needs this one (module doc)."""
+        fake = Fake(self)
+        self.go('update', fake)
+        self.assertTrue((up.KEPT / 'db/state/openclaw.sqlite').exists())
+        self.assertIn('best effort', up.__doc__)
 
     def test_its_last_line_is_the_result_or_why_not(self):
         with patch('sys.stdin') as stdin, patch.object(up, 'version', return_value=None), patch('builtins.print') as said:

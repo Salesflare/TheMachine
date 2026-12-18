@@ -30,6 +30,8 @@ run), the service:
   preparation or profile run is going on, and deletes go in small batches, so the service keeps working meanwhile;
 - rotates local copies of the database and of config.json (see rotate_backups);
 - clears the work folders of Claude Code and Codex jobs nothing needs any more (machine/upkeep/agent_workspaces.py).
+- removes the copies an OpenClaw update or going back left (machine/openclaw_update.py tidy) once it ended
+  `openclaw_update_keep_days` ago (default 7); going back to the OpenClaw from before goes with them.
 
 `python3 retention.py rotate-backups --data-dir <folder> [--dry-run]` runs the rotation on its own, for scripts that
 make a copy before they change something. `python3 retention.py run --config <config.json> [--dry-run]` runs it all."""
@@ -551,6 +553,12 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['agent_workspaces'] = {'cleared': len(cleared['cleared']), 'freed_bytes': cleared['freed_bytes']}
     except (OSError, sqlite3.Error) as error:  # tried again tomorrow
         report['agent_workspaces'] = {'failed': type(error).__name__}
+    from machine import openclaw_update
+    try:  # the copies an OpenClaw update or back left, once it ended `openclaw_update_keep_days` ago
+        days = (config or {}).get('openclaw_update_keep_days', openclaw_update.KEEP_DAYS)
+        report['openclaw_update'] = openclaw_update.tidy(days if isinstance(days, int) and days >= 0 else openclaw_update.KEEP_DAYS)
+    except OSError as error:  # tried again tomorrow
+        report['openclaw_update'] = {'failed': type(error).__name__}
     with connect() as db:
         db.execute('INSERT OR REPLACE INTO retention_runs VALUES(?,?)', (_iso(now), json.dumps(report)))
         db.execute('DELETE FROM retention_runs WHERE at<?', (_iso(now - dt.timedelta(days=BACKUP_DAYS)),))
