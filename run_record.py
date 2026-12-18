@@ -26,7 +26,7 @@ for Gateway runs, and later writers call them the same way. Capture, with the in
 - a result the run saved (the journaled `prepare` and `preparation_blocked` calls): the reply, or what it asked;
 - a read of the session for the chat (App.card_chat): the free-text replies the chat shows of ended runs, and the
   provider, model and token counts the Gateway reports on them;
-- Stop, with what the reply said so far; and the receipt that ends the run.
+- Stop, with what the reply said so far; and the receipt that ends the run, with a to-do run's steps (ran).
 Not captured without a newer plugin, and labeled so: see docs/intelligence.md, "The Machine's own record of a run".
 
 Everything stays on this Machine: in the owner's full export, in no search, share or connected AI's read. The
@@ -100,6 +100,8 @@ def ensure(db):
     db.executescript(SCHEMA)
     if 'packed' not in {r[1] for r in db.execute('PRAGMA table_info(run_inputs)')}:  # one row per old run (pack)
         db.execute('ALTER TABLE run_inputs ADD COLUMN packed BLOB')
+    if 'steps' not in {r[1] for r in db.execute('PRAGMA table_info(runs)')}:  # a to-do run's step lines, as it ended (ran)
+        db.execute('ALTER TABLE runs ADD COLUMN steps TEXT')
 
 
 def on(config):
@@ -109,8 +111,8 @@ def on(config):
 
 def reads(config):
     """Whether a to-do's chat reads its ended runs from this record instead of OpenClaw's session (`own_transcript_reads`,
-    off until the one import of the past, run_import.py, has run on the internal Machines)."""
-    return on(config) and (config or {}).get(READS) is True
+    on by default)."""
+    return on(config) and (config or {}).get(READS, True) is not False
 
 
 def _has(db):
@@ -360,8 +362,24 @@ def capture(db, config, request, receipt, code_version, at):
             run_id = str(request['job_id'])
             if (request.get('kind') or 'preparation') == 'preparation' and _adopt(db, run_id, at):
                 _saved_all(db, run_id, at)
+                ran(db, run_id)
             finish(db, run_id, status, at, receipt.get('error') or '')
     _guarded('gateway', work)
+
+
+def ran(db, run_id):
+    """A to-do's run ended: its steps as the chat says them (machine.chat.chat_steps_item: each line once with how
+    many times, and how many steps in all), from The Machine's own journal of its tool calls (preparation_calls), on
+    the run. Lines and counts only, never a call's arguments. Older runs have none and read their steps from the session."""
+    from machine.chat import chat_add_step, chat_steps_item  # machine.chat reads this module's scrubber
+    run = {'steps': [], 'step_keys': {}, 'step_count': 0, 'sites': {}}
+    for tool, params in db.execute("SELECT tool,params FROM preparation_calls WHERE job_id=? AND tool!='browser_route' ORDER BY started_at,rowid", (run_id,)):
+        try:
+            chat_add_step(run, tool, json.loads(params))
+        except (TypeError, ValueError):
+            chat_add_step(run, tool, {})
+    item = chat_steps_item(run)
+    db.execute('UPDATE runs SET steps=? WHERE id=?', (json.dumps({'count': item['count'], 'steps': item['steps']}, ensure_ascii=False), str(run_id)))
 
 
 def journaled(db, config, args, at):
@@ -503,16 +521,29 @@ def conversation(db, suggestion_id, starts=False):
 def chat_messages(db, suggestion_id):
     """A to-do's ended runs as the chat reads a session (machine.chat.chat_items), from these rows alone: each kept
     free-text reply as an assistant message of its run. Saved results and the owner's own notes and taps come from the
-    service as before. A run's steps are not kept here, so they don't show."""
+    service as before. A run's steps (ran), as one message of its own that chat_items reads as they are."""
     out = []
+    for run_id, started, steps in db.execute("SELECT id,started_at,steps FROM runs WHERE suggestion_id=? AND steps IS NOT NULL", (suggestion_id,)):
+        steps = json.loads(steps)
+        if steps['count']:
+            out.append({'role': 'assistant', 'content': [], 'ownSteps': steps, 'timestamp': _ms(started), '__openclaw': {'runId': run_id}})
     for turn in conversation(db, suggestion_id):
         if turn['role'] == 'reply' and turn['text'] and turn['source'] in ('history', 'import', 'plugin'):
-            try:
-                at = int(dt.datetime.fromisoformat(turn['at']).timestamp() * 1000)
-            except (TypeError, ValueError):
-                at = 0
-            out.append({'role': 'assistant', 'content': [{'type': 'text', 'text': turn['text']}], 'timestamp': at, '__openclaw': {'runId': turn['run_id']}})
+            out.append({'role': 'assistant', 'content': [{'type': 'text', 'text': turn['text']}], 'timestamp': _ms(turn['at']), '__openclaw': {'runId': turn['run_id']}})
     return out
+
+
+def _ms(at):
+    try:
+        return int(dt.datetime.fromisoformat(at).timestamp() * 1000)
+    except (TypeError, ValueError):
+        return 0
+
+
+def covered(db, suggestion_id):
+    """Whether every run of this to-do has its steps here (ran): a run from before reads the session for them."""
+    return not db.execute('SELECT 1 FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE p.suggestion_id=? AND r.steps IS NULL LIMIT 1',
+                          (suggestion_id,)).fetchone()
 
 
 def inputs(db, run_id):
