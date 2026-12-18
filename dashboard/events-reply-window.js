@@ -22,7 +22,8 @@ async function openReply(id,fail,inbox=fail,todo){const n=++replyAt,h='#conversa
  $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||sender(r.to)||t('Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
  $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';sendFine('');sendFileFirst(false);
- sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);  // a chat's is in its title
+ // a chat's is in its title
+ sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
  r.slack_channel?sendDraft.slack=r:replyAsk(d,id,mail);

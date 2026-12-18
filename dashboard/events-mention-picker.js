@@ -21,7 +21,8 @@ function mentionOn(text,names,d,pill){atOff?.();
   for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','fontStretch','fontVariant','fontFeatureSettings','fontVariationSettings',
    'fontKerning','fontOpticalSizing','textRendering','direction','letterSpacing','wordSpacing','lineHeight','textIndent','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft',
    'borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','borderRadius','boxSizing','textTransform'])ink.style[k]=c[k];
-  const bar=text.offsetWidth-text.clientWidth-parseFloat(c.borderLeftWidth)-parseFloat(c.borderRightWidth);  // its scrollbar's room
+  // its scrollbar's room
+  const bar=text.offsetWidth-text.clientWidth-parseFloat(c.borderLeftWidth)-parseFloat(c.borderRightWidth);
   Object.assign(ink.style,{top:text.offsetTop+'px',left:text.offsetLeft+'px',width:text.offsetWidth+'px',height:text.offsetHeight+'px',
    paddingRight:parseFloat(c.paddingRight)+Math.max(0,bar)+'px'});ink.scrollTop=text.scrollTop};
  const tokens=()=>re?[...text.value.matchAll(re)].map(m=>[m.index,m.index+m[0].length]):[];
@@ -41,7 +42,8 @@ function mentionOn(text,names,d,pill){atOff?.();
   if(o){text.setAttribute('aria-activedescendant',o.id);o.scrollIntoView({block:'nearest'})}};
  const find=()=>{const c=text.selectionStart;if(c!==text.selectionEnd)return close();
   const m=/(?:^|[^\p{L}\p{N}_@])@([^\n@]{0,40})$/u.exec(text.value.slice(0,c)),q=m?.[1].toLocaleLowerCase();
-  if(m&&tokens().some(([a,b])=>c-m[1].length-1>=a&&c<=b))return close();  // inside a picked one
+  // inside a picked one
+  if(m&&tokens().some(([a,b])=>c-m[1].length-1>=a&&c<=b))return close();
   const hits=m?names.filter(n=>{const l=n.toLocaleLowerCase();return l.startsWith(q)||!q.includes(' ')&&l.split(/\s+/).some(w=>w.startsWith(q))}).slice(0,50):[];
   if(!hits.length)return close();
   start=c-m[1].length-1;if(hits.join('\n')!==shown.join('\n')){shown=hits;at=0;

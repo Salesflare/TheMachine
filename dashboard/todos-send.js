@@ -58,7 +58,8 @@ sendHeader();sendBody(draft.body);sendFine(waits);sendShow();return}
 const demo=draft.kind==='email_demo';$('#send-title').textContent=demo?'Demo email preview':INTERCOM_WHY[draft.intercom_fallback]?'Send by email instead?':'Send this email?';$('#send-confirm').hidden=demo;$('#send-cancel').textContent=demo?'Back':'Cancel';
 // No verified recipient: pick from the thread's addresses (the first is preselected); To updates as you tick.
 const options=draft.to_options||[];$('#send-recipients').hidden=!options.length;
-const pre=Math.max(0,options.findIndex(x=>!draft.bounced?.[x.toLowerCase()]));  /* a working address is preselected */
+// a working address is preselected
+const pre=Math.max(0,options.findIndex(x=>!draft.bounced?.[x.toLowerCase()]));
 setHTML($('#send-recipients div'),html`${options.map((x,i)=>html`<label><input type="checkbox" value="${x}" ${i===pre?html`checked`:''}>${x}${bounceNote(draft.bounced?.[x.toLowerCase()])}</label>`)}`);
 // Like the site's send preview: From/To/Subject rows, then the message in its own box.
 // From: a small picker when this mailbox may also send as an alias of theirs (only ones Gmail confirms; own_addresses.senders);
@@ -82,11 +83,12 @@ const sendFine=text=>{$('#send-fine').textContent=text;$('#send-fine').hidden=!t
 let sendFrom=null;
 const sendRecipients=()=>[...document.querySelectorAll('#send-recipients input:checked')].map(x=>x.value);
 function editSend(focus=true){const mail=sendDraft.kind==='email';$('#send-subject').value=sendDraft.subject||'';$('#send-body-label').hidden=mail;$('#send-rich').hidden=!mail;$('#send-rich-link').hidden=true;
- if(mail){mailLoad(draftText(sendDraft));if(KB_MAC)for(const[k,v]of[['b','Bold (Ctrl B)'],['i','Italic (Ctrl I)'],['link','Link (Ctrl K)']]){const x=document.querySelector(`[data-mail-tool="${k}"]`);if(x)x.title=t(v).replace('Ctrl ','⌘')}}  /* on a Mac the keys are ⌘ */
+ // on a Mac the keys are ⌘
+ if(mail){mailLoad(draftText(sendDraft));if(KB_MAC)for(const[k,v]of[['b','Bold (Ctrl B)'],['i','Italic (Ctrl I)'],['link','Link (Ctrl K)']]){const x=document.querySelector(`[data-mail-tool="${k}"]`);if(x)x.title=t(v).replace('Ctrl ','⌘')}}
  else $('#send-body').value=plainDraft(draftText(sendDraft));
  $('#send-editor').hidden=false;sendHeader(false);subjectFit();sendCaptionFit();$('#send-preview').hidden=true;$('#send-edit').hidden=true;if(focus!==false)(mail?mailRich():$('#send-body')).focus();lazyRun('kept',()=>keptOpen());
- if(sendAt(sendDraft))lazyRun('mention',()=>mentionEdit(sendDraft))}  // "@" lists a WhatsApp group's members (events-mention-picker.js)
-const sendAt=s=>s.mention?.length||!s.compose&&s.kind==='whatsapp'&&s.group&&!s.attachments?.length;
+ // "@" lists a WhatsApp group's members (events-mention-picker.js)
+ const s=sendDraft;if(s.mention?.length||!s.compose&&s.kind==='whatsapp'&&s.group&&!s.attachments?.length)lazyRun('mention',()=>mentionEdit(s))}
 // An email is edited as it will look (bold, italic, lists, links), never as marks or HTML. The editor holds only what
 // an email can carry: a paste or a drop comes in as plain text, and Send reads the page back into the email's marks
 // (mailBody), draws those once more the way the mail will be written (mailHtml) and sends only when both read the same.
@@ -145,12 +147,14 @@ function mailLinkAdd(){let u=$('#send-rich-url').value.trim();if(u&&!/^[a-z][a-z
 $('#send-rich-url').addEventListener('input',e=>e.target.setCustomValidity(''));
 $('#send-rich-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mailLinkAdd()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('#send-rich-link').hidden=true;mailRich().focus()}});
 $('#send-rich-add').onclick=mailLinkAdd;$('#send-rich-cancel').onclick=()=>{$('#send-rich-link').hidden=true;mailRange=null;mailRich().focus()};
-$('#send-rich').addEventListener('mousedown',e=>{if(e.target.closest('[data-mail-tool]'))e.preventDefault()});  // keeps the selection in the text
+// keeps the selection in the text
+$('#send-rich').addEventListener('mousedown',e=>{if(e.target.closest('[data-mail-tool]'))e.preventDefault()});
 $('#send-rich').addEventListener('click',e=>{const b=e.target.closest('[data-mail-tool]');if(b)mailTool(b.dataset.mailTool)});
 document.addEventListener('selectionchange',()=>{if(!$('#send-rich').hidden)mailTools()});
 {const r=mailRich();
  r.addEventListener('keydown',e=>{const mod=KB_MAC?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey,k=e.key.toLowerCase();
-  if(e.key==='Enter'&&e.shiftKey){e.preventDefault();document.execCommand('insertParagraph');return}  // one line per line, as the mail writes it
+  // one line per line, as the mail writes it
+  if(e.key==='Enter'&&e.shiftKey){e.preventDefault();document.execCommand('insertParagraph');return}
   if(!mod||e.altKey)return;
   if(k==='b'||k==='i'){e.preventDefault();mailTool(k);return}
   if(k==='k'){e.preventDefault();mailTool('link');return}
