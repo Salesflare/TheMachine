@@ -267,6 +267,20 @@ class Arriving(unittest.TestCase):
             {'to': f'me:{t}', 'emoji': '👍'}, {'to': f'me:{t}', 'emoji': ''}])
         self.assertFalse(any(e['deleted'] for e in events))
 
+    def test_mentions_read_as_names_never_account_ids_or_the_bare_mark(self):
+        # Signal keeps a mention as U+FFFC in the text and says who by UTF-16 offset (an emoji before it counts twice)
+        m, t = self.m, NOW_MS
+        text = '👋 ￼ and ￼, and ￼?'
+        self.assertTrue(m.on_envelope(incoming(PAT, t, text, groupInfo={'groupId': GROUP, 'type': 'DELIVER'}, mentions=[
+            {'name': LEE, 'uuid': LEE, 'start': 3, 'length': 1},  # a contact: their chat's name
+            {'name': '+15555550109', 'number': '+15555550109', 'uuid': '44444444-4444-4444-8444-444444444444', 'start': 9, 'length': 1},
+            {'uuid': '55555555-5555-4555-8555-555555555555', 'start': 16, 'length': 1}])))  # nobody known: never the ID
+        [row] = rows(m).values()
+        said = m.seal.open(row['text'])
+        self.assertEqual(said, '👋 @Lee and @+15555550109, and @someone?')
+        self.assertNotIn('￼', said)
+        self.assertEqual(m.mentions_named('￼ hi', None), '@someone hi', 'a mark without its mention')
+
     def test_messages_groups_attachments_edits_and_deletes(self):
         m, t = self.m, NOW_MS
         self.assertTrue(m.on_envelope(incoming(PAT, t, 'Lunch on Friday?')))

@@ -16,6 +16,8 @@ A reaction shows as a small emoji on the corner of the message it reacts to, lik
 
 In the Inbox and reply window, look beside the time on your messages. One gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown.
 
+When someone is tagged in a group, the message shows "@" and their name, like in WhatsApp, and links to their page when The Machine knows them. Without a saved name it shows their number.
+
 In a group, the marks highlight once everyone with a known receipt has read the message. Opening the conversation here doesn't send a read receipt.
 
 Calls show in the chat where they happened, like in WhatsApp: "Voice call · 19 sec", "Missed voice call" in orange, or "Voice call · No answer" for one you made. A call never becomes a to-do, and there is no call button.

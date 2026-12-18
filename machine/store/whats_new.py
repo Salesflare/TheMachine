@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chat-mentions-by-name', 'date': '2026-12-18', 'weight': 1, 'service': 'whatsapp', 'title': 'Tags show names',
+     'text': 'When someone is tagged in a WhatsApp or Signal group, the message now shows their name instead of a number.',
+     'art': 'chats'},
     {'id': 'calm-wash-look', 'date': '2026-12-18', 'weight': 2, 'title': 'A softer look',
      'text': 'A still wash of color now sits behind the app, with your to-dos on top. Everything is where it was.',
      'art': 'todosections'},
