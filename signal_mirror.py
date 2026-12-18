@@ -224,8 +224,28 @@ class Mirror:
                 ss.save_chat(db, self.seal, gid, 'group', str(group.get('name') or '').strip()[:200] or 'Signal group')
         ss.set_state(db, names_at=ss.now())
 
+    def mentions_named(self, text, mentions):
+        """Signal's text holds an object mark (U+FFFC) where a mention is, and says who in its mentions, by UTF-16
+        offset: each as "@Name" (their chat's name, else their number), never their account ID or the bare mark."""
+        if '￼' not in text:
+            return text
+        units = text.encode('utf-16-le')
+        spots = sorted(((m['start'], m['length'], m) for m in mentions or () if isinstance(m, dict)
+                        and type(m.get('start')) is int and type(m.get('length')) is int
+                        and 0 <= m['start'] and 0 < m['length'] and 2 * (m['start'] + m['length']) <= len(units)), key=lambda s: -s[0])
+        for start, length, m in spots:
+            uuid, number = str(m.get('uuid') or ''), str(m.get('number') or '')
+            row = self.db.execute('SELECT name FROM signal_chats WHERE id=?', (uuid,)).fetchone() if ss.re_person(uuid) else None
+            name = (self.seal.open(row[0]) or '').strip() if row and row[0] else ''
+            given = str(m.get('name') or '').strip()
+            if not name and given and not ss.re_person(given) and not re.fullmatch(r'[+0-9 ().-]*', given):
+                name = given
+            label = '@' + (name or (number if number.startswith('+') else '') or 'someone')
+            units = units[:2 * start] + label.encode('utf-16-le') + units[2 * (start + length):]
+        return units.decode('utf-16-le', errors='replace').replace('￼', '@someone')
+
     def keep(self, chat_id, author, sent_at, from_me, sender, message, edited=False):
-        text = message.get('message') if isinstance(message.get('message'), str) else ''
+        text = self.mentions_named(message.get('message') if isinstance(message.get('message'), str) else '', message.get('mentions'))
         media = media_kind(message)
         if isinstance(reaction := message.get('reaction'), dict):
             target = reaction.get('targetAuthorUuid') or reaction.get('targetAuthor')

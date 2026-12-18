@@ -33,7 +33,8 @@ class WhatsApp:
     def read(self, command):
         # A group's members are the snapshot wacli's own sync keeps (`groups participants list`: local, no call to
         # WhatsApp), for chat_groups.refresh_whatsapp. Every other groups command changes a group: never here.
-        listed = command[:3] == ['groups', 'participants', 'list']
+        # `contacts resolve` maps a mention's LID or number to the person's number and name from the local session.
+        listed = command[:3] == ['groups', 'participants', 'list'] or command[:2] == ['contacts', 'resolve']
         if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
             raise SourceError('unsupported_whatsapp_method')
         env = os.environ.copy()
@@ -244,7 +245,51 @@ def not_read(raw):
     return bool(found and found[1] not in ('s.whatsapp.net', 'lid', 'g.us')) or mid.startswith('imported_')
 
 
-def whatsapp_event(account, raw):
+# A WhatsApp mention as its text keeps it: "@" and the person's number, or their LID (a privacy ID that is no number),
+# the real tag riding along out of the text. Not after a letter, digit or "@": an email address or a longer word.
+MENTION = re.compile(r'(?<![\w@])@([0-9]{5,20})\b')
+MENTION_TEXT = ('Text', 'DisplayText', 'MediaCaption')
+
+
+def mention_names(source, rows):
+    """{digits: {'name': '<name or +number>', 'id': 'wa:<number>'}} for the mentions in a page of rows, from wacli's
+    local LID and number map (`contacts resolve`: read-only, no call to WhatsApp). One it can't place is left out."""
+    found = sorted({d for raw in rows if isinstance(raw, dict) for key in MENTION_TEXT
+                    for d in MENTION.findall(str(raw.get(key) or ''))})
+    named = {}
+    for i in range(0, len(found), 50):
+        part = found[i:i + 50]
+        try:
+            answer = source.read(['contacts', 'resolve', *(f'{d}@{space}' for d in part for space in ('lid', 's.whatsapp.net'))])
+        except SourceError:
+            return named
+        for r in answer if isinstance(answer, list) else ():
+            if not isinstance(r, dict) or r.get('resolved') is not True:
+                continue
+            digits = str(r.get('input') or '').partition('@')[0]
+            phone = re.sub(r'\D', '', str(r.get('phone') or ''))
+            name = re.sub(r'\s+', ' ', str(r.get('name') or '')).strip()[:100]
+            if re.fullmatch(r'[+0-9 ().-]*', name):
+                name = ''  # a number as a name: the number below, formatted
+            label = name or ('+' + phone if phone else '')
+            if digits in part and label and digits not in named:
+                named[digits] = {'name': label, 'id': 'wa:' + (phone or digits)}
+    return named
+
+
+def mentions_named(text, named):
+    """Text with each mention it can place as "@Name", and those mentions ({'name', 'id'}), each once."""
+    used = {}
+
+    def name(m):
+        if m[1] not in named:
+            return m[0]
+        used.setdefault(m[1], named[m[1]])
+        return '@' + named[m[1]]['name']
+    return MENTION.sub(name, text), list(used.values())
+
+
+def whatsapp_event(account, raw, named=None):
     if not_read(raw):
         raise SourceError('whatsapp_not_read')
     jid, mid, timestamp = raw.get('ChatJID'), raw.get('MsgID'), raw.get('Timestamp')
@@ -275,6 +320,8 @@ def whatsapp_event(account, raw):
     caption = raw.get('MediaCaption') or ''
     if caption and caption not in body:
         body += '\n' + caption
+    # mentions by name, never the number or LID the text keeps them as: for the viewer, the to-do, search and the AI
+    body, mentions = mentions_named(body, named or {})
     empty = not body.strip()
     if empty and raw.get('MediaType'):  # a photo or file without a caption: say what it is
         body, empty = 'Sent ' + str(raw['MediaType']).replace('_', ' '), False
@@ -300,6 +347,8 @@ def whatsapp_event(account, raw):
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,
                 'transport': 'existing_wacli_local_store',
                 'coverage': 'Available synced messages, not proof of complete or live account sync.'}
+    if mentions and not sensitive:  # who "@Name" is, for the viewer's mention (message_view.whatsapp_mention_view)
+        metadata['mentions'] = mentions
     if str(raw.get('ReactionToID') or '').strip() or str(raw.get('ReactionEmoji') or '').strip():  # a badge on its message (machine/reactions.py)
         metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
@@ -438,7 +487,8 @@ def sync_whatsapp(store, config, account, source=None):
     # Rows from chats it doesn't read (not_read) are left out of the all-refused check: a woken read of only Channel
     # posts is a quiet window, not a changed source.
     skipped = Skips()
-    pairs = skipped.every([raw for raw in rows if not not_read(raw)], lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}))
+    named = mention_names(source, [raw for raw in rows if not not_read(raw)])
+    pairs = skipped.every([raw for raw in rows if not not_read(raw)], lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}, named))
     skipped.check()
     if left := sum(1 for raw in rows if not_read(raw)):
         skipped['whatsapp_not_read'] += left

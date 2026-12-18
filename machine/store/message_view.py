@@ -513,6 +513,40 @@ def slack_mentions(db, user_ids):
         return {}
 
 
+def whatsapp_mention_nodes(db, metadatas):
+    """{'wa:<number>': Graph person} for the WhatsApp mentions (metadata 'mentions') a unique person has."""
+    ids = sorted({str(x.get('id')) for m in metadatas for x in (m.get('mentions') or ()) if isinstance(x, dict) and x.get('id')})
+    if not ids:
+        return {}
+    try:
+        rows = db.execute("SELECT i.identifier,n.id FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id AND n.kind='person' "
+                          'WHERE i.identifier IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
+        nodes = {}
+        for identifier, node in rows:
+            nodes.setdefault(identifier, set()).add(node)
+        return {i: next(iter(found)) for i, found in nodes.items() if len(found) == 1}
+    except sqlite3.OperationalError:
+        return {}
+
+
+def whatsapp_mention_view(body, mentions, nodes):
+    """A WhatsApp message's display body with its mentions ("@Name", as the sync named them) in numbered slots, each
+    shown as a mention: their Graph page when one person has their number (nodes), else the name styled alone."""
+    named = {'@' + str(x['name']): x for x in mentions or () if isinstance(x, dict) and x.get('name')}
+    if not named or '@' not in body:
+        return {}
+    people = []
+
+    def slot(m):
+        x = named[m[0]]
+        people.append({'label': m[0], 'mention': True, **({'node': nodes[x['id']]} if x.get('id') in nodes else {})})
+        return f'{len(people) - 1}'
+
+    clipped = body[:20000].replace('', '').replace('', '')
+    shown = re.sub('|'.join(re.escape(n) for n in sorted(named, key=len, reverse=True)), slot, clipped)
+    return {'mention_body': shown, 'mentions': people} if people else {}
+
+
 def mention_view(body, names, nodes):
     """An alternate display body with numbered slots for native mentions. Source text can't supply those slots."""
     if not nodes or '<@' not in body:

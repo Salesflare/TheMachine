@@ -549,6 +549,7 @@ class ViewsStore(ConversationStore):
                                                        for match in graph.SLACK_MENTION.finditer(r['body'][:20000])}
                                                   - set(self.owner_user_ids or ()))
             rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
+            wa_nodes = message_view.whatsapp_mention_nodes(db, [json.loads(r['metadata']) for r in rows if r['kind'] == 'whatsapp.message'])
             delivery = message_delivery.for_messages(db, self.accounts, rows)
             accounts = {a['id']: a for a in self.accounts}
             rx_targets = {}
@@ -591,6 +592,8 @@ class ViewsStore(ConversationStore):
             if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
                 body = (text + '\n\n' if text else '') + heard
             media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
+            if r['kind'] == 'whatsapp.message' and m.get('mentions'):  # "@Name" shown as a mention
+                r.update(message_view.whatsapp_mention_view(body, m['mentions'], wa_nodes))
             person = message_view.chat_person(r['kind'], m) if chat and not mine else {}
             known = senders.get(r['id'], {}) if chat and not mine else {}
             if known:

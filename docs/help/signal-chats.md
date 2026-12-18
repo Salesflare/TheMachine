@@ -14,6 +14,8 @@ In the [Inbox](inbox.md), circled checks sit next to the time on messages you se
 
 Photos, voice messages and files show as what they are ("Sent a photo"), never their content. View-once media keeps no content at all. Edits and deletes follow what happened on your phone, and disappearing messages go from your Machine when their timer is up.
 
+Someone tagged in a group shows as "@" and their name, or their number when the chat has no name for them.
+
 Stories, calls and Note to Self are skipped. Nothing is marked read.
 
 ## What it can send
