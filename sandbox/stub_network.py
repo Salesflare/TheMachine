@@ -96,7 +96,7 @@ class Network:
                 fleets.append({'id': group['id'], 'kind': kind, 'name': group['name'], 'asks': ['relationships', 'meeting', 'brief', 'anything',
                                'intro', 'handoff', 'followup', 'skill', 'contact', 'review'] if kind == 'work' else ['availability', 'todo', 'event', 'skill', 'contact', 'review', 'question'], 'me': {'member_id': self.net['owner']['member_id'], 'role': 'owner'},
                                'members': [self.me()] + [self.member(m) for m in group['team']],
-                               **({'trust': list(self.trust)} if kind == 'work' else {})})
+                               **({'trust': list(self.trust), 'slack_bot': {'add': True, 'in': [group['name']]}} if kind == 'work' else {})})  # The Machine in Slack, added
         if 'friends' in self.groups:
             fleets.append({'id': self.net['friends']['id'], 'kind': 'friends', 'name': 'Friends', 'username': self.net['owner']['username'],
                            'asks': ['availability', 'skill', 'contact'], 'me': {'member_id': self.net['owner']['member_id'], 'role': 'owner'},

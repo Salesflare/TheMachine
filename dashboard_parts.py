@@ -106,6 +106,7 @@ LAZY = {
     'connlink': ('connections-link.js',),  # a link to a source's form or a sign-in's way back; not in 'connections', which is at its budget
     'asklink': ('connections-ask.js',),  # the link a connected AI gives the owner (#ask=), seldom opened
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
+    'slackbot': ('connections-slack-bot.js',),  # The Machine in Slack's row; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
@@ -208,6 +209,7 @@ LAZY_WITH = {
     'asklink': ('connlink', 'connections'),  # the same, for all three
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
+    'slackbot': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
     'obsidianpair': ('connections',),  # the same
     'imessagepair': ('connections',),  # the same

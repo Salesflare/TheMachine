@@ -16,6 +16,7 @@ import agent_jobs
 import fleet
 import graph
 import i18n
+from machine import bot
 from machine.app import ai_signin, inbox
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
@@ -594,6 +595,8 @@ class StatusApp:
         result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done} if done is not None else {}))
         result['manage_url'] = self.status_manage_url()
         result['account_url'] = fleet.account_url(self.config)  # the CP Account page, when linked to one (Settings, Account ↗)
+        group = getattr(self, 'fleet', None)  # The Machine in Slack's row in Connections (docs/slack-bot.md#adding-it)
+        result['slack_bot'] = bot.connection(self.config, group.fleets() if group else {}, result['account_url'])
         result['learning_changes'] = self.learning_changes_shown(result.get('learning_changes') or [])
         from work_or_personal import work_labels
         result['work_labels'] = work_labels(self.config)  # how each company reads on its cards: never a capitalized domain

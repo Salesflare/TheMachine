@@ -110,6 +110,7 @@ def make_config(directory, fixture, states, port, network_port, workspace):
     (directory / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'acme/lm-2.5-swift'}, 'thinkingDefault': 'low'}}}))
     if groups(states):
         config['fleet'] = {'url': f'http://127.0.0.1:{network_port}/api/fleet'}
+        config['slack_bot'] = True  # its row in Connections (the stub's directory has it added); no job ever waits
     path = directory / 'config.json'
     path.write_text(json.dumps(config, indent=2))
     return config, path
