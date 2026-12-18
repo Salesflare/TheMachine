@@ -32,13 +32,19 @@ export async function inkIn(page,clip,regions){
    const x0=Math.max(0,X(r.x)),y0=Math.max(0,Y(r.y)),x1=Math.min(W,X(r.x+r.w)),y1=Math.min(H,Y(r.y+r.h));
    if(x1-x0<2||y1-y0<2)return null;
    let bg;
-   if(r.bg){const i=at(Math.min(W-1,Math.max(0,X(r.bg[0]))),Math.min(H-1,Math.max(0,Y(r.bg[1]))));bg=[D[i],D[i+1],D[i+2]]}
+   // a given point: the middle value of a 3x3 patch around it, as one pixel of a grained backdrop is a few levels off;
+   // with bgRow (a row that is all backdrop, as above a pill) column by column along it, as the wash shades across
+   // a wide part
+   let col=null;
+   if(r.bg){const cy=Y(r.bg[1]),med=(cx)=>{const e=[[],[],[]];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     const i=at(Math.min(W-1,Math.max(0,cx+dx)),Math.min(H-1,Math.max(0,cy+dy)));for(let ch=0;ch<3;ch++)e[ch].push(D[i+ch])}
+    return e.map(v=>v.sort((p,q)=>p-q)[v.length>>1])};if(r.bgRow){col=[];for(let px=x0;px<x1;px++)col[px]=med(px)}bg=med(X(r.bg[0]))}
    // what's around it: the middle value of the region's edge pixels, channel by channel (a grained or shaded
    // backdrop has no one most common color; a glyph's solid core would win that count)
    else{const e=[[],[],[]],put=i=>{for(let ch=0;ch<3;ch++)e[ch].push(D[i+ch])};
     for(let px=x0;px<x1;px++){put(at(px,y0));put(at(px,y1-1))}for(let py=y0+1;py<y1-1;py++){put(at(x0,py));put(at(x1-1,py))}
     bg=e.map(v=>v.sort((p,q)=>p-q)[v.length>>1])}
-   const d=(px,py)=>{const i=at(px,py);return Math.max(Math.abs(D[i]-bg[0]),Math.abs(D[i+1]-bg[1]),Math.abs(D[i+2]-bg[2]))};
+   const d=(px,py)=>{const i=at(px,py),b=col?col[px]:bg;return Math.max(Math.abs(D[i]-b[0]),Math.abs(D[i+1]-b[1]),Math.abs(D[i+2]-b[2]))};
    let m=0;for(let py=y0;py<y1;py++)for(let px=x0;px<x1;px++)m=Math.max(m,d(px,py));
    if(m<10)return null;
    const t=r.shape?Math.min(6,m/2):m/2,on=(px,py)=>d(px,py)>=t;
@@ -86,7 +92,7 @@ export async function inkAudit(page,where){
 
  // the filter pills
  if(L.pills.length>1){
-  const regs=L.pills.flatMap(p=>[{x:p.x+1,y:p.y-2,w:p.w-2,h:p.h+4,bg:[p.x+p.w/2,p.y-1.5],shape:1},p.cap&&{x:p.cap.x,y:p.y+2,w:p.cap.w,h:p.h-4}]).filter(Boolean);
+  const regs=L.pills.flatMap(p=>[{x:p.x+1,y:p.y-2,w:p.w-2,h:p.h+4,bg:[p.x+p.w/2,p.y-1.5],bgRow:1,shape:1},p.cap&&{x:p.cap.x,y:p.y+2,w:p.cap.w,h:p.h-4}]).filter(Boolean);
   const ink=await inkIn(page,union(L.pills.map(p=>({x:p.x,y:p.y-3,w:p.w,h:p.h+6}))),regs);
   let j=0;const got=L.pills.map(p=>({p,shape:ink[j++],text:p.cap?ink[j++]:null}));
   // a pill's own shape where it shows one (a clear one: the pressed one's middle)
@@ -122,7 +128,7 @@ export async function inkAudit(page,where){
    for(const [k,i] of icons)if(i)put(`composer ${k} on the pill's middle`,i.y-pill.y)}}
 
  // initials in their circle
- if(L.pics.length){const regs=L.pics.flatMap(p=>[{x:p.x-1,y:p.y-1,w:p.w+2,h:p.h+2,bg:[p.x+.5,p.y+.5],shape:1,cross:[p.x+p.w/2,p.y+p.h/2]},{x:p.x+p.w*.2,y:p.y+p.h*.2,w:p.w*.6,h:p.h*.6}]);
+ if(L.pics.length){const regs=L.pics.flatMap(p=>[{x:p.x-1,y:p.y-1,w:p.w+2,h:p.h+2,bg:[p.x+.5,p.y-1.5],bgRow:1,shape:1,cross:[p.x+p.w/2,p.y+p.h/2]},{x:p.x+p.w*.2,y:p.y+p.h*.2,w:p.w*.6,h:p.h*.6}]);
   // the letters against their circle alone: a row's source mark and the head's channel badge hidden for the moment
   await page.evaluate(()=>{for(const m of document.querySelectorAll('.ib-src .icon,.reply-badge'))m.style.visibility='hidden'});
   const parts=[];for(const p of L.pics)parts.push(...await inkIn(page,{x:p.x-2,y:p.y-2,width:p.w+4,height:p.h+4},regs.slice(parts.length,parts.length+2)));
