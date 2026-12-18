@@ -494,6 +494,7 @@ OWNER_ACTIONS |= COMPOSE_ACTIONS
 REPLY_ACTIONS = {
     'cancel_send',
     'message_info',
+    'message_mentions',
     'message_person',
     'message_react',
     'message_reply',

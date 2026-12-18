@@ -1,0 +1,12 @@
+/*@lazy*/
+/* "@" in a WhatsApp group's box (events-mention-picker.js): the members' list over the box, and each mention in the
+   text tinted, as WhatsApp marks one. The tint is a clear copy of the text laid over the box, so the box itself stays. */
+.wa-at-ink{position:absolute;margin:0;overflow:hidden;border-style:solid;border-color:transparent;background:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;pointer-events:none;z-index:1}
+.wa-at-ink mark{border-radius:var(--r-xs);background:color-mix(in srgb,var(--c-accent) 26%,transparent);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c-accent) 26%,transparent);color:transparent}
+.wa-at-menu{position:fixed;inset:auto;margin:0;padding:4px;display:flex;flex-direction:column;gap:1px;box-sizing:border-box;max-height:min(224px,40vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);box-shadow:var(--shadow-pop)}
+.wa-at-option{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:var(--r-sm);font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans);cursor:pointer}
+.wa-at-option>span:last-child{min-width:0;padding-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-at-option[aria-selected=true],.wa-at-option:hover{background:var(--tile)}
+:root.look-glass .wa-at-menu{background:var(--g-pane);border-color:var(--g-edge);box-shadow:var(--g-lift),var(--g-pop);backdrop-filter:var(--g-blur)}
+:root.look-vivid .wa-at-menu{box-shadow:var(--v-edge),var(--g-pop)}
+@media(pointer:coarse){.wa-at-option{min-height:44px}}

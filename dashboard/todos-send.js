@@ -84,7 +84,9 @@ const sendRecipients=()=>[...document.querySelectorAll('#send-recipients input:c
 function editSend(focus=true){const mail=sendDraft.kind==='email';$('#send-subject').value=sendDraft.subject||'';$('#send-body-label').hidden=mail;$('#send-rich').hidden=!mail;$('#send-rich-link').hidden=true;
  if(mail){mailLoad(draftText(sendDraft));if(KB_MAC)for(const[k,v]of[['b','Bold (Ctrl B)'],['i','Italic (Ctrl I)'],['link','Link (Ctrl K)']]){const x=document.querySelector(`[data-mail-tool="${k}"]`);if(x)x.title=t(v).replace('Ctrl ','⌘')}}  /* on a Mac the keys are ⌘ */
  else $('#send-body').value=plainDraft(draftText(sendDraft));
- $('#send-editor').hidden=false;sendHeader(false);subjectFit();sendCaptionFit();$('#send-preview').hidden=true;$('#send-edit').hidden=true;if(focus!==false)(mail?mailRich():$('#send-body')).focus();lazyRun('kept',()=>keptOpen())}
+ $('#send-editor').hidden=false;sendHeader(false);subjectFit();sendCaptionFit();$('#send-preview').hidden=true;$('#send-edit').hidden=true;if(focus!==false)(mail?mailRich():$('#send-body')).focus();lazyRun('kept',()=>keptOpen());
+ if(sendAt(sendDraft))lazyRun('mention',()=>mentionEdit(sendDraft))}  // "@" lists a WhatsApp group's members (events-mention-picker.js)
+const sendAt=s=>s.mention?.length||!s.compose&&s.kind==='whatsapp'&&s.group&&!s.attachments?.length;
 // An email is edited as it will look (bold, italic, lists, links), never as marks or HTML. The editor holds only what
 // an email can carry: a paste or a drop comes in as plain text, and Send reads the page back into the email's marks
 // (mailBody), draws those once more the way the mail will be written (mailHtml) and sends only when both read the same.
