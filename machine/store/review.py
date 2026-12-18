@@ -789,6 +789,24 @@ def review_result(analysis_id, pages, **extra):
     return result
 
 
+def interrupted_claims(db, since, limit):
+    """The waiting signals of the claims abandoned in the last week, in claim order: each once, with the claim it was first
+    in (review_id), and no more per source than a claim takes (`limit`). Ids first, then only those rows whole: a signal
+    is in every claim that ran out on it, and a review loop that kept running out on a long backlog read the same long
+    messages hundreds of times over, enough to stop the app at its memory ceiling."""
+    first, per = {}, {}
+    for review_id, event_id, account in db.execute('''SELECT a.id,e.id,e.account_id FROM analyses a, json_each(a.items) j
+            JOIN events e ON e.id=json_extract(j.value,'$.id')
+            WHERE a.status='abandoned' AND coalesce(a.finished_at,a.started_at)>=? AND coalesce(json_extract(j.value,'$.excluded'),0)=0
+              AND e.analyzed_version<e.version AND e.deferrals<? AND e.occurred_at>=? ORDER BY a.started_at,j.key''',
+            ((timeutil.clock() - dt.timedelta(days=7)).isoformat(), SET_ASIDE_AFTER, since)):
+        if event_id not in first and per.get(account, 0) < limit:
+            first[event_id] = review_id
+            per[account] = per.get(account, 0) + 1
+    rows = review_catch_up.full(db, first)
+    return [{'review_id': review_id, **rows[event_id]} for event_id, review_id in first.items() if event_id in rows]
+
+
 def begin_review_write(db):
     """One extra lock wait for a review. Retry only admission; no writes or external steps can have run."""
     try:
@@ -936,11 +954,7 @@ class ReviewStore:
                 # One query over recent abandoned claims (older pending items are still
                 # reached through the normal backlog), instead of one SELECT per item per
                 # account over every claim ever abandoned while holding the write lock.
-                interrupted = db.execute('''SELECT a.id review_id,e.* FROM analyses a, json_each(a.items) j
-                    JOIN events e ON e.id=json_extract(j.value,'$.id')
-                    WHERE a.status='abandoned' AND coalesce(a.finished_at,a.started_at)>=? AND coalesce(json_extract(j.value,'$.excluded'),0)=0
-                      AND e.analyzed_version<e.version AND e.deferrals<? AND e.occurred_at>=? ORDER BY a.started_at,j.key''',
-                    ((timeutil.clock() - dt.timedelta(days=7)).isoformat(), SET_ASIDE_AFTER, since)).fetchall()
+                interrupted = interrupted_claims(db, since, limit)
                 # Far behind: recent messages that may need the owner first, a third for what came in first (review_catch_up.py)
                 rows, recovered_from = ((None if since else review_catch_up.claim(self, db, counts, limit, signal_weight, interrupted, dt.datetime.fromisoformat(now())))
                                         or self.share_out(db, live, counts, limit, since, interrupted))
