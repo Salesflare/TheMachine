@@ -240,7 +240,7 @@ who changed a record outlives the 90 days of Undo.
 | `add_record` | Read & edit | A person or organization the owner met (`kind`, `name`, optional `email`, `org`, `website`, `details` and `tags`), with the connection's area as its side. One already in the Graph isn't added twice, and one this connection can't see is refused without its id. A Personal-only connection adds no organization, also not as where someone works, and nobody the owner deleted for good comes back this way. With Messages on it waits for the owner's OK, like any Graph change. **Undo** in Activity takes it out again with its details and tags (`crm_import.drop_made`, `graph_show.drop_records`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
 | `search_messages` | Read, with Messages on | [Search messages](#messages) by exact words, participants and meaning, or list the newest without a query. Filters: `channel`, `area`, `account`, `person`, `from`, `to`, `participant`, `after` and `before`. Returns who, when, subject, a snippet of up to 300 characters, a thread ID and why it matched. Also returns up to four matching parts of readable email files, with their page, heading, cell range or slide. |
-| `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters; or a meeting's notes, up to 20,000 characters ([Meeting notes](#meeting-notes)) |
+| `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, the requested message and up to four neighbors on each side; or a meeting's notes ([Meeting notes](#meeting-notes)) |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (best matching rules and facts first), `limit` (30, at most 100 of each) and, with Messages on, `person` or `channel` (how the owner wrote to them, or there) ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those. With `topic` (the owner's request): only what is about it ([Learnings and the brief](#learnings-and-the-brief)) |
@@ -523,7 +523,7 @@ to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks d
 **Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
 `list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.
 
-**why_not** (Read, with Messages on) takes a message id, or its whole thread with `thread` true (the last 30). For each:
+**why_not** (Read, with Messages on) takes a message id, or a page of its thread with `thread` true (the same `before` and `after` cursors as `read_thread`). For each:
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
 `missed_work.reviews_said`), up to 3 lines the proposal log kept on what was weighed and not made
 (`experience_records.resting_on`, its not-made rows only), or that the first pass set it aside or no finished review has read it yet. The
@@ -546,6 +546,21 @@ A connection's own switch, off until the owner turns it on: on the consent page 
 in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `read_thread` and `why_not` are refused and logged
 ("Refused: Messages is off for this connection"). It also lets `search_notes` and `get_note` read the owner's kept documents (Docs and Notion)
 and earlier results of The Machine's own work (written from messages); without it they read Obsidian notes only.
+
+**Reading conversations.** Open a search hit, a Graph preview or a readable to-do source with `read_thread(id)`.
+Keep that ID and pass one returned `before` or `after` cursor for up to eight more messages, oldest first.
+There is no date cutoff within stored history. Each direction scans up to 200 candidates on the same account.
+`coverage` flags a scan limit, even if no readable cursor was found. Search by date to pick up beyond a gap.
+If a cursor becomes unavailable, reopen the original message. Each call checks access again.
+
+The anchor and meeting notes show up to 4,000 characters, neighbors 600. For any shortened message, call
+`read_thread` with that message's own ID and `body_next_offset` as `body_offset` until absent. This returns just
+one message. Zero starts at the beginning, including after a search hit in the middle of a message.
+
+Repeat `search_messages` with the same filters and `next_offset` as `offset`. At 120 results narrow by date or account.
+`coverage` includes the requested date window and any result limit. For `get_todo`, pass `next_source_offset` as
+`source_offset` for another 20 sources. For `get_graph_record`, pass `next_message_offset` as `message_offset`.
+Each page previews up to four threads from 100 timeline entries. Lists reflect current access and can shift as mail arrives.
 
 **Search.** Exact phrases lead, followed by matches with all the search words, then the combined ranking by keywords
 and local embeddings. Quotation marks require the exact phrase. A name or address can also match someone on the

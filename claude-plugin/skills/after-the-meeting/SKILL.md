@@ -11,7 +11,7 @@ Notes say what was said. Give what it means now: what is settled, who does what,
 
 1. Pasted notes or a transcript: use those.
 2. With The Machine: `list_events` with the `day` of the meeting. "The meeting I just had" is the last one that ended today.
-   A past meeting lists its `notes`: read each with `read_thread`. Two notes of one meeting are one story: where they
+   A past meeting lists its `notes`: read each with `read_thread`, passing `body_next_offset` as `body_offset` until absent. Two notes of one meeting are one story: where they
    differ, say so.
 3. No notes there? `search_messages` with the person, when it's allowed, for a recap by mail or chat. Still nothing: say that
    there are no notes of it, with when it was and who came, and ask for a few lines. Never make up what was said.

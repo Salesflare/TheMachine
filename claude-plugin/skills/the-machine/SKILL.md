@@ -16,6 +16,8 @@ Read the server's brief or call `get_brief` with the owner's request as `topic`.
 
 Call `get_learnings` first (a `query` narrows it). Follow their rules and write in their voice for that channel; their
 request wins. Use `get_graph_record` for the recipient and `search_messages` and `read_thread` for their past exchanges.
+Open a source or preview by message ID. Keep that ID for `before` or `after` pages. To finish a clipped message, use
+its own ID and `body_next_offset` as `body_offset` until absent. Follow only relevant pages. Report coverage gaps.
 Filter by account, channel, participant or date.
 
 ## Before you answer about someone
