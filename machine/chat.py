@@ -574,20 +574,17 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
         return 'this draft is new or changed in this turn'
     saved = db.execute('SELECT saved_at FROM draft_saves WHERE suggestion_id=? AND revision=?', (suggestion_id, revision)).fetchone()
     job = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=? AND job_id=?', (suggestion_id, job_id)).fetchone() if job_id else None
-    turn = (db.execute("SELECT id,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
+    turn = (db.execute("SELECT surface,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept')",
                        (job['decision_id'], suggestion_id)).fetchone() if job else None) if job_id else db.execute(
-        "SELECT id,created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
+        "SELECT surface,created_at FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND choice IN ('other','accept') "
         'ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
     if not turn:
         return 'no message from the owner approves it'
     if not saved or saved['saved_at'] >= turn['created_at']:
         return 'the owner has not seen this draft before their latest message'
-    if str(turn['id']).startswith(SLACK_TURN) and not shown_in_slack(db, suggestion_id, revision, row['next_action'], turn['created_at']):
+    if turn['surface'] == 'slack' and not shown_in_slack(db, suggestion_id, revision, row['next_action'], turn['created_at']):
         return 'Slack has not shown the owner this draft as it is now'
     return None
-
-
-SLACK_TURN = 'slack-'  # a turn written in The Machine in Slack (machine/bot/run.py, decision_of)
 
 
 def shown_in_slack(db, suggestion_id, revision, next_action, before):

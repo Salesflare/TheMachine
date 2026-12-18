@@ -532,9 +532,22 @@ class Work(Case):
         self.saved(sid, self.DRAFT)
         self.ran(sid, 'done', 'The draft is ready.', [self.DRAFT])
         self.tick()
-        self.assertIn('> Hi Kim,\n> Thursday works.', self.cloud.last('j1')['text'])
+        posted = self.cloud.last('j1')['text']
+        self.assertIn('> Hi Kim,\n> Thursday works.', posted)
+        self.assertIn('> Subject: Offer', posted)  # the whole draft, as it would go out
+        self.assertNotIn('shown', self.cloud.last('j1'))  # what was shown stays on the Machine
         self.yes(sid)
         self.assertEqual(self.sends(), 1)
+
+    def test_a_draft_still_waiting_to_be_posted_is_not_shown_yet(self):
+        sid = self.ask()
+        self.saved(sid, self.DRAFT)
+        self.ran(sid, 'done', 'The draft is ready.', [self.DRAFT])
+        self.cloud.fail['/bot-reply'] = network.NetworkUnavailable('away')
+        self.tick()
+        with self.assertRaisesRegex(ValueError, 'Not sent: Slack has not shown'):
+            self.yes(sid)
+        self.assertEqual(self.sends(), 0)
 
     def test_a_draft_slack_never_showed_is_never_sent_from_there(self):
         """On the to-do, but not yet shown in Slack: nothing written there sends it, whatever it says."""

@@ -55,8 +55,9 @@ turn runs on the main model, the first on the lighter one. A to-do's work gets n
 
 What the person writes to the bot counts as what they write in the to-do's chat in The Machine, with the same rules for
 sends and other steps: a draft goes out only when it was there before they said so. In Slack the to-do isn't in front
-of them, so it also has to be the text Slack showed them: the to-do's result shows each draft whole, and that showing is
-kept (`draft_seen`, `draft_on_slack`). A draft Slack hasn't shown, or one that changed since, is saved for them to check
+of them, so it also has to be the text Slack showed them: the to-do's result shows each draft whole, as it would go out
+(who it goes to, Cc, subject, text, attachments), and once that reply is in Slack the showing is kept (`draft_seen`,
+`draft_on_slack`). A draft Slack hasn't shown, or one that changed since, is saved for them to check
 and never sent from what they write there.
 
 ## Where the answer goes

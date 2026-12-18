@@ -14,10 +14,10 @@ import i18n
 from machine import todo_states
 from machine.bot import jobs
 from machine.cards import blocker_questions
-from machine.chat import SLACK_TURN, chat_draft
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
-from machine.store import decision_rows, proposals
+from machine.store import decision_rows
+import next_actions
 import talk_live
 import timeutil
 
@@ -44,7 +44,7 @@ def card_of(entry):
 
 
 def decision_of(entry):
-    return SLACK_TURN + entry['id']
+    return 'slack-' + entry['id']
 
 
 def quoted_lines(body, intro):
@@ -102,9 +102,9 @@ def work(app, entry):
     return carry_out(app, entry, card if verdict == 'more' else None)
 
 
-def say(app, entry, text, kind='answer', asks=False):
+def say(app, entry, text, kind='answer', asks=False, shown=()):
     with app.store.connect() as db:
-        jobs.reply(db, entry, kind, text, final=True, asks=asks)
+        jobs.reply(db, entry, kind, text, final=True, asks=asks, shown=shown)
 
 
 def silent(app, entry):
@@ -285,7 +285,8 @@ def follow(app, entry):
     if not own:
         return silent(app, entry)  # they went on with it elsewhere, which is not for here
     if run['status'] == 'done':
-        return say(app, entry, result_text(app, sid, run['job_id'], card))
+        text, shown = result_text(app, sid, run['job_id'], card)
+        return say(app, entry, text, shown=shown)
     if run['status'] == 'blocked':
         stopped = run['error'] == 'stopped'
         return say(app, entry, i18n.t('Stopped.') if stopped else blocked_text(app, sid, run), asks=not stopped)
@@ -310,7 +311,10 @@ def open_link(app, sid):
 
 
 def result_text(app, sid, job_id, card):
-    """What the run came back with: its words, the drafts it made and where they wait for the owner's tap."""
+    """What the run came back with: its words, and the drafts waiting for the owner's tap, each in full as it is now
+    (next_actions.preview: who it goes to, Cc, subject, text and attachments). With the text, the drafts it shows whole,
+    [[revision, digest]]: kept as shown in Slack once the reply went out (App.bot_send), so the owner's yes written
+    there may send that text and no other (chat.unseen_draft)."""
     with app.store.connect() as db:
         _owner, results = app.card_chat_service(db, sid)
     said, drafts = [], []
@@ -318,26 +322,20 @@ def result_text(app, sid, job_id, card):
         said += [str(item.get('text') or '').strip()] if item.get('kind') == 'reply' else []
         drafts += item.get('drafts') or []
     text = '\n\n'.join(filter(None, said)) or str(card['body'] or '').strip() or str(card['title'] or '')
-    for draft in drafts:
+    ready = app.talk_drafts(sid)
+    for action in ready:
+        text += f"\n\n*{i18n.t('Draft')}*\n" + quoted(next_actions.preview(action))
+    for draft in drafts if not ready else [d for d in drafts if d.get('kind') not in talk_live.SEND_KINDS]:
         to = ', '.join(str(t) for t in draft.get('to') or ())
         head = i18n.t('Draft to {}', to) if to else i18n.t('Draft')
-        text += f'\n\n*{head}*\n' + '\n'.join('> ' + line for line in str(draft.get('body') or '').strip().splitlines())
+        text += f'\n\n*{head}*\n' + quoted(draft.get('body'))
     tail = open_link(app, sid)
-    if len(text) + len(tail) <= jobs.TEXT_MAX:
-        shown(app, sid, drafts)
-    return fitted(text, tail)
+    whole = len(text) + len(tail) <= jobs.TEXT_MAX
+    return fitted(text, tail), [[a['revision'], talk_live.digest(a)] for a in ready] if whole else []
 
 
-def shown(app, sid, drafts):
-    """Each of the to-do's drafts as it is now that this result shows whole: kept as shown in Slack, so the owner's
-    yes written there may send that text and no other (chat.unseen_draft)."""
-    bodies = {str(d.get('body') or '').strip() for d in drafts}
-    with app.store.connect() as db:
-        for action in app.talk_drafts(sid):
-            now = chat_draft(action)
-            if now and now['body'].strip() in bodies:
-                talk_live.saw(db, sid, action['revision'], talk_live.digest(action), int(timeutil.clock().timestamp() * 1000),
-                              proposals.presented(db, sid, action['revision']), 'draft_on_slack')
+def quoted(text):
+    return '\n'.join('> ' + line for line in str(text or '').strip().splitlines())
 
 
 def blocked_text(app, sid, run):
