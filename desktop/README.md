@@ -59,8 +59,9 @@ which the site, the help and Settings, Apps point to. Directly (macOS 13 or newe
 **The Machine** to Applications and open it there. macOS asks once whether you want to open an app from the internet:
 **Open**. Its window opens to sign in, and the robot stands in its corner when another program is in front. It updates itself.
 
-Linux (64-bit, x86_64). The AppImage updates itself; the .deb and the Arch package are updated as they were installed, and
-Settings says when a newer one is out.
+Linux (64-bit, x86_64). The AppImage and the .deb are signed with the app's update key (a `.sig` beside each; **Releases**,
+below), and the PKGBUILD checks the .deb by its checksum. The AppImage updates itself; the .deb and the Arch package are
+updated as they were installed, and Settings and the menus say **Update ready…** when a newer one is out.
 
 - **Any distribution**: `the-machine-desktop-x86_64.AppImage` brings what it needs, gtk-layer-shell too (built by CI from
   its source, `LAYER_SHELL` in `desktop.yml`). `chmod +x` it and
@@ -336,14 +337,16 @@ may write in it), it looks for a newer version a minute after it starts and ever
 slept still looks), and fetches it. It puts it in place on its own when that interrupts nothing: right after it starts,
 once no window of it but the robot has been open (a minimized one counts as put away) for half an hour while the
 Machine's browser doesn't go out through it, or as the person quits it (then it doesn't start again). `--quit` (the
-installer, a script) never does. **Settings** has **Restart to update**, and the tray's **Update ready…**, to do it at
-once. The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
+installer, a script) never does. **Settings** has **Restart to update**, to do it at once. **Update ready…**, in
+place of **Settings…** in the tray, the robot's menu (also when it is open as one is found) and on Linux the window's
+right-click menu, opens Settings, where **Restart to update** (for a package, **Download**) is the next step.
+The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
 that ran last (`ran` in app.json). A look that failed says so in Settings. A sandbox build only does it on its own with
 `MACHINE_SANDBOX_UPDATES_QUIET` (seconds of quiet), so that no other smoke puts a release in its place. The AppImage is renamed away and the newer one written in its place, never over the one that
 runs; it then starts from there.
 
 The .deb and the Arch package are their package manager's: the app never replaces what they installed. It looks the same
-way, fetches nothing, and **Settings** says that a newer version is out, with **Download** for that release's .deb or
+way, fetches nothing, its menus say **Update ready…**, and **Settings** says that a newer version is out, with **Download** for that release's .deb or
 `PKGBUILD` (`sudo apt install ./the-machine-desktop-amd64.deb`, or `makepkg -si`). Anything else, such as a build of your
 own or an AppImage unpacked into a folder, is left as it is: take the newer file.
 
@@ -354,7 +357,8 @@ own or an AppImage unpacked into a folder, is left as it is: take the newer file
   any more: people would install a new one by hand.
 - **Where:** `releases/latest/download/latest.json`, the newest GitHub release. It names that release's own files, so a
   newer one published meanwhile never pairs a version with another one's file: the Mac's and Windows' as before, and for
-  `linux-x86_64` the AppImage, signed as it is downloaded (`updates-sign`, in the same environment).
+  `linux-x86_64` the AppImage, signed as it is downloaded (`updates-sign`, in the same environment). The same job signs the
+  .deb, which the app never fetches, for people to check.
 
 ## Releases
 
@@ -367,11 +371,22 @@ every job builds the tag, with its version (`tools/version.py`: `release-2026112
 release is a newer version), uses it as for a pull request, and signs it: Developer ID and Apple's notarization, Azure
 Artifact Signing, and the update key. Only when all of that passed, `publish` puts the files on a GitHub release of the tag,
 marked latest: `the-machine-desktop-setup.exe`, `the-machine-desktop-mac.zip`, `the-machine-desktop-mac.app.tar.gz` (for
-updates), `latest.json`, the AppImage and its `.sig`, the .deb, `PKGBUILD` with that release's tag and checksum, the Arch package, the
+updates), `latest.json`, the AppImage and the .deb, each with its `.sig`, `PKGBUILD` with that release's tag and checksum, the Arch package, the
 skill's two zips (`scripts/skill_package.py`, from the tag: `the-machine-skill.zip` for claude.ai and
 `the-machine-clawhub.zip`), the browser extension's Chrome and Edge zip (`extension/package.py`, from the tag, as
 `the-machine-browser-extension-<version>.zip`), The Machine: Tasks extension's (`extension/tasks/package.py`, as
 `the-machine-tasks-extension-<version>.zip`; people install both from the Chrome Web Store, these are for checking) and `SHA256SUMS`. A run that fails publishes nothing; the app stays at the release before.
+
+The `.sig` files are by the update key (**Updates**), as the updater checks them. To check the AppImage or the .deb by hand
+with [minisign](https://jedisct1.github.io/minisign/) (a `.sig` is a minisign signature in base64):
+
+```sh
+base64 -d the-machine-desktop-amd64.deb.sig > deb.minisig
+minisign -V -m the-machine-desktop-amd64.deb -x deb.minisig -P RWQbsP1zzr8NG13dphowjMvM/fb1UHEHnCvzwcEbhVN8MYKptD8uFxpW
+```
+
+Or `node desktop/tools/verify.mjs <file>`, with the key from `tauri.conf.json`. The Arch package has none of ours: pacman
+reads a `.sig` beside a package as its own (GPG) one. Its PKGBUILD installs the .deb by its checksum.
 
 Each of those files has GitHub's build provenance: a signed statement that this workflow made it, from that tag. To check a
 download: `gh attestation verify <file> -R Salesflare/TheMachine`.

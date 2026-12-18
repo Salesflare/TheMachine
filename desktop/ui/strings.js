@@ -24,6 +24,7 @@ window.MachineText = {
   speaks: {always: 'Always', calm: 'Not in Do Not Disturb', never: 'Never'},
   show: 'Show robot',
   settings: 'Settings',
+  updateReady: 'Update ready…',
   signInWindow: 'Sign in to open your Machine.',
   signedOutOf: 'Signed out of {}. Sign in again to continue.',
   moved: 'Your Machine’s address changed. Sign in again to continue.',
