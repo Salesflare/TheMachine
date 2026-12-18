@@ -22,6 +22,8 @@ It counts about the last 13 months. Older history is there to search and read.
 
 It never makes a to-do or a promise, never counts as new, never starts a check and never adds to a project. Personal history stays personal, like personal mail.
 
+Mail older than a month that turns up only now counts as history too, for example old messages you archive or move to another folder.
+
 Apart from Search by meaning, your AI model reads it in four places only:
 
 - what a search finds, like for a question you ask or a to-do being worked on

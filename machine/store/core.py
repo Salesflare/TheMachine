@@ -39,6 +39,7 @@ import learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
+from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail_late_line
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
@@ -659,6 +660,13 @@ class StoreCore:
             history_store.ensure(db)  # after the monotonic-ID rebuild, as its indexes are
             mail_spacing.ensure(db)
             event_versions.ensure(db)  # earlier readings, and their triggers on events (after that rebuild too)
+            # Mail a live read kept as a signal before the mail sync marked it late (machine/sources/gmail.py late), still
+            # waiting for the review, that came in more than LATE_DAYS after it happened: history, as it is kept now. Mail
+            # that came in on time and only waits behind a long review backlog stays.
+            db.execute("UPDATE events SET history=1,analyzed_version=version WHERE analyzed_version<version AND history=0 "
+                       "AND kind='gmail.message' AND first_seen_at IS NOT NULL AND occurred_at<? "
+                       'AND julianday(first_seen_at)-julianday(occurred_at)>?',
+                       (mail_late_line(self.config, now()).isoformat(), MAIL_LATE_DAYS))
             coverage_spans.ensure(db)  # which periods of each account were read
             row_sides.ensure(db)  # Work or Personal on the row, stamped when written (after that rebuild too)
             action_outcomes.ensure(db, self.config)  # outcomes with proof, and the job states' triggers on action_jobs

@@ -397,6 +397,35 @@ def deleted_for_good(store, config, account, state):
     return [e for e in (store.tombstone(account['id'], source_id) for source_id in found[:GONE_ROWS]) if e]
 
 
+# Mail a live read brings in long after it happened is history, never a signal (Store.commit_page `late`): a mailbox's
+# change listing also lists old messages that were only moved, archived or labeled (Outlook by lastModifiedDateTime,
+# where a moved message gets a new id; Gmail by labelsAdded). A mailbox archive run once brought in tens of thousands of
+# messages from years back, and the review made to-dos from them for days.
+LATE_DAYS = 30  # the live window: past the first import's days and a mailbox read again after weeks away
+
+
+def late_line(config, at):
+    """The moment before which mail a live read brings in at `at` is late: LATE_DAYS before, or the first import's own
+    days (bootstrap_days) when longer."""
+    days = max(LATE_DAYS, int((config or {}).get('bootstrap_days') or 0))
+    return dt.datetime.fromisoformat(str(at).replace('Z', '+00:00')) - dt.timedelta(days=days)
+
+
+def _before(occurred_at, line):
+    try:
+        found = dt.datetime.fromisoformat(str(occurred_at).replace('Z', '+00:00'))
+    except ValueError:
+        return False
+    return (found if found.tzinfo else found.replace(tzinfo=dt.timezone.utc)) < line
+
+
+def late(events, config):
+    """The page's messages that happened before late_line, marked `late` (kept as history, reviewed, never a to-do)."""
+    line = late_line(config, now())
+    return [{**e, 'late': True} if e.get('kind') == 'gmail.message' and not e.get('deleted') and e.get('occurred_at')
+            and _before(e['occurred_at'], line) else e for e in events]
+
+
 def sync_gmail(store, config, account):
     microsoft = account.get('service') in MICROSOFT_SERVICES and bool(account.get('email'))
     if not microsoft:
@@ -489,7 +518,7 @@ def _sync_mail(store, config, account, microsoft):
         after = max(int(state['after']), int(time.time()) - config.get('bootstrap_days', 7) * 86400)
         store.commit_page(account['id'], {'mode': 'resync', 'base_history': str(profile['historyId']),
                                           'after': after, 'resync_reason': 'expired_history',
-                                          **({'waiting': turn.waiting} if turn.waiting else {})}, events,
+                                          **({'waiting': turn.waiting} if turn.waiting else {})}, late(events, config),
                           record_sync=False, excluded_source_ids=excluded)
         return {'mode': 'resync', 'events': len(events)}
 
@@ -582,13 +611,13 @@ def _sync_mail(store, config, account, microsoft):
         else:
             next_state.pop('waiting', None)
         if turn.error and not (listed or turn.answered):  # nothing from Graph this round: a failure, keeping what waits
-            store.commit_page(account['id'], next_state, events, record_sync=False, excluded_source_ids=excluded)
+            store.commit_page(account['id'], next_state, late(events, config), record_sync=False, excluded_source_ids=excluded)
             raise turn.error
     if not (microsoft and (turn.error or turn.stopped())):  # a round Graph failed or that used its time: the next one checks
         taken = {e['source_id'] for e in events}
         events += [e for e in deleted_for_good(store, config, account, next_state) if e['source_id'] not in taken]
     # Gmail reads every minute (machine/app/sync.py gmail_pace): an empty read only moves last_success, no Recent syncs row
-    store.commit_page(account['id'], next_state, events, excluded_source_ids=excluded, empty_receipt=microsoft)
+    store.commit_page(account['id'], next_state, late(events, config), excluded_source_ids=excluded, empty_receipt=microsoft)
     result = {'mode': next_state['mode'], 'events': len(events), 'filtered': len(excluded), 'skipped': sum(skipped.values())}
     if turn.waiting:
         result['waiting'] = len(turn.waiting)
