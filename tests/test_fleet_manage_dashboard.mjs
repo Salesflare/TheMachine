@@ -88,9 +88,9 @@ try{
  assert.match(await page.locator('.manage-confirm').innerText(),/Remove Pat Lee\?/);
  assert.equal(await page.locator('.manage-person:has([data-member="fm_2"]) .manage-confirm').count(),1);  // under the row it is about
  await page.locator('[data-manage-cancel]').click();assert.equal(await page.locator('.manage-confirm').count(),0);
- const costs=page.locator('#manage-'+FL+' .manage-head + .fleet-acct form',{hasText:'What it costs'});  // costs stay on the account
- assert.equal(await costs.getAttribute('action'),'/_machine/account-hop');
- assert.deepEqual(await costs.locator('input[type=hidden]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value]))),{to:'fleet_costs',fleet:FL});
+ // costs open the app's own window (fleet-costs.js, tests/test_fleet_costs_dashboard.mjs)
+ const costs=page.locator('#manage-'+FL+' .manage-head + .fleet-acct [data-facct="fleet_costs"]');
+ assert.equal(await costs.getAttribute('data-fleet'),FL);
  assert.equal((await page.locator('#manage-'+FL+' .manage-head + .fleet-acct [data-fleet-set="'+FL+'"]').innerText()).trim(),'Fleet settings');
  // The Fleet's settings: a switch changes it at once; Careful asks first
  const box=page.locator('#manage-'+FL+' .manage-settings');
