@@ -1,4 +1,111 @@
 {
+ "2026-12-17": {
+  "added": [
+   {
+    "text": "New models from your AI plan show up in the model picker by themselves",
+    "refs": [
+     "o3247"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences, including welcome messages, are on by default; new messages still need approval",
+    "refs": [
+     "o3223"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes",
+    "refs": [
+     "o3236"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "To-dos that wait for a date come back on that date, and The Machine does the check it promised",
+    "refs": [
+     "o3246"
+    ]
+   },
+   {
+    "text": "To-dos carry on when their AI provider is overloaded",
+    "refs": [
+     "o3240"
+    ]
+   },
+   {
+    "text": "Replies stay visible when you reopen a conversation. The to-do shows that your reply was sent, then updates as soon as it knows whether anything is left to do",
+    "refs": [
+     "o3241"
+    ]
+   },
+   {
+    "text": "Connected AIs report when each draft was sent, keep the sender’s sign-off, and update stale to-do descriptions when rewriting drafts",
+    "refs": [
+     "o3231"
+    ]
+   },
+   {
+    "text": "LinkedIn messages show attached files and open the conversation in LinkedIn",
+    "refs": [
+     "o3235"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences show when each person's message will really go out",
+    "refs": [
+     "o3243"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences no longer leave later messages waiting behind people whose messages cannot yet be sent",
+    "refs": [
+     "o3216"
+    ]
+   },
+   {
+    "text": "A new mailbox that carries your company's name is marked Work, not Personal",
+    "refs": [
+     "o3244"
+    ]
+   },
+   {
+    "text": "Filtered delivery reports still count as bounces, so follow-ups can use the working address and its email thread",
+    "refs": [
+     "o3227"
+    ]
+   },
+   {
+    "text": "The change box on a to-do closes once you press Save changes",
+    "refs": [
+     "o3221"
+    ]
+   },
+   {
+    "text": "To-dos in connected chats recover Send Undo and report only confirmed delivery outcomes, and to-do results show code without Markdown marks and offer Copy",
+    "refs": [
+     "o3219"
+    ]
+   },
+   {
+    "text": "A phone notification split over two lines no longer stays below the message it belongs to",
+    "refs": [
+     "o3233"
+    ]
+   },
+   {
+    "text": "Disconnect and Withdraw reach older Machines even if they cannot remove an excluded site’s history",
+    "refs": [
+     "o3159"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "d9f201c69a0daac494c1e34f0e0615d07384255a",
+  "release": null
+ },
  "2026-12-16": {
   "added": [
    {

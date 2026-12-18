@@ -1,247 +1,40 @@
 {
  "2026-12-14": {
-  "stamp": "ce9161ef2283475702dbba535873001c4039f2c31d97c567b83bca8726b318c5",
+  "stamp": "787f60bc12e1b4150e8321aba60684611bec11b323153f0ad06be8198ab4521a",
   "days": [
+   "2026-12-17",
    "2026-12-16",
    "2026-12-15",
    "2026-12-14"
   ],
-  "summary": "Work through your to-dos right in Claude or ChatGPT. iMessage chats from your Mac can now come in too.",
+  "unreleased": [
+   "2026-12-17"
+  ],
+  "summary": "Meeting notes, checked adds The Machine’s own notes to meetings with corrected names and facts checked against shared files. Goals in What I’ve learned lets you add or confirm goals The Machine finds in messages.",
   "highlights": [
    {
-    "title": "To-do cards in Claude and ChatGPT",
-    "text": "Ask Claude or ChatGPT for your to-dos and work through them right in the chat, with Undo.",
+    "title": "Meeting notes, checked",
+    "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
     "refs": [
-     "o3206",
-     "o3173",
-     "o3133"
-    ],
-    "app": "todos",
-    "help": "card-chat"
+     "o3051"
+    ]
+   },
+   {
+    "title": "Goals in What I’ve learned",
+    "text": "Add a goal or confirm one The Machine finds in your messages.",
+    "refs": [
+     "o3208"
+    ]
    },
    {
     "title": "iMessage from your Mac",
     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
     "refs": [
      "o3048"
-    ],
-    "app": "conversations",
-    "help": "imessage"
-   },
-   {
-    "title": "Meeting notes, checked",
-    "text": "Every meeting with notes or a transcript gets The Machine’s notes, with names fixed and numbers checked against the deck.",
-    "refs": [
-     "o3051"
-    ],
-    "app": "calendar",
-    "help": "calendar"
-   },
-   {
-    "title": "Goals that steer your to-dos",
-    "text": "Say what you’re working toward, and to-dos that help with it can show up sooner.",
-    "refs": [
-     "o3208"
-    ],
-    "app": "learning",
-    "help": "dashboard"
-   },
-   {
-    "title": "Files on Intercom replies",
-    "text": "A reply in Intercom can now carry files, like a PDF a customer asked for.",
-    "refs": [
-     "o3121"
-    ],
-    "app": "connections",
-    "help": "intercom"
+    ]
    }
   ],
-  "pointers": {
-   "2": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "3": {
-    "app": "todos",
-    "help": "card-chat"
-   },
-   "4": {
-    "app": "settings/security",
-    "help": "security-and-privacy"
-   },
-   "5": {
-    "app": "conversations",
-    "help": "android"
-   },
-   "6": {
-    "app": "conversations",
-    "help": "inbox"
-   },
-   "7": {
-    "app": "connections",
-    "help": "connections"
-   },
-   "20": {
-    "help": "desktop-app"
-   },
-   "21": {
-    "help": "self-hosted-setup"
-   },
-   "22": {
-    "app": "todos",
-    "help": "card-chat"
-   },
-   "23": {
-    "app": "todos",
-    "help": "card-chat"
-   },
-   "24": {
-    "app": "connections",
-    "help": "intercom"
-   },
-   "25": {
-    "app": "conversations",
-    "help": "imessage"
-   },
-   "26": {
-    "app": "settings/security",
-    "help": "security-and-privacy"
-   },
-   "27": {
-    "app": "connections",
-    "help": "do-it"
-   },
-   "28": {
-    "help": "self-hosted-setup"
-   },
-   "29": {
-    "help": "self-hosted-setup"
-   },
-   "30": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "31": {
-    "help": "self-hosted-setup"
-   },
-   "32": {
-    "app": "connections",
-    "help": "linkedin"
-   },
-   "33": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "34": {
-    "app": "conversations",
-    "help": "snooze"
-   },
-   "35": {
-    "app": "connections",
-    "help": "connections"
-   },
-   "36": {
-    "app": "connections",
-    "help": "connections"
-   },
-   "37": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "38": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "39": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "43": {
-    "app": "connections",
-    "help": "linkedin"
-   },
-   "44": {
-    "app": "connections",
-    "help": "linkedin"
-   },
-   "45": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "46": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "47": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "48": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "49": {
-    "app": "connections",
-    "help": "ai-connections"
-   },
-   "57": {
-    "app": "calendar",
-    "help": "calendar"
-   },
-   "58": {
-    "app": "calendar",
-    "help": "calendar"
-   },
-   "59": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "60": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "61": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "62": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "63": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "64": {
-    "app": "connections",
-    "help": "connections"
-   },
-   "65": {
-    "help": "self-hosted-setup"
-   },
-   "66": {
-    "app": "graph",
-    "help": "graph"
-   },
-   "67": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "68": {
-    "app": "todos",
-    "help": "cards"
-   },
-   "69": {
-    "help": "hosted-setup"
-   },
-   "70": {
-    "help": "hosted-setup"
-   },
-   "74": {
-    "app": "todos",
-    "help": "cards"
-   }
-  }
+  "pointers": {}
  },
  "2026-12-07": {
   "stamp": "07b4b81f430c02e089c955266885070c7cdc2bc3a1e8ac2bba6e525e3aae4155",
