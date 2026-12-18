@@ -46,13 +46,13 @@ try{
  assert.deepEqual(await anchors('#task-b1 p.note'),[['booking page','https://example.com/book','_blank',ext]]);
  await page.locator('#task-b1 .details-toggle').click();
  assert.deepEqual(await anchors('#task-b1 .card-details .tech-log pre'),[['https://example.com/book','https://example.com/book','_blank',ext]]);
- // Unsafe links stay inert text, no HTML gets in, and a quote never breaks out of href
+ // Unsafe links stay inert text (their words only, no markup), no HTML gets in, and a quote never breaks out of href
  const odd=page.locator('#task-x1 .body');
  assert.equal(await odd.locator('img,script').count(),0);
  const hrefs=await odd.locator('a').evaluateAll(n=>n.map(a=>[a.getAttribute('href'),[...a.attributes].map(x=>x.name).sort().join(',')]));
  assert.deepEqual(hrefs,[["https://example.com/q\"onmouseover=\"alert`4`","href,rel,target"]]);
  const oddText=await odd.innerText();
- for(const kept of ['[x](javascript:alert(1))','[y](data:text/html,<script>alert(2)</script>)','<img src=x onerror=alert(3)>'])assert.ok(oddText.includes(kept),kept);
+ assert.ok(oddText.startsWith('Click x or y or <img src=x onerror=alert(3)> or '),oddText);assert.ok(!/\]\(|javascript:|data:/.test(oddText),oddText);
  await odd.locator('a').hover();
  // The result dialog renders links too
  await page.locator('#task-l1 [data-result="read"]').click();await page.locator('#result-dialog[open]').waitFor();

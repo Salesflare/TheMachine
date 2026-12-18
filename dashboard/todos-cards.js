@@ -209,8 +209,11 @@ const resultLink=/\[[^\]]*\]\((?:\/[^\s<>"\)]*\/workspace\/)?memory\/assistant\/
 const danglingPointer=/(^|[.!?]\s+)[^.!?]*\b(?:at|in|to|under|into|on|see|here)\s*[.:]?\s*$/i;
 // A named link to a result ("Your [plan](memory/assistant/x.md) is ready") keeps its words: link(words,path) says how
 // they show (the card: a link that opens that file), plain words otherwise. A bare path has no words, so it goes.
-const resultNamed=/\[([^\]\n]*\S[^\]\n]*)\]\((?:\/[^\s<>"\)]*\/workspace\/)?(memory\/assistant\/[^\s\)]+)\)/g;
-const resultBody=(s,link)=>s.body.split('\n').flatMap(line=>{const named=line.replace(resultNamed,(m,words,path)=>link?link(words.trim(),path.replace(/[.,;\]]+$/,'')):words.trim());
+// The words hold no ] (two links on one line stay two), and an image's ! goes with its link.
+const resultNamed=/!?\[([^\]\n]*[^\]\s][^\]\n]*)\]\((?:\/[^\s<>"\)]*\/workspace\/)?(memory\/assistant\/[^\s\)]+)\)/g;
+// Any other link the card can't open (another local file, a script) shows its words only, never its markup.
+const localLink=/!?\[([^\[\]\n]*[^\[\]\s][^\[\]\n]*)\]\((?!https?:|mailto:)[^\s()]*(?:\([^\s()]*\)[^\s()]*)*\)/gi;
+const resultBody=(s,link)=>s.body.split('\n').flatMap(line=>{const named=line.replace(resultNamed,(m,words,path)=>link?link(words.trim(),path.replace(/[.,;\]]+$/,'')):words.trim()).replace(localLink,(m,words)=>words.trim());
  let kept=named.replace(resultLink,'').trimEnd();if(kept!==named.trimEnd())kept=kept.replace(/  /g,' ').replace(danglingPointer,'$1').replace(/([.!?])\s+[.!?](?=\s|$)/g,'$1').trimEnd();return kept!==named.trimEnd()&&(/^[\s·•|,;:()\-–—]*$/.test(kept)||/^\s*[-*•]?\s*[^\s:]+(?: [^\s:]+){0,3}:$/.test(kept))?[]:[kept]}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 // On the card a named result link opens that file like Read result does; one the task doesn't serve stays plain words.
 const resultLinks=s=>{const found=[],r={parts:codeBlocks(s.step_stopped||s.body).map(p=>{
