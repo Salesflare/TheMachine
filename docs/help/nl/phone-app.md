@@ -5,7 +5,7 @@ summary: Installeer The Machine op je telefoon of computer en ontvang een meldin
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Installeer The Machine als app op je telefoon of computer om voor elke to-do, elk resultaat en elke herinnering een melding te ontvangen, tijdens je [werkuren](work-hours.md). Kies wat de app verstuurt bij [Meldingen](notifications.md).
 
@@ -68,6 +68,6 @@ Ook in het vliegtuig of de trein blijft het dashboard werken. Bovenaan staat een
 
 ## Meer apparaten
 
-Log op elk apparaat op dezelfde manier in. Op een gehoste Machine kun je sneller inloggen met een passkey per apparaat: ga naar **Instellingen** › **Account** en klik naast Inloggen op **Beheren**.
+Log op elk apparaat op dezelfde manier in. Op een gehoste Machine kun je sneller inloggen met een passkey per apparaat: ga naar **Instellingen** › **Account** en klik naast Inloggen op **Beheren**. Daar kun je ook een passkey hernoemen of verwijderen, op een apparaat uitloggen uit de app en een telefoon verwijderen die meldingen krijgt.
 
 Wil je de meldingen van je Android-telefoon als bron lezen? Bekijk dan [Android-meldingen](android.md).

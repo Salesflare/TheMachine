@@ -5,7 +5,7 @@ summary: Installa The Machine sul telefono o sul computer per ricevere una notif
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Installa The Machine come app sul telefono o sul computer per ricevere una notifica per ogni attività, risultato e promemoria, durante il tuo [orario di lavoro](work-hours.md). Scegli cosa ricevere in [Notifiche](notifications.md).
 
@@ -68,6 +68,6 @@ In aereo o in treno, il dashboard continua a funzionare. Una barra in alto mostr
 
 ## Altri dispositivi
 
-Accedi da ogni dispositivo allo stesso modo. Su una Machine ospitata, una passkey per ogni dispositivo rende più rapido l’accesso: in **Impostazioni** › **Account**, tocca **Gestisci** accanto ad Accesso.
+Accedi da ogni dispositivo allo stesso modo. Su una Machine ospitata, una passkey per ogni dispositivo rende più rapido l’accesso: in **Impostazioni** › **Account**, tocca **Gestisci** accanto ad Accesso. Lì puoi anche rinominare o rimuovere una passkey, uscire dall’app su un dispositivo e rimuovere un telefono che riceve notifiche.
 
 Per leggere le notifiche del tuo telefono Android come fonte, consulta [Notifiche Android](android.md).

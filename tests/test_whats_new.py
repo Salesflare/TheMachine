@@ -146,6 +146,15 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(self.morning(5, entries=team), ['one'])
         self.assertEqual(self.morning(5, self.machine(), team, team=True), ['boards', 'one'])
 
+    def test_hosted_entries_only_on_a_machine_we_host(self):
+        entries = [e for e in whats_new.ENTRIES if e['id'] == 'hosted-account-in-app']
+        with self.store.connect() as db:
+            current = at(18, month=12)
+            visible = lambda config: [e['id'] for e in whats_new.candidates(db, current, entries, config=config)]
+            self.assertEqual(visible({}), [])
+            self.assertEqual(visible({'manage_url': 'http://127.0.0.1:8080/manage'}), [])
+            self.assertEqual(visible({'manage_url': 'https://themachine.example/manage'}), ['hosted-account-in-app'])
+
     def test_default_on_entries_respect_config_and_linkedin_connection(self):
         ids = {'goals', 'connected-ai-setup', 'linkedin-send-reactions'}
         entries = [e for e in whats_new.ENTRIES if e['id'] in ids]
@@ -251,7 +260,7 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(whats_new.problems(ENTRIES[2]), [])
         bad = {'id': 'Big One', 'date': '2026-3-1', 'weight': 5, 'title': 'Wow!', 'text': 'x', 'who': 'all', 'shade': 1}
         self.assertEqual(whats_new.problems(bad), ['unknown key shade', 'no art', 'id: lowercase letters, digits and dashes only',
-                                                   'date: YYYY-MM-DD', 'weight: 1, 2 or 3', "who: 'team', 'own-ai', or left out",
+                                                   'date: YYYY-MM-DD', 'weight: 1, 2 or 3', "who: 'team', 'own-ai', 'hosted', or left out",
                                                    'no em or en dashes and no exclamation marks'])
         self.assertEqual(whats_new.problems({'id': 'a', 'date': '2026-03-01', 'title': 'A', 'text': 'B', 'art': 'routines'}), ['no weight'])
 

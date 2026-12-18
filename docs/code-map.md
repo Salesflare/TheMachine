@@ -155,7 +155,10 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     [intelligence.md](intelligence.md#the-experience-behind-a-to-do)).
   - `machine/app/export.py` (`ExportApp`): Settings, Export: an export in the background, its download, an upload
     to import and its Import now (`EXPORT_ACTIONS`; `machine/export/staged.py` marks a staged import confirmed). Another
-    way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`.
+    way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`. On a hosted Machine, Everything is made
+    on the server through the control plane's `/_machine/export` (`dashboard/settings-export-hosted.js`, `hostexport`),
+    and Settings, Account's address and Sign-in change through `/_machine/username` and `/_machine/security`
+    (`dashboard/settings-account-security.js`, `acctsec`).
   - `machine/app/backup_settings.py` (`BackupApp`): Settings, Export, Backup: the built-in backup of a self-hosted
     Machine turned on, its recovery key shown once, a new key, a snapshot now (`BACKUP_ACTIONS`, `backup.py`). The
     Backup row is `dashboard/settings-backup.js`, a part of its own (`backup`). After a restore, `backup_review.py`

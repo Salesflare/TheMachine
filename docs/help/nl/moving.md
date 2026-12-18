@@ -4,9 +4,9 @@ area: getting-started
 summary: Exporteer alles wat je Machine weet naar één versleuteld bestand en importeer het op een andere Machine, gehost of op je eigen computer.
 covers: moving
 code: moving.py, cli.py, machine/app/export.py
-site: Export everything, Delete it now, Download
+site: Export everything, Download
 order: 5
-translated: a9df0f9bde9829fa
+translated: 0957bacaa97cb63d
 ---
 Alles wat je Machine leert, is van jou: berichten, to-do's, concepten, de Graph, herinneringen en skills. Neem alles mee naar een andere Machine of bewaar een kopie.
 
@@ -19,7 +19,7 @@ Op je eigen computer:
 3. Je kunt **Sleutels en tokens meenemen** inschakelen (hiervoor is een wachtwoordzin nodig), zodat je je bronnen niet opnieuw hoeft te koppelen.
 4. Klik op **Export starten** en daarna op **Downloaden**. Het bestand wordt na 24 uur verwijderd, of meteen als je op **Verwijderen** klikt.
 
-Op een gehoste Machine opent **Exporteren** naast Alles je accountpagina. Klik op **Alles exporteren** en daarna op **Downloaden**. Je Machine verwijdert het bestand na 24 uur, of meteen als je op **Nu verwijderen** klikt.
+Op een gehoste Machine zijn de stappen hetzelfde. Is die gepauzeerd of beëindigd, klik dan op je accountpagina op **Alles exporteren** en daarna op **Downloaden**.
 
 Het bestand is altijd versleuteld. In **Instellingen** zie je vervolgens wat erin zit en wat niet. Bij Google- en Microsoft-accounts die via onze gehoste login zijn gekoppeld, moet je op de andere Machine opnieuw inloggen.
 

@@ -16,9 +16,10 @@ const exportPart=p=>html`<li><span>${t(p.label)}</span><small>${p.rows?t(['{} it
 function exportContents(v){const parts=v.parts||[],not=v.not_exported||[];
  return html`${parts.length?html`<div class="export-detail"><strong>${t('In it')}</strong><ul class="export-parts">${parts.map(exportPart)}</ul></div>`:''}${not.length?html`<details class="export-detail export-not"><summary>${t(['Not in it: {} thing','Not in it: {} things'],not.reduce((a,n)=>a+(n.count||1),0))}</summary><ul>${not.map(n=>html`<li><span>${t(n.what)}</span><small>${t(n.why)}</small></li>`)}</ul></details>`:''}`}
 
-// Everything: one encrypted file to move to another computer or to keep (moving.export). Hosted: the account page makes it.
+// Everything: one encrypted file to move to another computer or to keep (moving.export). Hosted: the owner's server packs
+// it, and settings-export-hosted.js puts its own entry in this one's place.
 exportOption({id:'everything',order:10,title:'Everything',note:'To move to another computer, or to keep.',shown:()=>true,
- actions(v){if(v.hosted)return raw(acctGo({actions:['data'],hop:true},'data'));const e=v.export;
+ actions(v){if(v.hosted)return'';const e=v.export;
   if(e?.state==='running')return'';if(e?.state==='ready')return html`<a class="btn-link primary" href="${'api/export-download?id='+encodeURIComponent(e.id)}" download data-export-download>${t('Download')}</a><button type="button" class="quiet" data-export-go="everything:delete">${t('Delete')}</button>`;
   return exportForm?'':html`<button type="button" class="head-link" data-export-go="everything:form">${t(e?.state==='failed'?'Try again':'Export')}</button>`},
  line(v){const e=v.export;if(v.hosted||!e)return'';
@@ -77,7 +78,7 @@ function renderExport(){const box=$('#settings-export'),list=$('#export-list'),v
  if(typed&&$('#export-pass'))$('#export-pass').value=typed;if(keys&&$('#export-keys'))$('#export-keys').checked=true;if(code&&$('#import-pass'))$('#import-pass').value=code;if(kp&&$('#knowledge-pass'))$('#knowledge-pass').value=kp;
  clearTimeout(exportTimer);if((v.export?.state==='running'||v.import?.state==='checking'||v.import?.state==='confirmed'&&!v.hosted)&&!$('#settings').hidden)exportTimer=setTimeout(()=>loadExport(true),v.import?.state==='confirmed'?3000:2000)}
 async function loadExport(force){if(exportBusy||(!force&&exportView&&Date.now()-(exportView.at||0)<15000))return;exportBusy=true;if(!exportView)renderExport();
- try{exportView={...await exportCall('export_status'),at:Date.now()}}catch(e){if(!restartDue())errCaught(e);if(!exportView){exportBusy=false;return}}finally{exportBusy=false}renderExport();lazyPart('backup').then(()=>exportView.restored&&lazyPart('restored')).catch(errCaught)}  // restarting for an import: quiet until it answers again
+ try{exportView={...await exportCall('export_status'),at:Date.now()}}catch(e){if(!restartDue())errCaught(e);if(!exportView){exportBusy=false;return}}finally{exportBusy=false}renderExport();if(exportView.hosted)lazyRun('hostexport',()=>hostExLoad());lazyPart('backup').then(()=>exportView.restored&&lazyPart('restored')).catch(errCaught)}  // restarting for an import: quiet until it answers again
 const exportSet=v=>{exportView={...v,at:Date.now()};renderExport()};
 $('#settings-export').addEventListener('click',async e=>{const go=e.target.closest('[data-export-go]'),el=e.target.closest('button');
  try{if(go){const [id,what]=go.dataset.exportGo.split(':');const o=EXPORT_OPTIONS.find(x=>x.id===id);if(o?.go){go.disabled=true;await o.go(what,go,exportView)}}

@@ -5,7 +5,7 @@ summary: Instala The Machine en tu móvil o en tu ordenador para recibir una not
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 Instala The Machine como app en tu móvil o en tu ordenador para recibir una notificación por cada tarea, resultado y recordatorio, dentro de tu [horario laboral](work-hours.md). Elige qué te envía en [Notificaciones](notifications.md).
 
@@ -68,6 +68,6 @@ El panel sigue funcionando en un avión o en un tren. En la parte superior apare
 
 ## Más dispositivos
 
-Inicia sesión en cada dispositivo de la misma forma. Si tienes una Machine alojada, una clave de acceso por dispositivo agiliza el inicio de sesión: en **Ajustes** › **Cuenta**, pulsa **Gestionar** junto a Inicio de sesión.
+Inicia sesión en cada dispositivo de la misma forma. Si tienes una Machine alojada, una clave de acceso por dispositivo agiliza el inicio de sesión: en **Ajustes** › **Cuenta**, pulsa **Gestionar** junto a Inicio de sesión. Ahí también puedes renombrar o quitar una clave de acceso, cerrar sesión en la app en un dispositivo y quitar un teléfono que recibe notificaciones.
 
 Para leer las notificaciones de tu móvil Android como fuente, consulta [Notificaciones de Android](android.md).

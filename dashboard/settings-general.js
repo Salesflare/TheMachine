@@ -33,16 +33,6 @@ function acctGo(d,key,cls='head-link'){if(!(d.actions||[]).includes(key))return'
 async function loadAccount(force){if(!acct||acct.busy||!state.account_url||(!force&&acct.data&&Date.now()-acct.at<60000))return;acct.busy=true;if(!acct.data)renderAccount();
  try{const d=await request(state.manage_url?'/_machine/account':'api/account');acct.data=d.error?{error:d.error}:{...d,hop:!!(state.manage_url&&d.hop)}}catch(e){errCaught(e);acct.data={error:'Can’t reach your account right now.'}}finally{acct.busy=false;acct.at=Date.now()}renderAccount()}
 const acctRow=(title,small,go='',buy=false)=>`<div${buy?' data-buy':''}><span class="grow">${title}${small?`<small>${small}</small>`:''}</span>${go}</div>`;
-// The account's own parts: a hosted Machine's address (also the username friends add), or a self-hosted one's
-// username, then friends and sign-in (counts only), and a hosted Machine's data. Hosted, each button is a hop;
-// self-hosted and paired, a link to that part of the account, which asks to sign in there.
-function acctParts(d){const rows=[],sec=d.security,fr=d.friends,ex=d.export;
- if(d.name)rows.push(acctRow(esc(t('Address')),`<span translate="no">${esc(d.name)}</span>`,acctGo(d,'username')));
- else if(fr?.on&&'username' in d)rows.push(acctRow(esc(t('Username')),d.username?`<span translate="no">${esc(d.username)}</span>`:esc(t('None yet'))));
- if(fr?.on)rows.push(acctRow(esc(t('Friends')),esc(fr.waiting?t(['{} friend request waiting','{} friend requests waiting'],fr.waiting):t('Friends add you by your username.')),acctGo(d,'friends')));
- if(sec)rows.push(acctRow(esc(t('Sign-in')),[t('Two-factor on'),sec.recovery?t(['{} recovery code left','{} recovery codes left'],sec.recovery):'',sec.passkeys?t(['{} passkey','{} passkeys'],sec.passkeys):'',sec.phones?t(['{} phone signed in','{} phones signed in'],sec.phones):''].filter(Boolean).map(esc).join(' · '),acctGo(d,'security')));
- if(ex)rows.push(acctRow(esc(t('Your data')),esc(ex.ready?t('Your export is ready until {}.',acctDay(ex.until)):t('Export everything to run it on your own computer.')),acctGo(d,'data')));
- return rows}
 // The tab reads top to bottom: the account with Sign out at its head, then Your addresses and the company's domains,
 // and last, after a line, the quiet ways out (Cancel plan, Delete account). Reporting a problem lives in Help.
 // A self-hosted Machine paired with the account also has Unpair this Machine there (ai_unpair, pairing.py): it works
@@ -62,7 +52,7 @@ function renderAccount(){const d=acct.data,list=$('#acct-list'),foot=$('#acct-fo
  if(srv){const c=d.connections||[];rows.push(`<div><span class="grow">Connected accounts<small>${c.length?c.map(x=>esc(x.service)+': '+esc(x.email)).join('<br>'):'None yet'}</small></span>${acctGo(d,'connections')}</div>`)}
  const fl=d.fleets||[],role={owner:'Owner',admin:'Admin',member:'Member'};
  rows.push(fl.length?fl.map((f,i)=>`<div><span class="grow">${esc(f.name)}<small>${[role[f.role]||esc(f.role),f.people===1?'1 person':f.people+' people',f.seats!=null?(f.seats===1?'1 seat':f.seats+' seats'):''].filter(Boolean).join(' · ')}</small></span>${i?'':acctGo(d,'fleet')}</div>`).join(''):`<div><span class="grow">Fleet<small>None yet</small></span>${acctGo(d,'fleet')}</div>`);
- rows.push(...acctParts(d));
+ if(lazyIn('acctsec'))rows.push(...acctParts(d));else lazyRun('acctsec',renderAccount);
  list.innerHTML=rows.join('');
  // Hosted: no account dashboard to open (this is it), only the quiet ways out; self-hosted keeps Open account, the whole of it
  const quiet=(d.hop?['cancel','withdraw','delete']:['cancel','delete']).map(k=>acctGo(d,k,'acct-quiet')).filter(Boolean);

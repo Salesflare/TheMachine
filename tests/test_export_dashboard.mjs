@@ -8,8 +8,9 @@ const {chromium}=await import('./browser.mjs');
 // (EXPORT_OPTIONS: Backup, its own test_backup_dashboard.mjs, then Everything, then Knowledge for another AI with its two switches and passphrase) and Import below. Self-hosted:
 // a passphrase form, the running line, then Download and Delete with the export code, the parts and what is not in it;
 // an upload asks its passphrase; once staged, Replace with this export (a short confirm) restarts the Machine with it and
-// Settings says Imported after the restart; without a service manager, the commands to run. Hosted: Everything is the account page's
-// Export, and a staged import has Import now. At 1440x900, 1440x700 and 390x844, light and dark. Made-up data only.
+// Settings says Imported after the restart; without a service manager, the commands to run. Hosted: Everything packs on
+// the owner's server through the control plane on this very host (/_machine/export, settings-export-hosted.js): the same
+// form, the export code answered once, then Download from /_export/ and Delete; a staged import has Import now. At 1440x900, 1440x700 and 390x844, light and dark. Made-up data only.
 // Set SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage();
 const hours={days:[0,1,2,3,4],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
@@ -35,7 +36,8 @@ const views={
  'hosted-staged':{hosted:true,export:null,import:{...stagedImport,replaces:false}},
  'hosted-confirmed':{hosted:true,export:null,import:{...stagedImport,state:'confirmed',replaces:false}},
 };
-let mode='idle';const calls=[];let uploaded=0,polls=0;
+let mode='idle';const calls=[];let uploaded=0,polls=0,hostEx=null,hostHold=false;
+const hostReady={...ready,id:'cmd-example',code:undefined,download:'/_export/'+'k'.repeat(32)+'/the-machine-export-2026-11-06.tar.gz.enc',reconnect:true};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -44,6 +46,11 @@ const server=createServer(async(req,res)=>{
  if(brand){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../'+brand,import.meta.url)));return}
  res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/import-upload'){for await(const c of req)uploaded+=c.length;calls.push(['upload',req.headers['x-file-name'],!!req.headers['x-csrf-token']]);mode='uploaded';res.end(JSON.stringify(views.uploaded));return}
+ // The control plane's Export everything for a hosted Machine: packing, then ready on the next read
+ if(url.pathname==='/_machine/export'){for await(const c of req)body+=c;const b=body?JSON.parse(body):null;calls.push(['hosted-export',b,req.headers.origin||null]);
+  if(b?.action==='start'){hostEx={state:'running'};res.end(JSON.stringify({export:hostEx,...(b.passphrase?{}:{code:'WXYZ-2345-ABCD-EFGH-JKMN'})}));return}
+  if(b?.action==='delete')hostEx=null;else if(hostEx&&!hostHold)hostEx=hostReady;
+  res.end(JSON.stringify({export:hostEx}));return}
  if(url.pathname==='/api/knowledge-export'){calls.push(['knowledge-download',url.searchParams.get('token')]);res.setHeader('Content-Type','application/zip');res.end('PK made-up');return}
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
   if(r.action==='backup_status'){res.end(JSON.stringify({hosted:false,on:true,restic:true,running:false,nightly:{kind:'nightly',ok:true,at:'2026-11-06T02:10:00+00:00'}}));return}
@@ -160,11 +167,32 @@ try{
   await open('staged-failed');
   assert.ok((await page.locator('.export-error[role=alert]').innerText()).includes('The import didn’t go through.'));
   assert.equal(await page.locator('[data-import-ask="yes"]').count(),1);
-  // Hosted: Everything is the account page's Export (a hop in this tab); a staged import has Import now
-  await open('hosted');
-  assert.equal(await page.locator('[data-export-option="everything"] form[action="/_machine/account-hop"] [name=to]').inputValue(),'data');
-  assert.equal(await page.locator('#export-form,[data-export-go="everything:form"]').count(),0);
+  // Hosted: Everything packs on the owner's server, never through the Machine's own export_start; no hop to the account
+  hostEx=null;await open('hosted');await page.locator('[data-export-go="everything:form"]').waitFor();const ownStarts=calls.filter(c=>c[0]==='export_start').length,hostStarts=calls.filter(c=>c[0]==='hosted-export'&&c[1]?.action==='start').length;
+  assert.equal(await page.locator('#settings-export form[action="/_machine/account-hop"]').count(),0);
   assert.ok(await fits(page),tag);await shot(page,`export-hosted-${tag}`);
+  await page.locator('[data-export-go="everything:form"]').click();await page.locator('#hexport-form').waitFor();
+  await page.locator('#export-keys').check();await page.locator('#hexport-form [type=submit]').click();
+  await page.locator('#notice',{hasText:'Keys and tokens need a passphrase you pick.'}).waitFor();
+  assert.equal(calls.filter(c=>c[0]==='hosted-export'&&c[1]?.action==='start').length,hostStarts);
+  // The code shows as soon as the export starts, while it packs: closing the app then still leaves it written down
+  hostHold=true;await page.locator('#export-keys').uncheck();await page.locator('#hexport-form [type=submit]').click();
+  await page.locator('#export-list .export-code code',{hasText:'WXYZ-2345-ABCD-EFGH-JKMN'}).waitFor();
+  assert.ok((await page.locator('#export-list').innerText()).includes('Exporting…'));
+  hostHold=false;await page.locator('[data-export-option="everything"] a.btn-link').waitFor();
+  assert.deepEqual(calls.filter(c=>c[0]==='hosted-export'&&c[1]).at(-1),['hosted-export',{action:'start',passphrase:'',keys:false},base]);
+  assert.equal(calls.filter(c=>c[0]==='export_start').length,ownStarts);  // never the Machine's own export
+  assert.equal(await page.locator('[data-export-option="everything"] a.btn-link').getAttribute('href'),hostReady.download);
+  assert.equal(await page.locator('.export-code code').innerText(),'WXYZ-2345-ABCD-EFGH-JKMN');
+  const hostedList=await page.locator('#export-list').innerText();
+  for(const bit of ['Ready, 124.0 MB. Kept until','Write it down now. It isn’t shown again.','12,840 items'])assert.ok(hostedList.includes(bit),bit);
+  assert.ok(await fits(page),tag);await shot(page,`export-hosted-ready-${tag}`);
+  // After a reload the code is gone: only that it opens with the one shown when it was made
+  await open('hosted');await page.locator('[data-export-option="everything"] a.btn-link').waitFor();
+  assert.equal(await page.locator('.export-code').count(),0);
+  assert.ok((await page.locator('#export-list').innerText()).includes('It opens with the export code shown when it was made.'));
+  await page.locator('[data-export-go="everything:delete"]').click();await page.locator('[data-export-go="everything:form"]').waitFor();
+  assert.deepEqual(calls.filter(c=>c[0]==='hosted-export'&&c[1]).at(-1)[1],{action:'delete'});
   await open('hosted-staged');await page.locator('[data-import-confirm]').click();
   await page.locator('#export-list',{hasText:'Importing. The Machine restarts with it in a few minutes.'}).waitFor();
   assert.equal(calls.at(-1)[0],'import_confirm');

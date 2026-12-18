@@ -5,7 +5,7 @@ summary: 在手机或电脑上安装The Machine，每有一项待办就会收到
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: e4aaf9f64fe014d0
+translated: 0d3f06ae64fccf77
 ---
 在手机或电脑上将The Machine安装为应用，即可在[工作时间](work-hours.md)内收到每项待办、结果和提醒的通知。你可以在[通知](notifications.md)中选择要接收的通知。
 
@@ -68,6 +68,6 @@ Firefox无法将其安装为应用。你可以在标签页中使用通知：点�
 
 ## 更多设备
 
-在每台设备上用相同的方式登录。对于托管的Machine，为每台设备设置一个通行密钥可以加快登录速度：在**设置**>**账号**中，点击“登录方式”旁边的**管理**。
+在每台设备上用相同的方式登录。对于托管的Machine，为每台设备设置一个通行密钥可以加快登录速度：在**设置**>**账号**中，点击“登录方式”旁边的**管理**。你还可以在这里重命名或移除通行密钥、在某台设备上退出应用，以及移除接收通知的手机。
 
 如需将Android手机的通知作为信息来源，请参阅[Android通知](android.md)。
