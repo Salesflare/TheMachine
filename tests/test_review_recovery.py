@@ -78,6 +78,23 @@ class ReviewRecovery(unittest.TestCase):
         historical=next(r for r in self.store.snapshot([])['analyses'] if r['id']==first['analysis_id'])
         self.assertEqual(historical['remaining_count'],0)
 
+    def test_claims_that_kept_running_out_read_each_signal_once(self):
+        # A review loop that never finishes its batch leaves the same signals in claim after claim: a new claim reads
+        # each of them once, no more per source than it takes, and still takes them first.
+        self.store.commit_page('work',{},[event('work',i) for i in range(8)])
+        self.store.commit_page('chat',{},[event('chat',i) for i in range(3)])
+        with self.store.connect() as db:
+            ids=[r[0] for r in db.execute("SELECT id FROM events WHERE account_id='work' ORDER BY source_id")]
+            chat=[r[0] for r in db.execute("SELECT id FROM events WHERE account_id='chat' ORDER BY source_id")]
+            for n in range(50):
+                db.execute("INSERT INTO analyses(id,started_at,finished_at,items,status) VALUES(?,?,?,?,'abandoned')",
+                           (f'gone{n:02}',f'2099-01-01T00:{n:02}:00+00:00','2099-01-01T01:00:00+00:00',json.dumps([{'id':i} for i in ids[:4]+chat])))
+            found=machine_store_review.interrupted_claims(db,'',2)
+        self.assertEqual([(r['id'],r['review_id']) for r in found],[(ids[0],'gone00'),(ids[1],'gone00'),(chat[0],'gone00'),(chat[1],'gone00')])
+        self.assertEqual(found[0]['body'],'Full evidence')
+        retry=self.store.begin_analysis(['work'],limit=2)
+        self.assertEqual({r['id'] for r in retry['events']},set(ids[:2]))
+
     def test_preview_explicit_and_exact_full_context_account_scoped(self):
         body='Evidence ' * 600
         self.store.commit_page('work',{},[event('work',1,body)])
