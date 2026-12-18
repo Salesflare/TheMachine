@@ -9,6 +9,8 @@ Everyone you're in touch with, closest first, from your messages and meetings. N
 
 A shared inbox (info@, customer service, a shop's own name) counts for its organization, not as a person, also after you write to it.
 
+Someone is listed once their name comes through. A chat whose sender has no name yet stays in Inbox and joins People when the name arrives; a service's own name (LinkedIn, Slack) is never used as theirs.
+
 ## Someone's page
 
 Use **‹ Inbox** to return to the conversation you opened the page from. Otherwise, **‹ People** goes to the People list. The same link appears on a computer and a phone.

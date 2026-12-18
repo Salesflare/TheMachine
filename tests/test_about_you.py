@@ -124,6 +124,8 @@ class AlsoOnSlack(unittest.TestCase):
         tg.Graph.setUp(self)
         self.add({'account_id': 'slack', 'source_id': 'sx1', 'kind': 'slack.message', 'occurred_at': tg.at(1), 'title': 'DM', 'body': 'hi', 'deleted': False,
                   'metadata': {'conversation_type': 'dm', 'channel_name': 'DM U0ANN', 'user_id': 'U0ANN', 'channel_id': 'D1'}})
+        with self.store.connect() as db:  # their name from Slack's users.info: without one, no person yet
+            db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES('slack:U0ANN','Ann Lee',NULL,'2026-10-15')")
         self.build()
 
     def test_their_slack_profile_in_the_workspace(self):
