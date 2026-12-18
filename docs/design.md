@@ -65,8 +65,9 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   website's hero; the wordmark in the website's header.
 - **The wash.** Behind every page sits a still wash of the palette: sage (as Organizations), dusty lavender (People)
   and soft gold (Projects), large, soft and off-center, fixed and never moving. Its strength is one token per theme
-  and screen (`--wash-k` in `dashboard/base-look.css`), next to its colors, the cards' shadow and the top bar's
-  translucency. Cards stay opaque on it with a soft shadow, in dark too.
+  and screen, a phone's a little under a computer's (`--wash-k` in `dashboard/base-look.css`), next to its colors,
+  the cards' shadow and the top bar's translucency. Cards stay opaque on it with a soft shadow, in dark too, where
+  their surface and edge lines are a touch lighter so they stand clear of it.
 - **Blur and focus.** Only the phone's top bar is translucent and blurs what scrolls under it. With reduced
   transparency the top bar turns solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
   solid mint ring. `?look=current`, `glass-soft`, `glass` or `glass-earth` show earlier tries for now
