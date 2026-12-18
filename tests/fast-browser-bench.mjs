@@ -124,6 +124,9 @@ async function model({system, input, schema, attempt}) {
 
 const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
 
+export {model, toolFor, MODEL};
+
+if (import.meta.main) {
 const server = await serve(), origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
 const rows = [];
@@ -175,3 +178,4 @@ for (const [variant, tasks] of Object.entries(summary)) for (const [name, t] of 
 }
 const out = arg('json', '');
 if (out) await writeFile(out, JSON.stringify({variants: VARIANTS, model: MODEL, effort: EFFORT, gateway_ms: GATEWAY_MS, summary, rows}, null, 1));
+}
