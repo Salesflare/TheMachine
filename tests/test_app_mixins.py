@@ -22,6 +22,7 @@ spec.loader.exec_module(a)
 
 
 sys.path.insert(0, str(ROOT))
+from control_plane_calls import without_control_plane  # noqa: E402
 import dashboard_parts  # noqa: E402
 from goals_app import GoalsApp  # noqa: E402
 from memory_import_app import MemoryImportApp  # noqa: E402
@@ -44,7 +45,7 @@ def action_branches():
 def dashboard_actions():
     # every action name the dashboard posts to api/action: written out ({action:'name'}) or through a helper that
     # takes the action first (const skillAct=async(action,args)=>..., skillAct('skill_save', ...))
-    page = dashboard_parts.assemble()
+    page = without_control_plane(dashboard_parts.assemble())
     names = set(re.findall(r"\baction:'([a-z0-9_]+)'", page))
     for helper in set(re.findall(r'(?:const|function)\s+(\w+)\s*=?\s*(?:async\s*)?\(\s*action\b', page)):
         names |= set(re.findall(r'\b' + helper + r"\(\s*'([a-z0-9_]+)'", page))
@@ -128,6 +129,14 @@ class AppMixins(unittest.TestCase):
         self.assertGreater(len(sent), 100)  # the scan still finds the helpers' calls
         self.assertEqual(sorted(sent - a.DASHBOARD_ACTIONS), [], 'actions the dashboard sends that its route refuses')
         self.assertEqual([name for name in sorted(sent) if not resolves(name)], [], 'actions the dashboard sends that nothing handles')
+
+    def test_a_body_fetched_to_the_control_plane_is_not_an_app_action(self):
+        # Keep plan posts {action:'resume'} straight to /_machine/billing (the cloud's own route); a body sent to api/action,
+        # or to a /_machine/ fetch without a written-out body, stays an app action
+        page = ("fetch('/_machine/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resume'})});"
+                "fetch('api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'wipe_all'})});"
+                "fetch('/_machine/billing',{body:JSON.stringify(x)});const y={action:'remove'}")
+        self.assertEqual(set(re.findall(r"action:'([a-z_]+)'", without_control_plane(page))), {'wipe_all', 'remove'})
 
     def test_no_branch_of_app_action_is_shadowed_by_a_mixin(self):
         # App.action asks the mixins first: a branch that names an action a mixin also maps never runs (set_agents

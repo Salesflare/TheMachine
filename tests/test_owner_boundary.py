@@ -16,6 +16,7 @@ import dashboard_parts
 import login_import
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
+from control_plane_calls import without_control_plane  # noqa: E402
 from machine.web import serving  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('owner_boundary_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -393,10 +394,16 @@ class OwnerBoundary(unittest.TestCase):
     def test_every_action_the_dashboard_posts_gets_through(self):
         # A save the dashboard makes that the allowlist lacks fails with "Operation is not available here" (Region did).
         html = dashboard_parts.assemble(Path(__file__).parent.parent)
-        posted = set(re.findall(r"action:'([a-z_]+)'", html))
+        posted = set(re.findall(r"action:'([a-z_]+)'", without_control_plane(html)))
         posted |= set(re.findall(r"\b(?:sharePost|sigPost|skillCall|fleetPost|agentPost|graphPost|crmUpload|signinPost|modelAction|micPost|exportCall)\('([a-z_]+)'", html))
         self.assertIn('set_locale', posted)
         self.assertEqual(sorted(posted - a.DASHBOARD_ACTIONS), [])
+        page = ("async function cpCall(part,body){const r=await fetch('/_machine/'+part,{body:JSON.stringify(body)})}\n"
+                "async function cpChange(part,body){await cpCall(part,body)}\n"
+                "function appPost(body){return request('api/action',{body})}\n"
+                "cpChange('security',{action:'rename'});cpCall('export',{action:'start'});appPost({action:'wipe_all'});"
+                "cpCall('export',x);const y={action:'remove'}\n")
+        self.assertEqual(set(re.findall(r"action:'([a-z_]+)'", without_control_plane(page))), {'wipe_all', 'remove'})  # an app action, or one not in the call, stays
         port = self.serve()
         csrf = a.hmac.new(self.app.token.encode(), self.app.config['tailscale_owner'].encode(), a.hashlib.sha256).hexdigest()
         owner = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
