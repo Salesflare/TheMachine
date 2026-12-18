@@ -238,10 +238,10 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 @keyframes m-hop{35%{transform:translateY(-6px)}62%{transform:translateY(0) scale(1.03,.97)}82%{transform:translateY(-1px)}}
 @keyframes m-wave{25%{transform:rotate(3deg)}50%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 .all-clear .poke-line{display:block;text-wrap:balance}
-/* Inbox zero: poke the sleeping robot, or play a round of Catch the Zzz. */
+/* Inbox zero: poke the sleeping robot, or play a round of Catch the Zzz (its looks: todos-game.css). */
 .poke{background:none;border:0;padding:0;min-height:0;box-shadow:none;border-radius:50%}.poke:hover,.poke:active{background:none;transform:none}
 /* No gray tap rectangle on Android; keyboard focus still gets a round ring. */
-.poke,.zz,.all-clear .play{-webkit-tap-highlight-color:transparent}.poke:focus,.zz:focus{outline:none}.poke:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+.poke,.all-clear .play{-webkit-tap-highlight-color:transparent}.poke:focus{outline:none}.poke:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
 .wobble{animation:wobble .5s ease-in-out}
 @keyframes wobble{25%{transform:rotate(-9deg) scale(1.06)}60%{transform:rotate(7deg)}}
 .all-clear .play{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--mint);background:var(--surface-2);color:var(--cream);font-weight:650;animation:play-in .35s ease-out}
@@ -250,22 +250,7 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 .poke{position:relative}#suggestions .all-clear{padding-top:50px}
 .poke-hint{position:absolute;left:50%;translate:-50% 0;bottom:calc(100% + 6px);white-space:nowrap;padding:5px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-strong);color:var(--cream);font-size:.8rem;font-weight:600;pointer-events:none;animation:poke-hint 3.4s ease forwards}
 @keyframes poke-hint{0%{opacity:0;transform:translateY(6px) scale(.9)}12%,85%{opacity:1;transform:none}100%{opacity:0}}
-#game-dialog{width:min(420px,calc(100vw - 24px))}
-.game-score{margin:0 0 10px;color:var(--muted);font-size:.9rem}.game-score b{color:var(--cream)}
-.game-field{position:relative;height:320px;border-radius:16px;background:var(--sunken);overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#game-bot{position:absolute;left:50%;bottom:6px;width:84px;height:84px;margin-left:-42px;object-fit:contain;pointer-events:none}
-.zz{position:absolute;bottom:64px;margin:0;min-height:0;padding:8px;border:0;background:none;box-shadow:none;font:800 var(--s,26px)/1 ui-monospace,monospace;color:var(--lavender);animation:zz var(--d,3s) linear forwards}
-.zz:hover{background:none}.zz.gold{color:var(--amber)}
-.zz.got{animation:pop .25s ease-out forwards;pointer-events:none}
-@keyframes zz{from{transform:translate(0,0) rotate(-8deg);opacity:0}10%{opacity:1}50%{transform:translate(var(--w,14px),calc(var(--rise,270px)*-.48)) rotate(8deg)}to{transform:translate(0,calc(var(--rise,270px)*-1)) rotate(-8deg);opacity:.15}}
-/* A mouse is one exact point, where a finger gets the browser's fuzzy touch targeting, so on a computer each Z
-   catches in an invisible area around it (at least 56px, more on a taller board) that shows the pointer and a glow. */
-@media(pointer:fine){.zz::before{content:"";position:absolute;inset:calc(var(--pad,14px)*-1);border-radius:50%}.zz:hover{color:var(--lavender);text-shadow:0 0 12px currentColor}.zz.gold:hover{color:var(--amber)}}
-.zz-plus{position:absolute;margin:0;font:800 .95rem/1 ui-monospace,monospace;color:var(--cream);pointer-events:none;translate:-50% -50%;animation:zz-plus .6s ease-out forwards}.zz-plus.gold{color:var(--amber)}
-@keyframes zz-plus{from{opacity:1}to{opacity:0;transform:translateY(-26px)}}
-@keyframes pop{to{scale:1.9;opacity:0}}
-.game-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.game-foot p{margin:0;color:var(--muted)}.game-foot button{flex:none;white-space:nowrap}
-@media(prefers-reduced-motion:reduce){#game-field .zz{animation:zz var(--d,3s) linear forwards!important}#game-field .zz.got{animation:none!important;opacity:0}}.all-clear strong{font-size:var(--fs-md);margin-bottom:2px}
+.all-clear strong{font-size:var(--fs-md);margin-bottom:2px}
 :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)[open]>summary{margin:0;border-radius:0}
 :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>:not(summary,article.card,.pager,.merge-offer){margin-left:12px;margin-right:12px}
 #later-list>.day-head:first-of-type{margin-top:12px}#later-list>article:last-child,#waiting-list>article:last-child,#older-list>article:last-child,#finished-list>:last-child{margin-bottom:12px}

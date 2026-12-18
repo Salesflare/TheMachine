@@ -6,7 +6,8 @@ const {chromium}=await import('./browser.mjs');
 
 // Catch the Zzz with a mouse: a Z catches on pointerdown (no click needed) anywhere in an invisible area of at least
 // 44px around it, best follows the score during a round and is kept when the dialog closes early. On a phone the Z
-// keeps its own box (the browser's touch targeting already helps a finger), and the rise follows the board height.
+// keeps its own box (the browser's touch targeting already helps a finger), and the rise follows the board height,
+// which on a phone grows to fill the screen under the heading. A catch shows its points on both.
 const dashboard=await dashboardPage();
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}};
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');
@@ -59,18 +60,22 @@ try{
   // Closing mid-round keeps the best
   await page.evaluate(()=>document.querySelector('#game-dialog').close());
   await page.waitForFunction(()=>localStorage.getItem('zzz-best')==='2');
-  assert.equal(await page.evaluate(()=>document.querySelector('#game-field').style.getPropertyValue('--rise')),'270px');
+  assert.equal(await page.evaluate(()=>document.querySelector('#game-field').style.getPropertyValue('--rise')),'490px');
   await context.close()}
  {const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);await page.evaluate(()=>startGame());
   const z=await heldZ(page);
-  // A phone keeps the glyph's own box and no +1
+  // A phone keeps the glyph's own box; its catch shows the +1 too
   assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#held'),'::before').content),'none');
   await page.touchscreen.tap(z.x,z.y);assert.equal(await score(page),1);
-  assert.equal(await page.locator('#game-field .zz-plus').count(),0);
-  assert.equal(await page.evaluate(()=>document.querySelector('#game-field').style.getPropertyValue('--rise')),'270px');
+  assert.equal(await page.evaluate(()=>__caught?.plus),1,'a +1 shows where the Z was caught');
+  // The sky fills the phone's screen under the heading, and the rise follows it
+  const fit=await page.evaluate(()=>{const d=document.querySelector('#game-dialog').getBoundingClientRect(),f=document.querySelector('#game-field');
+   return {gap:Math.round(d.bottom-f.getBoundingClientRect().bottom),h:f.clientHeight,rise:f.style.getPropertyValue('--rise')}});
+  assert.ok(fit.gap<=24,`the sky ends ${fit.gap}px above the screen's bottom`);assert.ok(fit.h>600,`the sky is ${fit.h}px tall`);
+  assert.equal(fit.rise,(fit.h-50)+'px');
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
