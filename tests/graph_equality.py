@@ -111,13 +111,13 @@ class Rows:
 
 
 def make(folder, kind, n, live=None, seed=7):
-    """A sealed store in folder with `live` signals from the last 30 days (half of n, 50 to 500, by default) and n
+    """A sealed store in folder with `live` signals from the last 29 days (inside the live mail window) (half of n, 50 to 500, by default) and n
     history rows before them, all history taken in. Returns (Store, Rows)."""
     import machine.main as machine_main
     from machine.store import graph_history
     rows, live = Rows(kind, seed), min(500, max(50, n // 2)) if live is None else live
     store = machine_main.Store(Path(folder) / 'events.sqlite', protect=True)
-    store.commit_page('work', {}, [rows.row(rows.when(0, 30)) for _ in range(live)], record_sync=False)
+    store.commit_page('work', {}, [rows.row(rows.when(0, 29)) for _ in range(live)], record_sync=False)
     for start in range(0, n, 2000):
         store.commit_page('work', None, [rows.row(rows.when(31, 395)) for _ in range(min(2000, n - start))], record_sync=False, history=True)
     with store.connect() as db:
@@ -222,7 +222,7 @@ def _return(store, ids):
 
 
 def _signal(store, rows):
-    batch = [rows.row(rows.when(0, 30)) for _ in range(20)]
+    batch = [rows.row(rows.when(0, 29)) for _ in range(20)]
     store.commit_page('work', {}, batch, record_sync=False)
     return [r['source_id'] for r in batch]
 
@@ -319,6 +319,10 @@ if __name__ == '__main__':
         raise SystemExit(__doc__)
     sys.path.insert(0, str(ROOT))
     os.chdir(ROOT)
+    # The store's own clock is NOW too, as the rows' dates are: a signal kept today but dated weeks before NOW would be
+    # mail that came in late, which a store opened again (scratch) keeps as history (machine/store/core.py)
+    import timeutil
+    timeutil.pin(NOW)
     with tempfile.TemporaryDirectory(dir=os.environ.get('GRAPH_EQUALITY_DIR')) as folder:
         os.environ['HOME'] = folder
         result = run(folder, sys.argv[1], int(sys.argv[2]), sys.argv[3:])
