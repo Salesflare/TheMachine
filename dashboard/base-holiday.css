@@ -1,0 +1,22 @@
+/*@lazy*/
+/* The holidays (base-holiday.js; HOLIDAYS in shell-core.js, or ?look=holiday): the glass wash keeps its lavender and strength,
+   with pine for sage and candle gold for gold; the robot wears a Santa cap, and a few slow flakes fall
+   behind the cards. Remove this file, the script and their LAZY line to take it all away. */
+:root.holiday-look:not([data-theme="light"]){--wash-1:#2f7d57;--wash-3:#e2a64bb0}
+:root.holiday-look[data-theme="light"]{--wash-1:#a6d8b6;--wash-3:#ffc76b}
+/* hats:start */
+:root.holiday-look{--hat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-48 -48 288 288'><defs><radialGradient id='r' cx='.28' cy='.18' r='.95'><stop offset='0' stop-color='%23ea7a64'/><stop offset='.5' stop-color='%23c24a3d'/><stop offset='1' stop-color='%237c2a25'/></radialGradient><linearGradient id='f' x1='0' y1='0' x2='.15' y2='1'><stop offset='0' stop-color='%23fffbf2'/><stop offset='.55' stop-color='%23efe6d3'/><stop offset='1' stop-color='%23c9bb9c'/></linearGradient><radialGradient id='p' cx='.36' cy='.3' r='.75'><stop offset='0' stop-color='%23fffdf7'/><stop offset='.65' stop-color='%23ebe1cb'/><stop offset='1' stop-color='%23c3b495'/></radialGradient><filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='3'/></filter><filter id='c' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='1.6'/></filter></defs><ellipse cx='100' cy='27' rx='50' ry='6' transform='rotate(-9 100 27)' fill='%231d2a1f' opacity='.32' filter='url(%23b)'/><g transform='rotate(-9 96 20)'><path d='M54 16C58-6 76-24 100-28c20-3 40 4 56 20l-9 8c-8-8-16-10-22-8 4 8 7 16 8 24z' fill='url(%23r)'/><path d='M125-8c5 7 7 15 8 24l-7 1c0-9-1-17-1-25z' fill='%235a1c19' opacity='.2' filter='url(%23c)'/><rect x='50' y='4' width='88' height='8' rx='4' fill='%235a1c19' opacity='.4' filter='url(%23c)'/><rect x='46' y='9' width='96' height='19' rx='9.5' fill='url(%23f)'/><circle cx='155' cy='3' r='8' fill='%233a1a16' opacity='.22' filter='url(%23c)'/><circle cx='153' cy='-2' r='10' fill='url(%23p)'/></g></svg>")}
+/* hats:end */
+/* drawn on the robot's own grid, in a box half again its size (--s) with the robot in the middle */
+.holiday-look .app-side .brand{position:relative}
+.holiday-look :is(.app-side .brand,.topbar-title,.page-head.greet)::before{content:'';position:absolute;z-index:1;width:calc(var(--s)*1.5);aspect-ratio:1;background:var(--hat) center/contain no-repeat;pointer-events:none}
+.holiday-look .app-side .brand{--s:28px}.holiday-look .topbar-title{--s:22px}
+.holiday-look :is(.app-side .brand,.topbar-title)::before{left:calc(8px - var(--s)*.25);top:calc(50% - var(--s)*.75)}
+.holiday-look .page-head.greet{--s:32px}.holiday-look .page-head.greet .page-avatar{grid-column:1}
+.holiday-look .page-head.greet::before{position:relative;grid-row:1/3;grid-column:1;align-self:center;margin:calc(var(--s)*-.25) 0 calc(var(--s)*-.25) calc(-14px - var(--s)*.25)}
+.holiday-look .page-head.greet.hello::before{align-self:start;margin-top:calc(-3px - var(--s)*.25)}
+@media(max-width:1023px){.holiday-look :is(.page-head.greet,.app-side .brand)::before{display:none}}  /* the top bar's robot wears it there */
+.holiday-look .page-head.clear::before,:root.holiday-look[data-side="collapsed"] .app-side .brand::before{display:none}
+/* the flakes (drawn by base-holiday.js): above the wash and under everything else; none with reduced motion */
+.snow{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}

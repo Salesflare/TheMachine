@@ -53,7 +53,7 @@ function pageHead(){const h=$('#page-head'),tab=[...document.querySelectorAll('m
  if(tab==='inbox'&&chatId){h.hidden=true;return}
  // Graph page marks hide the section head where the record's own back link takes its place.
  const busy=sideCounts.foryou>0,known=!!state.suggestions&&!(shownCached&&!busy);  // For you's own head says how many
- const g=tab==='inbox'&&state.greeting,hi=g?.name?t('Hi {}',g.name):'',line=g?helloLine(g):'';
+ const g=tab==='inbox'&&state.greeting,hi=g?.name?self.holidayHi?.(g.name)||t('Hi {}',g.name):'',line=g?helloLine(g):'';
  const clear=tab==='inbox'&&!!$('#inbox:not(.mail-first) #suggestions>.all-clear');  // nothing open: the big robot below has the line, the page its name
  const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
  h.classList.toggle('greet',tab==='inbox');h.classList.toggle('hello',!!(hi||line));h.classList.toggle('busy',tab==='inbox'&&busy);h.classList.toggle('clear',clear);
