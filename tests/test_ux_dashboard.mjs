@@ -191,12 +191,14 @@ await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read message',exac
 suggestions[2].source_line=undefined;suggestions[2].event_ids='[3]';suggestions[2].original_urls=['https://mail.google.com/mail/u/?authuser=x#all/1'];await page.evaluate(()=>refresh());
 await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read email',exact:true,includeHidden:true}).waitFor({state:'attached'});
 suggestions[0].source_line=undefined;suggestions[2].source_line=undefined;await page.evaluate(()=>refresh());}
-// The longest relative time, set right here: 59 minutes at the start of the run turns into a short "1 hour ago" on a slow run
-suggestions[0].created_at=new Date(Date.now()-45*60000).toISOString();await page.evaluate(()=>refresh());await page.locator('#task-'+ids[0]+' .meta time',{hasText:'45 minutes ago'}).waitFor();
+// The longest relative time, set right here: 59 minutes at the start of the run turns into a short "1 hour ago" on a slow run.
+// It is under Details (Added), not on the line.
+suggestions[0].created_at=new Date(Date.now()-45*60000).toISOString();await page.evaluate(()=>refresh());assert.equal(await page.locator('#task-'+ids[0]+' .meta time').count(),0);
+await page.locator('#task-'+ids[0]+' .details-toggle').click();await page.locator('#task-'+ids[0]+' .card-fields time',{hasText:'45 minutes ago'}).waitFor();
 for(const width of [320,360,390,768]){
-await page.setViewportSize({width,height:844});await page.locator('#task-'+ids[0]+' .meta time').waitFor();  // laid out at the new width
-const layout=await page.locator('#task-'+ids[0]+' .meta').evaluate(el=>{
- const clock=el.querySelector('time'),box=clock.getBoundingClientRect(),hidden=[];
+await page.setViewportSize({width,height:844});await page.locator('#task-'+ids[0]+' .card-fields time').waitFor();  // laid out at the new width
+const layout=await page.locator('#task-'+ids[0]).evaluate(card=>{
+ const el=card.querySelector('.meta'),clock=card.querySelector('.card-fields time'),box=clock.getBoundingClientRect(),hidden=[];
  for(let e=el;e;e=e.parentElement)if(getComputedStyle(e).display==='none')hidden.push(e.tagName+'#'+e.id);
  return {height:el.getBoundingClientRect().height,clockWidth:box.width,clockHeight:box.height,overflow:document.documentElement.scrollWidth>innerWidth,hidden};
 });
