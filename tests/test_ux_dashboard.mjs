@@ -194,7 +194,7 @@ suggestions[0].source_line=undefined;suggestions[2].source_line=undefined;await 
 // The longest relative time, set right here: 59 minutes at the start of the run turns into a short "1 hour ago" on a slow run.
 // It is under Details (Added), not on the line.
 suggestions[0].created_at=new Date(Date.now()-45*60000).toISOString();await page.evaluate(()=>refresh());assert.equal(await page.locator('#task-'+ids[0]+' .meta time').count(),0);
-await page.locator('#task-'+ids[0]+' .details-toggle').click();await page.locator('#task-'+ids[0]+' .card-fields time',{hasText:'45 minutes ago'}).waitFor();
+{const d=page.locator('#task-'+ids[0]+' .details-toggle');if(await d.getAttribute('aria-expanded')!=='true')await d.click()}await page.locator('#task-'+ids[0]+' .card-fields time',{hasText:'45 minutes ago'}).waitFor();
 for(const width of [320,360,390,768]){
 await page.setViewportSize({width,height:844});await page.locator('#task-'+ids[0]+' .card-fields time').waitFor();  // laid out at the new width
 const layout=await page.locator('#task-'+ids[0]).evaluate(card=>{

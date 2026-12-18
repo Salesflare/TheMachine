@@ -40,11 +40,10 @@ try{
   // ...all under Details, reachable by its button (aria-controls)
   const fields=async x=>{await x.locator('.details-toggle').click();const panel=await x.locator('.details-toggle').getAttribute('aria-controls');
    assert.equal(await page.locator('#'+panel).isVisible(),true);return x.locator('.card-fields>div').evaluateAll(d=>Object.fromEntries(d.map(r=>[r.querySelector('dt').textContent,r.querySelector('dd').textContent])))};
-  const fa=await fields(a);assert.equal(fa.Area,'Work');assert.match(fa.Added,/^26 minutes ago · by you$/);
-  // Due Tuesday · Weekly: the rhythm on the line, the rule in full as its name and under Details
+  const fa=await fields(a);assert.equal(fa.Area,'Work');assert.match(fa.Added,/^2[67] minutes ago · by you$/)  // 27 on a slow run;
+  // Due Tuesday · Weekly: the rhythm on the line, the rule in full under Details
   const rep=b.locator('.meta .chip.repeat');assert.match(await b.locator('.meta').innerText(),/Due \w+/);
-  assert.equal((await rep.innerText()).trim(),'Weekly');assert.match(await rep.getAttribute('aria-label'),/^Repeats weekly on \w+day$/);
-  assert.equal((await fields(b)).Repeats,await rep.getAttribute('aria-label'));
+  assert.equal((await rep.innerText()).trim(),'Weekly');assert.match((await fields(b)).Repeats,/^Repeats weekly on \w+day$/);
   // At work: the chip's dot pulses (static with reduced motion); a stopped one has no busy dot
   const anim=x=>x.evaluate(e=>getComputedStyle(e,'::before').animationName);
   assert.equal(await c.locator('.meta .chip.busy').innerText(),'Preparing…');

@@ -39,8 +39,12 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+R1).waitFor();
-  // One short line on the to-do, and nothing on one that doesn't repeat
-  assert.equal((await page.locator('#task-'+R1+' .chip.repeat').innerText()).trim(),'Repeats monthly on the first Monday · missed 1');
+  // One short line on the to-do: beside its due chip only the rhythm, the whole rule under Details; nothing on one that
+  // doesn't repeat
+  assert.equal((await page.locator('#task-'+R1+' .chip.repeat').innerText()).trim(),'Monthly · missed 1');
+  await page.locator('#task-'+R1+' .details-toggle').click();
+  assert.equal((await page.locator('#task-'+R1+' .card-fields>div',{hasText:'Repeats'}).locator('dd').innerText()).trim(),'Repeats monthly on the first Monday');
+  await page.locator('#task-'+R1+' .details-toggle').click();
   assert.equal(await page.locator('#task-'+P1+' .chip.repeat').count(),0);
   if(width<600){const box=await page.locator('#task-'+R1).boundingBox(),chip=await page.locator('#task-'+R1+' .chip.repeat').boundingBox();assert.ok(chip.x+chip.width<=box.x+box.width+1,'the line fits the to-do at phone width')}
   // …: Repeat… on one that doesn't repeat; one that does has its line to tap instead (change, skip, stop)
