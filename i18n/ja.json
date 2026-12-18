@@ -6655,6 +6655,8 @@
  "Skills": "スキル",
  "Skills are not set up here": "ここではスキルを設定できません",
  "Skills aren't available on this Machine": "このMachineではスキルを利用できません",
+ "Skills moved to Learning": "スキルは「学び」に移動しました",
+ "Skills now sit next to what your Machine learned, under Learning. Everything works as before.": "「学び」の中で、スキルはMachineが学んだ内容の隣に表示されます。これまでどおり使えます。",
  "Skills other people publish. Third-party: read one before you install it.": "他の人が公開したスキルです。サードパーティ製のため、インストール前に内容を確認してください。",
  "Skip": "スキップ",
  "Skip all": "すべてスキップ",

@@ -210,9 +210,10 @@ TOOLS = {
                         'or notify_<kind>_<channel>, with kind todo, result, reminder, digest or evening and channel phone, desktop, telegram or email'},
             'value': {'type': 'string', 'description': 'Europe/Brussels, 07:00, mon-fri, Nederlands, on or off'}}, 'required': ['setting', 'value']}),
     'decline_suggestion': ('read', "Keeps the owner's no to a `suggestion` an answer carried, so it is not suggested again, in any AI or in "
-                                   "The Machine. Call it when they turn it down.", {
+                                   "The Machine. Call it when they turn it down. Also ends the link of a propose_routine or "
+                                   "propose_setting answer they say no to.", {
         'type': 'object', 'properties': {
-            'id': {'type': 'string', 'description': "The suggestion's id"},
+            'id': {'type': 'string', 'description': "The suggestion's id, or the id of a propose_routine or propose_setting answer"},
             'later': {'type': 'boolean', 'description': 'True when they only said not now: it may come back with new evidence'}}, 'required': ['id']}),
     'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, For you before Waiting on others, in dashboard order within each section. "
                            "Each has who it came from and its status as the dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
@@ -296,10 +297,11 @@ TOOLS = {
                                          'answer': {'type': 'string', 'maxLength': 4000}}, 'required': ['id', 'tool']}),
     'undo_change': ('draft', "Undo this connection's own last change to one of the owner's to-dos (private context, Do it, Ask for changes, Mark done, Snooze or "
                              'Not needed), exactly as Undo in Activity does: Do it stops while it still runs, the others go back. '
-                             'For a send from chat, pass the revision from send_draft before the send starts. Only when the owner asks for it.', {
+                             'For a send from chat, pass the revision from send_draft before the send starts. With promise instead of id, '
+                             'its own last close_promise or move_promise_due on that promise goes back. Only when the owner asks for it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A to-do id from list_todos or get_todo'},
-                                         'revision': {'type': 'string', 'description': 'The draft revision when undoing a send from chat'}},
-        'required': ['id']}),
+                                         'revision': {'type': 'string', 'description': 'The draft revision when undoing a send from chat'},
+                                         'promise': {'type': 'integer', 'description': 'Instead of id: a promise id from list_promises'}}}),
     'send_draft': ('draft', "Send a ready email only when the owner, in this chat, just explicitly said to send this very "
                             "draft after get_todo: show or read the From, To, subject, body, signature and quoted email in full. "
                             "Pass their exact words as approval. Never "

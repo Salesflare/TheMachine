@@ -547,7 +547,7 @@ class CardChat(unittest.TestCase):
         self.assertIsNone(chat([row('assistant', [{'type': 'toolCall', 'name': 'view_image', 'arguments': {}}], job['job_id'], ms)])['step'])
         with self.store.connect() as db:
             db.execute("UPDATE preparations SET status='prepared' WHERE job_id=?", (job['job_id'],))
-        self.assertIsNone(chat([])['step'])
+        self.assertIsNone(chat([]).get('step'))  # ended: read from The Machine's own record, no live step
 
     def test_claude_code_shows_working_while_it_writes_and_on_stop_drops_its_notes(self):
         # Claude Code's live text holds every note it wrote before a tool call, and only the run's end tells the answer

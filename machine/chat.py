@@ -392,6 +392,18 @@ def chat_step(name, arguments, sites):
     return {'line': [CHAT_STEP_LINES[name]]} if name in CHAT_STEP_LINES else None
 
 
+def chat_add_step(run, name, arguments):
+    """One tool call into a run's steps: counted, and its line (chat_step) grouped with the same one before it."""
+    step = chat_step(name, arguments if isinstance(arguments, dict) else {}, run['sites'])
+    run['step_count'] += 1
+    if step is not None:
+        found = run['step_keys'].get(json.dumps(step))
+        if found is None:
+            found = run['step_keys'][json.dumps(step)] = {**step, 'n': 0}
+            run['steps'].append(found)
+        found['n'] += 1
+
+
 def chat_steps_item(run):
     """A run's steps item: each kind of step once, in the order it first came, with how many times (n), the most
     frequent CHAT_STEP_GROUPS of them, and how many steps it took in all (count)."""
@@ -504,6 +516,8 @@ def chat_items(messages, owner, results=None):
                          'notes': [], 'finals': []}
             order.append(key)
         run = runs[key]
+        if isinstance(message.get('ownSteps'), dict):  # the run's steps as The Machine kept them (run_record.chat_messages)
+            run['steps'], run['step_count'] = [dict(g) for g in message['ownSteps']['steps']], message['ownSteps']['count']
         imported = bool(meta.get('importedFrom'))
         for part in message['content']:
             if not isinstance(part, dict):
@@ -517,15 +531,7 @@ def chat_items(messages, owner, results=None):
             if part.get('type') == 'text' and chat_text_phase(part) == 'commentary':
                 continue
             if part.get('type') == 'toolCall':
-                arguments = part.get('arguments') if isinstance(part.get('arguments'), dict) else {}
-                step = chat_step(part.get('name'), arguments, run['sites'])
-                run['step_count'] += 1
-                if step is not None:
-                    found = run['step_keys'].get(json.dumps(step))
-                    if found is None:
-                        found = run['step_keys'][json.dumps(step)] = {**step, 'n': 0}
-                        run['steps'].append(found)
-                    found['n'] += 1
+                chat_add_step(run, part.get('name'), part.get('arguments'))
                 run['at'] = run['at'] or at
             elif part.get('type') == 'text' and str(part.get('text') or '').strip():
                 text, noted = chat_reply(chat_text(part['text']))

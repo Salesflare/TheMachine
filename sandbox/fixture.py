@@ -525,7 +525,7 @@ def build(profile):
                 minutes = reply_at(kind, p, minutes, n)
                 caption = 'I attached the pilot outline. Could you check the scope?' if i == 0 else LINKEDIN[n % len(LINKEDIN)].format(company=p['company'])
                 add(account, kind, minutes, p['name'], caption,
-                    {'from': p['name'], 'headline': f"Head of Sales at {p['company']}", 'conversation_id': 'li-' + slug(p['name']),
+                    {'chat_name': p['name'], 'from': p['name'], 'headline': f"Head of Sales at {p['company']}", 'conversation_id': 'li-' + slug(p['name']),
                      'source_url': 'https://linkedin.example/messaging/' + slug(p['name']),
                      **({'attachments': [{'name': 'Pilot outline.pdf', 'kind': 'file', 'type': 'application/pdf', 'size': 24576}]} if i == 0 else {}),
                      **({'reaction_counts': [['👍', 1, True], ['🙌', 1, False]]} if n == 0 else {})}, key)

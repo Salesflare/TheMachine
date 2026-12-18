@@ -6655,6 +6655,8 @@
  "Skills": "技能",
  "Skills are not set up here": "此处未设置技能",
  "Skills aren't available on this Machine": "这台Machine不支持技能",
+ "Skills moved to Learning": "技能已移至“心得”",
+ "Skills now sit next to what your Machine learned, under Learning. Everything works as before.": "技能现在和你的Machine学到的内容一起显示在“心得”下。一切照旧。",
  "Skills other people publish. Third-party: read one before you install it.": "其他人发布的技能。第三方技能：安装前先阅读。",
  "Skip": "跳过",
  "Skip all": "全部跳过",
