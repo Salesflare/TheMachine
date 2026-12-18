@@ -17,7 +17,9 @@ const cards=[
  todo('mine',NEEDS,[{...link,label:'Open in Maps'}],{owner_step:1}),
  todo('gone',NEEDS,[link],{handled_hint:JSON.stringify({reason:'It was posted this morning',event_ids:[],at:now})}),
  todo('ask',{state:'needs_you',needs:'Which account should it go out from?'},[link]),
- todo('copy',NEEDS,[link],{body:'The draft is ready.',result_files:[{index:0,name:'post.md',size:10}]}),
+ todo('copy',NEEDS,[],{body:'The draft is ready.',result_files:[{index:0,name:'note.md',size:10}]}),
+ // a draft for a page (a form, a post): the Machine's browser puts it there after Do it, never Copy draft (2026-12)
+ todo('page',NEEDS,[link],{body:'The draft is ready.',result_files:[{index:0,name:'post.md',size:10}]}),
  todo('stopped',NEEDS,[link],{preparation_status:'blocked',preparation_error:'The run stopped',preparation_reason:'The run stopped'}),
  todo('mate',NEEDS,[link],{fleet_handoff:{stage:'asked',name:'Ann Baker'}}),
  todo('tab',NEEDS,[{kind:'open',revision:'b1',label:'Open in the browser',browser:true}]),
@@ -49,8 +51,10 @@ try{
   assert.deepEqual(await lead('mine'),['Mark done'],`an errand of their own, with a link to look at ${why}`);
   assert.equal(await page.locator('#task-gone a.primary').count(),0,`already handled: the link doesn’t lead ${why}`);
   // ones another step leads keep it: only the link of a result left to the owner is promoted
-  for(const id of ['ask','copy','stopped','mate','tab'])assert.equal(await page.locator(`#task-${id} a.doc-open`).count(),0,`${id}: the link doesn’t lead ${why}`);
+  for(const id of ['ask','copy','page','stopped','mate','tab'])assert.equal(await page.locator(`#task-${id} a.doc-open`).count(),0,`${id}: the link doesn’t lead ${why}`);
   assert.deepEqual(await lead('copy'),['Copy draft'],`a draft to copy ${why}`);
+  assert.deepEqual(await lead('page'),['Do it'],`a draft for a page ${why}`);
+  assert.equal(await page.locator('#task-page .copy-why,#task-page [data-result="copy"].primary').count(),0,`a page draft can go from here ${why}`);
   assert.ok(!(await lead('mate')).includes('Open the forum'),`a teammate has it ${why}`);
   assert.deepEqual(await lead('tab'),['Mark done'],`a page in The Machine’s browser ${why}`);
   assert.deepEqual(await lead('send'),['Review and send'],`a send leads ${why}`);

@@ -504,6 +504,19 @@ class Preparation(unittest.TestCase):
         self.assertIn("the owner asked for one, or the other side asked for a date or confirmation the evidence gives",line)  # the honest short reply stays
         self.assertLessEqual(len(rules),30000)  # the plugin's limit for these rules
 
+    def test_prepared_ahead_looks_in_own_data_asks_one_thing_and_keeps_the_forms_submit(self):
+        # A form drafted ahead asked for a logo the owner's files had, the company size and reviewer access in one
+        # question, left no Submit step, and the browser stayed on another account than the task's (2026-12)
+        self.accept();prompt=machine_app_preparation.preparation_prompt({**self.job(),'ahead':True})
+        self.assertIn("Before asking, look in the owner's own data: their files and repositories (a logo), memory and Graph (company facts)",prompt)
+        self.assertIn("as a question>, one thing at a time.",prompt)
+        self.assertIn("a form you filled in keeps its kind:finish step, with needs_first:true",prompt)
+        self.assertIn("Do not change, submit, send, pay",prompt)  # approval stays the owner's tap
+        rules=(machine_config.ROOT/'PREPARATION.md').read_text()
+        self.assertIn("a logo in their files, company facts in memory or Graph",rules)
+        self.assertIn("questions=[{question, options}] (one at a time;",rules)
+        self.assertIn("Another account than the task's signed in? Switch in the site's account chooser or sign in as below; else block in one line, asking nothing else.",rules)
+
     def test_the_job_is_the_outcome_the_source_asks_for(self):
         # An offer that named only the look made the advice the whole job, saved as done with nothing carried out (2026-11-23)
         rules=(machine_config.ROOT/'PREPARATION.md').read_text()
