@@ -12,6 +12,6 @@
 .app-side :is(.active,[aria-current],:hover){--side-quiet:var(--c-text-2)}
 @media(max-width:1023px){:root{--wash-k:.3}:root[data-theme="light"]{--wash-k:.14}}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--wash-k)*var(--wash-a));
-  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.3'/></svg>"),radial-gradient(55vw 85vh at 6% 20%,var(--wash-1),#0000 70%),radial-gradient(45vw 80vh at 90% 38%,var(--wash-2),#0000 70%),radial-gradient(60vw 55vh at 42% 108%,var(--wash-3),#0000 70%)}
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.2'/></svg>"),radial-gradient(55vw 85vh at 6% 20%,var(--wash-1),#0000 70%),radial-gradient(45vw 80vh at 90% 38%,var(--wash-2),#0000 70%),radial-gradient(60vw 55vh at 42% 108%,var(--wash-3),#0000 70%)}
 .card .draft p{max-width:74ch}
 @media(prefers-reduced-transparency:reduce){:root[data-theme]{--chrome:var(--c-bg);--blur:none}}

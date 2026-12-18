@@ -33,7 +33,11 @@ export async function inkIn(page,clip,regions){
    if(x1-x0<2||y1-y0<2)return null;
    let bg;
    if(r.bg){const i=at(Math.min(W-1,Math.max(0,X(r.bg[0]))),Math.min(H-1,Math.max(0,Y(r.bg[1]))));bg=[D[i],D[i+1],D[i+2]]}
-   else{const n=new Map;let best=0;for(let py=y0;py<y1;py++)for(let px=x0;px<x1;px++){const i=at(px,py),key=D[i]<<16|D[i+1]<<8|D[i+2],v=(n.get(key)||0)+1;n.set(key,v);if(v>best){best=v;bg=[D[i],D[i+1],D[i+2]]}}}
+   // what's around it: the middle value of the region's edge pixels, channel by channel (a grained or shaded
+   // backdrop has no one most common color; a glyph's solid core would win that count)
+   else{const e=[[],[],[]],put=i=>{for(let ch=0;ch<3;ch++)e[ch].push(D[i+ch])};
+    for(let px=x0;px<x1;px++){put(at(px,y0));put(at(px,y1-1))}for(let py=y0+1;py<y1-1;py++){put(at(x0,py));put(at(x1-1,py))}
+    bg=e.map(v=>v.sort((p,q)=>p-q)[v.length>>1])}
    const d=(px,py)=>{const i=at(px,py);return Math.max(Math.abs(D[i]-bg[0]),Math.abs(D[i+1]-bg[1]),Math.abs(D[i+2]-bg[2]))};
    let m=0;for(let py=y0;py<y1;py++)for(let px=x0;px<x1;px++)m=Math.max(m,d(px,py));
    if(m<10)return null;

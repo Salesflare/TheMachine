@@ -111,7 +111,7 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
 .all-clear .check-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
 .all-clear .check-row button{min-height:30px;padding:2px 10px;font-size:var(--head-meta)}
 /* A new owner's hello (helloLine): their name as the title, who waits longest on them under it, linked to that to-do */
-.greet.hello .page-avatar{align-self:start;margin-top:-3px}.page-head.hello .page-title{font:var(--fw-medium) 22px/28px var(--serif);color:var(--text)}
+.greet.hello .page-avatar{align-self:start;margin-top:-3px}.page-head.hello .page-title{font:var(--fw-medium) var(--fs-xl)/26px var(--serif);color:var(--text)}
 .page-hello{margin:4px 0 0;font-size:var(--fs-md);color:var(--text);text-wrap:pretty}
 .page-hello a{color:inherit;text-decoration:underline;text-decoration-color:var(--c-text-2);text-underline-offset:3px}
 .page-avatar{width:40px;height:40px;flex:none;object-fit:contain}

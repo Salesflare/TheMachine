@@ -98,3 +98,4 @@
 .fleet-people li.fp-row .actions{margin:0;flex-wrap:nowrap}
 .fp-who{min-width:0}
 .fleet-discover:empty{display:none}
+@media(max-width:600px){.fleet-mate{padding:6px 12px 2px}.fleet-rule{grid-template-columns:minmax(0,1fr)}.fleet-rule-kind{padding-top:0;font-weight:600}}
