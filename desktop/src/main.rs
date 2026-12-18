@@ -659,6 +659,8 @@ struct BoxState {
     waiting: Waiting,
     menu: bool,
     settings: bool,
+    /// A newer version waits, or is out for the package manager: its menu says "Update ready…" for Settings, as the tray does.
+    update: bool,
     hidden: bool,
     notice: bool,
     snip: bool,
@@ -684,6 +686,7 @@ fn box_state(shared: State<Shared>) -> BoxState {
         waiting,
         menu: shared.menu.swap(false, Ordering::Relaxed),
         settings: dash::here(),
+        update: updates::waits(),
         hidden: shared.hidden.load(Ordering::Relaxed),
         notice: shared.notice.load(Ordering::Relaxed),
         snip: shared.snip.load(Ordering::Relaxed),
@@ -1201,7 +1204,7 @@ fn follow_tray(app: &AppHandle) {
     if let (Some(items), Some(icon), Some(image)) = (app.try_state::<TrayItems>(), app.tray_by_id("tray"), app.default_window_icon()) {
         let shared = app.state::<Shared>();
         let _ = items.hide.set_text(if shared.hidden.load(Ordering::Relaxed) { "Show robot" } else { "Hide" });
-        let _ = items.settings.set_text(if updates::ready().is_some() { "Update ready…" } else { "Settings…" });
+        let _ = items.settings.set_text(updates::settings_item());
         let _ = items.dashboard.set_enabled(shared.machine().is_some());
         let (want, _paused) = record::tray_action(&shared.saved.lock().unwrap());
         for (id, item) in [("record", &items.record), ("stop-recording", &items.stop_recording)] {
