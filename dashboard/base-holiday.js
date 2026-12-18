@@ -56,17 +56,18 @@ setTimeout(()=>{const root=document.documentElement,
  addEventListener('scroll',()=>{if(!snow)return;boxes=null;clearTimeout(moving);snow.classList.add('moving');cancelAnimationFrame(raf);raf=0;
   moving=setTimeout(()=>{moving=0;if(!snow)return;gather();for(const f of list){f.show=clear(f);if(!f.show)f.a=0}snow.classList.remove('moving');run()},300)},{capture:true,passive:true});
  const run=()=>{cancelAnimationFrame(raf);raf=0;if(snow&&!moving&&!document.hidden&&!still.matches){last=performance.now();raf=requestAnimationFrame(tick)}else if(snow)ctx?.clearRect(0,0,W,H)};
- const apply=()=>{const yes=on();root.classList.toggle('holiday-look',yes);self.holidayHi=yes?greet:null;
+ const apply=flip=>{const yes=on();root.classList.toggle('holiday-look',yes);self.holidayHi=yes?greet:null;
   if(yes&&!snow){snow=document.createElement('canvas');snow.className='snow';snow.setAttribute('aria-hidden','true');document.body.append(snow);fill()}
   if(!yes&&snow){snow.remove();snow=null}
   run();
   if(yes&&!greeted&&state.first_name!==undefined)window.newTagline();else if(!yes&&greeted){greeted=false;tagline()}
-  const s=$('#holiday-switch');if(s)s.setAttribute('aria-checked',String(yes));try{pageHead()}catch{}};
+  const s=$('#holiday-switch');if(s)s.setAttribute('aria-checked',String(yes));// the head again only once it has been drawn (the status is in), or when the switch is used
+  if(flip||state.first_name!==undefined)try{pageHead()}catch{}};
  document.addEventListener('visibilitychange',run);still.addEventListener('change',run);
  // a phone's bar sliding away only makes the page taller: the flakes stay where they are
  addEventListener('resize',()=>{if(!snow)return;innerWidth===W?size():fill();stale=true});
  new MutationObserver(()=>{if(snow)fill()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
  const row=$('#theme-toggle')?.closest('div');
  if(season()&&row){row.after(htmlNodes(html`<div id="holiday-row"><span class="grow"><strong>${t('Holiday look')}</strong><small>${t('Snow and a hat for the robot, until early January.')}</small></span><button type="button" id="holiday-switch" class="lookup-switch" role="switch" aria-checked="false" aria-label="${t('Holiday look')}"></button></div>`));
-  $('#holiday-switch').onclick=()=>{devStore.set('holiday',on()?'off':null);apply()}}
+  $('#holiday-switch').onclick=()=>{devStore.set('holiday',on()?'off':null);apply(true)}}
  apply()})
