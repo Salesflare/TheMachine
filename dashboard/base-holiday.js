@@ -22,28 +22,29 @@ setTimeout(()=>{const root=document.documentElement,
   if(dark){x.beginPath();x.arc(m,m,r,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=.6;x.strokeStyle='rgba(123,133,148,.45)';x.stroke()}
   else{const g=x.createRadialGradient(m,m,0,m,m,r);g.addColorStop(.25,'rgb(140,156,178)');g.addColorStop(1,'rgba(140,156,178,0)');x.fillStyle=g;x.fillRect(0,0,m*2,m*2)}
   return c};
- // does this element draw something a flake should pass behind? (a fill, an edge, a shadow, its own text)
+ // does this element draw something a flake should pass behind? (a fill, an edge, a shadow, its own text; not while unseen)
  let seen=new WeakMap();
  const paints=el=>{let v=seen.get(el);if(v!==undefined)return v;const c=getComputedStyle(el);
-  v=el.matches(SOLID)||c.backgroundImage!=='none'||!/^rgba\(.*, 0\)$|^transparent$/.test(c.backgroundColor)||c.boxShadow!=='none'||c.backdropFilter!=='none'&&c.backdropFilter!==undefined
-   ||['Top','Right','Bottom','Left'].some(s=>parseFloat(c[`border${s}Width`])>0&&c[`border${s}Style`]!=='none')||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim());
+  v=c.visibility!=='hidden'&&c.opacity!=='0'&&(el.matches(SOLID)||c.backgroundImage!=='none'||!/^rgba\(.*, 0\)$|^transparent$/.test(c.backgroundColor)||c.boxShadow!=='none'||c.backdropFilter!=='none'&&c.backdropFilter!==undefined
+   ||['Top','Right','Bottom','Left'].some(s=>parseFloat(c[`border${s}Width`])>0&&c[`border${s}Style`]!=='none')||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
   seen.set(el,v);return v};
  // where the page draws something: the boxes of the elements that paint, gathered again after the page changes, is
  // resized or stops scrolling (asking the page what is at each point costs far more on a phone)
  let boxes=null;
- const gather=()=>{boxes=[];const walk=el=>{for(const c of el.children){if(c===snow)continue;const r=c.getBoundingClientRect();
+ const gather=()=>{boxes=[];seen=new WeakMap();const walk=el=>{for(const c of el.children){if(c===snow)continue;const r=c.getBoundingClientRect();
    if(!r.width&&!r.height&&!c.getClientRects().length&&getComputedStyle(c).display!=='contents')continue;
-   if(r.bottom>0&&r.top<H&&r.right>0&&r.left<W&&paints(c))boxes.push(r);walk(c)}};walk(document.body)};
+   if(r.bottom<0||r.top>H||r.right<0||r.left>W)continue;if(paints(c))boxes.push(r);walk(c)}};walk(document.body)};
  const behind=(x,y)=>boxes.some(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom);
  const clear=f=>{const m=f.r+3;return!(behind(f.x,f.y)||behind(f.x-m,f.y-m)||behind(f.x+m,f.y-m)||behind(f.x-m,f.y+m)||behind(f.x+m,f.y+m))};
- new MutationObserver(rs=>{if(rs.some(r=>r.target!==snow)){stale=true;seen=new WeakMap()}}).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+ new MutationObserver(rs=>{if(rs.some(r=>r.target!==snow))stale=true}).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
  let ctx,W,H,list=[],raf=0,last=0,moving=0,got=0,stale=false;
  const size=()=>{const d=dpr();W=innerWidth;H=innerHeight;snow.width=W*d;snow.height=H*d;ctx=snow.getContext('2d');ctx.setTransform(d,0,0,d,0,0)};
  const fill=()=>{const dark=root.dataset.theme!=='light';size();
   list=[];for(const [size,v,kinds] of KINDS[dark?'dark':'light']){const n=Math.round(W*H/size/size*kinds.length);
    for(let i=0;i<n;i++){const [r,o]=kinds[i%kinds.length];list.push({x:Math.random()*W,y:Math.random()*H,r,o,a:0,show:false,v:v*(.85+Math.random()*.3),img:sprite(r,dark)})}}};
  const tick=now=>{raf=requestAnimationFrame(tick);if(now-last<48)return;const dt=Math.min(now-last,100)/1000;last=now;
-  if(!boxes||stale&&now-got>500){gather();stale=false;got=now}
+  // and once a second anyway: a font or a picture coming in moves things without a change to the page
+  if(!boxes||now-got>(stale?500:1000)){gather();stale=false;got=now}
   // only where a flake was: a whole phone-sized canvas each time costs more than all the rest
   for(const f of list)if(f.at){ctx.clearRect(f.at[0],f.at[1],f.at[2],f.at[2]);f.at=null}
   list.forEach(f=>{f.y+=f.v*dt;if(f.y-f.r>H){f.y=-f.r-2;f.x=Math.random()*W;f.a=0}
