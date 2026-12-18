@@ -17,6 +17,7 @@
 .holiday-look .page-head.greet.hello::before{align-self:start;margin-top:calc(-3px - var(--s)*.25)}
 @media(max-width:1023px){.holiday-look :is(.page-head.greet,.app-side .brand)::before{display:none}}  /* the top bar's robot wears it there */
 .holiday-look .page-head.clear::before,:root.holiday-look[data-side="collapsed"] .app-side .brand::before{display:none}
-/* the flakes (drawn by base-holiday.js): above the wash and under everything else; none with reduced motion */
-.snow{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+/* the flakes (drawn by base-holiday.js): above the wash and under everything else; they step aside while the page
+   scrolls; none with reduced motion */
+.snow{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;transition:opacity .5s}.snow.moving{opacity:0;transition-duration:.12s}
 @media(prefers-reduced-motion:reduce){.snow{display:none}}

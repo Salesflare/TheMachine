@@ -203,8 +203,8 @@ function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;
 // An earlier look picked with ?look=… (base-looks.js): at once, not after the page is quiet
 try{(/look=/.test(location.search)||localStorage.look)&&lazyPart('looks')}catch{}
 // The holidays (base-holiday.js): from Dec 14 until Jan 4, 2:00 on this device's clock ([month from 0, day, hour]: the
-// one place to change it), or any day with ?look=holiday
-const HOLIDAYS={from:[11,14],until:[0,4,2]},holidaySeason=(d=new Date())=>d>=new Date(d.getFullYear(),...HOLIDAYS.from)||d<new Date(d.getFullYear(),...HOLIDAYS.until);
+// one place to change it), or any day with ?look=holiday; never by date in a browser a test drives
+const HOLIDAYS={from:[11,14],until:[0,4,2]},holidaySeason=(d=new Date())=>!navigator.webdriver&&(d>=new Date(d.getFullYear(),...HOLIDAYS.from)||d<new Date(d.getFullYear(),...HOLIDAYS.until));
 try{(holidaySeason()||/look=holiday/.test(location.search)||localStorage.look==='holiday')&&lazyPart('holiday')}catch{}
 addEventListener('popstate',e=>backPop(e));  // shell-back.js
 const lazyIn=group=>(!self.LAZY_FILES?.[group]||!!lazyDone[group])&&(!lazyPeer[group]||lazyIn(lazyPeer[group]));
