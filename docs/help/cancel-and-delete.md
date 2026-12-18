@@ -4,7 +4,7 @@ area: account
 summary: Cancel any time. Export first if you like; your data is deleted {grace_days} days later, backups included.
 covers:
 code: moving.py
-site: Cancel subscription, Keep my subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
+site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
 ---
 ## Cancel
@@ -12,7 +12,7 @@ order: 2
 1. In **Settings** › **Account**, press **Cancel plan**, then **Cancel subscription**.
 2. Confirm. It ends with the month you paid for. Cancel in the free days and you pay nothing.
 
-Changed your mind? **Keep my subscription** takes it back. In the EU you can also withdraw within 14 days with **Withdraw from contract here**.
+Changed your mind? **Keep plan** in **Settings** › **Account** takes it back. In the EU you can also withdraw within 14 days with **Withdraw from contract here**.
 
 ## Your data after you cancel
 

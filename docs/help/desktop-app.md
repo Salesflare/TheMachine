@@ -34,7 +34,7 @@ The zip is the same app for macOS 13 or newer. Unpack it, move The Machine to Ap
 - Ubuntu 22.04, Debian 12 or newer: `sudo apt install ./the-machine-desktop-amd64.deb`. It brings WebKitGTK and gtk-layer-shell with it.
 - Arch and Omarchy: put the PKGBUILD in an empty folder and run `makepkg -si` there. It downloads that version, checks it against the checksum in the file, and installs it. On Hyprland, as Omarchy has it, the robot stays above other windows without a window of its own.
 
-The AppImage updates itself when it is in a folder of yours, such as ~/Applications. The .deb and the Arch package stay with apt and pacman: Settings says when a newer version is out, with Download for its .deb or PKGBUILD. An AppImage unpacked into a folder doesn't update itself; use the AppImage as it is.
+The AppImage and the .deb are signed. The AppImage updates itself when it is in a folder of yours, such as ~/Applications. The .deb and the Arch package stay with apt and pacman: the robot's menu says Update ready… when a newer version is out, and Settings has Download for its .deb or PKGBUILD. An AppImage unpacked into a folder doesn't update itself; use the AppImage as it is.
 
 ## Updates
 
@@ -45,6 +45,8 @@ To install it right away, use the app's icon by the clock, or its Settings. Afte
 ## Check a download
 
 Every file has GitHub's build provenance, which shows it was built from The Machine's code by its own workflow. With the [GitHub CLI](https://cli.github.com): `gh attestation verify <file> -R Salesflare/TheMachine`.
+
+The Linux AppImage and .deb also have a signature next to them (the same file name with `.sig`), by the key the app's updates are checked with. How to check it with minisign is in [the desktop app's README](https://github.com/Salesflare/TheMachine/blob/main/desktop/README.md#releases).
 
 ## Sign in
 

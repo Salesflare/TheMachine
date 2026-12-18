@@ -35,6 +35,7 @@
     onRecording: run => listen('recording', e => run(e.payload)),
     onOpened: run => listen('opened', run),
     onListed: run => listen('listed', run),
+    onUpdate: run => listen('update', run),
     onGiven: run => listen('given', run),
     onFailed: run => listen('failed', e => run(e.payload)),
     onCard: run => listen('card', e => run(e.payload)),

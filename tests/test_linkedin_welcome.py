@@ -265,6 +265,19 @@ class Welcome(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual((lw.settings(db)['state'], lw.settings(db)['why']), ('paused', 'security-check'))
 
+    def test_a_gateway_restart_waits_instead_of_pausing(self):
+        self.reader.profiles['ada-example']['relationship'] = None
+        for err in ("linkedin-inbox: browser command failed: couldn't connect to openclaw.",
+                    'linkedin-inbox: browser command failed: gateway closed (1012): service restart',
+                    'linkedin-inbox: browser command failed: browser has been closed'):
+            self.reader.answers['invite'] = (2, None, err)
+            self.assertEqual(self.step(TUESDAY), {'wait': 'busy'})
+            with self.store.connect() as db:
+                self.assertEqual(lw.settings(db)['state'], 'on')
+            self.assertEqual(self.person()['state'], 'waiting')
+        self.reader.answers['invite'] = (2, None, 'linkedin-inbox: browser command failed: something else')
+        self.assertEqual(self.step(TUESDAY), {'pause': 'failed'})  # anything unknown still waits for the owner
+
     def test_a_shared_first_name_is_not_the_same_person(self):
         self.assertFalse(lw.same_person('Ada Example', 'Ada Lovelace'))
         self.assertTrue(lw.same_person('Ada Example', 'Dr. Ada M. Example'))

@@ -61,6 +61,8 @@ LinkedIn sequences are available when you connect LinkedIn. Each new sequence st
 
 On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it says how many are on or paused and when the next send is. It opens by itself when a sequence needs you; otherwise it stays as you left it.
 
+If your Machine's browser is busy or restarting, a sequence waits and tries again by itself. It pauses only when you need to act: open it with **Edit** to see why, and press **Resume** once that's fixed.
+
 Press **New sequence** and start from one of three:
 
 - **Message existing connections (2 messages)**: a message, then a second one later.

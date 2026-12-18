@@ -132,10 +132,11 @@ def about(db, suggestion_id):
 
 
 # ---------------------------------------------------------------- replies
-def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False):
+def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False, shown=()):
     """Puts a reply in the outbox, and with final ends the job in the same transaction. False once the job is over, so
     nothing is ever said twice. It goes where the message was written, or to the person alone when they asked for that.
-    asks: the work waits for what they write back."""
+    asks: the work waits for what they write back. shown: the drafts it shows whole, [[revision, digest]], kept as
+    shown once it went out (App.bot_send); never sent to the cloud."""
     row = db.execute('SELECT seq,state,suggestion_id FROM bot_jobs WHERE id=?', (entry['id'],)).fetchone()
     if not row or row['state'] not in (NEW, RUNNING, WATCHING):
         return False
@@ -146,6 +147,8 @@ def reply(db, entry, kind, text, final=False, stop=False, state=DONE, asks=False
         body['stop_ref'] = entry['id']
     if asks:
         body['asks'] = True
+    if shown:
+        body['shown'] = [list(pair) for pair in shown]
     db.execute("DELETE FROM bot_outbox WHERE job_id=? AND kind='status'", (entry['id'],))  # only the latest progress counts
     db.execute('INSERT INTO bot_outbox(job_id,seq,fleet,suggestion_id,kind,body,next_at,created_at) VALUES(?,?,?,?,?,?,?,?)',
                (entry['id'], seq, entry['fleet'], row['suggestion_id'], kind, json.dumps(body), stamp(), stamp()))

@@ -130,6 +130,14 @@ class AppMixins(unittest.TestCase):
         self.assertEqual(sorted(sent - a.DASHBOARD_ACTIONS), [], 'actions the dashboard sends that its route refuses')
         self.assertEqual([name for name in sorted(sent) if not resolves(name)], [], 'actions the dashboard sends that nothing handles')
 
+    def test_a_body_fetched_to_the_control_plane_is_not_an_app_action(self):
+        # Keep plan posts {action:'resume'} straight to /_machine/billing (the cloud's own route); a body sent to api/action,
+        # or to a /_machine/ fetch without a written-out body, stays an app action
+        page = ("fetch('/_machine/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resume'})});"
+                "fetch('api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'wipe_all'})});"
+                "fetch('/_machine/billing',{body:JSON.stringify(x)});const y={action:'remove'}")
+        self.assertEqual(set(re.findall(r"action:'([a-z_]+)'", without_control_plane(page))), {'wipe_all', 'remove'})
+
     def test_no_branch_of_app_action_is_shadowed_by_a_mixin(self):
         # App.action asks the mixins first: a branch that names an action a mixin also maps never runs (set_agents
         # went to the hand-off handler this way and failed with Unknown operation)

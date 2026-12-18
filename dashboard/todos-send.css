@@ -260,7 +260,7 @@ strong.nb{white-space:nowrap}
 .stab-off{display:none!important}
 .acct-list form{margin:0;display:flex;flex:0 0 auto;align-self:center}.acct-list .head-link,.acct-foot .head-link,#acct-out .head-link,.addr-list .head-link{margin:0;min-height:34px;padding:0 14px;box-sizing:border-box;font:inherit;font-size:.85rem;background:none;cursor:pointer}
 .acct-list>div{gap:10px}.acct-list .grow{min-width:0;overflow-wrap:anywhere}.acct-list strong{font-weight:600}
-.acct-status{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;vertical-align:1px;background:color-mix(in srgb,var(--mint) 18%,transparent);color:var(--text)}
+.acct-status{display:inline-block;white-space:nowrap;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;vertical-align:1px;background:color-mix(in srgb,var(--mint) 18%,transparent);color:var(--text)}
 .no-buy [data-buy]{display:none!important}
 .apps-signin{margin-top:10px}.phone-url{overflow-wrap:anywhere}.phone-own{margin-top:6px}.phone-own>summary{font-size:.85rem}.phone-own>small{display:block;margin-top:6px}
 .acct-status.s-trial,.acct-status.s-pending{background:color-mix(in srgb,var(--amber) 18%,transparent)}.acct-status.s-past_due{background:color-mix(in srgb,var(--orange) 18%,transparent)}.acct-status.s-seat,.acct-status.s-cancelled,.acct-status.s-none{background:color-mix(in srgb,var(--muted) 18%,transparent)}

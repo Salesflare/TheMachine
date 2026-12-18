@@ -826,6 +826,9 @@ class InApp(unittest.TestCase):
         self.assertIn("end.innerHTML=quiet.join('')", source)
         self.assertIn('.no-buy .acct-danger:not(:has(>:not([data-buy]))){display:none}', dashboard_parts.assemble(Path(machine_config.ROOT)))
         self.assertIn("const ACCT_BUY=new Set(['plan','portal','cancel','fleet','billing','withdraw','network']);", source)
+        billing = (Path(machine_config.ROOT) / 'dashboard' / 'settings-account-billing.js').read_text(encoding='utf-8')
+        self.assertIn("ACCT_BUY.add('card').add('pay');", billing)  # a trial's card and Pay now: buying too
+        self.assertIn('data-buy data-acct-resume', billing)  # Keep plan
         self.assertIn("b.toggleAttribute('data-buy',!paired)", source)  # Join the Network (a sign-up) when not paired
 
 

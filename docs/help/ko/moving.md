@@ -33,4 +33,4 @@ translated: 0957bacaa97cb63d
 
 컴퓨터의 The Machine을 설정에서 다시 시작할 수 없으면 대신 실행할 명령어가 표시돼요.
 
-새 컴퓨터에 먼저 [The Machine 설치하기](self-hosted-setup.md)를 진행하세요. 호스팅 요금제가 더 이상 필요하지 않으면 취소하세요. 자세한 내용은 [취소 또는 삭제](cancel-and-delete.md)를 참고하세요.
+새 컴퓨터에 먼저 [The Machine 설치하기](self-hosted-setup.md)를 진행하세요. 호스팅 요금제가 더 이상 필요하지 않으면 취소하세요. 자세한 내용은 [요금제 취소 또는 계정 삭제](cancel-and-delete.md)를 참고하세요.
