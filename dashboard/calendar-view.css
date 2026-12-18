@@ -40,7 +40,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 /*@eager*/
 /* The Calendar's header stays on top while the days scroll: Today (quiet when this week is on show), ‹ ›, the week */
 body.m-cal #page-head{position:sticky;top:0;z-index:30;margin:-10px -10px 16px;padding:10px 10px 12px;background:var(--bg);box-shadow:0 1px 0 var(--c-line)}
-@media(max-width:1023px){body.m-cal #page-head{top:calc(52px + env(safe-area-inset-top))}}
+@media(max-width:1023px){body.m-cal #page-head{top:calc(52px + env(safe-area-inset-top));margin-top:calc(-1*var(--page-top));padding-top:var(--page-top)}}  /* flush under the top bar, the title at the page top */
 /*@lazy*/
 .cal-head{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;gap:8px 20px;min-width:0}
 .cal-nav{display:flex;align-items:center;gap:2px;min-width:0}
