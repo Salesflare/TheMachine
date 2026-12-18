@@ -86,7 +86,7 @@ import fleet_trust
 import fleet_learnings
 import fleet_promises
 import embeddings
-from machine import services, todo_states
+from machine import bot, services, todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_address, dashboard_link
 import timeutil
@@ -625,8 +625,7 @@ class NetworkClient:
                 extra = [item for item in more.get(key) or [] if item.get('id') not in have]
                 if extra:
                     found[key] = list(found.get(key) or []) + extra
-            if more.get('ack'):
-                found['ack'] = True
+            found.update({k: more[k] for k in ('ack', 'bot') if more.get(k)})
             if isinstance(more.get('wakes'), list) and more['wakes']:  # a source's news through that node (App.fleet_woken)
                 found['wakes'] = list(found.get('wakes') or []) + more['wakes']
         return found
@@ -1677,7 +1676,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # (support.report, support.snapshot), only while its owner allows it here (support_round)
         self.support_read = None
         self.support_due = False
-        self.woken = None  # woken(items): a source's content-free news for this Machine, read now (App.fleet_woken)
+        self.woken, self.bot_waiting = None, lambda count: None  # woken(items): a source's content-free news for this Machine, read now (App.fleet_woken). bot_waiting: App.bot_waiting
         with self.connect() as db:
             ensure(db)
             shared_graph.ensure(db)
@@ -1736,7 +1735,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             # remove_work: it removes a Work Fleet's company data when asked, after its owner leaves (removals_round)
             # app_address: its Tailscale address, for the phone app's sign-in (None deletes it on the Network)
             me = {'emails': account_emails(self.config), 'dashboard': dashboard_address(self.config), 'remove_work': True,
-                  'app_address': app_address(self.config, self.served(self.config) if self.served else None)}
+                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent'))}
             if self.meta('me_sent') != me:
                 try:
                     self.relay.call('POST', '/me', me, timeout=30)
@@ -3128,6 +3127,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.support_due = True  # The Machine team asks for a support read: answered right after (support_round)
         if isinstance(found.get('wakes'), list) and self.woken:
             self.woken(found['wakes'])  # a source with news (App.fleet_woken, which never raises)
+        self.bot_waiting(found.get('bot'))  # its person wrote to the bot: only noted here (machine/app/bot.py)
         for ask in found.get('asks', []):
             if sealing and ask.get('id') and sealing.taken(ask['id']):
                 continue  # taken before: its answer is sent or waits in the outbox, so it's never acted on twice

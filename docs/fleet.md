@@ -83,6 +83,10 @@ When an email reaches you and a teammate (or a shared address like info@), the f
 
 What your Machine tells the others depends on your rule for shared emails ([Your rules](#your-rules)).
 
+### The Machine in Slack
+
+When the Slack bot is enabled, people can ask their own Machine things in a channel or thread. Each question is answered by the Machine of the person who asked, with what that person can access, and the answer goes where they asked. So everyone in that channel can read it, guests and other companies included ([The Machine in Slack](slack-bot.md)).
+
 ## Asking a teammate to do something
 
 Besides questions, a Work Fleet carries two kinds of requests: **intros** and **handoffs**.

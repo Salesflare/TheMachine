@@ -22,6 +22,7 @@ from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
+from machine.app.bot import BotApp
 from machine.app.browser import BrowserApp
 from machine.app.calendar_clashes import CalendarClashesApp
 from machine.app.meeting_prep import MeetingPrepApp
@@ -197,6 +198,7 @@ APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
 APP_MIXINS += (LinkedInWelcomeApp,)
 APP_MIXINS += (LinkedInSequencesApp,)
+APP_MIXINS += (BotApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

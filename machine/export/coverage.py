@@ -84,6 +84,7 @@ LEFT_OUT = {
         'share_rules', 'team_asks', 'team_blobs', 'team_files', 'team_pending', 'team_records', 'team_sources', 'team_wants',
         'contact_shares', 'family_invite_log', 'family_invite_offers',
     },
+    'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox'},
     'settings, kept by the full export': {
         'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
         'security_prefs', 'team_learning_prefs', 'voice_prefs', 'whatsapp_photo_prefs', 'own_address_choices', 'own_addresses',
