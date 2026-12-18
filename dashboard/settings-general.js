@@ -36,12 +36,11 @@ const acctRow=(title,small,go='',buy=false)=>`<div${buy?' data-buy':''}><span cl
 // The account's own parts: a hosted Machine's address (also the username friends add), or a self-hosted one's
 // username, then friends and sign-in (counts only), and a hosted Machine's data. Hosted, each button is a hop;
 // self-hosted and paired, a link to that part of the account, which asks to sign in there.
-function acctParts(d){const rows=[],sec=d.security,fr=d.friends,ex=d.export;
+function acctParts(d){const rows=[],sec=d.security,fr=d.friends;
  if(d.name)rows.push(acctRow(esc(t('Address')),`<span translate="no">${esc(d.name)}</span>`,acctGo(d,'username')));
  else if(fr?.on&&'username' in d)rows.push(acctRow(esc(t('Username')),d.username?`<span translate="no">${esc(d.username)}</span>`:esc(t('None yet'))));
  if(fr?.on)rows.push(acctRow(esc(t('Friends')),esc(fr.waiting?t(['{} friend request waiting','{} friend requests waiting'],fr.waiting):t('Friends add you by your username.')),acctGo(d,'friends')));
  if(sec)rows.push(acctRow(esc(t('Sign-in')),[t('Two-factor on'),sec.recovery?t(['{} recovery code left','{} recovery codes left'],sec.recovery):'',sec.passkeys?t(['{} passkey','{} passkeys'],sec.passkeys):'',sec.phones?t(['{} phone signed in','{} phones signed in'],sec.phones):''].filter(Boolean).map(esc).join(' · '),acctGo(d,'security')));
- if(ex)rows.push(acctRow(esc(t('Your data')),esc(ex.ready?t('Your export is ready until {}.',acctDay(ex.until)):t('Export everything to run it on your own computer.')),acctGo(d,'data')));
  return rows}
 // The tab reads top to bottom: the account with Sign out at its head, then Your addresses and the company's domains,
 // and last, after a line, the quiet ways out (Cancel plan, Delete account). Reporting a problem lives in Help.
@@ -54,15 +53,17 @@ function renderAccount(){const d=acct.data,list=$('#acct-list'),foot=$('#acct-fo
  $('#acct-email').textContent=d.email||'';const rows=[],p=d.plan,n=d.next_invoice,srv=d.server;
  if(p)rows.push(`<div><span class="grow"><strong>${esc(p.name)}</strong><span class="acct-status s-${esc(p.status)}">${esc(p.status_text)}</span>${p.price?`<small data-buy>${esc(p.price)}</small>`:''}</span>${acctGo(d,'plan')}${n?'':acctGo(d,'portal')||acctGo(d,'billing')}</div>`);
  if(n)rows.push(`<div data-buy><span class="grow">Next invoice<small>${esc(acctDay(n.date))}${n.amount?' · '+esc(n.amount):''}</small></span>${acctGo(d,'portal')}</div>`);
- if(p?.cancel_at)rows.push(`<div><span class="grow">Ends<small>${esc(acctDay(p.cancel_at))}</small></span></div>`);
+ // A hosted Machine's own lines (settings-account-billing.js): drawn once that part is in
+ if(d.hop&&!lazyIn('acctbill'))return lazyRun('acctbill',renderAccount);const bill=d.hop&&lazyIn('acctbill')?acctBill(d):{top:[]};
+ rows.push(...bill.top);if(p?.cancel_at)rows.push(acctRow('Ends',esc(acctDay(p.cancel_at)),bill.ends||''));
  // Network for Friends, a paid subscription from before the Network was free (self-hosted only), until it stops: stopping,
  // keeping it and the card are on the account's Billing part
  const net=d.network;if(net?.on)rows.push(acctRow(esc(t('Network for Friends')),[net.status==='past_due'?t('Payment is being retried'):'',net.until?t('Stops on {}',acctDay(net.until)):[net.price,t('The Network is free now, so you can stop this')].filter(Boolean).join(' · ')].filter(Boolean).map(esc).join(' · '),acctGo(d,'network'),true));
  if(srv)rows.push(`<div><span class="grow">Machine<small>${esc(srv.size)} · ${esc(srv.region)}</small></span>${d.hop?acctGo(d,'overview'):''}</div>`);
- if(srv){const c=d.connections||[];rows.push(`<div><span class="grow">Connected accounts<small>${c.length?c.map(x=>esc(x.service)+': '+esc(x.email)).join('<br>'):'None yet'}</small></span>${acctGo(d,'connections')}</div>`)}
+ rows.push(...bill.machine||[]);
  const fl=d.fleets||[],role={owner:'Owner',admin:'Admin',member:'Member'};
  rows.push(fl.length?fl.map((f,i)=>`<div><span class="grow">${esc(f.name)}<small>${[role[f.role]||esc(f.role),f.people===1?'1 person':f.people+' people',f.seats!=null?(f.seats===1?'1 seat':f.seats+' seats'):''].filter(Boolean).join(' · ')}</small></span>${i?'':acctGo(d,'fleet')}</div>`).join(''):`<div><span class="grow">Fleet<small>None yet</small></span>${acctGo(d,'fleet')}</div>`);
- rows.push(...acctParts(d));
+ rows.push(...acctParts(d),...bill.data||[]);
  list.innerHTML=rows.join('');
  // Hosted: no account dashboard to open (this is it), only the quiet ways out; self-hosted keeps Open account, the whole of it
  const quiet=(d.hop?['cancel','withdraw','delete']:['cancel','delete']).map(k=>acctGo(d,k,'acct-quiet')).filter(Boolean);

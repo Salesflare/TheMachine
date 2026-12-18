@@ -139,6 +139,7 @@ LAZY = {
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-skills.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
+    'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'skillwhen': ('settings-skill-when.css', 'settings-skill-when.js'),  # a skill's Run when; not in 'settings', which is at its budget
     'skillupdate': ('settings-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
@@ -200,7 +201,7 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'aiedit': ('settings',), 'acctbill': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
