@@ -1,0 +1,17 @@
+/* The look (docs/design.md, "The wash"): a still wash of the palette's own colors behind the app (sage
+   like Organizations, dusty lavender like People, soft gold like Projects), cards opaque on top of it, and only
+   the phone's top bar blurred. Every knob is here. --wash-k is the wash's strength per theme and screen, --wash-a
+   the most it may reach; the layer is fixed and never repaints on scroll. Quiet text is a shade stronger, to stay
+   AA on the wash. Reduced transparency keeps the wash (a still background behind opaque cards) and drops the
+   see-through top bar and the blur. ?look=… shows the earlier looks for a while (base-looks.css). */
+:root{
+  --wash-1:#5f8f3e;--wash-2:#6a55a6;--wash-3:#c9a54d99;--wash-a:.44;--wash-k:.5;
+  --feed:calc(var(--measure)*1.08);--chrome:color-mix(in srgb,var(--c-bg) 78%,#0000);--blur:blur(20px) saturate(150%)}
+:root[data-theme]{--c-text-3:#9d9a93}
+:root[data-theme="light"]{--wash-1:#b4dc8c;--wash-2:#c7b2f2;--wash-3:#ffd075;--wash-a:.8;--wash-k:.36;--c-text-3:#6b6963}
+.app-side :is(.active,[aria-current],:hover){--side-quiet:var(--c-text-2)}
+@media(max-width:1023px){:root{--wash-k:.3}:root[data-theme="light"]{--wash-k:.14}}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--wash-k)*var(--wash-a));
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.2'/></svg>"),radial-gradient(55vw 85vh at 6% 20%,var(--wash-1),#0000 70%),radial-gradient(45vw 80vh at 90% 38%,var(--wash-2),#0000 70%),radial-gradient(60vw 55vh at 42% 108%,var(--wash-3),#0000 70%)}
+.card .draft p{max-width:74ch}
+@media(prefers-reduced-transparency:reduce){:root[data-theme]{--chrome:var(--c-bg);--blur:none}}

@@ -63,6 +63,14 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   also in Cyrillic, loaded only by a page that shows it (Russian headings use the device's serif).
 - **The mascot and logo** stay as they are: the mascot beside the title in the dashboard, on empty states and in the
   website's hero; the wordmark in the website's header.
+- **The wash.** Behind every page sits a still wash of the palette: sage (as Organizations), dusty lavender (People)
+  and soft gold (Projects), large, soft and off-center, fixed and never moving. Its strength is one token per theme
+  and screen (`--wash-k` in `dashboard/base-look.css`), next to its colors, the cards' shadow and the top bar's
+  translucency. Cards stay opaque on it with a soft shadow, in dark too.
+- **Blur and focus.** Only the phone's top bar is translucent and blurs what scrolls under it. With reduced
+  transparency the top bar turns solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
+  solid mint ring. `?look=current`, `glass-soft`, `glass` or `glass-earth` show earlier tries for now
+  (`dashboard/base-looks.css`, kept on the device); `?look=default` goes back.
 - **Omarchy theme.** On a Machine that runs on Omarchy, the dashboard follows the Omarchy theme (Settings, General, This
   device): on by default in a browser on that computer itself, off on other devices until picked, and an explicit off
   is kept. `machine/omarchy.py` reads the current theme's `colors.toml` (only `#rrggbb` values pass) and

@@ -2,7 +2,7 @@
    the tabs as quiet rows with icons (Graph with its People, Organizations and Projects), the cards as a list, and Browser,
    Settings and the status at the bottom; it folds to icons. Below 1024px the same sidebar is a drawer that slides in from
    the left under a slim top bar with a menu button. */
-:root{--side-w:260px;--side-bg:color-mix(in srgb,var(--c-sunken) 55%,var(--c-bg));--side-ink:var(--c-text-2);--side-quiet:var(--c-text-3)}
+:root{--side-w:260px;--side-bg:color-mix(in srgb,var(--c-sunken) 50%,#0000);--side-ink:var(--c-text-2);--side-quiet:var(--c-text-3)}
 .topbar,.drawer-scrim{display:none}
 body main{padding-top:0}
 .side-toggle .ic-x{display:none}
@@ -111,7 +111,7 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
 .all-clear .check-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
 .all-clear .check-row button{min-height:30px;padding:2px 10px;font-size:var(--head-meta)}
 /* A new owner's hello (helloLine): their name as the title, who waits longest on them under it, linked to that to-do */
-.greet.hello .page-avatar{align-self:start;margin-top:-3px}.page-head.hello .page-title{font:var(--fw-heading) var(--fs-xl)/26px var(--serif);color:var(--text)}
+.greet.hello .page-avatar{align-self:start;margin-top:-3px}.page-head.hello .page-title{font:var(--fw-medium) var(--fs-xl)/26px var(--serif);color:var(--text)}
 .page-hello{margin:4px 0 0;font-size:var(--fs-md);color:var(--text);text-wrap:pretty}
 .page-hello a{color:inherit;text-decoration:underline;text-decoration-color:var(--c-text-2);text-underline-offset:3px}
 .page-avatar{width:40px;height:40px;flex:none;object-fit:contain}
@@ -169,8 +169,8 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
      drew them under the brand first, then moved them down: a layout shift). */
   .app-side .side-cards{flex:1 0 auto;min-height:0;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}.app-side .head-side{margin-top:auto}
   :root[data-side="collapsed"] .app-side .side-cards{flex:1 1 0;overflow:hidden}
-  body main{grid-column:2;grid-row:1;width:100%;max-width:calc(var(--measure) + 112px);margin:0 auto;padding:44px 56px 64px}
-  .site-footer{grid-column:2;grid-row:2;width:100%;max-width:calc(var(--measure) + 112px);padding-left:56px;padding-right:56px;background-size:calc(100% - 112px) 1px}
+  body main{grid-column:2;grid-row:1;width:100%;max-width:calc(var(--feed) + 112px);margin:0 auto;padding:44px 56px 64px}
+  .site-footer{grid-column:2;grid-row:2;width:100%;max-width:calc(var(--feed) + 112px);padding-left:56px;padding-right:56px;background-size:calc(100% - 112px) 1px}
   /* A chat open: the list is in the sidebar, so the chat gets the whole main area */
   /* the thread scrolls across the whole main area, so its thin bar sits at the window's right edge */
   html.m-chat{scrollbar-gutter:auto}body.m-chat main{max-width:none;padding:0}
@@ -205,7 +205,7 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
 /* A phone and a tablet: a slim top bar with the menu button, the page's title in the column, and the sidebar as a drawer */
 @media(max-width:1023px){
   :root{--side-bg:var(--bg)}
-  .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(1.1px,env(safe-area-inset-right)) 0 max(2.5px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(1.1px,env(safe-area-inset-right)) 0 max(2.5px,env(safe-area-inset-left));background:var(--chrome);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
   .topbar-title{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 26px);transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;padding:4px 8px;border-radius:var(--r-sm);color:var(--text);font:var(--fw-heading) 17px/1 var(--serif);letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
   .topbar-title img{width:22px;height:22px;object-fit:contain}
   .topbar>:not(.topbar-title):last-child:not(:first-child){margin-left:auto}  /* a button on the right (New to-do) */
@@ -255,7 +255,7 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
   .page-head{gap:12px;margin:4px 0 22px}
   .page-title{font-size:26px}
   /* The top bar has the robot: the line alone under it, the tagline for screen readers */
-  .page-head.greet{margin:var(--sp-2) 0 var(--sp-4)}
+  .page-head.greet{margin:var(--sp-4) 0}
   .page-head.greet .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .head-line{margin-top:0}
   /* The hello shows on a phone too, over the to-dos */

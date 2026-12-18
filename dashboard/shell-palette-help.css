@@ -36,8 +36,9 @@ kbd.kb,.pal-keys kbd,.keys-sheet kbd,.pal-foot kbd,.side-search kbd{display:inli
 .keys-sheet h3{margin:0 0 6px;color:var(--c-text-3);font:var(--fw-medium) var(--fs-xs)/1.2 var(--sans)}
 .keys-sheet div>p{display:flex;align-items:center;gap:10px;margin:0;padding:5px 0;color:var(--c-text-2);font:400 var(--fs-sm)/1.3 var(--sans)}
 .keys-sheet div>p>span:first-child{flex:1;min-width:0}.keys-sheet .keys{display:flex;align-items:center;gap:4px}.keys-sheet .then{color:var(--c-text-3);font-size:var(--fs-xs)}
-article.kb-on,article.kb-on:focus{outline:2px solid color-mix(in srgb,var(--c-accent) 70%,transparent);outline-offset:3px}
-/* The keys' other stops: a list's head and a promise row get the same ring as a picked to-do */
+article.kb-on.kb-on{outline:0;border-color:color-mix(in srgb,var(--c-accent) 45%,#0000);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-accent) 9%,#0000),0 6px 22px -10px color-mix(in srgb,var(--c-accent) 45%,#0000)}article:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+/* The picked to-do: a thin olive line and a soft glow; keyboard focus adds a solid ring. The keys' other stops: a
+   list's head and a promise row get a ring */
 :is(.section-head,summary,.promise).kb-on{outline:2px solid color-mix(in srgb,var(--c-accent) 70%,transparent);outline-offset:2px;border-radius:var(--r-sm,8px);box-shadow:none}
 @media(max-width:1023px){
   .side-search .kb-open{display:none}
