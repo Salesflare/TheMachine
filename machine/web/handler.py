@@ -1136,7 +1136,9 @@ def make_handler(app):
             # a file the owner added to a chat message (chat_files.py)
             try:
                 with app.store.connect() as db:
-                    data, mime, name = chat_files.read(db, app.config, urllib.parse.parse_qs(path.query).get('id', [''])[0])
+                    file_id = urllib.parse.parse_qs(path.query).get('id', [''])[0]
+                    data, mime, name = chat_files.read(db, app.config, file_id)
+                    private = db.execute("SELECT 1 FROM chat_files WHERE id=? AND decision_id LIKE 'ai-context:%'", (file_id,)).fetchone()
             except (ValueError, OSError):
                 self.output(404, {'error': 'File not available'})
                 return
@@ -1145,7 +1147,7 @@ def make_handler(app):
             self.send_header('Content-Type', mime if inline else 'application/octet-stream')
             self.send_header('Content-Disposition', ('inline' if inline else 'attachment') + "; filename*=UTF-8''" + urllib.parse.quote(name))
             self.send_header('Content-Length', str(len(data)))
-            self.send_header('Cache-Control', 'private, max-age=86400')
+            self.send_header('Cache-Control', 'private, no-store' if private else 'private, max-age=86400')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'" + ('; sandbox' if mime.startswith('image/') else ''))

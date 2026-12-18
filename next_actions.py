@@ -149,6 +149,8 @@ def store_attachments(paths, config):
         if not isinstance(path, str) or '\x00' in path:
             raise OwnerError('Attachment paths must be file paths')
         real = Path(path.replace('~', str(Path.home()), 1) if path.startswith('~/') else path).resolve()
+        if opened and real.is_relative_to(opened.resolve()) and real.parent.name == 'private-context':
+            raise OwnerError('Private to-do files cannot be attached to a draft.')
         if not any(real.is_relative_to(source) for source in sources) or not real.is_file():
             raise OwnerError('Attach only files you saved in workspace/data/assistant-attachments/<job id>/ or memory/assistant/')
         data = mail_attachments.read(real, config)  # an email attachment kept sealed opens with the message key
