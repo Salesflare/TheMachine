@@ -19,7 +19,7 @@ const fleet={on:true,kinds:{},kind_rules:{},no_details:[],scoped:[],scopes:{},in
   {id:FA,kind:'family',label:'Family Fleet',name:'The Does',asks:[],joined_at:at,people:[{member_id:'m2',name:'Sam Doe',role:'member',me:true},{member_id:'m4',name:'Alex Doe',role:'owner'}],members:[],rules:{},exceptions:{}}]};
 const acme=()=>({id:FL,name:'Acme',kind:'work',role:'owner',free:false,until:'',payer:'',yours:{pays:'fleet'},leave:{can:false,admin:false},total:40,
  lines:[{name:'Sam Doe',amount:20,you:true,what:'seat',plan:'standard',device:false},{name:'Pat Lee',amount:20,you:false,what:'seat',plan:'standard',device:false},{name:'Kim Park',amount:0,you:false,what:'own',plan:'standard'}],
- invoice:{amount:'€48.40',day:'2027-01-01'},confirm:40,
+ invoice:{amount:'€40.00',day:'2027-01-01'},confirm:40,
  billing:{email:'',name:'Acme Inc.',vat:'',placeholder:'sam@acme.example',card:'',shared:false,invoices:false,ends:'',cancel:false,card_step:true}});
 const does=asked=>({id:FA,name:'The Does',kind:'family',role:'member',free:false,until:'',payer:'Alex Doe',leave:{can:true,web:false,work:false,last:false},
  yours:asked?{pays:'self',asked:'standard'}:{pays:'self',ask:20,first:true}});
@@ -69,7 +69,8 @@ try{
   assert.match(await d.locator('.fc-lines li').nth(2).innerText(),/Kim Park\s+On their own plan/);
   assert.match(await d.locator('.fc-total').innerText(),/Total\s+excl\. VAT/);
   assert.doesNotMatch(await d.innerText(),/discount|prorat|list price|was €/i);
-  assert.match(await d.innerText(),/Next invoice: €48\.40 on January 1, 2027\./);
+  assert.match(await d.innerText(),/Next invoice: €40\.00 on January 1, 2027\./);
+  assert.doesNotMatch(await d.innerText(),/with tax|incl\. VAT/);  // every amount without VAT, as the total
   assert.ok(await fits(page),'the costs window fits');
   const amounts=await d.locator('.fc-lines .fc-amount').evaluateAll(es=>es.map(e=>Math.round(e.getBoundingClientRect().right)));
   assert.equal(new Set(amounts).size,1,'amounts line up on the right');

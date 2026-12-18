@@ -42,7 +42,7 @@ function fcCosts(x){const owner=x.role==='owner',manager=owner||x.role==='admin'
  else{const tag=s=>html`<span class="fp-tag">${s}</span>`;
   h=html`${h}<ul class="fc-lines">${x.lines.map(l=>html`<li><span class="grow"><strong>${l.name}</strong>${l.you?tag(t('you')):''}<small>${fcWhat(l)}</small></span><span class="fc-amount">${l.amount?fcEuro(l.amount):'€0'}</span></li>`)}<li class="fc-total"><span class="grow"><strong>${t('Total')}</strong><small>${free||t('excl. VAT')}</small></span><span class="fc-amount">${fcEuro(x.total)}</span></li></ul>`;
   h=html`${h}<p class="muted">${x.payer?t('Paid by {}; members pay nothing.',x.payer):t('Paid by you; members pay nothing.')}${x.invoice?' '+t('Next invoice: {} on {}.',x.invoice.amount,fcDay(x.invoice.day)):''}</p>`;
-  if(x.confirm)h=html`${h}<div class="actions fc-main">${fcHop('fleet_costs',x.id,t('Confirm and start paying'),'primary')}</div><p class="muted">${t('Your account shows the total with tax and asks you to confirm.')}</p>`}
+  if(x.confirm)h=html`${h}<div class="actions fc-main">${fcHop('fleet_costs',x.id,t('Confirm and start paying'),'primary')}</div>`}
  h=html`${h}${fcYours(x)}`;
  if(x.billing)h=html`${h}${fcBilling(x)}`;
  return html`${h}<p class="muted fc-more"><a class="learn" href="${HELP}fleet#what-it-costs-leaving-and-starting-a-fleet" target="_blank" rel="noopener">${t('How Fleet pricing works')}</a></p>`}
