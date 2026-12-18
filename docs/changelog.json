@@ -3,57 +3,45 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "Work through your to-dos right in Claude or ChatGPT. iMessage chats from your Mac can now come in too.",
+   "summary": "Meeting notes, checked adds The Machine’s own notes to meetings with corrected names and facts checked against shared files. Goals in What I’ve learned lets you add or confirm goals The Machine finds in messages.",
    "highlights": [
     {
-     "title": "To-do cards in Claude and ChatGPT",
-     "text": "Ask Claude or ChatGPT for your to-dos and work through them right in the chat, with Undo.",
-     "app": "todos",
-     "help": "card-chat",
-     "refs": [
-      "o3206",
-      "o3173",
-      "o3133"
-     ]
-    },
-    {
-     "title": "iMessage from your Mac",
-     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
-     "app": "conversations",
-     "help": "imessage",
-     "refs": [
-      "o3048"
-     ]
-    },
-    {
      "title": "Meeting notes, checked",
-     "text": "Every meeting with notes or a transcript gets The Machine’s notes, with names fixed and numbers checked against the deck.",
-     "app": "calendar",
-     "help": "calendar",
+     "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
      "refs": [
       "o3051"
      ]
     },
     {
-     "title": "Goals that steer your to-dos",
-     "text": "Say what you’re working toward, and to-dos that help with it can show up sooner.",
-     "app": "learning",
-     "help": "dashboard",
+     "title": "Goals in What I’ve learned",
+     "text": "Add a goal or confirm one The Machine finds in your messages.",
      "refs": [
       "o3208"
      ]
     },
     {
-     "title": "Files on Intercom replies",
-     "text": "A reply in Intercom can now carry files, like a PDF a customer asked for.",
-     "app": "connections",
-     "help": "intercom",
+     "title": "iMessage from your Mac",
+     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
      "refs": [
-      "o3121"
+      "o3048"
      ]
     }
    ],
    "added": [
+    {
+     "text": "New models from your AI plan show up in the model picker by themselves",
+     "day": "2026-12-17",
+     "refs": [
+      "o3247"
+     ]
+    },
+    {
+     "text": "LinkedIn sequences, including welcome messages, are on by default; new messages still need approval",
+     "day": "2026-12-17",
+     "refs": [
+      "o3223"
+     ]
+    },
     {
      "text": "Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default",
      "day": "2026-12-16",
@@ -66,9 +54,7 @@
      "day": "2026-12-16",
      "refs": [
       "o3135"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "To-do cards in connected AI chats load reliably and keep their buttons working during updates",
@@ -76,267 +62,219 @@
      "refs": [
       "o3206",
       "o3173"
-     ],
-     "app": "todos",
-     "help": "card-chat"
+     ]
     },
     {
      "text": "A self-hosted Machine tells you when someone else gets a certificate for its address for AIs",
      "day": "2026-12-16",
      "refs": [
       "o3152"
-     ],
-     "app": "settings/security",
-     "help": "security-and-privacy"
+     ]
     },
     {
      "text": "The desktop app signs in automatically on the computer running your own Machine",
      "day": "2026-12-15",
      "refs": [
       "o3143"
-     ],
-     "help": "desktop-app"
+     ]
     },
     {
      "text": "A first install on your own computer opens your dashboard in the browser",
      "day": "2026-12-15",
      "refs": [
       "o3138"
-     ],
-     "help": "self-hosted-setup"
+     ]
     },
     {
      "text": "In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo",
      "day": "2026-12-15",
      "refs": [
       "o3133"
-     ],
-     "app": "todos",
-     "help": "card-chat"
+     ]
     },
     {
      "text": "In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it",
      "day": "2026-12-15",
      "refs": [
       "o3139"
-     ],
-     "app": "todos",
-     "help": "card-chat"
+     ]
     },
     {
      "text": "Replies in Intercom can carry files, such as a PDF a customer asked for",
      "day": "2026-12-15",
      "refs": [
       "o3121"
-     ],
-     "app": "connections",
-     "help": "intercom"
+     ]
     },
     {
      "text": "IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval",
      "day": "2026-12-15",
      "refs": [
       "o3048"
-     ],
-     "app": "conversations",
-     "help": "imessage"
+     ]
     },
     {
      "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
      "day": "2026-12-15",
      "refs": [
       "o3150"
-     ],
-     "app": "settings/security",
-     "help": "security-and-privacy"
+     ]
     },
     {
      "text": "Go through adds Not needed, and keyboard controls work throughout",
      "day": "2026-12-15",
      "refs": [
       "o3142"
-     ],
-     "app": "connections",
-     "help": "do-it"
+     ]
     },
     {
      "text": "The installer can use the Claude Code you're already signed in to set up your Machine",
      "day": "2026-12-15",
      "refs": [
       "o3097"
-     ],
-     "help": "self-hosted-setup"
+     ]
     },
     {
      "text": "Pair a Machine on your own computer with your account from the terminal",
      "day": "2026-12-15",
      "refs": [
       "o3081"
-     ],
-     "help": "self-hosted-setup"
+     ]
     },
     {
      "text": "A connected AI can see how far your Machine's first look has progressed and when to-dos should arrive",
      "day": "2026-12-15",
      "refs": [
       "o3066"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "Machines can now be unpaired from the terminal",
      "day": "2026-12-15",
      "refs": [
       "o3104"
-     ],
-     "help": "self-hosted-setup"
+     ]
     },
     {
      "text": "The Machine adds meeting notes with corrected names and facts checked against shared files",
      "day": "2026-12-14",
      "refs": [
       "o3051"
-     ],
-     "app": "calendar",
-     "help": "calendar"
+     ]
     },
     {
      "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
      "day": "2026-12-14",
      "refs": [
       "o3052"
-     ],
-     "app": "calendar",
-     "help": "calendar"
+     ]
     },
     {
      "text": "Some to-dos offer a second draft or suggested edits when they fit",
      "day": "2026-12-14",
      "refs": [
       "o2972"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "Some to-dos explain a choice and link to an earlier message or learned rule",
      "day": "2026-12-14",
      "refs": [
       "o2970"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "To-dos show completion counts and leave the list more smoothly",
      "day": "2026-12-14",
      "refs": [
       "o2977"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     }
    ],
    "improved": [
+    {
+     "text": "Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes",
+     "day": "2026-12-17",
+     "refs": [
+      "o3236"
+     ]
+    },
     {
      "text": "Conversations can show messages from Android notifications while the full messages are still coming in",
      "day": "2026-12-16",
      "refs": [
       "o3178"
-     ],
-     "app": "conversations",
-     "help": "android"
+     ]
     },
     {
      "text": "The Inbox's Snoozed, Done and All views moved into a ⋯ menu, so the view row fits on every screen",
      "day": "2026-12-16",
      "refs": [
       "o3136"
-     ],
-     "app": "conversations",
-     "help": "inbox"
+     ]
     },
     {
      "text": "Finished reads from connectors your Machine built wait for their usual interval",
      "day": "2026-12-16",
      "refs": [
       "o3177"
-     ],
-     "app": "connections",
-     "help": "connections"
+     ]
     },
     {
      "text": "LinkedIn sequences can create their own key, offer a message or invite step, and explain skipped steps",
      "day": "2026-12-15",
      "refs": [
       "o3131"
-     ],
-     "app": "connections",
-     "help": "linkedin"
+     ]
     },
     {
      "text": "More than three extras over the to-dos fold into one row of names, with the rest under All",
      "day": "2026-12-15",
      "refs": [
       "o3140"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "Dates next to snoozed conversations and to-dos read fully in your language",
      "day": "2026-12-15",
      "refs": [
       "o3141"
-     ],
-     "app": "conversations",
-     "help": "snooze"
+     ]
     },
     {
      "text": "Without mail or a calendar, the top of To-dos and your connected AI say what to connect",
      "day": "2026-12-15",
      "refs": [
       "o3114"
-     ],
-     "app": "connections",
-     "help": "connections"
+     ]
     },
     {
      "text": "A link to connect something opens that source's form, including on a Machine you run yourself",
      "day": "2026-12-15",
      "refs": [
       "o3083"
-     ],
-     "app": "connections",
-     "help": "connections"
+     ]
     },
     {
      "text": "A connected AI's brief says who made each promise, you or the other person",
      "day": "2026-12-15",
      "refs": [
       "o3085"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "A connected AI can see settled promises, plus the facts and summary on a person's page",
      "day": "2026-12-15",
      "refs": [
       "o3077"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "Connected AIs go through your to-dos one by one, with each draft shown in full",
      "day": "2026-12-15",
      "refs": [
       "o3108"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "Fast browser steps wait for pages to finish loading after a click, so slow pages take fewer steps",
@@ -364,141 +302,112 @@
      "day": "2026-12-15",
      "refs": [
       "o3134"
-     ],
-     "app": "connections",
-     "help": "linkedin"
+     ]
     },
     {
      "text": "LinkedIn sequence setup shows errors beside the fields that need attention and keeps its controls together",
      "day": "2026-12-15",
      "refs": [
       "o3096"
-     ],
-     "app": "connections",
-     "help": "linkedin"
+     ]
     },
     {
      "text": "The top of To-dos is calmer, with each fact once and sections that line up",
      "day": "2026-12-15",
      "refs": [
       "o3095"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "To-do cards keep their place, size, and draft while a change is being made",
      "day": "2026-12-15",
      "refs": [
       "o3128"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "Open to-do groups no longer show an extra line or inset their cards",
      "day": "2026-12-15",
      "refs": [
       "o3132"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "The top of To-dos uses a consistent text size and alignment",
      "day": "2026-12-15",
      "refs": [
       "o3054"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "A connected AI's access choice carries over from the free trial without another confirmation",
      "day": "2026-12-15",
      "refs": [
       "o3064"
-     ],
-     "app": "connections",
-     "help": "ai-connections"
+     ]
     },
     {
      "text": "Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority",
      "day": "2026-12-14",
      "refs": [
       "o2975"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow",
      "day": "2026-12-14",
      "refs": [
       "o2973"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "Slack and Zoom connect directly; Stripe offers updated options, and existing connections keep working",
      "day": "2026-12-14",
      "refs": [
       "o3033"
-     ],
-     "app": "connections",
-     "help": "connections"
+     ]
     },
     {
      "text": "Self-hosted Machines update overnight on Macs and alert owners when updates fail or fall behind",
      "day": "2026-12-14",
      "refs": [
       "o2982"
-     ],
-     "help": "self-hosted-setup"
+     ]
     },
     {
      "text": "Your Machine can find and build on conclusions from earlier AI work",
      "day": "2026-12-14",
      "refs": [
       "o2979"
-     ],
-     "app": "graph",
-     "help": "graph"
+     ]
     },
     {
      "text": "LinkedIn and X replies from to-dos send faster",
      "day": "2026-12-14",
      "refs": [
       "o3038"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "The to-do list has fewer already answered chats, team requests, and unsolicited pitches",
      "day": "2026-12-14",
      "refs": [
       "o2985"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     },
     {
      "text": "Hosted setup offers included AI first, with personal plans available now or later",
      "day": "2026-12-14",
      "refs": [
       "o2995"
-     ],
-     "help": "hosted-setup"
+     ]
     },
     {
      "text": "Hosted sign-up offers phone passkeys first and shows other options after cancellation",
      "day": "2026-12-14",
      "refs": [
       "o2994"
-     ],
-     "help": "hosted-setup"
+     ]
     },
     {
      "text": "Daily to-do celebrations are easier to see, with distinct still pictures for reduced motion",
@@ -526,12 +435,101 @@
      "day": "2026-12-14",
      "refs": [
       "o3012"
-     ],
-     "app": "todos",
-     "help": "cards"
+     ]
     }
    ],
    "fixed": [
+    {
+     "text": "To-dos that wait for a date come back on that date, and The Machine does the check it promised",
+     "day": "2026-12-17",
+     "refs": [
+      "o3246"
+     ]
+    },
+    {
+     "text": "To-dos carry on when their AI provider is overloaded",
+     "day": "2026-12-17",
+     "refs": [
+      "o3240"
+     ]
+    },
+    {
+     "text": "Replies stay visible when you reopen a conversation. The to-do shows that your reply was sent, then updates as soon as it knows whether anything is left to do",
+     "day": "2026-12-17",
+     "refs": [
+      "o3241"
+     ]
+    },
+    {
+     "text": "Connected AIs report when each draft was sent, keep the sender’s sign-off, and update stale to-do descriptions when rewriting drafts",
+     "day": "2026-12-17",
+     "refs": [
+      "o3231"
+     ]
+    },
+    {
+     "text": "LinkedIn messages show attached files and open the conversation in LinkedIn",
+     "day": "2026-12-17",
+     "refs": [
+      "o3235"
+     ]
+    },
+    {
+     "text": "LinkedIn sequences show when each person's message will really go out",
+     "day": "2026-12-17",
+     "refs": [
+      "o3243"
+     ]
+    },
+    {
+     "text": "LinkedIn sequences no longer leave later messages waiting behind people whose messages cannot yet be sent",
+     "day": "2026-12-17",
+     "refs": [
+      "o3216"
+     ]
+    },
+    {
+     "text": "A new mailbox that carries your company's name is marked Work, not Personal",
+     "day": "2026-12-17",
+     "refs": [
+      "o3244"
+     ]
+    },
+    {
+     "text": "Filtered delivery reports still count as bounces, so follow-ups can use the working address and its email thread",
+     "day": "2026-12-17",
+     "refs": [
+      "o3227"
+     ]
+    },
+    {
+     "text": "The change box on a to-do closes once you press Save changes",
+     "day": "2026-12-17",
+     "refs": [
+      "o3221"
+     ]
+    },
+    {
+     "text": "To-dos in connected chats recover Send Undo and report only confirmed delivery outcomes, and to-do results show code without Markdown marks and offer Copy",
+     "day": "2026-12-17",
+     "refs": [
+      "o3219"
+     ]
+    },
+    {
+     "text": "A phone notification split over two lines no longer stays below the message it belongs to",
+     "day": "2026-12-17",
+     "refs": [
+      "o3233"
+     ]
+    },
+    {
+     "text": "Disconnect and Withdraw reach older Machines even if they cannot remove an excluded site’s history",
+     "day": "2026-12-17",
+     "refs": [
+      "o3159"
+     ]
+    },
     {
      "text": "A mail connection that timed out can no longer damage the Machine's database",
      "day": "2026-12-16",
