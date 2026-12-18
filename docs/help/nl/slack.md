@@ -1,48 +1,52 @@
 ---
 title: Slack
 area: connections
-summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit je Inbox berichten namens jezelf.
+summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit je Inbox berichten als jezelf.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, slack_api.py
 site: Connect, Remove
-translated: 0518bc059832e45b
+translated: c17781ad2df3d670
 ---
-## Wat The Machine leest
+## Wat wordt gelezen
 
-De gesprekken waaraan je deelneemt: kanalen, privékanalen, privéberichten en groepsberichten. Bij het koppelen leest The Machine de berichten van de afgelopen 7 dagen en daarna alle nieuwe berichten. Hij wordt nooit zelf lid van een kanaal en opent nooit zelf een gesprek. Een rustig kanaal wordt ongeveer één keer per dag gelezen. Heeft een to-do de nieuwste berichten nodig, dan leest The Machine die meteen.
+De gesprekken waaraan je deelneemt: kanalen, privékanalen, directe berichten en groepsberichten. Bij het koppelen leest The Machine de afgelopen 7 dagen, daarna alle nieuwe berichten. Hij wordt nooit zelf lid van een kanaal en opent nooit zelf een gesprek. Een stil kanaal wordt ongeveer één keer per dag gelezen. Heeft een to-do de nieuwste berichten nodig, dan leest The Machine ze meteen.
 
-Oudere berichten, tot ongeveer een jaar terug, worden later beetje bij beetje toegevoegd als [geschiedenis](history.md).
+Ongeveer een jaar aan oudere berichten wordt later beetje bij beetje toegevoegd als [geschiedenis](history.md).
 
-Personen worden weergegeven met hun naam en apps met hun naam, nooit met een Slack-ID. Iemand van wie het Slack-account is verwijderd, wordt weergegeven als voormalige Slack-gebruiker.
+Personen worden getoond met hun naam en apps met hun naam, nooit met een Slack-ID. Iemand van wie het Slack-account is verwijderd, wordt getoond als voormalige Slack-gebruiker.
 
-## Wat The Machine kan versturen
+## Wat je kunt versturen
 
-Open vanuit de [Inbox](people.md#reply-from-the-timeline) een Slack-kanaal of groeps-DM en typ in het veld onderaan. Wil je op een specifiek bericht reageren, beweeg er dan met de aanwijzer overheen en kies **Reageren in thread**. Op je telefoon tik je op het bericht. Het bericht waarop je reageert, wordt omlijnd. Een reactie op een bericht dat al in een thread staat, blijft in die thread. Kies **×** om terug te gaan naar het kanaal.
+Open vanuit de [Inbox](people.md#reply-from-the-timeline) een Slack-kanaal of groeps-DM en typ in het vak onderaan. Beweeg de aanwijzer over een bericht en kies **Reageren in thread** om op een specifiek bericht te antwoorden. Op een telefoon tik je op het bericht. Het bericht waarop je antwoordt, krijgt een kader. Een antwoord op een bericht dat al in een thread staat, blijft in die thread. Kies **×** om terug te gaan naar het kanaal.
 
-Er wordt niets verstuurd voordat je op **Versturen** drukt. Met Enter voeg je een nieuwe regel toe. Als je `@name` typt, krijgt niemand een melding. Als je `@channel`, `@here` of `@everyone` typt, krijg je een waarschuwing voordat je iets verstuurt. Als je koppeling geen berichten kan plaatsen of je geen lid meer bent, kun je het gesprek alleen lezen.
+Er wordt niets verstuurd totdat je op **Versturen** drukt. Met Enter voeg je een nieuwe regel toe. Als je `@name` typt, krijgt niemand een melding. Als je `@channel`, `@here` of `@everyone` typt, verschijnt er een waarschuwing voordat je het verstuurt. Als je koppeling geen berichten kan versturen of je geen lid meer bent, kun je het gesprek alleen lezen.
 
-Een to-do kan nog steeds een concept voor een privébericht aan één persoon maken. Een reactie op het Slack-bericht waar een to-do vandaan komt, komt in de thread van dat bericht. Het concept vermeldt **In thread** en wacht op je goedkeuring.
+Een to-do kan nog steeds een direct bericht aan één persoon als concept opstellen. Een antwoord op het Slack-bericht waar een to-do vandaan komt, wordt in de thread van dat bericht geplaatst. Het concept heeft de status **In thread** en wacht op je goedkeuring.
 
-Slack-reacties worden bij het bericht weergegeven. Met Inloggen met Slack kun je vanuit het dashboard je eigen reactie toevoegen of verwijderen. Die wordt pas verstuurd als je erop drukt. Een login van vóór de toevoeging van reacties heeft geen reactieknop. Op de Slack-kaart staat **Opnieuw koppelen om reacties toe te voegen**. Koppel opnieuw als je reacties wilt gebruiken. Via een Maton API-sleutel kan Slack geen reacties versturen.
+Reacties in Slack worden bij het bericht getoond. Met Inloggen met Slack kun je vanaf het dashboard je eigen reactie toevoegen of ongedaan maken. Die wordt pas verstuurd als je erop drukt. Een login van vóór de introductie van reacties heeft geen reactieknop. Op de Slack-kaart staat **Opnieuw koppelen om reacties toe te voegen**. Koppel opnieuw als je reacties wilt gebruiken. Via Slack met een Maton API-sleutel kun je geen reacties versturen.
 
-## Wat The Machine bewaart
+## The Machine in Slack
 
-Wat The Machine leest, blijft op je Machine staan totdat je het verwijdert of je Machine verwijdert. De hostingdienst bewaart geen kopie van je berichten en geen Slack-login. Er wordt ook geen AI-model getraind op je Slack-berichten. The Machine gebruikt AI, en die kan fouten maken. Daarom wordt er niets verstuurd zonder jouw goedkeuring.
+Als je team The Machine kan gebruiken, vermeld hem dan in Slack of stuur hem een bericht. Je eigen Machine antwoordt. Onder **Koppelingen**, **Chat**, **The Machine in Slack** zie je in welke workspaces hij zit. De eigenaar of een beheerder van een Werk-Fleet kan daar op **Toevoegen aan Slack** drukken. Je accountpagina wordt geopend in de browser. Geef The Machine daarna toestemming in Slack. Een aantal teams kan hem gebruiken terwijl we hem testen.
 
-Wanneer er een bericht binnenkomt, laat Slack de hostingdienst weten in welk gesprek iets nieuws is. De hostingdienst geeft alleen die informatie door aan je Machine en slaat niets op.
+## Wat wordt bewaard
+
+Wat The Machine leest, blijft op je Machine totdat je het of de Machine verwijdert. De hostingdienst bewaart geen kopieën van je berichten en geen Slack-login. Er wordt geen AI-model getraind met je Slack-gegevens. The Machine gebruikt AI, die fouten kan maken. Daarom wordt er niets verstuurd zonder je goedkeuring.
+
+Wanneer er een bericht binnenkomt, laat Slack de hostingdienst weten in welk gesprek iets nieuws is. Die informatie wordt alleen doorgestuurd naar je Machine en nergens opgeslagen.
 
 ## Koppelen
 
-1. Kies **Connections**, **Chat**, **Slack** en daarna **Inloggen met Slack**. Geef toestemming in Slack. Koppel op je eigen computer eerst je account op themachine.computer.
-2. Nieuwe berichten en privéberichten komen als eerste binnen. Een gesprek met een nieuw bericht wordt als volgende gelezen, meestal binnen een paar minuten. Slack staat apps toe ongeveer één gesprek per minuut te lezen, dus oudere berichten komen in de loop van een paar uur binnen.
+1. Ga naar **Koppelingen**, **Chat**, **Slack** en vervolgens **Inloggen met Slack**. Geef The Machine toestemming in Slack. Koppel hem op je eigen computer eerst aan je account op themachine.computer.
+2. Nieuwe berichten en directe berichten worden als eerste opgehaald. Een gesprek met een nieuw bericht wordt als volgende gelezen, meestal binnen een paar minuten. Slack laat apps ongeveer één gesprek per minuut lezen, dus oudere berichten worden in de loop van een paar uur opgehaald.
 
-Een bestaande Maton-koppeling blijft werken. Open die via **Connections** en **Chat**, en druk op **Inloggen met Slack**. Log in als dezelfde Slack-gebruiker in dezelfde werkruimte om je geschiedenis en instellingen te behouden.
+Een bestaande Maton-koppeling blijft werken. Open die via **Koppelingen** en daarna **Chat**, en druk op **Inloggen met Slack**. Log in als dezelfde Slack-gebruiker in dezelfde workspace om je geschiedenis en instellingen te behouden.
 
-## Ontkoppelen
+## Verwijderen
 
-- In het dashboard: kies **Connections**, open Slack en kies **Details**. Druk daarna op **Ontkoppelen**. Wat al is binnengehaald, blijft staan.
-- Op een gehoste Machine kun je ook op je installatiepagina op **Verwijderen** naast Slack drukken.
+- In het dashboard: ga naar **Koppelingen**, open Slack en kies **Details** en daarna **Ontkoppelen**. Wat al is opgehaald, blijft staan.
+- Op een gehoste Machine kun je ook op **Verwijderen** ernaast drukken op je installatiepagina.
 
-## Slack verwijderen
+## Verwijderen uit Slack
 
-Als je bent ingelogd met Slack: open in Slack de pagina Apps beheren van je werkruimte en verwijder The Machine. The Machine stopt meteen met lezen en vraagt je opnieuw in te loggen. Wat al is binnengehaald, blijft staan. Via Maton verwijder je de Slack-koppeling in Maton en verwijder je de Maton API-sleutel die je hebt opgegeven. Een Slack-beheerder kan een van beide apps ook verwijderen uit de werkruimte via Apps beheren.
+Als je met Slack bent ingelogd, open je in Slack de pagina Apps beheren van je workspace en verwijder je The Machine. Hij stopt meteen met lezen en vraagt je om opnieuw in te loggen. Wat al is opgehaald, blijft staan. Via Maton verwijder je de Slack-koppeling in Maton en wis je de Maton API-sleutel die je hebt opgegeven. Een Slack-beheerder kan een van beide apps ook uit de workspace verwijderen via Apps beheren.
