@@ -49,5 +49,5 @@ $('#acct-list').addEventListener('click',async e=>{const go=e.target.closest('[d
  if(!ask||!confirm(t(ask)))return;b.disabled=true;await acctChange('security',{action:what,id},what==='signout'?'Signed out':'Removed')});
 $('#acct-list').addEventListener('submit',async e=>{const f=e.target;if(!f.matches('[data-acct-name],[data-sec-rename]'))return;e.preventDefault();
  const name=f.elements.name.value.trim();if(!name)return;f.querySelector('button').disabled=true;
- if(f.dataset.secRename){acctSec.edit='';const what='rename';await acctChange('security',{action:what,id:f.dataset.secRename,name},'Renamed')}
+ if(f.dataset.secRename){acctSec.edit='';await acctChange('security',{action:'rename',id:f.dataset.secRename,name},'Renamed')}
  else await acctChange('username',{name:name.toLowerCase()},'Saved.')});

@@ -37,6 +37,22 @@ def action_sets(source):
     return found
 
 
+def without_control_plane(page):
+    """The page without the action:'x' bodies the dashboard posts to the control plane on its own host (/_machine/*, cloud/web), not to
+    this Machine: those of a call to a function that fetches a /_machine/ URL, or that passes its body on to one. Only
+    a body written right in such a call counts; anything else stays an app action."""
+    defs = {m[1]: m[2] for m in re.finditer(r"^(?:async )?function (\w+)\(([^\n]*(?:\n[ \t][^\n]*)*)", page, re.M)}
+    calls = {name for name, text in defs.items() if "fetch('/_machine/" in text}
+    while True:
+        more = {name for name, text in defs.items() if name not in calls and any(re.search(rf"\b{c}\(", text) for c in calls)}
+        if not more:
+            break
+        calls |= more
+    if not calls:
+        return page
+    return re.sub(rf"\b((?:{'|'.join(sorted(calls))})\((?:'[a-z_]+',)?\{{)action:'[a-z_]+'", r"\1", page)
+
+
 class OwnerBoundary(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -393,10 +409,16 @@ class OwnerBoundary(unittest.TestCase):
     def test_every_action_the_dashboard_posts_gets_through(self):
         # A save the dashboard makes that the allowlist lacks fails with "Operation is not available here" (Region did).
         html = dashboard_parts.assemble(Path(__file__).parent.parent)
-        posted = set(re.findall(r"action:'([a-z_]+)'", html))
+        posted = set(re.findall(r"action:'([a-z_]+)'", without_control_plane(html)))
         posted |= set(re.findall(r"\b(?:sharePost|sigPost|skillCall|fleetPost|agentPost|graphPost|crmUpload|signinPost|modelAction|micPost|exportCall)\('([a-z_]+)'", html))
         self.assertIn('set_locale', posted)
         self.assertEqual(sorted(posted - a.DASHBOARD_ACTIONS), [])
+        page = ("async function cpCall(part,body){const r=await fetch('/_machine/'+part,{body:JSON.stringify(body)})}\n"
+                "async function cpChange(part,body){await cpCall(part,body)}\n"
+                "function appPost(body){return request('api/action',{body})}\n"
+                "cpChange('security',{action:'rename'});cpCall('export',{action:'start'});appPost({action:'wipe_all'});"
+                "cpCall('export',x);const y={action:'remove'}\n")
+        self.assertEqual(set(re.findall(r"action:'([a-z_]+)'", without_control_plane(page))), {'wipe_all', 'remove'})  # an app action, or one not in the call, stays
         port = self.serve()
         csrf = a.hmac.new(self.app.token.encode(), self.app.config['tailscale_owner'].encode(), a.hashlib.sha256).hexdigest()
         owner = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
