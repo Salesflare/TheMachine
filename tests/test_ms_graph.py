@@ -363,6 +363,24 @@ class MailSync(Base):
         self.assertIn('TRASH', labels)
         self.assertEqual(self.store.checkpoint('acme-outlook')['history_id'], '2099-01-02T08:00:00Z')
 
+    def test_old_mail_the_change_listing_brings_in_is_history_and_new_mail_still_a_signal(self):
+        # an archive run moves mail from years back: Graph lists it as changed now, under a new id
+        stamp = lambda d: d.strftime('%Y-%m-%dT%H:%M:%SZ')
+        now = timeutil.clock().replace(microsecond=0)
+        self.fake.add('m1', INBOX, stamp(now - dt.timedelta(hours=3)), stamp(now - dt.timedelta(hours=3)),
+                      mime('Quote', 'Bo <bo@client.test>', 'alex@acme.test', 'Ok?', '<m1@client.test>'))
+        machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)   # bootstrap page
+        machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)   # incremental from here
+        self.fake.add('old', INBOX, stamp(now - dt.timedelta(days=930)), stamp(now - dt.timedelta(minutes=1)),
+                      mime('Re: offsite', 'Cy <cy@acme.test>', 'alex@acme.test', 'An extra night?', '<old@acme.test>'), conversation='conv-2')
+        self.fake.add('new', INBOX, stamp(now - dt.timedelta(minutes=1)), stamp(now - dt.timedelta(minutes=1)),
+                      mime('Invoice', 'Bo <bo@client.test>', 'alex@acme.test', 'Can you pay?', '<new@client.test>'), conversation='conv-3')
+        machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
+        with self.store.connect() as db:
+            rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,history,analyzed_version,version FROM events')}
+        self.assertEqual({k: (v['history'], v['analyzed_version']) for k, v in rows.items()},
+                         {'m1': (0, 0), 'old': (1, 1), 'new': (0, 0)})
+
     def test_a_failing_me_does_not_stop_a_mailbox_already_checked(self):
         """Graph's /me can fail for hours while the mailbox reads fine: the identity checked once holds for the connection,
         a reconnect checks again, and a mailbox never checked still fails closed."""
