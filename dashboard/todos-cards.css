@@ -12,9 +12,10 @@ article h3{font-weight:650}
 .body .lead-line{margin-bottom:.35em}
 .md-value{display:flex;align-items:center;gap:8px;margin:0 0 .6em;padding:0 8px 0 0;border:1px solid var(--border);border-radius:var(--r-md)}
 .md-value:last-child{margin-bottom:0}.md-value pre{flex:1;min-width:0;margin:0;border:0}.md-value button{flex:none;min-height:30px;padding:0 8px;font-size:var(--head-meta)}.clamp .md-value button{visibility:hidden}
-.body.clamp{max-height:calc(var(--lines)*1.55em);overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+/* Folded text: its lines at full contrast, an ellipsis where it is cut (no fade); room for a paragraph gap */
+.body.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);line-clamp:var(--lines);max-height:calc(var(--lines)*2.15em);overflow:hidden}
 [data-clamp].clamp,.chat-clamp[data-unclamp-by]:not(.open){cursor:pointer}
-.body.handoff-asked{max-height:none;-webkit-mask-image:none;mask-image:none}.body.handoff-asked p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.body.handoff-asked{display:block;max-height:none}.body.handoff-asked p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .more{display:inline-block;min-height:0;border:0;background:none;box-shadow:none;font:inherit;font-size:.84rem;cursor:pointer}
 .card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:12px}
 .card-foot .source{margin:0;font-size:inherit}.card-foot .back-on{margin:0;padding:0;background:none;font-size:inherit}
@@ -24,6 +25,10 @@ article h3{font-weight:650}
 .back-on{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border-radius:8px;font-size:.85rem}
 .chip{display:inline-flex;align-items:center;white-space:nowrap}
 .chip::before{content:"";border-radius:50%;background:var(--c)}
+/* Still at work (busyWord): a small olive dot that pulses gently beside the word; still with reduced motion */
+.busy-dot{display:inline-block;width:7px;height:7px;margin:0 7px 0 0;border-radius:50%;background:var(--c-accent);vertical-align:.08em}
+.busy-dot,.card.todo .card-badges .chip.busy::before{background:var(--c-accent);animation:busy 1.6s ease-in-out infinite}@keyframes busy{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.busy-dot,.card.todo .card-badges .chip.busy::before{animation:none}}
 .t-amber{--tone:var(--amber);--c:var(--amber)}.t-mint{--tone:var(--mint);--c:var(--mint)}.t-lavender{--tone:var(--lavender);--c:var(--lavender)}.t-orange{--tone:var(--orange);--c:var(--orange)}.t-muted{--tone:#5d6068;--c:var(--muted)}
 textarea{display:block;width:100%;min-height:44px;height:44px;margin-top:14px;background:var(--sunken);resize:vertical}
 textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}

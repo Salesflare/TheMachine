@@ -114,8 +114,9 @@ try{
   assert.equal(actions.length,1,'one action: card_new, and no send');const made=sent('card_new')[0].args;
   assert.equal(made.text,'Send Pat the signed contract\nand the deck');assert.equal(made.scope,'work');assert.deepEqual([made.about,made.attach],[['email:pat@acme.example'],[7,9]]);
   assert.equal(new Date(made.due+'T12:00:00').getDay(),5,'due on a Friday');assert.equal(made.due_at,null,'a day, no time');
-  // The fresh card shows like any other, with Added by you in quiet text
-  const fresh=page.locator('#task-'+'ab'.repeat(8));await fresh.waitFor();assert.match(await fresh.locator('.meta-side').textContent(),/^Added by you/);
+  // The fresh card shows like any other; that you added it, and when, is under Details (Added)
+  const fresh=page.locator('#task-'+'ab'.repeat(8));await fresh.waitFor();assert.equal(await fresh.locator('.meta-side').count(),0);
+  assert.match(await fresh.locator('.card-fields>div:has(>dt:text-is("Added")) dd').textContent(),/ · by you$/);
   assert.match(await fresh.locator('.actions').textContent(),/Do it/);
   // N opens it (the row shows N), not while typing; C no longer does; Esc closes; "new" in Search (the palette) opens it too
   assert.equal(await page.locator('#side-new kbd').textContent(),'N');assert.equal(await page.locator('#side-new').getAttribute('title'),'New to-do (N)');

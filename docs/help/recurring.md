@@ -21,7 +21,7 @@ For a to-do you already have, **Repeat…** under **…**, or say "repeat this e
 
 ## How it repeats
 
-The to-do shows a short line, like "Repeats weekly on Monday". Only one is open at a time: the next comes on its date once this one is done or not needed.
+The to-do shows a short line, like "Repeats weekly on Monday", or just "Weekly" beside its due day. **Details** has the full rhythm. Only one is open at a time: the next comes on its date once this one is done or not needed.
 
 A missed one isn't stacked. It stays open and shows how many dates it missed, and when you finish it the next one comes on the next date from today.
 

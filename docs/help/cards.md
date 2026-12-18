@@ -168,7 +168,11 @@ On your first to-dos, a short tip shows the key moves: **Ask for changes** and *
 
 On your first day, the top of To-dos greets you and names who has waited longest on your reply. That reply is drafted first, so it's ready when you arrive.
 
-Each to-do starts with its title. The line under it says who it's about, the organization when it's about one (never just because someone works there), the project, Work or Personal and when it came in. Tap a name to open their page in the Graph.
+Each to-do starts with its title. The line under it says where it stands, when it's due, how it repeats, who it's about, the organization when it's about one (never just because someone works there), the project, and Personal when you see all to-dos. Tap a name to open their page in the Graph.
+
+When it came in, that you added it yourself, its area and its full repeat rhythm are under **Details**. While The Machine is still at work on it, like "Preparing…" or "Writing 3 follow-ups…", a small dot beside the words pulses gently. It stays still if your device asks for less motion.
+
+A longer summary or draft shows its first lines and ends with "…". **Show more** opens the rest.
 
 A name and an organization show their photo or logo when the Graph has one, and their initials otherwise. A logo that wouldn't read that small, like white on a clear background or a wide wordmark, shows the initial too.
 
@@ -204,7 +208,7 @@ An email's **Details** show only what its header doesn't, like full Cc addresses
 
 A reply in a Slack thread also shows what was said before the thread started. **Open in Slack**, or the message's own app, is in the **⋮** menu.
 
-**Details** shows its name, project and area (tap one to change it), your last note and a coding agent's result. Its title opens the chat. A done to-do stays short; the message it came from is under **Details**.
+**Details** shows its name, project and area (tap one to change it), how it repeats, when it came in, your last note and a coding agent's result. Its title opens the chat. A done to-do stays short; the message it came from is under **Details**.
 
 Values shown in their own code boxes have a **Copy** button. If the to-do is folded, tap **Show more** first. Copy puts just the value on your clipboard, including its line breaks.
 

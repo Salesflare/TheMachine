@@ -27,9 +27,17 @@ function repeatOptions(base){const d=rpDate(base),wd=rpWeekday(d),nth=rpNth(d);
  return [[{unit:'day',n:1},t('Daily')],[{unit:'weekday',n:1},t('Weekdays')],[{unit:'week',n:1},t('Weekly on {}',wd)],
   [{unit:'month',n:1},t('Monthly on day {}',d.getDate())],[{unit:'month',n:1,nth},rpNthLine('Monthly',nth,d)],[{unit:'year',n:1},t('Yearly on {}',rpMonthDay(d))]]}
 const rpSame=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(a.n||1)===(b.n||1)&&(a.nth??null)===(b.nth??null)&&(a.workday??null)===(b.workday??null);
-// The to-do's one line: a quiet chip that opens Repeat
-const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=repeatText(r.rule,r.anchor)+(r.missed?' · '+t('missed {}',r.missed):'');
- return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}">${raw(REPEAT_ICON)}<span>${text}</span></button>`};
+// The rhythm alone ("Weekly"), for the to-do's line when its due chip already says the day
+function repeatShort(rule){if(!rule)return '';const n=rule.n||1;
+ if(rule.unit==='weekday')return t('Weekdays');
+ if(rule.unit==='day')return n===1?t('Daily'):t('Every {} days',n);
+ if(rule.unit==='week')return n===1?t('Weekly'):t('Every {} weeks',n);
+ if(rule.unit==='year')return t('Yearly');
+ return n>1?t('Every {} months',n):t('Monthly')}
+// The to-do's one line: a quiet chip that opens Repeat. Beside a due chip only the rhythm ("Due Monday · ↻ Weekly"); the
+// whole rule is its accessible name and under Details (cardFields).
+const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const full=repeatText(r.rule,r.anchor),short=dueChip(s)?repeatShort(r.rule):'',missed=r.missed?' · '+t('missed {}',r.missed):'';
+ return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}"${short?html` aria-label="${full+missed}"`:''}>${raw(REPEAT_ICON)}<span>${(short||full)+missed}</span></button>`};
 async function repeatPost(action,args){return sharePost(action,args)}
 // Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine; Enter or the line sets it
 function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
